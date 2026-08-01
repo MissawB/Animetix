@@ -5,6 +5,7 @@ import { vi } from 'vitest';
 import { LibraryButton } from '../LibraryButton';
 import { apiClient } from '../../../../utils/apiClient';
 import { useAuthStore } from '../../../../store/authStore';
+import { mangaCategoriesKey } from '../../../../features/media/categories/useCategories';
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
@@ -21,8 +22,10 @@ vi.mock('react-i18next', () => ({
 vi.mock('../../../../utils/apiClient', () => ({ apiClient: vi.fn() }));
 const mockedApiClient = vi.mocked(apiClient);
 
+let qc: QueryClient;
+
 const renderBtn = () => {
-  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={qc}>
       <MemoryRouter>
@@ -54,6 +57,28 @@ it('adds the manga to the library on click when authenticated', async () => {
       }),
     ),
   );
+});
+
+// L'autre sens de la matrice d'invalidation : le toggle décide de
+// l'appartenance à la bibliothèque, donc du sort des affectations côté serveur
+// (retirer l'œuvre supprime le favori ET ses lignes M2M). La ligne
+// « Catégories » de la fiche œuvre doit être réinterrogée, sinon elle persiste
+// sous un signet vide avec des catégories qui n'existent plus.
+it('invalidates the manga categories cache too, so the categories row cannot go stale', async () => {
+  mockedApiClient.mockResolvedValue({ is_favorite: true, status: 'plan_to_read' });
+  renderBtn();
+  await waitFor(() =>
+    expect(mockedApiClient).toHaveBeenCalledWith('/api/v1/media/Manga/42/favorite/'),
+  );
+  const invalidate = vi.spyOn(qc, 'invalidateQueries');
+
+  mockedApiClient.mockResolvedValue({ success: true, is_favorite: false, status: null });
+  fireEvent.click(screen.getByRole('button', { name: /bibliothèque/i }));
+
+  await waitFor(() =>
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: mangaCategoriesKey('42') }),
+  );
+  expect(invalidate).toHaveBeenCalledWith({ queryKey: ['manga-favorite', '42'] });
 });
 
 it('does not fetch state and prompts login when anonymous', () => {

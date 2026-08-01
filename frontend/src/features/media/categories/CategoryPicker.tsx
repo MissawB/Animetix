@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Modal } from '../../../components/ui/Modal';
 import { Button } from '../../../components/ui/Button';
-import { useCategories, categoriesKey } from './useCategories';
+import { useCategories, categoriesKey, mangaCategoriesKey } from './useCategories';
 import { setMangaCategories } from './categoryService';
 import type { Category } from './categoryService';
 import { mangaFavoritesKey } from '../../manga-reader/progress/useMangaProgress';
@@ -88,7 +88,7 @@ export const CategoryPicker: React.FC<CategoryPickerProps> = ({
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: categoriesKey });
       queryClient.invalidateQueries({ queryKey: mangaFavoritesKey });
-      queryClient.invalidateQueries({ queryKey: ['manga', mediaId, 'categories'] });
+      queryClient.invalidateQueries({ queryKey: mangaCategoriesKey(mediaId) });
       queryClient.invalidateQueries({ queryKey: ['manga-favorite', mediaId] });
       onClose();
     },

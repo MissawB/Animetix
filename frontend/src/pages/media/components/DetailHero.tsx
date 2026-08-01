@@ -10,6 +10,7 @@ import { ShareButton } from './ShareButton';
 import { useAuthStore } from '../../../store/authStore';
 import { fetchMangaCategories } from '../../../features/media/categories/categoryService';
 import { CategoryPicker } from '../../../features/media/categories/CategoryPicker';
+import { mangaCategoriesKey } from '../../../features/media/categories/useCategories';
 import type { MediaDetail } from '../../../types';
 
 const MEDIA_JP: Record<string, string> = {
@@ -37,7 +38,7 @@ export const DetailHero: React.FC<DetailHeroProps> = ({ item, mediaType, itemId 
   // `null` : le manga est absent du catalogue local (204) — la ligne ne doit
   // pas s'afficher, pas plus qu'un état vide.
   const { data: categoryData } = useQuery({
-    queryKey: ['manga', itemId, 'categories'],
+    queryKey: mangaCategoriesKey(itemId),
     queryFn: () => fetchMangaCategories(itemId),
     enabled: categoriesEnabled,
   });

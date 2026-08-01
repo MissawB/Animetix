@@ -5,9 +5,13 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import React from 'react';
 import * as svc from './categoryService';
 import { CategoryManagerModal } from './CategoryManagerModal';
+import { categoriesKey, mangaCategoriesRootKey } from './useCategories';
+import { mangaFavoritesKey } from '../../manga-reader/progress/useMangaProgress';
+
+let client: QueryClient;
 
 const wrap = (ui: React.ReactNode) => {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(React.createElement(QueryClientProvider, { client }, ui));
 };
 
@@ -57,6 +61,35 @@ describe('CategoryManagerModal', () => {
     await userEvent.click(await screen.findByRole('button', { name: /descendre a/i }));
 
     await waitFor(() => expect(reorder).toHaveBeenCalledWith([2, 1]));
+  });
+
+  // Renommer ou supprimer une catégorie change ce qu'affiche la ligne
+  // « Catégories » de CHAQUE fiche œuvre déjà visitée. Sans invalidation de la
+  // famille `manga-categories`, ces fiches gardent l'ancien nom — ou une
+  // catégorie disparue — et le cache est persisté 24 h en IndexedDB, donc
+  // l'état périmé survit à la navigation comme au rechargement.
+  it('invalidates the per-manga categories family, not just the global list', async () => {
+    vi.spyOn(svc, 'fetchCategories').mockResolvedValue([
+      { id: 1, name: 'A', position: 0, manga_count: 3 },
+    ]);
+    vi.spyOn(svc, 'renameCategory').mockResolvedValue({
+      id: 1,
+      name: 'B',
+      position: 0,
+      manga_count: 3,
+    });
+
+    wrap(<CategoryManagerModal isOpen onClose={vi.fn()} />);
+    const invalidate = vi.spyOn(client, 'invalidateQueries');
+
+    await userEvent.click(await screen.findByRole('button', { name: /^renommer a$/i }));
+    await userEvent.click(screen.getByRole('button', { name: /confirmer le renommage/i }));
+
+    await waitFor(() =>
+      expect(invalidate).toHaveBeenCalledWith({ queryKey: mangaCategoriesRootKey }),
+    );
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: categoriesKey });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: mangaFavoritesKey });
   });
 
   it('asks for confirmation before deleting', async () => {

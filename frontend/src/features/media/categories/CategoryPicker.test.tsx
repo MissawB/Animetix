@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import React from 'react';
 import * as svc from './categoryService';
 import { CategoryPicker } from './CategoryPicker';
-import { categoriesKey } from './useCategories';
+import { categoriesKey, mangaCategoriesKey } from './useCategories';
 import { mangaFavoritesKey } from '../../manga-reader/progress/useMangaProgress';
 
 let client: QueryClient;
@@ -75,7 +75,7 @@ describe('CategoryPicker', () => {
     );
     expect(invalidate).toHaveBeenCalledWith({ queryKey: categoriesKey });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: mangaFavoritesKey });
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['manga', 'm1', 'categories'] });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: mangaCategoriesKey('m1') });
   });
 
   it('creates a category on the fly and selects it', async () => {

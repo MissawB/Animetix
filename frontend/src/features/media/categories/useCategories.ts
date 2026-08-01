@@ -11,6 +11,14 @@ import type { Category } from './categoryService';
 
 export const categoriesKey = ['library', 'categories'];
 
+/** Famille de clés des catégories d'UNE œuvre (fiche œuvre). Préfixe dédié,
+ *  et non `['manga', <id>, 'categories']` : une invalidation par préfixe sur
+ *  `mangaCategoriesRootKey` atteint alors toutes les fiches déjà visitées d'un
+ *  coup, sans toucher aux autres requêtes d'une œuvre (progression, trackers)
+ *  qui partagent le préfixe `['manga', …]`. */
+export const mangaCategoriesRootKey = ['manga-categories'];
+export const mangaCategoriesKey = (mediaId: string) => [...mangaCategoriesRootKey, mediaId];
+
 // Référence stable : `query.data ?? []` créerait un nouveau tableau à chaque
 // rendu tant que la requête est désactivée/en cours, ce qui casse toute
 // comparaison par identité faite par un appelant (ex. détecter un changement
@@ -19,10 +27,13 @@ const EMPTY_CATEGORIES: Category[] = [];
 
 /** `enabled` porte l'état de connexion : un visiteur anonyme n'émet aucun appel.
  *
- *  Les quatre mutations invalident cette clé ET `mangaFavoritesKey` : les
- *  favoris portent `category_ids`, dont dépendent les compteurs des pastilles
- *  de la bibliothèque — une création/suppression/renommage/réordonnancement
- *  doit donc rafraîchir les deux listes. */
+ *  Les quatre mutations invalident cette clé, `mangaFavoritesKey` ET la famille
+ *  `mangaCategoriesRootKey` : les favoris portent `category_ids`, dont dépendent
+ *  les compteurs des pastilles de la bibliothèque, et chaque fiche œuvre déjà
+ *  visitée garde son propre instantané des catégories de l'œuvre. Sans le
+ *  troisième, renommer ou supprimer une catégorie laisserait ces fiches
+ *  afficher l'ancien nom ou une catégorie disparue — et le cache React Query
+ *  est persisté 24 h en IndexedDB, donc l'état périmé survit au rechargement. */
 export function useCategories(enabled: boolean) {
   const queryClient = useQueryClient();
 
@@ -35,6 +46,7 @@ export function useCategories(enabled: boolean) {
   const invalidate = () => {
     queryClient.invalidateQueries({ queryKey: categoriesKey });
     queryClient.invalidateQueries({ queryKey: mangaFavoritesKey });
+    queryClient.invalidateQueries({ queryKey: mangaCategoriesRootKey });
   };
 
   const create = useMutation({

@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { apiClient } from '../../../utils/apiClient';
 import { useAuthStore } from '../../../store/authStore';
+import { mangaCategoriesKey } from '../../../features/media/categories/useCategories';
 
 const BTN_CLASS =
   'inline-flex items-center gap-2 px-5 py-2.5 bg-white/10 text-white rounded-lg font-black uppercase italic text-sm border-none cursor-pointer';
@@ -28,7 +29,15 @@ export const LibraryButton: React.FC<{ mediaId: string }> = ({ mediaId }) => {
         method: 'POST',
         body: JSON.stringify({ status: 'plan_to_read' }),
       }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['manga-favorite', mediaId] }),
+    // Le toggle change l'appartenance à la bibliothèque, donc aussi la ligne
+    // « Catégories » du même en-tête : retirer l'œuvre supprime le favori et
+    // toutes ses affectations côté serveur. Sans cette seconde invalidation,
+    // la ligne survit sous un signet vide et le sélecteur cesse d'avertir de
+    // l'ajout implicite — or c'est cet avertissement qui le rendait acceptable.
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['manga-favorite', mediaId] });
+      queryClient.invalidateQueries({ queryKey: mangaCategoriesKey(mediaId) });
+    },
   });
 
   const inLibrary = data?.is_favorite ?? false;
