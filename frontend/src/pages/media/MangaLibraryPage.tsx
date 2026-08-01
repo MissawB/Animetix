@@ -245,32 +245,43 @@ export const MangaLibraryPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Category filter row : ne s'affiche que pour un visiteur connecté ;
-              aucune requête n'est émise sinon (`useCategories` reste `enabled: false`). */}
+          {/* Toute la surface « catégories » est montée derrière
+              `isAuthenticated` — rangée, modale de gestion ET sélecteur. La
+              garde ne doit pas être transitive : la modale et le sélecteur
+              n'émettent aujourd'hui aucune requête pour un anonyme seulement
+              parce qu'il n'a aucune carte à cliquer, ce qui ne retient aucune
+              régression. Montés ici, ils ne peuvent pas fetcher /library/
+              categories/ sans session. */}
           {isAuthenticated && (
-            <CategoryFilterRow
-              categories={categories}
-              isLoading={categoriesLoading}
-              activeCategory={activeCategory}
-              onSelectCategory={setActiveCategory}
-              onManage={() => setIsManagerOpen(true)}
-              countFor={countFor}
-            />
+            <>
+              <CategoryFilterRow
+                categories={categories}
+                isLoading={categoriesLoading}
+                activeCategory={activeCategory}
+                onSelectCategory={setActiveCategory}
+                onManage={() => setIsManagerOpen(true)}
+                countFor={countFor}
+              />
+
+              <CategoryManagerModal
+                isOpen={isManagerOpen}
+                onClose={() => setIsManagerOpen(false)}
+              />
+
+              {/* Une carte de bibliothèque est par définition dans la
+                  bibliothèque : `isInLibrary` est toujours vrai ici,
+                  l'avertissement ne peut donc jamais s'afficher depuis cette
+                  surface. */}
+              <CategoryPicker
+                key={categoryPickerMediaId ?? 'none'}
+                mediaId={categoryPickerMediaId ?? ''}
+                isOpen={categoryPickerMediaId !== null}
+                onClose={() => setCategoryPickerMediaId(null)}
+                selected={categoryPickerFav?.category_ids ?? []}
+                isInLibrary
+              />
+            </>
           )}
-
-          <CategoryManagerModal isOpen={isManagerOpen} onClose={() => setIsManagerOpen(false)} />
-
-          {/* Une carte de bibliothèque est par définition dans la bibliothèque :
-              `isInLibrary` est toujours vrai ici, l'avertissement ne peut donc
-              jamais s'afficher depuis cette surface. */}
-          <CategoryPicker
-            key={categoryPickerMediaId ?? 'none'}
-            mediaId={categoryPickerMediaId ?? ''}
-            isOpen={categoryPickerMediaId !== null}
-            onClose={() => setCategoryPickerMediaId(null)}
-            selected={categoryPickerFav?.category_ids ?? []}
-            isInLibrary
-          />
 
           {loading ? (
             <div className="flex flex-col items-center justify-center py-32 gap-4">
@@ -338,16 +349,20 @@ export const MangaLibraryPage: React.FC = () => {
                       decoding="async"
                     />
 
-                    {/* Category picker trigger */}
-                    <button
-                      onClick={() => setCategoryPickerMediaId(fav.manga.id)}
-                      aria-label={t('library.card_categories', 'Catégories de {{title}}', {
-                        title: fav.manga.title,
-                      })}
-                      className="absolute top-4 left-4 p-1.5 bg-black/60 hover:bg-black/80 backdrop-blur-md text-white/80 hover:text-yellow-400 rounded-full border border-white/10 transition-colors"
-                    >
-                      <Tag className="w-3.5 h-3.5" />
-                    </button>
+                    {/* Category picker trigger — même garde que le sélecteur
+                        qu'il ouvre, sinon le bouton resterait cliquable pour
+                        rien. */}
+                    {isAuthenticated && (
+                      <button
+                        onClick={() => setCategoryPickerMediaId(fav.manga.id)}
+                        aria-label={t('library.card_categories', 'Catégories de {{title}}', {
+                          title: fav.manga.title,
+                        })}
+                        className="absolute top-4 left-4 p-1.5 bg-black/60 hover:bg-black/80 backdrop-blur-md text-white/80 hover:text-yellow-400 rounded-full border border-white/10 transition-colors"
+                      >
+                        <Tag className="w-3.5 h-3.5" />
+                      </button>
+                    )}
 
                     {/* Unread badge */}
                     {fav.unread_chapters_count > 0 && (

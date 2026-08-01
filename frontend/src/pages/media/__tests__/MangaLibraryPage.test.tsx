@@ -258,6 +258,7 @@ describe('MangaLibraryPage', () => {
   // and switching to a different card must not carry over the previous
   // card's local edits (the `key={mediaId}` remount is what guarantees this).
   it('opens the category picker for the clicked card with its own categories, and does not leak edits when switching cards', async () => {
+    mockIsAuthenticated = true;
     const categories = [
       { id: 1, name: 'Shonen', position: 0, manga_count: 2 },
       { id: 2, name: 'Seinen', position: 1, manga_count: 1 },
@@ -297,5 +298,30 @@ describe('MangaLibraryPage', () => {
 
     expect(await screen.findByRole('checkbox', { name: 'Shonen' })).not.toBeChecked();
     expect(screen.getByRole('checkbox', { name: 'Seinen' })).toBeChecked();
+  });
+
+  // Review follow-up: the manager modal and the picker used to be mounted
+  // OUTSIDE the isAuthenticated block. Nothing leaked only because an
+  // anonymous visitor has no card to click — a transitive guard, held by
+  // nothing. This test is the net: a visitor must trigger no
+  // /library/categories/ call at all, and see no category surface.
+  it('never queries categories nor renders any category surface for an anonymous visitor', async () => {
+    mockIsAuthenticated = false;
+    // Un anonyme n'a normalement pas de favori ; on lui en sert un quand même
+    // pour prouver que la garde tient, et n'est pas juste une conséquence
+    // d'une grille vide.
+    mockApiClient.mockImplementation((url: string) =>
+      Promise.resolve(url.includes('/library/categories/') ? [] : [{ ...fav, category_ids: [1] }]),
+    );
+
+    renderPage();
+
+    expect(await screen.findByText('Berserk')).toBeInTheDocument();
+    expect(
+      mockApiClient.mock.calls.filter(([url]) => String(url).includes('/library/categories/')),
+    ).toHaveLength(0);
+    expect(screen.queryByRole('button', { name: 'Toutes' })).not.toBeInTheDocument();
+    expect(screen.queryByText(/créer une catégorie/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Catégories de/ })).not.toBeInTheDocument();
   });
 });
