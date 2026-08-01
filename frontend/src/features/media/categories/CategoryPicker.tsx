@@ -42,6 +42,7 @@ export const CategoryPicker: React.FC<CategoryPickerProps> = ({
   // qu'elle reste cochée et visible dans la liste.
   const [createdExtra, setCreatedExtra] = useState<Category[]>([]);
   const [newName, setNewName] = useState('');
+  const [createError, setCreateError] = useState<string | null>(null);
 
   // Ne réinitialise l'état local qu'à l'ouverture : pas à chaque rendu, sinon
   // un re-render du parent pendant l'édition écraserait la sélection en
@@ -53,6 +54,7 @@ export const CategoryPicker: React.FC<CategoryPickerProps> = ({
     setSelectedIds(selected);
     setCreatedExtra([]);
     setNewName('');
+    setCreateError(null);
   }
   if (isOpen !== wasOpen) {
     setWasOpen(isOpen);
@@ -69,13 +71,21 @@ export const CategoryPicker: React.FC<CategoryPickerProps> = ({
     );
   };
 
+  // `createCategory` passe `skipToast: true` : sans ce try/catch, un nom déjà
+  // pris produirait une rejection non gérée et zéro retour visuel, alors que
+  // ce sélecteur liste exactement les mêmes noms que la modale de gestion.
   const handleCreate = async () => {
     const name = newName.trim();
     if (!name) return;
-    const created = await create.mutateAsync(name);
-    setCreatedExtra((prev) => [...prev, created]);
-    setSelectedIds((prev) => [...prev, created.id]);
-    setNewName('');
+    setCreateError(null);
+    try {
+      const created = await create.mutateAsync(name);
+      setCreatedExtra((prev) => [...prev, created]);
+      setSelectedIds((prev) => [...prev, created.id]);
+      setNewName('');
+    } catch (err) {
+      setCreateError((err as Error).message);
+    }
   };
 
   const submit = useMutation({
@@ -159,6 +169,7 @@ export const CategoryPicker: React.FC<CategoryPickerProps> = ({
               {t('library.create_category', 'Créer')}
             </Button>
           </div>
+          {createError && <p className="text-xs text-red-400">{createError}</p>}
         </div>
 
         <div className="flex justify-end gap-2">

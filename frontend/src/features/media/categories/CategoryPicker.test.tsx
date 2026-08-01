@@ -91,4 +91,21 @@ describe('CategoryPicker', () => {
     await waitFor(() => expect(create).toHaveBeenCalledWith('Seinen'));
     await waitFor(() => expect(screen.getByRole('checkbox', { name: /seinen/i })).toBeChecked());
   });
+
+  // `createCategory` passe `skipToast: true` : sans try/catch, un nom déjà pris
+  // ne produit qu'une rejection non gérée et aucun retour visuel. La modale de
+  // gestion traite ce cas et le teste ; ce sélecteur, conçu pour être partagé,
+  // liste les mêmes noms et doit donc le traiter aussi.
+  it('surfaces the server message when the name is already taken', async () => {
+    vi.spyOn(svc, 'createCategory').mockRejectedValue(
+      Object.assign(new Error('Une catégorie porte déjà ce nom.'), { status: 400 }),
+    );
+
+    wrap(<CategoryPicker mediaId="m1" isOpen onClose={vi.fn()} selected={[]} isInLibrary />);
+
+    await userEvent.type(await screen.findByLabelText(/nouvelle catégorie/i), 'Shonen');
+    await userEvent.click(screen.getByRole('button', { name: /créer/i }));
+
+    expect(await screen.findByText(/porte déjà ce nom/i)).toBeInTheDocument();
+  });
 });
