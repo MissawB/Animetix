@@ -1,5 +1,12 @@
 import pytest
+from adapters.persistence.django_manga_category_repository_adapter import (
+    DjangoMangaCategoryRepositoryAdapter,
+)
 from animetix.models import FavoriteManga, MangaCategory, MediaItem
+from core.domain.services.manga_category_service import (
+    CategoryError,
+    MangaCategoryService,
+)
 from django.contrib.auth.models import User
 from django.db import IntegrityError
 
@@ -50,3 +57,122 @@ def test_a_favorite_can_belong_to_several_categories():
         MangaCategory.objects.create(user=user, name=name).favorites.add(favorite)
 
     assert favorite.categories.count() == 2
+
+
+@pytest.fixture
+def svc(db):
+    user = User.objects.create_user(username="svc", password="pw")
+    manga = MediaItem.objects.create(
+        external_id="suwayomi:1:809", media_type="Manga", title="OPM"
+    )
+    service = MangaCategoryService(repository=DjangoMangaCategoryRepositoryAdapter())
+    return service, user, manga
+
+
+def test_create_assigns_the_next_position(svc):
+    service, user, _manga = svc
+
+    first = service.create(user, "Shonen")
+    second = service.create(user, "Seinen")
+
+    assert first["position"] == 0
+    assert second["position"] == 1
+
+
+def test_create_refuses_a_duplicate_name(svc):
+    service, user, _manga = svc
+    service.create(user, "Shonen")
+
+    with pytest.raises(CategoryError):
+        service.create(user, "Shonen")
+
+
+def test_create_refuses_an_empty_or_too_long_name(svc):
+    service, user, _manga = svc
+
+    with pytest.raises(CategoryError):
+        service.create(user, "   ")
+    with pytest.raises(CategoryError):
+        service.create(user, "x" * 51)
+
+
+def test_reorder_rejects_a_foreign_id(svc):
+    service, user, _manga = svc
+    mine = service.create(user, "À moi")
+    other = User.objects.create_user(username="other", password="pw")
+    theirs = MangaCategory.objects.create(user=other, name="À eux")
+
+    with pytest.raises(CategoryError):
+        service.reorder(user, [mine["id"], theirs.id])
+
+
+def test_set_categories_creates_the_favorite_when_missing(svc):
+    service, user, manga = svc
+    category = service.create(user, "Shonen")
+
+    result = service.set_categories_for_manga(user, "suwayomi:1:809", [category["id"]])
+
+    assert result["added_to_library"] is True
+    assert [row["name"] for row in result["categories"]] == ["Shonen"]
+    assert FavoriteManga.objects.filter(user=user, manga=manga).exists()
+
+
+def test_set_categories_replaces_and_does_not_readd_to_library(svc):
+    service, user, manga = svc
+    FavoriteManga.objects.create(user=user, manga=manga)
+    a = service.create(user, "A")
+    b = service.create(user, "B")
+
+    service.set_categories_for_manga(user, "suwayomi:1:809", [a["id"]])
+    result = service.set_categories_for_manga(user, "suwayomi:1:809", [b["id"]])
+
+    assert result["added_to_library"] is False
+    assert [row["name"] for row in result["categories"]] == ["B"]
+
+
+def test_set_categories_refuses_a_foreign_category(svc):
+    service, user, _manga = svc
+    other = User.objects.create_user(username="other2", password="pw")
+    theirs = MangaCategory.objects.create(user=other, name="À eux")
+
+    with pytest.raises(CategoryError):
+        service.set_categories_for_manga(user, "suwayomi:1:809", [theirs.id])
+
+
+def test_clearing_the_last_category_keeps_the_favorite(svc):
+    service, user, manga = svc
+    category = service.create(user, "Shonen")
+    service.set_categories_for_manga(user, "suwayomi:1:809", [category["id"]])
+
+    service.set_categories_for_manga(user, "suwayomi:1:809", [])
+
+    assert FavoriteManga.objects.filter(user=user, manga=manga).exists()
+
+
+def test_delete_keeps_the_favorites(svc):
+    service, user, _manga = svc
+    category = service.create(user, "Shonen")
+    service.set_categories_for_manga(user, "suwayomi:1:809", [category["id"]])
+
+    assert service.delete(user, category["id"]) is True
+    assert FavoriteManga.objects.filter(user=user).count() == 1
+
+
+def test_unknown_manga_yields_none(svc):
+    service, user, _manga = svc
+    assert service.set_categories_for_manga(user, "suwayomi:1:absent", []) is None
+    assert service.list_categories_for_manga(user, "suwayomi:1:absent") is None
+
+
+def test_listing_reports_library_membership(svc):
+    service, user, manga = svc
+
+    before = service.list_categories_for_manga(user, "suwayomi:1:809")
+    assert before == {"categories": [], "in_library": False}
+
+    category = service.create(user, "Shonen")
+    service.set_categories_for_manga(user, "suwayomi:1:809", [category["id"]])
+
+    after = service.list_categories_for_manga(user, "suwayomi:1:809")
+    assert after["in_library"] is True
+    assert [row["name"] for row in after["categories"]] == ["Shonen"]
