@@ -28,6 +28,7 @@ from .games import (
 )
 from .manga import (
     FavoriteManga,
+    MangaCategory,
     MangaCover,
     MangaReadingProgress,
     MangaTrackerLink,
@@ -50,6 +51,7 @@ __all__ = [
     "MangaPage",
     "UserRecommendation",
     "FavoriteManga",
+    "MangaCategory",
     "MangaCover",
     "MangaReadingProgress",
     "MangaTrackerLink",

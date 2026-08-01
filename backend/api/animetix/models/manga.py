@@ -35,6 +35,31 @@ class FavoriteManga(models.Model):
         return f"{self.user.username} - {self.manga.title}"
 
 
+class MangaCategory(models.Model):
+    """Étiquette de bibliothèque définie par l'utilisateur.
+
+    Second axe, indépendant de `FavoriteManga.status` : le statut est
+    partiellement automatique (la lecture le fait avancer) et mono-valué,
+    alors qu'une œuvre peut porter plusieurs catégories.
+    """
+
+    user = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="manga_categories"
+    )
+    name = models.CharField(max_length=50)
+    position = models.IntegerField(default=0)
+    favorites = models.ManyToManyField(
+        FavoriteManga, related_name="categories", blank=True
+    )
+
+    class Meta:
+        unique_together = ("user", "name")
+        ordering = ["position", "name"]
+
+    def __str__(self):
+        return f"{self.user.username} - {self.name}"
+
+
 class MangaCover(models.Model):
     manga_id = models.CharField(max_length=50, unique=True, db_index=True)
     title = models.CharField(max_length=255)
