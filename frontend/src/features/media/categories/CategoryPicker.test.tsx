@@ -5,9 +5,13 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import React from 'react';
 import * as svc from './categoryService';
 import { CategoryPicker } from './CategoryPicker';
+import { categoriesKey } from './useCategories';
+import { mangaFavoritesKey } from '../../manga-reader/progress/useMangaProgress';
+
+let client: QueryClient;
 
 const wrap = (ui: React.ReactNode) => {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(React.createElement(QueryClientProvider, { client }, ui));
 };
 
@@ -46,6 +50,32 @@ describe('CategoryPicker', () => {
 
     await screen.findByRole('checkbox', { name: /shonen/i });
     expect(screen.queryByText(/ajoutera .* biblioth/i)).not.toBeInTheDocument();
+  });
+
+  // Une affectation touche quatre caches. `manga-favorite` est celui qu'on
+  // oubliait : sans lui, le signet de la fiche œuvre reste « absente » alors
+  // que le backend vient de créer le favori, et le clic suivant le supprime
+  // (toggle), emportant l'affectation. Ce test verrouille les QUATRE.
+  it('invalidates the four caches an assignment can change, the detail bookmark included', async () => {
+    vi.spyOn(svc, 'setMangaCategories').mockResolvedValue({
+      categories: [],
+      added_to_library: true,
+    });
+
+    wrap(
+      <CategoryPicker mediaId="m1" isOpen onClose={vi.fn()} selected={[]} isInLibrary={false} />,
+    );
+    const invalidate = vi.spyOn(client, 'invalidateQueries');
+
+    await userEvent.click(await screen.findByRole('checkbox', { name: /shonen/i }));
+    await userEvent.click(screen.getByRole('button', { name: /valider/i }));
+
+    await waitFor(() =>
+      expect(invalidate).toHaveBeenCalledWith({ queryKey: ['manga-favorite', 'm1'] }),
+    );
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: categoriesKey });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: mangaFavoritesKey });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['manga', 'm1', 'categories'] });
   });
 
   it('creates a category on the fly and selects it', async () => {

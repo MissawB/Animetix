@@ -80,10 +80,16 @@ export const CategoryPicker: React.FC<CategoryPickerProps> = ({
 
   const submit = useMutation({
     mutationFn: () => setMangaCategories(mediaId, selectedIds),
+    // Quatre caches dépendent d'une affectation, et les quatre doivent être
+    // invalidés — `manga-favorite` compris. Catégoriser une œuvre non suivie
+    // l'ajoute à la bibliothèque : si le signet de la fiche œuvre garde son
+    // état « absente », le clic suivant déclenche un toggle qui SUPPRIME le
+    // favori tout juste créé, et avec lui l'affectation.
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: categoriesKey });
       queryClient.invalidateQueries({ queryKey: mangaFavoritesKey });
       queryClient.invalidateQueries({ queryKey: ['manga', mediaId, 'categories'] });
+      queryClient.invalidateQueries({ queryKey: ['manga-favorite', mediaId] });
       onClose();
     },
   });
