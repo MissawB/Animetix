@@ -75,3 +75,30 @@ def test_get_or_create_favorite_is_idempotent(fixtures):
 
     assert found.pk == favorite.pk
     assert created is False
+
+
+def test_delete_category_leaves_favorites_untouched(fixtures):
+    user, _manga, favorite = fixtures
+    to_delete = MangaCategory.objects.create(user=user, name="Delete Me", position=1)
+    to_keep = MangaCategory.objects.create(user=user, name="Keep Me", position=2)
+    repo = DjangoMangaCategoryRepositoryAdapter()
+
+    to_delete.favorites.add(favorite)
+    to_keep.favorites.add(favorite)
+
+    repo.delete_category(to_delete)
+
+    # Favorite still exists
+    favorite.refresh_from_db()
+    assert favorite.pk is not None
+
+    # Other category survived
+    to_keep.refresh_from_db()
+    assert to_keep.pk is not None
+
+    # Deleted category is gone
+    assert not MangaCategory.objects.filter(pk=to_delete.pk).exists()
+
+    # Favorite still has the other category
+    remaining_cats = [cat.name for cat in favorite.categories.all()]
+    assert remaining_cats == ["Keep Me"]
