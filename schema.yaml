@@ -2316,6 +2316,61 @@ paths:
       responses:
         '200':
           description: No response body
+  /api/v1/library/categories/:
+    get:
+      operationId: api_v1_library_categories_retrieve
+      description: Liste et création des catégories de bibliothèque.
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+    post:
+      operationId: api_v1_library_categories_create
+      description: Liste et création des catégories de bibliothèque.
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+  /api/v1/library/categories/{category_id}/:
+    patch:
+      operationId: api_v1_library_categories_partial_update
+      description: Renommage et suppression d'une catégorie de bibliothèque.
+      parameters:
+      - in: path
+        name: category_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+    delete:
+      operationId: api_v1_library_categories_destroy
+      description: Renommage et suppression d'une catégorie de bibliothèque.
+      parameters:
+      - in: path
+        name: category_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - api
+      responses:
+        '204':
+          description: No response body
+  /api/v1/library/categories/reorder/:
+    post:
+      operationId: api_v1_library_categories_reorder_create
+      description: Réordonne les catégories de bibliothèque de l'utilisateur.
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
   /api/v1/market/wiki/:
     get:
       operationId: api_v1_market_wiki_retrieve
@@ -2396,6 +2451,35 @@ paths:
       - api
       security:
       - {}
+      responses:
+        '200':
+          description: No response body
+  /api/v1/media/Manga/{media_id}/categories/:
+    get:
+      operationId: api_v1_media_Manga_categories_retrieve
+      description: Catégories de bibliothèque attribuées à une œuvre donnée.
+      parameters:
+      - in: path
+        name: media_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+    put:
+      operationId: api_v1_media_Manga_categories_update
+      description: Catégories de bibliothèque attribuées à une œuvre donnée.
+      parameters:
+      - in: path
+        name: media_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - api
       responses:
         '200':
           description: No response body

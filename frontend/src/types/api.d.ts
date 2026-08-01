@@ -2557,6 +2557,59 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/library/categories/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Liste et création des catégories de bibliothèque. */
+        get: operations["api_v1_library_categories_retrieve"];
+        put?: never;
+        /** @description Liste et création des catégories de bibliothèque. */
+        post: operations["api_v1_library_categories_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/library/categories/{category_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** @description Renommage et suppression d'une catégorie de bibliothèque. */
+        delete: operations["api_v1_library_categories_destroy"];
+        options?: never;
+        head?: never;
+        /** @description Renommage et suppression d'une catégorie de bibliothèque. */
+        patch: operations["api_v1_library_categories_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/library/categories/reorder/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Réordonne les catégories de bibliothèque de l'utilisateur. */
+        post: operations["api_v1_library_categories_reorder_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/market/wiki/": {
         parameters: {
             query?: never;
@@ -2625,6 +2678,24 @@ export interface paths {
          */
         get: operations["api_v1_media_characters_graph_retrieve"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/media/Manga/{media_id}/categories/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Catégories de bibliothèque attribuées à une œuvre donnée. */
+        get: operations["api_v1_media_Manga_categories_retrieve"];
+        /** @description Catégories de bibliothèque attribuées à une œuvre donnée. */
+        put: operations["api_v1_media_Manga_categories_update"];
         post?: never;
         delete?: never;
         options?: never;
@@ -7769,6 +7840,100 @@ export interface operations {
             };
         };
     };
+    api_v1_library_categories_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    api_v1_library_categories_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    api_v1_library_categories_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                category_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    api_v1_library_categories_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                category_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    api_v1_library_categories_reorder_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     api_v1_market_wiki_retrieve: {
         parameters: {
             query?: never;
@@ -7836,6 +8001,46 @@ export interface operations {
             path: {
                 item_id: string;
                 media_type: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    api_v1_media_Manga_categories_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                media_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    api_v1_media_Manga_categories_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                media_id: string;
             };
             cookie?: never;
         };

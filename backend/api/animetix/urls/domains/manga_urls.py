@@ -60,6 +60,26 @@ urlpatterns = [
         name="api_manga_trackers_unlink",
     ),
     path(
+        "library/categories/",
+        api_views.LibraryCategoryListView.as_view(),
+        name="api_library_categories",
+    ),
+    path(
+        "library/categories/reorder/",
+        api_views.LibraryCategoryReorderView.as_view(),
+        name="api_library_categories_reorder",
+    ),
+    path(
+        "library/categories/<int:category_id>/",
+        api_views.LibraryCategoryDetailView.as_view(),
+        name="api_library_category_detail",
+    ),
+    path(
+        "media/Manga/<str:media_id>/categories/",
+        api_views.MangaCategoriesView.as_view(),
+        name="api_manga_categories",
+    ),
+    path(
         "media/<str:media_type>/<str:item_id>/",
         api_views.MediaDetailView.as_view(),
         name="api_media_detail",
