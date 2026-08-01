@@ -220,4 +220,36 @@ describe('MangaLibraryPage', () => {
     expect(await screen.findByText('NoCatReading')).toBeInTheDocument();
     expect(screen.queryByText('ShonenReading')).not.toBeInTheDocument();
   });
+
+  // Review follow-up: `categories` reads as `[]` both while the categories
+  // request is still in flight and once it has resolved with none. Without
+  // distinguishing the two, a user who already has categories briefly sees
+  // the "create one" prompt on a slow network. The other tests all resolve
+  // immediately, so `findBy*` never catches this intermediate frame — this
+  // one holds the categories promise open on purpose.
+  it('does not show the "create a category" prompt while categories are still loading', async () => {
+    mockIsAuthenticated = true;
+    const favorites = [{ ...fav, category_ids: [1] }];
+    let resolveCategories: (value: unknown) => void = () => {};
+    const categoriesPromise = new Promise((resolve) => {
+      resolveCategories = resolve;
+    });
+    mockApiClient.mockImplementation((url: string) =>
+      url.includes('/library/categories/') ? categoriesPromise : Promise.resolve(favorites),
+    );
+
+    renderPage();
+
+    // Favorites have resolved (the manga card is on screen) but the
+    // categories request is still pending: no empty-state prompt should
+    // flash, since this user may well already have categories.
+    expect(await screen.findByText(fav.manga.title)).toBeInTheDocument();
+    expect(screen.queryByText(/créer une catégorie/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Toutes' })).not.toBeInTheDocument();
+
+    resolveCategories([{ id: 1, name: 'Shonen', position: 0, manga_count: 1 }]);
+
+    expect(await screen.findByRole('button', { name: 'Shonen' })).toBeInTheDocument();
+    expect(screen.queryByText(/créer une catégorie/i)).not.toBeInTheDocument();
+  });
 });
