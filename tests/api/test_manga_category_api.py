@@ -135,7 +135,23 @@ def test_categories_are_isolated_between_users(client_and_user):
         format="json",
     )
     assert assigned.status_code == 400
+    # …ni la glisser dans un réordonnancement : c'est le chemin par lequel un
+    # identifiant étranger se faufile dans une liste, et il doit rejeter tout
+    # le lot sans réécrire une seule position.
+    theirs = other_client.post(
+        reverse("api_library_categories"), {"name": "À eux"}, format="json"
+    ).data
+    reordered = other_client.post(
+        reverse("api_library_categories_reorder"),
+        {"ordered_ids": [mine["id"], theirs["id"]]},
+        format="json",
+    )
+    assert reordered.status_code == 400
+    assert MangaCategory.objects.get(pk=theirs["id"]).position == 0
+
     assert MangaCategory.objects.get(pk=mine["id"]).name == "À moi"
+    assert MangaCategory.objects.get(pk=mine["id"]).user_id == user.id
+    assert MangaCategory.objects.get(pk=mine["id"]).favorites.count() == 0
 
 
 @pytest.mark.django_db

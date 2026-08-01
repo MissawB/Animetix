@@ -1,9 +1,6 @@
-import logging
 from typing import Any, Dict, List, Optional
 
 from core.ports.manga_category_repository_port import MangaCategoryRepositoryPort
-
-logger = logging.getLogger("animetix.library")
 
 NAME_MAX_LENGTH = 50
 

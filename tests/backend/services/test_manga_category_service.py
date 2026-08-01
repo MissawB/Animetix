@@ -97,13 +97,27 @@ def test_create_refuses_an_empty_or_too_long_name(svc):
 
 
 def test_reorder_rejects_a_foreign_id(svc):
+    """Refuser ne suffit pas : le rejet doit précéder toute écriture.
+
+    `reorder` est le chemin par lequel « un identifiant se glisse dans une
+    liste » — un ordre partiellement appliqué laisserait les positions de
+    l'appelant réécrites et celle de l'intrus touchée.
+    """
     service, user, _manga = svc
-    mine = service.create(user, "À moi")
+    first = service.create(user, "A")
+    second = service.create(user, "B")
     other = User.objects.create_user(username="other", password="pw")
-    theirs = MangaCategory.objects.create(user=other, name="À eux")
+    theirs = MangaCategory.objects.create(user=other, name="À eux", position=7)
 
     with pytest.raises(CategoryError):
-        service.reorder(user, [mine["id"], theirs.id])
+        service.reorder(user, [second["id"], theirs.id, first["id"]])
+
+    # Aucune position n'a bougé, ni chez l'appelant ni chez le propriétaire.
+    assert MangaCategory.objects.get(pk=first["id"]).position == 0
+    assert MangaCategory.objects.get(pk=second["id"]).position == 1
+    theirs.refresh_from_db()
+    assert theirs.position == 7
+    assert theirs.user_id == other.id
 
 
 def test_rename_rejects_a_foreign_id(svc):
@@ -151,12 +165,22 @@ def test_set_categories_replaces_and_does_not_readd_to_library(svc):
 
 
 def test_set_categories_refuses_a_foreign_category(svc):
-    service, user, _manga = svc
+    """Le refus doit être total : aucune fuite en écriture.
+
+    L'identifiant étranger est rejeté AVANT `get_or_create_favorite`, sinon
+    l'appel laisserait derrière lui un favori créé au passage — et l'intrus
+    verrait sa catégorie gagner une œuvre qu'il n'a jamais classée.
+    """
+    service, user, manga = svc
     other = User.objects.create_user(username="other2", password="pw")
     theirs = MangaCategory.objects.create(user=other, name="À eux")
 
     with pytest.raises(CategoryError):
         service.set_categories_for_manga(user, "suwayomi:1:809", [theirs.id])
+
+    assert not FavoriteManga.objects.filter(user=user, manga=manga).exists()
+    assert FavoriteManga.objects.count() == 0
+    assert theirs.favorites.count() == 0
 
 
 def test_clearing_the_last_category_keeps_the_favorite(svc):
