@@ -252,4 +252,50 @@ describe('MangaLibraryPage', () => {
     expect(await screen.findByRole('button', { name: 'Shonen' })).toBeInTheDocument();
     expect(screen.queryByText(/créer une catégorie/i)).not.toBeInTheDocument();
   });
+
+  // Task 6: the tag icon on each card must open the shared CategoryPicker
+  // pre-filled with THAT card's own categories, not some stale/shared state —
+  // and switching to a different card must not carry over the previous
+  // card's local edits (the `key={mediaId}` remount is what guarantees this).
+  it('opens the category picker for the clicked card with its own categories, and does not leak edits when switching cards', async () => {
+    const categories = [
+      { id: 1, name: 'Shonen', position: 0, manga_count: 2 },
+      { id: 2, name: 'Seinen', position: 1, manga_count: 1 },
+    ];
+    const favorites = [
+      {
+        ...fav,
+        id: 30,
+        category_ids: [1],
+        manga: { ...fav.manga, id: 'm30', title: 'CardA' },
+      },
+      {
+        ...fav,
+        id: 31,
+        category_ids: [2],
+        manga: { ...fav.manga, id: 'm31', title: 'CardB' },
+      },
+    ];
+    mockApiClient.mockImplementation((url: string) =>
+      Promise.resolve(url.includes('/library/categories/') ? categories : favorites),
+    );
+
+    renderPage();
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Catégories de CardA' }));
+
+    expect(await screen.findByRole('checkbox', { name: 'Shonen' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Seinen' })).not.toBeChecked();
+
+    // Toggle an extra category on CardA's picker — this local edit must not
+    // bleed into CardB's picker once we switch cards.
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Seinen' }));
+    expect(screen.getByRole('checkbox', { name: 'Seinen' })).toBeChecked();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Fermer' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Catégories de CardB' }));
+
+    expect(await screen.findByRole('checkbox', { name: 'Shonen' })).not.toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Seinen' })).toBeChecked();
+  });
 });
