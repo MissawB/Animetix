@@ -1,9 +1,10 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { vi } from 'vitest';
 import { DetailHero } from '../DetailHero';
 import { useAuthStore } from '../../../../store/authStore';
+import * as categoryService from '../../../../features/media/categories/categoryService';
 import type { MediaDetail } from '../../../../types';
 
 vi.mock('react-i18next', () => ({
@@ -105,4 +106,68 @@ it('renders hero background image', () => {
   renderHero(baseItem);
   const bgImage = screen.getByRole('img', { hidden: true });
   expect(bgImage).toHaveAttribute('src', baseItem.image);
+});
+
+// Task 6 follow-up (review): the categories row is gated on `isManga &&
+// isAuthenticated && categoryData` — none of that combination was exercised
+// before, so a flipped condition or wrong query key would go undetected.
+it('shows the categories row for an authenticated user on a manga, with the names from the API', async () => {
+  useAuthStore.setState({ isAuthenticated: true });
+  vi.spyOn(categoryService, 'fetchMangaCategories').mockResolvedValue({
+    categories: [
+      { id: 1, name: 'Shonen', position: 0, manga_count: 1 },
+      { id: 2, name: 'Seinen', position: 1, manga_count: 1 },
+    ],
+    in_library: true,
+  });
+
+  renderHero({ ...baseItem, media_type: 'Manga' } as MediaDetail, 'Manga', '99');
+
+  expect(await screen.findByText('Catégories : Shonen, Seinen')).toBeInTheDocument();
+  expect(categoryService.fetchMangaCategories).toHaveBeenCalledWith('99');
+});
+
+it('hides the categories row when the media is not a manga, even when authenticated', async () => {
+  useAuthStore.setState({ isAuthenticated: true });
+  const fetchSpy = vi
+    .spyOn(categoryService, 'fetchMangaCategories')
+    .mockResolvedValue({ categories: [], in_library: true });
+
+  renderHero(baseItem); // media_type: 'Anime'
+
+  // Let any (unexpected) query settle before asserting the negative.
+  await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument());
+  expect(screen.queryByText(/Catégories/)).toBeNull();
+  expect(fetchSpy).not.toHaveBeenCalled();
+});
+
+// Review follow-up: `isAuthenticated && isManga` was only ever exercised on
+// the "not a manga" leg. The anonymous-on-a-manga leg is the one that guards
+// the API call, and it was covered nowhere.
+it('hides the categories row and queries nothing for an anonymous visitor on a manga', async () => {
+  useAuthStore.setState({ isAuthenticated: false });
+  const fetchSpy = vi
+    .spyOn(categoryService, 'fetchMangaCategories')
+    .mockResolvedValue({
+      categories: [{ id: 1, name: 'Shonen', position: 0, manga_count: 1 }],
+      in_library: true,
+    });
+
+  renderHero({ ...baseItem, media_type: 'Manga' } as MediaDetail, 'Manga', '99');
+
+  // Laisse toute requête (inattendue) se résoudre avant l'assertion négative.
+  await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument());
+  expect(fetchSpy).not.toHaveBeenCalled();
+  expect(screen.queryByText(/Catégories/)).toBeNull();
+  expect(screen.queryByRole('button', { name: /Modifier les catégories/ })).toBeNull();
+});
+
+it('hides the categories row when the manga is absent from the local catalog (204 -> null)', async () => {
+  useAuthStore.setState({ isAuthenticated: true });
+  vi.spyOn(categoryService, 'fetchMangaCategories').mockResolvedValue(null);
+
+  renderHero({ ...baseItem, media_type: 'Manga' } as MediaDetail, 'Manga', '99');
+
+  await waitFor(() => expect(categoryService.fetchMangaCategories).toHaveBeenCalledWith('99'));
+  expect(screen.queryByText(/Catégories/)).toBeNull();
 });

@@ -96,4 +96,6 @@ export interface FavoriteManga {
   has_started: boolean;
   created_at: string;
   updated_at: string;
+  /** Catégories de bibliothèque personnalisées assignées à ce favori. */
+  category_ids: number[];
 }

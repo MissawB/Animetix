@@ -34,6 +34,7 @@ class FavoriteMangaSerializer(serializers.ModelSerializer):
     read_count = serializers.SerializerMethodField()
     total_chapters = serializers.SerializerMethodField()
     has_started = serializers.SerializerMethodField()
+    category_ids = serializers.SerializerMethodField()
 
     class Meta:
         model = FavoriteManga
@@ -46,6 +47,7 @@ class FavoriteMangaSerializer(serializers.ModelSerializer):
             "read_count",
             "total_chapters",
             "has_started",
+            "category_ids",
             "created_at",
             "updated_at",
         ]
@@ -83,3 +85,7 @@ class FavoriteMangaSerializer(serializers.ModelSerializer):
             manga=obj.manga,
             progress__user=obj.user,
         ).exists()
+
+    def get_category_ids(self, obj) -> list:
+        # `prefetch_related("categories")` côté vue : pas une requête par carte.
+        return [category.id for category in obj.categories.all()]
