@@ -1,17 +1,5 @@
 import pytest
 from animetix.models import FavoriteManga, MangaCategory, MediaItem
-
-# Import au niveau du module (comme test_manga_category_service.py) pour que
-# `core.domain.services.manga_category_service` soit déjà dans `sys.modules`
-# avant le snapshot pris par l'autouse `_cleanup_module_pollution` du premier
-# test. Sans ça, le module n'est chargé qu'au premier appel du conteneur DI
-# (`LazyClass`, résolu paresseusement) *pendant* un test, se fait donc purger
-# comme "ajouté pendant le test", puis se recharge sous une IDENTITÉ DE CLASSE
-# différente au test suivant — la vue attrape alors un `CategoryError` importé
-# frais qui ne correspond plus à celui que le service (dont la classe reste
-# figée dans le conteneur DI) lève réellement, laissant l'exception remonter
-# en 500 au lieu du 400 attendu.
-from core.domain.services.manga_category_service import CategoryError  # noqa: F401
 from django.contrib.auth.models import User
 from django.urls import reverse
 from rest_framework.test import APIClient

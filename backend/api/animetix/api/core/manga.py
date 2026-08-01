@@ -4,6 +4,7 @@ import base64
 
 from adapters.persistence.suwayomi_adapter import SuwayomiUnavailableError
 from animetix_project.logging_config import get_logger
+from core.domain.services.manga_category_service import CategoryError
 from dependency_injector.wiring import Provide, inject
 from rest_framework import permissions, status
 from rest_framework.response import Response
@@ -211,8 +212,6 @@ class LibraryCategoryListView(APIView):
         return Response(self.category_service.list_categories(request.user))
 
     def post(self, request):
-        from core.domain.services.manga_category_service import CategoryError
-
         try:
             category = self.category_service.create(
                 request.user, request.data.get("name", "")
@@ -235,8 +234,6 @@ class LibraryCategoryDetailView(APIView):
         self.category_service = category_service
 
     def patch(self, request, category_id):
-        from core.domain.services.manga_category_service import CategoryError
-
         try:
             category = self.category_service.rename(
                 request.user, category_id, request.data.get("name", "")
@@ -271,8 +268,6 @@ class LibraryCategoryReorderView(APIView):
         self.category_service = category_service
 
     def post(self, request):
-        from core.domain.services.manga_category_service import CategoryError
-
         ordered_ids = request.data.get("ordered_ids")
         if (
             not isinstance(ordered_ids, list)
@@ -313,8 +308,6 @@ class MangaCategoriesView(APIView):
         return Response(payload)
 
     def put(self, request, media_id):
-        from core.domain.services.manga_category_service import CategoryError
-
         category_ids = request.data.get("category_ids")
         if not isinstance(category_ids, list) or not all(
             isinstance(value, int) for value in category_ids
