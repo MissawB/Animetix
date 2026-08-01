@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import userEvent from '@testing-library/user-event';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 import MangaLibraryPage from '../MangaLibraryPage';
 
@@ -8,6 +9,22 @@ const mockApiClient = vi.fn();
 vi.mock('../../../utils/apiClient', () => ({
   apiClient: (...args: unknown[]) => mockApiClient(...args),
 }));
+
+// Contrôle réactif de l'auth, comme le vrai store zustand : sélecteur ET
+// `.getState()` doivent tous les deux fonctionner sur ce mock (cf.
+// ChapterList.test.tsx / TrackerLinkCard.test.tsx). Par défaut anonyme — la
+// rangée de catégories ne doit rien fetcher pour les tests existants, qui ne
+// la concernent pas ; seuls les tests de filtre par catégorie basculent ce
+// flag à true.
+let mockIsAuthenticated = false;
+vi.mock('../../../store/authStore', () => {
+  const state = () => ({ isAuthenticated: mockIsAuthenticated });
+  const useAuthStore = Object.assign(
+    (selector: (s: { isAuthenticated: boolean }) => unknown) => selector(state()),
+    { getState: state },
+  );
+  return { useAuthStore };
+});
 
 const renderPage = () => {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -35,6 +52,7 @@ const fav = {
 describe('MangaLibraryPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockIsAuthenticated = false;
   });
 
   // Audit dette 2026-07-19: a failed load used to be swallowed and rendered as
@@ -109,5 +127,97 @@ describe('MangaLibraryPage', () => {
       'href',
       '/media/Manga/m1/',
     );
+  });
+
+  // Task 5 : the category pill count must reflect the active status tab
+  // (a client-side intersection over the already-loaded favorites), and the
+  // final list must honor both filters at once — not just the category one.
+  it('crosses the active status tab with the selected category', async () => {
+    mockIsAuthenticated = true;
+    const categories = [{ id: 1, name: 'Shonen', position: 0, manga_count: 2 }];
+    const favorites = [
+      {
+        ...fav,
+        id: 10,
+        status: 'reading',
+        category_ids: [1],
+        manga: { ...fav.manga, id: 'm10', title: 'ShonenReading' },
+      },
+      {
+        ...fav,
+        id: 11,
+        status: 'completed',
+        category_ids: [1],
+        manga: { ...fav.manga, id: 'm11', title: 'ShonenCompleted' },
+      },
+      {
+        ...fav,
+        id: 12,
+        status: 'reading',
+        category_ids: [],
+        manga: { ...fav.manga, id: 'm12', title: 'NoCatReading' },
+      },
+    ];
+    mockApiClient.mockImplementation((url: string) =>
+      Promise.resolve(url.includes('/library/categories/') ? categories : favorites),
+    );
+
+    renderPage();
+
+    // "Toutes" statuts, catégorie "Toutes" : les 3 favoris sont visibles.
+    expect(await screen.findByRole('button', { name: 'Shonen' })).toBeInTheDocument();
+    expect(await screen.findByText('ShonenReading')).toBeInTheDocument();
+    expect(screen.getByText('ShonenCompleted')).toBeInTheDocument();
+    expect(screen.getByText('NoCatReading')).toBeInTheDocument();
+
+    // Onglet "En cours" : la pastille "Shonen" ne doit plus annoncer 2 (le
+    // manga_count global) mais 1 — seul ShonenReading est à la fois "reading"
+    // et dans la catégorie.
+    await userEvent.click(screen.getByRole('button', { name: /en cours/i }));
+    const shonenPill = await screen.findByRole('button', { name: 'Shonen' });
+    expect(shonenPill).toHaveTextContent('1');
+    // Croisement pas encore appliqué (catégorie toujours "Toutes") : les deux
+    // favoris "reading" restent visibles, seul le "completed" disparaît.
+    expect(screen.getByText('ShonenReading')).toBeInTheDocument();
+    expect(screen.getByText('NoCatReading')).toBeInTheDocument();
+    expect(screen.queryByText('ShonenCompleted')).not.toBeInTheDocument();
+
+    await userEvent.click(shonenPill);
+
+    // Croisement des deux filtres : "reading" ∩ "Shonen" = ShonenReading seul.
+    expect(await screen.findByText('ShonenReading')).toBeInTheDocument();
+    expect(screen.queryByText('ShonenCompleted')).not.toBeInTheDocument();
+    expect(screen.queryByText('NoCatReading')).not.toBeInTheDocument();
+  });
+
+  it('shows only favorites without any category via the "Sans catégorie" chip', async () => {
+    mockIsAuthenticated = true;
+    const categories = [{ id: 1, name: 'Shonen', position: 0, manga_count: 1 }];
+    const favorites = [
+      {
+        ...fav,
+        id: 20,
+        status: 'reading',
+        category_ids: [1],
+        manga: { ...fav.manga, id: 'm20', title: 'ShonenReading' },
+      },
+      {
+        ...fav,
+        id: 21,
+        status: 'reading',
+        category_ids: [],
+        manga: { ...fav.manga, id: 'm21', title: 'NoCatReading' },
+      },
+    ];
+    mockApiClient.mockImplementation((url: string) =>
+      Promise.resolve(url.includes('/library/categories/') ? categories : favorites),
+    );
+
+    renderPage();
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Sans catégorie' }));
+
+    expect(await screen.findByText('NoCatReading')).toBeInTheDocument();
+    expect(screen.queryByText('ShonenReading')).not.toBeInTheDocument();
   });
 });

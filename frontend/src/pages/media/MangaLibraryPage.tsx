@@ -10,6 +10,8 @@ import {
   Folder,
   Search,
   SlidersHorizontal,
+  Tags,
+  Settings2,
   Trash2,
   CheckCircle2,
   Bookmark,
@@ -20,14 +22,28 @@ import { AnimatedPage } from '../../components/ui/AnimatedPage';
 import { FavoriteManga } from '../../types';
 import { apiClient } from '../../utils/apiClient';
 import { mangaFavoritesKey } from '../../features/manga-reader/progress/useMangaProgress';
+import { useAuthStore } from '../../store/authStore';
+import { useCategories } from '../../features/media/categories/useCategories';
+import { CategoryManagerModal } from '../../features/media/categories/CategoryManagerModal';
+
+type ActiveCategory = number | 'all' | 'uncategorized';
 
 export const MangaLibraryPage: React.FC = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
 
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const { categories } = useCategories(isAuthenticated);
+
   const [activeTab, setActiveTab] = useState<'all' | 'reading' | 'plan_to_read' | 'completed'>(
     'all',
   );
+  const [activeCategory, setActiveCategory] = useState<ActiveCategory>('all');
+  // Suit la dernière liste de catégories vue, pour détecter — pendant le rendu —
+  // qu'elle vient de changer (pattern React officiel pour dériver un état à
+  // partir d'un changement de props/état, cf. plus bas).
+  const [previousCategories, setPreviousCategories] = useState(categories);
+  const [isManagerOpen, setIsManagerOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<'title' | 'unread' | 'date_added'>('title');
 
@@ -64,6 +80,37 @@ export const MangaLibraryPage: React.FC = () => {
     return favorites.filter((f) => f.status === tab).length;
   };
 
+  // Le pastille de catégorie doit refléter l'onglet de statut actif — pas un
+  // total global — sans quoi le compteur promet plus de lignes que le
+  // croisement des deux filtres n'en ouvre réellement.
+  const byStatus = favorites.filter((f) => activeTab === 'all' || f.status === activeTab);
+
+  const countFor = (id: number | 'uncategorized') =>
+    byStatus.filter((f) =>
+      id === 'uncategorized'
+        ? (f.category_ids ?? []).length === 0
+        : (f.category_ids ?? []).includes(id),
+    ).length;
+
+  const byCategory = byStatus.filter((f) => {
+    if (activeCategory === 'all') return true;
+    if (activeCategory === 'uncategorized') return (f.category_ids ?? []).length === 0;
+    return (f.category_ids ?? []).includes(activeCategory);
+  });
+
+  // Si la catégorie sélectionnée vient de disparaître (supprimée depuis la
+  // modale de gestion), on retombe sur « Toutes » plutôt que de figer
+  // l'affichage sur un filtre mort.
+  if (categories !== previousCategories) {
+    setPreviousCategories(categories);
+    if (
+      typeof activeCategory === 'number' &&
+      !categories.some((category) => category.id === activeCategory)
+    ) {
+      setActiveCategory('all');
+    }
+  }
+
   const getStatusIcon = (status: 'reading' | 'plan_to_read' | 'completed') => {
     switch (status) {
       case 'reading':
@@ -86,9 +133,8 @@ export const MangaLibraryPage: React.FC = () => {
     }
   };
 
-  const filteredFavorites = favorites
+  const filteredFavorites = byCategory
     .filter((f) => {
-      if (activeTab !== 'all' && f.status !== activeTab) return false;
       if (searchQuery) {
         const title = f.manga.title.toLowerCase();
         return title.includes(searchQuery.toLowerCase());
@@ -196,6 +242,84 @@ export const MangaLibraryPage: React.FC = () => {
               </div>
             </div>
           </div>
+
+          {/* Category filter row : ne s'affiche que pour un visiteur connecté ;
+              aucune requête n'est émise sinon (`useCategories` reste `enabled: false`). */}
+          {isAuthenticated && (
+            <div className="flex flex-wrap items-center gap-2 mb-8 -mt-2">
+              {categories.length === 0 ? (
+                <button
+                  onClick={() => setIsManagerOpen(true)}
+                  className="flex items-center gap-2 px-4 py-2 bg-white/5 hover:bg-white/10 border border-white/5 hover:border-white/10 text-white/60 hover:text-white text-[10px] font-black uppercase tracking-wider rounded-xl transition-all"
+                >
+                  <Tags className="w-3.5 h-3.5" />
+                  {t(
+                    'library.category_create_prompt',
+                    'Créer une catégorie pour organiser votre bibliothèque',
+                  )}
+                </button>
+              ) : (
+                <>
+                  <button
+                    onClick={() => setActiveCategory('all')}
+                    aria-label={t('library.category_all', 'Toutes')}
+                    className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all ${
+                      activeCategory === 'all'
+                        ? 'bg-yellow-400 text-black'
+                        : 'bg-white/5 text-white/60 hover:text-white hover:bg-white/10'
+                    }`}
+                  >
+                    {t('library.category_all', 'Toutes')}
+                  </button>
+                  {categories.map((category) => (
+                    <button
+                      key={category.id}
+                      onClick={() => setActiveCategory(category.id)}
+                      aria-label={category.name}
+                      className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all ${
+                        activeCategory === category.id
+                          ? 'bg-yellow-400 text-black'
+                          : 'bg-white/5 text-white/60 hover:text-white hover:bg-white/10'
+                      }`}
+                    >
+                      {category.name}
+                      <span
+                        className={`ml-2 px-1.5 py-0.5 rounded-md text-[9px] ${activeCategory === category.id ? 'bg-black/20 text-black' : 'bg-white/10 text-white/60'}`}
+                      >
+                        {countFor(category.id)}
+                      </span>
+                    </button>
+                  ))}
+                  <button
+                    onClick={() => setActiveCategory('uncategorized')}
+                    aria-label={t('library.category_uncategorized', 'Sans catégorie')}
+                    className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all ${
+                      activeCategory === 'uncategorized'
+                        ? 'bg-yellow-400 text-black'
+                        : 'bg-white/5 text-white/60 hover:text-white hover:bg-white/10'
+                    }`}
+                  >
+                    {t('library.category_uncategorized', 'Sans catégorie')}
+                    <span
+                      className={`ml-2 px-1.5 py-0.5 rounded-md text-[9px] ${activeCategory === 'uncategorized' ? 'bg-black/20 text-black' : 'bg-white/10 text-white/60'}`}
+                    >
+                      {countFor('uncategorized')}
+                    </span>
+                  </button>
+                  <button
+                    onClick={() => setIsManagerOpen(true)}
+                    aria-label={t('library.category_manage', 'Gérer les catégories')}
+                    className="flex items-center gap-1.5 px-4 py-2 bg-white/5 hover:bg-white/10 border border-white/5 hover:border-white/10 text-white/60 hover:text-white text-[10px] font-black uppercase tracking-wider rounded-xl transition-all ml-auto"
+                  >
+                    <Settings2 className="w-3.5 h-3.5" />
+                    {t('library.category_manage', 'Gérer')}
+                  </button>
+                </>
+              )}
+            </div>
+          )}
+
+          <CategoryManagerModal isOpen={isManagerOpen} onClose={() => setIsManagerOpen(false)} />
 
           {loading ? (
             <div className="flex flex-col items-center justify-center py-32 gap-4">
