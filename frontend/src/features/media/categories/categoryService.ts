@@ -41,3 +41,11 @@ export const setMangaCategories = (
     method: 'PUT',
     body: JSON.stringify({ category_ids: categoryIds }),
   });
+
+/** `null` quand le manga est absent du catalogue local : l'API répond alors
+ *  204 (`apiClient` traduit un 204 en `null`), et l'appelant doit masquer la
+ *  ligne « Catégories » plutôt que d'afficher un état vide. */
+export const fetchMangaCategories = (
+  mediaId: string,
+): Promise<{ categories: Category[]; in_library: boolean } | null> =>
+  apiClient(`/api/v1/media/Manga/${mediaId}/categories/`, { skipToast: true });
