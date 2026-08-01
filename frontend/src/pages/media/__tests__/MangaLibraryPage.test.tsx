@@ -164,8 +164,12 @@ describe('MangaLibraryPage', () => {
 
     renderPage();
 
+    // Les pastilles n'ont plus d'`aria-label` : leur nom accessible est le
+    // texte visible, compteur COMPRIS. Les requêtes le vérifient au passage —
+    // un `aria-label={category.name}` réintroduit ferait échouer ce match,
+    // parce qu'il masquerait le compteur croisé aux lecteurs d'écran.
     // "Toutes" statuts, catégorie "Toutes" : les 3 favoris sont visibles.
-    expect(await screen.findByRole('button', { name: 'Shonen' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /^Shonen\s*\d+$/ })).toBeInTheDocument();
     expect(await screen.findByText('ShonenReading')).toBeInTheDocument();
     expect(screen.getByText('ShonenCompleted')).toBeInTheDocument();
     expect(screen.getByText('NoCatReading')).toBeInTheDocument();
@@ -174,7 +178,7 @@ describe('MangaLibraryPage', () => {
     // manga_count global) mais 1 — seul ShonenReading est à la fois "reading"
     // et dans la catégorie.
     await userEvent.click(screen.getByRole('button', { name: /en cours/i }));
-    const shonenPill = await screen.findByRole('button', { name: 'Shonen' });
+    const shonenPill = await screen.findByRole('button', { name: /^Shonen\s*\d+$/ });
     expect(shonenPill).toHaveTextContent('1');
     // Croisement pas encore appliqué (catégorie toujours "Toutes") : les deux
     // favoris "reading" restent visibles, seul le "completed" disparaît.
@@ -215,7 +219,7 @@ describe('MangaLibraryPage', () => {
 
     renderPage();
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Sans catégorie' }));
+    await userEvent.click(await screen.findByRole('button', { name: /^Sans catégorie\s*\d+$/ }));
 
     expect(await screen.findByText('NoCatReading')).toBeInTheDocument();
     expect(screen.queryByText('ShonenReading')).not.toBeInTheDocument();
@@ -249,7 +253,7 @@ describe('MangaLibraryPage', () => {
 
     resolveCategories([{ id: 1, name: 'Shonen', position: 0, manga_count: 1 }]);
 
-    expect(await screen.findByRole('button', { name: 'Shonen' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /^Shonen\s*\d+$/ })).toBeInTheDocument();
     expect(screen.queryByText(/créer une catégorie/i)).not.toBeInTheDocument();
   });
 

@@ -70,11 +70,14 @@ export const CategoryFilterRow: React.FC<CategoryFilterRowProps> = ({
       >
         {t('library.category_all', 'Toutes')}
       </button>
+      {/* Pas d'`aria-label` sur les pastilles porteuses d'un compteur : il
+          écraserait le nom accessible et masquerait le compteur croisé aux
+          lecteurs d'écran — or c'est la fonctionnalité phare de la rangée. Le
+          texte visible (nom + compteur) fait office de nom accessible. */}
       {categories.map((category) => (
         <button
           key={category.id}
           onClick={() => onSelectCategory(category.id)}
-          aria-label={category.name}
           className={pillClass(activeCategory === category.id)}
         >
           {category.name}
@@ -85,7 +88,6 @@ export const CategoryFilterRow: React.FC<CategoryFilterRowProps> = ({
       ))}
       <button
         onClick={() => onSelectCategory('uncategorized')}
-        aria-label={t('library.category_uncategorized', 'Sans catégorie')}
         className={pillClass(activeCategory === 'uncategorized')}
       >
         {t('library.category_uncategorized', 'Sans catégorie')}
