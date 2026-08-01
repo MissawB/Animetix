@@ -90,6 +90,12 @@ class MangaCategoryService:
                 raise CategoryError("Une catégorie de cette liste n'existe pas.")
             categories.append(category)
 
+        if not categories and self.repo.get_favorite(user, manga) is None:
+            # L'ajout à la bibliothèque est la conséquence d'une catégorisation,
+            # jamais un effet de bord d'une sélection vide sur une œuvre pas
+            # encore suivie.
+            return {"categories": [], "added_to_library": False}
+
         # Catégoriser une œuvre non suivie l'ajoute à la bibliothèque ; retirer
         # sa dernière catégorie ne l'en retire jamais.
         favorite, created = self.repo.get_or_create_favorite(user, manga)

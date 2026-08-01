@@ -106,6 +106,26 @@ def test_reorder_rejects_a_foreign_id(svc):
         service.reorder(user, [mine["id"], theirs.id])
 
 
+def test_rename_rejects_a_foreign_id(svc):
+    service, user, _manga = svc
+    other = User.objects.create_user(username="other5", password="pw")
+    theirs = MangaCategory.objects.create(user=other, name="À eux")
+
+    assert service.rename(user, theirs.id, "Détournée") is None
+
+    theirs.refresh_from_db()
+    assert theirs.name == "À eux"
+
+
+def test_delete_rejects_a_foreign_id(svc):
+    service, user, _manga = svc
+    other = User.objects.create_user(username="other6", password="pw")
+    theirs = MangaCategory.objects.create(user=other, name="À eux")
+
+    assert service.delete(user, theirs.id) is False
+    assert MangaCategory.objects.filter(pk=theirs.id).exists()
+
+
 def test_set_categories_creates_the_favorite_when_missing(svc):
     service, user, manga = svc
     category = service.create(user, "Shonen")
@@ -147,6 +167,15 @@ def test_clearing_the_last_category_keeps_the_favorite(svc):
     service.set_categories_for_manga(user, "suwayomi:1:809", [])
 
     assert FavoriteManga.objects.filter(user=user, manga=manga).exists()
+
+
+def test_empty_selection_on_an_untracked_manga_does_not_add_it(svc):
+    service, user, manga = svc
+
+    result = service.set_categories_for_manga(user, "suwayomi:1:809", [])
+
+    assert result == {"categories": [], "added_to_library": False}
+    assert not FavoriteManga.objects.filter(user=user, manga=manga).exists()
 
 
 def test_delete_keeps_the_favorites(svc):
