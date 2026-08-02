@@ -31,6 +31,17 @@ def parse_bool(value, default: bool) -> bool:
     return bool(value)
 
 
+def is_identifier(value) -> bool:
+    """Vrai pour un entier utilisable comme clé primaire.
+
+    `bool` hérite de `int` en Python, donc `isinstance(True, int)` est vrai :
+    un corps JSON `{"category_ids": [true]}` passait la validation, puis Django
+    convertissait `True` en `1` dans la requête — l'appelant se voyait affecter
+    la catégorie n°1, qu'il n'avait jamais demandée. On rejette explicitement.
+    """
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
 class MangaChapterListView(APIView):
     """Liste des chapitres d'un manga."""
 
@@ -272,7 +283,7 @@ class LibraryCategoryReorderView(APIView):
         if (
             not isinstance(ordered_ids, list)
             or not ordered_ids
-            or not all(isinstance(value, int) for value in ordered_ids)
+            or not all(is_identifier(value) for value in ordered_ids)
         ):
             return Response(
                 {"error": "ordered_ids must be a non-empty list of integers"},
@@ -310,7 +321,7 @@ class MangaCategoriesView(APIView):
     def put(self, request, media_id):
         category_ids = request.data.get("category_ids")
         if not isinstance(category_ids, list) or not all(
-            isinstance(value, int) for value in category_ids
+            is_identifier(value) for value in category_ids
         ):
             return Response(
                 {"error": "category_ids must be a list of integers"},

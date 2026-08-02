@@ -1,4 +1,5 @@
 import React, { useId, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Modal } from '../../../components/ui/Modal';
 import { Button } from '../../../components/ui/Button';
 import { useCategories } from './useCategories';
@@ -16,6 +17,7 @@ interface CategoryManagerModalProps {
  *  l'activation de la requête sur `isOpen`, pour ne rien fetcher tant que la
  *  modale n'est pas affichée. */
 export const CategoryManagerModal: React.FC<CategoryManagerModalProps> = ({ isOpen, onClose }) => {
+  const { t } = useTranslation();
   const { categories, create, rename, remove, reorder } = useCategories(isOpen);
   const newNameInputId = useId();
 
@@ -79,20 +81,25 @@ export const CategoryManagerModal: React.FC<CategoryManagerModalProps> = ({ isOp
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Gérer les catégories" size="md">
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title={t('library.category_manager_title', 'Gérer les catégories')}
+      size="md"
+    >
       <div className="space-y-6">
         <div className="space-y-2">
           <label
             htmlFor={newNameInputId}
             className="text-xs font-black uppercase tracking-wider opacity-60"
           >
-            Nouvelle catégorie
+            {t('library.new_category', 'Nouvelle catégorie')}
           </label>
           <div className="flex gap-2">
             <input
               id={newNameInputId}
               type="text"
-              aria-label="Nouvelle catégorie"
+              aria-label={t('library.new_category', 'Nouvelle catégorie')}
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
               onKeyDown={(e) => {
@@ -105,14 +112,16 @@ export const CategoryManagerModal: React.FC<CategoryManagerModalProps> = ({ isOp
               onClick={() => void handleCreate()}
               disabled={!newName.trim() || create.isPending}
             >
-              Créer
+              {t('library.create_category', 'Créer')}
             </Button>
           </div>
           {createError && <p className="text-xs text-red-400">{createError}</p>}
         </div>
 
         {sorted.length === 0 ? (
-          <p className="text-xs text-white/40">Aucune catégorie pour le moment.</p>
+          <p className="text-xs text-white/40">
+            {t('library.category_picker_empty', 'Aucune catégorie pour le moment.')}
+          </p>
         ) : (
           <ul className="space-y-2">
             {sorted.map((category, index) => (
@@ -120,7 +129,9 @@ export const CategoryManagerModal: React.FC<CategoryManagerModalProps> = ({ isOp
                 {renamingId === category.id ? (
                   <div className="space-y-2">
                     <input
-                      aria-label={`Renommer ${category.name}`}
+                      aria-label={t('library.category_rename_label', 'Renommer {{name}}', {
+                        name: category.name,
+                      })}
                       value={renameValue}
                       onChange={(e) => setRenameValue(e.target.value)}
                       onKeyDown={(e) => {
@@ -132,13 +143,17 @@ export const CategoryManagerModal: React.FC<CategoryManagerModalProps> = ({ isOp
                     <div className="flex gap-2">
                       <Button
                         size="sm"
-                        aria-label={`Confirmer le renommage de ${category.name}`}
+                        aria-label={t(
+                          'library.category_rename_confirm_label',
+                          'Confirmer le renommage de {{name}}',
+                          { name: category.name },
+                        )}
                         onClick={() => void submitRename(category.id)}
                       >
-                        Confirmer
+                        {t('library.category_confirm', 'Confirmer')}
                       </Button>
                       <Button size="sm" variant="outline" onClick={cancelRename}>
-                        Annuler
+                        {t('common.cancel', 'Annuler')}
                       </Button>
                     </div>
                   </div>
@@ -154,7 +169,9 @@ export const CategoryManagerModal: React.FC<CategoryManagerModalProps> = ({ isOp
                       {index > 0 && (
                         <button
                           type="button"
-                          aria-label={`Monter ${category.name}`}
+                          aria-label={t('library.category_move_up', 'Monter {{name}}', {
+                            name: category.name,
+                          })}
                           onClick={() => handleMove(index, -1)}
                           className="rounded-lg border border-white/10 p-1.5 text-white/60 hover:text-white"
                         >
@@ -164,7 +181,9 @@ export const CategoryManagerModal: React.FC<CategoryManagerModalProps> = ({ isOp
                       {index < sorted.length - 1 && (
                         <button
                           type="button"
-                          aria-label={`Descendre ${category.name}`}
+                          aria-label={t('library.category_move_down', 'Descendre {{name}}', {
+                            name: category.name,
+                          })}
                           onClick={() => handleMove(index, 1)}
                           className="rounded-lg border border-white/10 p-1.5 text-white/60 hover:text-white"
                         >
@@ -173,39 +192,51 @@ export const CategoryManagerModal: React.FC<CategoryManagerModalProps> = ({ isOp
                       )}
                       <button
                         type="button"
-                        aria-label={`Renommer ${category.name}`}
+                        aria-label={t('library.category_rename_label', 'Renommer {{name}}', {
+                          name: category.name,
+                        })}
                         onClick={() => startRename(category)}
                         className="rounded-lg border border-white/10 px-2 py-1.5 text-xs font-bold uppercase text-white/60 hover:text-white"
                       >
-                        Renommer
+                        {t('library.category_rename', 'Renommer')}
                       </button>
                       {confirmingDeleteId === category.id ? (
                         <>
                           <button
                             type="button"
-                            aria-label={`Confirmer la suppression de ${category.name}`}
+                            aria-label={t(
+                              'library.category_delete_confirm_label',
+                              'Confirmer la suppression de {{name}}',
+                              { name: category.name },
+                            )}
                             onClick={() => handleDelete(category.id)}
                             className="rounded-lg border border-red-500/40 px-2 py-1.5 text-xs font-bold uppercase text-red-300 hover:text-red-200"
                           >
-                            Confirmer
+                            {t('library.category_confirm', 'Confirmer')}
                           </button>
                           <button
                             type="button"
-                            aria-label={`Annuler la suppression de ${category.name}`}
+                            aria-label={t(
+                              'library.category_delete_cancel_label',
+                              'Annuler la suppression de {{name}}',
+                              { name: category.name },
+                            )}
                             onClick={() => setConfirmingDeleteId(null)}
                             className="rounded-lg border border-white/10 px-2 py-1.5 text-xs font-bold uppercase text-white/60 hover:text-white"
                           >
-                            Annuler
+                            {t('common.cancel', 'Annuler')}
                           </button>
                         </>
                       ) : (
                         <button
                           type="button"
-                          aria-label={`Supprimer ${category.name}`}
+                          aria-label={t('library.category_delete_label', 'Supprimer {{name}}', {
+                            name: category.name,
+                          })}
                           onClick={() => setConfirmingDeleteId(category.id)}
                           className="rounded-lg border border-red-500/20 px-2 py-1.5 text-xs font-bold uppercase text-red-400 hover:text-red-300"
                         >
-                          Supprimer
+                          {t('library.category_delete', 'Supprimer')}
                         </button>
                       )}
                     </div>

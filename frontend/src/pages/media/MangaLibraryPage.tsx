@@ -35,6 +35,11 @@ export const MangaLibraryPage: React.FC = () => {
   const navigate = useNavigate();
 
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  // L'auth est un état transitoire, pas un fait acquis : le store démarre à
+  // `{ isAuthenticated: false, isLoading: true }` et Firebase tranche de façon
+  // asynchrone. Sans distinguer « pas connecté » de « pas encore su », la
+  // surface catégories se comporte comme pour un anonyme pendant ce laps.
+  const isAuthLoading = useAuthStore((s) => s.isLoading);
   const { categories, isLoading: categoriesLoading } = useCategories(isAuthenticated);
 
   const [activeTab, setActiveTab] = useState<'all' | 'reading' | 'plan_to_read' | 'completed'>(
@@ -349,16 +354,25 @@ export const MangaLibraryPage: React.FC = () => {
                       decoding="async"
                     />
 
-                    {/* Category picker trigger — même garde que le sélecteur
-                        qu'il ouvre, sinon le bouton resterait cliquable pour
-                        rien. */}
-                    {isAuthenticated && (
+                    {/* Category picker trigger. Monté dès que l'authentification
+                        est établie OU encore en cours de résolution, puis
+                        désactivé tant qu'elle n'est pas tranchée.
+                        `isAuthenticated` seul le faisait apparaître APRÈS
+                        Firebase : les cartes, elles, viennent du cache persisté
+                        24 h et sont peintes tout de suite, si bien que l'icône
+                        surgissait sur une grille déjà affichée. Le rendre
+                        cliquable pendant ce laps ouvrirait le sélecteur sans
+                        session — d'où `disabled`, qui empêche aussi le
+                        sélecteur lui-même d'être monté (il l'est via cet
+                        état). */}
+                    {(isAuthenticated || isAuthLoading) && (
                       <button
                         onClick={() => setCategoryPickerMediaId(fav.manga.id)}
+                        disabled={isAuthLoading}
                         aria-label={t('library.card_categories', 'Catégories de {{title}}', {
                           title: fav.manga.title,
                         })}
-                        className="absolute top-4 left-4 p-1.5 bg-black/60 hover:bg-black/80 backdrop-blur-md text-white/80 hover:text-yellow-400 rounded-full border border-white/10 transition-colors"
+                        className="absolute top-4 left-4 p-1.5 bg-black/60 hover:bg-black/80 backdrop-blur-md text-white/80 hover:text-yellow-400 rounded-full border border-white/10 transition-colors disabled:cursor-default disabled:opacity-40 disabled:hover:bg-black/60 disabled:hover:text-white/80"
                       >
                         <Tag className="w-3.5 h-3.5" />
                       </button>
