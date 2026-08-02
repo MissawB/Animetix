@@ -10,6 +10,9 @@ interface CatalogToolbarProps {
   loadingMangas: boolean;
   /** Nombre de feuilles actives dans la sélection appliquée (Task 9). */
   activeFilterCount: number;
+  /** `true` quand `/filters/` est injoignable : le bouton se désactive au lieu
+   *  d'ouvrir une modale sur un arbre qu'on sait déjà absent. */
+  filtersUnavailable: boolean;
   onSourceChange: (value: string) => void;
   onSearchQueryChange: (value: string) => void;
   onSubmit: (e?: React.FormEvent) => void;
@@ -27,6 +30,7 @@ const CatalogToolbarComponent: React.FC<CatalogToolbarProps> = ({
   loadingSources,
   loadingMangas,
   activeFilterCount,
+  filtersUnavailable,
   onSourceChange,
   onSearchQueryChange,
   onSubmit,
@@ -86,7 +90,9 @@ const CatalogToolbarComponent: React.FC<CatalogToolbarProps> = ({
       <button
         type="button"
         onClick={onOpenFilters}
-        className="rounded-xl border border-[#F4F1E8]/15 px-4 py-3 text-xs font-black uppercase tracking-wider text-[#8F94A5] transition-colors hover:border-[#FDB913] hover:text-[#F4F1E8]"
+        disabled={filtersUnavailable}
+        title={filtersUnavailable ? 'Source injoignable : filtres indisponibles' : undefined}
+        className="rounded-xl border border-[#F4F1E8]/15 px-4 py-3 text-xs font-black uppercase tracking-wider text-[#8F94A5] transition-colors hover:border-[#FDB913] hover:text-[#F4F1E8] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-[#F4F1E8]/15 disabled:hover:text-[#8F94A5]"
       >
         {activeFilterCount > 0 ? `Filtres (${activeFilterCount})` : 'Filtres'}
       </button>

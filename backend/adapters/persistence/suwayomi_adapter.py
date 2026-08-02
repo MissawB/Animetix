@@ -143,7 +143,13 @@ class SuwayomiAdapter(SuwayomiPort):
           source(id: $id) {
             filters {
               %(fields)s
-              ... on GroupFilter { name filters { %(fields)s } }
+              ... on GroupFilter {
+                name
+                filters {
+                  %(fields)s
+                  ... on GroupFilter { name }
+                }
+              }
             }
           }
         }

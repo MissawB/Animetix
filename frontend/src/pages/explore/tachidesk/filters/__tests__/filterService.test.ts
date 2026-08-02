@@ -102,6 +102,31 @@ describe('selection helpers', () => {
     expect(sourceHasSort(withoutSort)).toBe(false);
   });
 
+  it('detects a sort filter nested inside a group (fails on a flat predicate)', () => {
+    // Le backend interroge `... on SortFilter` aux DEUX niveaux de l'arbre :
+    // une source peut donc déclarer son tri À L'INTÉRIEUR d'un groupe. Un
+    // prédicat qui ne regarde que la racine (`nodes.some(n => n.type ===
+    // 'sort')`) rendrait `false` ici et laisserait la barre A→Z affichée sur
+    // une source triée autrement qu'alphabétiquement.
+    const sortNestedInGroup: FilterNode[] = [
+      {
+        type: 'group',
+        position: 0,
+        name: 'Genres',
+        filters: [
+          {
+            type: 'sort',
+            position: 0,
+            name: 'Trier',
+            values: ['A'],
+            default: { index: 0, ascending: true },
+          },
+        ],
+      },
+    ];
+    expect(sourceHasSort(sortNestedInGroup)).toBe(true);
+  });
+
   // L'invariant central de la fonctionnalité : une entrée racine et des entrées
   // de groupe peuvent partager la MÊME position. Chaque fonction ne doit toucher
   // que les siennes — un prédicat simplifié à `c.position === position` détruirait

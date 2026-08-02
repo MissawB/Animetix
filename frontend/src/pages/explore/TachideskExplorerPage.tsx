@@ -30,6 +30,7 @@ const TachideskExplorerPage: React.FC = () => {
     filterSelection,
     activeFilterCount,
     showAlphabet,
+    filtersUnavailable,
     onFiltersApplied,
     selectedManga,
     setSelectedManga,
@@ -131,6 +132,7 @@ const TachideskExplorerPage: React.FC = () => {
                   loadingSources={loadingSources}
                   loadingMangas={loadingMangas}
                   activeFilterCount={activeFilterCount}
+                  filtersUnavailable={filtersUnavailable}
                   onSourceChange={setSelectedSource}
                   onSearchQueryChange={setSearchQuery}
                   onSubmit={handleSearch}

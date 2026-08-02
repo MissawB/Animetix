@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi } from 'vitest';
-import { FilterControl } from '../FilterControl';
+import { FilterControl, GROUP_SEARCH_THRESHOLD } from '../FilterControl';
 import type { FilterChange, FilterNode } from '../filterService';
 
 const renderNode = (node: FilterNode, changes: FilterChange[] = []) => {
@@ -177,8 +177,8 @@ describe('FilterControl', () => {
   });
 
   it.each([
-    [12, false],
-    [13, true],
+    [GROUP_SEARCH_THRESHOLD, false],
+    [GROUP_SEARCH_THRESHOLD + 1, true],
   ])('offers a search box for %i children: %s', async (count, expected) => {
     renderNode(group(count));
     await userEvent.click(screen.getByRole('button', { name: /Genre/ }));

@@ -9,8 +9,11 @@ export const sourceFiltersKey = (sourceId: string) => ['suwayomi', 'filters', so
 const NO_NODES: FilterNode[] = [];
 const NO_CHANGES: FilterChange[] = [];
 
-/** L'arbre déclaré par une source. `enabled` porte l'ouverture du panneau : on
- *  ne va chercher l'arbre que lorsqu'il va être affiché. */
+/** L'arbre déclaré par une source. Le seul appelant de production (
+ *  `useCatalogFilters`) passe `enabled = Boolean(selectedSource)` : l'arbre est
+ *  donc chargé dès qu'une source est choisie, panneau de filtres ouvert ou
+ *  non — et c'est voulu, puisque c'est cet arbre qui dit si la barre
+ *  alphabétique a un sens. */
 export function useSourceFilters(sourceId: string | undefined, enabled: boolean) {
   const query = useQuery({
     queryKey: sourceFiltersKey(sourceId ?? ''),

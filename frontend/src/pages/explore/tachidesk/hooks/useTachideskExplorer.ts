@@ -455,6 +455,7 @@ export const useTachideskExplorer = () => {
     filterSelection: catalogFilters.filterSelection,
     activeFilterCount: catalogFilters.activeFilterCount,
     showAlphabet: catalogFilters.showAlphabet,
+    filtersUnavailable: catalogFilters.filtersUnavailable,
     onFiltersApplied: catalogFilters.onFiltersApplied,
     selectedManga,
     setSelectedManga,

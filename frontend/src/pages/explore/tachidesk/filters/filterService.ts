@@ -99,6 +99,10 @@ export const countActiveFilters = (changes: FilterChange[]): number =>
   );
 
 /** Décidé sur la FORME, jamais sur le nom : un groupe intitulé « Sort » n'est
- *  pas un tri. Sert au garde-fou de la barre alphabétique. */
+ *  pas un tri. Recurse dans les groupes — le backend interroge `... on
+ *  SortFilter` aux DEUX niveaux, donc une source peut parfaitement déclarer
+ *  son tri à l'intérieur d'un groupe. */
 export const sourceHasSort = (nodes: FilterNode[]): boolean =>
-  nodes.some((node) => node.type === 'sort');
+  nodes.some(
+    (node) => node.type === 'sort' || (node.type === 'group' && sourceHasSort(node.filters)),
+  );
