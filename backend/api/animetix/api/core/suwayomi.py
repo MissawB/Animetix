@@ -14,6 +14,11 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from ...containers import Container
+from .suwayomi_filters import (
+    FilterFormatError,
+    filters_fingerprint,
+    parse_filter_changes,
+)
 
 logger = get_logger("animetix.api")
 
@@ -109,6 +114,49 @@ class SuwayomiSourcesView(APIView):
         return Response(sources)
 
 
+class SuwayomiSourceFiltersView(APIView):
+    """Arbre de filtres déclaré par une source (genres, statuts, tri, …).
+
+    Chaque source compose le sien : il n'existe aucun schéma commun, et les
+    filtres s'adressent par POSITION dans la liste. Publique, comme la liste
+    des sources et la recherche.
+    """
+
+    permission_classes = [permissions.AllowAny]
+
+    @inject
+    def __init__(
+        self, suwayomi_adapter=Provide[Container.persistence.suwayomi_adapter], **kwargs
+    ):
+        super().__init__(**kwargs)
+        self.suwayomi_adapter = suwayomi_adapter
+
+    def get(self, request):
+        source_id = request.query_params.get("source_id")
+        if not source_id:
+            return Response({"error": "Missing source_id parameter"}, status=400)
+        if not self.suwayomi_adapter:
+            return Response(
+                {"error": "Suwayomi integration not configured"}, status=500
+            )
+        try:
+            return Response(self.suwayomi_adapter.get_source_filters(source_id))
+        except SuwayomiUnavailableError:
+            return suwayomi_unreachable_response()
+
+
+def _selection_from(request):
+    """Sélection de filtres validée, ou une réponse 400 à renvoyer telle quelle.
+
+    Renvoie `(changes, None)` ou `(None, response)` : le paramètre vient du
+    client et atteint un service externe, il n'est jamais transmis tel quel.
+    """
+    try:
+        return parse_filter_changes(request.query_params.get("filters")), None
+    except FilterFormatError as exc:
+        return None, Response({"error": str(exc)}, status=400)
+
+
 class SuwayomiSearchView(APIView):
     """Recherche des mangas dans une source spécifique Suwayomi."""
 
@@ -130,25 +178,37 @@ class SuwayomiSearchView(APIView):
             page = 1
         if not source_id:
             return Response({"error": "Missing source_id parameter"}, status=400)
+        changes, error = _selection_from(request)
+        if error is not None:
+            return error
         if not self.suwayomi_adapter:
             return Response(
                 {"error": "Suwayomi integration not configured"}, status=500
             )
         try:
-            results = self.suwayomi_adapter.search_manga(source_id, query, page)
+            results = self.suwayomi_adapter.search_manga(
+                source_id, query, page, changes
+            )
         except SuwayomiUnavailableError:
             return suwayomi_unreachable_response()
         # {"mangas": [...], "hasNextPage": bool} — le front pagine dessus.
         return Response(results)
 
 
-def _cached_last_page(adapter, source_id, query):
+def _cached_last_page(adapter, source_id, query, changes=None):
     """Numéro de dernière page (mis en cache 10 min : le seek coûte ~10 requêtes,
-    et le catalogue « populaire » d'une source ne bouge que lentement)."""
-    cache_key = f"suwayomi:lastpage:{source_id}:{query}"
+    et le catalogue « populaire » d'une source ne bouge que lentement).
+
+    L'empreinte de la sélection entre dans la clé : sans elle, un catalogue
+    filtré réutiliserait les bornes du catalogue non filtré. Une sélection vide
+    rend une empreinte vide, donc la clé d'avant les filtres.
+    """
+    cache_key = (
+        f"suwayomi:lastpage:{source_id}:{query}:{filters_fingerprint(changes or [])}"
+    )
     last_page = cache.get(cache_key)
     if last_page is None:
-        last_page = adapter.find_last_page(source_id, query)
+        last_page = adapter.find_last_page(source_id, query, changes)
         cache.set(cache_key, last_page, 600)
     return last_page
 
@@ -171,8 +231,13 @@ class SuwayomiLastPageView(APIView):
         query = request.query_params.get("q", "")
         if not source_id:
             return Response({"error": "Missing source_id parameter"}, status=400)
+        changes, error = _selection_from(request)
+        if error is not None:
+            return error
         try:
-            last_page = _cached_last_page(self.suwayomi_adapter, source_id, query)
+            last_page = _cached_last_page(
+                self.suwayomi_adapter, source_id, query, changes
+            )
         except SuwayomiUnavailableError:
             return suwayomi_unreachable_response()
         return Response({"lastPage": last_page})
@@ -199,10 +264,15 @@ class SuwayomiSeekLetterView(APIView):
             return Response(
                 {"error": "Missing source_id or letter parameter"}, status=400
             )
+        changes, error = _selection_from(request)
+        if error is not None:
+            return error
         try:
-            last_page = _cached_last_page(self.suwayomi_adapter, source_id, query)
+            last_page = _cached_last_page(
+                self.suwayomi_adapter, source_id, query, changes
+            )
             page = self.suwayomi_adapter.find_page_for_letter(
-                source_id, query, letter, last_page
+                source_id, query, letter, last_page, changes
             )
         except SuwayomiUnavailableError:
             return suwayomi_unreachable_response()
