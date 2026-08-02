@@ -56,6 +56,13 @@ export async function recompressPage(blob: Blob, preset: QualityPreset): Promise
   } catch {
     return blob;
   } finally {
-    bitmap?.close();
+    // `close()` peut jeter (bitmap déjà fermé, implémentation exotique) ; une
+    // exception ici ne doit pas remplacer la valeur déjà décidée par le
+    // try/catch, sans quoi « ne jette JAMAIS » ne tiendrait plus.
+    try {
+      bitmap?.close();
+    } catch {
+      // Volontairement ignoré : la fermeture est un nettoyage, pas un résultat.
+    }
   }
 }

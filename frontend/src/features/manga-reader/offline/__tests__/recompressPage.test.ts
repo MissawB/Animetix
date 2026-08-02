@@ -126,4 +126,56 @@ describe('recompressPage', () => {
     expect(toBlob).toHaveBeenCalled();
     expect(result.size).toBe(50);
   });
+
+  // Le contrat est « ne jette JAMAIS » : même un nettoyage (close()) qui
+  // jette ne doit pas faire rejeter la promesse rendue à l'appelant.
+  it('still resolves with a blob when bitmap.close() throws', async () => {
+    vi.stubGlobal(
+      'createImageBitmap',
+      vi.fn(async () => ({
+        width: 800,
+        height: 1000,
+        close: vi.fn(() => {
+          throw new Error('bitmap déjà fermé');
+        }),
+      })),
+    );
+    stubEncode(200);
+
+    const result = await recompressPage(ORIGINAL, 'compact');
+
+    expect(result.size).toBe(200);
+    expect(result.type).toBe('image/webp');
+  });
+
+  // Safari < 16.4 expose `OffscreenCanvas` mais sans `convertToBlob` sur son
+  // prototype : une condition réduite à `typeof OffscreenCanvas !==
+  // 'undefined'` emprunterait à tort la voie OffscreenCanvas et jetterait.
+  it('falls back to a DOM canvas when OffscreenCanvas lacks convertToBlob', async () => {
+    stubDecode(800, 1000);
+    class OffscreenCanvasWithoutConvertToBlob {
+      constructor(
+        public width: number,
+        public height: number,
+      ) {}
+      getContext() {
+        return { drawImage: vi.fn() };
+      }
+    }
+    vi.stubGlobal('OffscreenCanvas', OffscreenCanvasWithoutConvertToBlob);
+    const toBlob = vi.fn((callback: (blob: Blob) => void) =>
+      callback(new Blob(['w'.repeat(60)], { type: 'image/webp' })),
+    );
+    vi.spyOn(document, 'createElement').mockReturnValue({
+      width: 0,
+      height: 0,
+      getContext: () => ({ drawImage: vi.fn() }),
+      toBlob,
+    } as unknown as HTMLCanvasElement);
+
+    const result = await recompressPage(ORIGINAL, 'compact');
+
+    expect(toBlob).toHaveBeenCalled();
+    expect(result.size).toBe(60);
+  });
 });
