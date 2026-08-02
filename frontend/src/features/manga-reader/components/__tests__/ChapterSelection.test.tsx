@@ -64,15 +64,18 @@ describe('ChapterSelection', () => {
   it('selects the whole range on a shift-click, bounds included', async () => {
     // Indispensable pour les 1 190 chapitres de One Piece : cocher un à un
     // n'est pas une option.
+    // userEvent.setup() maintient une session unique — sinon chaque appel
+    // (click, keyboard) ouvre sa propre session et l'état du modificateur est perdu.
+    const user = userEvent.setup();
     const onConfirm = renderList();
-    await userEvent.click(screen.getByRole('button', { name: /Sélectionner/ }));
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Sélectionner le chapitre 2' }));
 
-    await userEvent.keyboard('{Shift>}');
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Sélectionner le chapitre 5' }));
-    await userEvent.keyboard('{/Shift}');
+    await user.click(screen.getByRole('button', { name: /Sélectionner/ }));
+    await user.click(screen.getByRole('checkbox', { name: 'Sélectionner le chapitre 2' }));
+    await user.keyboard('{Shift>}');
+    await user.click(screen.getByRole('checkbox', { name: 'Sélectionner le chapitre 5' }));
+    await user.keyboard('{/Shift}');
 
-    await userEvent.click(screen.getByRole('button', { name: /Télécharger \(4\)/ }));
+    await user.click(screen.getByRole('button', { name: /Télécharger \(4\)/ }));
     expect(onConfirm).toHaveBeenCalledWith([2, 3, 4, 5]);
   });
 
@@ -114,20 +117,21 @@ describe('ChapterSelection', () => {
   it('follows the displayed order, not the numeric one', async () => {
     // Une liste triée décroissant doit sélectionner ce que l'utilisateur VOIT
     // entre ses deux clics.
+    // userEvent.setup() maintient une session unique pour shift-click.
+    const user = userEvent.setup();
     const descending: SelectableChapter[] = [5, 4, 3, 2, 1].map((n) => ({
       number: n,
       title: `Chapitre ${n}`,
     }));
     const onConfirm = renderList({ chapters: descending });
 
-    await userEvent.click(screen.getByRole('button', { name: /Sélectionner/ }));
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Sélectionner le chapitre 5' }));
+    await user.click(screen.getByRole('button', { name: /Sélectionner/ }));
+    await user.click(screen.getByRole('checkbox', { name: 'Sélectionner le chapitre 5' }));
+    await user.keyboard('{Shift>}');
+    await user.click(screen.getByRole('checkbox', { name: 'Sélectionner le chapitre 3' }));
+    await user.keyboard('{/Shift}');
 
-    await userEvent.keyboard('{Shift>}');
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Sélectionner le chapitre 3' }));
-    await userEvent.keyboard('{/Shift}');
-
-    await userEvent.click(screen.getByRole('button', { name: /Télécharger \(3\)/ }));
+    await user.click(screen.getByRole('button', { name: /Télécharger \(3\)/ }));
     // Ordre d'affichage : 5, 4, 3 — et c'est cet ordre qui est remonté.
     expect(onConfirm).toHaveBeenCalledWith([5, 4, 3]);
   });
