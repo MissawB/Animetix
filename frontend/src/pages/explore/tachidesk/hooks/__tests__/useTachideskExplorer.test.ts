@@ -229,6 +229,22 @@ describe('useTachideskExplorer', () => {
     expect(result.current.onToggleChapterRead).toBeInstanceOf(Function);
   });
 
+  it('exposes the composite media id the reader and the offline library use', async () => {
+    // L'id BRUT (`manga-1`) rangerait les chapitres mis en file à une clé que
+    // le lecteur ne consulte jamais (il route sur le composite) : téléchargés
+    // et invisibles. C'est ce composite, calculé une seule fois ici, que
+    // MangaDetailModal doit recevoir et transmettre tel quel à la file.
+    const { result } = renderHook(() => useTachideskExplorer(), { wrapper });
+    await waitFor(() => expect(result.current.selectedSource).toBe('src-1'));
+
+    act(() => {
+      result.current.setSelectedManga(mockMangas[0]);
+    });
+
+    await waitFor(() => expect(result.current.progressMediaId).toMatch(/^suwayomi:src-1:/));
+    expect(result.current.progressMediaId).toBe('suwayomi:src-1:manga-1');
+  });
+
   it('keeps progress fields undefined and makes no progress network call for an anonymous visitor', async () => {
     mockIsAuthenticated = false;
     const { result } = renderHook(() => useTachideskExplorer(), { wrapper });

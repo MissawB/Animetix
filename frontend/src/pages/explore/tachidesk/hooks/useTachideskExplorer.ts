@@ -1,7 +1,7 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import type { Source, Manga, Chapter, Extension, ExtensionAction, MangaDetails } from '../types';
+import type { Source, Manga, Chapter, MangaDetails } from '../types';
 import { apiClient } from '../../../../utils/apiClient';
 import { useAuthStore } from '../../../../store/authStore';
 import { exploreService } from '../../../../features/explore/services/exploreService';
@@ -11,13 +11,17 @@ import {
 } from '../../../../features/manga-reader/progress/useMangaProgress';
 import { markChaptersRead } from '../../../../features/manga-reader/progress/progressService';
 import { useCatalogFilters } from './useCatalogFilters';
+import { useSourceExtensions } from './useSourceExtensions';
 
 /**
  * Message d'erreur clair pour l'explorateur Suwayomi. Quand le backend renvoie
  * un 503 « suwayomi_unreachable » (serveur non démarré), on affiche son message
  * actionnable ; sinon on retombe sur un libellé générique.
+ *
+ * Exportée : `useSourceExtensions` (extrait ci-dessous) en a aussi besoin, et
+ * on ne duplique pas un helper d'un seul mot de large pour ça.
  */
-const suwayomiErrorMessage = (err: unknown, fallback: string): string => {
+export const suwayomiErrorMessage = (err: unknown, fallback: string): string => {
   const e = err as { status?: number; message?: string } | null;
   if (e?.status === 503 && e.message) return e.message;
   return fallback;
@@ -44,12 +48,6 @@ export const useTachideskExplorer = () => {
   const [isFiltersOpen, setIsFiltersOpen] = useState(false); // voir useCatalogFilters (Task 5-9)
   const catalogFilters = useCatalogFilters(selectedSource, setPage);
   const { withFilters, appliedFiltersParam } = catalogFilters;
-
-  // Extensions States
-  const [extensions, setExtensions] = useState<Extension[]>([]);
-  const [extensionSearchQuery, setExtensionSearchQuery] = useState<string>('');
-  const [loadingExtensions, setLoadingExtensions] = useState<boolean>(false);
-  const [actionProgress, setActionProgress] = useState<Record<string, boolean>>({});
 
   // Details Modal States
   const [selectedManga, setSelectedManga] = useState<Manga | null>(null);
@@ -106,19 +104,6 @@ export const useTachideskExplorer = () => {
     }
   }, [selectedSource]);
 
-  const fetchExtensions = useCallback(async () => {
-    setLoadingExtensions(true);
-    setError(null);
-    try {
-      const data = await exploreService.getSuwayomiExtensions();
-      setExtensions(data as unknown as Extension[]);
-    } catch (err) {
-      setError(suwayomiErrorMessage(err, 'Impossible de charger les extensions Suwayomi'));
-    } finally {
-      setLoadingExtensions(false);
-    }
-  }, []);
-
   // Fetch available sources on mount. Defer in a microtask so the effect body
   // does not synchronously reach setState (avoids cascading renders).
   useEffect(() => {
@@ -127,14 +112,12 @@ export const useTachideskExplorer = () => {
     });
   }, [fetchSources]);
 
-  // Fetch extensions when tab changes
-  useEffect(() => {
-    if (activeTab === 'extensions') {
-      queueMicrotask(() => {
-        void fetchExtensions();
-      });
-    }
-  }, [activeTab, fetchExtensions]);
+  // Extensions Suwayomi : état, chargement, action d'installation et listes
+  // dérivées, extraites (voir useSourceExtensions.ts) pour la même raison que
+  // useCatalogFilters — garder ce fichier sous le plafond de lignes du repo.
+  // `fetchSources` lui est passé : une installation d'extension peut faire
+  // apparaître de nouvelles sources.
+  const sourceExtensions = useSourceExtensions(activeTab, setError, fetchSources);
 
   const fetchMangas = useCallback(
     async (pageNum: number) => {
@@ -365,36 +348,6 @@ export const useTachideskExplorer = () => {
     [selectedManga, selectedSource, navigate],
   );
 
-  const handleExtensionAction = useCallback(
-    async (pkgName: string, action: ExtensionAction) => {
-      // Installer/mettre à jour/désinstaller mute le serveur Suwayomi → login requis.
-      // On tranche en amont pour un message clair au lieu d'un 401 opaque (la liste,
-      // elle, reste consultable en anonyme).
-      if (!useAuthStore.getState().isAuthenticated) {
-        setError('Connecte-toi pour installer ou mettre à jour des extensions.');
-        return;
-      }
-      setActionProgress((prev) => ({ ...prev, [pkgName]: true }));
-      setError(null);
-      try {
-        await apiClient('/api/v1/explore/suwayomi/extensions/action/', {
-          method: 'POST',
-          body: JSON.stringify({ ids: [pkgName], action }),
-          skipToast: true,
-        });
-
-        // Refresh both list of extensions and sources list to sync
-        await fetchExtensions();
-        await fetchSources();
-      } catch {
-        setError(`L'action ${action} a échoué`);
-      } finally {
-        setActionProgress((prev) => ({ ...prev, [pkgName]: false }));
-      }
-    },
-    [fetchExtensions, fetchSources],
-  );
-
   const getProxiedImageUrl = useCallback((url: string) => {
     if (!url) return 'https://via.placeholder.com/300x450';
     // Ne PAS re-proxifier une URL déjà servie par l'app (manga importé). En
@@ -410,31 +363,6 @@ export const useTachideskExplorer = () => {
       return url;
     }
   }, []);
-
-  // Extensions filtering
-  const filteredExtensions = useMemo(
-    () =>
-      extensions.filter(
-        (ext) =>
-          ext.name.toLowerCase().includes(extensionSearchQuery.toLowerCase()) ||
-          ext.pkgName.toLowerCase().includes(extensionSearchQuery.toLowerCase()) ||
-          ext.lang.toLowerCase().includes(extensionSearchQuery.toLowerCase()),
-      ),
-    [extensions, extensionSearchQuery],
-  );
-
-  const updateExtensions = useMemo(
-    () => filteredExtensions.filter((ext) => ext.hasUpdate),
-    [filteredExtensions],
-  );
-  const installedExtensions = useMemo(
-    () => filteredExtensions.filter((ext) => ext.isInstalled && !ext.hasUpdate),
-    [filteredExtensions],
-  );
-  const availableExtensions = useMemo(
-    () => filteredExtensions.filter((ext) => !ext.isInstalled),
-    [filteredExtensions],
-  );
 
   return {
     activeTab,
@@ -461,29 +389,21 @@ export const useTachideskExplorer = () => {
     setSelectedManga,
     mangaDetails,
     chapters,
-    extensions,
-    extensionSearchQuery,
-    setExtensionSearchQuery,
-    actionProgress,
+    // Extensions Suwayomi (état, listes dérivées, action d'installation) :
+    // même noms qu'avant l'extraction, voir useSourceExtensions.ts.
+    ...sourceExtensions,
     loadingSources,
     loadingMangas,
     loadingDetails,
-    loadingExtensions,
     importingChapter,
     error,
     setError,
     importStatus,
     fetchSources,
-    fetchExtensions,
     handleSearch,
     selectManga,
     handleReadChapter,
-    handleExtensionAction,
     getProxiedImageUrl,
-    filteredExtensions,
-    updateExtensions,
-    installedExtensions,
-    availableExtensions,
     isFavorited,
     favoriteStatus,
     togglingFavorite,

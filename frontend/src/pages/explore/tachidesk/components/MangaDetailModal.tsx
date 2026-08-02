@@ -311,8 +311,16 @@ const MangaDetailModalComponent: React.FC<MangaDetailModalProps> = ({
           ) : (
             <ChapterSelection
               chapters={sortedChapters.map((c) => ({ number: c.chapterNumber, title: c.name }))}
-              // Popup Tachidesk : pas de progression Animetix ici, donc pas de
-              // raccourci « Non lus » (isReadByNumber reste undefined).
+              // `progressTrackingEnabled` porte déjà le gating anonyme (posé par
+              // `useTachideskExplorer`, cf. plus haut) : la popup affiche bien des
+              // pastilles de lecture pour un utilisateur connecté, donc le
+              // raccourci « Non lus » doit suivre la même règle, pas rester figé
+              // à `undefined` comme si la popup n'avait jamais de progression.
+              isReadByNumber={
+                progressTrackingEnabled
+                  ? (n) => Boolean(progressByChapter?.get(n)?.is_read)
+                  : undefined
+              }
               onConfirm={(numbers) =>
                 void addToQueue(
                   numbers.map((n) => ({
