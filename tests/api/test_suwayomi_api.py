@@ -53,8 +53,8 @@ def test_suwayomi_search_view(api_client, mock_suwayomi_adapter):
     assert len(response.data["mangas"]) == 1
     assert response.data["mangas"][0]["title"] == "One Piece"
     assert response.data["hasNextPage"] is True
-    # page par défaut = 1
-    mock_suwayomi_adapter.search_manga.assert_called_once_with("1", "One Piece", 1)
+    # page par défaut = 1, sélection de filtres vide par défaut
+    mock_suwayomi_adapter.search_manga.assert_called_once_with("1", "One Piece", 1, [])
 
 
 @pytest.mark.django_db

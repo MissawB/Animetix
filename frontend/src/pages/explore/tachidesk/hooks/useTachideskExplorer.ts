@@ -10,6 +10,7 @@ import {
   mangaProgressKey,
 } from '../../../../features/manga-reader/progress/useMangaProgress';
 import { markChaptersRead } from '../../../../features/manga-reader/progress/progressService';
+import { useCatalogFilters } from './useCatalogFilters';
 
 /**
  * Message d'erreur clair pour l'explorateur Suwayomi. Quand le backend renvoie
@@ -40,6 +41,10 @@ export const useTachideskExplorer = () => {
   // Dernière page (calculée en fond) : permet « aller à la fin » et de borner.
   const [lastPage, setLastPage] = useState<number | null>(null);
 
+  const [isFiltersOpen, setIsFiltersOpen] = useState(false); // voir useCatalogFilters (Task 5-9)
+  const catalogFilters = useCatalogFilters(selectedSource, setPage);
+  const { withFilters, appliedFiltersParam } = catalogFilters;
+
   // Extensions States
   const [extensions, setExtensions] = useState<Extension[]>([]);
   const [extensionSearchQuery, setExtensionSearchQuery] = useState<string>('');
@@ -62,12 +67,10 @@ export const useTachideskExplorer = () => {
   const [error, setError] = useState<string | null>(null);
   const [importStatus, setImportStatus] = useState<string | null>(null);
 
-  // Progression de lecture (Task 7/9) : la popup est purement présentationnelle,
-  // l'appel réseau (et son gating anonyme) vit ici. Même id que celui utilisé
-  // par le lecteur pour un manga Suwayomi non encore importé.
-  // Sélecteur réactif (pas `.getState()`) : sinon une connexion pendant que la
-  // popup est déjà montée laisse le suivi de lecture invisible jusqu'au
-  // prochain re-render sans rapport (cf. ChapterList.tsx, même pattern).
+  // Progression de lecture (Task 7/9) : popup présentationnelle, appel réseau
+  // (et gating anonyme) ici. Sélecteur réactif (pas `.getState()`) : sinon une
+  // connexion pendant que la popup est déjà montée laisse le suivi invisible
+  // jusqu'au prochain re-render sans rapport (cf. ChapterList.tsx, idem).
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const progressMediaId = selectedManga
     ? `suwayomi:${selectedSource}:${selectedManga.id}`
@@ -140,9 +143,9 @@ export const useTachideskExplorer = () => {
       setError(null);
       try {
         const data: { mangas?: Manga[]; hasNextPage?: boolean } = await apiClient(
-          `/api/v1/explore/suwayomi/search/?source_id=${selectedSource}&q=${encodeURIComponent(
-            searchQuery,
-          )}&page=${pageNum}`,
+          withFilters(
+            `/api/v1/explore/suwayomi/search/?source_id=${selectedSource}&q=${encodeURIComponent(searchQuery)}&page=${pageNum}`,
+          ),
           { skipToast: true },
         );
         setMangas(data?.mangas ?? []);
@@ -155,7 +158,7 @@ export const useTachideskExplorer = () => {
         setLoadingMangas(false);
       }
     },
-    [selectedSource, searchQuery],
+    [selectedSource, searchQuery, withFilters],
   );
 
   // Dernière page, calculée en fond (le seek coûte quelques requêtes, mis en
@@ -164,19 +167,18 @@ export const useTachideskExplorer = () => {
     if (!selectedSource) return;
     try {
       const d: { lastPage?: number } = await apiClient(
-        `/api/v1/explore/suwayomi/last-page/?source_id=${selectedSource}&q=${encodeURIComponent(
-          searchQuery,
-        )}`,
+        withFilters(
+          `/api/v1/explore/suwayomi/last-page/?source_id=${selectedSource}&q=${encodeURIComponent(searchQuery)}`,
+        ),
         { skipToast: true },
       );
       setLastPage(typeof d?.lastPage === 'number' ? d.lastPage : null);
     } catch {
       setLastPage(null);
     }
-  }, [selectedSource, searchQuery]);
+  }, [selectedSource, searchQuery, withFilters]);
 
-  // Nouvelle recherche (submit ou changement de source) : on repart page 1
-  // et on recalcule la dernière page pour la nouvelle requête.
+  // Nouvelle recherche : on repart page 1 et on recalcule la dernière page.
   const handleSearch = useCallback(
     async (e?: React.FormEvent) => {
       if (e) e.preventDefault();
@@ -205,9 +207,9 @@ export const useTachideskExplorer = () => {
       setLoadingMangas(true);
       try {
         const d: { page?: number; lastPage?: number } = await apiClient(
-          `/api/v1/explore/suwayomi/seek-letter/?source_id=${selectedSource}&q=${encodeURIComponent(
-            searchQuery,
-          )}&letter=${encodeURIComponent(letter)}`,
+          withFilters(
+            `/api/v1/explore/suwayomi/seek-letter/?source_id=${selectedSource}&q=${encodeURIComponent(searchQuery)}&letter=${encodeURIComponent(letter)}`,
+          ),
           { skipToast: true },
         );
         if (typeof d?.lastPage === 'number') setLastPage(d.lastPage);
@@ -219,11 +221,11 @@ export const useTachideskExplorer = () => {
         setLoadingMangas(false);
       }
     },
-    [selectedSource, searchQuery, fetchMangas],
+    [selectedSource, searchQuery, fetchMangas, withFilters],
   );
 
-  // Recharge la page 1 quand la source (ou l'onglet) change, et (re)calcule la
-  // dernière page en tâche de fond.
+  // Recharge la page 1 quand la source, l'onglet, ou la sélection de filtres
+  // appliquée change (`apply()` seul rejoue déjà le catalogue).
   useEffect(() => {
     if (selectedSource && activeTab === 'catalog') {
       queueMicrotask(() => {
@@ -234,7 +236,7 @@ export const useTachideskExplorer = () => {
       });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedSource, activeTab]);
+  }, [selectedSource, activeTab, appliedFiltersParam]);
 
   const selectManga = useCallback(
     async (manga: Manga) => {
@@ -448,6 +450,13 @@ export const useTachideskExplorer = () => {
     lastPage,
     goToPage,
     seekLetter,
+    isFiltersOpen,
+    setIsFiltersOpen,
+    filterSelection: catalogFilters.filterSelection,
+    activeFilterCount: catalogFilters.activeFilterCount,
+    showAlphabet: catalogFilters.showAlphabet,
+    filtersUnavailable: catalogFilters.filtersUnavailable,
+    onFiltersApplied: catalogFilters.onFiltersApplied,
     selectedManga,
     setSelectedManga,
     mangaDetails,

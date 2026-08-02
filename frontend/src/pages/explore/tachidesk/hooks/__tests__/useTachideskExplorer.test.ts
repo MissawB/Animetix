@@ -81,6 +81,10 @@ describe('useTachideskExplorer', () => {
     // Default mock implementation to avoid unhandled promise rejections
     mockApiClient.mockImplementation(async (url) => {
       if (url.includes('/sources/')) return mockSources;
+      // Arbre de filtres (Task 9) : aucun filtre déclaré par défaut, aiguillé
+      // AVANT `/extensions/`/`/search/` pour ne jamais tomber dans une autre
+      // branche et renvoyer `undefined` aux tests existants.
+      if (url.includes('/filters/')) return [];
       if (url.includes('/extensions/')) return [];
       // La recherche paginée renvoie { mangas, hasNextPage } (fetchSourceManga).
       if (url.includes('/search/')) return { mangas: mockMangas, hasNextPage: false };

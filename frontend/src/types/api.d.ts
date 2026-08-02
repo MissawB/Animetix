@@ -1041,6 +1041,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/explore/suwayomi/filters/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Arbre de filtres déclaré par une source (genres, statuts, tri, …).
+         *
+         *     Chaque source compose le sien : il n'existe aucun schéma commun, et les
+         *     filtres s'adressent par POSITION dans la liste. Publique, comme la liste
+         *     des sources et la recherche.
+         */
+        get: operations["api_v1_explore_suwayomi_filters_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/explore/suwayomi/import/": {
         parameters: {
             query?: never;
@@ -6106,6 +6129,24 @@ export interface operations {
         };
     };
     api_v1_explore_suwayomi_extensions_action_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    api_v1_explore_suwayomi_filters_retrieve: {
         parameters: {
             query?: never;
             header?: never;

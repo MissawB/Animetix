@@ -8,6 +8,65 @@ from core.ports.suwayomi_port import SuwayomiPort
 logger = logging.getLogger("animetix.suwayomi")
 
 
+_FILTER_TYPES = {
+    "HeaderFilter": "header",
+    "SeparatorFilter": "separator",
+    "TextFilter": "text",
+    "CheckBoxFilter": "checkbox",
+    "TriStateFilter": "tristate",
+    "SelectFilter": "select",
+    "SortFilter": "sort",
+    "GroupFilter": "group",
+}
+
+
+def _normalise_filters(
+    nodes: List[Dict[str, Any]], nested: bool = False
+) -> List[Dict[str, Any]]:
+    """Aplati l'union GraphQL en JSON discriminé.
+
+    `position` est l'INDEX dans la liste : c'est ce que `FilterChangeInput`
+    attend. Un type inconnu garde donc sa place plutôt que d'être écarté —
+    l'écarter décalerait toutes les positions suivantes.
+    """
+    out: List[Dict[str, Any]] = []
+    for position, node in enumerate(nodes):
+        kind = _FILTER_TYPES.get(node.get("__typename"), "unsupported")
+        entry: Dict[str, Any] = {
+            "type": kind,
+            "position": position,
+            "name": node.get("name") or "",
+        }
+        if kind == "text":
+            entry["default"] = node.get("textDefault") or ""
+        elif kind == "checkbox":
+            entry["default"] = bool(node.get("boolDefault"))
+        elif kind == "tristate":
+            entry["default"] = node.get("triDefault") or "IGNORE"
+        elif kind == "select":
+            entry["values"] = node.get("values") or []
+            entry["default"] = node.get("selectDefault") or 0
+        elif kind == "sort":
+            entry["values"] = node.get("values") or []
+            raw_default = node.get("sortDefault") or {}
+            entry["default"] = {
+                "index": raw_default.get("index") or 0,
+                "ascending": bool(raw_default.get("ascending")),
+            }
+        elif kind == "group":
+            # Les groupes imbriqués (groupe dans groupe) ne sont pas interrogés
+            # par la requête GraphQL : il n'y a pas de fragment `... on GroupFilter`
+            # au niveau imbriqué. Un groupe imbriqué reste typé "group" mais avec
+            # `filters: []` forcé (ses enfants ne sont pas récupérés).
+            entry["filters"] = (
+                []
+                if nested
+                else _normalise_filters(node.get("filters") or [], nested=True)
+            )
+        out.append(entry)
+    return out
+
+
 class SuwayomiUnavailableError(Exception):
     """Le serveur Suwayomi/Tachidesk est injoignable (non démarré ou mauvaise URL).
 
@@ -64,8 +123,47 @@ class SuwayomiAdapter(SuwayomiPort):
         data = self._query(q)
         return data.get("sources", {}).get("nodes", [])
 
+    # Les membres de l'union `Filter` typent `default` différemment (String,
+    # Boolean, TriState, SortSelection) : sans ALIAS, Suwayomi rejette la
+    # requête avec `FieldsConflict` et l'arbre revient vide.
+    _FILTER_FIELDS = """
+      __typename
+      ... on HeaderFilter { name }
+      ... on SeparatorFilter { name }
+      ... on TextFilter { name textDefault: default }
+      ... on CheckBoxFilter { name boolDefault: default }
+      ... on TriStateFilter { name triDefault: default }
+      ... on SelectFilter { name values selectDefault: default }
+      ... on SortFilter { name values sortDefault: default { ascending index } }
+    """
+
+    def get_source_filters(self, source_id: str) -> List[Dict[str, Any]]:
+        q = """
+        query SourceFilters($id: LongString!) {
+          source(id: $id) {
+            filters {
+              %(fields)s
+              ... on GroupFilter {
+                name
+                filters {
+                  %(fields)s
+                  ... on GroupFilter { name }
+                }
+              }
+            }
+          }
+        }
+        """ % {"fields": self._FILTER_FIELDS}
+        data = self._query(q, {"id": str(source_id)})
+        source = data.get("source") or {}
+        return _normalise_filters(source.get("filters") or [])
+
     def search_manga(
-        self, source_id: str, query: str = "", page: int = 1
+        self,
+        source_id: str,
+        query: str = "",
+        page: int = 1,
+        filters: Optional[List[Dict[str, Any]]] = None,
     ) -> Dict[str, Any]:
         # Suwayomi ≥ v1.x : `fetchSourceManga` est une MUTATION à `input:{}` (et le
         # type enum est `FetchSourceMangaType`). L'ancienne forme
@@ -73,8 +171,8 @@ class SuwayomiAdapter(SuwayomiPort):
         # aucun manga affiché dans l'onglet Catalog.
         # Retourne {mangas, hasNextPage} pour permettre la pagination du catalogue.
         q = """
-        mutation Search($source: LongString!, $query: String, $type: FetchSourceMangaType!, $page: Int!) {
-          fetchSourceManga(input: { source: $source, query: $query, type: $type, page: $page }) {
+        mutation Search($source: LongString!, $query: String, $type: FetchSourceMangaType!, $page: Int!, $filters: [FilterChangeInput!]) {
+          fetchSourceManga(input: { source: $source, query: $query, type: $type, page: $page, filters: $filters }) {
             hasNextPage
             mangas {
               id
@@ -84,11 +182,16 @@ class SuwayomiAdapter(SuwayomiPort):
           }
         }
         """
+        # `POPULAR` n'applique PAS les filtres : mesuré sur la source, une
+        # sélection de genre y renvoie le catalogue inchangé. Dès qu'une
+        # sélection existe, la requête DOIT partir en SEARCH — sinon l'interface
+        # annonce des filtres actifs au-dessus de résultats qui ne le sont pas.
         vars = {
             "source": source_id,
             "query": query,
-            "type": "SEARCH" if query else "POPULAR",
+            "type": "SEARCH" if (query or filters) else "POPULAR",
             "page": max(1, int(page)),
+            "filters": filters or None,
         }
         data = self._query(q, vars)
         fsm = data.get("fetchSourceManga") or {}
@@ -99,7 +202,12 @@ class SuwayomiAdapter(SuwayomiPort):
 
     _MAX_PAGE = 100000  # garde-fou anti-boucle infinie
 
-    def find_last_page(self, source_id: str, query: str = "") -> int:
+    def find_last_page(
+        self,
+        source_id: str,
+        query: str = "",
+        filters: Optional[List[Dict[str, Any]]] = None,
+    ) -> int:
         """Trouve le numéro de la dernière page (recherche exponentielle puis
         binaire sur `hasNextPage`). Les jeux de résultats Suwayomi n'exposent pas
         de total ; on le déduit en ~O(log N) requêtes (rapides car la source
@@ -107,7 +215,7 @@ class SuwayomiAdapter(SuwayomiPort):
         1re page avec `hasNextPage=False` EST la dernière page réelle."""
         # Exponentiel : 1, 2, 4, 8, … jusqu'à une page sans page suivante.
         lo, hi = 1, 1
-        while self.search_manga(source_id, query, hi).get("hasNextPage"):
+        while self.search_manga(source_id, query, hi, filters).get("hasNextPage"):
             lo = hi
             hi *= 2
             if hi >= self._MAX_PAGE:
@@ -115,7 +223,7 @@ class SuwayomiAdapter(SuwayomiPort):
         # Binaire : plus petite page (lo, hi] avec hasNextPage=False.
         while lo + 1 < hi:
             mid = (lo + hi) // 2
-            if self.search_manga(source_id, query, mid).get("hasNextPage"):
+            if self.search_manga(source_id, query, mid, filters).get("hasNextPage"):
                 lo = mid
             else:
                 hi = mid
@@ -130,7 +238,12 @@ class SuwayomiAdapter(SuwayomiPort):
         return c if c.isalpha() else "#"  # '#' (ASCII 35) < 'A' (65)
 
     def find_page_for_letter(
-        self, source_id: str, query: str, letter: str, last_page: int
+        self,
+        source_id: str,
+        query: str,
+        letter: str,
+        last_page: int,
+        filters: Optional[List[Dict[str, Any]]] = None,
     ) -> int:
         """Page où commence une lettre donnée, par recherche binaire sur l'initiale
         du 1er titre de chaque page (le catalogue Suwayomi est trié alphabétiquement
@@ -141,7 +254,9 @@ class SuwayomiAdapter(SuwayomiPort):
         lo, hi = 1, max(1, int(last_page))
         while lo < hi:
             mid = (lo + hi) // 2
-            mangas = self.search_manga(source_id, query, mid).get("mangas") or []
+            mangas = (
+                self.search_manga(source_id, query, mid, filters).get("mangas") or []
+            )
             initial = self._title_initial(mangas[0]["title"]) if mangas else "Z"
             if initial < letter:
                 lo = mid + 1

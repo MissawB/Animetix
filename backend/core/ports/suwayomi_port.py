@@ -10,13 +10,44 @@ class SuwayomiPort(ABC):
         pass
 
     @abstractmethod
+    def get_source_filters(self, source_id: str) -> List[Dict[str, Any]]:
+        """Fetch the filter tree for a manga source from Suwayomi."""
+        pass
+
+    @abstractmethod
     def search_manga(
-        self, source_id: str, query: str = "", page: int = 1
+        self,
+        source_id: str,
+        query: str = "",
+        page: int = 1,
+        filters: Optional[List[Dict[str, Any]]] = None,
     ) -> Dict[str, Any]:
         """Search / list popular manga from a source (paginé).
 
         Retourne ``{"mangas": [...], "hasNextPage": bool}``.
         """
+        pass
+
+    @abstractmethod
+    def find_last_page(
+        self,
+        source_id: str,
+        query: str = "",
+        filters: Optional[List[Dict[str, Any]]] = None,
+    ) -> int:
+        """Trouve le numéro de la dernière page (recherche exponentielle puis binaire sur `hasNextPage`)."""
+        pass
+
+    @abstractmethod
+    def find_page_for_letter(
+        self,
+        source_id: str,
+        query: str,
+        letter: str,
+        last_page: int,
+        filters: Optional[List[Dict[str, Any]]] = None,
+    ) -> int:
+        """Page où commence une lettre donnée, par recherche binaire sur l'initiale du 1er titre."""
         pass
 
     @abstractmethod
