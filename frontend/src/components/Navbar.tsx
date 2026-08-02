@@ -22,6 +22,8 @@ import { usePersonalizationStore } from '../store/personalizationStore';
 import { useNotificationStore } from '../store/notificationStore';
 import { PersonalizationPanel } from './shared/PersonalizationPanel';
 import { Avatar } from './ui/Avatar';
+import { QueueBadge } from '../features/manga-reader/offline/QueueBadge';
+import { useDownloadQueueRunner } from '../features/manga-reader/offline/useDownloadQueue';
 
 const Navbar: React.FC = () => {
   const { t } = useTranslation();
@@ -31,6 +33,11 @@ const Navbar: React.FC = () => {
   const { unreadCount } = useNotificationStore();
   const [showMenu, setShowMenu] = React.useState(false);
   const [showPersonalizationPanel, setShowPersonalizationPanel] = React.useState(false);
+
+  // UNE seule fois pour toute l'app : reprend la file au montage. La Navbar
+  // étant présente sur toutes les pages, c'est l'unique endroit où monter
+  // l'exécutant — deux montages créeraient deux exécutants concurrents.
+  useDownloadQueueRunner();
 
   const closeMenu = () => setShowMenu(false);
 
@@ -64,6 +71,9 @@ const Navbar: React.FC = () => {
 
       {/* Right: essentials + account menu */}
       <div className="flex shrink-0 items-center gap-2.5">
+        {/* File de téléchargement hors-ligne : ne rend rien si elle est vide */}
+        <QueueBadge />
+
         {user ? (
           <>
             {/* Solde Berrix — voix données (or) */}
