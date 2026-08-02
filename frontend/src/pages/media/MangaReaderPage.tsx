@@ -36,7 +36,7 @@ const MangaReaderPage: React.FC = () => {
   // Resumes at the saved position — once per chapter. See
   // useResumeReadingPosition for why the guard must wait on the progress
   // query settling rather than firing the moment pages are ready.
-  const { isResolved } = useResumeReadingPosition({
+  const { isResolved, savedPosition } = useResumeReadingPosition({
     mediaId,
     chapterId,
     isAuthenticated,
@@ -50,10 +50,15 @@ const MangaReaderPage: React.FC = () => {
   // Gated on `isResolved` as well as auth: before the resume answer lands,
   // currentPageIndex is a placeholder 0, and writing it would wipe the very
   // progress we are about to restore.
+  //
+  // `savedPosition` travels from the resume to the writer so the writer can
+  // tell "the user moved" from "the reader was just placed where the server
+  // said" — the latter needs no write, and no Suwayomi mutation behind it.
   const { saveState, markCurrentChapterRead } = useReadingProgress({
     mediaId,
     chapterNumber: chapterId,
     enabled: isAuthenticated && isResolved,
+    serverPosition: savedPosition,
   });
 
   const handleNextChapter = () => {
