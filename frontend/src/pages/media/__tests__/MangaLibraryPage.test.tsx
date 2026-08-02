@@ -17,10 +17,18 @@ vi.mock('../../../utils/apiClient', () => ({
 // la concernent pas ; seuls les tests de filtre par catégorie basculent ce
 // flag à true.
 let mockIsAuthenticated = false;
+// `isLoading` porte la fenêtre pendant laquelle Firebase n'a pas encore
+// tranché : le store démarre à `{ isAuthenticated: false, isLoading: true }`,
+// donc « pas connecté » et « pas encore su » sont deux états distincts.
+let mockIsAuthLoading = false;
 vi.mock('../../../store/authStore', () => {
-  const state = () => ({ isAuthenticated: mockIsAuthenticated });
+  const state = () => ({
+    isAuthenticated: mockIsAuthenticated,
+    isLoading: mockIsAuthLoading,
+  });
   const useAuthStore = Object.assign(
-    (selector: (s: { isAuthenticated: boolean }) => unknown) => selector(state()),
+    (selector: (s: { isAuthenticated: boolean; isLoading: boolean }) => unknown) =>
+      selector(state()),
     { getState: state },
   );
   return { useAuthStore };
@@ -53,6 +61,49 @@ describe('MangaLibraryPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockIsAuthenticated = false;
+    mockIsAuthLoading = false;
+  });
+
+  // L'icône d'étiquette n'apparaissait qu'APRÈS la résolution Firebase, alors
+  // que les cartes viennent du cache persisté 24 h et sont peintes tout de
+  // suite : elle surgissait sur une grille déjà affichée. Elle est désormais
+  // là dès le premier rendu, mais inerte tant que l'auth n'est pas tranchée —
+  // cliquable, elle ouvrirait le sélecteur sans session.
+  describe('category button during auth resolution', () => {
+    const categoryButton = () => screen.getByRole('button', { name: /Catégories de Berserk/i });
+
+    it('is present but disabled while Firebase has not answered', async () => {
+      mockIsAuthenticated = false;
+      mockIsAuthLoading = true;
+      mockApiClient.mockResolvedValue([fav]);
+
+      renderPage();
+
+      expect(await screen.findByText('Berserk')).toBeInTheDocument();
+      expect(categoryButton()).toBeDisabled();
+    });
+
+    it('becomes usable once the user is known to be signed in', async () => {
+      mockIsAuthenticated = true;
+      mockIsAuthLoading = false;
+      mockApiClient.mockResolvedValue([fav]);
+
+      renderPage();
+
+      expect(await screen.findByText('Berserk')).toBeInTheDocument();
+      expect(categoryButton()).toBeEnabled();
+    });
+
+    it('is gone once the visitor is known to be anonymous', async () => {
+      mockIsAuthenticated = false;
+      mockIsAuthLoading = false;
+      mockApiClient.mockResolvedValue([fav]);
+
+      renderPage();
+
+      expect(await screen.findByText('Berserk')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /Catégories de Berserk/i })).toBeNull();
+    });
   });
 
   // Audit dette 2026-07-19: a failed load used to be swallowed and rendered as

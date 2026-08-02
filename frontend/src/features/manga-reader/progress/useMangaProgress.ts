@@ -9,6 +9,17 @@ export const mangaProgressKey = (mediaId: string) => ['manga', mediaId, 'progres
  *  toute écriture de progression doit invalider les deux clés. */
 export const mangaFavoritesKey = ['manga-favorites'];
 
+/** Clé de l'appartenance d'UNE œuvre à la bibliothèque (le signet de la fiche
+ *  œuvre). À ne pas confondre avec `mangaFavoritesKey` ci-dessus, qui porte la
+ *  LISTE : les deux préfixes sont volontairement distincts (`manga-favorite` au
+ *  singulier), donc invalider l'un n'atteint pas l'autre.
+ *
+ *  Nommée ici parce qu'elle était recopiée littéralement à trois endroits —
+ *  dont le sélecteur de catégories, qui doit l'invalider pour que le signet ne
+ *  reste pas sur « absente » après une affectation. Un renommage du littéral
+ *  aurait cassé cette invalidation en silence. */
+export const mangaFavoriteKey = (mediaId: string) => ['manga-favorite', mediaId];
+
 /** `enabled` porte l'état de connexion : un visiteur anonyme n'émet aucun appel. */
 export function useMangaProgress(mediaId: string | undefined, enabled: boolean) {
   // Instant du montage, figé pour la durée de vie du composant. `useState`

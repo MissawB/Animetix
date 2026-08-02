@@ -226,3 +226,43 @@ def test_favorites_listing_avoids_n_plus_1_on_categories(
     with django_assert_num_queries(3):
         response = client.get(list_url)
     assert len(response.data) == 3
+
+
+@pytest.mark.django_db
+def test_booleans_are_not_accepted_as_category_ids(client_and_user):
+    """`bool` hérite de `int` : sans garde explicite, `[True]` passait la
+    validation et Django le convertissait en `1` — l'utilisateur se retrouvait
+    avec la catégorie n°1 affectée sans l'avoir demandée."""
+    client, user = client_and_user
+    category = client.post(
+        reverse("api_library_categories"), {"name": "Shonen"}, format="json"
+    ).data
+    # La catégorie n°1 de ce compte est une cible réelle pour la coercition.
+    assert MangaCategory.objects.filter(user=user).count() == 1
+
+    url = reverse("api_manga_categories", kwargs={"media_id": "suwayomi:1:809"})
+    for payload in ([True], [False], [category["id"], True]):
+        response = client.put(url, {"category_ids": payload}, format="json")
+        assert response.status_code == 400, payload
+
+    # Et surtout : rien n'a été affecté au passage.
+    assert MangaCategory.objects.get(pk=category["id"]).favorites.count() == 0
+
+
+@pytest.mark.django_db
+def test_booleans_are_not_accepted_in_reorder(client_and_user):
+    client, _user = client_and_user
+    url = reverse("api_library_categories")
+    first = client.post(url, {"name": "A"}, format="json").data
+    second = client.post(url, {"name": "B"}, format="json").data
+
+    response = client.post(
+        reverse("api_library_categories_reorder"),
+        {"ordered_ids": [second["id"], True]},
+        format="json",
+    )
+
+    assert response.status_code == 400
+    # L'ordre d'origine est intact.
+    assert MangaCategory.objects.get(pk=first["id"]).position == 0
+    assert MangaCategory.objects.get(pk=second["id"]).position == 1

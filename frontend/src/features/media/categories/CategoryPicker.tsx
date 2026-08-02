@@ -6,7 +6,7 @@ import { Button } from '../../../components/ui/Button';
 import { useCategories, categoriesKey, mangaCategoriesKey } from './useCategories';
 import { setMangaCategories } from './categoryService';
 import type { Category } from './categoryService';
-import { mangaFavoritesKey } from '../../manga-reader/progress/useMangaProgress';
+import { mangaFavoriteKey, mangaFavoritesKey } from '../../manga-reader/progress/useMangaProgress';
 
 export interface CategoryPickerProps {
   mediaId: string;
@@ -99,7 +99,7 @@ export const CategoryPicker: React.FC<CategoryPickerProps> = ({
       queryClient.invalidateQueries({ queryKey: categoriesKey });
       queryClient.invalidateQueries({ queryKey: mangaFavoritesKey });
       queryClient.invalidateQueries({ queryKey: mangaCategoriesKey(mediaId) });
-      queryClient.invalidateQueries({ queryKey: ['manga-favorite', mediaId] });
+      queryClient.invalidateQueries({ queryKey: mangaFavoriteKey(mediaId) });
       onClose();
     },
   });
