@@ -10,6 +10,10 @@ class SuwayomiPort(ABC):
         pass
 
     @abstractmethod
+    def get_source_filters(self, source_id: str) -> List[Dict[str, Any]]:
+        raise NotImplementedError
+
+    @abstractmethod
     def search_manga(
         self, source_id: str, query: str = "", page: int = 1
     ) -> Dict[str, Any]:

@@ -8,6 +8,64 @@ from core.ports.suwayomi_port import SuwayomiPort
 logger = logging.getLogger("animetix.suwayomi")
 
 
+_FILTER_TYPES = {
+    "HeaderFilter": "header",
+    "SeparatorFilter": "separator",
+    "TextFilter": "text",
+    "CheckBoxFilter": "checkbox",
+    "TriStateFilter": "tristate",
+    "SelectFilter": "select",
+    "SortFilter": "sort",
+    "GroupFilter": "group",
+}
+
+
+def _normalise_filters(
+    nodes: List[Dict[str, Any]], nested: bool = False
+) -> List[Dict[str, Any]]:
+    """Aplati l'union GraphQL en JSON discriminé.
+
+    `position` est l'INDEX dans la liste : c'est ce que `FilterChangeInput`
+    attend. Un type inconnu garde donc sa place plutôt que d'être écarté —
+    l'écarter décalerait toutes les positions suivantes.
+    """
+    out: List[Dict[str, Any]] = []
+    for position, node in enumerate(nodes):
+        kind = _FILTER_TYPES.get(node.get("__typename"), "unsupported")
+        entry: Dict[str, Any] = {
+            "type": kind,
+            "position": position,
+            "name": node.get("name") or "",
+        }
+        if kind == "text":
+            entry["default"] = node.get("textDefault") or ""
+        elif kind == "checkbox":
+            entry["default"] = bool(node.get("boolDefault"))
+        elif kind == "tristate":
+            entry["default"] = node.get("triDefault") or "IGNORE"
+        elif kind == "select":
+            entry["values"] = node.get("values") or []
+            entry["default"] = node.get("selectDefault") or 0
+        elif kind == "sort":
+            entry["values"] = node.get("values") or []
+            raw_default = node.get("sortDefault") or {}
+            entry["default"] = {
+                "index": raw_default.get("index") or 0,
+                "ascending": bool(raw_default.get("ascending")),
+            }
+        elif kind == "group":
+            # Un groupe imbriqué dans un groupe n'est pas interrogé : aucune
+            # source connue n'en produit, et la requête GraphQL devrait alors
+            # être infinie. Ses enfants ressortiraient en "unsupported".
+            entry["filters"] = (
+                []
+                if nested
+                else _normalise_filters(node.get("filters") or [], nested=True)
+            )
+        out.append(entry)
+    return out
+
+
 class SuwayomiUnavailableError(Exception):
     """Le serveur Suwayomi/Tachidesk est injoignable (non démarré ou mauvaise URL).
 
@@ -63,6 +121,35 @@ class SuwayomiAdapter(SuwayomiPort):
         """
         data = self._query(q)
         return data.get("sources", {}).get("nodes", [])
+
+    # Les membres de l'union `Filter` typent `default` différemment (String,
+    # Boolean, TriState, SortSelection) : sans ALIAS, Suwayomi rejette la
+    # requête avec `FieldsConflict` et l'arbre revient vide.
+    _FILTER_FIELDS = """
+      __typename
+      ... on HeaderFilter { name }
+      ... on SeparatorFilter { name }
+      ... on TextFilter { name textDefault: default }
+      ... on CheckBoxFilter { name boolDefault: default }
+      ... on TriStateFilter { name triDefault: default }
+      ... on SelectFilter { name values selectDefault: default }
+      ... on SortFilter { name values sortDefault: default { ascending index } }
+    """
+
+    def get_source_filters(self, source_id: str) -> List[Dict[str, Any]]:
+        q = """
+        query SourceFilters($id: LongString!) {
+          source(id: $id) {
+            filters {
+              %(fields)s
+              ... on GroupFilter { name filters { %(fields)s } }
+            }
+          }
+        }
+        """ % {"fields": self._FILTER_FIELDS}
+        data = self._query(q, {"id": str(source_id)})
+        source = data.get("source") or {}
+        return _normalise_filters(source.get("filters") or [])
 
     def search_manga(
         self, source_id: str, query: str = "", page: int = 1
