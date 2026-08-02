@@ -90,6 +90,20 @@ def test_two_selections_do_not_share_a_cached_last_page(client):
 
 
 @pytest.mark.django_db
+def test_an_empty_selection_keeps_the_pre_filters_cache_key(client):
+    """Sans ce test, un séparateur surnuméraire rendrait orphelines toutes les
+    entrées déjà en cache sans qu'aucune assertion ne bronche."""
+    with patch(
+        "adapters.persistence.suwayomi_adapter.SuwayomiAdapter.find_last_page",
+        return_value=7,
+    ):
+        client.get(reverse("api_suwayomi_last_page"), {"source_id": "42"})
+
+    # Exactement la clé d'avant ce chantier : f"suwayomi:lastpage:{source_id}:{query}".
+    assert cache.get("suwayomi:lastpage:42:") == 7
+
+
+@pytest.mark.django_db
 def test_seek_letter_forwards_the_selection(client):
     with (
         patch(

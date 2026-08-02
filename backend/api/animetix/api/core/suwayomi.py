@@ -201,11 +201,14 @@ def _cached_last_page(adapter, source_id, query, changes=None):
 
     L'empreinte de la sélection entre dans la clé : sans elle, un catalogue
     filtré réutiliserait les bornes du catalogue non filtré. Une sélection vide
-    rend une empreinte vide, donc la clé d'avant les filtres.
+    rend une empreinte vide, qu'on n'ajoute PAS à la clé : elle reste alors
+    identique, caractère pour caractère, à celle d'avant les filtres, si bien
+    que les entrées déjà en cache restent joignables.
     """
-    cache_key = (
-        f"suwayomi:lastpage:{source_id}:{query}:{filters_fingerprint(changes or [])}"
-    )
+    fingerprint = filters_fingerprint(changes or [])
+    cache_key = f"suwayomi:lastpage:{source_id}:{query}"
+    if fingerprint:
+        cache_key = f"{cache_key}:{fingerprint}"
     last_page = cache.get(cache_key)
     if last_page is None:
         last_page = adapter.find_last_page(source_id, query, changes)
