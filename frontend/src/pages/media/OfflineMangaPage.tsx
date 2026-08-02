@@ -232,10 +232,16 @@ export const OfflineMangaPage: React.FC = () => {
                   })}
                 </div>
                 <div className="flex gap-2">
+                  {/* Pendant un blocage quota, la reprise appartient au bandeau
+                      ci-dessus, qui seul explique ce qu'il faut faire d'abord.
+                      Laisser ce bouton actif permettrait de basculer en
+                      `paused` et de faire disparaître ce bandeau sans avoir
+                      libéré la moindre place. */}
                   <button
                     type="button"
+                    disabled={queueState === 'paused-quota'}
                     onClick={() => void (queueState === 'paused' ? resume() : pause())}
-                    className="flex items-center gap-2 px-4 py-2 bg-white/5 hover:bg-white/10 text-white/70 text-[10px] font-black uppercase tracking-wider rounded-xl transition-all border border-white/5 active:scale-95"
+                    className="flex items-center gap-2 px-4 py-2 bg-white/5 hover:bg-white/10 text-white/70 text-[10px] font-black uppercase tracking-wider rounded-xl transition-all border border-white/5 active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
                   >
                     {queueState === 'paused' ? (
                       <PlayCircle className="w-3.5 h-3.5" />

@@ -7,7 +7,15 @@ import { MemoryRouter } from 'react-router-dom';
 import { OfflineMangaPage } from '../OfflineMangaPage';
 import * as lib from '../../../features/manga-reader/offline/offlineLibrary';
 import { useDownloadQueue } from '../../../features/manga-reader/offline/useDownloadQueue';
+import { clearQueue, enqueue } from '../../../features/manga-reader/offline/downloadQueue';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
+
+// Capturé AVANT tout `setState` de test : le store est un singleton de module,
+// partagé par tous les describes de ce fichier. Neutraliser `refresh` dans un
+// `beforeEach` (nécessaire pour isoler les tests d'état ci-dessous de l'IndexedDB
+// réelle) écraserait sinon la vraie implémentation pour de bon — cette
+// référence permet de la restaurer là où le montage réel est testé.
+const realRefresh = useDownloadQueue.getState().refresh;
 
 // Mock useNavigate
 const mockNavigate = vi.fn();
@@ -270,5 +278,43 @@ describe('OfflineMangaPage — file', () => {
     expect(await screen.findByText(/Stockage plein/i)).toBeInTheDocument();
     expect(screen.getByText(/Libère de la place/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Reprendre/i })).toBeInTheDocument();
+  });
+
+  it('leaves the pause control out of reach while the quota blocks the queue', async () => {
+    useDownloadQueue.setState({ items: [queueItem(1, 'pending')], state: 'paused-quota' });
+    renderPage();
+
+    // Le bandeau porte la reprise ; ce bouton ne doit pas pouvoir la contourner
+    // en basculant vers un `paused` qui masquerait le message.
+    expect(await screen.findByRole('button', { name: /Suspendre/ })).toBeDisabled();
+    expect(screen.getByText(/Stockage plein/i)).toBeInTheDocument();
+  });
+});
+
+// Isolé du describe ci-dessus : `refresh` y est neutralisé pour tous les
+// tests, ce qui masque le seul comportement vérifié ici — que la page relit
+// bien la file persistée à son montage, sans aucune injection de store.
+describe('OfflineMangaPage — file (lecture réelle au montage)', () => {
+  beforeEach(async () => {
+    vi.spyOn(lib, 'listDownloads').mockResolvedValue([]);
+    await clearQueue();
+    // `refresh` restauré : c'est justement lui qu'on veut voir agir.
+    useDownloadQueue.setState({
+      items: [],
+      state: 'idle',
+      activeProgress: 0,
+      refresh: realRefresh,
+    });
+  });
+
+  it('reads the persisted queue on mount, with no store injection', async () => {
+    await enqueue([
+      { mediaId: 'm1', mediaTitle: 'One Piece', chapterNumber: 7, chapterTitle: 'Chapitre 7' },
+    ]);
+
+    renderPage();
+
+    expect(await screen.findByText(/En attente \(1\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/One Piece/)).toBeInTheDocument();
   });
 });
