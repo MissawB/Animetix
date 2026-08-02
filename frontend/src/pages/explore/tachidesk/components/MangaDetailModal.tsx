@@ -30,6 +30,10 @@ interface MangaDetailModalProps {
     total_count: number;
   } | null;
   onToggleChapterRead?: (chapterNumber: number, next: boolean) => void;
+  /** Clé composite `suwayomi:<source>:<id>` calculée par `useTachideskExplorer`
+   *  (même valeur que celle qui alimente le suivi de lecture ci-dessus).
+   *  `undefined` tant qu'aucune œuvre n'est sélectionnée. */
+  progressMediaId?: string;
 }
 
 const STATUS_LABEL: Record<string, string> = {
@@ -61,6 +65,7 @@ const MangaDetailModalComponent: React.FC<MangaDetailModalProps> = ({
   progressByChapter,
   progressSummary,
   onToggleChapterRead,
+  progressMediaId,
 }) => {
   // Le suivi de lecture n'est branché (par le hook appelant) que pour un
   // utilisateur connecté : son absence EST le signal « visiteur anonyme ».
@@ -311,7 +316,11 @@ const MangaDetailModalComponent: React.FC<MangaDetailModalProps> = ({
               onConfirm={(numbers) =>
                 void addToQueue(
                   numbers.map((n) => ({
-                    mediaId: selectedManga?.id || '',
+                    // Le composite, pas l'id Suwayomi brut : c'est l'`external_id`
+                    // que le backend connaît ET le `mediaId` de la route du lecteur.
+                    // Sous l'id brut, les chapitres seraient rangés à une clé que le
+                    // lecteur ne consulte jamais — téléchargés et invisibles.
+                    mediaId: progressMediaId || '',
                     mediaTitle: titles[0] || selectedManga?.title || '',
                     chapterNumber: n,
                     chapterTitle:

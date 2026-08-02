@@ -4,6 +4,11 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { ChapterList } from '../ChapterList';
+// Pas de fichier de test dédié à la popup Tachidesk : elle partage les mocks
+// déjà posés ici (notamment `useDownloadQueue`, résolu au même chemin absolu
+// depuis les deux fichiers) donc elle rejoint cette suite plutôt que d'en
+// démarrer une nouvelle.
+import { MangaDetailModal } from '../../../../pages/explore/tachidesk/components/MangaDetailModal';
 
 interface ApiChapter {
   id: number;
@@ -244,6 +249,48 @@ describe('ChapterList — mise en file', () => {
 
     expect(addToQueue).toHaveBeenCalledWith([
       expect.objectContaining({ mediaId: '42', chapterNumber: 1 }),
+    ]);
+  });
+});
+
+describe('MangaDetailModal — mise en file (id Suwayomi composite)', () => {
+  beforeEach(() => {
+    addToQueue.mockClear();
+  });
+
+  const renderModal = () =>
+    render(
+      <MangaDetailModal
+        isOpen
+        selectedManga={{ id: '809', title: 'One Piece', thumbnailUrl: '' }}
+        mangaDetails={null}
+        chapters={[
+          { id: 'c1', name: 'Romance Dawn', chapterNumber: 1 },
+          { id: 'c2', name: 'Buggy the Clown', chapterNumber: 2 },
+        ]}
+        loadingDetails={false}
+        importStatus={null}
+        importingChapter={null}
+        onClose={vi.fn()}
+        onReadChapter={vi.fn()}
+        getProxiedImageUrl={(url) => url}
+        // Clé composite telle que la calcule useTachideskExplorer : source
+        // "1", id Suwayomi brut "809". C'est CETTE forme, et non l'id nu, que
+        // le lecteur consulte comme mediaId de route (voir mediaId ci-dessous).
+        progressMediaId="suwayomi:1:809"
+      />,
+    );
+
+  it('queues chapters under the composite suwayomi:<source>:<id> key, not the raw id', async () => {
+    const user = userEvent.setup();
+    renderModal();
+
+    await user.click(await screen.findByRole('button', { name: /Sélectionner/ }));
+    await user.click(screen.getByRole('checkbox', { name: /chapitre 1/i }));
+    await user.click(screen.getByRole('button', { name: /Télécharger \(1\)/ }));
+
+    expect(addToQueue).toHaveBeenCalledWith([
+      expect.objectContaining({ mediaId: 'suwayomi:1:809', chapterNumber: 1 }),
     ]);
   });
 });

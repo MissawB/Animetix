@@ -495,5 +495,6 @@ export const useTachideskExplorer = () => {
     progressByChapter: isAuthenticated ? progressByChapter : undefined,
     progressSummary: isAuthenticated ? (progressSummary ?? null) : undefined,
     onToggleChapterRead: isAuthenticated ? onToggleChapterRead : undefined,
+    progressMediaId, // même composite que la progression, consommé par MangaDetailModal pour la mise en file
   };
 };

@@ -67,6 +67,7 @@ const TachideskExplorerPage: React.FC = () => {
     progressByChapter,
     progressSummary,
     onToggleChapterRead,
+    progressMediaId,
   } = useTachideskExplorer();
 
   const handleSelectCatalogTab = useCallback(() => {
@@ -190,6 +191,7 @@ const TachideskExplorerPage: React.FC = () => {
                 progressByChapter={progressByChapter}
                 progressSummary={progressSummary}
                 onToggleChapterRead={onToggleChapterRead}
+                progressMediaId={progressMediaId}
               />
             </>
           ) : (
