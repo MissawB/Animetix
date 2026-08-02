@@ -1,0 +1,145 @@
+import { createStore, get as idbGet, set as idbSet } from 'idb-keyval';
+import { isChapterDownloaded } from './offlineLibrary';
+
+// LE MÊME magasin que la bibliothèque hors-ligne : un seul quota navigateur,
+// une seule purge. Une clé distincte y range la file.
+const store = createStore('animetix-offline', 'kv');
+const QUEUE_KEY = 'download-queue';
+
+export type QueueItemStatus = 'pending' | 'active' | 'failed';
+export type QueueState = 'idle' | 'running' | 'paused' | 'paused-quota';
+
+export interface QueueItem {
+  mediaId: string;
+  mediaTitle: string;
+  chapterNumber: number;
+  chapterTitle: string;
+  status: QueueItemStatus;
+  /** Tentatives consommées. Un item n'est reproposé automatiquement qu'une fois. */
+  attempts: number;
+  failedReason?: string;
+  queuedAt: number;
+}
+
+export interface QueueSnapshot {
+  items: QueueItem[];
+  state: QueueState;
+}
+
+export type QueueEntry = Pick<
+  QueueItem,
+  'mediaId' | 'mediaTitle' | 'chapterNumber' | 'chapterTitle'
+>;
+
+export const MAX_ATTEMPTS = 2;
+
+const EMPTY: QueueSnapshot = { items: [], state: 'idle' };
+
+const sameChapter = (item: QueueItem, mediaId: string, chapterNumber: number) =>
+  item.mediaId === mediaId && item.chapterNumber === chapterNumber;
+
+export async function readQueue(): Promise<QueueSnapshot> {
+  return (await idbGet<QueueSnapshot>(QUEUE_KEY, store)) ?? EMPTY;
+}
+
+async function write(snapshot: QueueSnapshot): Promise<QueueSnapshot> {
+  await idbSet(QUEUE_KEY, snapshot, store);
+  return snapshot;
+}
+
+/** Empile des chapitres. Ignore ceux déjà en file et ceux déjà téléchargés :
+ *  la bibliothèque est la source de vérité de ce qui est disponible hors ligne. */
+export async function enqueue(entries: QueueEntry[]): Promise<QueueSnapshot> {
+  const snapshot = await readQueue();
+  const items = [...snapshot.items];
+
+  for (const entry of entries) {
+    if (items.some((i) => sameChapter(i, entry.mediaId, entry.chapterNumber))) continue;
+    if (await isChapterDownloaded(entry.mediaId, entry.chapterNumber)) continue;
+    items.push({ ...entry, status: 'pending', attempts: 0, queuedAt: Date.now() });
+  }
+
+  return write({ ...snapshot, items });
+}
+
+/** Le prochain chapitre à traiter, marqué `active`. `null` s'il n'y a rien à
+ *  faire OU si la file est suspendue — c'est ce qui empêche un exécutant de
+ *  repartir tout seul après une pause pour quota. */
+export async function takeNext(): Promise<QueueItem | null> {
+  const snapshot = await readQueue();
+  if (snapshot.state === 'paused' || snapshot.state === 'paused-quota') return null;
+
+  const next = snapshot.items.find((i) => i.status === 'pending');
+  if (!next) return null;
+
+  const items = snapshot.items.map((i) =>
+    sameChapter(i, next.mediaId, next.chapterNumber) ? { ...i, status: 'active' as const } : i,
+  );
+  await write({ ...snapshot, items });
+  return { ...next, status: 'active' };
+}
+
+/** Un chapitre téléchargé QUITTE la file : il n'existe pas de statut
+ *  « terminé », l'index de la bibliothèque en est la seule trace. */
+export async function markDone(mediaId: string, chapterNumber: number): Promise<QueueSnapshot> {
+  const snapshot = await readQueue();
+  return write({
+    ...snapshot,
+    items: snapshot.items.filter((i) => !sameChapter(i, mediaId, chapterNumber)),
+  });
+}
+
+export async function markFailed(
+  mediaId: string,
+  chapterNumber: number,
+  reason: string,
+): Promise<QueueSnapshot> {
+  const snapshot = await readQueue();
+  const items = snapshot.items.map((i) =>
+    sameChapter(i, mediaId, chapterNumber)
+      ? { ...i, status: 'failed' as const, attempts: i.attempts + 1, failedReason: reason }
+      : i,
+  );
+  return write({ ...snapshot, items });
+}
+
+/** Le quota ne perd RIEN : l'item en cours redevient `pending` et la file
+ *  entière s'arrête. Poursuivre échouerait sur chaque chapitre restant,
+ *  pilonnerait la source pour rien et rendrait la liste d'échecs illisible. */
+export async function pauseForQuota(): Promise<QueueSnapshot> {
+  const snapshot = await readQueue();
+  const items = snapshot.items.map((i) =>
+    i.status === 'active' ? { ...i, status: 'pending' as const } : i,
+  );
+  return write({ items, state: 'paused-quota' });
+}
+
+/** Repropose les échecs qui n'ont pas épuisé leurs tentatives. Au-delà, ils
+ *  attendent un « Réessayer » explicite : retenter sans fin une source morte
+ *  est du bruit, pas de la robustesse. */
+export async function requeueFailed(): Promise<QueueSnapshot> {
+  const snapshot = await readQueue();
+  const items = snapshot.items.map((i) =>
+    i.status === 'failed' && i.attempts < MAX_ATTEMPTS
+      ? { ...i, status: 'pending' as const, failedReason: undefined }
+      : i,
+  );
+  return write({ ...snapshot, items });
+}
+
+/** Vide la file. Ne touche à AUCUN chapitre déjà téléchargé. */
+export async function clearQueue(): Promise<QueueSnapshot> {
+  return write({ ...EMPTY });
+}
+
+/** Réécrit la file telle quelle. Réservé aux reprises DEMANDÉES par
+ *  l'utilisateur, qui doivent pouvoir remettre des compteurs de tentatives à
+ *  zéro — ce qu'`enqueue` refuserait de faire, puisqu'il ignore les doublons. */
+export async function replaceQueue(snapshot: QueueSnapshot): Promise<QueueSnapshot> {
+  return write(snapshot);
+}
+
+export async function setQueueState(state: QueueState): Promise<QueueSnapshot> {
+  const snapshot = await readQueue();
+  return write({ ...snapshot, state });
+}

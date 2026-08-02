@@ -1,0 +1,135 @@
+import 'fake-indexeddb/auto';
+import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
+import {
+  clearQueue,
+  enqueue,
+  markDone,
+  markFailed,
+  pauseForQuota,
+  readQueue,
+  requeueFailed,
+  setQueueState,
+  takeNext,
+  type QueueEntry,
+} from '../downloadQueue';
+import { downloadChapter, listDownloads } from '../offlineLibrary';
+
+const entry = (chapterNumber: number): QueueEntry => ({
+  mediaId: 'm1',
+  mediaTitle: 'One Piece',
+  chapterNumber,
+  chapterTitle: `Chapitre ${chapterNumber}`,
+});
+
+beforeEach(async () => {
+  await clearQueue();
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => ({ ok: true, blob: async () => new Blob(['x'], { type: 'image/jpeg' }) })),
+  );
+});
+afterEach(() => vi.unstubAllGlobals());
+
+describe('downloadQueue', () => {
+  it('survives a write and a read', async () => {
+    await enqueue([entry(1), entry(2)]);
+    const snapshot = await readQueue();
+    expect(snapshot.items.map((i) => i.chapterNumber)).toEqual([1, 2]);
+    expect(snapshot.items.every((i) => i.status === 'pending' && i.attempts === 0)).toBe(true);
+  });
+
+  it('never queues the same chapter twice', async () => {
+    await enqueue([entry(1)]);
+    const snapshot = await enqueue([entry(1), entry(2)]);
+    expect(snapshot.items.map((i) => i.chapterNumber)).toEqual([1, 2]);
+  });
+
+  it('skips a chapter already in the offline library', async () => {
+    // Rien à retélécharger : la bibliothèque est la source de vérité de ce qui
+    // est déjà disponible hors ligne.
+    await downloadChapter(
+      { mediaId: 'm1', mediaTitle: 'One Piece', chapterNumber: 7, chapterTitle: 'Ch 7' },
+      [{ number: 0, image_url: 'https://host/p0.jpg' }],
+    );
+    const snapshot = await enqueue([entry(7), entry(8)]);
+    expect(snapshot.items.map((i) => i.chapterNumber)).toEqual([8]);
+  });
+
+  it('hands out one pending item at a time and marks it active', async () => {
+    await enqueue([entry(1), entry(2)]);
+    const first = await takeNext();
+    expect(first?.chapterNumber).toBe(1);
+    expect((await readQueue()).items[0].status).toBe('active');
+
+    // Le second appel ne redonne PAS l'item déjà actif.
+    const second = await takeNext();
+    expect(second?.chapterNumber).toBe(2);
+  });
+
+  it('removes a finished chapter from the queue entirely', async () => {
+    // Pas de statut « terminé » : l'item quitte la file, l'index de la
+    // bibliothèque devient la seule trace.
+    await enqueue([entry(1), entry(2)]);
+    const snapshot = await markDone('m1', 1);
+    expect(snapshot.items.map((i) => i.chapterNumber)).toEqual([2]);
+  });
+
+  it('counts an attempt and keeps the reason when a chapter fails', async () => {
+    await enqueue([entry(1)]);
+    await takeNext();
+    const snapshot = await markFailed('m1', 1, 'source injoignable');
+    expect(snapshot.items[0]).toMatchObject({
+      status: 'failed',
+      attempts: 1,
+      failedReason: 'source injoignable',
+    });
+  });
+
+  it('requeues a failed item once, then leaves it alone', async () => {
+    await enqueue([entry(1)]);
+    await takeNext();
+    await markFailed('m1', 1, 'réseau');
+
+    expect((await requeueFailed()).items[0].status).toBe('pending');
+
+    await takeNext();
+    await markFailed('m1', 1, 'réseau');
+    // attempts vaut 2 : MAX_ATTEMPTS est atteint, plus de reprise automatique.
+    expect((await requeueFailed()).items[0].status).toBe('failed');
+  });
+
+  it('returns the active item to pending when the quota pauses the queue', async () => {
+    // Le cœur de la décision : le quota ne perd RIEN. Tout doit repartir dès
+    // que la place est libérée.
+    await enqueue([entry(1), entry(2), entry(3)]);
+    await takeNext();
+    const snapshot = await pauseForQuota();
+
+    expect(snapshot.state).toBe('paused-quota');
+    expect(snapshot.items).toHaveLength(3);
+    expect(snapshot.items.every((i) => i.status === 'pending')).toBe(true);
+  });
+
+  it('hands out nothing while the queue is paused', async () => {
+    await enqueue([entry(1)]);
+    await pauseForQuota();
+    expect(await takeNext()).toBeNull();
+
+    await setQueueState('idle');
+    expect((await takeNext())?.chapterNumber).toBe(1);
+  });
+
+  it('clearing the queue leaves the downloaded library untouched', async () => {
+    await downloadChapter(
+      { mediaId: 'm1', mediaTitle: 'One Piece', chapterNumber: 7, chapterTitle: 'Ch 7' },
+      [{ number: 0, image_url: 'https://host/p0.jpg' }],
+    );
+    await enqueue([entry(1)]);
+
+    const snapshot = await clearQueue();
+    expect(snapshot.items).toEqual([]);
+    expect(snapshot.state).toBe('idle');
+    // Vider la file n'est pas supprimer ce qui est déjà téléchargé.
+    expect(await listDownloads()).toHaveLength(1);
+  });
+});
