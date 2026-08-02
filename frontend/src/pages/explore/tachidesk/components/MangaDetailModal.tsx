@@ -4,6 +4,8 @@ import { Loader2, ChevronRight, ChevronDown, Heart, ArrowUp, ArrowDown } from 'l
 import type { Manga, Chapter, MangaDetails } from '../types';
 import type { ChapterProgress } from '../../../../features/manga-reader/progress/progressService';
 import { ChapterReadBadge } from '../../../../features/manga-reader/components/ChapterReadBadge';
+import { ChapterSelection } from '../../../../features/manga-reader/components/ChapterSelection';
+import { useDownloadQueue } from '../../../../features/manga-reader/offline/useDownloadQueue';
 
 interface MangaDetailModalProps {
   isOpen: boolean;
@@ -65,6 +67,7 @@ const MangaDetailModalComponent: React.FC<MangaDetailModalProps> = ({
   const progressTrackingEnabled = !!onToggleChapterRead;
   // Tri des chapitres : croissant (1→N) par défaut, ou décroissant.
   const [sortDesc, setSortDesc] = useState(false);
+  const addToQueue = useDownloadQueue((s) => s.add);
 
   const titles = useMemo(() => {
     const list = [selectedManga?.title, mangaDetails?.title].filter(Boolean) as string[];
@@ -301,45 +304,74 @@ const MangaDetailModalComponent: React.FC<MangaDetailModalProps> = ({
               Aucun chapitre indexé pour ce manga.
             </div>
           ) : (
-            <div className="max-h-[45vh] space-y-2 overflow-y-auto pr-1">
-              {sortedChapters.map((ch) => (
-                <div
-                  key={ch.id}
-                  className="group flex items-center justify-between rounded-xl border border-[#F4F1E8]/5 bg-[#0B0C10] p-3 transition-colors hover:border-[#F4F1E8]/15"
-                >
-                  <div className="flex min-w-0 flex-col pr-4">
-                    <span className="line-clamp-1 text-xs font-bold text-[#F4F1E8]/90 transition-colors group-hover:text-[#FDB913]">
-                      {ch.name}
-                    </span>
-                    <span className="text-[9px] font-medium tabular-nums text-[#8F94A5]">
-                      Numéro {ch.chapterNumber}
-                    </span>
-                  </div>
-                  <div className="flex flex-shrink-0 items-center gap-2">
-                    {progressTrackingEnabled && (
-                      <ChapterReadBadge
-                        progress={progressByChapter?.get(ch.chapterNumber)}
-                        onToggleRead={(next) => onToggleChapterRead?.(ch.chapterNumber, next)}
-                      />
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => onReadChapter(ch)}
-                      disabled={!!importingChapter}
-                      className="flex items-center gap-1 rounded-lg border border-[#FDB913]/25 bg-[#FDB913]/10 px-3 py-1.5 text-[10px] font-black uppercase italic tracking-wider text-[#FDB913] transition-colors hover:bg-[#FDB913] hover:text-[#0B0C10] disabled:opacity-50"
+            <ChapterSelection
+              chapters={sortedChapters.map((c) => ({ number: c.chapterNumber, title: c.name }))}
+              // Popup Tachidesk : pas de progression Animetix ici, donc pas de
+              // raccourci « Non lus » (isReadByNumber reste undefined).
+              onConfirm={(numbers) =>
+                void addToQueue(
+                  numbers.map((n) => ({
+                    mediaId: selectedManga?.id || '',
+                    mediaTitle: titles[0] || selectedManga?.title || '',
+                    chapterNumber: n,
+                    chapterTitle:
+                      sortedChapters.find((c) => c.chapterNumber === n)?.name || `Chapitre ${n}`,
+                  })),
+                )
+              }
+            >
+              {({ isSelecting, isSelected, toggle }) => (
+                <div className="max-h-[45vh] space-y-2 overflow-y-auto pr-1">
+                  {sortedChapters.map((ch) => (
+                    <div
+                      key={ch.id}
+                      className="group flex items-center justify-between rounded-xl border border-[#F4F1E8]/5 bg-[#0B0C10] p-3 transition-colors hover:border-[#F4F1E8]/15"
                     >
-                      {importingChapter === ch.id ? (
-                        <Loader2 className="h-3 w-3 animate-spin" />
-                      ) : (
-                        <>
-                          Lire <ChevronRight className="h-3 w-3" />
-                        </>
+                      {isSelecting && (
+                        <input
+                          type="checkbox"
+                          aria-label={`Sélectionner le chapitre ${ch.chapterNumber}`}
+                          checked={isSelected(ch.chapterNumber)}
+                          readOnly
+                          onClick={(e) => toggle(ch.chapterNumber, e.shiftKey)}
+                          className="mr-3 h-4 w-4 flex-shrink-0 rounded border-[#F4F1E8]/25 accent-[#FDB913]"
+                        />
                       )}
-                    </button>
-                  </div>
+                      <div className="flex min-w-0 flex-col pr-4">
+                        <span className="line-clamp-1 text-xs font-bold text-[#F4F1E8]/90 transition-colors group-hover:text-[#FDB913]">
+                          {ch.name}
+                        </span>
+                        <span className="text-[9px] font-medium tabular-nums text-[#8F94A5]">
+                          Numéro {ch.chapterNumber}
+                        </span>
+                      </div>
+                      <div className="flex flex-shrink-0 items-center gap-2">
+                        {progressTrackingEnabled && (
+                          <ChapterReadBadge
+                            progress={progressByChapter?.get(ch.chapterNumber)}
+                            onToggleRead={(next) => onToggleChapterRead?.(ch.chapterNumber, next)}
+                          />
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => onReadChapter(ch)}
+                          disabled={!!importingChapter}
+                          className="flex items-center gap-1 rounded-lg border border-[#FDB913]/25 bg-[#FDB913]/10 px-3 py-1.5 text-[10px] font-black uppercase italic tracking-wider text-[#FDB913] transition-colors hover:bg-[#FDB913] hover:text-[#0B0C10] disabled:opacity-50"
+                        >
+                          {importingChapter === ch.id ? (
+                            <Loader2 className="h-3 w-3 animate-spin" />
+                          ) : (
+                            <>
+                              Lire <ChevronRight className="h-3 w-3" />
+                            </>
+                          )}
+                        </button>
+                      </div>
+                    </div>
+                  ))}
                 </div>
-              ))}
-            </div>
+              )}
+            </ChapterSelection>
           )}
         </div>
       </div>

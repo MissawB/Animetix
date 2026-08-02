@@ -78,6 +78,18 @@ vi.mock('../../progress/progressService', () => ({
   markChaptersRead: (...args: unknown[]) => markChaptersReadMock(...args),
 }));
 
+// File de téléchargement : on mocke le MODULE et non le store, car
+// `ChapterList` consomme `useDownloadQueue((s) => s.add)` — le mock doit donc
+// honorer le sélecteur exactement comme le vrai store zustand.
+const addToQueue = vi.fn();
+vi.mock('../../offline/useDownloadQueue', () => ({
+  useDownloadQueue: (selector?: (s: unknown) => unknown) => {
+    const store = { add: addToQueue, items: [], state: 'idle', activeProgress: 0 };
+    return selector ? selector(store) : store;
+  },
+  useDownloadQueueRunner: () => {},
+}));
+
 const renderList = () =>
   render(
     <MemoryRouter>
@@ -203,5 +215,35 @@ describe('ChapterList', () => {
     expect(
       screen.queryByRole('button', { name: /marquer comme (non )?lu/i }),
     ).not.toBeInTheDocument();
+  });
+});
+
+describe('ChapterList — mise en file', () => {
+  beforeEach(() => {
+    queryResult = {
+      isLoading: false,
+      isError: false,
+      data: [
+        { id: 1, number: 1, title: 'Romance Dawn', pages: [] },
+        { id: 2, number: 2, title: 'Buggy the Clown', pages: [] },
+      ],
+    };
+    mockIsAuthenticated = false;
+    mockProgressData = undefined;
+    mockByChapter = new Map();
+    addToQueue.mockClear();
+  });
+
+  it('queues exactly the chapters that were ticked', async () => {
+    const user = userEvent.setup();
+    renderList();
+
+    await user.click(await screen.findByRole('button', { name: /Sélectionner/ }));
+    await user.click(screen.getByRole('checkbox', { name: /chapitre 1/i }));
+    await user.click(screen.getByRole('button', { name: /Télécharger \(1\)/ }));
+
+    expect(addToQueue).toHaveBeenCalledWith([
+      expect.objectContaining({ mediaId: '42', chapterNumber: 1 }),
+    ]);
   });
 });

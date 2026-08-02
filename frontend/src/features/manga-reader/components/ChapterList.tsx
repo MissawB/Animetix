@@ -6,6 +6,8 @@ import { apiClient } from '../../../utils/apiClient';
 import { useAuthStore } from '../../../store/authStore';
 import { ChapterDownloadButton, type ApiChapter } from './ChapterDownloadButton';
 import { ChapterReadBadge } from './ChapterReadBadge';
+import { ChapterSelection } from './ChapterSelection';
+import { useDownloadQueue } from '../offline/useDownloadQueue';
 import { useMangaProgress, mangaProgressKey } from '../progress/useMangaProgress';
 import { markChaptersRead } from '../progress/progressService';
 
@@ -21,6 +23,7 @@ export const ChapterList: React.FC<{ mediaId: string; mediaTitle: string }> = ({
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const { data: progressData, byChapter } = useMangaProgress(mediaId, isAuthenticated);
   const queryClient = useQueryClient();
+  const addToQueue = useDownloadQueue((s) => s.add);
 
   const handleToggleRead = (chapterNumber: number, next: boolean) => {
     void markChaptersRead(mediaId, [chapterNumber], next).then(() =>
@@ -66,35 +69,68 @@ export const ChapterList: React.FC<{ mediaId: string; mediaTitle: string }> = ({
           </span>
         </Link>
       )}
-      <div className="space-y-2">
-        {data.map((chapter) => (
-          <div
-            key={chapter.id}
-            className="flex items-center justify-between p-4 bg-gray-900/50 rounded-2xl border border-white/5 hover:border-white/10 transition-colors"
-          >
-            <Link
-              to={`/media/manga/${mediaId}/${chapter.number}/`}
-              className="flex-1 no-underline text-current group"
-            >
-              <span className="text-[10px] font-black opacity-30 uppercase mr-3">
-                #{chapter.number}
-              </span>
-              <span className="font-bold italic text-sm group-hover:text-anime-accent transition-colors">
-                {chapter.title || `Chapitre ${chapter.number}`}
-              </span>
-            </Link>
-            <div className="flex items-center gap-3">
-              {isAuthenticated && (
-                <ChapterReadBadge
-                  progress={byChapter.get(chapter.number)}
-                  onToggleRead={(next) => handleToggleRead(chapter.number, next)}
-                />
-              )}
-              <ChapterDownloadButton mediaId={mediaId} mediaTitle={mediaTitle} chapter={chapter} />
-            </div>
+      <ChapterSelection
+        chapters={data.map((c) => ({ number: c.number, title: c.title }))}
+        // Anonyme : pas de raccourci « Non lus ». `byChapter` est vide sans
+        // session, il prétendrait qu'aucun chapitre n'est lu.
+        isReadByNumber={isAuthenticated ? (n) => Boolean(byChapter.get(n)?.is_read) : undefined}
+        onConfirm={(numbers) =>
+          void addToQueue(
+            numbers.map((n) => ({
+              mediaId,
+              mediaTitle,
+              chapterNumber: n,
+              chapterTitle: data.find((c) => c.number === n)?.title || `Chapitre ${n}`,
+            })),
+          )
+        }
+      >
+        {({ isSelecting, isSelected, toggle }) => (
+          <div className="space-y-2">
+            {data.map((chapter) => (
+              <div
+                key={chapter.id}
+                className="flex items-center justify-between p-4 bg-gray-900/50 rounded-2xl border border-white/5 hover:border-white/10 transition-colors"
+              >
+                {isSelecting && (
+                  <input
+                    type="checkbox"
+                    aria-label={`Sélectionner le chapitre ${chapter.number}`}
+                    checked={isSelected(chapter.number)}
+                    readOnly
+                    onClick={(e) => toggle(chapter.number, e.shiftKey)}
+                    className="mr-3 h-4 w-4 rounded border-[#F4F1E8]/25 accent-[#FDB913]"
+                  />
+                )}
+                <Link
+                  to={`/media/manga/${mediaId}/${chapter.number}/`}
+                  className="flex-1 no-underline text-current group"
+                >
+                  <span className="text-[10px] font-black opacity-30 uppercase mr-3">
+                    #{chapter.number}
+                  </span>
+                  <span className="font-bold italic text-sm group-hover:text-anime-accent transition-colors">
+                    {chapter.title || `Chapitre ${chapter.number}`}
+                  </span>
+                </Link>
+                <div className="flex items-center gap-3">
+                  {isAuthenticated && (
+                    <ChapterReadBadge
+                      progress={byChapter.get(chapter.number)}
+                      onToggleRead={(next) => handleToggleRead(chapter.number, next)}
+                    />
+                  )}
+                  <ChapterDownloadButton
+                    mediaId={mediaId}
+                    mediaTitle={mediaTitle}
+                    chapter={chapter}
+                  />
+                </div>
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
+        )}
+      </ChapterSelection>
     </section>
   );
 };
