@@ -153,7 +153,11 @@ class SuwayomiAdapter(SuwayomiPort):
         return _normalise_filters(source.get("filters") or [])
 
     def search_manga(
-        self, source_id: str, query: str = "", page: int = 1
+        self,
+        source_id: str,
+        query: str = "",
+        page: int = 1,
+        filters: Optional[List[Dict[str, Any]]] = None,
     ) -> Dict[str, Any]:
         # Suwayomi ≥ v1.x : `fetchSourceManga` est une MUTATION à `input:{}` (et le
         # type enum est `FetchSourceMangaType`). L'ancienne forme
@@ -161,8 +165,8 @@ class SuwayomiAdapter(SuwayomiPort):
         # aucun manga affiché dans l'onglet Catalog.
         # Retourne {mangas, hasNextPage} pour permettre la pagination du catalogue.
         q = """
-        mutation Search($source: LongString!, $query: String, $type: FetchSourceMangaType!, $page: Int!) {
-          fetchSourceManga(input: { source: $source, query: $query, type: $type, page: $page }) {
+        mutation Search($source: LongString!, $query: String, $type: FetchSourceMangaType!, $page: Int!, $filters: [FilterChangeInput!]) {
+          fetchSourceManga(input: { source: $source, query: $query, type: $type, page: $page, filters: $filters }) {
             hasNextPage
             mangas {
               id
@@ -172,11 +176,16 @@ class SuwayomiAdapter(SuwayomiPort):
           }
         }
         """
+        # `POPULAR` n'applique PAS les filtres : mesuré sur la source, une
+        # sélection de genre y renvoie le catalogue inchangé. Dès qu'une
+        # sélection existe, la requête DOIT partir en SEARCH — sinon l'interface
+        # annonce des filtres actifs au-dessus de résultats qui ne le sont pas.
         vars = {
             "source": source_id,
             "query": query,
-            "type": "SEARCH" if query else "POPULAR",
+            "type": "SEARCH" if (query or filters) else "POPULAR",
             "page": max(1, int(page)),
+            "filters": filters or None,
         }
         data = self._query(q, vars)
         fsm = data.get("fetchSourceManga") or {}
@@ -187,7 +196,12 @@ class SuwayomiAdapter(SuwayomiPort):
 
     _MAX_PAGE = 100000  # garde-fou anti-boucle infinie
 
-    def find_last_page(self, source_id: str, query: str = "") -> int:
+    def find_last_page(
+        self,
+        source_id: str,
+        query: str = "",
+        filters: Optional[List[Dict[str, Any]]] = None,
+    ) -> int:
         """Trouve le numéro de la dernière page (recherche exponentielle puis
         binaire sur `hasNextPage`). Les jeux de résultats Suwayomi n'exposent pas
         de total ; on le déduit en ~O(log N) requêtes (rapides car la source
@@ -195,7 +209,7 @@ class SuwayomiAdapter(SuwayomiPort):
         1re page avec `hasNextPage=False` EST la dernière page réelle."""
         # Exponentiel : 1, 2, 4, 8, … jusqu'à une page sans page suivante.
         lo, hi = 1, 1
-        while self.search_manga(source_id, query, hi).get("hasNextPage"):
+        while self.search_manga(source_id, query, hi, filters).get("hasNextPage"):
             lo = hi
             hi *= 2
             if hi >= self._MAX_PAGE:
@@ -203,7 +217,7 @@ class SuwayomiAdapter(SuwayomiPort):
         # Binaire : plus petite page (lo, hi] avec hasNextPage=False.
         while lo + 1 < hi:
             mid = (lo + hi) // 2
-            if self.search_manga(source_id, query, mid).get("hasNextPage"):
+            if self.search_manga(source_id, query, mid, filters).get("hasNextPage"):
                 lo = mid
             else:
                 hi = mid
@@ -218,7 +232,12 @@ class SuwayomiAdapter(SuwayomiPort):
         return c if c.isalpha() else "#"  # '#' (ASCII 35) < 'A' (65)
 
     def find_page_for_letter(
-        self, source_id: str, query: str, letter: str, last_page: int
+        self,
+        source_id: str,
+        query: str,
+        letter: str,
+        last_page: int,
+        filters: Optional[List[Dict[str, Any]]] = None,
     ) -> int:
         """Page où commence une lettre donnée, par recherche binaire sur l'initiale
         du 1er titre de chaque page (le catalogue Suwayomi est trié alphabétiquement
@@ -229,7 +248,9 @@ class SuwayomiAdapter(SuwayomiPort):
         lo, hi = 1, max(1, int(last_page))
         while lo < hi:
             mid = (lo + hi) // 2
-            mangas = self.search_manga(source_id, query, mid).get("mangas") or []
+            mangas = (
+                self.search_manga(source_id, query, mid, filters).get("mangas") or []
+            )
             initial = self._title_initial(mangas[0]["title"]) if mangas else "Z"
             if initial < letter:
                 lo = mid + 1
