@@ -80,7 +80,7 @@ def _clean_change(raw: Any, depth: int = 0) -> Dict[str, Any]:
 
 
 def parse_filter_changes(raw_param: Optional[str]) -> List[Dict[str, Any]]:
-    """Décode le paramètre `filters` (JSON) et le valise. `[]` si absent."""
+    """Décode le paramètre `filters` (JSON) et le valide. `[]` si absent."""
     if not raw_param:
         return []
     try:

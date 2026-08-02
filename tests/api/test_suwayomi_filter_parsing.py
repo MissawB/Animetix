@@ -43,16 +43,20 @@ def test_same_position_twice_is_legitimate():
 @pytest.mark.parametrize(
     "payload",
     [
-        '[{"position": true, "checkBoxState": true}]',  # bool hérite de int
+        # bool hérite de int : sans garde, `true` serait passé pour la position 1
+        # et aurait filtré sur un nœud que personne n'a désigné
+        '[{"position": true, "checkBoxState": true}]',
         '[{"position": -1, "checkBoxState": true}]',
         '[{"position": 0}]',  # aucune clé d'état
         '[{"position": 0, "checkBoxState": true, "triState": "INCLUDE"}]',  # deux clés
-        '[{"position": 0, "wat": 1}]',  # clé inconnue
+        '[{"position": 0, "wat": 1}]',  # aucune clé d'état
+        '[{"position": 0, "checkBoxState": true, "extra": 5}]',  # clé inconnue
         '[{"position": 0, "triState": "MAYBE"}]',
         '[{"position": 0, "selectState": "3"}]',
         '[{"position": 0, "sortState": {"index": 0}}]',  # `ascending` manquant
         '[{"position": 0, "sortState": {"index": 0, "ascending": "yes"}}]',
         '[{"position": 0, "groupChange": {"position": 0, "triState": "MAYBE"}}]',
+        '[{"position": 0, "groupChange": {"position": 0, "groupChange": {"position": 0, "groupChange": {"position": 0, "groupChange": {"position": 0, "triState": "INCLUDE"}}}}}]',  # trop profond
         '{"position": 0}',  # pas une liste
         "pas du json",
     ],
@@ -60,13 +64,6 @@ def test_same_position_twice_is_legitimate():
 def test_rejects_malformed_selections(payload):
     with pytest.raises(FilterFormatError):
         parse_filter_changes(payload)
-
-
-def test_boolean_position_would_have_become_index_one():
-    """Sans garde, `true` serait passé pour la position 1 et aurait filtré sur
-    un nœud que personne n'a désigné."""
-    with pytest.raises(FilterFormatError):
-        parse_filter_changes('[{"position": true, "checkBoxState": true}]')
 
 
 def test_fingerprint_is_stable_and_discriminating():
