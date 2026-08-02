@@ -81,6 +81,10 @@ describe('useTachideskExplorer', () => {
     // Default mock implementation to avoid unhandled promise rejections
     mockApiClient.mockImplementation(async (url) => {
       if (url.includes('/sources/')) return mockSources;
+      // Arbre de filtres (Task 9) : aucun filtre déclaré par défaut, aiguillé
+      // AVANT `/extensions/`/`/search/` pour ne jamais tomber dans une autre
+      // branche et renvoyer `undefined` aux tests existants.
+      if (url.includes('/filters/')) return [];
       if (url.includes('/extensions/')) return [];
       // La recherche paginée renvoie { mangas, hasNextPage } (fetchSourceManga).
       if (url.includes('/search/')) return { mangas: mockMangas, hasNextPage: false };
@@ -384,5 +388,66 @@ describe('useTachideskExplorer', () => {
     expect(result.current.getProxiedImageUrl('https://example.com/cover.jpg')).toContain(
       '/api/v1/media/Manga/suwayomi-image/?page_url=',
     );
+  });
+});
+
+const catalogUrls = () =>
+  mockApiClient.mock.calls
+    .map(([url]) => String(url))
+    .filter(
+      (url) =>
+        url.includes('/suwayomi/search/') ||
+        url.includes('/suwayomi/last-page/') ||
+        url.includes('/suwayomi/seek-letter/'),
+    );
+
+describe('source filters', () => {
+  it('sends no filters parameter when nothing is selected', async () => {
+    // La requête doit rester exactement celle d'aujourd'hui : un paramètre
+    // `filters=` vide changerait la clé de cache côté serveur pour rien.
+    const { result } = renderHook(() => useTachideskExplorer(), { wrapper });
+    await waitFor(() => expect(result.current.selectedSource).toBe('src-1'));
+    await waitFor(() => expect(catalogUrls().length).toBeGreaterThan(0));
+
+    expect(catalogUrls().some((url) => url.includes('filters='))).toBe(false);
+  });
+
+  it('carries the applied selection on every catalogue call', async () => {
+    const { result } = renderHook(() => useTachideskExplorer(), { wrapper });
+    await waitFor(() => expect(result.current.selectedSource).toBe('src-1'));
+
+    act(() => result.current.filterSelection.setDraft([{ position: 1, checkBoxState: true }]));
+    act(() => result.current.filterSelection.apply());
+
+    mockApiClient.mockClear();
+    await waitFor(() => expect(catalogUrls().length).toBeGreaterThan(0));
+
+    const encoded = encodeURIComponent('[{"position":1,"checkBoxState":true}]');
+    expect(catalogUrls().every((url) => url.includes(`filters=${encoded}`))).toBe(true);
+  });
+
+  it('goes back to page 1 when a selection is applied', async () => {
+    const { result } = renderHook(() => useTachideskExplorer(), { wrapper });
+    await waitFor(() => expect(result.current.selectedSource).toBe('src-1'));
+
+    act(() => result.current.goToPage(5));
+    await waitFor(() => expect(result.current.page).toBe(5));
+
+    act(() => result.current.onFiltersApplied());
+    expect(result.current.page).toBe(1);
+  });
+
+  it('drops the selection when the source changes', async () => {
+    // Les positions sont propres à chaque source : les réutiliser filtrerait
+    // sur d'autres nœuds que ceux affichés.
+    const { result } = renderHook(() => useTachideskExplorer(), { wrapper });
+    await waitFor(() => expect(result.current.selectedSource).toBe('src-1'));
+
+    act(() => result.current.filterSelection.setDraft([{ position: 1, checkBoxState: true }]));
+    act(() => result.current.filterSelection.apply());
+    expect(result.current.activeFilterCount).toBe(1);
+
+    act(() => result.current.setSelectedSource('src-2'));
+    expect(result.current.activeFilterCount).toBe(0);
   });
 });

@@ -8,9 +8,12 @@ interface CatalogToolbarProps {
   searchQuery: string;
   loadingSources: boolean;
   loadingMangas: boolean;
+  /** Nombre de feuilles actives dans la sélection appliquée (Task 9). */
+  activeFilterCount: number;
   onSourceChange: (value: string) => void;
   onSearchQueryChange: (value: string) => void;
   onSubmit: (e?: React.FormEvent) => void;
+  onOpenFilters: () => void;
 }
 
 const LABEL = 'text-[10px] font-black uppercase tracking-[0.2em] text-[#8F94A5]';
@@ -23,9 +26,11 @@ const CatalogToolbarComponent: React.FC<CatalogToolbarProps> = ({
   searchQuery,
   loadingSources,
   loadingMangas,
+  activeFilterCount,
   onSourceChange,
   onSearchQueryChange,
   onSubmit,
+  onOpenFilters,
 }) => {
   return (
     <div className="flex flex-col items-stretch gap-4 rounded-2xl border border-[#F4F1E8]/10 bg-[#0F1016] p-6 md:flex-row md:items-end">
@@ -76,6 +81,14 @@ const CatalogToolbarComponent: React.FC<CatalogToolbarProps> = ({
         className="inline-flex w-full items-center justify-center gap-2 rounded-xl border-none bg-[#E8442B] px-8 py-3 font-manga text-base font-black uppercase italic text-[#F4F1E8] transition-colors hover:bg-[#c93a24] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FDB913] disabled:cursor-not-allowed disabled:opacity-50 md:w-auto"
       >
         {loadingMangas ? <Loader2 className="h-5 w-5 animate-spin" /> : 'Scanner'}
+      </button>
+
+      <button
+        type="button"
+        onClick={onOpenFilters}
+        className="rounded-xl border border-white/15 px-4 py-3 text-xs font-black uppercase tracking-wider text-white/80 hover:text-[#FDB913]"
+      >
+        {activeFilterCount > 0 ? `Filtres (${activeFilterCount})` : 'Filtres'}
       </button>
     </div>
   );

@@ -8,6 +8,7 @@ import { MangaGrid } from './tachidesk/components/MangaGrid';
 import { CatalogPagination } from './tachidesk/components/CatalogPagination';
 import { MangaDetailModal } from './tachidesk/components/MangaDetailModal';
 import { ExtensionsTab } from './tachidesk/components/ExtensionsTab';
+import { SourceFiltersModal } from './tachidesk/filters/SourceFiltersModal';
 
 const TachideskExplorerPage: React.FC = () => {
   const {
@@ -24,6 +25,12 @@ const TachideskExplorerPage: React.FC = () => {
     lastPage,
     goToPage,
     seekLetter,
+    isFiltersOpen,
+    setIsFiltersOpen,
+    filterSelection,
+    activeFilterCount,
+    showAlphabet,
+    onFiltersApplied,
     selectedManga,
     setSelectedManga,
     mangaDetails,
@@ -86,6 +93,14 @@ const TachideskExplorerPage: React.FC = () => {
     setSelectedManga(null);
   }, [setSelectedManga]);
 
+  const handleOpenFilters = useCallback(() => {
+    setIsFiltersOpen(true);
+  }, [setIsFiltersOpen]);
+
+  const handleCloseFilters = useCallback(() => {
+    setIsFiltersOpen(false);
+  }, [setIsFiltersOpen]);
+
   return (
     <AnimatedPage>
       <div className="flex min-h-screen flex-col bg-[#0B0C10] text-[#F4F1E8]">
@@ -115,9 +130,11 @@ const TachideskExplorerPage: React.FC = () => {
                   searchQuery={searchQuery}
                   loadingSources={loadingSources}
                   loadingMangas={loadingMangas}
+                  activeFilterCount={activeFilterCount}
                   onSourceChange={setSelectedSource}
                   onSearchQueryChange={setSearchQuery}
                   onSubmit={handleSearch}
+                  onOpenFilters={handleOpenFilters}
                 />
 
                 {/* Results Grid */}
@@ -135,11 +152,21 @@ const TachideskExplorerPage: React.FC = () => {
                     page={page}
                     hasNextPage={hasNextPage}
                     lastPage={lastPage}
-                    onGoToPage={goToPage}
-                    onSeekLetter={seekLetter}
+                    goToPage={goToPage}
+                    seekLetter={seekLetter}
+                    showAlphabet={showAlphabet}
                   />
                 )}
               </main>
+
+              {/* Panneau des filtres de la source Suwayomi */}
+              <SourceFiltersModal
+                sourceId={selectedSource}
+                isOpen={isFiltersOpen}
+                onClose={handleCloseFilters}
+                selection={filterSelection}
+                onApplied={onFiltersApplied}
+              />
 
               {/* Popup de détail de l'œuvre */}
               <MangaDetailModal
