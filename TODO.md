@@ -72,7 +72,9 @@ _Aucun item ouvert._
 
 ### Manga / Suwayomi — inspiré de Mihon _(analyse 2026-07-27, Tier 2/3)_
 
-- [ ] **Téléchargement hors-ligne côté serveur** — file d'attente Suwayomi (`enqueueChapterDownload`, `startDownloader`, `downloadStatus`, `deleteDownloadedChapter`), à combiner avec la bibliothèque offline PWA existante.
+- [x] **Téléchargement hors-ligne en lot** _(fusionné 2026-08-03, vérifié dans le navigateur)_ — file d'attente **côté client** persistée en IndexedDB, pas la file Suwayomi : les chapitres sont stockés dans le navigateur de l'utilisateur, donc la file qui les alimente doit vivre là aussi. Sélection de plage au maj-clic dans les deux listes de chapitres, exécutant à verrou Web Locks (un seul onglet télécharge), reprise après fermeture d'onglet ou rechargement, quota de stockage distingué des échecs passagers, sections file sur la page hors-ligne et indicateur dans l'en-tête.
+  - **Suivis ouverts** : depuis la popup Tachidesk en anonyme, l'import exige un compte et le toast affiche le message générique de DRF (« Informations d'authentification non fournies. ») au lieu d'une phrase actionnable ; fenêtre de réveil perdu de quelques millisecondes si un empilement termine juste avant la libération du verrou (le geste suivant répare) ; chaque bouton de chapitre s'abonne à la progression, ce qui re-rend la liste à chaque tick — à mesurer au-delà de 100 chapitres.
+- [ ] **File de téléchargement Suwayomi (côté serveur)** — `enqueueChapterDownload`, `startDownloader`, `downloadStatus`, `deleteDownloadedChapter`. Complémentaire de la file client ci-dessus : utile pour pré-télécharger sur le serveur sans onglet ouvert.
 - [ ] **Recherche multi-sources (global search)** — chercher un titre dans **toutes** les sources installées d'un coup (aujourd'hui : une source à la fois).
 - [ ] **Signets de chapitres** — `isBookmarked` par chapitre.
 - [ ] **Backup / restore de la bibliothèque Suwayomi** — `createBackup` / `restoreBackup`.
