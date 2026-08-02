@@ -24,11 +24,25 @@ vi.mock('react-router-dom', async (importOriginal) => {
   };
 });
 
+// File de téléchargement : mock du MODULE (pas du store), honorant le
+// sélecteur — même motif que ChapterList.test.tsx. Sert le test de trajet
+// « MangaDetailModal reçoit bien le mediaId composite depuis la page », pas
+// juste depuis une prop fournie à la main.
+const addToQueue = vi.fn();
+vi.mock('../../../features/manga-reader/offline/useDownloadQueue', () => ({
+  useDownloadQueue: (selector?: (s: unknown) => unknown) => {
+    const store = { add: addToQueue, items: [], state: 'idle', activeProgress: 0 };
+    return selector ? selector(store) : store;
+  },
+  useDownloadQueueRunner: () => {},
+}));
+
 describe('TachideskExplorerPage', () => {
   beforeEach(() => {
     queryClient.clear();
     vi.restoreAllMocks();
     vi.stubGlobal('fetch', vi.fn());
+    addToQueue.mockClear();
     // Anonyme par défaut : les actions d'extension sont gardées côté UI.
     useAuthStore.setState({ isAuthenticated: false });
   });
@@ -309,5 +323,62 @@ describe('TachideskExplorerPage', () => {
     expect(
       screen.queryByText(/Impossible de charger|Erreur lors du chargement/i),
     ).not.toBeInTheDocument();
+  });
+
+  it('queues a chapter from the detail popup under the composite mediaId (real page trajectory)', async () => {
+    // Ce test traverse le VRAI trajet — useTachideskExplorer -> TachideskExplorerPage
+    // -> MangaDetailModal -- plutôt qu'une prop fournie à la main : si la ligne
+    // `progressMediaId={progressMediaId}` disparaissait du montage de la popup
+    // dans cette page, ce test échouerait (voir la vérification de régression
+    // dans le rapport de tâche, qui a confirmé exactement ça).
+    const mockCatalogManga = { id: 'm1', title: 'One Piece', thumbnailUrl: '' };
+    const mockPopupChapters = [
+      { id: 'c1', name: 'Romance Dawn', chapterNumber: 1 },
+      { id: 'c2', name: 'Buggy the Clown', chapterNumber: 2 },
+    ];
+
+    vi.mocked(global.fetch).mockImplementation(async (url) => {
+      const u = typeof url === 'string' ? url : url.toString();
+      if (u.includes('/sources/')) return { ok: true, json: async () => mockSources } as Response;
+      if (u.includes('/search/'))
+        return {
+          ok: true,
+          json: async () => ({ mangas: [mockCatalogManga], hasNextPage: false }),
+        } as Response;
+      if (u.includes('/manga-details/'))
+        return { ok: true, json: async () => ({ title: 'One Piece' }) } as Response;
+      if (u.includes('/favorite/'))
+        return { ok: true, json: async () => ({ is_favorite: false, status: null }) } as Response;
+      if (u.includes('/manga-chapters/'))
+        return { ok: true, json: async () => mockPopupChapters } as Response;
+      return { ok: true, json: async () => [] } as Response;
+    });
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter>
+          <TachideskExplorerPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    // Source choisie (auto-sélectionnée à la première, id "1" ici) : composite
+    // attendu = suwayomi:1:m1.
+    await waitFor(() => {
+      expect(screen.getByLabelText(/Source Suwayomi/i)).toHaveValue('1');
+    });
+
+    // Sélectionne le manga du catalogue -> ouvre la popup de détail.
+    const mangaButton = await screen.findByRole('button', { name: /One Piece/i });
+    fireEvent.click(mangaButton);
+
+    // Entre en mode sélection, coche le chapitre 1, valide.
+    fireEvent.click(await screen.findByRole('button', { name: /Sélectionner/i }));
+    fireEvent.click(screen.getByRole('checkbox', { name: /chapitre 1/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Télécharger \(1\)/i }));
+
+    expect(addToQueue).toHaveBeenCalledWith([
+      expect.objectContaining({ mediaId: expect.stringMatching(/^suwayomi:1:/) }),
+    ]);
   });
 });
