@@ -101,4 +101,35 @@ describe('selection helpers', () => {
     // Un GROUPE nommé « Sort » n'est pas un tri : la décision est de forme.
     expect(sourceHasSort(withoutSort)).toBe(false);
   });
+
+  // L'invariant central de la fonctionnalité : une entrée racine et des entrées
+  // de groupe peuvent partager la MÊME position. Chaque fonction ne doit toucher
+  // que les siennes — un prédicat simplifié à `c.position === position` détruirait
+  // les voisines sans qu'aucun autre test ne bronche.
+  it('never lets a root change and a group change at the same position destroy each other', () => {
+    let sel: FilterChange[] = [];
+    sel = setRootChange(sel, 9, { checkBoxState: true });
+    sel = setChildChange(sel, 9, 0, { triState: 'INCLUDE' });
+    sel = setChildChange(sel, 9, 17, { triState: 'EXCLUDE' });
+    expect(sel).toHaveLength(3);
+
+    // Remplacer la racine laisse les deux enfants intacts.
+    sel = setRootChange(sel, 9, { checkBoxState: false });
+    expect(sel).toHaveLength(3);
+    expect(findRootChange(sel, 9)?.checkBoxState).toBe(false);
+    expect(findChildChange(sel, 9, 0)?.triState).toBe('INCLUDE');
+    expect(findChildChange(sel, 9, 17)?.triState).toBe('EXCLUDE');
+
+    // Retirer un enfant laisse la racine ET l'autre enfant intacts.
+    sel = setChildChange(sel, 9, 0, null);
+    expect(sel).toHaveLength(2);
+    expect(findRootChange(sel, 9)?.checkBoxState).toBe(false);
+    expect(findChildChange(sel, 9, 17)?.triState).toBe('EXCLUDE');
+
+    // Retirer la racine laisse l'enfant restant.
+    sel = setRootChange(sel, 9, null);
+    expect(sel).toHaveLength(1);
+    expect(findRootChange(sel, 9)).toBeUndefined();
+    expect(findChildChange(sel, 9, 17)?.triState).toBe('EXCLUDE');
+  });
 });
