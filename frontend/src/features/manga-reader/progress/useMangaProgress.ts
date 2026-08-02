@@ -34,6 +34,12 @@ export function useMangaProgress(mediaId: string | undefined, enabled: boolean) 
     // d'une session précédente.
     staleTime: 0,
     refetchOnMount: 'always',
+    // Corollaire du `staleTime: 0` ci-dessus : la donnée étant périmée en
+    // permanence, le `refetchOnWindowFocus` actif par défaut relançait un GET
+    // /progress/ à chaque retour sur l'onglet, sur les trois écrans qui
+    // consomment cette requête. La fraîcheur voulue est celle du montage, pas
+    // celle du focus — et toute écriture invalide déjà explicitement la clé.
+    refetchOnWindowFocus: false,
   });
 
   const byChapter = useMemo(() => {
@@ -55,7 +61,19 @@ export function useMangaProgress(mediaId: string | undefined, enabled: boolean) 
   // `errorUpdatedAt` compte aussi : un /progress/ en échec est une réponse
   // (il n'y a plus rien à attendre), sinon la reprise resterait suspendue et
   // le lecteur n'écrirait plus jamais.
-  const isFresh = query.dataUpdatedAt >= mountedAt || query.errorUpdatedAt >= mountedAt;
+  //
+  // Hors ligne, enfin, il n'y aura jamais NI réponse NI erreur : React Query
+  // tourne en `networkMode: 'online'` par défaut, donc la requête part en
+  // `fetchStatus: 'paused'` et n'émet rien tant que la connexion n'est pas
+  // revenue. Sans ce troisième terme, `isFresh` restait faux pour toujours —
+  // un chapitre pourtant téléchargé ne reprenait plus à la bonne page et
+  // n'enregistrait plus rien, puisque l'écriture est conditionnée à la même
+  // résolution. En pause, la copie persistée EST la meilleure vérité
+  // disponible : c'est une réponse, pas une attente.
+  const isFresh =
+    query.dataUpdatedAt >= mountedAt ||
+    query.errorUpdatedAt >= mountedAt ||
+    query.fetchStatus === 'paused';
 
   return { ...query, byChapter, isFresh };
 }

@@ -50,6 +50,12 @@ export function useResumeReadingPosition({
   const isResolved =
     readerPagesLength > 0 && !isAuthLoading && (!isAuthenticated || progressFetched);
 
+  // Remonté au rendu — et non plus calculé dans l'effet — parce que l'écriture
+  // en a besoin : c'est la position que le serveur détient déjà, donc celle
+  // qu'il est inutile de lui renvoyer. Référence stable tant que la réponse
+  // de /progress/ ne change pas (`byChapter` est mémoïsé sur `query.data`).
+  const savedPosition = chapterId ? byChapter.get(Number(chapterId)) : undefined;
+
   useEffect(() => {
     const key = `${mediaId}:${chapterId}`;
     if (resumedRef.current === key || readerPagesLength === 0) return;
@@ -66,14 +72,13 @@ export function useResumeReadingPosition({
     if (isAuthenticated && !progressFetched) return;
 
     resumedRef.current = key;
-    const saved = chapterId ? byChapter.get(Number(chapterId)) : undefined;
-    if (saved && !saved.is_read && saved.last_page_read > 0) {
-      setCurrentPageIndex(Math.min(saved.last_page_read, readerPagesLength - 1));
+    if (savedPosition && !savedPosition.is_read && savedPosition.last_page_read > 0) {
+      setCurrentPageIndex(Math.min(savedPosition.last_page_read, readerPagesLength - 1));
     }
   }, [
     mediaId,
     chapterId,
-    byChapter,
+    savedPosition,
     readerPagesLength,
     setCurrentPageIndex,
     isAuthenticated,
@@ -81,5 +86,5 @@ export function useResumeReadingPosition({
     progressFetched,
   ]);
 
-  return { isResolved };
+  return { isResolved, savedPosition };
 }
