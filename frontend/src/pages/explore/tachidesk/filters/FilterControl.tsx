@@ -31,7 +31,10 @@ const INPUT =
   'rounded-xl border border-white/10 bg-black/20 px-3 py-2 text-sm text-white outline-none focus:border-[#FDB913]';
 
 interface LeafProps {
-  node: FilterNode;
+  /** Jamais un groupe : `FilterControl` les traite lui-même. L'exclusion est
+   *  dans le TYPE et pas seulement dans un garde d'exécution, pour que le
+   *  compilateur signale tout appelant qui lui passerait un groupe. */
+  node: Exclude<FilterNode, { type: 'group' }>;
   /** Valeur courante du nœud, ou `undefined` s'il est à son défaut. */
   current: FilterChange | undefined;
   onSet: (next: ChangeBody | null) => void;
@@ -129,21 +132,13 @@ const Leaf: React.FC<LeafProps> = ({ node, current, onSet }) => {
           className={INPUT}
         >
           {node.values.map((label, index) => (
-            <option key={label} value={index}>
+            <option key={index} value={index}>
               {label}
             </option>
           ))}
         </select>
       </label>
     );
-  }
-
-  if (node.type !== 'sort') {
-    // Ne devrait jamais arriver : `Leaf` ne reçoit un « group » que par la
-    // largeur du type `FilterNode` — `FilterControl` traite lui-même les
-    // groupes et ne délègue jamais un nœud « group » à `Leaf`. Ce garde-fou
-    // ferme le type pour `tsc` sans changer le comportement observable.
-    return null;
   }
 
   const sort = current?.sortState ?? node.default;
@@ -166,7 +161,7 @@ const Leaf: React.FC<LeafProps> = ({ node, current, onSet }) => {
         className={INPUT}
       >
         {node.values.map((label, index) => (
-          <option key={label} value={index}>
+          <option key={index} value={index}>
             {label}
           </option>
         ))}
@@ -191,7 +186,10 @@ export interface FilterControlProps {
 
 /** Rend UN nœud de filtre selon sa FORME (`node.type`), jamais selon son nom :
  *  un groupe et ses enfants ne sont distingués que par cette union discriminée.
- *  Récursif pour les groupes — chaque enfant redevient un `FilterControl`. */
+ *  Les enfants d'un groupe sont rendus via `Leaf`, jamais en rappelant
+ *  `FilterControl` : un groupe imbriqué dans un groupe n'est PAS déplié —
+ *  voir le `.map` plus bas pour la raison (le format de sélection ne porte
+ *  qu'un seul niveau de `groupChange`). */
 export const FilterControl: React.FC<FilterControlProps> = ({ node, changes, onChange }) => {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
@@ -255,16 +253,32 @@ export const FilterControl: React.FC<FilterControlProps> = ({ node, changes, onC
               className={`${INPUT} w-full`}
             />
           )}
-          {visibleChildren.map((child) => (
-            <Leaf
-              key={`${child.position}-${child.name}`}
-              node={child}
-              current={findChildChange(changes, node.position, child.position)}
-              onSet={(next) =>
-                onChange(setChildChange(changes, node.position, child.position, next))
-              }
-            />
-          ))}
+          {visibleChildren.map((child) =>
+            child.type === 'group' ? (
+              // Un groupe imbriqué dans un groupe : rendu inerte, jamais
+              // récursif. Adresser un filtre doublement imbriqué demanderait
+              // un `groupChange.groupChange`, que le format de sélection ne
+              // porte pas — une récursion produirait donc des positions
+              // FAUSSES, c'est-à-dire un filtre appliqué à l'insu de
+              // l'utilisateur. Le backend n'en renvoie pas (il force
+              // `filters: []`) : ce rendu est un filet, pas un chemin nominal.
+              <p
+                key={`${child.position}-${child.name}`}
+                className="py-1 text-xs italic text-white/30"
+              >
+                {child.name} — groupe imbriqué non pris en charge
+              </p>
+            ) : (
+              <Leaf
+                key={`${child.position}-${child.name}`}
+                node={child}
+                current={findChildChange(changes, node.position, child.position)}
+                onSet={(next) =>
+                  onChange(setChildChange(changes, node.position, child.position, next))
+                }
+              />
+            ),
+          )}
         </div>
       )}
     </section>

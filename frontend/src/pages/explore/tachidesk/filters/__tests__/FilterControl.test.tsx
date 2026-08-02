@@ -93,6 +93,20 @@ describe('FilterControl', () => {
     ]);
   });
 
+  it('reports a change of sort direction', async () => {
+    const onChange = renderNode({
+      type: 'sort',
+      position: 5,
+      name: 'Sort',
+      values: ['Alphabetic', 'Follows'],
+      default: { index: 0, ascending: true },
+    });
+    await userEvent.click(screen.getByRole('button', { name: /Sens du tri/ }));
+    expect(onChange).toHaveBeenCalledWith([
+      { position: 5, sortState: { index: 0, ascending: false } },
+    ]);
+  });
+
   it('reports a select choice', async () => {
     const onChange = renderNode({
       type: 'select',
@@ -160,6 +174,16 @@ describe('FilterControl', () => {
     renderNode(group(4));
     await userEvent.click(screen.getByRole('button', { name: /Genre/ }));
     expect(screen.queryByRole('textbox', { name: /Rechercher dans/i })).toBeNull();
+  });
+
+  it.each([
+    [12, false],
+    [13, true],
+  ])('offers a search box for %i children: %s', async (count, expected) => {
+    renderNode(group(count));
+    await userEvent.click(screen.getByRole('button', { name: /Genre/ }));
+    const search = screen.queryByRole('textbox', { name: /Rechercher dans Genre/i });
+    expect(Boolean(search)).toBe(expected);
   });
 
   it('keeps one entry per changed child of the same group', async () => {
