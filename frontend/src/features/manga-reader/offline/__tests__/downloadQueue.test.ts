@@ -134,19 +134,15 @@ describe('downloadQueue', () => {
     expect(await listDownloads()).toHaveLength(1);
   });
 
-  it('never lets a late write resurrect what the user just cleared', async () => {
-    // L'exécutant lit la file, part télécharger, et l'utilisateur vide pendant
-    // ce temps. Sans sérialisation, le `markDone` tardif réécrit l'instantané
-    // d'avant le vidage.
-    await enqueue([entry(1), entry(2)]);
-    await takeNext();
+  it('does not lose one of two concurrent enqueues', async () => {
+    // Deux mises en file lancées SANS être attendues l'une après l'autre. Les
+    // deux font `lire → modifier → écrire` : sans sérialisation, elles lisent
+    // toutes deux la file vide, puis la seconde écriture écrase la première —
+    // un chapitre disparaît sans que rien ne le signale.
+    await Promise.all([enqueue([entry(1)]), enqueue([entry(2)])]);
 
-    // Les deux partent sans être attendues : c'est l'entrelacement qu'on teste.
-    const clearing = clearQueue();
-    const finishing = markDone('m1', 1);
-    await Promise.all([clearing, finishing]);
-
-    expect((await readQueue()).items).toEqual([]);
+    const items = (await readQueue()).items;
+    expect(items.map((i) => i.chapterNumber).sort()).toEqual([1, 2]);
   });
 
   it('replaceQueue preserves the complete snapshot with attempts and status', async () => {
