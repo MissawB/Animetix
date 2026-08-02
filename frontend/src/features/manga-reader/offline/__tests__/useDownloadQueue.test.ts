@@ -149,6 +149,39 @@ describe('useDownloadQueueRunner', () => {
     });
     expect(download).not.toHaveBeenCalled();
   });
+
+  it('stops spinning once paused mid-flight, instead of hammering the queue forever', async () => {
+    // La pause ne change AUCUN statut d'item : sans garde sur l'état, la
+    // boucle voit en permanence « il reste du pending » et tourne en boucle
+    // serrée. Vérifier seulement `state === 'paused'` juste après coup ne
+    // discrimine RIEN : c'est vrai dès l'instant de la pause, que la boucle
+    // s'arrête ensuite ou continue de tourner derrière (on l'a vérifié : un
+    // `setState('idle')` direct dans le test réveille même la VIEILLE boucle
+    // infinie, qui absorbe alors la reprise et masque le bug). Le vrai
+    // discriminant est l'ACTIVITÉ de la boucle pendant la pause : on la mesure
+    // en comptant les appels à `takeNext`.
+    const downloadQueueMod = await import('../downloadQueue');
+    const takeNextSpy = vi.spyOn(downloadQueueMod, 'takeNext');
+    vi.spyOn(library, 'downloadChapter').mockImplementation(async () => {
+      await downloadQueueMod.setQueueState('paused'); // l'utilisateur suspend en plein téléchargement
+      return {} as never;
+    });
+    await enqueue([entry(1), entry(2)]);
+
+    renderHook(() => useDownloadQueueRunner());
+    await waitFor(async () => expect((await readQueue()).state).toBe('paused'));
+
+    const callsRightAfterPause = takeNextSpy.mock.calls.length;
+    await new Promise((r) => setTimeout(r, 150)); // fenêtre réelle, sans intervention externe
+
+    // Sans garde sur l'état, la boucle rappelle `takeNext` en continu tant que
+    // la pause dure ; avec la garde, elle est sortie de `drain()` et ne rappelle
+    // plus rien.
+    expect(takeNextSpy.mock.calls.length).toBe(callsRightAfterPause);
+    // Et la file n'a pas bougé : item2 reste `pending`, rien n'a été perdu.
+    const snapshot = await readQueue();
+    expect(snapshot.items.some((i) => i.status === 'pending')).toBe(true);
+  });
 });
 
 describe('useDownloadQueue actions', () => {

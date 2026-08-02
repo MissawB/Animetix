@@ -3,6 +3,7 @@ import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
 import {
   clearQueue,
   enqueue,
+  finishRunIfStillRunning,
   markDone,
   markFailed,
   pauseForQuota,
@@ -86,6 +87,19 @@ describe('downloadQueue', () => {
     });
   });
 
+  it('exhausts attempts immediately for a stable failure, without inflating a prior count', async () => {
+    // Un échec STABLE (source qui rend zéro page) épuise les tentatives
+    // d'emblée. Même après un premier échec normal, `exhaust: true` doit poser
+    // `attempts` à MAX_ATTEMPTS, pas l'incrémenter au-delà — sinon l'invariant
+    // `attempts <= MAX_ATTEMPTS` casse.
+    await enqueue([entry(1)]);
+    await takeNext();
+    await markFailed('m1', 1, 'réseau');
+    await takeNext();
+    const snapshot = await markFailed('m1', 1, 'aucune page', true);
+    expect(snapshot.items[0]).toMatchObject({ status: 'failed', attempts: 2 });
+  });
+
   it('requeues a failed item once, then leaves it alone', async () => {
     await enqueue([entry(1)]);
     await takeNext();
@@ -143,6 +157,20 @@ describe('downloadQueue', () => {
 
     const items = (await readQueue()).items;
     expect(items.map((i) => i.chapterNumber).sort()).toEqual([1, 2]);
+  });
+
+  it('finishRunIfStillRunning returns to idle only when the run is still running', async () => {
+    await setQueueState('running');
+    const snapshot = await finishRunIfStillRunning();
+    expect(snapshot.state).toBe('idle');
+  });
+
+  it('finishRunIfStillRunning never overwrites a pause posed mid-run', async () => {
+    // Le coeur du correctif : lire puis écrire en une seule opération
+    // sérialisée, pour qu'aucune pause posée entre les deux ne soit écrasée.
+    await setQueueState('paused');
+    const snapshot = await finishRunIfStillRunning();
+    expect(snapshot.state).toBe('paused');
   });
 
   it('replaceQueue preserves the complete snapshot with attempts and status', async () => {

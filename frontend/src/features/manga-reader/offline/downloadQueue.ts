@@ -113,12 +113,23 @@ export async function markFailed(
   mediaId: string,
   chapterNumber: number,
   reason: string,
+  /** `true` pour un échec STABLE (une source qui rend zéro page, par exemple) :
+   *  inutile de retenter, les tentatives sont épuisées d'emblée plutôt
+   *  qu'incrémentées — appeler `markFailed` deux fois pour simuler ça
+   *  supposerait `MAX_ATTEMPTS === 2` et un compteur partant de 0, et casserait
+   *  l'invariant `attempts <= MAX_ATTEMPTS` sur un item ayant déjà échoué. */
+  exhaust = false,
 ): Promise<QueueSnapshot> {
   return serialize(async () => {
     const snapshot = await readQueue();
     const items = snapshot.items.map((i) =>
       sameChapter(i, mediaId, chapterNumber)
-        ? { ...i, status: 'failed' as const, attempts: i.attempts + 1, failedReason: reason }
+        ? {
+            ...i,
+            status: 'failed' as const,
+            attempts: exhaust ? MAX_ATTEMPTS : i.attempts + 1,
+            failedReason: reason,
+          }
         : i,
     );
     return write({ ...snapshot, items });
@@ -169,5 +180,18 @@ export async function setQueueState(state: QueueState): Promise<QueueSnapshot> {
   return serialize(async () => {
     const snapshot = await readQueue();
     return write({ ...snapshot, state });
+  });
+}
+
+/** Clôt un drainage sans écraser une pause posée entre-temps. Lire puis écrire
+ *  en deux temps hors de `serialize` laisserait une fenêtre où l'utilisateur
+ *  suspend la file entre la lecture et l'écriture, et se fait aussitôt
+ *  ignorer : ce couple lire-puis-écrire doit être une SEULE opération
+ *  sérialisée pour qu'aucune mutation ne s'intercale entre les deux. */
+export async function finishRunIfStillRunning(): Promise<QueueSnapshot> {
+  return serialize(async () => {
+    const snapshot = await readQueue();
+    if (snapshot.state !== 'running') return snapshot;
+    return write({ ...snapshot, state: 'idle' });
   });
 }

@@ -6,6 +6,7 @@ import { downloadChapter, OfflineQuotaError, type DownloadablePage } from './off
 import {
   clearQueue,
   enqueue,
+  finishRunIfStillRunning,
   markDone,
   markFailed,
   MAX_ATTEMPTS,
@@ -87,9 +88,9 @@ async function runOne(item: QueueItem, onProgress: (ratio: number) => void): Pro
   const pages: DownloadablePage[] = chapter?.pages ?? [];
   if (pages.length === 0) {
     // Une source qui rend zéro page est un état STABLE, pas un aléa : on épuise
-    // les tentatives d'emblée plutôt que de la redemander sans fin.
-    await markFailed(item.mediaId, item.chapterNumber, 'aucune page');
-    await markFailed(item.mediaId, item.chapterNumber, 'aucune page');
+    // les tentatives d'emblée (`exhaust: true`) plutôt que de la redemander
+    // sans fin.
+    await markFailed(item.mediaId, item.chapterNumber, 'aucune page', true);
     return;
   }
 
@@ -106,13 +107,24 @@ async function runOne(item: QueueItem, onProgress: (ratio: number) => void): Pro
   await markDone(item.mediaId, item.chapterNumber);
 }
 
-/** Vide la file, en série, jusqu'à épuisement. Ne s'exécute que sous verrou. */
-async function drain(sync: () => Promise<void>): Promise<void> {
+/** Vide la file, en série, jusqu'à épuisement. Ne s'exécute que sous verrou.
+ *  `isCancelled` protège l'ENTRÉE de chaque tour (voir note plus bas sur ce que
+ *  ce drapeau garantit et ce qu'il ne garantit PAS). */
+async function drain(sync: () => Promise<void>, isCancelled: () => boolean): Promise<void> {
   for (;;) {
+    if (isCancelled()) return;
+
     const item = await takeNext();
     if (!item) {
-      // Plus rien de `pending` : on repropose UNE fois les échecs récupérables.
+      // `takeNext` rend `null` pour DEUX raisons distinctes : plus rien à
+      // faire, OU file suspendue (`paused`/`paused-quota`). Les confondre fait
+      // boucler à l'infini sur une pause posée en cours de route : la pause ne
+      // change AUCUN statut d'item, donc « il reste du `pending` » reste vrai
+      // en permanence alors que `takeNext` ne rendra plus jamais rien tant que
+      // l'état ne change pas — la boucle martèle IndexedDB sans délai et
+      // retient le verrou indéfiniment.
       const after = await requeueFailed();
+      if (after.state === 'paused' || after.state === 'paused-quota') break;
       if (!after.items.some((i) => i.status === 'pending')) break;
       continue;
     }
@@ -159,14 +171,23 @@ export function useDownloadQueueRunner(): void {
         const before = await readQueue();
         if (before.state === 'paused' || before.state === 'paused-quota') return;
         await setQueueState('running');
-        await drain(sync);
-        const snapshot = await readQueue();
-        if (snapshot.state === 'running') await setQueueState('idle');
+        await drain(sync, () => cancelled);
+        // Lire puis écrire en deux temps laisserait une fenêtre où une pause
+        // posée entre les deux se ferait aussitôt écraser par ce retour à
+        // `idle` ; `finishRunIfStillRunning` fait les deux dans la même
+        // opération sérialisée.
+        await finishRunIfStillRunning();
         await sync();
       });
     })();
 
     return () => {
+      // NE protège QUE l'entrée dans le verrou et les appels à `sync()` — pas
+      // les écritures IndexedDB déjà en vol dans `runOne`/`drain`. C'est
+      // volontaire : couper un `runOne()` en plein téléchargement laisserait
+      // l'item bloqué en `active` pour toujours, sans jamais redevenir
+      // `pending` ni `failed`. Un futur mainteneur ne doit pas « corriger »
+      // cette asymétrie sans traiter d'abord ce cas.
       cancelled = true;
     };
   }, []);
