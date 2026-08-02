@@ -7,6 +7,7 @@ import {
   markFailed,
   pauseForQuota,
   readQueue,
+  replaceQueue,
   requeueFailed,
   setQueueState,
   takeNext,
@@ -131,5 +132,63 @@ describe('downloadQueue', () => {
     expect(snapshot.state).toBe('idle');
     // Vider la file n'est pas supprimer ce qui est déjà téléchargé.
     expect(await listDownloads()).toHaveLength(1);
+  });
+
+  it('never lets a late write resurrect what the user just cleared', async () => {
+    // L'exécutant lit la file, part télécharger, et l'utilisateur vide pendant
+    // ce temps. Sans sérialisation, le `markDone` tardif réécrit l'instantané
+    // d'avant le vidage.
+    await enqueue([entry(1), entry(2)]);
+    await takeNext();
+
+    // Les deux partent sans être attendues : c'est l'entrelacement qu'on teste.
+    const clearing = clearQueue();
+    const finishing = markDone('m1', 1);
+    await Promise.all([clearing, finishing]);
+
+    expect((await readQueue()).items).toEqual([]);
+  });
+
+  it('replaceQueue preserves the complete snapshot with attempts and status', async () => {
+    // `replaceQueue` est une fonction publique utilisée par la tâche suivante.
+    // Elle doit permettre de réécrire la file compète, y compris les items
+    // `failed` avec `attempts: 2`, que `enqueue` refuserait de remettre en queue.
+    const customSnapshot = {
+      state: 'idle' as const,
+      items: [
+        {
+          mediaId: 'm1',
+          mediaTitle: 'One Piece',
+          chapterNumber: 1,
+          chapterTitle: 'Ch 1',
+          status: 'pending' as const,
+          attempts: 0,
+          queuedAt: Date.now(),
+        },
+        {
+          mediaId: 'm1',
+          mediaTitle: 'One Piece',
+          chapterNumber: 2,
+          chapterTitle: 'Ch 2',
+          status: 'failed' as const,
+          attempts: 2,
+          failedReason: 'test',
+          queuedAt: Date.now(),
+        },
+      ],
+    };
+
+    await clearQueue();
+    const result = await replaceQueue(customSnapshot);
+    expect(result.items).toHaveLength(2);
+    expect(result.items[1]).toMatchObject({
+      status: 'failed',
+      attempts: 2,
+      failedReason: 'test',
+    });
+
+    // Vérifier la persistence.
+    const reread = await readQueue();
+    expect(reread.items[1].attempts).toBe(2);
   });
 });
