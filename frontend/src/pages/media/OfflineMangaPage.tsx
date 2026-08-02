@@ -1,17 +1,58 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, BookOpen, Trash2, WifiOff, HardDrive, Compass, Library, Loader2 } from 'lucide-react';
+import {
+  ArrowLeft,
+  BookOpen,
+  Trash2,
+  WifiOff,
+  HardDrive,
+  Compass,
+  Library,
+  Loader2,
+  Download,
+  AlertTriangle,
+  PauseCircle,
+  PlayCircle,
+  RotateCcw,
+  XCircle,
+} from 'lucide-react';
 import { AnimatedPage } from '../../components/ui/AnimatedPage';
-import { listDownloads, deleteChapter, type DownloadedChapter } from '../../features/manga-reader/offline/offlineLibrary';
+import {
+  listDownloads,
+  deleteChapter,
+  type DownloadedChapter,
+} from '../../features/manga-reader/offline/offlineLibrary';
+import { useDownloadQueue } from '../../features/manga-reader/offline/useDownloadQueue';
 
 export const OfflineMangaPage: React.FC = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  
+
   const [downloads, setDownloads] = useState<DownloadedChapter[]>([]);
   const [loading, setLoading] = useState(true);
   const [quota, setQuota] = useState<{ usage: number; limit: number } | null>(null);
+
+  const {
+    items: queueItems,
+    state: queueState,
+    activeProgress,
+    refresh,
+    pause,
+    resume,
+    retryFailed,
+    clear,
+  } = useDownloadQueue();
+
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
+
+  // Il n'existe pas de statut « terminé » : un chapitre téléchargé quitte la
+  // file et rejoint directement `downloads` (voir plus haut). Ici, on ne
+  // distingue donc que ce qui attend (ou télécharge) de ce qui a échoué.
+  const waitingItems = queueItems.filter((i) => i.status !== 'failed');
+  const failedItems = queueItems.filter((i) => i.status === 'failed');
 
   // The fetch itself only mutates state *after* awaiting, so it can be invoked from
   // an effect without synchronously calling setState (no cascading-render warning).
@@ -24,7 +65,7 @@ export const OfflineMangaPage: React.FC = () => {
         const est = await navigator.storage.estimate();
         setQuota({
           usage: est.usage ?? 0,
-          limit: est.quota ?? 0
+          limit: est.quota ?? 0,
         });
       }
     } catch (e) {
@@ -56,7 +97,14 @@ export const OfflineMangaPage: React.FC = () => {
   };
 
   const handleClearAll = async () => {
-    if (window.confirm(t('labs.offline_manga.clear_all_confirm', 'Êtes-vous sûr de vouloir supprimer tous les chapitres téléchargés ?'))) {
+    if (
+      window.confirm(
+        t(
+          'labs.offline_manga.clear_all_confirm',
+          'Êtes-vous sûr de vouloir supprimer tous les chapitres téléchargés ?',
+        ),
+      )
+    ) {
       await Promise.all(downloads.map((d) => deleteChapter(d.mediaId, d.chapterNumber)));
       await reload();
     }
@@ -78,7 +126,7 @@ export const OfflineMangaPage: React.FC = () => {
       <div className="min-h-screen bg-[#05050a] text-white">
         <header className="sticky top-0 z-50 bg-[#05050a]/80 backdrop-blur-xl border-b border-white/5 px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-6">
-            <button 
+            <button
               onClick={() => navigate(-1)}
               className="p-2 hover:bg-white/5 rounded-full transition-colors"
             >
@@ -95,7 +143,7 @@ export const OfflineMangaPage: React.FC = () => {
             </div>
           </div>
           {downloads.length > 0 && (
-            <button 
+            <button
               onClick={handleClearAll}
               className="flex items-center gap-2 px-4 py-2 bg-red-500/10 hover:bg-red-500/20 text-red-400 text-xs font-black uppercase tracking-wider rounded-xl transition-all border border-red-500/20 active:scale-95"
             >
@@ -133,8 +181,8 @@ export const OfflineMangaPage: React.FC = () => {
                 </h3>
                 {quota && quota.limit > 0 && (
                   <div className="mt-2 w-full bg-white/5 h-1.5 rounded-full overflow-hidden">
-                    <div 
-                      className="bg-cyan-400 h-full shadow-[0_0_10px_#06b6d4] transition-all duration-500" 
+                    <div
+                      className="bg-cyan-400 h-full shadow-[0_0_10px_#06b6d4] transition-all duration-500"
                       style={{ width: `${Math.min(100, (quota.usage / quota.limit) * 100)}%` }}
                     />
                   </div>
@@ -143,10 +191,137 @@ export const OfflineMangaPage: React.FC = () => {
             </div>
           </div>
 
+          {/* Bandeau quota : la file est bloquée, et c'est à l'utilisateur de
+              libérer de la place — le texte doit dire quoi faire, pas
+              seulement ce qui s'est passé. */}
+          {queueState === 'paused-quota' && (
+            <div className="mb-8 bg-red-500/10 border border-red-500/20 backdrop-blur-xl rounded-3xl p-6 flex items-start gap-4">
+              <AlertTriangle className="w-6 h-6 text-red-400 shrink-0 mt-0.5" />
+              <div className="flex-grow">
+                <h3 className="text-base font-black italic manga-font uppercase text-red-400">
+                  {t('labs.offline_manga.quota_title', 'Stockage plein')}
+                </h3>
+                <p className="text-sm text-white/60 mt-1">
+                  {t(
+                    'labs.offline_manga.quota_body',
+                    '{{count}} chapitres en attente. Libère de la place — supprime des chapitres téléchargés ci-dessous — puis reprends le téléchargement.',
+                    { count: waitingItems.length },
+                  )}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => void resume()}
+                className="flex items-center gap-2 px-5 py-2.5 bg-red-500/20 hover:bg-red-500/30 text-red-300 text-[10px] font-black uppercase tracking-widest rounded-xl transition-all border border-red-500/30 active:scale-95 shrink-0"
+              >
+                <PlayCircle className="w-4 h-4" />
+                {t('labs.offline_manga.btn_resume', 'Reprendre')}
+              </button>
+            </div>
+          )}
+
+          {/* File d'attente : pas de statut « terminé », un chapitre fini
+              rejoint directement la liste des téléchargements ci-dessous. */}
+          {waitingItems.length > 0 && (
+            <div className="mb-8 bg-white/5 border border-white/5 backdrop-blur-xl rounded-3xl p-6">
+              <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center gap-2 text-xs font-black uppercase tracking-widest text-white/40">
+                  <Download className="w-4 h-4 text-orange-400" />
+                  {t('labs.offline_manga.queue_waiting_title', 'En attente ({{count}})', {
+                    count: waitingItems.length,
+                  })}
+                </div>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => void (queueState === 'paused' ? resume() : pause())}
+                    className="flex items-center gap-2 px-4 py-2 bg-white/5 hover:bg-white/10 text-white/70 text-[10px] font-black uppercase tracking-wider rounded-xl transition-all border border-white/5 active:scale-95"
+                  >
+                    {queueState === 'paused' ? (
+                      <PlayCircle className="w-3.5 h-3.5" />
+                    ) : (
+                      <PauseCircle className="w-3.5 h-3.5" />
+                    )}
+                    {queueState === 'paused'
+                      ? t('labs.offline_manga.btn_resume', 'Reprendre')
+                      : t('labs.offline_manga.btn_pause', 'Suspendre')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void clear()}
+                    className="flex items-center gap-2 px-4 py-2 bg-white/5 hover:bg-red-500/10 text-white/60 hover:text-red-400 text-[10px] font-black uppercase tracking-wider rounded-xl transition-all border border-white/5 hover:border-red-500/20 active:scale-95"
+                  >
+                    <XCircle className="w-3.5 h-3.5" />
+                    {t('labs.offline_manga.btn_clear_queue', 'Vider')}
+                  </button>
+                </div>
+              </div>
+              <ul className="flex flex-col gap-2">
+                {waitingItems.map((i) => (
+                  <li
+                    key={`${i.mediaId}:${i.chapterNumber}`}
+                    className="flex items-center justify-between text-sm bg-white/5 rounded-xl px-4 py-3"
+                  >
+                    <span className="font-bold text-white/80">
+                      {i.mediaTitle} · ch.{i.chapterNumber}
+                    </span>
+                    <span className="text-[10px] font-black uppercase tracking-widest text-white/40">
+                      {i.status === 'active'
+                        ? t('labs.offline_manga.queue_progress', '{{percent}} %', {
+                            percent: Math.round(activeProgress * 100),
+                          })
+                        : t('labs.offline_manga.queue_pending', 'En attente')}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {/* Échecs : un échec ne se règle pas comme une attente, il a sa
+              propre section et son propre bouton de reprise. */}
+          {failedItems.length > 0 && (
+            <div className="mb-8 bg-white/5 border border-white/5 backdrop-blur-xl rounded-3xl p-6">
+              <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center gap-2 text-xs font-black uppercase tracking-widest text-white/40">
+                  <AlertTriangle className="w-4 h-4 text-red-400" />
+                  {t('labs.offline_manga.queue_failed_title', 'Échecs ({{count}})', {
+                    count: failedItems.length,
+                  })}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void retryFailed()}
+                  className="flex items-center gap-2 px-4 py-2 bg-orange-500/10 hover:bg-orange-500/20 text-orange-400 text-[10px] font-black uppercase tracking-wider rounded-xl transition-all border border-orange-500/20 active:scale-95"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  {t('labs.offline_manga.btn_retry', 'Réessayer')}
+                </button>
+              </div>
+              <ul className="flex flex-col gap-2">
+                {failedItems.map((i) => (
+                  <li
+                    key={`${i.mediaId}:${i.chapterNumber}`}
+                    className="flex items-center justify-between text-sm bg-white/5 rounded-xl px-4 py-3"
+                  >
+                    <span className="font-bold text-white/80">
+                      {i.mediaTitle} · ch.{i.chapterNumber}
+                    </span>
+                    <span className="text-[10px] font-black uppercase tracking-widest text-red-400">
+                      {i.failedReason}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
           {loading ? (
             <div className="flex flex-col items-center justify-center py-32 gap-4">
               <Loader2 className="w-8 h-8 animate-spin text-orange-400" />
-              <p className="text-xs font-black uppercase tracking-widest text-white/40">{t('labs.offline_manga.system_init', 'Initialisation du système...')}</p>
+              <p className="text-xs font-black uppercase tracking-widest text-white/40">
+                {t('labs.offline_manga.system_init', 'Initialisation du système...')}
+              </p>
             </div>
           ) : downloads.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-24 text-center gap-6 bg-white/5 border border-white/5 backdrop-blur-xl rounded-3xl p-8">
@@ -156,10 +331,13 @@ export const OfflineMangaPage: React.FC = () => {
                   {t('labs.offline_manga.empty_title', 'Aucun chapitre téléchargé')}
                 </h2>
                 <p className="text-sm text-white/40 max-w-md mx-auto">
-                  {t('labs.offline_manga.empty_subtitle', 'Parcourez le catalogue pour télécharger des chapitres et les lire sans connexion internet.')}
+                  {t(
+                    'labs.offline_manga.empty_subtitle',
+                    'Parcourez le catalogue pour télécharger des chapitres et les lire sans connexion internet.',
+                  )}
                 </p>
               </div>
-              <Link 
+              <Link
                 to="/explore/"
                 className="flex items-center gap-2 px-6 py-3 bg-yellow-400 hover:bg-yellow-300 text-black text-xs font-black uppercase tracking-wider rounded-2xl transition-all shadow-lg active:scale-95"
               >
@@ -170,7 +348,7 @@ export const OfflineMangaPage: React.FC = () => {
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {downloads.map((d) => (
-                <div 
+                <div
                   key={`${d.mediaId}:${d.chapterNumber}`}
                   className="bg-white/5 border border-white/5 hover:border-white/10 backdrop-blur-xl rounded-3xl p-6 flex flex-col justify-between transition-all group hover:scale-[1.02] hover:bg-white/[0.07]"
                 >
@@ -182,28 +360,33 @@ export const OfflineMangaPage: React.FC = () => {
                       {d.mediaTitle}
                     </h4>
                     <p className="text-sm font-bold text-white/80 mt-1 line-clamp-1">
-                      Chapter {d.chapterNumber}{d.chapterTitle ? ` : ${d.chapterTitle}` : ''}
+                      Chapter {d.chapterNumber}
+                      {d.chapterTitle ? ` : ${d.chapterTitle}` : ''}
                     </p>
                     <div className="flex flex-col gap-1.5 mt-4 text-[10px] font-semibold text-white/40 uppercase tracking-widest">
-                      <span>{t('labs.offline_manga.item_pages', '{{count}} pages', { count: d.pageCount })}</span>
+                      <span>
+                        {t('labs.offline_manga.item_pages', '{{count}} pages', {
+                          count: d.pageCount,
+                        })}
+                      </span>
                       <span>{formatSize(d.totalBytes)}</span>
                       <span>
                         {t('labs.offline_manga.item_date', 'Téléchargé le {{date}}', {
-                          date: new Date(d.downloadedAt).toLocaleDateString()
+                          date: new Date(d.downloadedAt).toLocaleDateString(),
                         })}
                       </span>
                     </div>
                   </div>
 
                   <div className="grid grid-cols-2 gap-3 mt-6">
-                    <button 
+                    <button
                       onClick={() => navigate(`/media/manga/${d.mediaId}/${d.chapterNumber}/`)}
                       className="flex items-center justify-center gap-2 py-2.5 bg-yellow-400 hover:bg-yellow-300 text-black text-[10px] font-black uppercase tracking-widest rounded-xl transition-all shadow-md active:scale-95"
                     >
                       <BookOpen className="w-3.5 h-3.5" />
                       {t('labs.offline_manga.btn_read', 'Lire')}
                     </button>
-                    <button 
+                    <button
                       onClick={() => handleDelete(d.mediaId, d.chapterNumber)}
                       className="flex items-center justify-center gap-2 py-2.5 bg-white/5 hover:bg-red-500/10 text-white/60 hover:text-red-400 text-[10px] font-black uppercase tracking-widest rounded-xl transition-all border border-white/5 hover:border-red-500/20 active:scale-95"
                     >

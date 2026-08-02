@@ -1,7 +1,12 @@
+// La file de téléchargement (Task 2) s'appuie sur idb-keyval, qui a besoin
+// d'un vrai IndexedDB : jsdom n'en fournit pas, d'où ce polyfill (même
+// pattern que useDownloadQueue.test.ts / downloadQueue.test.ts).
+import 'fake-indexeddb/auto';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { OfflineMangaPage } from '../OfflineMangaPage';
 import * as lib from '../../../features/manga-reader/offline/offlineLibrary';
+import { useDownloadQueue } from '../../../features/manga-reader/offline/useDownloadQueue';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 
 // Mock useNavigate
@@ -18,7 +23,7 @@ describe('OfflineMangaPage', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     mockNavigate.mockClear();
-    
+
     // Mock navigator.storage.estimate
     if (global.navigator) {
       Object.defineProperty(global.navigator, 'storage', {
@@ -36,7 +41,7 @@ describe('OfflineMangaPage', () => {
     render(
       <MemoryRouter>
         <OfflineMangaPage />
-      </MemoryRouter>
+      </MemoryRouter>,
     );
 
     // Shows loading indicator first
@@ -69,7 +74,7 @@ describe('OfflineMangaPage', () => {
     render(
       <MemoryRouter>
         <OfflineMangaPage />
-      </MemoryRouter>
+      </MemoryRouter>,
     );
 
     await waitFor(() => {
@@ -100,7 +105,7 @@ describe('OfflineMangaPage', () => {
     render(
       <MemoryRouter>
         <OfflineMangaPage />
-      </MemoryRouter>
+      </MemoryRouter>,
     );
 
     await waitFor(() => {
@@ -133,7 +138,7 @@ describe('OfflineMangaPage', () => {
     render(
       <MemoryRouter>
         <OfflineMangaPage />
-      </MemoryRouter>
+      </MemoryRouter>,
     );
 
     await waitFor(() => {
@@ -175,9 +180,7 @@ describe('OfflineMangaPage', () => {
       },
     ];
 
-    vi.spyOn(lib, 'listDownloads')
-      .mockResolvedValueOnce(mockChapters)
-      .mockResolvedValueOnce([]);
+    vi.spyOn(lib, 'listDownloads').mockResolvedValueOnce(mockChapters).mockResolvedValueOnce([]);
 
     const deleteSpy = vi.spyOn(lib, 'deleteChapter').mockResolvedValue();
     const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true);
@@ -185,7 +188,7 @@ describe('OfflineMangaPage', () => {
     render(
       <MemoryRouter>
         <OfflineMangaPage />
-      </MemoryRouter>
+      </MemoryRouter>,
     );
 
     await waitFor(() => {
@@ -203,5 +206,69 @@ describe('OfflineMangaPage', () => {
       expect(screen.queryByText('Manga 1')).not.toBeInTheDocument();
       expect(screen.getByText('Aucun chapitre téléchargé')).toBeInTheDocument();
     });
+  });
+});
+
+// File de téléchargement : chapitres en attente, échecs, et blocage quota.
+// `listDownloads` est neutralisé (liste des téléchargés déjà couverte plus
+// haut) pour isoler ce qui concerne uniquement la file.
+const queueItem = (chapterNumber: number, status: 'pending' | 'active' | 'failed') => ({
+  mediaId: 'm1',
+  mediaTitle: 'One Piece',
+  chapterNumber,
+  chapterTitle: `Chapitre ${chapterNumber}`,
+  status,
+  attempts: status === 'failed' ? 1 : 0,
+  failedReason: status === 'failed' ? 'source injoignable' : undefined,
+  queuedAt: 0,
+});
+
+const renderPage = () =>
+  render(
+    <MemoryRouter>
+      <OfflineMangaPage />
+    </MemoryRouter>,
+  );
+
+describe('OfflineMangaPage — file', () => {
+  beforeEach(() => {
+    vi.spyOn(lib, 'listDownloads').mockResolvedValue([]);
+    // `refresh()` relit la file depuis IndexedDB au montage (voir l'effet de
+    // la page) : sans le neutraliser ici, il écraserait de façon asynchrone
+    // l'état posé ci-dessous par `setState`, qui lui ne touche pas le disque.
+    useDownloadQueue.setState({
+      items: [],
+      state: 'idle',
+      activeProgress: 0,
+      refresh: vi.fn(async () => undefined),
+    });
+  });
+
+  it('shows nothing about the queue when it is empty', async () => {
+    renderPage();
+    expect(screen.queryByText(/En attente/i)).toBeNull();
+  });
+
+  it('lists what is waiting and what failed, separately', async () => {
+    useDownloadQueue.setState({
+      items: [queueItem(1, 'active'), queueItem(2, 'pending'), queueItem(3, 'failed')],
+      state: 'running',
+    });
+    renderPage();
+
+    expect(await screen.findByText(/En attente \(2\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/Échecs \(1\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/source injoignable/i)).toBeInTheDocument();
+  });
+
+  it('explains what to do when the quota stopped the queue', async () => {
+    // Un état d'erreur doit dire comment en sortir, pas seulement ce qui s'est
+    // passé : c'est l'utilisateur qui doit libérer de la place.
+    useDownloadQueue.setState({ items: [queueItem(1, 'pending')], state: 'paused-quota' });
+    renderPage();
+
+    expect(await screen.findByText(/Stockage plein/i)).toBeInTheDocument();
+    expect(screen.getByText(/Libère de la place/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Reprendre/i })).toBeInTheDocument();
   });
 });
