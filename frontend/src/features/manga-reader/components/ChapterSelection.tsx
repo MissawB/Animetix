@@ -64,15 +64,18 @@ export const ChapterSelection: React.FC<ChapterSelectionProps> = ({
         // Clic simple : bascule, repose l'ancre, et fige la nouvelle base.
         // Si c'est un maj-clic sans ancre, on replie silencieusement vers le clic
         // simple — c'est le bon choix, mais ça mérite d'être documenté.
-        setSelected((prev) => {
-          const next = prev.includes(n) ? prev.filter((x) => x !== n) : [...prev, n];
-          setAnchor(n);
-          setBase(next);
-          return next;
-        });
+        // Les trois `set*` sont posés côte à côte, hors de l'updater de
+        // `setSelected` : un updater fonctionnel doit rester pur (StrictMode
+        // peut le rejouer), et poser d'autres états depuis son intérieur est
+        // un effet de bord — inoffensif ici tant qu'il est idempotent, mais
+        // pas quelque chose sur quoi construire.
+        const next = selected.includes(n) ? selected.filter((x) => x !== n) : [...selected, n];
+        setSelected(next);
+        setAnchor(n);
+        setBase(next);
       }
     },
-    [anchor, base, numbers],
+    [anchor, base, numbers, selected],
   );
 
   const stop = () => {

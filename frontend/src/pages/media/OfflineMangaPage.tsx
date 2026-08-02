@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
@@ -90,6 +90,20 @@ export const OfflineMangaPage: React.FC = () => {
       await loadData();
     })();
   }, []);
+
+  // `loadData` ne tourne qu'au montage, alors que la file vit dans le store.
+  // Un chapitre qui quitte `waitingItems` vient de rejoindre `downloads` (pas
+  // de statut « terminé », voir plus haut) : sans ce recharge, il disparaît de
+  // « En attente » et n'apparaît nulle part avant un F5 — exactement la
+  // lecture de « retiré en silence » que la spec interdit. On ne compare qu'à
+  // la BAISSE : une hausse (mise en file) ne doit rien recharger ici.
+  const waitingCountRef = useRef(waitingItems.length);
+  useEffect(() => {
+    if (waitingItems.length < waitingCountRef.current) {
+      void loadData();
+    }
+    waitingCountRef.current = waitingItems.length;
+  }, [waitingItems.length]);
 
   const handleDelete = async (mediaId: string, chapterNumber: number) => {
     await deleteChapter(mediaId, chapterNumber);

@@ -192,6 +192,7 @@ const TachideskExplorerPage: React.FC = () => {
                 progressSummary={progressSummary}
                 onToggleChapterRead={onToggleChapterRead}
                 progressMediaId={progressMediaId}
+                selectedSource={selectedSource}
               />
             </>
           ) : (

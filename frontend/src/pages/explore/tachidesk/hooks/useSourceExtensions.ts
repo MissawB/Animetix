@@ -3,7 +3,7 @@ import type { Extension, ExtensionAction } from '../types';
 import { apiClient } from '../../../../utils/apiClient';
 import { useAuthStore } from '../../../../store/authStore';
 import { exploreService } from '../../../../features/explore/services/exploreService';
-import { suwayomiErrorMessage } from './useTachideskExplorer';
+import { suwayomiErrorMessage } from './suwayomiErrorMessage';
 
 /** Extensions Suwayomi (état, chargement, action d'installation, listes
  *  dérivées), composées à part pour garder `useTachideskExplorer` sous le

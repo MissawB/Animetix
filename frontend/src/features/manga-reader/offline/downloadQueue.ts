@@ -136,6 +136,22 @@ export async function markFailed(
   });
 }
 
+/** Rend `pending` tout item resté `active` — c'est-à-dire interrompu par une
+ *  fermeture d'onglet en plein téléchargement. Sans ça il reste compté et
+ *  affiché pour toujours, sans que rien ne puisse le reprendre. */
+export async function reclaimActive(): Promise<QueueSnapshot> {
+  return serialize(async () => {
+    const snapshot = await readQueue();
+    if (!snapshot.items.some((i) => i.status === 'active')) return snapshot;
+    return write({
+      ...snapshot,
+      items: snapshot.items.map((i) =>
+        i.status === 'active' ? { ...i, status: 'pending' as const } : i,
+      ),
+    });
+  });
+}
+
 /** Le quota ne perd RIEN : l'item en cours redevient `pending` et la file
  *  entière s'arrête. Poursuivre échouerait sur chaque chapitre restant,
  *  pilonnerait la source pour rien et rendrait la liste d'échecs illisible. */

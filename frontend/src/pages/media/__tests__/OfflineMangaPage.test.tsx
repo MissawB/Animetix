@@ -289,6 +289,49 @@ describe('OfflineMangaPage — file', () => {
     expect(await screen.findByRole('button', { name: /Suspendre/ })).toBeDisabled();
     expect(screen.getByText(/Stockage plein/i)).toBeInTheDocument();
   });
+
+  it('reloads Téléchargés as soon as an item leaves En attente, without a remount', async () => {
+    // `loadData` ne tourne qu'au montage, alors que la file vient du store
+    // vivant : rester sur la page pendant qu'elle se vide faisait disparaître
+    // le chapitre de « En attente » sans jamais apparaître nulle part — la
+    // lecture même de « retiré en silence » que la spec interdit.
+    const listDownloadsSpy = vi
+      .spyOn(lib, 'listDownloads')
+      .mockResolvedValueOnce([]) // chargement initial : rien encore de téléchargé
+      .mockResolvedValueOnce([
+        {
+          mediaId: 'm1',
+          mediaTitle: 'One Piece',
+          chapterNumber: 1,
+          chapterTitle: 'Chapitre 1',
+          pageCount: 5,
+          pageKeys: [],
+          downloadedAt: Date.now(),
+          totalBytes: 1000,
+        },
+      ]); // rechargé une fois l'item sorti de la file
+    // Le spy est un singleton de module partagé par tout ce fichier de test :
+    // ne pas repartir d'un compteur à zéro ferait accuser à tort des appels
+    // accumulés par les tests précédents.
+    const callsBefore = listDownloadsSpy.mock.calls.length;
+
+    useDownloadQueue.setState({ items: [queueItem(1, 'active')], state: 'running' });
+    renderPage();
+
+    expect(await screen.findByText(/En attente \(1\)/i)).toBeInTheDocument();
+    expect(screen.queryByText('One Piece')).not.toBeInTheDocument();
+
+    // Le chapitre quitte la file (pas de statut « terminé » : il disparaît
+    // simplement des items) — exactement ce qui arrive quand l'exécutant
+    // termine un téléchargement pendant que l'utilisateur reste sur la page.
+    useDownloadQueue.setState({ items: [], state: 'idle' });
+
+    await waitFor(() => {
+      expect(listDownloadsSpy.mock.calls.length - callsBefore).toBe(2);
+      expect(screen.getByText('One Piece')).toBeInTheDocument();
+    });
+    expect(screen.queryByText(/En attente/i)).toBeNull();
+  });
 });
 
 // Isolé du describe ci-dessus : `refresh` y est neutralisé pour tous les

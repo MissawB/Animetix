@@ -2,40 +2,75 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ChapterDownloadButton } from './ChapterDownloadButton';
-import * as hook from '../offline/useChapterDownload';
+import * as library from '../offline/offlineLibrary';
 
 const CHAPTER = { id: 1, number: 1, title: 'Ch1', pages: [{ number: 0, image_url: 'u0' }] };
 
+// Mock du MODULE (pas du store) honorant le sélecteur, même motif que les
+// autres suites qui traversent la file — voir TachideskExplorerPage.test.tsx.
+const add = vi.fn();
+let storeState: { items: unknown[]; activeProgress: number } = { items: [], activeProgress: 0 };
+vi.mock('../offline/useDownloadQueue', () => ({
+  useDownloadQueue: (selector: (s: unknown) => unknown) => selector({ ...storeState, add }),
+}));
+
 describe('ChapterDownloadButton', () => {
-  beforeEach(() => vi.restoreAllMocks());
-
-  it('shows a download action when idle and triggers download on click', async () => {
-    const download = vi.fn();
-    vi.spyOn(hook, 'useChapterDownload').mockReturnValue({
-      status: 'idle', progress: 0, error: null, download, remove: vi.fn(),
-    });
-    render(<ChapterDownloadButton mediaId="m1" mediaTitle="T" chapter={CHAPTER} />);
-    const btn = screen.getByRole('button', { name: /télécharger/i });
-    await userEvent.click(btn);
-    expect(download).toHaveBeenCalled();
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    add.mockClear();
+    storeState = { items: [], activeProgress: 0 };
   });
 
-  it('shows progress percentage while downloading', () => {
-    vi.spyOn(hook, 'useChapterDownload').mockReturnValue({
-      status: 'downloading', progress: 0.42, error: null, download: vi.fn(), remove: vi.fn(),
-    });
+  it('is idle and queues the chapter on click when not downloaded and not queued', async () => {
+    vi.spyOn(library, 'isChapterDownloaded').mockResolvedValue(false);
     render(<ChapterDownloadButton mediaId="m1" mediaTitle="T" chapter={CHAPTER} />);
-    expect(screen.getByText('42%')).toBeInTheDocument();
+
+    const btn = await screen.findByRole('button', { name: /mettre en file/i });
+    await userEvent.click(btn);
+
+    expect(add).toHaveBeenCalledWith([
+      { mediaId: 'm1', mediaTitle: 'T', chapterNumber: 1, chapterTitle: 'Ch1' },
+    ]);
   });
 
-  it('shows a remove action when downloaded', async () => {
-    const remove = vi.fn();
-    vi.spyOn(hook, 'useChapterDownload').mockReturnValue({
-      status: 'downloaded', progress: 1, error: null, download: vi.fn(), remove,
-    });
+  it('shows queue progress while this chapter is the active download', async () => {
+    vi.spyOn(library, 'isChapterDownloaded').mockResolvedValue(false);
+    storeState = {
+      items: [{ mediaId: 'm1', chapterNumber: 1, status: 'active' }],
+      activeProgress: 0.42,
+    };
     render(<ChapterDownloadButton mediaId="m1" mediaTitle="T" chapter={CHAPTER} />);
-    const btn = screen.getByRole('button', { name: /supprimer/i });
+    expect(await screen.findByText('42%')).toBeInTheDocument();
+  });
+
+  it('shows a waiting indicator while this chapter is pending in the queue', async () => {
+    vi.spyOn(library, 'isChapterDownloaded').mockResolvedValue(false);
+    storeState = {
+      items: [{ mediaId: 'm1', chapterNumber: 1, status: 'pending' }],
+      activeProgress: 0,
+    };
+    render(<ChapterDownloadButton mediaId="m1" mediaTitle="T" chapter={CHAPTER} />);
+    expect(await screen.findByLabelText(/en file d'attente/i)).toBeInTheDocument();
+  });
+
+  it('shows a failure indicator when this chapter failed in the queue', async () => {
+    vi.spyOn(library, 'isChapterDownloaded').mockResolvedValue(false);
+    storeState = {
+      items: [{ mediaId: 'm1', chapterNumber: 1, status: 'failed', failedReason: 'réseau' }],
+      activeProgress: 0,
+    };
+    render(<ChapterDownloadButton mediaId="m1" mediaTitle="T" chapter={CHAPTER} />);
+    expect(await screen.findByLabelText(/échec du téléchargement/i)).toBeInTheDocument();
+  });
+
+  it('shows a remove action when already downloaded, and removes on click', async () => {
+    vi.spyOn(library, 'isChapterDownloaded').mockResolvedValue(true);
+    const deleteChapter = vi.spyOn(library, 'deleteChapter').mockResolvedValue(undefined);
+    render(<ChapterDownloadButton mediaId="m1" mediaTitle="T" chapter={CHAPTER} />);
+
+    const btn = await screen.findByRole('button', { name: /supprimer/i });
     await userEvent.click(btn);
-    expect(remove).toHaveBeenCalled();
+
+    expect(deleteChapter).toHaveBeenCalledWith('m1', 1);
   });
 });

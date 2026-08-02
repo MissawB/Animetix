@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { Modal } from '../../../../components/ui/Modal';
 import { Loader2, ChevronRight, ChevronDown, Heart, ArrowUp, ArrowDown } from 'lucide-react';
 import type { Manga, Chapter, MangaDetails } from '../types';
@@ -6,6 +6,7 @@ import type { ChapterProgress } from '../../../../features/manga-reader/progress
 import { ChapterReadBadge } from '../../../../features/manga-reader/components/ChapterReadBadge';
 import { ChapterSelection } from '../../../../features/manga-reader/components/ChapterSelection';
 import { useDownloadQueue } from '../../../../features/manga-reader/offline/useDownloadQueue';
+import { exploreService } from '../../../../features/explore/services/exploreService';
 
 interface MangaDetailModalProps {
   isOpen: boolean;
@@ -34,6 +35,10 @@ interface MangaDetailModalProps {
    *  (même valeur que celle qui alimente le suivi de lecture ci-dessus).
    *  `undefined` tant qu'aucune œuvre n'est sélectionnée. */
   progressMediaId?: string;
+  /** Id de la source Suwayomi sélectionnée, nécessaire pour importer l'œuvre
+   *  dans le catalogue local avant de mettre des chapitres en file (voir
+   *  `onConfirm` plus bas : sans cet import, `GET .../chapters/<n>/` rend 404). */
+  selectedSource?: string;
 }
 
 const STATUS_LABEL: Record<string, string> = {
@@ -66,6 +71,7 @@ const MangaDetailModalComponent: React.FC<MangaDetailModalProps> = ({
   progressSummary,
   onToggleChapterRead,
   progressMediaId,
+  selectedSource,
 }) => {
   // Le suivi de lecture n'est branché (par le hook appelant) que pour un
   // utilisateur connecté : son absence EST le signal « visiteur anonyme ».
@@ -86,6 +92,44 @@ const MangaDetailModalComponent: React.FC<MangaDetailModalProps> = ({
     );
     return arr;
   }, [chapters, sortDesc]);
+
+  // Le chemin de LECTURE importe l'œuvre au catalogue local avant de naviguer
+  // (voir `handleReadChapter` dans `useTachideskExplorer`) : l'exécutant de la
+  // file demande `GET /api/v1/media/Manga/<extId>/chapters/<n>/`, qui rend 404
+  // tant que l'œuvre n'y est pas. Empiler des chapitres d'un manga jamais lu
+  // sans cet import produit donc un échec par chapitre — 37 échecs annoncés
+  // pour 37 chapitres. Le même import, appelé UNE fois ici, évite ça ; s'il
+  // échoue, on ne met rien en file (le toast d'erreur vient de `apiClient`,
+  // qui ne reçoit pas `skipToast` sur cet appel).
+  const handleConfirmQueue = useCallback(
+    async (numbers: number[]) => {
+      if (!selectedManga || !selectedSource) return;
+      try {
+        await exploreService.importSuwayomiManga({
+          sourceId: selectedSource,
+          mangaUrl: selectedManga.id,
+        });
+      } catch {
+        // `apiClient` (pas de `skipToast` sur cet appel) affiche déjà l'échec :
+        // ne rien empiler suffit ici, pas de toast redondant.
+        return;
+      }
+
+      await addToQueue(
+        numbers.map((n) => ({
+          // Le composite, pas l'id Suwayomi brut : c'est l'`external_id`
+          // que le backend connaît ET le `mediaId` de la route du lecteur.
+          // Sous l'id brut, les chapitres seraient rangés à une clé que le
+          // lecteur ne consulte jamais — téléchargés et invisibles.
+          mediaId: progressMediaId || '',
+          mediaTitle: titles[0] || selectedManga.title || '',
+          chapterNumber: n,
+          chapterTitle: sortedChapters.find((c) => c.chapterNumber === n)?.name || `Chapitre ${n}`,
+        })),
+      );
+    },
+    [addToQueue, progressMediaId, selectedManga, selectedSource, sortedChapters, titles],
+  );
 
   const rawStatus = mangaDetails?.status || '';
   const status = rawStatus ? (STATUS_LABEL[rawStatus] ?? rawStatus) : '';
@@ -321,21 +365,7 @@ const MangaDetailModalComponent: React.FC<MangaDetailModalProps> = ({
                   ? (n) => Boolean(progressByChapter?.get(n)?.is_read)
                   : undefined
               }
-              onConfirm={(numbers) =>
-                void addToQueue(
-                  numbers.map((n) => ({
-                    // Le composite, pas l'id Suwayomi brut : c'est l'`external_id`
-                    // que le backend connaît ET le `mediaId` de la route du lecteur.
-                    // Sous l'id brut, les chapitres seraient rangés à une clé que le
-                    // lecteur ne consulte jamais — téléchargés et invisibles.
-                    mediaId: progressMediaId || '',
-                    mediaTitle: titles[0] || selectedManga?.title || '',
-                    chapterNumber: n,
-                    chapterTitle:
-                      sortedChapters.find((c) => c.chapterNumber === n)?.name || `Chapitre ${n}`,
-                  })),
-                )
-              }
+              onConfirm={(numbers) => void handleConfirmQueue(numbers)}
             >
               {({ isSelecting, isSelected, toggle }) => (
                 <div className="max-h-[45vh] space-y-2 overflow-y-auto pr-1">

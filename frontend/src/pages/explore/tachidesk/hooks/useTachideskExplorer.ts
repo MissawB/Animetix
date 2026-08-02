@@ -12,20 +12,10 @@ import {
 import { markChaptersRead } from '../../../../features/manga-reader/progress/progressService';
 import { useCatalogFilters } from './useCatalogFilters';
 import { useSourceExtensions } from './useSourceExtensions';
-
-/**
- * Message d'erreur clair pour l'explorateur Suwayomi. Quand le backend renvoie
- * un 503 « suwayomi_unreachable » (serveur non démarré), on affiche son message
- * actionnable ; sinon on retombe sur un libellé générique.
- *
- * Exportée : `useSourceExtensions` (extrait ci-dessous) en a aussi besoin, et
- * on ne duplique pas un helper d'un seul mot de large pour ça.
- */
-export const suwayomiErrorMessage = (err: unknown, fallback: string): string => {
-  const e = err as { status?: number; message?: string } | null;
-  if (e?.status === 503 && e.message) return e.message;
-  return fallback;
-};
+// `suwayomiErrorMessage` vivait ici, ce qui créait un cycle d'import avec
+// `useSourceExtensions` (lui-même importé ci-dessus) : extrait dans son propre
+// module partagé, qui ne dépend d'aucun des deux hooks.
+import { suwayomiErrorMessage } from './suwayomiErrorMessage';
 
 export const useTachideskExplorer = () => {
   const navigate = useNavigate();

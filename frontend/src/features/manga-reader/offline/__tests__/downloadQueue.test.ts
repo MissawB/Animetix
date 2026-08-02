@@ -8,6 +8,7 @@ import {
   markFailed,
   pauseForQuota,
   readQueue,
+  reclaimActive,
   replaceQueue,
   requeueFailed,
   setQueueState,
@@ -123,6 +124,27 @@ describe('downloadQueue', () => {
     expect(snapshot.state).toBe('paused-quota');
     expect(snapshot.items).toHaveLength(3);
     expect(snapshot.items.every((i) => i.status === 'pending')).toBe(true);
+  });
+
+  it('reclaims an item left active by a tab closed mid-download', async () => {
+    // Le scénario même de la fonctionnalité : fermer l'onglet en plein
+    // téléchargement laisse un item `active` en IndexedDB. Sans reprise, il
+    // reste affiché « En attente » à 0 % pour toujours, et « Réessayer » ne le
+    // vise pas (il ne cible que les `failed`).
+    await enqueue([entry(1), entry(2)]);
+    await takeNext(); // chapitre 1 devient `active`, comme au moment où l'onglet s'est fermé
+
+    const snapshot = await reclaimActive();
+
+    expect(snapshot.items.find((i) => i.chapterNumber === 1)?.status).toBe('pending');
+    expect(snapshot.items.find((i) => i.chapterNumber === 2)?.status).toBe('pending');
+  });
+
+  it('leaves a queue with no active item untouched', async () => {
+    await enqueue([entry(1)]);
+    const before = await readQueue();
+    const snapshot = await reclaimActive();
+    expect(snapshot).toEqual(before);
   });
 
   it('hands out nothing while the queue is paused', async () => {

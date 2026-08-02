@@ -351,6 +351,7 @@ describe('TachideskExplorerPage', () => {
         return { ok: true, json: async () => ({ is_favorite: false, status: null }) } as Response;
       if (u.includes('/manga-chapters/'))
         return { ok: true, json: async () => mockPopupChapters } as Response;
+      if (u.includes('/import/')) return { ok: true, json: async () => ({}) } as Response;
       return { ok: true, json: async () => [] } as Response;
     });
 
@@ -377,8 +378,66 @@ describe('TachideskExplorerPage', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: /chapitre 1/i }));
     fireEvent.click(screen.getByRole('button', { name: /Télécharger \(1\)/i }));
 
-    expect(addToQueue).toHaveBeenCalledWith([
-      expect.objectContaining({ mediaId: expect.stringMatching(/^suwayomi:1:/) }),
-    ]);
+    // La popup importe désormais l'œuvre au catalogue local avant de mettre en
+    // file (voir IMPORTANT 1 du rapport final) : la mise en file suit un aller-
+    // retour réseau, elle n'est plus synchrone avec le clic.
+    await waitFor(() => {
+      expect(addToQueue).toHaveBeenCalledWith([
+        expect.objectContaining({ mediaId: expect.stringMatching(/^suwayomi:1:/) }),
+      ]);
+    });
+  });
+
+  it('does not queue chapters when the pre-download import fails', async () => {
+    // Sans import réussi, l'exécutant recevrait un 404 par chapitre (voir
+    // IMPORTANT 1) : mieux vaut ne rien empiler que promettre 37 échecs.
+    const mockCatalogManga = { id: 'm1', title: 'One Piece', thumbnailUrl: '' };
+    const mockPopupChapters = [{ id: 'c1', name: 'Romance Dawn', chapterNumber: 1 }];
+
+    vi.mocked(global.fetch).mockImplementation(async (url) => {
+      const u = typeof url === 'string' ? url : url.toString();
+      if (u.includes('/sources/')) return { ok: true, json: async () => mockSources } as Response;
+      if (u.includes('/search/'))
+        return {
+          ok: true,
+          json: async () => ({ mangas: [mockCatalogManga], hasNextPage: false }),
+        } as Response;
+      if (u.includes('/manga-details/'))
+        return { ok: true, json: async () => ({ title: 'One Piece' }) } as Response;
+      if (u.includes('/favorite/'))
+        return { ok: true, json: async () => ({ is_favorite: false, status: null }) } as Response;
+      if (u.includes('/manga-chapters/'))
+        return { ok: true, json: async () => mockPopupChapters } as Response;
+      if (u.includes('/import/'))
+        return { ok: false, status: 500, json: async () => ({}) } as Response;
+      return { ok: true, json: async () => [] } as Response;
+    });
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter>
+          <TachideskExplorerPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByLabelText(/Source Suwayomi/i)).toHaveValue('1');
+    });
+
+    const mangaButton = await screen.findByRole('button', { name: /One Piece/i });
+    fireEvent.click(mangaButton);
+
+    fireEvent.click(await screen.findByRole('button', { name: /Sélectionner/i }));
+    fireEvent.click(screen.getByRole('checkbox', { name: /chapitre 1/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Télécharger \(1\)/i }));
+
+    await waitFor(() => {
+      expect(global.fetch).toHaveBeenCalledWith(
+        expect.stringContaining('/import/'),
+        expect.anything(),
+      );
+    });
+    expect(addToQueue).not.toHaveBeenCalled();
   });
 });

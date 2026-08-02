@@ -5,7 +5,7 @@ import { renderHook, waitFor, act } from '@testing-library/react';
 import * as apiMod from '../../../../utils/apiClient';
 import * as library from '../offlineLibrary';
 import { OfflineQuotaError } from '../offlineLibrary';
-import { clearQueue, enqueue, readQueue, type QueueEntry } from '../downloadQueue';
+import { clearQueue, enqueue, readQueue, takeNext, type QueueEntry } from '../downloadQueue';
 import { useDownloadQueue, useDownloadQueueRunner } from '../useDownloadQueue';
 
 const entry = (chapterNumber: number): QueueEntry => ({
@@ -118,6 +118,28 @@ describe('useDownloadQueueRunner', () => {
     expect(download).not.toHaveBeenCalled();
   });
 
+  it('starts downloading a chapter queued after the runner mounted', async () => {
+    // Le cas RÉEL : on ouvre l'app (file vide, le drainage se termine aussitôt),
+    // puis on met en file. Sans relance, plus rien ne se passe jusqu'à un F5.
+    const download = vi.spyOn(library, 'downloadChapter').mockResolvedValue({} as never);
+    const downloadQueueMod = await import('../downloadQueue');
+    const takeNextSpy = vi.spyOn(downloadQueueMod, 'takeNext');
+
+    renderHook(() => useDownloadQueueRunner());
+    // `state !== 'running'` est vrai aussi bien AVANT que l'exécutant démarre
+    // qu'APRÈS qu'il ait fini — attendre `takeNext` d'abord prouve que le
+    // premier cycle (file vide) a bien eu lieu, pour ne pas lire le "pas
+    // encore démarré" comme un "déjà fini" et fausser tout le reste du test.
+    await waitFor(() => expect(takeNextSpy).toHaveBeenCalled());
+    await waitFor(async () => expect((await readQueue()).state).not.toBe('running'));
+
+    await act(async () => {
+      await useDownloadQueue.getState().add([entry(1)]);
+    });
+
+    await waitFor(() => expect(download).toHaveBeenCalledTimes(1));
+  });
+
   it('lets a second runner observe without draining', async () => {
     // Deux onglets videraient la même file en double, avec écritures
     // concurrentes sur l'index de la bibliothèque. Le verrou l'interdit.
@@ -133,6 +155,20 @@ describe('useDownloadQueueRunner', () => {
     await waitFor(async () => expect((await readQueue()).items).toHaveLength(0));
     // Deux exécutants concurrents auraient produit 3 ou 4 appels.
     expect(download).toHaveBeenCalledTimes(2);
+  });
+
+  it('resumes an item left active by a tab closed mid-download', async () => {
+    // Le scénario même de la fonctionnalité : fermer l'onglet en plein
+    // téléchargement laisse un item `active` en IndexedDB. Au montage
+    // suivant, il doit être repris — pas affiché « En attente » pour toujours.
+    const download = vi.spyOn(library, 'downloadChapter').mockResolvedValue({} as never);
+    await enqueue([entry(1)]);
+    await takeNext(); // simule l'item resté `active` après la fermeture de l'onglet
+
+    renderHook(() => useDownloadQueueRunner());
+
+    await waitFor(() => expect(download).toHaveBeenCalledTimes(1));
+    await waitFor(async () => expect((await readQueue()).items).toHaveLength(0));
   });
 
   it('marks a chapter whose source returns no page, without retrying it forever', async () => {

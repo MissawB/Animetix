@@ -278,6 +278,10 @@ describe('MangaDetailModal — mise en file (id Suwayomi composite)', () => {
         // "1", id Suwayomi brut "809". C'est CETTE forme, et non l'id nu, que
         // le lecteur consulte comme mediaId de route (voir mediaId ci-dessous).
         progressMediaId="suwayomi:1:809"
+        // Nécessaire pour l'import préalable au catalogue local (voir
+        // IMPORTANT 1 du rapport final) : sans cette prop, `onConfirm` refuse
+        // de mettre quoi que ce soit en file.
+        selectedSource="1"
       />,
     );
 
@@ -289,8 +293,12 @@ describe('MangaDetailModal — mise en file (id Suwayomi composite)', () => {
     await user.click(screen.getByRole('checkbox', { name: /chapitre 1/i }));
     await user.click(screen.getByRole('button', { name: /Télécharger \(1\)/ }));
 
-    expect(addToQueue).toHaveBeenCalledWith([
-      expect.objectContaining({ mediaId: 'suwayomi:1:809', chapterNumber: 1 }),
-    ]);
+    // La popup importe désormais l'œuvre au catalogue local avant de mettre en
+    // file (voir IMPORTANT 1) : la mise en file suit un aller-retour réseau.
+    await waitFor(() => {
+      expect(addToQueue).toHaveBeenCalledWith([
+        expect.objectContaining({ mediaId: 'suwayomi:1:809', chapterNumber: 1 }),
+      ]);
+    });
   });
 });
