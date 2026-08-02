@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   countActiveFilters,
+  describeActiveFilters,
   encodeFilters,
   findChildChange,
   findRootChange,
@@ -156,5 +157,82 @@ describe('selection helpers', () => {
     expect(sel).toHaveLength(1);
     expect(findRootChange(sel, 9)).toBeUndefined();
     expect(findChildChange(sel, 9, 17)?.triState).toBe('EXCLUDE');
+  });
+});
+
+// La sélection ne porte que des index : c'est `describeActiveFilters` qui la
+// rend lisible en la confrontant à l'arbre. Sans elle, savoir ce qu'on a coché
+// demande de déplier les neuf groupes d'une source comme MangaDex.
+describe('describeActiveFilters', () => {
+  const TREE: FilterNode[] = [
+    { type: 'checkbox', position: 0, name: 'Has chapters', default: false },
+    {
+      type: 'group',
+      position: 9,
+      name: 'Genre',
+      filters: [
+        { type: 'tristate', position: 0, name: 'Action', default: 'IGNORE' },
+        { type: 'tristate', position: 17, name: 'Sci-Fi', default: 'IGNORE' },
+      ],
+    },
+    {
+      type: 'sort',
+      position: 5,
+      name: 'Sort',
+      values: ['Alphabetic', 'Follows'],
+      default: { index: 0, ascending: true },
+    },
+  ];
+
+  it('names a group child by its own label and carries its group', () => {
+    const chips = describeActiveFilters(TREE, [
+      { position: 9, groupChange: { position: 17, triState: 'INCLUDE' } },
+    ]);
+    expect(chips).toEqual([
+      { position: 9, childPosition: 17, label: 'Sci-Fi', group: 'Genre', tone: 'include' },
+    ]);
+  });
+
+  it('distinguishes an exclusion from an inclusion', () => {
+    const chips = describeActiveFilters(TREE, [
+      { position: 9, groupChange: { position: 0, triState: 'EXCLUDE' } },
+    ]);
+    expect(chips[0].tone).toBe('exclude');
+  });
+
+  it('keeps one chip per changed child of the same group', () => {
+    // Les doublons de `position` sont légitimes : les fondre en une seule
+    // pastille rendrait un filtre impossible à retirer.
+    const chips = describeActiveFilters(TREE, [
+      { position: 9, groupChange: { position: 0, triState: 'INCLUDE' } },
+      { position: 9, groupChange: { position: 17, triState: 'EXCLUDE' } },
+    ]);
+    expect(chips.map((c) => c.label)).toEqual(['Action', 'Sci-Fi']);
+    expect(chips.map((c) => c.childPosition)).toEqual([0, 17]);
+  });
+
+  it('spells out the chosen value for a sort', () => {
+    const chips = describeActiveFilters(TREE, [
+      { position: 5, sortState: { index: 1, ascending: false } },
+    ]);
+    expect(chips[0]).toMatchObject({ label: 'Sort : Follows', tone: 'plain' });
+  });
+
+  it('names a root checkbox without a group', () => {
+    const chips = describeActiveFilters(TREE, [{ position: 0, checkBoxState: true }]);
+    expect(chips[0]).toMatchObject({ label: 'Has chapters', tone: 'plain' });
+    expect(chips[0].group).toBeUndefined();
+    expect(chips[0].childPosition).toBeUndefined();
+  });
+
+  it('ignores a change that matches no node in the tree', () => {
+    // Une source peut changer d'arbre entre deux ouvertures : mieux vaut ne
+    // rien dire qu'inventer un libellé pour une position qui n'existe plus.
+    expect(describeActiveFilters(TREE, [{ position: 99, checkBoxState: true }])).toEqual([]);
+    expect(
+      describeActiveFilters(TREE, [
+        { position: 9, groupChange: { position: 42, triState: 'INCLUDE' } },
+      ]),
+    ).toEqual([]);
   });
 });

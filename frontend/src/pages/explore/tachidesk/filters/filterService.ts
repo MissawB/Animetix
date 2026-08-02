@@ -106,3 +106,78 @@ export const sourceHasSort = (nodes: FilterNode[]): boolean =>
   nodes.some(
     (node) => node.type === 'sort' || (node.type === 'group' && sourceHasSort(node.filters)),
   );
+
+/** Une sélection active, telle qu'on la montre à l'utilisateur : le libellé du
+ *  nœud, le groupe qui le contient s'il y en a un, et de quoi la retirer. */
+export interface ActiveFilterChip {
+  /** Position racine — celle du groupe quand `childPosition` est défini. */
+  position: number;
+  childPosition?: number;
+  label: string;
+  group?: string;
+  tone: 'include' | 'exclude' | 'plain';
+}
+
+const leafChip = (
+  node: Exclude<FilterNode, { type: 'group' }>,
+  change: FilterChange,
+): Omit<ActiveFilterChip, 'position'> | null => {
+  switch (node.type) {
+    case 'checkbox':
+      return { label: node.name, tone: 'plain' };
+    case 'tristate':
+      return { label: node.name, tone: change.triState === 'EXCLUDE' ? 'exclude' : 'include' };
+    case 'text':
+      return { label: `${node.name} : ${change.textState}`, tone: 'plain' };
+    case 'select':
+      return {
+        label: `${node.name} : ${node.values[change.selectState ?? 0] ?? ''}`,
+        tone: 'plain',
+      };
+    case 'sort':
+      return {
+        label: `${node.name} : ${node.values[change.sortState?.index ?? 0] ?? ''}`,
+        tone: 'plain',
+      };
+    default:
+      // `header`, `separator`, `unsupported` ne portent aucun état : s'ils
+      // apparaissent ici, la sélection désigne un nœud qui ne se règle pas.
+      return null;
+  }
+};
+
+/** Traduit une sélection en pastilles lisibles, en la confrontant à l'arbre.
+ *
+ *  C'est le seul endroit qui sait relier une `position` à un libellé : la
+ *  sélection ne porte que des index, et un utilisateur ne peut pas savoir ce
+ *  qu'il a coché sans déplier chaque groupe. Un changement qui ne correspond à
+ *  aucun nœud est ignoré plutôt que rendu — il n'y a rien de vrai à en dire. */
+export const describeActiveFilters = (
+  nodes: FilterNode[],
+  changes: FilterChange[],
+): ActiveFilterChip[] =>
+  changes.flatMap((change) => {
+    const root = nodes.find((n) => n.position === change.position);
+    if (!root) return [];
+
+    if (change.groupChange) {
+      if (root.type !== 'group') return [];
+      const child = root.filters.find((c) => c.position === change.groupChange?.position);
+      if (!child || child.type === 'group') return [];
+      const described = leafChip(child, change.groupChange);
+      return described
+        ? [
+            {
+              ...described,
+              position: change.position,
+              childPosition: change.groupChange.position,
+              group: root.name,
+            },
+          ]
+        : [];
+    }
+
+    if (root.type === 'group') return [];
+    const described = leafChip(root, change);
+    return described ? [{ ...described, position: change.position }] : [];
+  });

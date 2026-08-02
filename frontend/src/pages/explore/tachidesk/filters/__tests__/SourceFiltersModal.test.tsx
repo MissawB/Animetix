@@ -123,6 +123,29 @@ describe('SourceFiltersModal', () => {
     expect(screen.getByRole('button', { name: /Appliquer \(1\)/ })).toBeInTheDocument();
   });
 
+  // Le rail d'actifs : sans lui, savoir ce qu'on a coché demande de déplier
+  // chaque groupe. Chaque pastille se retire elle-même, sur le BROUILLON —
+  // rien ne part avant « Appliquer ».
+  it('lists the draft selection as removable chips', async () => {
+    renderModal();
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Has chapters' }));
+
+    const chip = screen.getByRole('button', { name: 'Retirer Has chapters' });
+    expect(chip).toBeInTheDocument();
+    expect(screen.getByTestId('applied')).toHaveTextContent('[]');
+
+    await userEvent.click(chip);
+    expect(screen.queryByRole('button', { name: 'Retirer Has chapters' })).toBeNull();
+    expect(screen.getByRole('checkbox', { name: 'Has chapters' })).not.toBeChecked();
+    expect(screen.getByRole('button', { name: /Appliquer$/ })).toBeInTheDocument();
+  });
+
+  it('shows no chip rail when the draft is empty', async () => {
+    renderModal();
+    await screen.findByRole('checkbox', { name: 'Has chapters' });
+    expect(screen.queryByText(/^Sélection \(/)).toBeNull();
+  });
+
   it('surfaces an unreachable source instead of an empty panel', async () => {
     vi.spyOn(apiMod, 'apiClient').mockRejectedValue(
       Object.assign(new Error('down'), { status: 503 }),
