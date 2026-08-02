@@ -1,3 +1,4 @@
+import re
 from unittest.mock import patch
 
 from adapters.persistence.suwayomi_adapter import SuwayomiAdapter
@@ -71,9 +72,14 @@ def test_every_declared_kind_is_normalised():
         "select",
         "tristate",
     ]
+    # Assertions sur les valeurs par défaut, y compris les cas falsy
+    # où un repli `... or 0` / `... or ""` pourrait masquer une régression.
+    assert nodes[0]["default"] is False  # checkbox avec boolDefault: False
     assert nodes[2]["default"] == {"index": 1, "ascending": False}
     assert nodes[2]["values"] == ["Alphabetic", "Number of follows"]
     assert nodes[1]["filters"][0]["name"] == "Ongoing"
+    assert nodes[5]["default"] == ""  # text avec textDefault: ""
+    assert nodes[6]["default"] == 0  # select avec selectDefault: 0
     assert nodes[7]["default"] == "IGNORE"
 
 
@@ -91,8 +97,17 @@ def test_query_aliases_every_default_field():
         "sortDefault:",
     ):
         assert alias in sent.replace(" ", ""), alias
-    # `default` ne doit JAMAIS apparaître sans alias devant.
-    assert "{default" not in sent.replace(" ", "")
+
+    # Vérification exhaustive : tout `default` doit être aliasé, aux deux
+    # niveaux (racine + sous-arbre des groupes).
+    # `\bdefault\b` ne matche PAS l'intérieur de `textDefault` (D majuscule).
+    total = re.findall(r"\bdefault\b", sent)
+    aliased = re.findall(r"\b\w+\s*:\s*default\b", sent)
+    assert len(total) == len(
+        aliased
+    ), "un `default` sans alias subsiste dans la requête"
+    # 5 alias × 2 niveaux (racine + sous-arbre des groupes).
+    assert len(aliased) == 10
 
 
 def test_unknown_kind_keeps_its_slot():
@@ -117,6 +132,29 @@ def test_unknown_kind_keeps_its_slot():
         nodes = SuwayomiAdapter().get_source_filters("42")
     assert [n["type"] for n in nodes] == ["unsupported", "checkbox"]
     assert nodes[1]["position"] == 1
+
+
+def test_group_with_null_filters_yields_empty_list():
+    """Un GroupFilter avec `filters: null` doit produire `filters: []` sans lever."""
+    with patch.object(
+        SuwayomiAdapter,
+        "_query",
+        return_value={
+            "source": {
+                "filters": [
+                    {
+                        "__typename": "GroupFilter",
+                        "name": "Category",
+                        "filters": None,
+                    }
+                ]
+            }
+        },
+    ):
+        nodes = SuwayomiAdapter().get_source_filters("42")
+    assert len(nodes) == 1
+    assert nodes[0]["type"] == "group"
+    assert nodes[0]["filters"] == []
 
 
 def test_missing_source_yields_an_empty_tree():

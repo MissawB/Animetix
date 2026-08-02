@@ -11,7 +11,8 @@ class SuwayomiPort(ABC):
 
     @abstractmethod
     def get_source_filters(self, source_id: str) -> List[Dict[str, Any]]:
-        raise NotImplementedError
+        """Fetch the filter tree for a manga source from Suwayomi."""
+        pass
 
     @abstractmethod
     def search_manga(

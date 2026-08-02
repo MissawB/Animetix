@@ -54,9 +54,10 @@ def _normalise_filters(
                 "ascending": bool(raw_default.get("ascending")),
             }
         elif kind == "group":
-            # Un groupe imbriqué dans un groupe n'est pas interrogé : aucune
-            # source connue n'en produit, et la requête GraphQL devrait alors
-            # être infinie. Ses enfants ressortiraient en "unsupported".
+            # Les groupes imbriqués (groupe dans groupe) ne sont pas interrogés
+            # par la requête GraphQL : il n'y a pas de fragment `... on GroupFilter`
+            # au niveau imbriqué. Un groupe imbriqué reste typé "group" mais avec
+            # `filters: []` forcé (ses enfants ne sont pas récupérés).
             entry["filters"] = (
                 []
                 if nested
