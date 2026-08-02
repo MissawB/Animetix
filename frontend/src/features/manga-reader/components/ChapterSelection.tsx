@@ -36,6 +36,10 @@ export const ChapterSelection: React.FC<ChapterSelectionProps> = ({
   const [isSelecting, setIsSelecting] = useState(false);
   const [selected, setSelected] = useState<number[]>([]);
   const [anchor, setAnchor] = useState<number | null>(null);
+  // Sélection telle qu'elle était quand l'ancre a été posée. Sans elle, un
+  // maj-clic ne peut qu'unionner : se raviser en cliquant plus près de l'ancre
+  // n'aurait aucun effet, et il faudrait tout décocher à la main.
+  const [base, setBase] = useState<number[]>([]);
 
   const numbers = useMemo(() => chapters.map((c) => c.number), [chapters]);
 
@@ -43,30 +47,39 @@ export const ChapterSelection: React.FC<ChapterSelectionProps> = ({
 
   const toggle = useCallback(
     (n: number, shiftKey: boolean) => {
-      setSelected((prev) => {
+      if (shiftKey && anchor !== null) {
         // Maj-clic : toute la plage entre l'ancre et le clic, bornes comprises.
         // L'ordre d'affichage fait foi, pas l'ordre numérique — une liste triée
         // décroissant doit sélectionner ce que l'utilisateur voit entre les deux.
-        if (shiftKey && anchor !== null) {
-          const from = numbers.indexOf(anchor);
-          const to = numbers.indexOf(n);
-          if (from !== -1 && to !== -1) {
-            const [lo, hi] = from < to ? [from, to] : [to, from];
-            const range = numbers.slice(lo, hi + 1);
-            return [...new Set([...prev, ...range])];
-          }
+        // La plage REMPLACE la précédente au lieu de s'y ajouter, et l'ancre
+        // ne bouge pas : c'est ce qui rend le geste réversible.
+        const from = numbers.indexOf(anchor);
+        const to = numbers.indexOf(n);
+        if (from !== -1 && to !== -1) {
+          const [lo, hi] = from < to ? [from, to] : [to, from];
+          const range = numbers.slice(lo, hi + 1);
+          setSelected([...new Set([...base, ...range])]);
         }
-        return prev.includes(n) ? prev.filter((x) => x !== n) : [...prev, n];
-      });
-      setAnchor(n);
+      } else {
+        // Clic simple : bascule, repose l'ancre, et fige la nouvelle base.
+        // Si c'est un maj-clic sans ancre, on replie silencieusement vers le clic
+        // simple — c'est le bon choix, mais ça mérite d'être documenté.
+        setSelected((prev) => {
+          const next = prev.includes(n) ? prev.filter((x) => x !== n) : [...prev, n];
+          setAnchor(n);
+          setBase(next);
+          return next;
+        });
+      }
     },
-    [anchor, numbers],
+    [anchor, base, numbers],
   );
 
   const stop = () => {
     setIsSelecting(false);
     setSelected([]);
     setAnchor(null);
+    setBase([]);
   };
 
   const ordered = useMemo(() => numbers.filter((n) => selected.includes(n)), [numbers, selected]);
@@ -80,14 +93,27 @@ export const ChapterSelection: React.FC<ChapterSelectionProps> = ({
           </button>
         ) : (
           <>
-            <button type="button" className={BTN} onClick={() => setSelected(numbers)}>
+            <button
+              type="button"
+              className={BTN}
+              onClick={() => {
+                setSelected(numbers);
+                setBase(numbers);
+                setAnchor(null);
+              }}
+            >
               Tous
             </button>
             {isReadByNumber && (
               <button
                 type="button"
                 className={BTN}
-                onClick={() => setSelected(numbers.filter((n) => !isReadByNumber(n)))}
+                onClick={() => {
+                  const unread = numbers.filter((n) => !isReadByNumber(n));
+                  setSelected(unread);
+                  setBase(unread);
+                  setAnchor(null);
+                }}
               >
                 Non lus
               </button>

@@ -135,4 +135,22 @@ describe('ChapterSelection', () => {
     // Ordre d'affichage : 5, 4, 3 — et c'est cet ordre qui est remonté.
     expect(onConfirm).toHaveBeenCalledWith([5, 4, 3]);
   });
+
+  it('narrows a range when the user shift-clicks back toward the anchor', async () => {
+    // Le geste doit être réversible : se raviser ne doit pas obliger à
+    // décocher un par un — sur 1 190 chapitres ce serait rédhibitoire.
+    const user = userEvent.setup();
+    const onConfirm = renderList();
+
+    await user.click(screen.getByRole('button', { name: /Sélectionner/ }));
+    await user.click(screen.getByRole('checkbox', { name: 'Sélectionner le chapitre 2' }));
+    await user.keyboard('{Shift>}');
+    await user.click(screen.getByRole('checkbox', { name: 'Sélectionner le chapitre 5' }));
+    // Trop large : on se ravise sans relâcher Maj.
+    await user.click(screen.getByRole('checkbox', { name: 'Sélectionner le chapitre 3' }));
+    await user.keyboard('{/Shift}');
+
+    await user.click(screen.getByRole('button', { name: /Télécharger \(2\)/ }));
+    expect(onConfirm).toHaveBeenCalledWith([2, 3]);
+  });
 });
