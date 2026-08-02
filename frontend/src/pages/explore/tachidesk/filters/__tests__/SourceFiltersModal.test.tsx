@@ -43,6 +43,24 @@ const renderModal = (onApplied?: () => void) => {
   );
 };
 
+const ToggleHarness: React.FC = () => {
+  const selection = useFilterSelection('42');
+  const [isOpen, setIsOpen] = React.useState(false);
+  return (
+    <>
+      <button onClick={() => setIsOpen(true)}>ouvrir</button>
+      <span data-testid="applied">{JSON.stringify(selection.applied)}</span>
+      <SourceFiltersModal
+        sourceId="42"
+        isOpen={isOpen}
+        onClose={() => setIsOpen(false)}
+        selection={selection}
+        onApplied={vi.fn()}
+      />
+    </>
+  );
+};
+
 beforeEach(() => {
   vi.restoreAllMocks();
   vi.spyOn(apiMod, 'apiClient').mockResolvedValue(TREE);
@@ -80,13 +98,23 @@ describe('SourceFiltersModal', () => {
     expect(screen.getByText(/non appliquées/i)).toBeInTheDocument();
   });
 
-  it('reset empties the draft without applying', async () => {
+  it('reset empties the draft without touching a previously applied selection', async () => {
     renderModal();
+    // On applique une première sélection non vide...
     await userEvent.click(await screen.findByRole('checkbox', { name: 'Has chapters' }));
+    await userEvent.click(screen.getByRole('button', { name: /Appliquer/ }));
+    expect(screen.getByTestId('applied')).toHaveTextContent('checkBoxState');
+
+    // ...puis on compose autre chose dans le brouillon (le tri, pas la même
+    // case) sans l'appliquer.
+    await userEvent.click(screen.getByRole('button', { name: /Sens du tri/ }));
+
     await userEvent.click(screen.getByRole('button', { name: /Réinitialiser/ }));
 
+    // Le brouillon est vidé (la case revient à son défaut)...
     expect(screen.getByRole('checkbox', { name: 'Has chapters' })).not.toBeChecked();
-    expect(screen.getByTestId('applied')).toHaveTextContent('[]');
+    // ...mais l'APPLIQUÉ précédent, lui, a survécu au reset.
+    expect(screen.getByTestId('applied')).toHaveTextContent('checkBoxState');
   });
 
   it('counts the active filters on the apply button', async () => {
@@ -101,5 +129,28 @@ describe('SourceFiltersModal', () => {
     );
     renderModal();
     expect(await screen.findByText(/injoignable/i)).toBeInTheDocument();
+  });
+
+  it('discards an abandoned draft when the modal is reopened', async () => {
+    // Composer puis renoncer ne doit rien laisser derrière : à la réouverture,
+    // le brouillon est re-semé depuis l'APPLIQUÉ (vide ici), pas repris là où
+    // on l'avait laissé. Sans l'effet de semis, la case resterait cochée.
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <ToggleHarness />
+      </QueryClientProvider>,
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'ouvrir' }));
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Has chapters' }));
+    expect(screen.getByRole('checkbox', { name: 'Has chapters' })).toBeChecked();
+
+    // On ferme SANS appliquer.
+    await userEvent.keyboard('{Escape}');
+    expect(screen.getByTestId('applied')).toHaveTextContent('[]');
+
+    await userEvent.click(screen.getByRole('button', { name: 'ouvrir' }));
+    expect(await screen.findByRole('checkbox', { name: 'Has chapters' })).not.toBeChecked();
   });
 });
