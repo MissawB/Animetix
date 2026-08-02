@@ -5,8 +5,8 @@ interface CatalogPaginationProps {
   page: number;
   hasNextPage: boolean;
   lastPage: number | null;
-  goToPage: (n: number) => void;
-  seekLetter: (letter: string) => void;
+  onGoToPage: (n: number) => void;
+  onSeekLetter: (letter: string) => void;
   /** La barre A→Z fait une recherche BINAIRE qui suppose un ordre
    *  alphabétique : elle n'a de sens que si la source ne déclare pas de tri
    *  (décidé sur la FORME de l'arbre, jamais sur le nom d'un filtre). */
@@ -22,8 +22,8 @@ const CatalogPaginationComponent: React.FC<CatalogPaginationProps> = ({
   page,
   hasNextPage,
   lastPage,
-  goToPage,
-  seekLetter,
+  onGoToPage,
+  onSeekLetter,
   showAlphabet,
 }) => {
   const [jumpValue, setJumpValue] = useState('');
@@ -32,7 +32,7 @@ const CatalogPaginationComponent: React.FC<CatalogPaginationProps> = ({
     e.preventDefault();
     const n = parseInt(jumpValue, 10);
     if (Number.isNaN(n) || n < 1) return;
-    goToPage(lastPage ? Math.min(n, lastPage) : n);
+    onGoToPage(lastPage ? Math.min(n, lastPage) : n);
     setJumpValue('');
   };
 
@@ -52,7 +52,7 @@ const CatalogPaginationComponent: React.FC<CatalogPaginationProps> = ({
             <button
               key={letter}
               type="button"
-              onClick={() => seekLetter(letter)}
+              onClick={() => onSeekLetter(letter)}
               title={`Aller à « ${letter} »`}
               className="h-7 w-7 rounded-md border border-[#F4F1E8]/10 text-xs font-black tabular-nums text-[#8F94A5] transition-colors hover:border-[#E8442B] hover:text-[#F4F1E8]"
             >
@@ -69,7 +69,7 @@ const CatalogPaginationComponent: React.FC<CatalogPaginationProps> = ({
       >
         <button
           type="button"
-          onClick={() => goToPage(1)}
+          onClick={() => onGoToPage(1)}
           disabled={page <= 1}
           title="Première page"
           aria-label="Première page"
@@ -79,7 +79,7 @@ const CatalogPaginationComponent: React.FC<CatalogPaginationProps> = ({
         </button>
         <button
           type="button"
-          onClick={() => goToPage(page - 1)}
+          onClick={() => onGoToPage(page - 1)}
           disabled={page <= 1}
           className={navBtn}
         >
@@ -111,7 +111,7 @@ const CatalogPaginationComponent: React.FC<CatalogPaginationProps> = ({
 
         <button
           type="button"
-          onClick={() => goToPage(page + 1)}
+          onClick={() => onGoToPage(page + 1)}
           disabled={!hasNextPage}
           className={navBtn}
         >
@@ -119,7 +119,7 @@ const CatalogPaginationComponent: React.FC<CatalogPaginationProps> = ({
         </button>
         <button
           type="button"
-          onClick={() => lastPage != null && goToPage(lastPage)}
+          onClick={() => lastPage != null && onGoToPage(lastPage)}
           disabled={!canLast}
           title="Dernière page"
           aria-label="Dernière page"

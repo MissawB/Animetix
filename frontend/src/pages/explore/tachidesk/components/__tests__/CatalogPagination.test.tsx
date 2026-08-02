@@ -6,8 +6,8 @@ const base = {
   page: 1,
   lastPage: 10,
   hasNextPage: true,
-  goToPage: vi.fn(),
-  seekLetter: vi.fn(),
+  onGoToPage: vi.fn(),
+  onSeekLetter: vi.fn(),
 };
 
 describe('CatalogPagination — alphabet guard', () => {

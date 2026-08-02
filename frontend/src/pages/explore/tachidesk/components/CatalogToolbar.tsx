@@ -86,7 +86,7 @@ const CatalogToolbarComponent: React.FC<CatalogToolbarProps> = ({
       <button
         type="button"
         onClick={onOpenFilters}
-        className="rounded-xl border border-white/15 px-4 py-3 text-xs font-black uppercase tracking-wider text-white/80 hover:text-[#FDB913]"
+        className="rounded-xl border border-[#F4F1E8]/15 px-4 py-3 text-xs font-black uppercase tracking-wider text-[#8F94A5] transition-colors hover:border-[#FDB913] hover:text-[#F4F1E8]"
       >
         {activeFilterCount > 0 ? `Filtres (${activeFilterCount})` : 'Filtres'}
       </button>

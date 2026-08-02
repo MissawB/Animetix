@@ -152,8 +152,8 @@ const TachideskExplorerPage: React.FC = () => {
                     page={page}
                     hasNextPage={hasNextPage}
                     lastPage={lastPage}
-                    goToPage={goToPage}
-                    seekLetter={seekLetter}
+                    onGoToPage={goToPage}
+                    onSeekLetter={seekLetter}
                     showAlphabet={showAlphabet}
                   />
                 )}
