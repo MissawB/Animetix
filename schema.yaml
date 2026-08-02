@@ -1212,6 +1212,22 @@ paths:
       responses:
         '200':
           description: No response body
+  /api/v1/explore/suwayomi/filters/:
+    get:
+      operationId: api_v1_explore_suwayomi_filters_retrieve
+      description: |-
+        Arbre de filtres déclaré par une source (genres, statuts, tri, …).
+
+        Chaque source compose le sien : il n'existe aucun schéma commun, et les
+        filtres s'adressent par POSITION dans la liste. Publique, comme la liste
+        des sources et la recherche.
+      tags:
+      - api
+      security:
+      - {}
+      responses:
+        '200':
+          description: No response body
   /api/v1/explore/suwayomi/import/:
     post:
       operationId: api_v1_explore_suwayomi_import_create
