@@ -1,0 +1,106 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, it, expect, vi } from 'vitest';
+import { ChapterSelection, type SelectableChapter } from '../ChapterSelection';
+
+const CHAPTERS: SelectableChapter[] = [1, 2, 3, 4, 5].map((n) => ({
+  number: n,
+  title: `Chapitre ${n}`,
+}));
+
+const renderList = (props: Partial<React.ComponentProps<typeof ChapterSelection>> = {}) => {
+  const onConfirm = vi.fn();
+  render(
+    <ChapterSelection chapters={CHAPTERS} onConfirm={onConfirm} {...props}>
+      {({ isSelecting, isSelected, toggle }) => (
+        <ul>
+          {CHAPTERS.map((c) => (
+            <li key={c.number}>
+              {isSelecting && (
+                <input
+                  type="checkbox"
+                  aria-label={`Sélectionner le chapitre ${c.number}`}
+                  checked={isSelected(c.number)}
+                  onChange={() => toggle(c.number, false)}
+                  onClick={(e) => e.shiftKey && toggle(c.number, true)}
+                />
+              )}
+              {c.title}
+            </li>
+          ))}
+        </ul>
+      )}
+    </ChapterSelection>,
+  );
+  return onConfirm;
+};
+
+describe('ChapterSelection', () => {
+  it('shows no checkbox until selection starts', () => {
+    renderList();
+    expect(screen.queryByRole('checkbox')).toBeNull();
+
+    // Le mode sélection est explicite : la liste reste lisible par défaut.
+    expect(screen.getByRole('button', { name: /Sélectionner/ })).toBeInTheDocument();
+  });
+
+  it('confirms exactly what was ticked', async () => {
+    const onConfirm = renderList();
+    await userEvent.click(screen.getByRole('button', { name: /Sélectionner/ }));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Sélectionner le chapitre 2' }));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Sélectionner le chapitre 4' }));
+
+    await userEvent.click(screen.getByRole('button', { name: /Télécharger \(2\)/ }));
+    expect(onConfirm).toHaveBeenCalledWith([2, 4]);
+  });
+
+  it('selects the whole range on a shift-click, bounds included', async () => {
+    // Indispensable pour les 1 190 chapitres de One Piece : cocher un à un
+    // n'est pas une option.
+    const onConfirm = renderList();
+    await userEvent.click(screen.getByRole('button', { name: /Sélectionner/ }));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Sélectionner le chapitre 2' }));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Sélectionner le chapitre 5' }), {
+      // @ts-expect-error shiftKey option requires type extension for shift-click testing
+      shiftKey: true,
+    });
+
+    await userEvent.click(screen.getByRole('button', { name: /Télécharger \(4\)/ }));
+    expect(onConfirm).toHaveBeenCalledWith([2, 3, 4, 5]);
+  });
+
+  it('selects only the unread chapters', async () => {
+    const onConfirm = renderList({ isReadByNumber: (n) => n <= 3 });
+    await userEvent.click(screen.getByRole('button', { name: /Sélectionner/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Non lus/ }));
+
+    await userEvent.click(screen.getByRole('button', { name: /Télécharger \(2\)/ }));
+    expect(onConfirm).toHaveBeenCalledWith([4, 5]);
+  });
+
+  it('offers no unread shortcut when read state is unknown', async () => {
+    // Visiteur anonyme : `useMangaProgress` n'émet aucun appel sans session.
+    // Proposer « Non lus » sélectionnerait tout en prétendant que rien n'est lu.
+    renderList({ isReadByNumber: undefined });
+    await userEvent.click(screen.getByRole('button', { name: /Sélectionner/ }));
+    expect(screen.queryByRole('button', { name: /Non lus/ })).toBeNull();
+    expect(screen.getByRole('button', { name: /Tous/ })).toBeInTheDocument();
+  });
+
+  it('leaves selection mode and clears the ticks on cancel', async () => {
+    renderList();
+    await userEvent.click(screen.getByRole('button', { name: /Sélectionner/ }));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Sélectionner le chapitre 2' }));
+    await userEvent.click(screen.getByRole('button', { name: /Annuler/ }));
+
+    expect(screen.queryByRole('checkbox')).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: /Sélectionner/ }));
+    expect(screen.getByRole('checkbox', { name: 'Sélectionner le chapitre 2' })).not.toBeChecked();
+  });
+
+  it('keeps the confirm button out of reach while nothing is ticked', async () => {
+    renderList();
+    await userEvent.click(screen.getByRole('button', { name: /Sélectionner/ }));
+    expect(screen.getByRole('button', { name: /Télécharger/ })).toBeDisabled();
+  });
+});
