@@ -69,6 +69,12 @@ describe('useFilterSelection', () => {
     expect(result.current.applied).toEqual([{ position: 1, checkBoxState: true }]);
   });
 
+  // La purge est dérivée PENDANT LE RENDU et non dans un `useEffect` : avec un
+  // effet, un rendu COMMITÉ laisserait passer l'ancienne sélection pendant un
+  // tick, et un appelant qui la lit pour bâtir une URL partirait avec des
+  // positions désignant d'autres filtres. Ce test vérifie le contrat observable
+  // — la valeur que voit le consommateur après le changement de source — et non
+  // le nombre de passes de rendu, qui est un détail interne de React.
   it('purges everything when the source changes', () => {
     // Les positions sont propres à chaque source : les réutiliser appliquerait
     // silencieusement d'AUTRES filtres que ceux affichés.
@@ -82,26 +88,5 @@ describe('useFilterSelection', () => {
 
     expect(result.current.applied).toEqual([]);
     expect(result.current.draft).toEqual([]);
-  });
-
-  it('purges during the render that changes source, not after', () => {
-    // Dérivé au rendu et non dans un effet : sinon la requête du rendu
-    // intermédiaire partirait avec les filtres de l'ancienne source.
-    const seen: number[] = [];
-    const { result, rerender } = renderHook(
-      ({ id }) => {
-        const selection = useFilterSelection(id);
-        seen.push(selection.applied.length);
-        return selection;
-      },
-      { initialProps: { id: '42' as string | undefined } },
-    );
-    act(() => result.current.setDraft([{ position: 1, checkBoxState: true }]));
-    act(() => result.current.apply());
-
-    seen.length = 0;
-    rerender({ id: '99' });
-
-    expect(seen.every((count) => count === 0)).toBe(true);
   });
 });

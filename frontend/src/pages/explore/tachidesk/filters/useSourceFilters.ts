@@ -36,17 +36,18 @@ export function useFilterSelection(sourceId: string | undefined) {
   // Changer de source purge TOUT : les positions sont propres à chaque source,
   // les réutiliser appliquerait silencieusement d'autres filtres que ceux
   // affichés. Dérivé PENDANT le rendu — même motif que le retour sur « Toutes »
-  // dans MangaLibraryPage — et non dans un effet : sinon le rendu intermédiaire
-  // émettrait une requête portant les filtres de la source précédente.
+  // dans MangaLibraryPage — et non dans un `useEffect` : avec un effet, le
+  // rendu COMMITÉ qui suit le changement de source laisserait passer
+  // l'ancienne sélection pendant un tick, et un appelant qui la lit pour
+  // bâtir une URL ou une `queryKey` partirait avec des positions désignant
+  // d'autres filtres que ceux affichés.
   //
-  // Si un `setState` conditionnel change réellement l'état, React rejoue ce
-  // rendu depuis le début une fois la mise à jour prise en compte : le
-  // PREMIER passage (celui d'avant la mise à jour) s'exécute quand même et
-  // son résultat, s'il provenait directement de `appliedState`/`draftState`,
-  // renverrait encore l'ancienne sélection avant d'être écrasé. En dérivant
-  // `applied`/`draft` en variables locales dès CE passage — au lieu de lire
-  // les variables d'état telles quelles — aucun passage, y compris celui
-  // rejoué en interne par React, n'expose l'ancienne sélection.
+  // `applied`/`draft` sont en plus recalculés en variables locales dès ce
+  // passage, plutôt que lus tels quels depuis `appliedState`/`draftState` :
+  // ceinture et bretelles, pour que l'invariant reste vrai même dans la passe
+  // que React rejette et rejoue en interne quand un `setState` change l'état
+  // pendant le rendu (cette passe rejetée n'est de toute façon jamais
+  // commitée et ne déclenche aucun effet ni requête).
   const [lastSource, setLastSource] = useState(sourceId);
   let applied = appliedState;
   let draft = draftState;
@@ -69,6 +70,11 @@ export function useFilterSelection(sourceId: string | undefined) {
     seedDraft,
     apply,
     reset,
+    // Comparaison par sérialisation : fiable seulement parce que
+    // `setRootChange`/`setChildChange` (filterService) normalisent l'ordre des
+    // entrées. Un appelant qui passerait à `setDraft` un tableau non trié
+    // casserait `isDirty` en silence (deux sélections égales mais dans un
+    // ordre différent seraient jugées différentes).
     isDirty: JSON.stringify(draft) !== JSON.stringify(applied),
   };
 }
