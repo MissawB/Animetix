@@ -448,3 +448,70 @@ class SuwayomiAdapter(SuwayomiPort):
         vars = {"ids": ids, "patch": patch}
         data = self._query(mut, vars)
         return data.get("updateExtensions", {}).get("extensions", [])
+
+    # Les trois opérations de la file de téléchargement de Suwayomi. Elles
+    # écrivent sur le disque du SERVEUR : elles ne rendent rien lisible hors
+    # ligne dans le navigateur, elles évitent de re-scraper la source ensuite.
+
+    _EMPTY_STATUS = {"state": "STOPPED", "queue": []}
+
+    _STATUS_FIELDS = """
+      state
+      queue {
+        position
+        progress
+        state
+        tries
+        chapter { id name chapterNumber }
+        manga { id title }
+      }
+    """
+
+    def enqueue_downloads(self, chapter_ids: List[int]) -> Dict[str, Any]:
+        """Empile des chapitres PUIS démarre le téléchargeur.
+
+        Les deux appels sont indispensables : vérifié sur l'instance réelle,
+        `enqueueChapterDownloads` laisse `downloadStatus.state` à `STOPPED` et
+        les éléments à `QUEUED`. Empiler sans démarrer ne télécharge rien, sans
+        aucun signal d'erreur.
+        """
+        enqueue = f"""
+        mutation Enqueue($ids: [Int!]!) {{
+          enqueueChapterDownloads(input: {{ ids: $ids }}) {{
+            downloadStatus {{ {self._STATUS_FIELDS} }}
+          }}
+        }}
+        """
+        self._query(enqueue, {"ids": [int(i) for i in chapter_ids]})
+
+        start = f"""
+        mutation Start {{
+          startDownloader(input: {{}}) {{
+            downloadStatus {{ {self._STATUS_FIELDS} }}
+          }}
+        }}
+        """
+        data = self._query(start)
+        # Le statut rendu est celui d'APRÈS le démarrage : celui de l'empilement
+        # annonce encore `STOPPED` et ferait afficher une file à l'arrêt.
+        return (data.get("startDownloader") or {}).get("downloadStatus") or dict(
+            self._EMPTY_STATUS
+        )
+
+    def get_download_status(self) -> Dict[str, Any]:
+        query = f"query Status {{ downloadStatus {{ {self._STATUS_FIELDS} }} }}"
+        data = self._query(query)
+        return data.get("downloadStatus") or dict(self._EMPTY_STATUS)
+
+    def stop_downloader(self) -> Dict[str, Any]:
+        mutation = f"""
+        mutation Stop {{
+          stopDownloader(input: {{}}) {{
+            downloadStatus {{ {self._STATUS_FIELDS} }}
+          }}
+        }}
+        """
+        data = self._query(mutation)
+        return (data.get("stopDownloader") or {}).get("downloadStatus") or dict(
+            self._EMPTY_STATUS
+        )
