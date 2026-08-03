@@ -106,6 +106,52 @@ describe('ServerQueueSection', () => {
     expect(await screen.findByText(/injoignable/i)).toBeInTheDocument();
   });
 
+  // Ronde de correction finale — le cas que le test ci-dessus NE couvrait PAS :
+  // il ne teste que l'échec INITIAL (`data === undefined`), le seul qui
+  // s'arrêtait déjà. React Query CONSERVE `state.data` sur erreur, donc un
+  // `STARTED` obtenu avant la panne faisait sonder indéfiniment une route qui
+  // rend 503 — 12 requêtes ET 12 événements Sentry par minute et par onglet.
+  it('stops polling when Suwayomi falls over mid-run, after a successful STARTED', async () => {
+    vi.useFakeTimers();
+    vi.mocked(service.fetchServerQueue)
+      .mockResolvedValueOnce({ state: 'STARTED', queue: [ITEM] })
+      .mockRejectedValue(new Error('503'));
+    renderSection();
+
+    // Laisse le premier succès s'installer, puis le premier poll échouer.
+    await vi.advanceTimersByTimeAsync(12_000);
+    const callsAtFailure = vi.mocked(service.fetchServerQueue).mock.calls.length;
+
+    // Une minute entière de plus : plus AUCUN appel ne doit partir.
+    await vi.advanceTimersByTimeAsync(60_000);
+
+    expect(vi.mocked(service.fetchServerQueue).mock.calls.length).toBe(callsAtFailure);
+    vi.useRealTimers();
+  });
+
+  // La page s'intitule « Manga Hors-ligne » : sans cette phrase, elle affirme
+  // le contraire de ce que la file serveur fait réellement.
+  it('says out loud that these downloads are not readable offline', async () => {
+    vi.mocked(service.fetchServerQueue).mockResolvedValue({ state: 'STARTED', queue: [ITEM] });
+    renderSection();
+
+    expect(await screen.findByText(/pas disponibles hors connexion/i)).toBeInTheDocument();
+    expect(screen.getByText(/disque de Suwayomi/i)).toBeInTheDocument();
+  });
+
+  // Corollaire : un élément fini ne doit pas porter un libellé qui promette
+  // une lecture hors ligne (« Terminé »).
+  it('labels a finished item as ready on the server, not simply done', async () => {
+    vi.mocked(service.fetchServerQueue).mockResolvedValue({
+      state: 'STARTED',
+      queue: [{ ...ITEM, state: 'FINISHED' as const, progress: 1 }],
+    });
+    renderSection();
+
+    expect(await screen.findByText(/prêt sur le serveur/i)).toBeInTheDocument();
+    expect(screen.queryByText(/^Terminé$/)).not.toBeInTheDocument();
+  });
+
   // Un utilisateur qui revient sur la page après un « Arrêter » ne doit pas
   // croire que le téléchargement continue juste parce que des lignes restent
   // affichées : la file pleine + arrêtée doit le dire explicitement.

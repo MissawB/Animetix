@@ -6,15 +6,12 @@ re-scraper la source aux lectures et téléchargements suivants.
 """
 
 from adapters.persistence.suwayomi_adapter import SuwayomiUnavailableError
-from animetix_project.logging_config import get_logger
 from rest_framework import permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from ...containers import Container
 from .suwayomi import suwayomi_unreachable_response
-
-logger = get_logger("animetix.api")
 
 ANONYMOUS_MSG = "Connecte-toi pour préparer des chapitres sur le serveur."
 
@@ -74,6 +71,27 @@ class SuwayomiDownloadsView(APIView):
     """GET : statut, public. POST : empile une sélection, réservé aux comptes."""
 
     permission_classes = [permissions.AllowAny]
+
+    def get_throttles(self):
+        """La LECTURE est exemptée des plafonds globaux ; l'écriture non.
+
+        POURQUOI : c'est la première route du dépôt SONDÉE PAR CONSTRUCTION —
+        `ServerQueueSection` la rafraîchit tant que le téléchargeur tourne.
+        Contre les rates DRF par défaut (`user 1000/day`, `anon 100/day`),
+        suivre une file quelques dizaines de minutes épuiserait le quota de
+        TOUTE l'API (lecteur, progression, jeux, recherche), et le 429 qui en
+        résulterait s'afficherait côté client en « Suwayomi est injoignable » :
+        un diagnostic faux, sur un serveur qui va très bien.
+
+        L'exemption est légitime ici : la route est LOCALE (Suwayomi tourne sur
+        la même machine, aucune API tierce derrière), en LECTURE SEULE (elle ne
+        crée rien, ne consomme ni GPU ni Bx) et sondée par conception. Même
+        précédent que `CFRStrategyLabView` (`throttle_classes = []`). Le POST
+        d'empilement, lui, garde les plafonds : il écrit et n'est pas sondé.
+        """
+        if self.request.method == "GET":
+            return []
+        return super().get_throttles()
 
     def get(self, request):
         try:

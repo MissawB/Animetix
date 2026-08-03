@@ -52,6 +52,31 @@ def test_enqueue_downloads_also_starts_the_downloader():
     assert result == STATUS_STARTED
 
 
+def test_enqueue_refuses_to_pretend_when_nothing_was_enqueued():
+    """`_query` rend `{}` sur erreur GraphQL ET sur toute exception
+    non-transport (dont `raise_for_status`). Si l'empilement a échoué, démarrer
+    quand même le téléchargeur rendrait un 200 avec un statut plausible alors
+    que RIEN n'est empilé : un succès simulé, que la conception interdit. Ce
+    test rougit si l'on remet un `self._query(enqueue, ...)` dont le résultat
+    est jeté."""
+    adapter = SuwayomiAdapter()
+    calls = []
+
+    def fake_query(query, variables=None):
+        calls.append(query)
+        if "enqueueChapterDownloads" in query:
+            return {}
+        return {"startDownloader": {"downloadStatus": STATUS_STARTED}}
+
+    with patch.object(adapter, "_query", side_effect=fake_query):
+        with pytest.raises(SuwayomiUnavailableError):
+            adapter.enqueue_downloads([20])
+
+    # Et surtout : le téléchargeur n'a PAS été démarré derrière un empilement raté.
+    assert len(calls) == 1
+    assert "enqueueChapterDownloads" in calls[0]
+
+
 def test_get_download_status_returns_the_queue():
     adapter = SuwayomiAdapter()
     with patch.object(
@@ -292,3 +317,32 @@ def test_unreachable_suwayomi_yields_503_on_enqueue(adapter, auth_client):
         format="json",
     )
     assert res.status_code == 503
+
+
+@pytest.mark.django_db
+def test_unreachable_suwayomi_yields_503_on_stop(adapter, auth_client):
+    """Troisième et dernière route : la conception exige le MÊME 503 partout,
+    sinon l'arrêt échouerait en 500 opaque là où la lecture dit clairement que
+    Suwayomi est injoignable."""
+    adapter.stop_downloader.side_effect = SuwayomiUnavailableError("down")
+    res = auth_client.post(reverse("api_suwayomi_downloads_stop"))
+    assert res.status_code == 503
+    assert res.json()["error"] == "suwayomi_unreachable"
+
+
+def test_status_reads_are_exempt_from_the_global_throttles():
+    """La GET est sondée en boucle : soumise aux plafonds globaux (`user
+    1000/day`, `anon 100/day`) elle épuiserait le quota de TOUTE l'API en moins
+    d'une heure, et le 429 s'afficherait en « Suwayomi est injoignable ». Le
+    POST, lui, écrit et n'est pas sondé : il garde ses plafonds."""
+    from animetix.api.core.suwayomi_downloads import SuwayomiDownloadsView
+    from rest_framework.test import APIRequestFactory
+
+    view = SuwayomiDownloadsView()
+    factory = APIRequestFactory()
+
+    view.request = factory.get("/")
+    assert view.get_throttles() == []
+
+    view.request = factory.post("/")
+    assert view.get_throttles() != []

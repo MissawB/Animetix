@@ -489,7 +489,17 @@ class SuwayomiAdapter(SuwayomiPort):
           }}
         }}
         """
-        self._query(enqueue, {"ids": [int(i) for i in chapter_ids]})
+        enqueued = self._query(enqueue, {"ids": [int(i) for i in chapter_ids]})
+        # Le résultat du PREMIER appel ne peut pas être ignoré : `_query` rend
+        # `{}` sur erreur GraphQL comme sur toute exception non-transport
+        # (dont `raise_for_status`). Sans ce garde, un empilement qui a échoué
+        # démarrerait quand même le téléchargeur et rendrait un 200 avec un
+        # statut plausible : rien n'est empilé, personne n'est prévenu. Mieux
+        # vaut un 503 honnête qu'un succès simulé.
+        if not (enqueued.get("enqueueChapterDownloads") or {}).get("downloadStatus"):
+            raise SuwayomiUnavailableError(
+                "enqueueChapterDownloads n'a rien rendu : rien n'a été empilé."
+            )
 
         start = f"""
         mutation Start {{

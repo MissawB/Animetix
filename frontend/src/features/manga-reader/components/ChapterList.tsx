@@ -8,12 +8,7 @@ import { ChapterDownloadButton, type ApiChapter } from './ChapterDownloadButton'
 import { ChapterReadBadge } from './ChapterReadBadge';
 import { ChapterSelection } from './ChapterSelection';
 import { useDownloadQueue } from '../offline/useDownloadQueue';
-import {
-  enqueueOnServer,
-  fetchServerQueue,
-  isSuwayomiMediaId,
-  serverQueueKey,
-} from '../offline/serverDownloads';
+import { useServerEnqueue } from '../offline/useServerEnqueue';
 import { useMangaProgress, mangaProgressKey } from '../progress/useMangaProgress';
 import { markChaptersRead } from '../progress/progressService';
 
@@ -31,27 +26,10 @@ export const ChapterList: React.FC<{ mediaId: string; mediaTitle: string }> = ({
   const queryClient = useQueryClient();
   const addToQueue = useDownloadQueue((s) => s.add);
 
-  // Deux causes d'indisponibilité, pas une : Suwayomi injoignable, et visiteur
-  // anonyme. Sans les distinguer, l'un des deux messages serait faux.
-  const canUseServer = isSuwayomiMediaId(mediaId);
-  // `enabled: canUseServer` : sans lui, CHAQUE fiche manga du catalogue —
-  // y compris celles qui ne viennent pas de Suwayomi, où l'action n'est même
-  // pas proposée — déclencherait un aller-retour réseau vers `/downloads/`.
-  // `staleTime` évite de re-tirer ce statut à chaque remontage du composant
-  // dans la même minute (navigation entre chapitres, par ex.).
-  const serverQueue = useQuery({
-    queryKey: serverQueueKey,
-    queryFn: fetchServerQueue,
-    enabled: canUseServer,
-    staleTime: 60_000,
-    retry: false,
-  });
-  const serverDisabled = !isAuthenticated || serverQueue.isError;
-  const serverTitle = !isAuthenticated
-    ? 'Connecte-toi pour préparer des chapitres sur le serveur.'
-    : serverQueue.isError
-      ? 'Suwayomi est injoignable.'
-      : undefined;
+  // Disponibilité, motif d'indisponibilité et retour de succès : partagés avec
+  // la popup Tachidesk (`useServerEnqueue`), pour que les deux points de
+  // montage ne puissent pas diverger.
+  const server = useServerEnqueue(mediaId, { isAuthenticated });
 
   const handleToggleRead = (chapterNumber: number, next: boolean) => {
     void markChaptersRead(mediaId, [chapterNumber], next).then(() =>
@@ -113,14 +91,12 @@ export const ChapterList: React.FC<{ mediaId: string; mediaTitle: string }> = ({
           )
         }
         secondaryAction={
-          canUseServer
+          server.canUse
             ? {
                 label: 'Préparer sur le serveur',
-                disabled: serverDisabled,
-                title: serverTitle,
-                onConfirm: (numbers) => {
-                  void enqueueOnServer(mediaId, numbers);
-                },
+                disabled: server.disabled,
+                title: server.title,
+                onConfirm: server.enqueue,
               }
             : undefined
         }

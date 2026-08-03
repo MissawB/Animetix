@@ -143,7 +143,24 @@ export const ChapterSelection: React.FC<ChapterSelectionProps> = ({
       {children({ isSelecting, isSelected, toggle })}
 
       {isSelecting && (
-        <div className="sticky bottom-0 mt-4 flex justify-end gap-2 border-t border-[#F4F1E8]/10 bg-[#0B0C10]/95 py-3 backdrop-blur">
+        <div className="sticky bottom-0 mt-4 flex flex-wrap items-center justify-end gap-2 border-t border-[#F4F1E8]/10 bg-[#0B0C10]/95 py-3 backdrop-blur">
+          {/* Le motif d'indisponibilité doit être LISIBLE, pas seulement dans
+              `title` : Chromium ne déclenche pas le tooltip natif sur un
+              contrôle désactivé, et un `<button disabled>` n'est ni focusable
+              ni annoncé par un lecteur d'écran. Le contrat « deux causes, deux
+              messages » était vert en test et invisible en vrai. Le `title`
+              reste posé sur le bouton (survol au clavier/souris hors Chromium),
+              ce texte le double à l'écran. Conditionné au `disabled` EXPLICITE
+              de l'appelant : une simple sélection vide n'a pas de motif à
+              expliquer, le compteur « (0) » le dit déjà. */}
+          {secondaryAction?.disabled && secondaryAction.title && (
+            <p
+              role="status"
+              className="mr-auto max-w-prose text-[11px] font-bold italic text-[#FDB913]"
+            >
+              {secondaryAction.title}
+            </p>
+          )}
           {secondaryAction && (
             <button
               type="button"

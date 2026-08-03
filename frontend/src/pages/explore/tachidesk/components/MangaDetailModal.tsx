@@ -1,5 +1,4 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { useQuery as useServerQueueQuery } from '@tanstack/react-query';
 import { Modal } from '../../../../components/ui/Modal';
 import { Loader2, ChevronRight, ChevronDown, Heart, ArrowUp, ArrowDown } from 'lucide-react';
 import type { Manga, Chapter, MangaDetails } from '../types';
@@ -7,12 +6,7 @@ import type { ChapterProgress } from '../../../../features/manga-reader/progress
 import { ChapterReadBadge } from '../../../../features/manga-reader/components/ChapterReadBadge';
 import { ChapterSelection } from '../../../../features/manga-reader/components/ChapterSelection';
 import { useDownloadQueue } from '../../../../features/manga-reader/offline/useDownloadQueue';
-import {
-  enqueueOnServer,
-  fetchServerQueue,
-  isSuwayomiMediaId,
-  serverQueueKey,
-} from '../../../../features/manga-reader/offline/serverDownloads';
+import { useServerEnqueue } from '../../../../features/manga-reader/offline/useServerEnqueue';
 import { exploreService } from '../../../../features/explore/services/exploreService';
 
 interface MangaDetailModalProps {
@@ -87,30 +81,16 @@ const MangaDetailModalComponent: React.FC<MangaDetailModalProps> = ({
   const [sortDesc, setSortDesc] = useState(false);
   const addToQueue = useDownloadQueue((s) => s.add);
 
-  // Deux causes d'indisponibilité, pas une : Suwayomi injoignable, et
-  // utilisateur anonyme. `progressTrackingEnabled` (ci-dessus) porte déjà ce
-  // second signal — c'est `useTachideskExplorer` qui le calcule depuis
-  // `useAuthStore` et le fait taire en `undefined` pour un visiteur anonyme,
-  // donc une seconde souscription au store ici serait redondante.
-  const canUseServer = isSuwayomiMediaId(progressMediaId || '');
-  // `enabled` porte DEUX conditions, pas une : `canUseServer` (comme dans
-  // ChapterList) ET `isOpen`. Sans `isOpen`, la requête partirait même popup
-  // fermée — ce composant reste monté en permanence sur la page explorer
-  // (seul `Modal` conditionne le rendu DOM sur `isOpen`, pas les Hooks
-  // au-dessus, qui s'exécutent à chaque rendu du parent).
-  const serverQueue = useServerQueueQuery({
-    queryKey: serverQueueKey,
-    queryFn: fetchServerQueue,
-    enabled: canUseServer && isOpen,
-    staleTime: 60_000,
-    retry: false,
+  // `progressTrackingEnabled` sert de signal « session valide » : c'est
+  // `useTachideskExplorer` qui le calcule depuis `useAuthStore` et le fait
+  // taire en `undefined` pour un visiteur anonyme — une seconde souscription
+  // au store ici serait redondante. `active: isOpen` parce que ce composant
+  // reste monté en permanence sur la page explorer (seul `Modal` conditionne
+  // le rendu DOM, pas les Hooks au-dessus).
+  const server = useServerEnqueue(progressMediaId || '', {
+    isAuthenticated: Boolean(progressTrackingEnabled),
+    active: isOpen,
   });
-  const serverDisabled = !progressTrackingEnabled || serverQueue.isError;
-  const serverTitle = !progressTrackingEnabled
-    ? 'Connecte-toi pour préparer des chapitres sur le serveur.'
-    : serverQueue.isError
-      ? 'Suwayomi est injoignable.'
-      : undefined;
 
   const titles = useMemo(() => {
     const list = [selectedManga?.title, mangaDetails?.title].filter(Boolean) as string[];
@@ -399,14 +379,12 @@ const MangaDetailModalComponent: React.FC<MangaDetailModalProps> = ({
               }
               onConfirm={(numbers) => void handleConfirmQueue(numbers)}
               secondaryAction={
-                canUseServer
+                server.canUse
                   ? {
                       label: 'Préparer sur le serveur',
-                      disabled: serverDisabled,
-                      title: serverTitle,
-                      onConfirm: (numbers) => {
-                        void enqueueOnServer(progressMediaId || '', numbers);
-                      },
+                      disabled: server.disabled,
+                      title: server.title,
+                      onConfirm: server.enqueue,
                     }
                   : undefined
               }

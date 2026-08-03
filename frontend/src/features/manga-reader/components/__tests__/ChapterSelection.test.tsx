@@ -193,6 +193,12 @@ describe('ChapterSelection', () => {
 
     const button = screen.getByRole('button', { name: /Sur le serveur/i });
     expect(button).toBeDisabled();
+    // Le motif doit être VISIBLE, pas seulement dans `title` : Chromium ne
+    // déclenche pas le tooltip natif sur un contrôle désactivé, et un
+    // `<button disabled>` n'est ni focusable ni annoncé par un lecteur
+    // d'écran. Un test qui ne lisait que l'attribut restait vert sur une
+    // interface où le message n'existait pas.
+    expect(screen.getByRole('status')).toHaveTextContent('Suwayomi est injoignable');
     expect(button).toHaveAttribute('title', 'Suwayomi est injoignable');
     await user.click(button);
     expect(onServer).not.toHaveBeenCalled();
@@ -234,6 +240,10 @@ describe('ChapterSelection', () => {
     await userEvent.click(screen.getByRole('button', { name: /Sélectionner/ }));
 
     expect(screen.getByRole('button', { name: /Sur le serveur/i })).toBeDisabled();
+    // ... mais SANS message : une sélection vide n'a pas de motif à expliquer,
+    // le compteur « (0) » le dit déjà. Afficher un texte ici brouillerait le
+    // seul cas où il compte.
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
 
   // Sortir du mode sélection après l'action secondaire aussi : sinon la barre

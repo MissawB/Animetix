@@ -257,6 +257,23 @@ describe('OfflineMangaPage — file', () => {
     expect(screen.queryByText(/En attente/i)).toBeNull();
   });
 
+  // Verrou du MONTAGE de `<ServerQueueSection/>` : sans ce test, supprimer la
+  // ligne dans `OfflineMangaPage.tsx` laissait toute la suite verte, alors que
+  // c'est la seule page où l'on peut voir ce que le serveur prépare. Le contenu
+  // de la section est testé chez elle (ServerQueueSection.test.tsx) ; ici on ne
+  // prouve QUE sa présence, plus sa phrase de cadrage — parce que c'est cette
+  // page-là, intitulée « Manga Hors-ligne », qui affirmerait le contraire de la
+  // vérité si elle disparaissait.
+  it('mounts the server queue section, with its not-offline warning', async () => {
+    renderPage();
+
+    // En-tête ciblé par son compteur : « Rien à télécharger sur le serveur. »,
+    // le message de file vide de la même section, contient lui aussi « sur le
+    // serveur » et rendrait un `findByText` large ambigu.
+    expect(await screen.findByText(/Sur le serveur \(0\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/pas disponibles hors connexion/i)).toBeInTheDocument();
+  });
+
   it('lists what is waiting and what failed, separately', async () => {
     useDownloadQueue.setState({
       items: [queueItem(1, 'active'), queueItem(2, 'pending'), queueItem(3, 'failed')],
