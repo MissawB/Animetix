@@ -13,8 +13,24 @@ function stubDecode(width: number, height: number) {
 
 /** Faux encodeur. `drawn` reçoit les dimensions du canvas créé : c'est la
  *  seule preuve observable du redimensionnement, l'appel à `drawImage` étant
- *  interne. */
-function stubEncode(outputBytes: number, drawn: { w?: number; h?: number } = {}) {
+ *  interne.
+ *
+ *  `getImageData` : omis par défaut (le code doit alors se contenter du
+ *  plancher de taille). `pixelAlpha` le fournit — 0 simule le canvas non
+ *  alloué de WebKit, 255 une page opaque correctement dessinée. */
+function stubEncode(
+  outputBytes: number,
+  drawn: { w?: number; h?: number } = {},
+  pixelAlpha?: number | 'throws',
+) {
+  const getImageData =
+    pixelAlpha === undefined
+      ? undefined
+      : pixelAlpha === 'throws'
+        ? () => {
+            throw new Error('canvas tainted');
+          }
+        : () => ({ data: new Uint8ClampedArray([0, 0, 0, pixelAlpha]) });
   class FakeOffscreenCanvas {
     constructor(
       public width: number,
@@ -24,7 +40,7 @@ function stubEncode(outputBytes: number, drawn: { w?: number; h?: number } = {})
       drawn.h = height;
     }
     getContext() {
-      return { drawImage: vi.fn() };
+      return getImageData ? { drawImage: vi.fn(), getImageData } : { drawImage: vi.fn() };
     }
     async convertToBlob() {
       return new Blob(['y'.repeat(outputBytes)], { type: 'image/webp' });
@@ -177,5 +193,76 @@ describe('recompressPage', () => {
 
     expect(toBlob).toHaveBeenCalled();
     expect(result.size).toBe(60);
+  });
+
+  // Le scénario qui a motivé le garde-fou : bande verticale de 1442 × 16254
+  // (23,4 Mpx) sur iOS. WebKit n'alloue pas le backing store, `drawImage` ne
+  // dessine rien SANS jeter, et l'encodeur rend du transparent — plus petit
+  // que l'original, donc retenu, alors que l'original vient d'être supprimé.
+  // La sortie fait ici 300 octets (30 % de l'original) : seule la détection
+  // d'alpha nul peut la refuser, le plancher de taille ne se déclenche pas.
+  it('keeps the original when the canvas came back blank (nothing was drawn)', async () => {
+    stubDecode(1442, 16254);
+    stubEncode(300, {}, 0);
+
+    const result = await recompressPage(ORIGINAL, 'balanced');
+
+    expect(result).toBe(ORIGINAL);
+  });
+
+  // Second filet, indépendant du premier : ici le dessin a bien eu lieu
+  // (alpha 255) mais la sortie ne pèse que 2 % de l'original. Aucune page ne
+  // se ré-encode aussi bas ; on préfère perdre l'économie que la page.
+  it('keeps the original when the result is implausibly small', async () => {
+    stubDecode(800, 1000);
+    stubEncode(20, {}, 255);
+
+    const result = await recompressPage(ORIGINAL, 'compact');
+
+    expect(result).toBe(ORIGINAL);
+  });
+
+  // `getImageData` jette sur un canvas « tainted ». Le contrat « ne jette
+  // JAMAIS » tient, mais surtout : un doute ne doit pas désactiver la
+  // compression sur une plateforme qui, elle, sait la faire.
+  it('still recompresses when the drawing check cannot run', async () => {
+    stubDecode(800, 1000);
+    stubEncode(200, {}, 'throws');
+
+    const result = await recompressPage(ORIGINAL, 'compact');
+
+    expect(result.size).toBe(200);
+    expect(result.type).toBe('image/webp');
+  });
+
+  // Un canvas du DOM garde son backing store (~94 Mo pour une bande verticale)
+  // tant que ses dimensions ne sont pas remises à zéro ; plusieurs pages
+  // s'enchaînent sans respirer. Le chemin d'erreur fuit autant que le nominal.
+  it('releases the fallback DOM canvas on both the happy and the failing path', async () => {
+    stubDecode(800, 1000);
+    vi.stubGlobal('OffscreenCanvas', undefined);
+    const makeCanvas = (toBlob: unknown) =>
+      ({
+        width: 0,
+        height: 0,
+        getContext: () => ({ drawImage: vi.fn() }),
+        toBlob,
+      }) as unknown as HTMLCanvasElement;
+
+    const ok = makeCanvas((callback: (blob: Blob) => void) =>
+      callback(new Blob(['z'.repeat(500)], { type: 'image/webp' })),
+    );
+    vi.spyOn(document, 'createElement').mockReturnValue(ok);
+    await recompressPage(ORIGINAL, 'compact');
+    expect([ok.width, ok.height]).toEqual([0, 0]);
+
+    const broken = makeCanvas(() => {
+      throw new Error('toBlob a explosé');
+    });
+    vi.spyOn(document, 'createElement').mockReturnValue(broken);
+    // 800 px de large : le canvas est bien créé aux dimensions de la page,
+    // donc des zéros à l'arrivée ne peuvent venir que de la libération.
+    expect(await recompressPage(ORIGINAL, 'compact')).toBe(ORIGINAL);
+    expect([broken.width, broken.height]).toEqual([0, 0]);
   });
 });

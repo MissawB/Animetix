@@ -38,7 +38,10 @@ export const QualitySelector: React.FC = () => {
       </div>
 
       <p className="mt-3 text-xs text-white/50">{QUALITY_PRESETS[quality].hint}</p>
-      <p className="mt-1 text-xs italic text-white/30">
+      {/* Même opacité que la ligne au-dessus : c'est la seule phrase qui
+          empêche d'attendre que la bibliothèque rétrécisse toute seule, elle
+          doit rester lisible et pas se lire comme une mention légale. */}
+      <p className="mt-1 text-xs italic text-white/50">
         S&apos;applique aux prochains téléchargements. Les chapitres déjà stockés ne changent pas.
       </p>
     </section>

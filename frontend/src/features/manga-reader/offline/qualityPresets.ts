@@ -21,7 +21,11 @@ export const QUALITY_PRESETS: Record<QualityPreset, PresetDefinition> = {
   balanced: {
     recipe: { maxWidth: 1600, quality: 0.75 },
     label: 'Équilibrée',
-    hint: "Environ 35 % d'espace en moins, sans différence visible à la lecture.",
+    // « Jusqu'à » et non « Environ » : le plafond de 1600 px ne se déclenche
+    // pas sur une bande verticale de 1442 px de large, où le gain retombe à
+    // ~12 %. Le 35 % mesuré est un agrégat qui incluait des pages plus larges ;
+    // l'annoncer comme une moyenne mentirait sur le corpus le plus lourd.
+    hint: "Jusqu'à 35 % d'espace en moins, sans différence visible à la lecture.",
   },
   compact: {
     recipe: { maxWidth: 1200, quality: 0.6 },

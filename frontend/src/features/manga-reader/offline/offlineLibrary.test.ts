@@ -166,12 +166,20 @@ describe('offlineLibrary', () => {
     expect(record.totalBytes).toBe(stored);
   });
 
+  // Le décodeur est simulé DE FAÇON DÉLIBÉRÉE alors qu'aucune recompression
+  // n'est attendue : sous jsdom `createImageBitmap` n'existe pas, donc une
+  // recompression accidentelle échouerait toute seule et rendrait le blob
+  // d'origine — le test resterait vert en ne gardant rien. C'est le fait de
+  // ne JAMAIS décoder qui prouve que le défaut « Originale » ne touche à rien.
   it('stores the fetched blob untouched when no quality is given', async () => {
     mockFetchOk();
+    const decode = vi.fn();
+    vi.stubGlobal('createImageBitmap', decode);
 
     await downloadChapter(META, PAGES);
 
     const blobs = await getChapterPageBlobs('m1', 3);
     expect(blobs.every((b) => b.type === 'image/jpeg')).toBe(true);
+    expect(decode).not.toHaveBeenCalled();
   });
 });
