@@ -198,6 +198,44 @@ describe('ChapterSelection', () => {
     expect(onServer).not.toHaveBeenCalled();
   });
 
+  // Même piège que « follows the displayed order, not the numeric one », mais
+  // pour l'action secondaire : cliquer d'abord au MILIEU de la plage (3) puis
+  // l'étendre par maj-clic vers le haut (5) fait diverger l'ordre d'INSERTION
+  // dans `selected` ([3, 5, 4]) de l'ordre d'AFFICHAGE ([5, 4, 3]). Si le
+  // composant remontait `selected` au lieu de `ordered`, ce test rougirait.
+  it('gives the secondary action the displayed order, not the click order', async () => {
+    const user = userEvent.setup();
+    const onServer = vi.fn();
+    const descending: SelectableChapter[] = [5, 4, 3, 2, 1].map((n) => ({
+      number: n,
+      title: `Chapitre ${n}`,
+    }));
+    renderList({
+      chapters: descending,
+      secondaryAction: { label: 'Sur le serveur', onConfirm: onServer },
+    });
+
+    await user.click(screen.getByRole('button', { name: /Sélectionner/ }));
+    await user.click(screen.getByRole('checkbox', { name: 'Sélectionner le chapitre 3' }));
+    await user.keyboard('{Shift>}');
+    await user.click(screen.getByRole('checkbox', { name: 'Sélectionner le chapitre 5' }));
+    await user.keyboard('{/Shift}');
+
+    await user.click(screen.getByRole('button', { name: /Sur le serveur \(3\)/i }));
+    expect(onServer).toHaveBeenCalledWith([5, 4, 3]);
+  });
+
+  // Deuxième cause du disabled : sans `disabled` explicite, une sélection vide
+  // doit quand même désactiver le bouton secondaire — sinon il resterait
+  // cliquable dès le passage en mode sélection, avant tout clic.
+  it('disables the secondary action when nothing is selected, even without an explicit disabled', async () => {
+    renderList({ secondaryAction: { label: 'Sur le serveur', onConfirm: vi.fn() } });
+
+    await userEvent.click(screen.getByRole('button', { name: /Sélectionner/ }));
+
+    expect(screen.getByRole('button', { name: /Sur le serveur/i })).toBeDisabled();
+  });
+
   // Sortir du mode sélection après l'action secondaire aussi : sinon la barre
   // reste ouverte sur une sélection déjà partie, et l'utilisateur la renvoie.
   it('leaves selection mode after the secondary action', async () => {
