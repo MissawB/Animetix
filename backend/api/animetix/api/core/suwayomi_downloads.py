@@ -110,7 +110,16 @@ class SuwayomiDownloadsView(APIView):
 
         # Le client envoie des NUMÉROS : les ids Suwayomi se résolvent ici, la
         # source de vérité étant Suwayomi lui-même.
-        by_number = {float(c.get("chapterNumber")): c.get("id") for c in chapters}
+        by_number = {}
+        for c in chapters:
+            try:
+                # Oneshots et extras arrivent souvent avec un chapterNumber
+                # absent ou nul côté source : un chapitre non numérotable est
+                # ignoré, il ne doit pas faire échouer la résolution des
+                # autres.
+                by_number[float(c.get("chapterNumber"))] = c.get("id")
+            except (TypeError, ValueError):
+                continue
         wanted = []
         for n in numbers:
             try:

@@ -105,9 +105,15 @@ def test_empty_status_is_not_shared_between_calls():
 
 
 MEDIA_ID = "suwayomi:5104384223103778991:50"
+# Les ids ne coïncident JAMAIS avec les numéros affichés : en production rien
+# ne garantit cette égalité, et un test où id == chapterNumber ne prouverait
+# pas la traduction numéro -> id (un bug qui empilerait les numéros reçus tels
+# quels passerait quand même).
 CHAPTERS = [
-    {"id": 20, "name": "Chapitre 20", "chapterNumber": 20.0},
-    {"id": 21, "name": "Chapitre 21", "chapterNumber": 21.0},
+    {"id": 501, "name": "Chapitre 20", "chapterNumber": 20.0},
+    {"id": 502, "name": "Chapitre 21", "chapterNumber": 21.0},
+    {"id": 503, "name": "Chapitre 12.5", "chapterNumber": 12.5},
+    {"id": 504, "name": "Oneshot", "chapterNumber": None},
 ]
 
 
@@ -135,8 +141,10 @@ def auth_client(db):
 
 @pytest.mark.django_db
 def test_enqueue_resolves_numbers_to_suwayomi_ids(adapter, auth_client):
-    """Le client envoie des NUMÉROS ; les ids Suwayomi sont résolus ici. Ce test
-    échoue si l'implémentation prend les numéros reçus pour des ids."""
+    """Le client envoie des NUMÉROS ; les ids Suwayomi sont résolus ici. Les ids
+    de `CHAPTERS` (501, 502) ne coïncident jamais avec les numéros (20, 21) :
+    ce test échoue si l'implémentation empile les numéros reçus tels quels au
+    lieu des ids résolus."""
     res = auth_client.post(
         reverse("api_suwayomi_downloads"),
         {"media_id": MEDIA_ID, "chapter_numbers": [20, 21]},
@@ -145,8 +153,39 @@ def test_enqueue_resolves_numbers_to_suwayomi_ids(adapter, auth_client):
 
     assert res.status_code == 200
     adapter.get_chapters.assert_called_once_with("50")
-    adapter.enqueue_downloads.assert_called_once_with([20, 21])
+    adapter.enqueue_downloads.assert_called_once_with([501, 502])
     assert res.json()["state"] == "STARTED"
+
+
+@pytest.mark.django_db
+def test_enqueue_resolves_decimal_chapter_numbers(adapter, auth_client):
+    """Les numéros décimaux (12.5) sont courants en manga : même chemin de
+    résolution que les entiers, verrouillé séparément."""
+    res = auth_client.post(
+        reverse("api_suwayomi_downloads"),
+        {"media_id": MEDIA_ID, "chapter_numbers": [12.5]},
+        format="json",
+    )
+
+    assert res.status_code == 200
+    adapter.enqueue_downloads.assert_called_once_with([503])
+
+
+@pytest.mark.django_db
+def test_enqueue_ignores_a_chapter_with_no_number_without_crashing(
+    adapter, auth_client
+):
+    """`CHAPTERS` contient un chapitre à `chapterNumber: None` (oneshot/extra,
+    cas réel et fréquent côté Suwayomi). Il ne doit ni faire planter la
+    résolution des autres chapitres, ni renvoyer un 500."""
+    res = auth_client.post(
+        reverse("api_suwayomi_downloads"),
+        {"media_id": MEDIA_ID, "chapter_numbers": [20]},
+        format="json",
+    )
+
+    assert res.status_code == 200
+    adapter.enqueue_downloads.assert_called_once_with([501])
 
 
 @pytest.mark.django_db
@@ -160,7 +199,7 @@ def test_enqueue_ignores_a_number_with_no_matching_chapter(adapter, auth_client)
     )
 
     assert res.status_code == 200
-    adapter.enqueue_downloads.assert_called_once_with([20])
+    adapter.enqueue_downloads.assert_called_once_with([501])
 
 
 @pytest.mark.django_db
