@@ -3,9 +3,27 @@ import { QUALITY_PRESETS, type QualityPreset } from './qualityPresets';
 
 const OUTPUT_TYPE = 'image/webp';
 
-/** Un ré-encodage qui rend moins de 5 % de l'original n'est pas une
- *  compression : c'est une page perdue. Voir `recompressPage`. */
-const MIN_PLAUSIBLE_RATIO = 0.05;
+/** Plancher de vraisemblance, exprimé en OCTETS PAR PIXEL DE SORTIE.
+ *
+ *  Pourquoi un budget par pixel et NON un ratio de la taille d'origine : un
+ *  ratio punit précisément les compressions les plus rentables. Une page PNG de
+ *  2400 × 3600 (3 à 8 Mo) ramenée à 1200 px en WebP q0.6 tombe couramment vers
+ *  100–250 Ko, soit ~3 % de l'original ; un plancher à 5 % la rejetterait, on
+ *  garderait l'original et l'utilisateur perdrait 97 % d'économie sans aucun
+ *  signal — l'inverse exact du but de la fonctionnalité.
+ *
+ *  Le poids d'un canvas non alloué, lui, ne dépend pas de l'original : c'est du
+ *  transparent, quelques Ko QUELLE QUE SOIT la surface (~0,001 o/px). Une page
+ *  réellement dessinée, elle, coûte un budget d'octets à peu près proportionnel
+ *  à ses pixels. La grandeur qui sépare les deux est donc l'octet par pixel.
+ *
+ *  Calibrage sur le corpus réel :
+ *    - bande verticale 1200 × 13527 (16,2 Mpx) → 1,98 Mo, soit 0,122 o/px
+ *    - page normale    1200 ×   940 (1,13 Mpx) → 0,20 Mo, soit 0,177 o/px
+ *  0,01 o/px se place dix fois sous le plus bas légitime mesuré et dix fois
+ *  au-dessus du transparent : deux ordres de grandeur séparent les deux
+ *  populations, le seuil n'a pas besoin d'être fin. Voir `recompressPage`. */
+const MIN_BYTES_PER_OUTPUT_PIXEL = 0.01;
 
 type AnyContext2D = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 
@@ -116,10 +134,15 @@ export async function recompressPage(blob: Blob, preset: QualityPreset): Promise
     const encoded = await encode(bitmap, width, height, recipe.quality);
     // Ce qu'on empêche ici : qu'une sortie quasi vide gagne la comparaison de
     // taille et remplace définitivement la page (l'original n'existe plus, cf.
-    // `looksDrawn`). Aucune page de manga ne se ré-encode sous 5 % de son
-    // poids ; un canvas non alloué, si. L'asymétrie décide : un faux positif
-    // ne coûte que l'économie, un faux négatif détruit du contenu.
-    if (encoded.size < blob.size * MIN_PLAUSIBLE_RATIO) return blob;
+    // `looksDrawn`). Le budget se calcule sur les dimensions de SORTIE, après
+    // plafonnement : c'est la surface réellement encodée qui dit combien
+    // d'octets une page dessinée devrait peser. L'asymétrie décide du seuil :
+    // un faux positif ne coûte que l'économie, un faux négatif détruit du
+    // contenu — mais un seuil trop haut coûte l'économie sur TOUT le corpus,
+    // d'où un plancher volontairement bas (cf. MIN_BYTES_PER_OUTPUT_PIXEL).
+    if (encoded.size < width * height * MIN_BYTES_PER_OUTPUT_PIXEL) return blob;
+    // Règle distincte, et toujours juste : la fonctionnalité ne doit jamais
+    // COÛTER de la place. Certaines pages regrossissent en ré-encodant.
     return encoded.size < blob.size ? encoded : blob;
   } catch {
     return blob;
