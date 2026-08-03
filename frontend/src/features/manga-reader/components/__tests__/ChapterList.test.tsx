@@ -4,11 +4,9 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { ChapterList } from '../ChapterList';
-import { fetchServerQueue } from '../../offline/serverDownloads';
-// Pas de fichier de test dédié à la popup Tachidesk : elle partage les mocks
-// déjà posés ici (notamment `useDownloadQueue`, résolu au même chemin absolu
-// depuis les deux fichiers) donc elle rejoint cette suite plutôt que d'en
-// démarrer une nouvelle.
+import { fetchServerQueue, enqueueOnServer } from '../../offline/serverDownloads';
+// Pas de fichier dédié à la popup : elle partage les mocks déjà posés ici
+// (même chemin absolu résolu pour `useDownloadQueue` etc.).
 import { MangaDetailModal } from '../../../../pages/explore/tachidesk/components/MangaDetailModal';
 
 interface ApiChapter {
@@ -40,30 +38,28 @@ interface MangaProgressData {
 let queryResult: QueryResult = { data: undefined, isLoading: true, isError: false };
 const invalidateQueriesMock = vi.fn();
 
-// La requête de statut de la file SERVEUR (clé `serverQueueKey`, préfixe
-// `suwayomi`) doit réellement invoquer sa `queryFn` (`fetchServerQueue`, mocké
-// plus bas) et refléter l'issue de façon asynchrone : c'est ce qui permet de
-// distinguer les deux causes d'indisponibilité du bouton « Préparer sur le
-// serveur » (session anonyme vs Suwayomi injoignable). La requête des
-// chapitres, elle, reste pilotée par `queryResult` comme avant — elle n'a pas
-// besoin d'être réellement asynchrone pour ce que ces tests vérifient.
+// La clé `serverQueueKey` invoque réellement `queryFn` (`fetchServerQueue`,
+// mocké plus bas) et reflète l'issue en asynchrone, pour distinguer les deux
+// causes d'indisponibilité ; les chapitres restent pilotés par `queryResult`.
 interface ServerQueueQueryState {
   data: unknown;
   isError: boolean;
   isLoading: boolean;
 }
 
-// Un seul mock de hook, TOUJOURS appelé de la même façon (`useState` puis
-// `useEffect` inconditionnels) : `react-hooks/rules-of-hooks` interdirait
-// d'appeler `useServerQueueQueryMock` seulement pour une des deux clés — il ne
-// peut pas savoir que ce choix est stable d'un rendu à l'autre pour un même
-// point d'appel. Le branchement se fait donc À L'INTÉRIEUR, pas autour, de
-// l'appel de Hook.
+// `useState`/`useEffect` TOUJOURS appelés (rules-of-hooks ne peut pas savoir
+// que le branchement est stable par point d'appel). Régression (ronde 1) :
+// dépendre de `opts` (recréé à chaque rendu) rebouclait l'effet — 3802 appels
+// / 3803 rendus en 300 ms mesurés. On dépend de `queryFn` (extrait) et
+// `enabled`, jamais de `opts`.
 function useMockedUseQuery(opts: {
   queryKey: readonly unknown[];
   queryFn: () => Promise<unknown>;
+  enabled?: boolean;
 }): ServerQueueQueryState | QueryResult {
+  const { queryFn } = opts;
   const isServerQueue = opts.queryKey[0] === 'suwayomi';
+  const enabled = opts.enabled !== false;
   const [state, setState] = React.useState<ServerQueueQueryState>({
     data: undefined,
     isError: false,
@@ -71,12 +67,11 @@ function useMockedUseQuery(opts: {
   });
 
   React.useEffect(() => {
-    // La requête des chapitres reste pilotée par `queryResult` (voir plus
-    // bas) : rien à résoudre ici pour elle.
-    if (!isServerQueue) return undefined;
+    // Chapitres : rien à résoudre (piloté par `queryResult`). `enabled:false`
+    // (non-Suwayomi, popup fermée) ne doit RIEN appeler.
+    if (!isServerQueue || !enabled) return undefined;
     let cancelled = false;
-    opts
-      .queryFn()
+    queryFn()
       .then((data) => {
         if (!cancelled) setState({ data, isError: false, isLoading: false });
       })
@@ -86,14 +81,13 @@ function useMockedUseQuery(opts: {
     return () => {
       cancelled = true;
     };
-  }, [isServerQueue, opts]);
+  }, [isServerQueue, enabled, queryFn]);
 
   return isServerQueue ? state : queryResult;
 }
 
 vi.mock('@tanstack/react-query', () => ({
-  useQuery: (opts: { queryKey: readonly unknown[]; queryFn: () => Promise<unknown> }) =>
-    useMockedUseQuery(opts),
+  useQuery: useMockedUseQuery,
   useQueryClient: () => ({ invalidateQueries: invalidateQueriesMock }),
 }));
 
@@ -101,9 +95,8 @@ vi.mock('../../../utils/apiClient', () => ({
   apiClient: vi.fn(),
 }));
 
-// Service de la file SERVEUR : mocké localement à ce fichier (pas dans
-// `src/test/setup.ts`, cf. contrainte du projet) puisque c'est le seul endroit
-// qui a besoin d'en piloter la résolution/le rejet.
+// Mocké localement (pas `src/test/setup.ts`, cf. contrainte du projet) : seul
+// ce fichier a besoin de piloter la résolution/le rejet.
 vi.mock('../../offline/serverDownloads', async () => {
   const actual = await vi.importActual<typeof import('../../offline/serverDownloads')>(
     '../../offline/serverDownloads',
@@ -132,10 +125,8 @@ vi.mock('../../../../store/authStore', () => {
   return { useAuthStore };
 });
 
-// Progression de lecture : mock au niveau du hook (limite de responsabilité de
-// ChapterList), fidèle à la vraie signature `(mediaId, enabled)` — quand
-// `enabled` est false (visiteur anonyme), aucune donnée n'est renvoyée, comme
-// le ferait la vraie query désactivée.
+// Mock au niveau du hook, fidèle à la vraie signature `(mediaId, enabled)` :
+// `enabled` false (anonyme) ne renvoie aucune donnée, comme la query réelle.
 let mockProgressData: MangaProgressData | undefined;
 let mockByChapter = new Map<number, ChapterProgress>();
 vi.mock('../../progress/useMangaProgress', () => ({
@@ -151,9 +142,8 @@ vi.mock('../../progress/progressService', () => ({
   markChaptersRead: (...args: unknown[]) => markChaptersReadMock(...args),
 }));
 
-// File de téléchargement : on mocke le MODULE et non le store, car
-// `ChapterList` consomme `useDownloadQueue((s) => s.add)` — le mock doit donc
-// honorer le sélecteur exactement comme le vrai store zustand.
+// Mocke le MODULE, pas le store : `ChapterList` consomme
+// `useDownloadQueue((s) => s.add)`, le mock doit honorer le sélecteur.
 const addToQueue = vi.fn();
 vi.mock('../../offline/useDownloadQueue', () => ({
   useDownloadQueue: (selector?: (s: unknown) => unknown) => {
@@ -333,22 +323,23 @@ describe('ChapterList — préparation sur le serveur', () => {
     };
     mockProgressData = undefined;
     mockByChapter = new Map();
+    vi.mocked(fetchServerQueue).mockClear();
+    vi.mocked(enqueueOnServer).mockClear();
   });
 
-  // Deux causes d'indisponibilité distinctes — session anonyme, Suwayomi
-  // injoignable — donc un test PAR cause : sans ça, l'une pourrait disparaître
-  // sans que rien ne rougisse, et le message affiché serait faux.
+  // Une cause par test : sans ça, l'une pourrait disparaître sans rougir. Un
+  // chapitre est coché AVANT lecture du bouton, sinon `ordered.length === 0`
+  // masquerait `disabled: serverDisabled` — vérifié par mutation (retrait de
+  // la prop dans ChapterList.tsx => rouge, revert).
   it('explains that an account is needed when the visitor is anonymous', async () => {
     // Suwayomi répond bien : la seule cause est l'absence de session.
-    // Media composite Suwayomi (`suwayomi:<source>:<id>`) : sans cette forme,
-    // le bouton n'existerait pas du tout (cf. le 3ᵉ test de ce bloc), ce
-    // n'est pas ce qu'on veut isoler ici.
     vi.mocked(fetchServerQueue).mockResolvedValue({ state: 'STOPPED', queue: [] });
     mockIsAuthenticated = false;
     const user = userEvent.setup();
     renderList({ mediaId: 'suwayomi:1:42' });
 
     await user.click(await screen.findByRole('button', { name: /sélectionner/i }));
+    await user.click(screen.getByRole('checkbox', { name: /chapitre 1/i }));
 
     const button = screen.getByRole('button', { name: /préparer sur le serveur/i });
     expect(button).toBeDisabled();
@@ -363,14 +354,40 @@ describe('ChapterList — préparation sur le serveur', () => {
     renderList({ mediaId: 'suwayomi:1:42' });
 
     await user.click(await screen.findByRole('button', { name: /sélectionner/i }));
+    await user.click(screen.getByRole('checkbox', { name: /chapitre 1/i }));
 
     await waitFor(() => {
       const button = screen.getByRole('button', { name: /préparer sur le serveur/i });
+      expect(button).toBeDisabled();
       expect(button.getAttribute('title')).toMatch(/injoignable/i);
     });
   });
 
-  it('offers nothing for a media that does not come from Suwayomi', async () => {
+  // Chemin actif (aucune cause présente) : pendant du test de mise en file
+  // principal, pour l'action serveur. Assère aussi le bornage des appels à
+  // `fetchServerQueue` — régression Important 1, dépendance d'effet instable
+  // rebouclant le rendu (3802 appels / 3803 rendus mesurés en 300 ms avant
+  // correction) : un rendu stable ne doit en produire qu'UN seul.
+  it('sends the composite media id and ticked numbers, and queries status only once', async () => {
+    vi.mocked(fetchServerQueue).mockResolvedValue({ state: 'STARTED', queue: [] });
+    mockIsAuthenticated = true;
+    const user = userEvent.setup();
+    renderList({ mediaId: 'suwayomi:1:42' });
+
+    await user.click(await screen.findByRole('button', { name: /sélectionner/i }));
+    await user.click(screen.getByRole('checkbox', { name: /chapitre 1/i }));
+
+    const button = await screen.findByRole('button', { name: /préparer sur le serveur/i });
+    await waitFor(() => expect(button).not.toBeDisabled());
+    await user.click(button);
+
+    expect(enqueueOnServer).toHaveBeenCalledWith('suwayomi:1:42', [1]);
+    // Laisse une marge à l'event loop pour révéler une éventuelle boucle.
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(fetchServerQueue).toHaveBeenCalledTimes(1);
+  });
+
+  it('offers nothing, and queries no status, for a media that does not come from Suwayomi', async () => {
     vi.mocked(fetchServerQueue).mockResolvedValue({ state: 'STOPPED', queue: [] });
     mockIsAuthenticated = true;
     const user = userEvent.setup();
@@ -381,6 +398,9 @@ describe('ChapterList — préparation sur le serveur', () => {
     expect(
       screen.queryByRole('button', { name: /préparer sur le serveur/i }),
     ).not.toBeInTheDocument();
+    // enabled:canUseServer (Important 3) : aucune requête pour non-Suwayomi.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(fetchServerQueue).not.toHaveBeenCalled();
   });
 });
 
@@ -405,13 +425,11 @@ describe('MangaDetailModal — mise en file (id Suwayomi composite)', () => {
         onClose={vi.fn()}
         onReadChapter={vi.fn()}
         getProxiedImageUrl={(url) => url}
-        // Clé composite telle que la calcule useTachideskExplorer : source
-        // "1", id Suwayomi brut "809". C'est CETTE forme, et non l'id nu, que
-        // le lecteur consulte comme mediaId de route (voir mediaId ci-dessous).
+        // Composite calculé par useTachideskExplorer (source "1", id Suwayomi
+        // brut "809") : c'est cette forme que le lecteur consulte en route.
         progressMediaId="suwayomi:1:809"
-        // Nécessaire pour l'import préalable au catalogue local (voir
-        // IMPORTANT 1 du rapport final) : sans cette prop, `onConfirm` refuse
-        // de mettre quoi que ce soit en file.
+        // Requis pour l'import préalable au catalogue : sans cette prop,
+        // `onConfirm` refuse de mettre quoi que ce soit en file.
         selectedSource="1"
       />,
     );
@@ -431,5 +449,52 @@ describe('MangaDetailModal — mise en file (id Suwayomi composite)', () => {
         expect.objectContaining({ mediaId: 'suwayomi:1:809', chapterNumber: 1 }),
       ]);
     });
+  });
+});
+
+describe('MangaDetailModal — préparation sur le serveur', () => {
+  beforeEach(() => {
+    vi.mocked(fetchServerQueue).mockClear();
+    vi.mocked(enqueueOnServer).mockClear();
+  });
+
+  const renderModal = (overrides: {
+    onToggleChapterRead?: (chapterNumber: number, next: boolean) => void;
+  }) =>
+    render(
+      <MangaDetailModal
+        isOpen
+        selectedManga={{ id: '809', title: 'One Piece', thumbnailUrl: '' }}
+        mangaDetails={null}
+        chapters={[
+          { id: 'c1', name: 'Romance Dawn', chapterNumber: 1 },
+          { id: 'c2', name: 'Buggy the Clown', chapterNumber: 2 },
+        ]}
+        loadingDetails={false}
+        importStatus={null}
+        importingChapter={null}
+        onClose={vi.fn()}
+        onReadChapter={vi.fn()}
+        getProxiedImageUrl={(url) => url}
+        progressMediaId="suwayomi:1:809"
+        selectedSource="1"
+        onToggleChapterRead={overrides.onToggleChapterRead}
+      />,
+    );
+
+  // Pas de mock `useAuthStore` ici : le signal anonyme de la popup est
+  // l'absence de `onToggleChapterRead` (`progressTrackingEnabled`). C'était
+  // l'écart le plus risqué de la Task 4, jamais couvert sur ce montage.
+  it('explains that an account is needed when onToggleChapterRead is absent (anonymous proxy)', async () => {
+    vi.mocked(fetchServerQueue).mockResolvedValue({ state: 'STOPPED', queue: [] });
+    const user = userEvent.setup();
+    renderModal({});
+
+    await user.click(await screen.findByRole('button', { name: /Sélectionner/ }));
+    await user.click(screen.getByRole('checkbox', { name: /chapitre 1/i }));
+
+    const button = screen.getByRole('button', { name: /préparer sur le serveur/i });
+    expect(button).toBeDisabled();
+    expect(button.getAttribute('title')).toMatch(/connecte-toi/i);
   });
 });

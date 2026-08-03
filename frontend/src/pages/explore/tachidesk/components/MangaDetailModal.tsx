@@ -92,12 +92,19 @@ const MangaDetailModalComponent: React.FC<MangaDetailModalProps> = ({
   // second signal — c'est `useTachideskExplorer` qui le calcule depuis
   // `useAuthStore` et le fait taire en `undefined` pour un visiteur anonyme,
   // donc une seconde souscription au store ici serait redondante.
+  const canUseServer = isSuwayomiMediaId(progressMediaId || '');
+  // `enabled` porte DEUX conditions, pas une : `canUseServer` (comme dans
+  // ChapterList) ET `isOpen`. Sans `isOpen`, la requête partirait même popup
+  // fermée — ce composant reste monté en permanence sur la page explorer
+  // (seul `Modal` conditionne le rendu DOM sur `isOpen`, pas les Hooks
+  // au-dessus, qui s'exécutent à chaque rendu du parent).
   const serverQueue = useServerQueueQuery({
     queryKey: serverQueueKey,
     queryFn: fetchServerQueue,
+    enabled: canUseServer && isOpen,
+    staleTime: 60_000,
     retry: false,
   });
-  const canUseServer = isSuwayomiMediaId(progressMediaId || '');
   const serverDisabled = !progressTrackingEnabled || serverQueue.isError;
   const serverTitle = !progressTrackingEnabled
     ? 'Connecte-toi pour préparer des chapitres sur le serveur.'

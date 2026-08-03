@@ -33,12 +33,19 @@ export const ChapterList: React.FC<{ mediaId: string; mediaTitle: string }> = ({
 
   // Deux causes d'indisponibilité, pas une : Suwayomi injoignable, et visiteur
   // anonyme. Sans les distinguer, l'un des deux messages serait faux.
+  const canUseServer = isSuwayomiMediaId(mediaId);
+  // `enabled: canUseServer` : sans lui, CHAQUE fiche manga du catalogue —
+  // y compris celles qui ne viennent pas de Suwayomi, où l'action n'est même
+  // pas proposée — déclencherait un aller-retour réseau vers `/downloads/`.
+  // `staleTime` évite de re-tirer ce statut à chaque remontage du composant
+  // dans la même minute (navigation entre chapitres, par ex.).
   const serverQueue = useQuery({
     queryKey: serverQueueKey,
     queryFn: fetchServerQueue,
+    enabled: canUseServer,
+    staleTime: 60_000,
     retry: false,
   });
-  const canUseServer = isSuwayomiMediaId(mediaId);
   const serverDisabled = !isAuthenticated || serverQueue.isError;
   const serverTitle = !isAuthenticated
     ? 'Connecte-toi pour préparer des chapitres sur le serveur.'
