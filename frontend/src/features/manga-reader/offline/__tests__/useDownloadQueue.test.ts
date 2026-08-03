@@ -41,6 +41,11 @@ beforeEach(async () => {
   vi.restoreAllMocks();
   await clearQueue();
   useDownloadQueue.setState({ items: [], state: 'idle', activeProgress: 0 });
+  // Le store de qualité est un singleton de MODULE : sans remise à zéro ici, un
+  // `setQuality('compact')` posé par un test fuiterait vers tous les suivants
+  // (localStorage compris), qui supposent tous silencieusement `'original'`.
+  localStorage.removeItem('offline_download_quality');
+  useDownloadQualityStore.setState({ quality: 'original' });
   // Les pages d'un chapitre sont redemandées au moment du téléchargement : la
   // file peut être drainée des heures après la mise en file.
   vi.spyOn(apiMod, 'apiClient').mockResolvedValue({
@@ -221,11 +226,15 @@ describe('useDownloadQueueRunner', () => {
   });
 
   // La préférence est lue au TÉLÉCHARGEMENT, pas à l'empilement : un chapitre
-  // mis en file la veille descend avec le réglage du jour.
+  // mis en file la veille descend avec le réglage du jour. Ordre du test
+  // délibéré — `enqueue` AVANT `setQuality` — : une implémentation qui
+  // capturerait la qualité à l'empilement (ex. dans la `QueueEntry`) verrait
+  // encore `'original'` et rendrait ce test rouge ; l'ordre inverse le
+  // laisserait passer à l'identique sans rien prouver.
   it('passes the current quality preference to downloadChapter', async () => {
-    useDownloadQualityStore.getState().setQuality('compact');
     const download = vi.spyOn(library, 'downloadChapter').mockResolvedValue({} as never);
     await enqueue([entry(1)]);
+    useDownloadQualityStore.getState().setQuality('compact');
 
     renderHook(() => useDownloadQueueRunner());
 
