@@ -25,6 +25,7 @@ import {
 } from '../../features/manga-reader/offline/offlineLibrary';
 import { useDownloadQueue } from '../../features/manga-reader/offline/useDownloadQueue';
 import { QualitySelector } from '../../features/manga-reader/offline/QualitySelector';
+import { ServerQueueSection } from '../../features/manga-reader/offline/ServerQueueSection';
 
 export const OfflineMangaPage: React.FC = () => {
   const { t } = useTranslation();
@@ -338,6 +339,11 @@ export const OfflineMangaPage: React.FC = () => {
               </ul>
             </div>
           )}
+
+          {/* File du SERVEUR (Suwayomi) : distincte de la file ci-dessus, qui
+              vit dans ce navigateur. Groupée avec les sections « travail en
+              cours » plutôt qu'avec la grille des téléchargements finis. */}
+          <ServerQueueSection />
 
           {loading ? (
             <div className="flex flex-col items-center justify-center py-32 gap-4">

@@ -4,10 +4,12 @@
 import 'fake-indexeddb/auto';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { OfflineMangaPage } from '../OfflineMangaPage';
 import * as lib from '../../../features/manga-reader/offline/offlineLibrary';
 import { useDownloadQueue } from '../../../features/manga-reader/offline/useDownloadQueue';
 import { clearQueue, enqueue } from '../../../features/manga-reader/offline/downloadQueue';
+import * as serverDownloads from '../../../features/manga-reader/offline/serverDownloads';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 
 // Capturé AVANT tout `setState` de test : le store est un singleton de module,
@@ -26,6 +28,31 @@ vi.mock('react-router-dom', async (importOriginal) => {
     useNavigate: () => mockNavigate,
   };
 });
+
+// `ServerQueueSection` (Task 5) est désormais montée sur cette page et
+// interroge `fetchServerQueue` au montage. Sans ce mock, le fetch global de
+// setup.ts renvoie `[]` (un tableau, pas un `ServerQueueStatus`) : lire
+// `.queue.length` dessus explose. Ce fichier ne teste pas la file serveur
+// (voir ServerQueueSection.test.tsx) — un état STOPPED/vide neutre suffit.
+vi.mock('../../../features/manga-reader/offline/serverDownloads', async (importOriginal) => ({
+  ...(await importOriginal<typeof serverDownloads>()),
+  fetchServerQueue: vi.fn(async () => ({ state: 'STOPPED' as const, queue: [] })),
+  stopServerQueue: vi.fn(),
+}));
+
+// `ServerQueueSection` utilise `useQuery`/`useMutation` : il lui faut un
+// `QueryClientProvider` en ancêtre, que la page ne fournissait pas avant son
+// intégration (elle est normalement montée plus haut, dans AppRouter/Layout).
+const renderPage = () => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter>
+        <OfflineMangaPage />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+};
 
 describe('OfflineMangaPage', () => {
   beforeEach(() => {
@@ -46,11 +73,7 @@ describe('OfflineMangaPage', () => {
   it('renders loading state initially and then empty state if no downloads exist', async () => {
     vi.spyOn(lib, 'listDownloads').mockResolvedValue([]);
 
-    render(
-      <MemoryRouter>
-        <OfflineMangaPage />
-      </MemoryRouter>,
-    );
+    renderPage();
 
     // Shows loading indicator first
     expect(screen.getByText(/Initialisation du système.../i)).toBeInTheDocument();
@@ -79,11 +102,7 @@ describe('OfflineMangaPage', () => {
 
     vi.spyOn(lib, 'listDownloads').mockResolvedValue(mockChapters);
 
-    render(
-      <MemoryRouter>
-        <OfflineMangaPage />
-      </MemoryRouter>,
-    );
+    renderPage();
 
     await waitFor(() => {
       expect(screen.getByText('Chainsaw Man')).toBeInTheDocument();
@@ -110,11 +129,7 @@ describe('OfflineMangaPage', () => {
 
     vi.spyOn(lib, 'listDownloads').mockResolvedValue(mockChapters);
 
-    render(
-      <MemoryRouter>
-        <OfflineMangaPage />
-      </MemoryRouter>,
-    );
+    renderPage();
 
     await waitFor(() => {
       const readBtn = screen.getByText('Lire');
@@ -143,11 +158,7 @@ describe('OfflineMangaPage', () => {
 
     const deleteSpy = vi.spyOn(lib, 'deleteChapter').mockResolvedValue();
 
-    render(
-      <MemoryRouter>
-        <OfflineMangaPage />
-      </MemoryRouter>,
-    );
+    renderPage();
 
     await waitFor(() => {
       expect(screen.getByText('Chainsaw Man')).toBeInTheDocument();
@@ -193,11 +204,7 @@ describe('OfflineMangaPage', () => {
     const deleteSpy = vi.spyOn(lib, 'deleteChapter').mockResolvedValue();
     const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true);
 
-    render(
-      <MemoryRouter>
-        <OfflineMangaPage />
-      </MemoryRouter>,
-    );
+    renderPage();
 
     await waitFor(() => {
       expect(screen.getByText('Manga 1')).toBeInTheDocument();
@@ -230,13 +237,6 @@ const queueItem = (chapterNumber: number, status: 'pending' | 'active' | 'failed
   failedReason: status === 'failed' ? 'source injoignable' : undefined,
   queuedAt: 0,
 });
-
-const renderPage = () =>
-  render(
-    <MemoryRouter>
-      <OfflineMangaPage />
-    </MemoryRouter>,
-  );
 
 describe('OfflineMangaPage — file', () => {
   beforeEach(() => {
