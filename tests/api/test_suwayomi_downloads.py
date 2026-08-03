@@ -80,3 +80,22 @@ def test_transport_error_propagates():
     with patch.object(adapter, "_query", side_effect=SuwayomiUnavailableError("boom")):
         with pytest.raises(SuwayomiUnavailableError):
             adapter.get_download_status()
+
+
+def test_empty_status_is_not_shared_between_calls():
+    """Le statut vide par défaut doit être un objet NEUF à chaque appel.
+
+    `dict(self._EMPTY_STATUS)` ne copierait que le premier niveau : la clé
+    `queue` resterait la MÊME liste, partagée par toutes les instances et
+    tous les appels, pour la durée du process. Un appelant qui mute le
+    résultat en place (au lieu de le remplacer) contaminerait alors tous les
+    statuts vides rendus ensuite. Ce test doit rougir si l'on revient à un
+    attribut de classe copié en surface."""
+    adapter = SuwayomiAdapter()
+    with patch.object(adapter, "_query", return_value={}):
+        first = adapter.get_download_status()
+        first["queue"].append("poison")
+
+        second = adapter.get_download_status()
+
+    assert second == {"state": "STOPPED", "queue": []}

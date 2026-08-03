@@ -453,7 +453,14 @@ class SuwayomiAdapter(SuwayomiPort):
     # écrivent sur le disque du SERVEUR : elles ne rendent rien lisible hors
     # ligne dans le navigateur, elles évitent de re-scraper la source ensuite.
 
-    _EMPTY_STATUS = {"state": "STOPPED", "queue": []}
+    @staticmethod
+    def _empty_status() -> Dict[str, Any]:
+        # Fabrique plutôt qu'un attribut de classe : un dict littéral partagé
+        # entre instances laisserait `queue` (une LISTE) partagée par
+        # référence — `dict(...)` ne copie que le premier niveau, donc un
+        # appelant qui mute `résultat["queue"]` en place contaminerait tous
+        # les statuts vides rendus ensuite, pour toute la durée du process.
+        return {"state": "STOPPED", "queue": []}
 
     _STATUS_FIELDS = """
       state
@@ -494,14 +501,14 @@ class SuwayomiAdapter(SuwayomiPort):
         data = self._query(start)
         # Le statut rendu est celui d'APRÈS le démarrage : celui de l'empilement
         # annonce encore `STOPPED` et ferait afficher une file à l'arrêt.
-        return (data.get("startDownloader") or {}).get("downloadStatus") or dict(
-            self._EMPTY_STATUS
-        )
+        return (data.get("startDownloader") or {}).get(
+            "downloadStatus"
+        ) or self._empty_status()
 
     def get_download_status(self) -> Dict[str, Any]:
         query = f"query Status {{ downloadStatus {{ {self._STATUS_FIELDS} }} }}"
         data = self._query(query)
-        return data.get("downloadStatus") or dict(self._EMPTY_STATUS)
+        return data.get("downloadStatus") or self._empty_status()
 
     def stop_downloader(self) -> Dict[str, Any]:
         mutation = f"""
@@ -512,6 +519,6 @@ class SuwayomiAdapter(SuwayomiPort):
         }}
         """
         data = self._query(mutation)
-        return (data.get("stopDownloader") or {}).get("downloadStatus") or dict(
-            self._EMPTY_STATUS
-        )
+        return (data.get("stopDownloader") or {}).get(
+            "downloadStatus"
+        ) or self._empty_status()
