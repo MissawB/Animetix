@@ -7,6 +7,7 @@ import * as library from '../offlineLibrary';
 import { OfflineQuotaError } from '../offlineLibrary';
 import { clearQueue, enqueue, readQueue, takeNext, type QueueEntry } from '../downloadQueue';
 import { useDownloadQueue, useDownloadQueueRunner } from '../useDownloadQueue';
+import { useDownloadQualityStore } from '../useDownloadQualityStore';
 
 const entry = (chapterNumber: number): QueueEntry => ({
   mediaId: 'm1',
@@ -217,6 +218,19 @@ describe('useDownloadQueueRunner', () => {
     // Et la file n'a pas bougé : item2 reste `pending`, rien n'a été perdu.
     const snapshot = await readQueue();
     expect(snapshot.items.some((i) => i.status === 'pending')).toBe(true);
+  });
+
+  // La préférence est lue au TÉLÉCHARGEMENT, pas à l'empilement : un chapitre
+  // mis en file la veille descend avec le réglage du jour.
+  it('passes the current quality preference to downloadChapter', async () => {
+    useDownloadQualityStore.getState().setQuality('compact');
+    const download = vi.spyOn(library, 'downloadChapter').mockResolvedValue({} as never);
+    await enqueue([entry(1)]);
+
+    renderHook(() => useDownloadQueueRunner());
+
+    await waitFor(() => expect(download).toHaveBeenCalled());
+    expect(download.mock.calls[0][3]).toBe('compact');
   });
 });
 

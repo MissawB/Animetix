@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { create } from 'zustand';
 import { apiClient } from '../../../utils/apiClient';
 import { downloadChapter, OfflineQuotaError, type DownloadablePage } from './offlineLibrary';
+import { useDownloadQualityStore } from './useDownloadQualityStore';
 import {
   clearQueue,
   enqueue,
@@ -117,6 +118,9 @@ async function runOne(item: QueueItem, onProgress: (ratio: number) => void): Pro
     },
     pages,
     onProgress,
+    // `getState` et non le hook : `runOne` n'est pas un composant. Lu ici,
+    // donc au moment du téléchargement.
+    useDownloadQualityStore.getState().quality,
   );
   await markDone(item.mediaId, item.chapterNumber);
 }
