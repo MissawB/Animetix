@@ -28,14 +28,24 @@ export const ServerQueueSection: React.FC = () => {
     queryKey: serverQueueKey,
     queryFn: fetchServerQueue,
     retry: false,
-    // Rafraîchir tant qu'il reste du travail, et PAS au-delà : un intervalle
-    // qui tourne sur une page ouverte toute la journée est un défaut.
-    refetchInterval: (query) => (query.state.data?.queue.length ? POLL_MS : false),
+    // Rafraîchir tant que le téléchargeur TOURNE, et pas simplement tant que
+    // la file a des éléments : `stopDownloader` laisse la file pleine (mesuré
+    // en réel — enqueue puis stop renvoie toujours `queue: [...]`), donc
+    // indexer sur `queue.length` continuait de sonder pour toujours une liste
+    // qui ne bougerait plus jamais. `state === 'STARTED'` est le seul signal
+    // qui redevient faux quand plus rien ne progresse.
+    refetchInterval: (query) => (query.state.data?.state === 'STARTED' ? POLL_MS : false),
   });
 
   const stop = useMutation({
     mutationFn: stopServerQueue,
     onSuccess: (status) => queryClient.setQueryData(serverQueueKey, status),
+    onError: (error) => {
+      // apiClient affiche déjà un toast global (pas de `skipToast` sur cet
+      // appel), mais un toast disparaît ; ce message reste dans la section
+      // tant que l'échec n'a pas été résolu par une nouvelle tentative.
+      console.error("Échec de l'arrêt du téléchargeur serveur :", error);
+    },
   });
 
   const queue = data?.queue ?? [];
@@ -68,6 +78,12 @@ export const ServerQueueSection: React.FC = () => {
         )}
       </div>
 
+      {stop.isError && (
+        <p className="mb-3 text-xs font-semibold text-red-400">
+          Impossible d'arrêter le téléchargement : réessaie.
+        </p>
+      )}
+
       {isError ? (
         <p className="text-sm text-white/50">
           Suwayomi est injoignable : impossible de lire sa file de téléchargement.
@@ -75,25 +91,33 @@ export const ServerQueueSection: React.FC = () => {
       ) : queue.length === 0 ? (
         <p className="text-xs italic text-white/30">Rien à télécharger sur le serveur.</p>
       ) : (
-        <ul className="space-y-2">
-          {queue.map((item) => (
-            <li
-              key={item.chapter.id}
-              className="flex items-center justify-between gap-4 rounded-xl bg-black/20 px-4 py-2.5 text-sm"
-            >
-              <span className="min-w-0 truncate text-white/80">
-                {item.manga.title} · {item.chapter.name}
-              </span>
-              <span className="shrink-0 text-xs font-black uppercase tracking-wider text-white/40">
-                {item.state === 'DOWNLOADING'
-                  ? `${Math.round(item.progress * 100)} %`
-                  : item.state === 'ERROR'
-                    ? `${stateLabel.ERROR} (${item.tries})`
-                    : stateLabel[item.state]}
-              </span>
-            </li>
-          ))}
-        </ul>
+        <>
+          {data?.state !== 'STARTED' && (
+            <p className="mb-3 text-xs text-amber-300/80">
+              Le téléchargeur est arrêté : ces éléments resteront en file jusqu'à ce que tu relances
+              un téléchargement depuis une fiche.
+            </p>
+          )}
+          <ul className="space-y-2">
+            {queue.map((item) => (
+              <li
+                key={item.chapter.id}
+                className="flex items-center justify-between gap-4 rounded-xl bg-black/20 px-4 py-2.5 text-sm"
+              >
+                <span className="min-w-0 truncate text-white/80">
+                  {item.manga.title} · {item.chapter.name}
+                </span>
+                <span className="shrink-0 text-xs font-black uppercase tracking-wider text-white/40">
+                  {item.state === 'DOWNLOADING'
+                    ? `${Math.round(item.progress * 100)} %`
+                    : item.state === 'ERROR'
+                      ? `${stateLabel.ERROR} (${item.tries})`
+                      : stateLabel[item.state]}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
     </section>
   );

@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ServerQueueSection } from '../ServerQueueSection';
 import * as service from '../serverDownloads';
@@ -9,6 +10,19 @@ vi.mock('../serverDownloads', async (importOriginal) => ({
   fetchServerQueue: vi.fn(),
   stopServerQueue: vi.fn(),
 }));
+
+// Fidèle au patron déjà en place dans ChapterList.test.tsx : `useAuthStore`
+// mocké au niveau du hook (le composant ne consomme que `isAuthenticated`),
+// piloté par une variable de module que chaque test repositionne.
+let mockIsAuthenticated = false;
+vi.mock('../../../../store/authStore', () => {
+  const state = () => ({ isAuthenticated: mockIsAuthenticated });
+  const useAuthStore = Object.assign(
+    (selector: (s: { isAuthenticated: boolean }) => unknown) => selector(state()),
+    { getState: state },
+  );
+  return { useAuthStore };
+});
 
 const renderSection = () => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -29,7 +43,10 @@ const ITEM = {
 };
 
 describe('ServerQueueSection', () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockIsAuthenticated = false;
+  });
 
   it('lists what the server is downloading', async () => {
     vi.mocked(service.fetchServerQueue).mockResolvedValue({ state: 'STARTED', queue: [ITEM] });
@@ -47,6 +64,22 @@ describe('ServerQueueSection', () => {
   it('stops polling once the queue is empty', async () => {
     vi.useFakeTimers();
     vi.mocked(service.fetchServerQueue).mockResolvedValue({ state: 'STOPPED', queue: [] });
+    renderSection();
+
+    await vi.advanceTimersByTimeAsync(30_000);
+
+    expect(service.fetchServerQueue).toHaveBeenCalledTimes(1);
+    vi.useRealTimers();
+  });
+
+  // Ronde de correction 1 — mesuré en réel : `stopDownloader` laisse la file
+  // PLEINE (`state: STOPPED, queue: [...]` inchangée). Un `refetchInterval`
+  // indexé sur `queue.length` continuerait donc de sonder pour toujours dès
+  // qu'un « Arrêter » a été cliqué une fois — exactement le scénario mesuré,
+  // et distinct du test ci-dessus (file vide) qui ne l'aurait jamais révélé.
+  it('stops polling when the downloader is stopped, even with items still queued', async () => {
+    vi.useFakeTimers();
+    vi.mocked(service.fetchServerQueue).mockResolvedValue({ state: 'STOPPED', queue: [ITEM] });
     renderSection();
 
     await vi.advanceTimersByTimeAsync(30_000);
@@ -73,10 +106,63 @@ describe('ServerQueueSection', () => {
     expect(await screen.findByText(/injoignable/i)).toBeInTheDocument();
   });
 
-  it('shows a stop button only while the downloader runs', async () => {
+  // Un utilisateur qui revient sur la page après un « Arrêter » ne doit pas
+  // croire que le téléchargement continue juste parce que des lignes restent
+  // affichées : la file pleine + arrêtée doit le dire explicitement.
+  it('explains that the downloader is stopped when items remain queued', async () => {
+    vi.mocked(service.fetchServerQueue).mockResolvedValue({ state: 'STOPPED', queue: [ITEM] });
+    renderSection();
+
+    expect(await screen.findByText(/Naruto/)).toBeInTheDocument();
+    expect(screen.getByText(/téléchargeur est arrêté/i)).toBeInTheDocument();
+  });
+
+  it('says nothing about a stopped downloader while it is actually running', async () => {
     vi.mocked(service.fetchServerQueue).mockResolvedValue({ state: 'STARTED', queue: [ITEM] });
     renderSection();
 
-    expect(await screen.findByRole('button', { name: /arrêter/i })).toBeInTheDocument();
+    expect(await screen.findByText(/Naruto/)).toBeInTheDocument();
+    expect(screen.queryByText(/téléchargeur est arrêté/i)).not.toBeInTheDocument();
+  });
+
+  describe('le bouton Arrêter', () => {
+    it('is active for a signed-in visitor while the queue runs', async () => {
+      mockIsAuthenticated = true;
+      vi.mocked(service.fetchServerQueue).mockResolvedValue({ state: 'STARTED', queue: [ITEM] });
+      renderSection();
+
+      expect(await screen.findByRole('button', { name: /arrêter/i })).toBeEnabled();
+    });
+
+    it('is disabled with an explanatory title for an anonymous visitor', async () => {
+      mockIsAuthenticated = false;
+      vi.mocked(service.fetchServerQueue).mockResolvedValue({ state: 'STARTED', queue: [ITEM] });
+      renderSection();
+
+      const button = await screen.findByRole('button', { name: /arrêter/i });
+      expect(button).toBeDisabled();
+      expect(button).toHaveAttribute('title', expect.stringMatching(/connecte-toi/i));
+    });
+
+    it('is absent once the downloader is stopped', async () => {
+      mockIsAuthenticated = true;
+      vi.mocked(service.fetchServerQueue).mockResolvedValue({ state: 'STOPPED', queue: [ITEM] });
+      renderSection();
+
+      await screen.findByText(/Naruto/);
+      expect(screen.queryByRole('button', { name: /arrêter/i })).not.toBeInTheDocument();
+    });
+  });
+
+  it('makes a failed stop attempt visible instead of silently re-enabling the button', async () => {
+    mockIsAuthenticated = true;
+    vi.mocked(service.fetchServerQueue).mockResolvedValue({ state: 'STARTED', queue: [ITEM] });
+    vi.mocked(service.stopServerQueue).mockRejectedValue(new Error('503'));
+    const user = userEvent.setup();
+    renderSection();
+
+    await user.click(await screen.findByRole('button', { name: /arrêter/i }));
+
+    expect(await screen.findByText(/impossible d'arrêter/i)).toBeInTheDocument();
   });
 });
