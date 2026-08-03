@@ -8,6 +8,12 @@ import { ChapterDownloadButton, type ApiChapter } from './ChapterDownloadButton'
 import { ChapterReadBadge } from './ChapterReadBadge';
 import { ChapterSelection } from './ChapterSelection';
 import { useDownloadQueue } from '../offline/useDownloadQueue';
+import {
+  enqueueOnServer,
+  fetchServerQueue,
+  isSuwayomiMediaId,
+  serverQueueKey,
+} from '../offline/serverDownloads';
 import { useMangaProgress, mangaProgressKey } from '../progress/useMangaProgress';
 import { markChaptersRead } from '../progress/progressService';
 
@@ -24,6 +30,21 @@ export const ChapterList: React.FC<{ mediaId: string; mediaTitle: string }> = ({
   const { data: progressData, byChapter } = useMangaProgress(mediaId, isAuthenticated);
   const queryClient = useQueryClient();
   const addToQueue = useDownloadQueue((s) => s.add);
+
+  // Deux causes d'indisponibilité, pas une : Suwayomi injoignable, et visiteur
+  // anonyme. Sans les distinguer, l'un des deux messages serait faux.
+  const serverQueue = useQuery({
+    queryKey: serverQueueKey,
+    queryFn: fetchServerQueue,
+    retry: false,
+  });
+  const canUseServer = isSuwayomiMediaId(mediaId);
+  const serverDisabled = !isAuthenticated || serverQueue.isError;
+  const serverTitle = !isAuthenticated
+    ? 'Connecte-toi pour préparer des chapitres sur le serveur.'
+    : serverQueue.isError
+      ? 'Suwayomi est injoignable.'
+      : undefined;
 
   const handleToggleRead = (chapterNumber: number, next: boolean) => {
     void markChaptersRead(mediaId, [chapterNumber], next).then(() =>
@@ -83,6 +104,18 @@ export const ChapterList: React.FC<{ mediaId: string; mediaTitle: string }> = ({
               chapterTitle: data.find((c) => c.number === n)?.title || `Chapitre ${n}`,
             })),
           )
+        }
+        secondaryAction={
+          canUseServer
+            ? {
+                label: 'Préparer sur le serveur',
+                disabled: serverDisabled,
+                title: serverTitle,
+                onConfirm: (numbers) => {
+                  void enqueueOnServer(mediaId, numbers);
+                },
+              }
+            : undefined
         }
       >
         {({ isSelecting, isSelected, toggle }) => (

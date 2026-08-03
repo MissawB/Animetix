@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { ChapterList } from '../ChapterList';
+import { fetchServerQueue } from '../../offline/serverDownloads';
 // Pas de fichier de test dédié à la popup Tachidesk : elle partage les mocks
 // déjà posés ici (notamment `useDownloadQueue`, résolu au même chemin absolu
 // depuis les deux fichiers) donc elle rejoint cette suite plutôt que d'en
@@ -39,14 +40,81 @@ interface MangaProgressData {
 let queryResult: QueryResult = { data: undefined, isLoading: true, isError: false };
 const invalidateQueriesMock = vi.fn();
 
+// La requête de statut de la file SERVEUR (clé `serverQueueKey`, préfixe
+// `suwayomi`) doit réellement invoquer sa `queryFn` (`fetchServerQueue`, mocké
+// plus bas) et refléter l'issue de façon asynchrone : c'est ce qui permet de
+// distinguer les deux causes d'indisponibilité du bouton « Préparer sur le
+// serveur » (session anonyme vs Suwayomi injoignable). La requête des
+// chapitres, elle, reste pilotée par `queryResult` comme avant — elle n'a pas
+// besoin d'être réellement asynchrone pour ce que ces tests vérifient.
+interface ServerQueueQueryState {
+  data: unknown;
+  isError: boolean;
+  isLoading: boolean;
+}
+
+// Un seul mock de hook, TOUJOURS appelé de la même façon (`useState` puis
+// `useEffect` inconditionnels) : `react-hooks/rules-of-hooks` interdirait
+// d'appeler `useServerQueueQueryMock` seulement pour une des deux clés — il ne
+// peut pas savoir que ce choix est stable d'un rendu à l'autre pour un même
+// point d'appel. Le branchement se fait donc À L'INTÉRIEUR, pas autour, de
+// l'appel de Hook.
+function useMockedUseQuery(opts: {
+  queryKey: readonly unknown[];
+  queryFn: () => Promise<unknown>;
+}): ServerQueueQueryState | QueryResult {
+  const isServerQueue = opts.queryKey[0] === 'suwayomi';
+  const [state, setState] = React.useState<ServerQueueQueryState>({
+    data: undefined,
+    isError: false,
+    isLoading: true,
+  });
+
+  React.useEffect(() => {
+    // La requête des chapitres reste pilotée par `queryResult` (voir plus
+    // bas) : rien à résoudre ici pour elle.
+    if (!isServerQueue) return undefined;
+    let cancelled = false;
+    opts
+      .queryFn()
+      .then((data) => {
+        if (!cancelled) setState({ data, isError: false, isLoading: false });
+      })
+      .catch(() => {
+        if (!cancelled) setState({ data: undefined, isError: true, isLoading: false });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isServerQueue, opts]);
+
+  return isServerQueue ? state : queryResult;
+}
+
 vi.mock('@tanstack/react-query', () => ({
-  useQuery: () => queryResult,
+  useQuery: (opts: { queryKey: readonly unknown[]; queryFn: () => Promise<unknown> }) =>
+    useMockedUseQuery(opts),
   useQueryClient: () => ({ invalidateQueries: invalidateQueriesMock }),
 }));
 
 vi.mock('../../../utils/apiClient', () => ({
   apiClient: vi.fn(),
 }));
+
+// Service de la file SERVEUR : mocké localement à ce fichier (pas dans
+// `src/test/setup.ts`, cf. contrainte du projet) puisque c'est le seul endroit
+// qui a besoin d'en piloter la résolution/le rejet.
+vi.mock('../../offline/serverDownloads', async () => {
+  const actual = await vi.importActual<typeof import('../../offline/serverDownloads')>(
+    '../../offline/serverDownloads',
+  );
+  return {
+    ...actual,
+    fetchServerQueue: vi.fn().mockResolvedValue({ state: 'STARTED', queue: [] }),
+    enqueueOnServer: vi.fn(),
+    stopServerQueue: vi.fn(),
+  };
+});
 
 vi.mock('../ChapterDownloadButton', () => ({
   ChapterDownloadButton: () => <button type="button">download</button>,
@@ -95,10 +163,10 @@ vi.mock('../../offline/useDownloadQueue', () => ({
   useDownloadQueueRunner: () => {},
 }));
 
-const renderList = () =>
+const renderList = (overrides: { mediaId?: string } = {}) =>
   render(
     <MemoryRouter>
-      <ChapterList mediaId="42" mediaTitle="One Piece" />
+      <ChapterList mediaId={overrides.mediaId ?? '42'} mediaTitle="One Piece" />
     </MemoryRouter>,
   );
 
@@ -250,6 +318,69 @@ describe('ChapterList — mise en file', () => {
     expect(addToQueue).toHaveBeenCalledWith([
       expect.objectContaining({ mediaId: '42', chapterNumber: 1 }),
     ]);
+  });
+});
+
+describe('ChapterList — préparation sur le serveur', () => {
+  beforeEach(() => {
+    queryResult = {
+      isLoading: false,
+      isError: false,
+      data: [
+        { id: 1, number: 1, title: 'Romance Dawn', pages: [] },
+        { id: 2, number: 2, title: 'Buggy the Clown', pages: [] },
+      ],
+    };
+    mockProgressData = undefined;
+    mockByChapter = new Map();
+  });
+
+  // Deux causes d'indisponibilité distinctes — session anonyme, Suwayomi
+  // injoignable — donc un test PAR cause : sans ça, l'une pourrait disparaître
+  // sans que rien ne rougisse, et le message affiché serait faux.
+  it('explains that an account is needed when the visitor is anonymous', async () => {
+    // Suwayomi répond bien : la seule cause est l'absence de session.
+    // Media composite Suwayomi (`suwayomi:<source>:<id>`) : sans cette forme,
+    // le bouton n'existerait pas du tout (cf. le 3ᵉ test de ce bloc), ce
+    // n'est pas ce qu'on veut isoler ici.
+    vi.mocked(fetchServerQueue).mockResolvedValue({ state: 'STOPPED', queue: [] });
+    mockIsAuthenticated = false;
+    const user = userEvent.setup();
+    renderList({ mediaId: 'suwayomi:1:42' });
+
+    await user.click(await screen.findByRole('button', { name: /sélectionner/i }));
+
+    const button = screen.getByRole('button', { name: /préparer sur le serveur/i });
+    expect(button).toBeDisabled();
+    expect(button.getAttribute('title')).toMatch(/connecte-toi/i);
+  });
+
+  it('explains that Suwayomi is unreachable when the status query fails', async () => {
+    // Session valide : la seule cause est l'indisponibilité du serveur.
+    vi.mocked(fetchServerQueue).mockRejectedValue(new Error('503'));
+    mockIsAuthenticated = true;
+    const user = userEvent.setup();
+    renderList({ mediaId: 'suwayomi:1:42' });
+
+    await user.click(await screen.findByRole('button', { name: /sélectionner/i }));
+
+    await waitFor(() => {
+      const button = screen.getByRole('button', { name: /préparer sur le serveur/i });
+      expect(button.getAttribute('title')).toMatch(/injoignable/i);
+    });
+  });
+
+  it('offers nothing for a media that does not come from Suwayomi', async () => {
+    vi.mocked(fetchServerQueue).mockResolvedValue({ state: 'STOPPED', queue: [] });
+    mockIsAuthenticated = true;
+    const user = userEvent.setup();
+    renderList({ mediaId: 'anilist:12345' });
+
+    await user.click(await screen.findByRole('button', { name: /sélectionner/i }));
+
+    expect(
+      screen.queryByRole('button', { name: /préparer sur le serveur/i }),
+    ).not.toBeInTheDocument();
   });
 });
 

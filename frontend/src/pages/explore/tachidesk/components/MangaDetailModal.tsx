@@ -1,4 +1,5 @@
 import React, { useCallback, useMemo, useState } from 'react';
+import { useQuery as useServerQueueQuery } from '@tanstack/react-query';
 import { Modal } from '../../../../components/ui/Modal';
 import { Loader2, ChevronRight, ChevronDown, Heart, ArrowUp, ArrowDown } from 'lucide-react';
 import type { Manga, Chapter, MangaDetails } from '../types';
@@ -6,6 +7,12 @@ import type { ChapterProgress } from '../../../../features/manga-reader/progress
 import { ChapterReadBadge } from '../../../../features/manga-reader/components/ChapterReadBadge';
 import { ChapterSelection } from '../../../../features/manga-reader/components/ChapterSelection';
 import { useDownloadQueue } from '../../../../features/manga-reader/offline/useDownloadQueue';
+import {
+  enqueueOnServer,
+  fetchServerQueue,
+  isSuwayomiMediaId,
+  serverQueueKey,
+} from '../../../../features/manga-reader/offline/serverDownloads';
 import { exploreService } from '../../../../features/explore/services/exploreService';
 
 interface MangaDetailModalProps {
@@ -79,6 +86,24 @@ const MangaDetailModalComponent: React.FC<MangaDetailModalProps> = ({
   // Tri des chapitres : croissant (1→N) par défaut, ou décroissant.
   const [sortDesc, setSortDesc] = useState(false);
   const addToQueue = useDownloadQueue((s) => s.add);
+
+  // Deux causes d'indisponibilité, pas une : Suwayomi injoignable, et
+  // utilisateur anonyme. `progressTrackingEnabled` (ci-dessus) porte déjà ce
+  // second signal — c'est `useTachideskExplorer` qui le calcule depuis
+  // `useAuthStore` et le fait taire en `undefined` pour un visiteur anonyme,
+  // donc une seconde souscription au store ici serait redondante.
+  const serverQueue = useServerQueueQuery({
+    queryKey: serverQueueKey,
+    queryFn: fetchServerQueue,
+    retry: false,
+  });
+  const canUseServer = isSuwayomiMediaId(progressMediaId || '');
+  const serverDisabled = !progressTrackingEnabled || serverQueue.isError;
+  const serverTitle = !progressTrackingEnabled
+    ? 'Connecte-toi pour préparer des chapitres sur le serveur.'
+    : serverQueue.isError
+      ? 'Suwayomi est injoignable.'
+      : undefined;
 
   const titles = useMemo(() => {
     const list = [selectedManga?.title, mangaDetails?.title].filter(Boolean) as string[];
@@ -366,6 +391,18 @@ const MangaDetailModalComponent: React.FC<MangaDetailModalProps> = ({
                   : undefined
               }
               onConfirm={(numbers) => void handleConfirmQueue(numbers)}
+              secondaryAction={
+                canUseServer
+                  ? {
+                      label: 'Préparer sur le serveur',
+                      disabled: serverDisabled,
+                      title: serverTitle,
+                      onConfirm: (numbers) => {
+                        void enqueueOnServer(progressMediaId || '', numbers);
+                      },
+                    }
+                  : undefined
+              }
             >
               {({ isSelecting, isSelected, toggle }) => (
                 <div className="max-h-[45vh] space-y-2 overflow-y-auto pr-1">
