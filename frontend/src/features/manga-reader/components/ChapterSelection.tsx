@@ -11,6 +11,15 @@ export interface ChapterSelectionProps {
    *  alors, car il sélectionnerait tout en prétendant que rien n'est lu. */
   isReadByNumber?: (chapterNumber: number) => boolean;
   onConfirm: (chapterNumbers: number[]) => void;
+  /** Action optionnelle rendue à GAUCHE de l'action principale. La hiérarchie
+   *  visuelle compte : c'est l'action principale qui donne la lecture hors
+   *  ligne, la secondaire ne fait que préparer le serveur. */
+  secondaryAction?: {
+    label: string;
+    onConfirm: (chapterNumbers: number[]) => void;
+    disabled?: boolean;
+    title?: string;
+  };
   children: (helpers: {
     isSelecting: boolean;
     isSelected: (chapterNumber: number) => boolean;
@@ -22,6 +31,8 @@ const BTN =
   'rounded-xl border border-[#F4F1E8]/15 px-3 py-2 text-[10px] font-black uppercase tracking-[0.2em] text-[#8F94A5] transition-colors hover:border-[#FDB913] hover:text-[#F4F1E8] disabled:cursor-not-allowed disabled:opacity-40';
 const ACTION =
   'rounded-xl bg-[#E8442B] px-5 py-2.5 font-manga text-sm font-black uppercase italic text-[#F4F1E8] transition-colors hover:bg-[#c93a24] disabled:cursor-not-allowed disabled:opacity-40';
+const SECONDARY =
+  'rounded-xl border border-[#F4F1E8]/25 px-5 py-2.5 font-manga text-sm font-black uppercase italic text-[#8F94A5] transition-colors hover:border-[#FDB913] hover:text-[#F4F1E8] disabled:cursor-not-allowed disabled:opacity-40';
 
 /** Rend le mode sélection d'une liste de chapitres, et laisse l'appelant rendre
  *  la liste elle-même (render prop). Ce composant ne connaît PAS la file : il
@@ -31,6 +42,7 @@ export const ChapterSelection: React.FC<ChapterSelectionProps> = ({
   chapters,
   isReadByNumber,
   onConfirm,
+  secondaryAction,
   children,
 }) => {
   const [isSelecting, setIsSelecting] = useState(false);
@@ -131,7 +143,21 @@ export const ChapterSelection: React.FC<ChapterSelectionProps> = ({
       {children({ isSelecting, isSelected, toggle })}
 
       {isSelecting && (
-        <div className="sticky bottom-0 mt-4 flex justify-end border-t border-[#F4F1E8]/10 bg-[#0B0C10]/95 py-3 backdrop-blur">
+        <div className="sticky bottom-0 mt-4 flex justify-end gap-2 border-t border-[#F4F1E8]/10 bg-[#0B0C10]/95 py-3 backdrop-blur">
+          {secondaryAction && (
+            <button
+              type="button"
+              className={SECONDARY}
+              disabled={secondaryAction.disabled || ordered.length === 0}
+              title={secondaryAction.title}
+              onClick={() => {
+                secondaryAction.onConfirm(ordered);
+                stop();
+              }}
+            >
+              {secondaryAction.label} ({ordered.length})
+            </button>
+          )}
           <button
             type="button"
             className={ACTION}

@@ -153,4 +153,61 @@ describe('ChapterSelection', () => {
     await user.click(screen.getByRole('button', { name: /Télécharger \(2\)/ }));
     expect(onConfirm).toHaveBeenCalledWith([2, 3]);
   });
+
+  // Les deux points de montage existants ne passent pas cette prop : leur rendu
+  // ne doit pas bouger d'un pixel.
+  it('renders no secondary button when the prop is absent', async () => {
+    renderList();
+    await userEvent.click(screen.getByRole('button', { name: /Sélectionner/ }));
+
+    expect(screen.queryByRole('button', { name: /serveur/i })).not.toBeInTheDocument();
+  });
+
+  it('gives the secondary action the same numbers as the primary one', async () => {
+    const user = userEvent.setup();
+    const onServer = vi.fn();
+    renderList({ secondaryAction: { label: 'Sur le serveur', onConfirm: onServer } });
+
+    await user.click(screen.getByRole('button', { name: /Sélectionner/ }));
+    await user.click(screen.getByRole('checkbox', { name: 'Sélectionner le chapitre 1' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Sélectionner le chapitre 2' }));
+
+    await user.click(screen.getByRole('button', { name: /Sur le serveur \(2\)/i }));
+    expect(onServer).toHaveBeenCalledWith([1, 2]);
+  });
+
+  it('disables the secondary action and explains why', async () => {
+    const user = userEvent.setup();
+    const onServer = vi.fn();
+    renderList({
+      secondaryAction: {
+        label: 'Sur le serveur',
+        onConfirm: onServer,
+        disabled: true,
+        title: 'Suwayomi est injoignable',
+      },
+    });
+
+    await user.click(screen.getByRole('button', { name: /Sélectionner/ }));
+    await user.click(screen.getByRole('checkbox', { name: 'Sélectionner le chapitre 1' }));
+
+    const button = screen.getByRole('button', { name: /Sur le serveur/i });
+    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute('title', 'Suwayomi est injoignable');
+    await user.click(button);
+    expect(onServer).not.toHaveBeenCalled();
+  });
+
+  // Sortir du mode sélection après l'action secondaire aussi : sinon la barre
+  // reste ouverte sur une sélection déjà partie, et l'utilisateur la renvoie.
+  it('leaves selection mode after the secondary action', async () => {
+    const user = userEvent.setup();
+    renderList({ secondaryAction: { label: 'Sur le serveur', onConfirm: vi.fn() } });
+
+    await user.click(screen.getByRole('button', { name: /Sélectionner/ }));
+    await user.click(screen.getByRole('checkbox', { name: 'Sélectionner le chapitre 1' }));
+    await user.click(screen.getByRole('button', { name: /Sur le serveur/i }));
+
+    expect(screen.getByRole('button', { name: /^Sélectionner$/i })).toBeInTheDocument();
+  });
 });
