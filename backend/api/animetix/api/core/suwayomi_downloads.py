@@ -11,6 +11,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from ...containers import Container
+from ..throttles import BurstAnonRateThrottle, BurstUserRateThrottle
 from .suwayomi import suwayomi_unreachable_response
 
 ANONYMOUS_MSG = "Connecte-toi pour préparer des chapitres sur le serveur."
@@ -73,7 +74,7 @@ class SuwayomiDownloadsView(APIView):
     permission_classes = [permissions.AllowAny]
 
     def get_throttles(self):
-        """La LECTURE est exemptée des plafonds globaux ; l'écriture non.
+        """La LECTURE est exemptée des plafonds JOURNALIERS, pas des anti-rafales.
 
         POURQUOI : c'est la première route du dépôt SONDÉE PAR CONSTRUCTION —
         `ServerQueueSection` la rafraîchit tant que le téléchargeur tourne.
@@ -83,14 +84,18 @@ class SuwayomiDownloadsView(APIView):
         résulterait s'afficherait côté client en « Suwayomi est injoignable » :
         un diagnostic faux, sur un serveur qui va très bien.
 
-        L'exemption est légitime ici : la route est LOCALE (Suwayomi tourne sur
-        la même machine, aucune API tierce derrière), en LECTURE SEULE (elle ne
-        crée rien, ne consomme ni GPU ni Bx) et sondée par conception. Même
-        précédent que `CFRStrategyLabView` (`throttle_classes = []`). Le POST
-        d'empilement, lui, garde les plafonds : il écrit et n'est pas sondé.
+        Mais un tableau vide ôterait AUSSI les anti-rafales par minute — et
+        cette route est `AllowAny` avec un appel GraphQL vers Suwayomi à chaque
+        requête, donc une vraie surface ouverte. `throttles.py` documente déjà
+        ce précédent payé une fois : `throttle_classes = []` avait supprimé
+        TOUTE protection sur des vues coûteuses. On garde donc les throttles
+        `*_burst` (30/min anon, 120/min user) qui couvrent largement le sondage
+        (12 req/min) sans jamais épuiser un quota journalier. Le POST
+        d'empilement, lui, garde tous les plafonds par défaut : il écrit et
+        n'est pas sondé.
         """
         if self.request.method == "GET":
-            return []
+            return [BurstAnonRateThrottle(), BurstUserRateThrottle()]
         return super().get_throttles()
 
     def get(self, request):

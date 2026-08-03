@@ -330,11 +330,16 @@ def test_unreachable_suwayomi_yields_503_on_stop(adapter, auth_client):
     assert res.json()["error"] == "suwayomi_unreachable"
 
 
-def test_status_reads_are_exempt_from_the_global_throttles():
-    """La GET est sondée en boucle : soumise aux plafonds globaux (`user
-    1000/day`, `anon 100/day`) elle épuiserait le quota de TOUTE l'API en moins
-    d'une heure, et le 429 s'afficherait en « Suwayomi est injoignable ». Le
-    POST, lui, écrit et n'est pas sondé : il garde ses plafonds."""
+def test_status_reads_are_exempt_from_daily_caps_but_not_from_bursts():
+    """La GET est sondée en boucle : soumise aux plafonds JOURNALIERS globaux
+    (`user 1000/day`, `anon 100/day`) elle épuiserait le quota de TOUTE l'API
+    en moins d'une heure, et le 429 s'afficherait en « Suwayomi est
+    injoignable ». Mais un tableau vide ôterait AUSSI les anti-rafales par
+    minute sur une route `AllowAny` qui appelle Suwayomi en GraphQL à chaque
+    requête — précisément le raccourci que `throttles.py` documente comme
+    ayant déjà coûté cher. Ce test doit rougir si l'exemption redevient `[]` :
+    on vérifie donc la présence des scopes `*_burst`, pas seulement l'absence
+    des scopes journaliers."""
     from animetix.api.core.suwayomi_downloads import SuwayomiDownloadsView
     from rest_framework.test import APIRequestFactory
 
@@ -342,7 +347,15 @@ def test_status_reads_are_exempt_from_the_global_throttles():
     factory = APIRequestFactory()
 
     view.request = factory.get("/")
-    assert view.get_throttles() == []
+    get_scopes = {t.scope for t in view.get_throttles()}
+    # Les plafonds journaliers ont bien disparu...
+    assert "anon" not in get_scopes
+    assert "user" not in get_scopes
+    # ...mais les anti-rafales par minute sont toujours là : un retour à `[]`
+    # viderait cet ensemble et ferait rougir l'assertion suivante.
+    assert get_scopes == {"anon_burst", "user_burst"}
 
     view.request = factory.post("/")
-    assert view.get_throttles() != []
+    post_scopes = {t.scope for t in view.get_throttles()}
+    assert "anon" in post_scopes
+    assert "user" in post_scopes

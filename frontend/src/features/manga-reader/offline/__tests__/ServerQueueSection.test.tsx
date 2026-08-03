@@ -121,6 +121,11 @@ describe('ServerQueueSection', () => {
     // Laisse le premier succès s'installer, puis le premier poll échouer.
     await vi.advanceTimersByTimeAsync(12_000);
     const callsAtFailure = vi.mocked(service.fetchServerQueue).mock.calls.length;
+    // Sans ce plancher, une régression qui arrêterait le sondage DÈS le
+    // premier succès (intervalle toujours désactivé) laisserait `1 === 1`
+    // à la comparaison finale et ce test resterait vert sans avoir prouvé
+    // qu'un poll a bien eu lieu après le premier succès.
+    expect(callsAtFailure).toBeGreaterThan(1);
 
     // Une minute entière de plus : plus AUCUN appel ne doit partir.
     await vi.advanceTimersByTimeAsync(60_000);

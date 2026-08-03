@@ -98,6 +98,13 @@ describe('MangaDetailModal — préparation sur le serveur', () => {
   // l'absence de `onToggleChapterRead` (`progressTrackingEnabled`). C'était
   // l'écart le plus risqué de la Task 4, jamais couvert sur ce montage.
   it('explains that an account is needed when onToggleChapterRead is absent (anonymous proxy)', async () => {
+    // Le store dit « connecté » : si la popup lisait CE signal, elle
+    // n'afficherait pas le message anonyme. En le mettant à `true` ici, on
+    // prouve que le seul signal qu'elle consulte est bien l'absence de
+    // `onToggleChapterRead`, pas le store — sans ce contre-pied le
+    // `beforeEach` (isAuthenticated: false) fait pointer les deux signaux
+    // dans le même sens et le test ne distingue plus lequel est lu.
+    mockState.isAuthenticated = true;
     const user = userEvent.setup();
     renderModal();
 
