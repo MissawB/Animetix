@@ -24,6 +24,7 @@ import {
   type DownloadedChapter,
 } from '../../features/manga-reader/offline/offlineLibrary';
 import { useDownloadQueue } from '../../features/manga-reader/offline/useDownloadQueue';
+import { QualitySelector } from '../../features/manga-reader/offline/QualitySelector';
 
 export const OfflineMangaPage: React.FC = () => {
   const { t } = useTranslation();
@@ -204,6 +205,8 @@ export const OfflineMangaPage: React.FC = () => {
               </div>
             </div>
           </div>
+
+          <QualitySelector />
 
           {/* Bandeau quota : la file est bloquée, et c'est à l'utilisateur de
               libérer de la place — le texte doit dire quoi faire, pas
