@@ -1,0 +1,149 @@
+"""File de téléchargement Suwayomi côté SERVEUR.
+
+À ne pas confondre avec la file hors-ligne du navigateur : celle-ci écrit sur le
+disque de Suwayomi. Elle ne rend rien lisible hors ligne — elle évite de
+re-scraper la source aux lectures et téléchargements suivants.
+"""
+
+from adapters.persistence.suwayomi_adapter import SuwayomiUnavailableError
+from animetix_project.logging_config import get_logger
+from rest_framework import permissions, status
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from ...containers import Container
+from .suwayomi import suwayomi_unreachable_response
+
+logger = get_logger("animetix.api")
+
+ANONYMOUS_MSG = "Connecte-toi pour préparer des chapitres sur le serveur."
+
+
+def _adapter():
+    """Indirection volontaire : les tests la remplacent sans toucher au
+    conteneur d'injection, qui est global au processus."""
+    return Container.persistence.suwayomi_adapter()
+
+
+def _serialize(payload):
+    """Forme unique rendue par les TROIS routes : le client ne doit pas avoir à
+    connaître trois variantes selon l'appel."""
+    queue = payload.get("queue") or []
+    return {
+        "state": payload.get("state") or "STOPPED",
+        "queue": [
+            {
+                "position": item.get("position"),
+                "progress": item.get("progress") or 0,
+                "state": item.get("state") or "QUEUED",
+                "tries": item.get("tries") or 0,
+                "chapter": item.get("chapter") or {},
+                "manga": item.get("manga") or {},
+            }
+            for item in queue
+        ],
+    }
+
+
+def _suwayomi_manga_id(media_id):
+    """`suwayomi:<sourceId>:<mangaId>` -> `<mangaId>`, sinon `None`.
+
+    Le composite est la clé que le frontend manipule partout ; il ne la découpe
+    jamais lui-même, donc c'est ici que ça se fait."""
+    if not isinstance(media_id, str) or not media_id.startswith("suwayomi:"):
+        return None
+    parts = media_id.split(":")
+    return parts[2] if len(parts) == 3 and parts[2] else None
+
+
+def _requires_account():
+    """403 portant un message du DOMAINE.
+
+    `IsAuthenticated` rendrait « Informations d'authentification non fournies. »,
+    le texte générique de DRF, qui ne dit pas quoi faire — défaut déjà constaté
+    sur la popup Tachidesk. L'écriture est donc gardée explicitement plutôt que
+    par une classe de permission.
+    """
+    return Response(
+        {"error": "authentication_required", "message": ANONYMOUS_MSG},
+        status=status.HTTP_403_FORBIDDEN,
+    )
+
+
+class SuwayomiDownloadsView(APIView):
+    """GET : statut, public. POST : empile une sélection, réservé aux comptes."""
+
+    permission_classes = [permissions.AllowAny]
+
+    def get(self, request):
+        try:
+            return Response(_serialize(_adapter().get_download_status()))
+        except SuwayomiUnavailableError:
+            return suwayomi_unreachable_response()
+
+    def post(self, request):
+        if not request.user or not request.user.is_authenticated:
+            return _requires_account()
+
+        media_id = request.data.get("media_id")
+        numbers = request.data.get("chapter_numbers") or []
+
+        manga_id = _suwayomi_manga_id(media_id)
+        if not manga_id:
+            return Response(
+                {
+                    "error": "invalid_media_id",
+                    "message": "Cette œuvre ne vient pas de Suwayomi.",
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if not isinstance(numbers, list) or not numbers:
+            return Response(
+                {"error": "empty_selection", "message": "Aucun chapitre sélectionné."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            chapters = _adapter().get_chapters(manga_id)
+        except SuwayomiUnavailableError:
+            return suwayomi_unreachable_response()
+
+        # Le client envoie des NUMÉROS : les ids Suwayomi se résolvent ici, la
+        # source de vérité étant Suwayomi lui-même.
+        by_number = {float(c.get("chapterNumber")): c.get("id") for c in chapters}
+        wanted = []
+        for n in numbers:
+            try:
+                chapter_id = by_number.get(float(n))
+            except (TypeError, ValueError):
+                continue
+            # Un numéro orphelin est ignoré : la liste a pu bouger côté source
+            # entre l'affichage et le clic, et les autres doivent partir.
+            if chapter_id is not None:
+                wanted.append(chapter_id)
+
+        if not wanted:
+            return Response(
+                {
+                    "error": "nothing_to_enqueue",
+                    "message": "Aucun de ces chapitres n'existe encore côté source.",
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            return Response(_serialize(_adapter().enqueue_downloads(wanted)))
+        except SuwayomiUnavailableError:
+            return suwayomi_unreachable_response()
+
+
+class SuwayomiDownloadsStopView(APIView):
+    permission_classes = [permissions.AllowAny]
+
+    def post(self, request):
+        if not request.user or not request.user.is_authenticated:
+            return _requires_account()
+        try:
+            return Response(_serialize(_adapter().stop_downloader()))
+        except SuwayomiUnavailableError:
+            return suwayomi_unreachable_response()

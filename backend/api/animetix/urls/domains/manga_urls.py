@@ -159,6 +159,16 @@ urlpatterns = [
         api_views.SuwayomiExtensionsActionView.as_view(),
         name="api_suwayomi_extensions_action",
     ),
+    path(
+        "explore/suwayomi/downloads/",
+        api_views.SuwayomiDownloadsView.as_view(),
+        name="api_suwayomi_downloads",
+    ),
+    path(
+        "explore/suwayomi/downloads/stop/",
+        api_views.SuwayomiDownloadsStopView.as_view(),
+        name="api_suwayomi_downloads_stop",
+    ),
     path("explore/", api_views.MediaExploreView.as_view(), name="api_explore"),
     path(
         "explore/seichijunrei/",

@@ -1,12 +1,15 @@
 """File de téléchargement Suwayomi côté serveur."""
 
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import pytest
 from adapters.persistence.suwayomi_adapter import (
     SuwayomiAdapter,
     SuwayomiUnavailableError,
 )
+from django.contrib.auth import get_user_model
+from django.urls import reverse
+from rest_framework.test import APIClient
 
 STATUS_STOPPED = {"state": "STOPPED", "queue": []}
 STATUS_STARTED = {
@@ -99,3 +102,154 @@ def test_empty_status_is_not_shared_between_calls():
         second = adapter.get_download_status()
 
     assert second == {"state": "STOPPED", "queue": []}
+
+
+MEDIA_ID = "suwayomi:5104384223103778991:50"
+CHAPTERS = [
+    {"id": 20, "name": "Chapitre 20", "chapterNumber": 20.0},
+    {"id": 21, "name": "Chapitre 21", "chapterNumber": 21.0},
+]
+
+
+@pytest.fixture
+def adapter(monkeypatch):
+    """Remplace l'adaptateur injecté par un double, sans toucher au conteneur."""
+    from animetix.api.core import suwayomi_downloads
+
+    fake = MagicMock()
+    fake.get_chapters.return_value = CHAPTERS
+    fake.enqueue_downloads.return_value = STATUS_STARTED
+    fake.get_download_status.return_value = STATUS_STARTED
+    fake.stop_downloader.return_value = STATUS_STOPPED
+    monkeypatch.setattr(suwayomi_downloads, "_adapter", lambda: fake)
+    return fake
+
+
+@pytest.fixture
+def auth_client(db):
+    user = get_user_model().objects.create_user(username="lecteur", password="x")
+    client = APIClient()
+    client.force_authenticate(user=user)
+    return client
+
+
+@pytest.mark.django_db
+def test_enqueue_resolves_numbers_to_suwayomi_ids(adapter, auth_client):
+    """Le client envoie des NUMÉROS ; les ids Suwayomi sont résolus ici. Ce test
+    échoue si l'implémentation prend les numéros reçus pour des ids."""
+    res = auth_client.post(
+        reverse("api_suwayomi_downloads"),
+        {"media_id": MEDIA_ID, "chapter_numbers": [20, 21]},
+        format="json",
+    )
+
+    assert res.status_code == 200
+    adapter.get_chapters.assert_called_once_with("50")
+    adapter.enqueue_downloads.assert_called_once_with([20, 21])
+    assert res.json()["state"] == "STARTED"
+
+
+@pytest.mark.django_db
+def test_enqueue_ignores_a_number_with_no_matching_chapter(adapter, auth_client):
+    """Une liste de chapitres peut bouger côté source entre l'affichage et le
+    clic : un numéro orphelin ne doit pas faire échouer tout le lot."""
+    res = auth_client.post(
+        reverse("api_suwayomi_downloads"),
+        {"media_id": MEDIA_ID, "chapter_numbers": [20, 999]},
+        format="json",
+    )
+
+    assert res.status_code == 200
+    adapter.enqueue_downloads.assert_called_once_with([20])
+
+
+@pytest.mark.django_db
+def test_enqueue_rejects_a_batch_that_resolves_to_nothing(adapter, auth_client):
+    res = auth_client.post(
+        reverse("api_suwayomi_downloads"),
+        {"media_id": MEDIA_ID, "chapter_numbers": [998, 999]},
+        format="json",
+    )
+
+    assert res.status_code == 400
+    adapter.enqueue_downloads.assert_not_called()
+
+
+@pytest.mark.django_db
+def test_enqueue_rejects_an_empty_list(adapter, auth_client):
+    res = auth_client.post(
+        reverse("api_suwayomi_downloads"),
+        {"media_id": MEDIA_ID, "chapter_numbers": []},
+        format="json",
+    )
+    assert res.status_code == 400
+
+
+@pytest.mark.django_db
+def test_enqueue_rejects_a_non_suwayomi_media_id(adapter, auth_client):
+    """La fonctionnalité n'a pas de sens pour une œuvre venue d'ailleurs."""
+    res = auth_client.post(
+        reverse("api_suwayomi_downloads"),
+        {"media_id": "anilist:12345", "chapter_numbers": [1]},
+        format="json",
+    )
+    assert res.status_code == 400
+    adapter.get_chapters.assert_not_called()
+
+
+@pytest.mark.django_db
+def test_enqueue_refuses_an_anonymous_visitor_with_a_useful_message(adapter):
+    """Le texte générique de DRF (« Informations d'authentification non
+    fournies. ») ne dit pas quoi faire : ce test échoue si l'implémentation
+    retombe dessus en s'appuyant sur `IsAuthenticated`."""
+    res = APIClient().post(
+        reverse("api_suwayomi_downloads"),
+        {"media_id": MEDIA_ID, "chapter_numbers": [20]},
+        format="json",
+    )
+    assert res.status_code == 403
+    assert "Connecte-toi" in res.json()["message"]
+    adapter.enqueue_downloads.assert_not_called()
+
+
+@pytest.mark.django_db
+def test_status_is_readable_without_a_session(adapter):
+    """La lecture est publique : c'est elle qui pilote la disponibilité du bouton
+    côté client, y compris pour un visiteur anonyme."""
+    res = APIClient().get(reverse("api_suwayomi_downloads"))
+    assert res.status_code == 200
+    assert res.json()["queue"][0]["chapter"]["name"] == "Chapitre 20"
+
+
+@pytest.mark.django_db
+def test_stop_refuses_an_anonymous_visitor(adapter):
+    res = APIClient().post(reverse("api_suwayomi_downloads_stop"))
+    assert res.status_code == 403
+    assert "Connecte-toi" in res.json()["message"]
+    adapter.stop_downloader.assert_not_called()
+
+
+@pytest.mark.django_db
+def test_stop_returns_the_stopped_status(adapter, auth_client):
+    res = auth_client.post(reverse("api_suwayomi_downloads_stop"))
+    assert res.status_code == 200
+    assert res.json()["state"] == "STOPPED"
+
+
+@pytest.mark.django_db
+def test_unreachable_suwayomi_yields_503_on_status(adapter):
+    adapter.get_download_status.side_effect = SuwayomiUnavailableError("down")
+    res = APIClient().get(reverse("api_suwayomi_downloads"))
+    assert res.status_code == 503
+    assert res.json()["error"] == "suwayomi_unreachable"
+
+
+@pytest.mark.django_db
+def test_unreachable_suwayomi_yields_503_on_enqueue(adapter, auth_client):
+    adapter.get_chapters.side_effect = SuwayomiUnavailableError("down")
+    res = auth_client.post(
+        reverse("api_suwayomi_downloads"),
+        {"media_id": MEDIA_ID, "chapter_numbers": [20]},
+        format="json",
+    )
+    assert res.status_code == 503
