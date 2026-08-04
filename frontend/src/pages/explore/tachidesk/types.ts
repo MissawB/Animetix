@@ -2,6 +2,9 @@ export interface Source {
   id: string;
   name: string;
   lang: string;
+  /** Identité de l'extension (`extension.pkgName`). `null` quand Suwayomi ne la
+   *  rend pas — la source forme alors sa propre extension. */
+  pkg?: string | null;
 }
 
 export interface Manga {
