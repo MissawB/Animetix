@@ -48,6 +48,16 @@ describe('groupSourcesByExtension', () => {
     expect(groupSourcesByExtension(sources, 'pt-br').map((s) => s.id)).toEqual(['2']);
   });
 
+  // Symétrique du test précédent : la casse doit aussi être ignorée côté
+  // `appLang`, pas seulement côté source. Le segment comparé ('FR') porte ici
+  // la majuscule, contrairement à 'fr-FR' plus bas dont le `.split('-')[0]`
+  // est déjà en minuscule et ne prouverait rien sur ce point précis.
+  it('matches the application language case-insensitively when the case is on the app side', () => {
+    const sources = [src('1', 'de'), src('2', 'fr')];
+
+    expect(groupSourcesByExtension(sources, 'FR').map((s) => s.id)).toEqual(['2']);
+  });
+
   // i18next rend volontiers `fr-FR` là où Suwayomi dit `fr`.
   it('matches a regional application tag against a base language', () => {
     const sources = [src('1', 'en'), src('2', 'fr')];
