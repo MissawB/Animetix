@@ -116,12 +116,27 @@ class SuwayomiAdapter(SuwayomiPort):
               id
               name
               lang
+              extension { pkgName }
             }
           }
         }
         """
         data = self._query(q)
-        return data.get("sources", {}).get("nodes", [])
+        nodes = data.get("sources", {}).get("nodes", [])
+        # `pkg` est aplati ici plutôt que rendu imbriqué : c'est l'identité
+        # d'extension dont le client a besoin pour regrouper les 61 variantes de
+        # langue d'une même extension, et le contrat de cette route est plat.
+        # Une source sans extension garde `None` et reste dans la liste — elle
+        # formera sa propre entrée côté client, plutôt que de disparaître.
+        return [
+            {
+                "id": n.get("id"),
+                "name": n.get("name"),
+                "lang": n.get("lang"),
+                "pkg": (n.get("extension") or {}).get("pkgName"),
+            }
+            for n in nodes
+        ]
 
     # Les membres de l'union `Filter` typent `default` différemment (String,
     # Boolean, TriState, SortSelection) : sans ALIAS, Suwayomi rejette la
