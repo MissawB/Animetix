@@ -7,6 +7,7 @@ c'est la bibliothèque de l'utilisateur dans la base de l'application.
 """
 
 from adapters.persistence.suwayomi_adapter import SuwayomiUnavailableError
+from django.db import transaction
 from django.utils import timezone
 from rest_framework import permissions, status
 from rest_framework.response import Response
@@ -16,6 +17,13 @@ from ...containers import Container
 
 FORMAT = "animetix-manga-library"
 VERSION = 1
+
+# Plafond défensif sur un fichier importé : au-delà, on refuse franchement
+# (400) plutôt que de risquer un timeout au milieu d'un import monstrueux.
+# Une bibliothèque légitime (des centaines d'œuvres, quelques dizaines de
+# catégories) reste très largement sous ces seuils.
+MAX_WORKS = 5000
+MAX_CATEGORIES = 500
 
 
 def _suwayomi_identities(suwayomi_ids):
@@ -35,6 +43,42 @@ def _split_external_id(external_id):
         return parts[1], int(parts[2])
     except (TypeError, ValueError):
         return None, None
+
+
+def _as_str(value):
+    """Rend `value` si c'est une chaîne, sinon `None`. Un fichier importé est
+    une entrée utilisateur : un champ du mauvais type ne doit jamais finir en
+    clé de dict non hachable (`TypeError`) ou dans une requête SQL malformée."""
+    return value if isinstance(value, str) else None
+
+
+def _as_list(value):
+    """Rend `value` si c'est une liste, sinon une liste vide : un champ du
+    mauvais type est traité comme absent, pas comme une erreur."""
+    return value if isinstance(value, list) else []
+
+
+def _to_float(value):
+    """Convertit vers un float, ou `None` si impossible — jamais d'exception.
+    Une valeur numérique illisible dans un fichier importé est traitée comme
+    absente, pas comme une erreur fatale : c'est ce qui évite qu'un
+    `"number": "abc"` ou un `"last_page_read": {}"` fasse planter la vue."""
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, (int, float)):
+        return float(value)
+    if isinstance(value, str):
+        try:
+            return float(value)
+        except ValueError:
+            return None
+    return None
+
+
+def _to_int(value):
+    """Comme `_to_float`, pour les compteurs entiers (pages lues, position)."""
+    as_float = _to_float(value)
+    return int(as_float) if as_float is not None else None
 
 
 class LibraryExportView(APIView):
@@ -149,6 +193,12 @@ class LibraryImportView(APIView):
     Fusionne et ne recule jamais : aucune suppression, et chaque valeur ne peut
     qu'avancer. C'est ce qui rend l'import rejouable sans dégât, et évite de
     devoir demander « remplacer ou fusionner ? ».
+
+    L'entrée est un fichier fourni par l'utilisateur : rien n'est présumé sur
+    sa forme au-delà de « c'est un objet ». Toute valeur du mauvais type est
+    normalisée ou ignorée AVANT d'écrire quoi que ce soit ; ce qui reste
+    inexploitable au niveau du fichier (racine, `works`, `categories`) rend
+    400, jamais un 500 issu d'une exception non attrapée.
     """
 
     permission_classes = [permissions.IsAuthenticated]
@@ -156,79 +206,133 @@ class LibraryImportView(APIView):
     def post(self, request):
         from animetix.models import MediaItem
 
-        payload = request.data or {}
+        payload = request.data if isinstance(request.data, dict) else {}
         if payload.get("format") != FORMAT:
-            return Response(
-                {
-                    "error": "unknown_format",
-                    "message": "Ce fichier n'est pas un export Animetix.",
-                },
-                status=status.HTTP_400_BAD_REQUEST,
+            return self._reject(
+                "unknown_format", "Ce fichier n'est pas un export Animetix."
             )
         version = payload.get("version")
-        if not isinstance(version, int) or version > VERSION:
+        if (
+            not isinstance(version, int)
+            or isinstance(version, bool)  # bool est une sous-classe d'int
+            or version > VERSION
+        ):
             # Version supérieure à celle qu'on sait lire : on refuse franchement
             # plutôt que d'interpréter à moitié un format qu'on ne connaît pas.
-            return Response(
-                {
-                    "error": "unsupported_version",
-                    "message": "Ce fichier vient d'une version plus récente.",
-                },
-                status=status.HTTP_400_BAD_REQUEST,
+            return self._reject(
+                "unsupported_version", "Ce fichier vient d'une version plus récente."
+            )
+
+        works = payload.get("works")
+        if works is None:
+            works = []
+        if not isinstance(works, list) or any(not isinstance(w, dict) for w in works):
+            return self._reject(
+                "invalid_payload", "La liste des œuvres du fichier est invalide."
+            )
+        if len(works) > MAX_WORKS:
+            return self._reject(
+                "too_many_works", f"Le fichier contient plus de {MAX_WORKS} œuvres."
+            )
+
+        categories_decl = payload.get("categories")
+        if categories_decl is None:
+            categories_decl = []
+        if not isinstance(categories_decl, list) or any(
+            not isinstance(c, dict) for c in categories_decl
+        ):
+            return self._reject(
+                "invalid_payload", "La liste des catégories du fichier est invalide."
+            )
+        if len(categories_decl) > MAX_CATEGORIES:
+            return self._reject(
+                "too_many_categories",
+                f"Le fichier contient plus de {MAX_CATEGORIES} catégories.",
             )
 
         user = request.user
-        works = payload.get("works") or []
 
         # Une seule requête Suwayomi pour tout le lot : on ne résout par identité
         # portable que ce que l'external_id local n'a pas déjà trouvé.
+        external_ids = [
+            eid for eid in (_as_str(w.get("external_id")) for w in works) if eid
+        ]
         known = {
             m.external_id: m
             for m in MediaItem.objects.filter(
-                external_id__in=[w.get("external_id") for w in works],
-                media_type="Manga",
+                external_id__in=external_ids, media_type="Manga"
             )
         }
-        unresolved = [w for w in works if w.get("external_id") not in known]
+        unresolved = [w for w in works if _as_str(w.get("external_id")) not in known]
         by_identity = {}
         if unresolved:
             local = MediaItem.objects.filter(
                 media_type="Manga", external_id__startswith="suwayomi:"
             )
-            local_ids = {}
+            # Groupé par id Suwayomi plutôt qu'écrasé : deux œuvres locales de
+            # SOURCES différentes peuvent partager le même id numérique côté
+            # Suwayomi (ids propres à chaque source), et la seconde ne doit
+            # pas effacer silencieusement la première.
+            local_by_id = {}
             for manga in local:
                 source_id, suwayomi_id = _split_external_id(manga.external_id)
                 if suwayomi_id is not None:
-                    local_ids[suwayomi_id] = (source_id, manga)
+                    local_by_id.setdefault(suwayomi_id, []).append((source_id, manga))
             try:
-                identities = _suwayomi_identities(list(local_ids.keys()))
+                identities = _suwayomi_identities(list(local_by_id.keys()))
             except SuwayomiUnavailableError:
                 identities = {}
-            for suwayomi_id, (source_id, manga) in local_ids.items():
+            for suwayomi_id, entries in local_by_id.items():
                 identity = identities.get(suwayomi_id) or {}
-                if identity.get("url"):
-                    by_identity[(source_id, identity["url"])] = manga
+                if not identity.get("url"):
+                    continue
+                for source_id, manga in entries:
+                    # Le sourceId rendu par Suwayomi doit correspondre à celui
+                    # de l'external_id LOCAL : sans ce garde-fou, une instance
+                    # Suwayomi réinstallée (mêmes ids, sources redistribuées)
+                    # rattacherait la progression à la mauvaise œuvre — la
+                    # règle n°2 de la conception, sur le chemin même censé la
+                    # servir (la résolution portable).
+                    if identity.get("sourceId") == source_id:
+                        by_identity[(source_id, identity["url"])] = manga
 
-        categories = self._ensure_categories(
-            user, payload.get("categories") or [], works
-        )
-
-        applied, skipped = 0, []
+        resolved, skipped = [], []
         for work in works:
-            manga = known.get(work.get("external_id")) or by_identity.get(
-                (work.get("source_id"), work.get("url"))
+            manga = known.get(_as_str(work.get("external_id"))) or by_identity.get(
+                (_as_str(work.get("source_id")), _as_str(work.get("url")))
             )
             if manga is None:
                 # Jamais de rattachement par titre : une progression posée sur la
                 # mauvaise œuvre est pire que pas de restauration du tout.
-                skipped.append(
-                    {"title": work.get("title") or "?", "reason": "unresolved"}
-                )
+                title = work.get("title")
+                title = title if isinstance(title, str) and title else "?"
+                skipped.append({"title": title, "reason": "unresolved"})
                 continue
-            self._apply_work(user, manga, work, categories)
-            applied += 1
+            resolved.append((work, manga))
+
+        applied = 0
+        with transaction.atomic():
+            # Les catégories ne sont créées qu'une fois la résolution connue,
+            # et seulement à partir des œuvres RÉSOLUES : sinon un fichier dont
+            # aucune œuvre ne se résout laisserait des catégories vides,
+            # jamais rattachées à rien.
+            categories = (
+                self._ensure_categories(
+                    user, categories_decl, [w for w, _m in resolved]
+                )
+                if resolved
+                else {}
+            )
+            for work, manga in resolved:
+                self._apply_work(user, manga, work, categories)
+                applied += 1
 
         return Response({"applied": applied, "skipped": skipped})
+
+    def _reject(self, error, message):
+        return Response(
+            {"error": error, "message": message}, status=status.HTTP_400_BAD_REQUEST
+        )
 
     def _ensure_categories(self, user, declared, works):
         """Crée les catégories manquantes, réutilise les existantes. Les noms
@@ -236,20 +340,45 @@ class LibraryImportView(APIView):
         peut référencer une catégorie que la liste a oubliée."""
         from animetix.models import MangaCategory
 
-        wanted = {
-            c.get("name"): c.get("position", 0) for c in declared if c.get("name")
-        }
+        max_len = MangaCategory._meta.get_field("name").max_length
+        wanted = {}
+        for entry in declared:
+            name = entry.get("name")
+            if not isinstance(name, str):
+                continue
+            name = name.strip()
+            if not name or len(name) > max_len:
+                # Nom vide ou trop long pour la colonne : ignoré plutôt que
+                # de risquer un DataError (Postgres l'applique, sqlite non —
+                # la suite de tests locale ne l'aurait jamais vu).
+                continue
+            wanted.setdefault(name, _to_int(entry.get("position")) or 0)
         for work in works:
-            for name in work.get("categories") or []:
+            for name in _as_list(work.get("categories")):
+                if not isinstance(name, str):
+                    continue
+                name = name.strip()
+                if not name or len(name) > max_len:
+                    continue
                 wanted.setdefault(name, 0)
+
         existing = {
             c.name: c for c in MangaCategory.objects.filter(user=user, name__in=wanted)
         }
-        for name, position in wanted.items():
-            if name not in existing:
-                existing[name] = MangaCategory.objects.create(
-                    user=user, name=name, position=position
-                )
+        missing = [name for name in wanted if name not in existing]
+        if missing:
+            # Une seule requête d'écriture pour tout le lot, plutôt qu'un
+            # `create()` par catégorie manquante.
+            MangaCategory.objects.bulk_create(
+                MangaCategory(user=user, name=name, position=wanted[name])
+                for name in missing
+            )
+            existing.update(
+                {
+                    c.name: c
+                    for c in MangaCategory.objects.filter(user=user, name__in=missing)
+                }
+            )
         return existing
 
     def _apply_work(self, user, manga, work, categories):
@@ -257,23 +386,50 @@ class LibraryImportView(APIView):
 
         status_value = work.get("favorite_status")
         if status_value:
+            valid_statuses = {choice for choice, _label in FavoriteManga.STATUS_CHOICES}
+            valid = isinstance(status_value, str) and status_value in valid_statuses
+            # Un statut hors des choix connus est ignoré : le favori est quand
+            # même créé, avec le défaut du modèle — rien n'empêche de restaurer
+            # la progression et les catégories qui en dépendent pour autant.
+            defaults = {"status": status_value} if valid else {}
             favorite, _ = FavoriteManga.objects.get_or_create(
-                user=user, manga=manga, defaults={"status": status_value}
+                user=user, manga=manga, defaults=defaults
             )
+            # `status` n'est PAS mis à jour sur un favori déjà existant, même
+            # s'il diffère de celui du fichier : c'est voulu. Contrairement à
+            # `last_read_chapter`, un statut n'est pas ordonné (aucune valeur
+            # n'« avance » sur une autre) — l'écraser serait un recul possible
+            # qu'on ne pourrait jamais détecter.
             # `last_read_chapter` ne recule pas non plus.
             highest = max(
-                favorite.last_read_chapter, work.get("last_read_chapter") or 0.0
+                favorite.last_read_chapter,
+                _to_float(work.get("last_read_chapter")) or 0.0,
             )
             if highest != favorite.last_read_chapter:
                 favorite.last_read_chapter = highest
                 favorite.save(update_fields=["last_read_chapter"])
             # Les catégories pointent vers le FAVORI : il doit exister d'abord.
-            for name in work.get("categories") or []:
-                category = categories.get(name)
+            for name in _as_list(work.get("categories")):
+                if not isinstance(name, str):
+                    continue
+                category = categories.get(name.strip())
                 if category:
                     category.favorites.add(favorite)
 
-        numbers = {c.get("number"): c for c in work.get("chapters") or []}
+        numbers = {}
+        for entry in _as_list(work.get("chapters")):
+            if not isinstance(entry, dict):
+                continue
+            number = _to_float(entry.get("number"))
+            if number is None:
+                # Numéro illisible : traité comme un chapitre absent, pas
+                # comme une erreur — le reste du fichier continue de
+                # s'appliquer. Conversion faite ICI, explicitement : la confier
+                # à la requête SQL (qui coercerait `"1.0"` -> `1.0` toute
+                # seule) laisserait la clé du dict Python en chaîne, et
+                # `numbers[chapter.number]` lèverait un KeyError plus bas.
+                continue
+            numbers[number] = entry
         if not numbers:
             return
         for chapter in MangaChapter.objects.filter(
@@ -284,7 +440,7 @@ class LibraryImportView(APIView):
                 user=user, chapter=chapter
             )
             row.last_page_read = max(
-                row.last_page_read, wanted.get("last_page_read") or 0
+                row.last_page_read, _to_int(wanted.get("last_page_read")) or 0
             )
             row.is_read = row.is_read or bool(wanted.get("is_read"))
             row.is_bookmarked = row.is_bookmarked or bool(wanted.get("is_bookmarked"))

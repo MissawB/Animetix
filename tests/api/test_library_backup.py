@@ -187,7 +187,7 @@ def test_import_restores_favourite_categories_and_progress(library):
 # réimporter un vieux fichier effacerait la lecture faite depuis.
 @pytest.mark.django_db
 def test_import_never_moves_a_value_backwards(library):
-    client, user, _manga, chapter = library
+    client, user, manga, chapter = library
     MangaReadingProgress.objects.filter(user=user, chapter=chapter).update(
         last_page_read=40, is_read=True, is_bookmarked=True
     )
@@ -196,8 +196,15 @@ def test_import_never_moves_a_value_backwards(library):
     older["chapters"] = [
         {"number": 1.0, "last_page_read": 3, "is_read": False, "is_bookmarked": False}
     ]
-    client.post(reverse("api_library_import"), _file([older]), format="json")
+    res = client.post(reverse("api_library_import"), _file([older]), format="json")
 
+    # Sans ces deux assertions, un import qui échouerait purement et simplement
+    # (400/500, rien d'appliqué) laisserait ce test vert : il prouverait que
+    # rien n'a reculé, pas que l'import a réellement tourné.
+    assert res.status_code == 200
+    assert res.json()["applied"] == 1
+    favorite = FavoriteManga.objects.get(user=user, manga=manga)
+    assert favorite.last_read_chapter == 1.0  # `older` ne l'a pas touché : ça monte
     row = MangaReadingProgress.objects.get(user=user, chapter=chapter)
     assert row.last_page_read == 40
     assert row.is_read is True
@@ -205,10 +212,35 @@ def test_import_never_moves_a_value_backwards(library):
 
 
 @pytest.mark.django_db
+def test_import_never_lowers_last_read_chapter(library):
+    client, user, manga, _chapter = library
+    FavoriteManga.objects.filter(user=user, manga=manga).update(last_read_chapter=5.0)
+
+    older = dict(NARUTO)
+    older["last_read_chapter"] = 1.0
+    client.post(reverse("api_library_import"), _file([older]), format="json")
+
+    favorite = FavoriteManga.objects.get(user=user, manga=manga)
+    assert favorite.last_read_chapter == 5.0
+
+
+@pytest.mark.django_db
 def test_import_resolves_by_portable_identity_when_the_external_id_is_unknown(library):
     """Le cœur de la portabilité : l'id interne diffère d'une instance à l'autre,
-    le couple (sourceId, url) non."""
+    le couple (sourceId, url) non.
+
+    Deux candidats locaux sont présents (Naruto et un leurre) pour que le test
+    puisse réellement détecter un rattachement à la mauvaise œuvre : sans
+    second candidat, `FavoriteManga.objects.filter(...).exists()` serait vrai
+    même si l'import ne faisait rien, puisque la fixture crée déjà ce favori.
+    """
     client, user, manga, chapter = library
+    FavoriteManga.objects.all().delete()
+    decoy = MediaItem.objects.create(
+        external_id="suwayomi:5104384223103778991:51",
+        media_type="Manga",
+        title="One Piece",
+    )
     foreign = dict(NARUTO)
     foreign["external_id"] = "suwayomi:5104384223103778991:9999"  # id d'ailleurs
 
@@ -219,7 +251,12 @@ def test_import_resolves_by_portable_identity_when_the_external_id_is_unknown(li
                 "url": "/catalogue/naruto/",
                 "sourceId": "5104384223103778991",
                 "title": "Naruto",
-            }
+            },
+            51: {
+                "url": "/catalogue/one-piece/",
+                "sourceId": "5104384223103778991",
+                "title": "One Piece",
+            },
         },
     ):
         res = client.post(
@@ -227,6 +264,71 @@ def test_import_resolves_by_portable_identity_when_the_external_id_is_unknown(li
         )
 
     assert res.json()["applied"] == 1
+    favorite = FavoriteManga.objects.get(user=user)
+    assert favorite.manga_id == manga.id
+    assert not FavoriteManga.objects.filter(manga=decoy).exists()
+
+
+@pytest.mark.django_db
+def test_import_ignores_a_portable_identity_whose_source_id_moved(library):
+    """Simule une réinstallation de Suwayomi : l'id numérique 50 ne pointe
+    plus vers la même source qu'avant. Un couple (source_id, url) construit
+    sur ce mensonge ne doit jamais s'attacher à l'œuvre locale — exactement le
+    scénario que la portabilité est censée gérer, pris en défaut si le
+    `sourceId` rendu par Suwayomi n'est pas revérifié."""
+    client, user, manga, _chapter = library
+    FavoriteManga.objects.all().delete()
+    foreign = dict(NARUTO)
+    foreign["external_id"] = "suwayomi:5104384223103778991:9999"
+
+    with patch(
+        "animetix.api.core.library_backup._suwayomi_identities",
+        return_value={
+            50: {
+                "url": "/catalogue/naruto/",
+                "sourceId": "UNE_AUTRE_SOURCE",
+                "title": "Naruto",
+            }
+        },
+    ):
+        res = client.post(
+            reverse("api_library_import"), _file([foreign]), format="json"
+        )
+
+    body = res.json()
+    assert body["applied"] == 0
+    assert [s["title"] for s in body["skipped"]] == ["Naruto"]
+    assert not FavoriteManga.objects.filter(user=user, manga=manga).exists()
+
+
+@pytest.mark.django_db
+def test_import_applies_known_works_even_when_suwayomi_is_unreachable(library):
+    """La conception l'exige explicitement : Suwayomi injoignable ne doit pas
+    empêcher de restaurer ce qui est déjà résolu par external_id local — seule
+    la résolution par identité portable en dépend."""
+    from adapters.persistence.suwayomi_adapter import SuwayomiUnavailableError
+
+    client, user, manga, _chapter = library
+    FavoriteManga.objects.all().delete()
+    orphan = dict(NARUTO)
+    orphan.update(
+        external_id="suwayomi:1:404",
+        source_id="1",
+        url="/nulle-part/",
+        title="Introuvable",
+    )
+
+    with patch(
+        "animetix.api.core.library_backup._suwayomi_identities",
+        side_effect=SuwayomiUnavailableError("down"),
+    ):
+        res = client.post(
+            reverse("api_library_import"), _file([NARUTO, orphan]), format="json"
+        )
+
+    body = res.json()
+    assert body["applied"] == 1
+    assert [s["title"] for s in body["skipped"]] == ["Introuvable"]
     assert FavoriteManga.objects.filter(user=user, manga=manga).exists()
 
 
@@ -288,6 +390,31 @@ def test_import_creates_missing_categories_and_reuses_existing_ones(library):
 
 
 @pytest.mark.django_db
+def test_import_creates_no_category_when_nothing_resolves(library):
+    """Les catégories ne sont créées qu'après la résolution : un fichier dont
+    aucune œuvre ne se résout ne doit laisser aucune catégorie vide,
+    jamais rattachée à un favori."""
+    client, user, *_ = library
+    FavoriteManga.objects.all().delete()
+    MangaCategory.objects.all().delete()
+    orphan = dict(NARUTO)
+    orphan.update(
+        external_id="suwayomi:1:404",
+        source_id="1",
+        url="/nulle-part/",
+        title="Introuvable",
+    )
+
+    with patch(
+        "animetix.api.core.library_backup._suwayomi_identities", return_value={}
+    ):
+        res = client.post(reverse("api_library_import"), _file([orphan]), format="json")
+
+    assert res.json()["applied"] == 0
+    assert not MangaCategory.objects.filter(user=user).exists()
+
+
+@pytest.mark.django_db
 def test_import_rejects_an_unknown_format(library):
     client, user, *_ = library
     FavoriteManga.objects.all().delete()
@@ -311,3 +438,146 @@ def test_import_rejects_a_future_version(library):
 
     assert res.status_code == 400
     assert not FavoriteManga.objects.filter(user=user).exists()
+
+
+@pytest.mark.django_db
+def test_import_rejects_a_boolean_version(library):
+    """`isinstance(True, int)` est vrai en Python : sans exclusion explicite,
+    `"version": true` passerait la garde de version."""
+    client, user, *_ = library
+    FavoriteManga.objects.all().delete()
+
+    res = client.post(
+        reverse("api_library_import"), _file([NARUTO], version=True), format="json"
+    )
+
+    assert res.status_code == 400
+    assert not FavoriteManga.objects.filter(user=user).exists()
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        [1, 2],
+        "x",
+        3,
+        {"format": "animetix-manga-library", "version": 1, "works": "abc"},
+        {"format": "animetix-manga-library", "version": 1, "works": [1, 2]},
+        {
+            "format": "animetix-manga-library",
+            "version": 1,
+            "works": [],
+            "categories": ["a"],
+        },
+    ],
+)
+@pytest.mark.django_db
+def test_import_rejects_a_malformed_file_with_400_not_500(library, body):
+    """L'entrée est un fichier fourni par l'utilisateur : une racine qui n'est
+    pas un objet, ou des listes `works`/`categories` qui ne contiennent pas
+    que des objets, doivent rendre 400 (un fichier incompréhensible), jamais
+    un 500 issu d'un `AttributeError` sur `.get()`."""
+    client, user, *_ = library
+    FavoriteManga.objects.all().delete()
+
+    res = client.post(reverse("api_library_import"), body, format="json")
+
+    assert res.status_code == 400
+    assert not FavoriteManga.objects.filter(user=user).exists()
+
+
+@pytest.mark.django_db
+def test_import_ignores_an_unreadable_chapter_number_without_crashing(library):
+    client, user, manga, chapter = library
+    work = dict(NARUTO)
+    work["chapters"] = [
+        {
+            "number": "abc",
+            "last_page_read": 5,
+            "is_read": False,
+            "is_bookmarked": False,
+        }
+    ]
+
+    res = client.post(reverse("api_library_import"), _file([work]), format="json")
+
+    assert res.status_code == 200
+    assert res.json()["applied"] == 1
+    # Chapitre illisible = traité comme absent : la progression posée par la
+    # fixture (page 12) ne bouge pas.
+    row = MangaReadingProgress.objects.get(user=user, chapter=chapter)
+    assert row.last_page_read == 12
+
+
+@pytest.mark.django_db
+def test_import_coerces_a_stringified_chapter_number(library):
+    """Django coercerait `"1.0"` -> `1.0` côté requête SQL ; sans conversion
+    explicite côté Python AVANT de construire le dict `numbers`, la clé
+    restait la chaîne `"1.0"` et `numbers[chapter.number]` levait un
+    KeyError. Vérifie que la conversion est faite en amont, pas seulement
+    espérée de la requête."""
+    client, user, manga, chapter = library
+    work = dict(NARUTO)
+    work["chapters"] = [
+        {
+            "number": "1.0",
+            "last_page_read": 30,
+            "is_read": False,
+            "is_bookmarked": False,
+        }
+    ]
+
+    res = client.post(reverse("api_library_import"), _file([work]), format="json")
+
+    assert res.status_code == 200
+    row = MangaReadingProgress.objects.get(user=user, chapter=chapter)
+    assert row.last_page_read == 30
+
+
+@pytest.mark.django_db
+def test_import_ignores_non_numeric_progress_values_without_crashing(library):
+    client, user, manga, _chapter = library
+    work = dict(NARUTO)
+    work["last_read_chapter"] = "beaucoup"
+    work["chapters"] = [
+        {
+            "number": 1.0,
+            "last_page_read": "douze",
+            "is_read": False,
+            "is_bookmarked": False,
+        }
+    ]
+
+    res = client.post(reverse("api_library_import"), _file([work]), format="json")
+
+    assert res.status_code == 200
+    assert res.json()["applied"] == 1
+
+
+@pytest.mark.django_db
+def test_import_ignores_an_unknown_favorite_status(library):
+    """Un statut hors des choix du modèle est ignoré, pas persisté tel quel :
+    sur sqlite ce serait silencieux, sur Postgres (prod) un statut trop long
+    provoquerait un DataError que la suite locale ne verrait jamais."""
+    client, user, manga, _chapter = library
+    FavoriteManga.objects.all().delete()
+    work = dict(NARUTO)
+    work["favorite_status"] = "poney"
+
+    res = client.post(reverse("api_library_import"), _file([work]), format="json")
+
+    assert res.status_code == 200
+    favorite = FavoriteManga.objects.get(user=user, manga=manga)
+    assert favorite.status == "reading"  # défaut du modèle, jamais "poney"
+
+
+@pytest.mark.django_db
+def test_import_ignores_an_oversized_category_name(library):
+    client, user, *_ = library
+    work = dict(NARUTO)
+    work["categories"] = ["x" * 51]  # MangaCategory.name a max_length=50
+
+    res = client.post(reverse("api_library_import"), _file([work]), format="json")
+
+    assert res.status_code == 200
+    assert not MangaCategory.objects.filter(user=user, name__startswith="xxx").exists()
