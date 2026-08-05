@@ -446,6 +446,12 @@ def test_import_rejects_a_future_version(library):
     )
 
     assert res.status_code == 400
+    # Distingue ce cas (version VALIDE mais trop grande) de celui d'une
+    # version absente/mal typée (`invalid_payload`) : sans cette assertion,
+    # `version=True` migrerait silencieusement d'un code d'erreur à l'autre
+    # sans qu'aucun test ne le remarque — c'est le message que
+    # l'utilisateur verra.
+    assert res.json()["error"] == "unsupported_version"
     assert not FavoriteManga.objects.filter(user=user).exists()
 
 
@@ -497,6 +503,15 @@ def test_import_rejects_a_malformed_file_with_400_not_500(library, body):
 
 @pytest.mark.django_db
 def test_import_ignores_an_unreadable_chapter_number_without_crashing(library):
+    """Ce que ce test prouve réellement : la branche `ValueError` de
+    `_to_float` sur une chaîne non numérique (`"abc"`). Il NE distingue PAS
+    le `continue` explicite sur `number is None` dans `_apply_work` — retirer
+    ce `continue` laisse `numbers[None] = entry`, et
+    `MangaChapter.objects.filter(number__in=[None])` produit `number IN
+    (NULL)`, qui ne matche jamais rien et ne lève pas non plus (vérifié par
+    mutation) : ce test resterait vert sans lui. Le `continue` est gardé dans
+    le code pour la lisibilité (un commentaire y explique pourquoi), pas
+    parce que ce test le validerait."""
     client, user, manga, chapter = library
     work = dict(NARUTO)
     work["chapters"] = [
@@ -598,11 +613,15 @@ def test_import_ignores_an_oversized_category_name(library):
 @pytest.mark.parametrize("value", ["1e400", "nan", 10**400, 3_000_000_000])
 @pytest.mark.django_db
 def test_import_survives_unbounded_or_non_finite_numbers(library, value):
-    """JSON n'a pas de borne d'entier ni de garde-fou sur l'infini :
-    `float(10**400)` lève `OverflowError`, `float("1e400")` rend `inf` sans
-    lever (c'est `int(inf)` en aval qui casserait), et `int(float("nan"))`
-    lève `ValueError` — trois chemins de 500 distincts, dans le code même
-    censé les éliminer."""
+    """JSON n'a pas de borne d'entier ni de garde-fou sur l'infini. Seul
+    `10**400` (un entier JSON, pas une chaîne) plante réellement ICI :
+    `float(10**400)` lève `OverflowError` sur `last_read_chapter`, AVANT
+    même la boucle des chapitres. Les trois autres valeurs passent ce test
+    par un effet de bord de requête (le `number` correspondant ne matche
+    jamais un chapitre réel) plutôt que par une vraie preuve — voir
+    `test_import_ignores_a_non_finite_progress_value_on_a_matched_chapter`
+    et `test_import_ignores_an_oversized_page_count_instead_of_clamping_it`
+    pour la preuve sur un chapitre réellement résolu."""
     client, user, manga, chapter = library
     work = dict(NARUTO)
     work["last_read_chapter"] = value
@@ -648,10 +667,15 @@ def test_import_ignores_a_non_finite_progress_value_on_a_matched_chapter(
 
 
 @pytest.mark.django_db
-def test_import_clamps_an_oversized_page_count_to_the_integer_field_bound(library):
+def test_import_ignores_an_oversized_page_count_instead_of_clamping_it(library):
     """`last_page_read` est un `IntegerField` : 32 bits signés sur Postgres.
-    Un compteur au-delà de la borne doit être ramené dedans, pas planter en
-    `integer out of range` (invisible sur sqlite, la base des tests)."""
+    Un compteur au-delà de la borne est traité comme ABSENT, pas fabriqué par
+    troncature à la borne : cette dernière option paraît raisonnable, mais
+    « ne recule jamais » la rendrait irréversible — un octet corrompu
+    épinglerait `last_page_read` à `2_147_483_647` pour toujours, et même un
+    réimport correct ensuite ne pourrait plus le corriger (`max()` ne recule
+    pas). La valeur de la fixture (12) doit donc rester intacte, pas grimper
+    à la borne."""
     client, user, manga, chapter = library
     work = dict(NARUTO)
     work["chapters"] = [
@@ -667,7 +691,7 @@ def test_import_clamps_an_oversized_page_count_to_the_integer_field_bound(librar
 
     assert res.status_code == 200
     row = MangaReadingProgress.objects.get(user=user, chapter=chapter)
-    assert row.last_page_read == 2_147_483_647
+    assert row.last_page_read == 12  # inchangé, pas clampé à 2_147_483_647
 
 
 @pytest.mark.django_db

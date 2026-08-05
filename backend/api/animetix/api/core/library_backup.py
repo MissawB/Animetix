@@ -97,15 +97,29 @@ def _to_float(value):
 
 
 def _to_int(value):
-    """Comme `_to_float`, pour les compteurs entiers (pages lues, position) —
-    en plus bornée à l'intervalle d'un `IntegerField` Postgres : au-delà,
-    ramenée à la borne plutôt que de laisser passer un `integer out of range`
-    en prod, ou un `int(inf)`/`int(nan)` (`OverflowError`/`ValueError`) que
-    `_to_float` seule ne suffit pas à empêcher une fois la borne appliquée."""
+    """Comme `_to_float`, pour les compteurs entiers (pages lues, position).
+
+    Hors de l'intervalle d'un `IntegerField` Postgres, la valeur est rendue
+    ABSENTE (`None`), jamais fabriquée par troncature : la règle centrale de
+    l'import est que rien ne recule (`max()` sur `last_page_read`), donc une
+    valeur bidon tronquée à la borne (un octet corrompu qui donne
+    `3_000_000_000`) s'y écrirait une bonne fois pour toutes — réimporter
+    ensuite un fichier correct ne pourrait plus jamais corriger la valeur
+    inventée. Illisible et hors bornes sont donc traités pareil : une
+    progression absente, pas une progression fausse.
+
+    Le plancher à 0 sert aussi `MangaCategory.position`, qui est un
+    `IntegerField` et non un `PositiveIntegerField` : l'app n'écrit
+    aujourd'hui aucune position négative (`enumerate`, `max_position + 1`),
+    donc ce n'est pas un bug actuel — mais si l'ordonnancement adopte un jour
+    des positions négatives (« épingler en tête »), l'import les ignorerait
+    silencieusement plutôt que de les recaler à 0.
+    """
     as_float = _to_float(value)
     if as_float is None:
         return None
-    return max(0, min(int(as_float), _MAX_INT32))
+    as_int = int(as_float)
+    return as_int if 0 <= as_int <= _MAX_INT32 else None
 
 
 class LibraryExportView(APIView):
@@ -390,9 +404,25 @@ class LibraryImportView(APIView):
                 if wanted_categories
                 else {}
             )
+            # Attaches de catégories groupées PAR CATÉGORIE plutôt qu'un
+            # `add()` par (œuvre, catégorie) : jusqu'à
+            # MAX_WORKS × MAX_CATEGORIES paires possibles sans ce
+            # regroupement. `_apply_work` ne fait plus l'attache elle-même ;
+            # elle rend le favori pour qu'on la fasse une seule fois ici, en
+            # fin de boucle, un seul `add(*favorites)` par catégorie.
+            category_favorites = {}
             for work, manga in resolved:
-                self._apply_work(user, manga, work, categories)
+                favorite = self._apply_work(user, manga, work, categories)
+                if favorite is not None:
+                    for name in _as_list(work.get("categories")):
+                        if not isinstance(name, str):
+                            continue
+                        category = categories.get(name.strip())
+                        if category:
+                            category_favorites.setdefault(category, []).append(favorite)
                 applied += 1
+            for category, favorites in category_favorites.items():
+                category.favorites.add(*favorites)
 
         return Response({"applied": applied, "skipped": skipped})
 
@@ -456,8 +486,14 @@ class LibraryImportView(APIView):
         return existing
 
     def _apply_work(self, user, manga, work, categories):
-        from animetix.models import FavoriteManga, MangaChapter, MangaReadingProgress
+        """Applique le statut favori / `last_read_chapter` / la progression
+        des chapitres d'une œuvre. Rend le `FavoriteManga` (ou `None` si
+        l'œuvre n'en réclame pas) : l'attache aux catégories se fait une
+        seule fois pour tout le lot, groupée PAR CATÉGORIE, dans `post()` —
+        pas ici (voir le commentaire sur `category_favorites`)."""
+        from animetix.models import FavoriteManga
 
+        favorite = None
         status_value = work.get("favorite_status")
         if status_value:
             valid_statuses = {choice for choice, _label in FavoriteManga.STATUS_CHOICES}
@@ -482,13 +518,6 @@ class LibraryImportView(APIView):
             if highest != favorite.last_read_chapter:
                 favorite.last_read_chapter = highest
                 favorite.save(update_fields=["last_read_chapter"])
-            # Les catégories pointent vers le FAVORI : il doit exister d'abord.
-            for name in _as_list(work.get("categories")):
-                if not isinstance(name, str):
-                    continue
-                category = categories.get(name.strip())
-                if category:
-                    category.favorites.add(favorite)
 
         numbers = {}
         for entry in _as_list(work.get("chapters")):
@@ -496,26 +525,89 @@ class LibraryImportView(APIView):
                 continue
             number = _to_float(entry.get("number"))
             if number is None:
-                # Numéro illisible : traité comme un chapitre absent, pas
-                # comme une erreur — le reste du fichier continue de
-                # s'appliquer. Conversion faite ICI, explicitement : la confier
-                # à la requête SQL (qui coercerait `"1.0"` -> `1.0` toute
-                # seule) laisserait la clé du dict Python en chaîne, et
-                # `numbers[chapter.number]` lèverait un KeyError plus bas.
+                # Numéro illisible ("abc", un dict, une liste...) : la
+                # branche `ValueError`/type de `_to_float` rend `None`, et le
+                # chapitre est traité comme absent, pas comme une erreur — le
+                # reste du fichier continue de s'appliquer. Conversion faite
+                # ICI, explicitement : la confier à la requête SQL (qui
+                # coercerait `"1.0"` -> `1.0` toute seule) laisserait la clé du
+                # dict Python en chaîne, et `numbers[chapter.number]`
+                # lèverait un KeyError plus bas.
+                #
+                # Ce `continue` est en pratique redondant avec le
+                # comportement SQL : même sans lui, une clé `None` produirait
+                # `number IN (NULL, ...)`, qui ne matche jamais aucun
+                # chapitre (`NULL` n'est jamais égal à rien, pas même à
+                # `NULL`) — vérifié par mutation. Gardé explicite quand même :
+                # plus lisible qu'un invariant SQL implicite, et ne coûte rien.
                 continue
             numbers[number] = entry
-        if not numbers:
+        if numbers:
+            self._apply_chapter_progress(user, manga, numbers)
+
+        return favorite
+
+    def _apply_chapter_progress(self, user, manga, numbers):
+        """Groupé PAR ŒUVRE : deux lectures (les chapitres, les progressions
+        existantes) puis un `bulk_create`/`bulk_update` pour ce qui manque ou
+        a changé — au lieu d'un aller-retour par chapitre. Les règles ne
+        changent pas d'un iota : `max()` sur `last_page_read`,
+        `is_read`/`is_bookmarked` seulement faux -> vrai, aucune ligne
+        supprimée, aucun champ non mentionné réécrit, et seules les lignes
+        RÉELLEMENT modifiées sont touchées."""
+        from animetix.models import MangaChapter, MangaReadingProgress
+
+        chapters = list(
+            MangaChapter.objects.filter(manga=manga, number__in=numbers.keys())
+        )
+        if not chapters:
             return
-        for chapter in MangaChapter.objects.filter(
-            manga=manga, number__in=numbers.keys()
-        ):
+        existing = {
+            row.chapter_id: row
+            for row in MangaReadingProgress.objects.filter(
+                user=user, chapter__in=chapters
+            )
+        }
+
+        to_create, to_update = [], []
+        for chapter in chapters:
             wanted = numbers[chapter.number]
-            row, _ = MangaReadingProgress.objects.get_or_create(
-                user=user, chapter=chapter
+            wanted_page = _to_int(wanted.get("last_page_read")) or 0
+            wanted_read = bool(wanted.get("is_read"))
+            wanted_bookmarked = bool(wanted.get("is_bookmarked"))
+            row = existing.get(chapter.id)
+            if row is None:
+                to_create.append(
+                    MangaReadingProgress(
+                        user=user,
+                        chapter=chapter,
+                        last_page_read=wanted_page,
+                        is_read=wanted_read,
+                        is_bookmarked=wanted_bookmarked,
+                    )
+                )
+                continue
+            new_page = max(row.last_page_read, wanted_page)
+            new_read = row.is_read or wanted_read
+            new_bookmarked = row.is_bookmarked or wanted_bookmarked
+            if (new_page, new_read, new_bookmarked) == (
+                row.last_page_read,
+                row.is_read,
+                row.is_bookmarked,
+            ):
+                continue
+            row.last_page_read = new_page
+            row.is_read = new_read
+            row.is_bookmarked = new_bookmarked
+            to_update.append(row)
+
+        if to_create:
+            MangaReadingProgress.objects.bulk_create(to_create)
+        if to_update:
+            # `bulk_update` ne déclenche pas `auto_now` sur `updated_at`,
+            # exactement comme le `save(update_fields=[...])` qu'il remplace
+            # (qui excluait déjà `updated_at` de la liste) : comportement
+            # inchangé, pas une régression de ce round.
+            MangaReadingProgress.objects.bulk_update(
+                to_update, ["last_page_read", "is_read", "is_bookmarked"]
             )
-            row.last_page_read = max(
-                row.last_page_read, _to_int(wanted.get("last_page_read")) or 0
-            )
-            row.is_read = row.is_read or bool(wanted.get("is_read"))
-            row.is_bookmarked = row.is_bookmarked or bool(wanted.get("is_bookmarked"))
-            row.save(update_fields=["last_page_read", "is_read", "is_bookmarked"])
