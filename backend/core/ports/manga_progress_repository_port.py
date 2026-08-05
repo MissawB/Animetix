@@ -36,6 +36,14 @@ class MangaProgressRepositoryPort(ABC):
         """Crée ou met à jour la progression et renvoie l'enregistrement."""
 
     @abstractmethod
+    def set_bookmark(self, user: Any, chapter: Any, is_bookmarked: bool) -> Any:
+        """Pose ou retire le signet et renvoie l'enregistrement.
+
+        Distincte d'``upsert_progress`` : elle ne doit toucher ni au curseur de
+        page ni à l'état lu, que la ligne existe déjà ou non.
+        """
+
+    @abstractmethod
     def bulk_set_read(self, user: Any, chapters: List[Any], is_read: bool) -> int:
         """Marque plusieurs chapitres lus/non lus ; renvoie le nombre traité."""
 

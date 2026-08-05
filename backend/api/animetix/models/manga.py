@@ -97,7 +97,11 @@ class MangaReadingProgress(models.Model):
     is_read = models.BooleanField(default=False)
     # Champ frère de `is_read`, et non un modèle à part : un signet appartient à
     # la même paire (utilisateur, chapitre), déjà unique ici.
-    is_bookmarked = models.BooleanField(default=False)
+    # `db_default` en plus de `default` : le déploiement migre une révision
+    # candidate pendant que l'ancienne sert 100 % du trafic. Sans DEFAULT en
+    # base, tout INSERT de l'ancien code (qui ignore la colonne) violerait le
+    # NOT NULL — et un rollback de trafic rendrait la panne permanente.
+    is_bookmarked = models.BooleanField(default=False, db_default=False)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:

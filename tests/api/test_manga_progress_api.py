@@ -348,10 +348,48 @@ def test_bookmarking_does_not_reset_the_page_cursor(reader):
 
 
 @pytest.mark.django_db
+def test_marking_a_chapter_read_does_not_erase_its_bookmark(reader):
+    """Le troisième écrivain de la ligne, gardé lui aussi.
+
+    `POST progress/mark-read/` touche la même ligne que la progression et le
+    signet, et il est monté dans le composant qui porte l'étoile : ajouter
+    `is_bookmarked` à son `bulk_update` (ou le forcer à `False`) effacerait le
+    signet sans qu'aucun autre test ne bronche.
+    """
+    client, user, _manga, chapter = reader
+    client.put(_bookmark_url(), {"is_bookmarked": True}, format="json")
+
+    mark_read_url = reverse(
+        "api_manga_progress_mark_read", kwargs={"media_id": "suwayomi:1:809"}
+    )
+    client.post(
+        mark_read_url,
+        {"chapter_numbers": [164.2], "is_read": True},
+        format="json",
+    )
+
+    row = MangaReadingProgress.objects.get(user=user, chapter=chapter)
+    assert row.is_read is True
+    assert row.is_bookmarked is True
+
+    # Et la remise à zéro non plus : elle repart de la page 0, pas du signet.
+    client.post(
+        mark_read_url,
+        {"chapter_numbers": [164.2], "is_read": False},
+        format="json",
+    )
+    row.refresh_from_db()
+    assert row.is_read is False
+    assert row.is_bookmarked is True
+
+
+@pytest.mark.django_db
 def test_bookmark_rejects_an_unknown_chapter(reader):
     client, *_ = reader
     res = client.put(_bookmark_url("999"), {"is_bookmarked": True}, format="json")
     assert res.status_code == 404
+    # Même corps que la route sœur de progression, pas un 404 muet.
+    assert res.data == {"error": "Chapter not found"}
 
 
 @pytest.mark.django_db

@@ -154,6 +154,27 @@ def test_resume_falls_back_to_next_unread_chapter(service_fixtures):
     assert payload["resume"] == {"chapter_number": 2.0, "last_page_read": 0}
 
 
+def test_a_pure_bookmark_does_not_move_the_resume_point(service_fixtures):
+    """« À lire plus tard » ne doit pas devenir « Reprendre ici ».
+
+    Le signet écrit la MÊME ligne que la lecture, et `updated_at` (auto_now) est
+    bumpé à l'INSERT comme à l'UPDATE : la ligne d'un chapitre jamais ouvert
+    devient donc la plus récente. Sans exclusion, marquer le 900 pendant qu'on
+    lit le 5 déplacerait la bannière — et la position réelle du lecteur ne
+    serait plus proposée nulle part.
+    """
+    service, _suwayomi, user, _manga, _c1, _c2 = service_fixtures
+
+    service.record_progress(
+        user, "suwayomi:1:809", 1.0, last_page_read=2, is_read=False
+    )
+    service.set_bookmark(user, "suwayomi:1:809", 2.0, is_bookmarked=True)
+
+    payload = service.get_manga_progress(user, "suwayomi:1:809")
+
+    assert payload["resume"] == {"chapter_number": 1.0, "last_page_read": 2}
+
+
 def test_resume_is_null_when_everything_is_read(service_fixtures):
     service, _suwayomi, user, _manga, _c1, _c2 = service_fixtures
 

@@ -203,7 +203,11 @@ class MangaChapterBookmarkView(APIView):
             request.user, media_id, number, is_bookmarked
         )
         if result is None:
-            return Response(status=status.HTTP_404_NOT_FOUND)
+            # Même corps que la route sœur de progression : sans lui le client
+            # retombe sur un message générique là où le voisin dit pourquoi.
+            return Response(
+                {"error": "Chapter not found"}, status=status.HTTP_404_NOT_FOUND
+            )
         return Response(result)
 
 

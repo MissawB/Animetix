@@ -10,9 +10,13 @@ class Migration(migrations.Migration):
     ]
 
     operations = [
+        # `db_default` garde le DEFAULT côté base après l'ADD COLUMN. Django le
+        # retirerait sinon, et l'ancienne révision — qui sert tout le trafic
+        # pendant que la candidate migre — casserait sur chaque INSERT (elle
+        # n'énumère pas la colonne) avec une violation du NOT NULL.
         migrations.AddField(
             model_name="mangareadingprogress",
             name="is_bookmarked",
-            field=models.BooleanField(default=False),
+            field=models.BooleanField(db_default=False, default=False),
         ),
     ]
