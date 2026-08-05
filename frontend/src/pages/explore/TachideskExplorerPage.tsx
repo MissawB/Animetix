@@ -97,12 +97,22 @@ const TachideskExplorerPage: React.FC = () => {
   // que pagination et filtres redeviennent disponibles. Ne PAS remettre
   // `searchQuery` à zéro ici : c'est ce qui permet à l'utilisateur de retomber
   // sur son texte de recherche au lieu de le retaper.
+  //
+  // Le seul déclencheur de refetch mono-source est l'effet interne de
+  // useTachideskExplorer, qui ne dépend que de `selectedSource` (entre autres).
+  // Si la source cliquée est déjà la source sélectionnée (cas courant : la
+  // première source chargée est aussi souvent celle qui répond), `setSelectedSource`
+  // ne change rien et cet effet ne se redéclenche jamais — la grille resterait
+  // sur l'ancien catalogue non filtré. On relance alors `handleSearch` nous-
+  // mêmes, UNIQUEMENT dans ce cas : si la source change, l'effet interne s'en
+  // charge déjà, et appeler `handleSearch` ici aussi doublerait la requête.
   const handleSeeAll = useCallback(
     (sourceId: string) => {
       setGlobalSearch(false);
-      setSelectedSource(sourceId);
+      if (sourceId === selectedSource) handleSearch();
+      else setSelectedSource(sourceId);
     },
-    [setSelectedSource],
+    [selectedSource, setSelectedSource, handleSearch],
   );
 
   const handleSelectCatalogTab = useCallback(() => {

@@ -102,7 +102,12 @@ const CatalogToolbarComponent: React.FC<CatalogToolbarProps> = ({
       <button
         type="button"
         onClick={() => onSubmit()}
-        disabled={loadingMangas}
+        // En multi-source, lancer la recherche avant que `/sources/` ait
+        // répondu grouperait un tableau vide : aucune section ne se peuple
+        // jamais, et rien ne relance la recherche à l'arrivée des sources —
+        // une impasse. On bloque donc « Scanner » tant qu'aucune source n'est
+        // disponible, plutôt que de laisser l'utilisateur dans le vide.
+        disabled={loadingMangas || (globalSearch && (loadingSources || sources.length === 0))}
         className="inline-flex w-full items-center justify-center gap-2 rounded-xl border-none bg-[#E8442B] px-8 py-3 font-manga text-base font-black uppercase italic text-[#F4F1E8] transition-colors hover:bg-[#c93a24] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FDB913] disabled:cursor-not-allowed disabled:opacity-50 md:w-auto"
       >
         {loadingMangas ? <Loader2 className="h-5 w-5 animate-spin" /> : 'Scanner'}

@@ -19,10 +19,21 @@ export const GlobalSearchResults: React.FC<GlobalSearchResultsProps> = ({
   getProxiedImageUrl,
   onSeeAll,
 }) => {
+  // Avant le premier lancement (case cochée mais rien encore cherché), ou tant
+  // que les sources ne sont pas chargées (voir CatalogToolbar, qui bloque
+  // « Scanner » dans ce cas), l'éventail est vide : sans cette invite, la zone
+  // resterait blanche et sans la moindre issue pour l'utilisateur.
+  if (sections.length === 0) {
+    return (
+      <p className="text-sm text-[#8F94A5]">
+        Lance une recherche pour interroger toutes les sources installées.
+      </p>
+    );
+  }
+
   // Un message unique vaut mieux que N sections vides : l'utilisateur veut
   // savoir « rien nulle part », pas relire trois fois « rien ici ».
-  const allEmpty =
-    sections.length > 0 && sections.every((s) => s.status === 'done' && s.mangas.length === 0);
+  const allEmpty = sections.every((s) => s.status === 'done' && s.mangas.length === 0);
 
   if (allEmpty) {
     return <p className="text-sm text-[#8F94A5]">Aucun résultat dans aucune des sources.</p>;

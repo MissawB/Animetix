@@ -1,6 +1,5 @@
 import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
@@ -441,45 +440,8 @@ describe('TachideskExplorerPage', () => {
     });
     expect(addToQueue).not.toHaveBeenCalled();
   });
-
-  it('keeps the query in the field when leaving global search for one source', async () => {
-    // `handleSeeAll` ne touche délibérément pas à `searchQuery` : c'est ce qui
-    // permet à l'utilisateur de retomber sur son texte de recherche au lieu de
-    // le retaper. Un `setSearchQuery('')` ajouté par symétrie avec une remise
-    // à zéro ne casserait rien de visible sans ce test.
-    vi.mocked(global.fetch).mockImplementation(async (url) => {
-      const u = typeof url === 'string' ? url : url.toString();
-      if (u.includes('/sources/')) return { ok: true, json: async () => mockSources } as Response;
-      if (u.includes('/search/')) {
-        // Seule la source « 1 » (MangaDex) rend un résultat : un seul bouton
-        // « Tout voir dans … » apparaît, ce qui lève toute ambiguïté de sélecteur.
-        const isSource1 = u.includes('source_id=1&');
-        return {
-          ok: true,
-          json: async () => ({
-            mangas: isSource1 ? [{ id: 'm1', title: 'Naruto', thumbnailUrl: '' }] : [],
-          }),
-        } as Response;
-      }
-      return { ok: true, json: async () => [] } as Response;
-    });
-
-    const user = userEvent.setup();
-    render(
-      <QueryClientProvider client={queryClient}>
-        <MemoryRouter>
-          <TachideskExplorerPage />
-        </MemoryRouter>
-      </QueryClientProvider>,
-    );
-
-    await user.type(await screen.findByPlaceholderText(/rechercher un manga/i), 'naruto');
-    await user.click(screen.getByRole('checkbox', { name: /toutes les sources/i }));
-    await user.click(screen.getByRole('button', { name: /scanner/i }));
-
-    await user.click(await screen.findByRole('button', { name: /tout voir dans/i }));
-
-    expect(screen.getByPlaceholderText(/rechercher un manga/i)).toHaveValue('naruto');
-    expect(screen.getByRole('checkbox', { name: /toutes les sources/i })).not.toBeChecked();
-  });
 });
+
+// La recherche multi-source a sa propre suite : voir
+// TachideskExplorerPage.globalSearch.test.tsx (fichier séparé pour rester sous
+// le plafond de lignes du repo — celui-ci le talonnait déjà).

@@ -51,3 +51,54 @@ describe('CatalogToolbar — global search toggle', () => {
     expect(screen.getByRole('button', { name: /Filtres/ })).toBeEnabled();
   });
 });
+
+describe('CatalogToolbar — Scanner guard in global search', () => {
+  // Sans ce garde, lancer l'éventail avant que `/sources/` ait répondu groupe
+  // un tableau vide (`groupSourcesByExtension([])`) : aucune section ne se
+  // peuple, et rien ne relance la recherche à l'arrivée des sources — une
+  // impasse pour l'utilisateur (voir GlobalSearchResults, qui suppose que
+  // « sections vide » ne signifie que « pas encore cherché »).
+  it('disables Scanner in global search while sources are still loading', () => {
+    render(<CatalogToolbar {...base} filtersUnavailable={false} globalSearch loadingSources />);
+
+    expect(screen.getByRole('button', { name: /scanner/i })).toBeDisabled();
+  });
+
+  it('disables Scanner in global search when no source is installed', () => {
+    render(
+      <CatalogToolbar
+        {...base}
+        filtersUnavailable={false}
+        globalSearch
+        sources={[]}
+        loadingSources={false}
+      />,
+    );
+
+    expect(screen.getByRole('button', { name: /scanner/i })).toBeDisabled();
+  });
+
+  it('keeps Scanner enabled in global search once sources are loaded', () => {
+    render(
+      <CatalogToolbar
+        {...base}
+        filtersUnavailable={false}
+        globalSearch
+        sources={[{ id: '1', name: 'MangaDex', lang: 'en' }]}
+        loadingSources={false}
+      />,
+    );
+
+    expect(screen.getByRole('button', { name: /scanner/i })).toBeEnabled();
+  });
+
+  it('does not gate Scanner on source loading in mono-source mode', () => {
+    // Le garde n'a de sens qu'en multi-source : en mono-source, l'absence de
+    // source se voit déjà dans le sélecteur (« Aucune source installée »).
+    render(
+      <CatalogToolbar {...base} filtersUnavailable={false} globalSearch={false} loadingSources />,
+    );
+
+    expect(screen.getByRole('button', { name: /scanner/i })).toBeEnabled();
+  });
+});

@@ -56,11 +56,28 @@ describe('GlobalSearchResults', () => {
   });
 
   it('says so when every source came back empty', () => {
+    // Deux sections vides, pas une : avec une seule, supprimer l'early-return
+    // `allEmpty` laisserait passer ce test quand même (le repli par section
+    // « Aucun résultat ici. » matche aussi /aucun résultat/i). Le fixture à
+    // deux sections + l'assertion négative ci-dessous ferment cette échappatoire.
     const empty: GlobalSearchSection[] = [
       { source: { id: '2', name: 'MangaDex', lang: 'fr', pkg: 'md' }, status: 'done', mangas: [] },
+      { source: { id: '3', name: 'AnimeSama', lang: 'fr', pkg: 'as' }, status: 'done', mangas: [] },
     ];
     render(<GlobalSearchResults sections={empty} {...props} />);
 
-    expect(screen.getByText(/aucun résultat/i)).toBeInTheDocument();
+    expect(screen.getByText(/aucun résultat dans aucune des sources/i)).toBeInTheDocument();
+    expect(screen.queryByText(/aucun résultat ici/i)).not.toBeInTheDocument();
+  });
+
+  // Sans cette invite, cocher la case avant toute recherche (ou lancer une
+  // recherche avant que les sources ne soient chargées) laisserait la zone
+  // multi-source entièrement blanche, sans la moindre indication.
+  it('invites to search rather than showing a blank area before any run', () => {
+    render(<GlobalSearchResults sections={[]} {...props} />);
+
+    expect(
+      screen.getByText(/lance une recherche pour interroger toutes les sources/i),
+    ).toBeInTheDocument();
   });
 });
