@@ -8,6 +8,13 @@ _Aucun item ouvert._
 
 ## 🟠 Élevés
 
+### Audit dette 2026-08-05
+
+- [ ] **Vulnérabilités npm : `react-router-dom` (2 high)** — `^7.15.1` installé, fenêtre vulnérable ≤ 7.17.0 : open redirect via backslash dans `<Link>`/`useNavigate`, DoS par route matching, CSRF bypass RSC. Site public en prod. Fix **dans la plage semver** : `npm audit fix` (aucun saut de major), puis relancer les tests. Les 2 autres vulns sont mineures : `dompurify` est transitif via `posthog-js`, `brace-expansion` est dans la chaîne dev d'eslint.
+- [ ] **Tests de contrat front↔back sur les services de jeux** — le bug blindtest du 2026-08-05 (`secret_title: null` rejeté par le schéma zod, fixé en `7d4273e2`) vivait depuis `46cd90f1` alors que pytest ET vitest passaient : chacun valide son côté du fil contre ses propres mocks. `schema.yaml` (OpenAPI) et `api.d.ts` (généré) existent, mais les schémas zod sont écrits à la main et vérifiés contre rien. Par ordre de coût : 1) fixtures de payloads réels enregistrées côté pytest et rejouées dans les tests vitest des services (cibler les 6 services de jeux d'abord) ; 2) générer les schémas zod depuis l'OpenAPI (`openapi-zod-client`, ou ts-to-zod sur `api.d.ts`) — rend la classe de bug impossible.
+- [ ] **`raise ... from` manquant — 52 occurrences (ruff B904)** — dans les `except`, re-lever sans `from e` détruit la cause racine dans les stacks Sentry, précisément là où on debugge la prod à distance (brain, adapters). Corriger mécaniquement puis **ajouter `B904` à la config ruff** pour verrouiller.
+- [ ] **Complexité concentrée dans `adapters/inference/` (~3 700 lignes)** — 81 fonctions au-dessus du seuil C901, hotspot net : `google_genai_adapter` (825L), `fallback_adapter` (821L), `unified_inference_adapter` (754L), `brain_api_adapter` (716L), `brain_service` (596L). Logique retry/fallback/signature-sniffing dupliquée entre eux (symptôme : `inspect.signature` à chaque appel dans `fallback_adapter:236`). C'est le sous-système des incidents prod passés (brain served nothing, tag non baké, generate() stub) — candidat n°1 du prochain cycle dette. Côté API : `api/core/manga.py` (850L) et `api/social.py` (756L) dépassent aussi le seuil des 500L appliqué au front.
+
 - [/] **Fine-tune otaku — dataset assaini ✅ (PR #87) ; reste le réentraînement (bloqué GPU)** _(2026-07-13→17 ; détail cf. HISTORY 2026-07-17)_
   - **Reste** : réentraîner sur le dataset propre (`MissawB/otaku-expert-dataset`) **dès qu'un GPU est dispo** (cf. dette GPU), puis re-servir via `LLM_MODEL_NAME=otaku-qwen:7b` (déjà baké, aucun rebuild).
 
@@ -32,6 +39,14 @@ _Aucun item ouvert._
   - **Suivis ouverts** _(6, tous triés non bloquants par la revue finale)_ : `engine_for` n'a pas de verrou autour de `_engines`/`_served_models_cache` (deux premières requêtes concurrentes sur le même tag construisent deux adaptateurs ; sans impact sécurité, la validation précède la mise en cache) ; `remote_status` reste dans la charge utile de `BrainAPIAdapter.health_check`, et sa branche dégradée n'y met pas d'`error` expliquant pourquoi ; un `model=` passé par l'appelant bat l'épinglage du rôle (`brain_api_adapter.py:70`) ; `test_inference_container_wiring.py` teste le texte source par regex plutôt que le graphe d'objets (cassera à la première reformatation) ; l'erreur du premier moteur est perdue dans le `ContentModerationError` quand le repli échoue aussi ; forme de verdict non uniforme sur le chemin sûr (`action: "allow"`/`reason` au premier étage, `action: "none"`/`reasoning` au second).
 
 ## 🟡 Moyens
+
+### Audit dette 2026-08-05
+
+- [ ] **Couverture : les jeux Bx/GPU et le temps réel sont les moins testés** — coverage global 76 % (⚠️ `coverage.xml` du 2026-07-07, à régénérer). Sous 40 % en code servi : `quiz_who` (23 %), `animinator` (26 %), `vs_battle` (37 %), `consumers/undercover.py` (38 %, 265L de WebSocket — le canal qui a déjà cassé en prod), `clip_vision` (39 %). Le `pipeline/*` à 0 % est assumé (scripts one-shot).
+- [ ] **Micro-bugs latents (règles ruff non activées)** — `agentic_rag_service.py:526` : `InfrastructureError` capturé deux fois dans le même try, la seconde branche est **morte** (le « Unexpected error » ne sortira jamais pour cette exception) ; 2 × B006 (default mutable) ; 5 × B023 (closure sur variable de boucle — celui de `fallback_adapter:253` est un faux positif, le générateur est consommé dans la même itération ; les 3 autres à auditer) ; 7 × B905 (`zip` sans `strict=`).
+- [ ] **Extraire un `useGameSession` partagé** — `useBlindtestGame` a extrait la machinerie rounds/score/résultats en hook, mais `CovertestPage` (460L) garde la même inline (`setResults`, `sessionOver`, tiers de score). Un hook commun aligne les deux et repasse Covertest sous 400L.
+- [ ] **Environnement Python incohérent (`pip check`)** — au-delà du conflit `pathspec` connu (mypy/black morts localement) : `ibm-watsonx-ai` exige `pandas<2.4` (installé : 3.0.3), `instructor` exige `rich<15` (installé : 15.0). Dormant jusqu'au prochain upgrade. **Question préalable** : `ibm-watsonx-ai` / `ibm-cos-sdk` sont-ils encore utilisés ? Les retirer purgerait deux conflits d'un coup.
+- [ ] **Mises à jour frontend en retard** — ~25 paquets en minor (Sentry, react-query, firebase, eslint…) : batch sans risque. 3 majors à planifier séparément : `framer-motion` 13, `@testing-library/jest-dom` 7, `@types/node` 26.
 
 ### Manga / Suwayomi _(analyse 2026-07-27)_
 
@@ -69,6 +84,10 @@ _Aucun item ouvert._
     - Aucun nom accessible n'a changé : les 47 tests existants passent sans modification.
 
 ## 🟢 Faibles
+
+### Audit dette 2026-08-05
+
+- [ ] **Extraire les « Suivis ouverts » des items cochés** — ~25 suivis vivent dans des items `[x]` de ce fichier (N+1 sur `link.manga`, throttle akinetix classique probablement toujours affecté, `deleteDownloadedChapter` non exposé, verrou manquant dans `engine_for`…). Un item coché n'est plus relu : les promouvoir en items ouverts ou leur dédier une section, sinon ils sont structurellement condamnés à l'oubli.
 
 ### Manga / Suwayomi — inspiré de Mihon _(analyse 2026-07-27, Tier 2/3)_
 
