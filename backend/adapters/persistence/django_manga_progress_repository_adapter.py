@@ -91,6 +91,22 @@ class DjangoMangaProgressRepositoryAdapter(MangaProgressRepositoryPort):
         )
         return row
 
+    def set_bookmark(self, user: Any, chapter: Any, is_bookmarked: bool) -> Any:
+        """Pose ou retire le signet SANS toucher au curseur ni à l'état lu.
+
+        `defaults` ne nomme que `is_bookmarked` : `update_or_create` préserve les
+        autres champs d'une ligne existante, et une ligne créée ici part avec les
+        valeurs par défaut du modèle (curseur à zéro, non lu).
+        """
+        from animetix.models import MangaReadingProgress
+
+        row, _created = MangaReadingProgress.objects.update_or_create(
+            user=user,
+            chapter=chapter,
+            defaults={"is_bookmarked": is_bookmarked},
+        )
+        return row
+
     def bulk_set_read(self, user: Any, chapters: List[Any], is_read: bool) -> int:
         """Marque plusieurs chapitres lus/non lus ; renvoie le nombre traité.
 

@@ -264,3 +264,102 @@ def test_mark_read_string_false_unmarks(reader):
     ).data
     assert payload["chapters"][0]["is_read"] is False
     assert payload["chapters"][0]["last_page_read"] == 0
+
+
+def _bookmark_url(number: str = "164.2") -> str:
+    return reverse(
+        "api_manga_chapter_bookmark",
+        kwargs={"media_id": "suwayomi:1:809", "chapter_number": number},
+    )
+
+
+@pytest.mark.django_db
+def test_bookmark_toggles_on_and_off(reader):
+    client, user, _manga, chapter = reader
+
+    assert (
+        client.put(_bookmark_url(), {"is_bookmarked": True}, format="json").status_code
+        == 200
+    )
+    assert (
+        MangaReadingProgress.objects.get(user=user, chapter=chapter).is_bookmarked
+        is True
+    )
+
+    assert (
+        client.put(_bookmark_url(), {"is_bookmarked": False}, format="json").status_code
+        == 200
+    )
+    assert (
+        MangaReadingProgress.objects.get(user=user, chapter=chapter).is_bookmarked
+        is False
+    )
+
+
+@pytest.mark.django_db
+def test_bookmarking_a_never_opened_chapter_creates_its_progress_row(reader):
+    """Marquer un chapitre qu'on n'a jamais ouvert est légitime : la ligne de
+    progression est créée, avec son curseur à zéro."""
+    client, user, _manga, chapter = reader
+
+    client.put(_bookmark_url(), {"is_bookmarked": True}, format="json")
+
+    row = MangaReadingProgress.objects.get(user=user, chapter=chapter)
+    assert row.is_bookmarked is True
+    assert row.last_page_read == 0
+    assert row.is_read is False
+
+
+# Les deux tests suivants sont le cœur de la séparation des deux routes. Ils
+# gardent une régression FUTURE, pas un bug actuel : `update_or_create` préserve
+# aujourd'hui les champs qu'il ne nomme pas. Ils rougiraient si quelqu'un
+# ajoutait `is_bookmarked` aux `defaults` du `PUT` de progression, ou
+# `last_page_read` à ceux de la bascule.
+@pytest.mark.django_db
+def test_turning_a_page_does_not_erase_a_bookmark(reader):
+    client, user, _manga, chapter = reader
+    client.put(_bookmark_url(), {"is_bookmarked": True}, format="json")
+
+    progress_url = reverse(
+        "api_manga_chapter_progress",
+        kwargs={"media_id": "suwayomi:1:809", "chapter_number": "164.2"},
+    )
+    client.put(progress_url, {"last_page_read": 2, "is_read": False}, format="json")
+
+    row = MangaReadingProgress.objects.get(user=user, chapter=chapter)
+    assert row.is_bookmarked is True
+    assert row.last_page_read == 2
+
+
+@pytest.mark.django_db
+def test_bookmarking_does_not_reset_the_page_cursor(reader):
+    client, user, _manga, chapter = reader
+    progress_url = reverse(
+        "api_manga_chapter_progress",
+        kwargs={"media_id": "suwayomi:1:809", "chapter_number": "164.2"},
+    )
+    client.put(progress_url, {"last_page_read": 2, "is_read": True}, format="json")
+
+    client.put(_bookmark_url(), {"is_bookmarked": True}, format="json")
+
+    row = MangaReadingProgress.objects.get(user=user, chapter=chapter)
+    assert row.last_page_read == 2
+    assert row.is_read is True
+
+
+@pytest.mark.django_db
+def test_bookmark_rejects_an_unknown_chapter(reader):
+    client, *_ = reader
+    res = client.put(_bookmark_url("999"), {"is_bookmarked": True}, format="json")
+    assert res.status_code == 404
+
+
+@pytest.mark.django_db
+def test_bookmark_requires_authentication(api_client):
+    url = reverse(
+        "api_manga_chapter_bookmark",
+        kwargs={"media_id": "suwayomi:1:809", "chapter_number": "164.2"},
+    )
+    assert (
+        api_client.put(url, {"is_bookmarked": True}, format="json").status_code == 403
+    )

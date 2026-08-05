@@ -40,6 +40,11 @@ urlpatterns = [
         name="api_manga_chapter_progress",
     ),
     path(
+        "media/Manga/<str:media_id>/chapters/<str:chapter_number>/bookmark/",
+        api_views.MangaChapterBookmarkView.as_view(),
+        name="api_manga_chapter_bookmark",
+    ),
+    path(
         "media/Manga/<str:media_id>/trackers/",
         api_views.MangaTrackerLinksView.as_view(),
         name="api_manga_trackers",

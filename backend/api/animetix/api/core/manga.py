@@ -169,6 +169,44 @@ class MangaChapterProgressView(APIView):
             logger.warning("Push trackers échoué pour %s ch.%s", media_id, number)
 
 
+class MangaChapterBookmarkView(APIView):
+    """Pose ou retire le signet d'un chapitre.
+
+    Route distincte de la progression, et ce n'est pas un détail : le `PUT` de
+    progression est un remplacement (`parse_bool(..., False)` sur une clé
+    absente) et le lecteur l'appelle à chaque tournement de page. Un signet
+    embarqué dans cette charge serait remis à zéro sans le moindre signal.
+    """
+
+    permission_classes = [permissions.IsAuthenticated]
+
+    @inject
+    def __init__(
+        self,
+        progress_service=Provide[Container.core.manga_progress_service],
+        **kwargs,
+    ):
+        super().__init__(**kwargs)
+        self.progress_service = progress_service
+
+    def put(self, request, media_id, chapter_number):
+        try:
+            number = float(chapter_number)
+        except (TypeError, ValueError):
+            return Response(
+                {"error": "Invalid chapter number"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        is_bookmarked = parse_bool(request.data.get("is_bookmarked"), False)
+
+        result = self.progress_service.set_bookmark(
+            request.user, media_id, number, is_bookmarked
+        )
+        if result is None:
+            return Response(status=status.HTTP_404_NOT_FOUND)
+        return Response(result)
+
+
 class MangaProgressMarkReadView(APIView):
     """Marque un ou plusieurs chapitres comme lus / non lus."""
 

@@ -84,6 +84,25 @@ class MangaProgressService:
             "chapter_completed": completed,
         }
 
+    def set_bookmark(
+        self,
+        user: Any,
+        manga_id: str,
+        chapter_number: float,
+        is_bookmarked: bool,
+    ) -> Optional[Dict]:
+        """`None` quand le chapitre est introuvable — la vue en fait un 404.
+
+        Aucun miroir vers Suwayomi, contrairement à la progression : son état est
+        mono-utilisateur et injoignable en production, donc un signet miroité
+        serait invisible et n'ajouterait qu'un chemin d'échec.
+        """
+        chapter = self.repo.get_chapter(manga_id, chapter_number)
+        if chapter is None:
+            return None
+        self.repo.set_bookmark(user, chapter, is_bookmarked)
+        return {"number": chapter_number, "is_bookmarked": is_bookmarked}
+
     def set_read(
         self,
         user: Any,
