@@ -212,6 +212,32 @@ def test_import_never_moves_a_value_backwards(library):
 
 
 @pytest.mark.django_db
+def test_import_turns_flags_on_for_an_existing_progress_row(library):
+    """Chemin `bulk_update` : la fixture a (12, False, True). Ici les deux
+    drapeaux doivent MONTER sur une ligne qui existe déjà — direction jamais
+    exercée ailleurs, où seule la préservation d'un `True` déjà présent est
+    testée (`test_import_never_moves_a_value_backwards`), jamais le
+    faux -> vrai sur une ligne EXISTANTE (le seul test qui vérifie un
+    `(False, True)` restauré, `test_import_restores_favourite_categories_and_progress`,
+    supprime d'abord les lignes et passe donc par `to_create`, pas
+    `to_update`)."""
+    client, user, _manga, chapter = library
+    MangaReadingProgress.objects.filter(user=user, chapter=chapter).update(
+        last_page_read=12, is_read=False, is_bookmarked=False
+    )
+    work = dict(NARUTO)
+    work["chapters"] = [
+        {"number": 1.0, "last_page_read": 20, "is_read": True, "is_bookmarked": True}
+    ]
+
+    res = client.post(reverse("api_library_import"), _file([work]), format="json")
+
+    assert res.json()["applied"] == 1
+    row = MangaReadingProgress.objects.get(user=user, chapter=chapter)
+    assert (row.last_page_read, row.is_read, row.is_bookmarked) == (20, True, True)
+
+
+@pytest.mark.django_db
 def test_import_never_lowers_last_read_chapter(library):
     client, user, manga, _chapter = library
     FavoriteManga.objects.filter(user=user, manga=manga).update(last_read_chapter=5.0)
@@ -557,6 +583,34 @@ def test_import_coerces_a_stringified_chapter_number(library):
     assert res.json()["applied"] == 1
     row = MangaReadingProgress.objects.get(user=user, chapter=chapter)
     assert row.last_page_read == 30
+
+
+@pytest.mark.django_db
+def test_import_ignores_a_non_boolean_is_read_or_is_bookmarked_value(library):
+    """`bool("false")` vaut `True` en Python : un fichier bricolé à la main
+    avec `"is_read": "false"` ne doit JAMAIS marquer le chapitre lu — et
+    comme ces deux drapeaux ne reculent jamais (`or`), un mensonge accepté
+    ici serait définitif. Seul `True` littéral doit compter."""
+    client, user, manga, chapter = library
+    MangaReadingProgress.objects.filter(user=user, chapter=chapter).update(
+        is_read=False, is_bookmarked=False
+    )
+    work = dict(NARUTO)
+    work["chapters"] = [
+        {
+            "number": 1.0,
+            "last_page_read": 12,
+            "is_read": "false",
+            "is_bookmarked": "0",
+        }
+    ]
+
+    res = client.post(reverse("api_library_import"), _file([work]), format="json")
+
+    assert res.status_code == 200
+    row = MangaReadingProgress.objects.get(user=user, chapter=chapter)
+    assert row.is_read is False
+    assert row.is_bookmarked is False
 
 
 @pytest.mark.django_db
