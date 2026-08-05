@@ -7,6 +7,7 @@ view classes through it). Tests patch the domain submodules directly.
 
 from .accounts import *  # noqa: F401, F403
 from .config import *  # noqa: F401, F403
+from .library_backup import *  # noqa: F401, F403
 from .manga import *  # noqa: F401, F403
 from .media import *  # noqa: F401, F403
 from .suwayomi import *  # noqa: F401, F403

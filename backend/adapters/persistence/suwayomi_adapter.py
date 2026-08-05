@@ -565,3 +565,36 @@ class SuwayomiAdapter(SuwayomiPort):
         return (data.get("stopDownloader") or {}).get(
             "downloadStatus"
         ) or self._empty_status()
+
+    def get_manga_identities(
+        self, suwayomi_ids: List[int]
+    ) -> Dict[int, Dict[str, Any]]:
+        """Rend, par id Suwayomi, l'identité PORTABLE de l'œuvre.
+
+        L'id Suwayomi est un auto-incrément interne à l'instance : les mêmes
+        œuvres portent 1841 ici et 1861 ailleurs. Le couple `(sourceId, url)`
+        est en revanche stable — le `sourceId` est un hachage de l'extension et
+        de sa langue, l'`url` est la clé de l'œuvre chez la source.
+
+        Une seule requête, quel que soit le nombre d'œuvres.
+        """
+        if not suwayomi_ids:
+            return {}
+        q = """
+        query Identities($ids: [Int!]!) {
+          mangas(filter: { id: { in: $ids } }) {
+            nodes { id url title sourceId }
+          }
+        }
+        """
+        data = self._query(q, {"ids": [int(i) for i in suwayomi_ids]})
+        nodes = (data.get("mangas") or {}).get("nodes") or []
+        return {
+            n["id"]: {
+                "url": n.get("url"),
+                "sourceId": n.get("sourceId"),
+                "title": n.get("title"),
+            }
+            for n in nodes
+            if n.get("id") is not None
+        }

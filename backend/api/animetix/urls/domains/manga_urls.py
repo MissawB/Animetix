@@ -80,6 +80,11 @@ urlpatterns = [
         name="api_library_category_detail",
     ),
     path(
+        "library/export/",
+        api_views.LibraryExportView.as_view(),
+        name="api_library_export",
+    ),
+    path(
         "media/Manga/<str:media_id>/categories/",
         api_views.MangaCategoriesView.as_view(),
         name="api_manga_categories",
