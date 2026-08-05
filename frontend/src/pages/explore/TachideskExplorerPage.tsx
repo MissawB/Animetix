@@ -84,13 +84,21 @@ const TachideskExplorerPage: React.FC = () => {
   // `preventDefault`, valider au clavier (Entrée) rechargerait la page au lieu
   // de lancer la recherche — un piège qu'aurait laissé un simple relais vers
   // `runGlobalSearch`/`handleSearch` sans porter l'événement.
+  //
+  // Le <form> reste actif même quand CatalogToolbar désactive le bouton
+  // « Scanner » (sources pas encore chargées, ou rafraîchissement en cours) :
+  // Entrée dans le champ contournerait ce garde sans cette même condition ici.
   const handleSubmit = useCallback(
     (e?: React.FormEvent) => {
       if (e) e.preventDefault();
-      if (globalSearch) runGlobalSearch(searchQuery);
-      else void handleSearch(e);
+      if (globalSearch) {
+        if (loadingSources || sources.length === 0) return;
+        runGlobalSearch(searchQuery);
+      } else {
+        void handleSearch(e);
+      }
     },
-    [globalSearch, runGlobalSearch, searchQuery, handleSearch],
+    [globalSearch, runGlobalSearch, searchQuery, handleSearch, loadingSources, sources],
   );
 
   // Repasser en mono-source sur la source choisie, requête conservée : c'est là

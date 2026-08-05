@@ -193,4 +193,58 @@ describe('TachideskExplorerPage — global search', () => {
     expect(notPrevented).toBe(false);
     await waitFor(() => expect(searchCallsFor('1')).toBe(before + 1));
   });
+
+  it('blocks a keyboard Enter submission while sources are mid-refresh, just like the button', async () => {
+    // Le <form> reste actif même quand CatalogToolbar désactive « Scanner ».
+    // Sources déjà chargées une première fois (tableau non vide), puis un
+    // rafraîchissement en cours (`loadingSources` de nouveau vrai, ancien
+    // tableau toujours en place) : sans le même garde côté soumission, Entrée
+    // contournerait la protection du bouton.
+    // Objet-porteur plutôt qu'un `let` capturé : évite un souci de narrowing
+    // TypeScript sur une réaffectation qui n'a lieu que dans une closure async.
+    const refreshResolver: { current: ((value: Response) => void) | null } = { current: null };
+    let sourcesCallCount = 0;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: RequestInfo | URL) => {
+        const u = typeof url === 'string' ? url : url.toString();
+        if (u.includes('/sources/')) {
+          sourcesCallCount += 1;
+          if (sourcesCallCount === 1) {
+            return { ok: true, json: async () => mockSources } as Response;
+          }
+          // Le rafraîchissement ne se résout jamais pendant ce test : on veut
+          // observer l'état « en cours », pas son issue.
+          return new Promise<Response>((resolve) => {
+            refreshResolver.current = resolve;
+          });
+        }
+        return { ok: true, json: async () => [] } as Response;
+      }),
+    );
+    const user = userEvent.setup();
+    renderExplorer();
+
+    await waitFor(() => expect(screen.getByLabelText(/Source Suwayomi/i)).toHaveValue('1'));
+    await user.type(screen.getByPlaceholderText(/rechercher un manga/i), 'naruto');
+    await user.click(screen.getByRole('checkbox', { name: /toutes les sources/i }));
+
+    // Déclenche un second appel à `/sources/`, qui reste pendant : le tableau
+    // `sources` (non vide) n'est pas vidé entre-temps, seul `loadingSources`
+    // repasse à vrai.
+    await user.click(screen.getByRole('button', { name: /rafraîchir/i }));
+    await waitFor(() => expect(screen.getByRole('button', { name: /scanner/i })).toBeDisabled());
+
+    const before = totalSearchCalls();
+    const form = screen.getByPlaceholderText(/rechercher un manga/i).closest('form');
+    if (!form) throw new Error('search form not found');
+
+    fireEvent.submit(form);
+
+    // Aucune recherche globale ne doit partir tant que le rafraîchissement
+    // des sources est en cours.
+    expect(totalSearchCalls()).toBe(before);
+
+    refreshResolver.current?.({ ok: true, json: async () => mockSources } as Response);
+  });
 });

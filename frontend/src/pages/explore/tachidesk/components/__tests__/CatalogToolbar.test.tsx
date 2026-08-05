@@ -64,6 +64,24 @@ describe('CatalogToolbar — Scanner guard in global search', () => {
     expect(screen.getByRole('button', { name: /scanner/i })).toBeDisabled();
   });
 
+  // Le fixture de base a `sources: []` : sans un cas avec une source déjà
+  // présente, `loadingSources` n'est jamais isolé de `sources.length === 0`
+  // (les deux sont vrais à la fois dans le test ci-dessus), et retirer
+  // `loadingSources ||` du garde laisserait tout vert.
+  it('disables Scanner in global search while sources are loading, even with a source already present', () => {
+    render(
+      <CatalogToolbar
+        {...base}
+        filtersUnavailable={false}
+        globalSearch
+        sources={[{ id: '1', name: 'MangaDex', lang: 'en' }]}
+        loadingSources
+      />,
+    );
+
+    expect(screen.getByRole('button', { name: /scanner/i })).toBeDisabled();
+  });
+
   it('disables Scanner in global search when no source is installed', () => {
     render(
       <CatalogToolbar
