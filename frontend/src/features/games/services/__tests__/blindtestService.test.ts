@@ -64,6 +64,49 @@ describe('blindtestService', () => {
     });
   });
 
+  it('submitGuess accepts a wrong guess (the backend hides the secret with null)', async () => {
+    mocked.mockResolvedValue({
+      is_correct: false,
+      game_over: false,
+      won: false,
+      guesses: [{ title: 'Bleach', image: null, is_correct: false }],
+      attempts_left: 3,
+      theme_type: 'OP',
+      blindtest_sequence: 1,
+      blindtest_song: 'We Are!',
+      blindtest_artists: ['Hiroshi Kitadani'],
+      secret_title: null,
+      secret_image: null,
+      newly_unlocked_achievements: [],
+    });
+
+    const result = await blindtestService.submitGuess('Bleach');
+
+    expect(result.gameOver).toBe(false);
+    expect(result.won).toBe(false);
+    expect(result.secret_title).toBeUndefined();
+    expect(result.attemptsLeft).toBe(3);
+  });
+
+  it('getState resumes a running game (secret_title still null)', async () => {
+    mocked.mockResolvedValue({
+      video_url: 'v',
+      theme_type: 'OP',
+      guesses: [{ title: 'Bleach', is_correct: false }],
+      game_over: false,
+      won: false,
+      secret_title: null,
+      secret_image: null,
+      attempts_left: 3,
+    });
+
+    const result = await blindtestService.getState();
+
+    expect(result.gameOver).toBe(false);
+    expect(result.secret_title).toBeUndefined();
+    expect(result.guesses).toHaveLength(1);
+  });
+
   it('getTitles returns the title list', async () => {
     mocked.mockResolvedValue({ titles: ['Naruto', 'Bleach'] });
 
