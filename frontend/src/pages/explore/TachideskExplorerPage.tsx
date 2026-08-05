@@ -1,4 +1,5 @@
-import React, { useCallback } from 'react';
+import React, { useCallback, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { AnimatedPage } from '../../components/ui/AnimatedPage';
 import { useTachideskExplorer } from './tachidesk/hooks/useTachideskExplorer';
 import { ExplorerHeader } from './tachidesk/components/ExplorerHeader';
@@ -9,6 +10,8 @@ import { CatalogPagination } from './tachidesk/components/CatalogPagination';
 import { MangaDetailModal } from './tachidesk/components/MangaDetailModal';
 import { ExtensionsTab } from './tachidesk/components/ExtensionsTab';
 import { SourceFiltersModal } from './tachidesk/filters/SourceFiltersModal';
+import { useGlobalSearch } from './tachidesk/globalSearch/useGlobalSearch';
+import { GlobalSearchResults } from './tachidesk/globalSearch/GlobalSearchResults';
 
 const TachideskExplorerPage: React.FC = () => {
   const {
@@ -69,6 +72,38 @@ const TachideskExplorerPage: React.FC = () => {
     onToggleChapterRead,
     progressMediaId,
   } = useTachideskExplorer();
+
+  const { i18n } = useTranslation();
+  // Bascule mono-source / multi-source (Task 4) : `sections` porte les
+  // résultats de l'éventail, un par extension distincte.
+  const [globalSearch, setGlobalSearch] = useState(false);
+  const { sections, run: runGlobalSearch } = useGlobalSearch(sources, i18n.language);
+
+  // `e` reste optionnel : le bouton « Scanner » de CatalogToolbar appelle
+  // `onSubmit()` sans argument, le <form> lui passe l'événement natif. Sans ce
+  // `preventDefault`, valider au clavier (Entrée) rechargerait la page au lieu
+  // de lancer la recherche — un piège qu'aurait laissé un simple relais vers
+  // `runGlobalSearch`/`handleSearch` sans porter l'événement.
+  const handleSubmit = useCallback(
+    (e?: React.FormEvent) => {
+      if (e) e.preventDefault();
+      if (globalSearch) runGlobalSearch(searchQuery);
+      else void handleSearch(e);
+    },
+    [globalSearch, runGlobalSearch, searchQuery, handleSearch],
+  );
+
+  // Repasser en mono-source sur la source choisie, requête conservée : c'est là
+  // que pagination et filtres redeviennent disponibles. Ne PAS remettre
+  // `searchQuery` à zéro ici : c'est ce qui permet à l'utilisateur de retomber
+  // sur son texte de recherche au lieu de le retaper.
+  const handleSeeAll = useCallback(
+    (sourceId: string) => {
+      setGlobalSearch(false);
+      setSelectedSource(sourceId);
+    },
+    [setSelectedSource],
+  );
 
   const handleSelectCatalogTab = useCallback(() => {
     setActiveTab('catalog');
@@ -134,31 +169,45 @@ const TachideskExplorerPage: React.FC = () => {
                   loadingMangas={loadingMangas}
                   activeFilterCount={activeFilterCount}
                   filtersUnavailable={filtersUnavailable}
+                  globalSearch={globalSearch}
                   onSourceChange={setSelectedSource}
                   onSearchQueryChange={setSearchQuery}
-                  onSubmit={handleSearch}
+                  onSubmit={handleSubmit}
                   onOpenFilters={handleOpenFilters}
+                  onToggleGlobalSearch={setGlobalSearch}
                 />
 
-                {/* Results Grid */}
-                <MangaGrid
-                  mangas={mangas}
-                  selectedManga={selectedManga}
-                  loadingMangas={loadingMangas}
-                  onSelectManga={selectManga}
-                  getProxiedImageUrl={getProxiedImageUrl}
-                />
-
-                {/* Pagination + navigation alphabétique */}
-                {!loadingMangas && (mangas.length > 0 || page > 1) && (
-                  <CatalogPagination
-                    page={page}
-                    hasNextPage={hasNextPage}
-                    lastPage={lastPage}
-                    onGoToPage={goToPage}
-                    onSeekLetter={seekLetter}
-                    showAlphabet={showAlphabet}
+                {/* Résultats : un éventail de sections (une par extension) en
+                    multi-source, ou la grille + pagination habituelles sinon. */}
+                {globalSearch ? (
+                  <GlobalSearchResults
+                    sections={sections}
+                    onSelectManga={selectManga}
+                    getProxiedImageUrl={getProxiedImageUrl}
+                    onSeeAll={handleSeeAll}
                   />
+                ) : (
+                  <>
+                    <MangaGrid
+                      mangas={mangas}
+                      selectedManga={selectedManga}
+                      loadingMangas={loadingMangas}
+                      onSelectManga={selectManga}
+                      getProxiedImageUrl={getProxiedImageUrl}
+                    />
+
+                    {/* Pagination + navigation alphabétique */}
+                    {!loadingMangas && (mangas.length > 0 || page > 1) && (
+                      <CatalogPagination
+                        page={page}
+                        hasNextPage={hasNextPage}
+                        lastPage={lastPage}
+                        onGoToPage={goToPage}
+                        onSeekLetter={seekLetter}
+                        showAlphabet={showAlphabet}
+                      />
+                    )}
+                  </>
                 )}
               </main>
 

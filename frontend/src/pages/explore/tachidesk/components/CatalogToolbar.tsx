@@ -13,10 +13,14 @@ interface CatalogToolbarProps {
   /** `true` quand `/filters/` est injoignable : le bouton se désactive au lieu
    *  d'ouvrir une modale sur un arbre qu'on sait déjà absent. */
   filtersUnavailable: boolean;
+  /** Recherche multi-source (une extension par extension distincte) plutôt
+   *  que sur la seule source sélectionnée. */
+  globalSearch: boolean;
   onSourceChange: (value: string) => void;
   onSearchQueryChange: (value: string) => void;
   onSubmit: (e?: React.FormEvent) => void;
   onOpenFilters: () => void;
+  onToggleGlobalSearch: (next: boolean) => void;
 }
 
 const LABEL = 'text-[10px] font-black uppercase tracking-[0.2em] text-[#8F94A5]';
@@ -31,10 +35,12 @@ const CatalogToolbarComponent: React.FC<CatalogToolbarProps> = ({
   loadingMangas,
   activeFilterCount,
   filtersUnavailable,
+  globalSearch,
   onSourceChange,
   onSearchQueryChange,
   onSubmit,
   onOpenFilters,
+  onToggleGlobalSearch,
 }) => {
   return (
     <div className="flex flex-col items-stretch gap-4 rounded-2xl border border-[#F4F1E8]/10 bg-[#0F1016] p-6 md:flex-row md:items-end">
@@ -46,7 +52,8 @@ const CatalogToolbarComponent: React.FC<CatalogToolbarProps> = ({
           id="tachidesk-source-select"
           value={selectedSource}
           onChange={(e) => onSourceChange(e.target.value)}
-          className={FIELD}
+          disabled={globalSearch}
+          className={`${FIELD} disabled:cursor-not-allowed disabled:opacity-50`}
         >
           {sources.length === 0 && !loadingSources ? (
             <option value="">Aucune source installée</option>
@@ -59,6 +66,20 @@ const CatalogToolbarComponent: React.FC<CatalogToolbarProps> = ({
           )}
         </select>
       </div>
+
+      {/* Bascule mono-source / multi-source : le sélecteur ci-dessus et le
+          bouton Filtres n'ont pas de sens une fois qu'on interroge toutes les
+          extensions distinctes à la fois, donc ils se désactivent avec elle. */}
+      <label className="flex shrink-0 items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-[#8F94A5]">
+        <input
+          type="checkbox"
+          aria-label="Toutes les sources"
+          checked={globalSearch}
+          onChange={(e) => onToggleGlobalSearch(e.target.checked)}
+          className="h-4 w-4 accent-[#E8442B]"
+        />
+        Toutes les sources
+      </label>
 
       <form onSubmit={onSubmit} className="flex w-full flex-col gap-1.5 md:flex-1">
         <label htmlFor="tachidesk-search-input" className={LABEL}>
@@ -90,7 +111,7 @@ const CatalogToolbarComponent: React.FC<CatalogToolbarProps> = ({
       <button
         type="button"
         onClick={onOpenFilters}
-        disabled={filtersUnavailable}
+        disabled={filtersUnavailable || globalSearch}
         title={filtersUnavailable ? 'Source injoignable : filtres indisponibles' : undefined}
         className="rounded-xl border border-[#F4F1E8]/15 px-4 py-3 text-xs font-black uppercase tracking-wider text-[#8F94A5] transition-colors hover:border-[#FDB913] hover:text-[#F4F1E8] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-[#F4F1E8]/15 disabled:hover:text-[#8F94A5]"
       >

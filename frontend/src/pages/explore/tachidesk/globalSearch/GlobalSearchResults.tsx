@@ -1,0 +1,70 @@
+import React from 'react';
+import { MangaGrid } from '../components/MangaGrid';
+import type { GlobalSearchSection } from './useGlobalSearch';
+import type { Manga } from '../types';
+
+export interface GlobalSearchResultsProps {
+  sections: GlobalSearchSection[];
+  onSelectManga: (manga: Manga) => void;
+  getProxiedImageUrl: (url: string) => string;
+  /** Repasse en mono-source sur cette source, requête conservée. */
+  onSeeAll: (sourceId: string) => void;
+}
+
+const TITLE = 'font-manga text-sm font-black uppercase italic text-[#F4F1E8]';
+
+export const GlobalSearchResults: React.FC<GlobalSearchResultsProps> = ({
+  sections,
+  onSelectManga,
+  getProxiedImageUrl,
+  onSeeAll,
+}) => {
+  // Un message unique vaut mieux que N sections vides : l'utilisateur veut
+  // savoir « rien nulle part », pas relire trois fois « rien ici ».
+  const allEmpty =
+    sections.length > 0 && sections.every((s) => s.status === 'done' && s.mangas.length === 0);
+
+  if (allEmpty) {
+    return <p className="text-sm text-[#8F94A5]">Aucun résultat dans aucune des sources.</p>;
+  }
+
+  return (
+    <div className="space-y-8">
+      {sections.map((section) => (
+        <section key={section.source.id} className="space-y-3">
+          <div className="flex items-center justify-between gap-4">
+            <h3 className={TITLE}>
+              {section.source.name}
+              {section.status === 'done' && (
+                <span className="ml-2 text-[#8F94A5]">({section.mangas.length})</span>
+              )}
+            </h3>
+            {section.status === 'done' && section.mangas.length > 0 && (
+              <button
+                type="button"
+                onClick={() => onSeeAll(section.source.id)}
+                className="rounded-xl border border-[#F4F1E8]/15 px-3 py-1.5 text-[10px] font-black uppercase tracking-[0.2em] text-[#8F94A5] transition-colors hover:border-[#FDB913] hover:text-[#F4F1E8]"
+              >
+                Tout voir dans {section.source.name}
+              </button>
+            )}
+          </div>
+
+          {section.status === 'error' ? (
+            <p className="text-sm text-[#E8442B]">{section.error}</p>
+          ) : section.status === 'done' && section.mangas.length === 0 ? (
+            <p className="text-xs italic text-[#8F94A5]/70">Aucun résultat ici.</p>
+          ) : (
+            <MangaGrid
+              mangas={section.mangas}
+              selectedManga={null}
+              loadingMangas={section.status === 'loading'}
+              onSelectManga={onSelectManga}
+              getProxiedImageUrl={getProxiedImageUrl}
+            />
+          )}
+        </section>
+      ))}
+    </div>
+  );
+};

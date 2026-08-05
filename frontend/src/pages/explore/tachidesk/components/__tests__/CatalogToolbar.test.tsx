@@ -9,10 +9,12 @@ const base = {
   loadingSources: false,
   loadingMangas: false,
   activeFilterCount: 0,
+  globalSearch: false,
   onSourceChange: vi.fn(),
   onSearchQueryChange: vi.fn(),
   onSubmit: vi.fn(),
   onOpenFilters: vi.fn(),
+  onToggleGlobalSearch: vi.fn(),
 };
 
 describe('CatalogToolbar — filters availability', () => {
@@ -28,5 +30,24 @@ describe('CatalogToolbar — filters availability', () => {
     const button = screen.getByRole('button', { name: /Filtres/ });
     expect(button).toBeDisabled();
     expect(button).toHaveAttribute('title', expect.stringMatching(/injoignable/i));
+  });
+});
+
+describe('CatalogToolbar — global search toggle', () => {
+  it('disables the source select and the Filtres button once global search is on', () => {
+    // Ni l'un ni l'autre n'a de sens en multi-source : le sélecteur ne
+    // choisirait qu'une source parmi celles interrogées, et « Filtres »
+    // appliquerait un arbre qui n'appartient qu'à la source sélectionnée.
+    render(<CatalogToolbar {...base} filtersUnavailable={false} globalSearch />);
+
+    expect(screen.getByLabelText(/Source Suwayomi/i)).toBeDisabled();
+    expect(screen.getByRole('button', { name: /Filtres/ })).toBeDisabled();
+  });
+
+  it('keeps them enabled when global search is off', () => {
+    render(<CatalogToolbar {...base} filtersUnavailable={false} globalSearch={false} />);
+
+    expect(screen.getByLabelText(/Source Suwayomi/i)).toBeEnabled();
+    expect(screen.getByRole('button', { name: /Filtres/ })).toBeEnabled();
   });
 });
