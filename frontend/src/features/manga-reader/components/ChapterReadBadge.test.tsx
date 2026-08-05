@@ -8,7 +8,13 @@ describe('ChapterReadBadge', () => {
     const onToggleRead = vi.fn();
     render(
       <ChapterReadBadge
-        progress={{ number: 1, is_read: true, last_page_read: 82, page_count: 83 }}
+        progress={{
+          number: 1,
+          is_read: true,
+          is_bookmarked: false,
+          last_page_read: 82,
+          page_count: 83,
+        }}
         onToggleRead={onToggleRead}
       />,
     );
@@ -21,7 +27,13 @@ describe('ChapterReadBadge', () => {
   it('shows page progress for a chapter in progress', () => {
     render(
       <ChapterReadBadge
-        progress={{ number: 1, is_read: false, last_page_read: 11, page_count: 83 }}
+        progress={{
+          number: 1,
+          is_read: false,
+          is_bookmarked: false,
+          last_page_read: 11,
+          page_count: 83,
+        }}
         onToggleRead={vi.fn()}
       />,
     );
@@ -31,7 +43,13 @@ describe('ChapterReadBadge', () => {
   it('hides the counter when the page count is unknown', () => {
     render(
       <ChapterReadBadge
-        progress={{ number: 1, is_read: false, last_page_read: 0, page_count: 0 }}
+        progress={{
+          number: 1,
+          is_read: false,
+          is_bookmarked: false,
+          last_page_read: 0,
+          page_count: 0,
+        }}
         onToggleRead={vi.fn()}
       />,
     );
