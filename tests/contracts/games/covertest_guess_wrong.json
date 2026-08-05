@@ -1,0 +1,13 @@
+{
+  "game_over": false,
+  "guesses": [
+    {
+      "image": "v.jpg",
+      "is_correct": false,
+      "title": "Vinland"
+    }
+  ],
+  "is_correct": false,
+  "newly_unlocked_achievements": [],
+  "secret_title": null
+}

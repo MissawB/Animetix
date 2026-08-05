@@ -1,0 +1,16 @@
+{
+  "attempts_left": 4,
+  "blindtest_artists": [
+    "Ikimono"
+  ],
+  "blindtest_sequence": 1,
+  "blindtest_song": "Blue Bird",
+  "difficulty": "Normal",
+  "game_over": false,
+  "guesses": [],
+  "is_daily": false,
+  "max_attempts": 4,
+  "theme_type": "OP",
+  "video_url": "http://video.mp4",
+  "won": false
+}

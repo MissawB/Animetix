@@ -1,0 +1,13 @@
+{
+  "difficulty": "Normal",
+  "emojis": [
+    "🍥"
+  ],
+  "game_over": false,
+  "guesses": [],
+  "is_daily": false,
+  "is_ranked": false,
+  "media_type": "Anime",
+  "status": "started",
+  "total_emojis": 2
+}

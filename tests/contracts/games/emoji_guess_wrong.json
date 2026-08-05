@@ -1,0 +1,30 @@
+{
+  "difficulty": "Normal",
+  "emojis": [
+    "🍥",
+    "🦊"
+  ],
+  "game_over": false,
+  "guess_count": 1,
+  "guesses": [
+    {
+      "image": "http://img2.jpg",
+      "is_correct": false,
+      "title": "Bleach",
+      "title_en": "Bleach EN",
+      "title_jp": "ブリーチ"
+    }
+  ],
+  "is_correct": false,
+  "latest_guess": {
+    "image": "http://img2.jpg",
+    "is_correct": false,
+    "title": "Bleach",
+    "title_en": "Bleach EN",
+    "title_jp": "ブリーチ"
+  },
+  "media_type": "Anime",
+  "newly_unlocked_achievements": [],
+  "secret_title": null,
+  "total_emojis": 2
+}

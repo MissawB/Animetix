@@ -1,0 +1,22 @@
+{
+  "attempts_left": 3,
+  "blindtest_artists": [
+    "Ikimono"
+  ],
+  "blindtest_sequence": 1,
+  "blindtest_song": "Blue Bird",
+  "game_over": false,
+  "guesses": [
+    {
+      "image": "http://bleach.jpg",
+      "is_correct": false,
+      "title": "Bleach"
+    }
+  ],
+  "is_correct": false,
+  "newly_unlocked_achievements": [],
+  "secret_image": null,
+  "secret_title": null,
+  "theme_type": "OP",
+  "won": false
+}
