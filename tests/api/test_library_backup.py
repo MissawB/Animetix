@@ -96,6 +96,22 @@ def test_export_skips_a_work_with_nothing_to_say(library):
 
 
 @pytest.mark.django_db
+def test_export_marks_non_portable_when_identity_is_missing(library):
+    """Suwayomi répond (pas d'exception), mais ne rend pas l'identité de CETTE
+    œuvre précise — retirée côté source, par exemple. Distinct du cas
+    injoignable : ici `_suwayomi_identities` réussit, elle rend juste un
+    dictionnaire qui ne contient pas l'œuvre exportée."""
+    client, *_ = library
+    with patch(
+        "animetix.api.core.library_backup._suwayomi_identities", return_value={}
+    ):
+        payload = client.get(reverse("api_library_export")).json()
+
+    assert payload["portable"] is False
+    assert payload["works"][0]["url"] is None
+
+
+@pytest.mark.django_db
 def test_export_survives_an_unreachable_suwayomi(library):
     """Le fichier reste utilisable pour restaurer LA MÊME instance : c'est le cas
     d'usage principal. Il s'annonce simplement non portable."""

@@ -55,13 +55,18 @@ class LibraryExportView(APIView):
         }
         # Les catégories pointent vers le FAVORI, pas vers l'œuvre : une œuvre
         # n'est catégorisable que si elle est favorite.
+        # `prefetch_related` : sans lui, `category.favorites` refait une requête
+        # SQL PAR catégorie (N+1) — une seule requête suffit, groupée par la
+        # relation M2M.
         categories = list(
-            MangaCategory.objects.filter(user=user).order_by("position", "name")
+            MangaCategory.objects.filter(user=user)
+            .prefetch_related("favorites")
+            .order_by("position", "name")
         )
         names_by_favorite = {}
         for category in categories:
-            for favorite_id in category.favorites.values_list("id", flat=True):
-                names_by_favorite.setdefault(favorite_id, []).append(category.name)
+            for favorite in category.favorites.all():
+                names_by_favorite.setdefault(favorite.id, []).append(category.name)
 
         rows = (
             MangaReadingProgress.objects.filter(user=user)
