@@ -55,7 +55,7 @@ const renderModal = (
       progressMediaId="suwayomi:1:809"
       // Requis pour l'import préalable au catalogue : sans cette prop,
       // `onConfirm` refuse de mettre quoi que ce soit en file.
-      selectedSource="1"
+      mangaSource="1"
       onToggleChapterRead={overrides.onToggleChapterRead}
     />,
   );

@@ -12,6 +12,7 @@ import { ExtensionsTab } from './tachidesk/components/ExtensionsTab';
 import { SourceFiltersModal } from './tachidesk/filters/SourceFiltersModal';
 import { useGlobalSearch } from './tachidesk/globalSearch/useGlobalSearch';
 import { GlobalSearchResults } from './tachidesk/globalSearch/GlobalSearchResults';
+import { isSearchSubmitBlocked } from './tachidesk/globalSearch/searchSubmitGuard';
 
 const TachideskExplorerPage: React.FC = () => {
   const {
@@ -71,13 +72,18 @@ const TachideskExplorerPage: React.FC = () => {
     progressSummary,
     onToggleChapterRead,
     progressMediaId,
+    mangaSource,
   } = useTachideskExplorer();
 
   const { i18n } = useTranslation();
   // Bascule mono-source / multi-source (Task 4) : `sections` porte les
   // résultats de l'éventail, un par extension distincte.
   const [globalSearch, setGlobalSearch] = useState(false);
-  const { sections, run: runGlobalSearch } = useGlobalSearch(sources, i18n.language);
+  const {
+    sections,
+    run: runGlobalSearch,
+    reset: resetGlobalSearch,
+  } = useGlobalSearch(sources, i18n.language);
 
   // `e` reste optionnel : le bouton « Scanner » de CatalogToolbar appelle
   // `onSubmit()` sans argument, le <form> lui passe l'événement natif. Sans ce
@@ -86,19 +92,41 @@ const TachideskExplorerPage: React.FC = () => {
   // `runGlobalSearch`/`handleSearch` sans porter l'événement.
   //
   // Le <form> reste actif même quand CatalogToolbar désactive le bouton
-  // « Scanner » (sources pas encore chargées, ou rafraîchissement en cours) :
-  // Entrée dans le champ contournerait ce garde sans cette même condition ici.
+  // « Scanner » : Entrée dans le champ contournerait ce garde sans la MÊME
+  // condition ici — d'où le prédicat partagé plutôt qu'une seconde copie.
+  const submitBlocked = isSearchSubmitBlocked({
+    globalSearch,
+    loadingSources,
+    sourceCount: sources.length,
+    loadingMangas,
+  });
   const handleSubmit = useCallback(
     (e?: React.FormEvent) => {
       if (e) e.preventDefault();
-      if (globalSearch) {
-        if (loadingSources || sources.length === 0) return;
-        runGlobalSearch(searchQuery);
-      } else {
-        void handleSearch(e);
-      }
+      if (submitBlocked) return;
+      if (globalSearch) runGlobalSearch(searchQuery);
+      else void handleSearch(e);
     },
-    [globalSearch, runGlobalSearch, searchQuery, handleSearch, loadingSources, sources],
+    [globalSearch, runGlobalSearch, searchQuery, handleSearch, submitBlocked],
+  );
+
+  // Basculer l'interrupteur périme les résultats des DEUX modes : la grille
+  // mono affiche encore le catalogue chargé au montage (jamais « naruto »), et
+  // les sections multi-source gardent la requête précédente — sans le moindre
+  // état de chargement pour le signaler, donc rien ne distingue ces écrans
+  // d'une réponse fraîche. On vide l'éventail dans les deux sens, et on relance
+  // la recherche mono-source en revenant vers elle : l'utilisateur voit alors
+  // soit ce qu'il a demandé, soit l'invite à lancer une recherche.
+  //
+  // `handleSeeAll` ne passe PAS par ici : il a déjà sa propre relance ciblée
+  // (et changer de source y suffit), doubler la requête serait une régression.
+  const handleToggleGlobalSearch = useCallback(
+    (next: boolean) => {
+      setGlobalSearch(next);
+      resetGlobalSearch();
+      if (!next) void handleSearch();
+    },
+    [resetGlobalSearch, handleSearch],
   );
 
   // Repasser en mono-source sur la source choisie, requête conservée : c'est là
@@ -192,7 +220,7 @@ const TachideskExplorerPage: React.FC = () => {
                   onSearchQueryChange={setSearchQuery}
                   onSubmit={handleSubmit}
                   onOpenFilters={handleOpenFilters}
-                  onToggleGlobalSearch={setGlobalSearch}
+                  onToggleGlobalSearch={handleToggleGlobalSearch}
                 />
 
                 {/* Résultats : un éventail de sections (une par extension) en
@@ -259,7 +287,9 @@ const TachideskExplorerPage: React.FC = () => {
                 progressSummary={progressSummary}
                 onToggleChapterRead={onToggleChapterRead}
                 progressMediaId={progressMediaId}
-                selectedSource={selectedSource}
+                // La source de l'ŒUVRE ouverte, pas celle du sélecteur : en
+                // multi-source, la carte cliquée vient de sa propre section.
+                mangaSource={mangaSource}
               />
             </>
           ) : (

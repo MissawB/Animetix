@@ -60,9 +60,18 @@ export const useTachideskExplorer = () => {
   // connexion pendant que la popup est déjà montée laisse le suivi invisible
   // jusqu'au prochain re-render sans rapport (cf. ChapterList.tsx, idem).
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
-  const progressMediaId = selectedManga
-    ? `suwayomi:${selectedSource}:${selectedManga.id}`
-    : undefined;
+  // Source de l'ŒUVRE OUVERTE, distincte de la source du sélecteur. En
+  // recherche multi-source, la carte cliquée appartient à la section de SA
+  // source, qui n'est presque jamais `selectedSource` (le sélecteur reste sur
+  // la première source installée). Bâtir le composite sur `selectedSource`
+  // enregistrerait l'œuvre sous une source qui n'est pas la sienne : la
+  // lecture marcherait quand même (chapitres et pages se résolvent sur le seul
+  // id Suwayomi), donc la corruption serait silencieuse — jusqu'à ce que la
+  // même œuvre, rouverte en mono-source depuis sa vraie source, produise une
+  // SECONDE entrée de bibliothèque : favori perdu, progression à zéro,
+  // chapitres hors-ligne rangés sous l'autre clé et donc invisibles.
+  const [mangaSource, setMangaSource] = useState<string>('');
+  const progressMediaId = selectedManga ? `suwayomi:${mangaSource}:${selectedManga.id}` : undefined;
   const { data: progressSummary, byChapter: progressByChapter } = useMangaProgress(
     progressMediaId,
     isAuthenticated,
@@ -211,8 +220,13 @@ export const useTachideskExplorer = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedSource, activeTab, appliedFiltersParam]);
 
+  // `sourceId` est la source de la SECTION d'où vient la carte cliquée (voir
+  // `GlobalSearchResults`). Omis en mono-source : on retombe alors sur la
+  // source du sélecteur, donc ce mode ne change pas d'un iota.
   const selectManga = useCallback(
-    async (manga: Manga) => {
+    async (manga: Manga, sourceId?: string) => {
+      const source = sourceId || selectedSource;
+      setMangaSource(source);
       setSelectedManga(manga);
       setChapters([]);
       setMangaDetails(null);
@@ -230,7 +244,9 @@ export const useTachideskExplorer = () => {
         .catch(() => setMangaDetails(null));
 
       try {
-        const extId = `suwayomi:${selectedSource}:${manga.id}`;
+        // `source` (local), pas l'état `mangaSource` : celui-ci ne sera à jour
+        // qu'au rendu suivant, alors que cette requête part maintenant.
+        const extId = `suwayomi:${source}:${manga.id}`;
         void apiClient(`/api/v1/media/Manga/${extId}/favorite/`, { skipToast: true })
           .then(
             (data: {
@@ -263,7 +279,7 @@ export const useTachideskExplorer = () => {
 
   const toggleFavorite = useCallback(async () => {
     if (!selectedManga) return;
-    const extId = `suwayomi:${selectedSource}:${selectedManga.id}`;
+    const extId = `suwayomi:${mangaSource}:${selectedManga.id}`;
     setTogglingFavorite(true);
     try {
       const data: {
@@ -271,7 +287,7 @@ export const useTachideskExplorer = () => {
         status: 'reading' | 'completed' | 'plan_to_read' | null;
       } = await apiClient(`/api/v1/media/Manga/${extId}/favorite/`, {
         method: 'POST',
-        body: JSON.stringify({ source_id: selectedSource, suwayomi_manga_id: selectedManga.id }),
+        body: JSON.stringify({ source_id: mangaSource, suwayomi_manga_id: selectedManga.id }),
         skipToast: true,
       });
       setIsFavorited(data.is_favorite);
@@ -281,12 +297,12 @@ export const useTachideskExplorer = () => {
     } finally {
       setTogglingFavorite(false);
     }
-  }, [selectedManga, selectedSource]);
+  }, [selectedManga, mangaSource]);
 
   const updateFavoriteStatus = useCallback(
     async (status: 'reading' | 'completed' | 'plan_to_read') => {
       if (!selectedManga) return;
-      const extId = `suwayomi:${selectedSource}:${selectedManga.id}`;
+      const extId = `suwayomi:${mangaSource}:${selectedManga.id}`;
       setTogglingFavorite(true);
       try {
         const data: {
@@ -295,7 +311,7 @@ export const useTachideskExplorer = () => {
         } = await apiClient(`/api/v1/media/Manga/${extId}/favorite/`, {
           method: 'POST',
           body: JSON.stringify({
-            source_id: selectedSource,
+            source_id: mangaSource,
             suwayomi_manga_id: selectedManga.id,
             status,
           }),
@@ -309,7 +325,7 @@ export const useTachideskExplorer = () => {
         setTogglingFavorite(false);
       }
     },
-    [selectedManga, selectedSource],
+    [selectedManga, mangaSource],
   );
 
   const handleReadChapter = useCallback(
@@ -318,11 +334,11 @@ export const useTachideskExplorer = () => {
       setImportingChapter(String(chapter.id));
       setImportStatus('Synchronisation en cours...');
 
-      const extId = `suwayomi:${selectedSource}:${selectedManga.id}`;
+      const extId = `suwayomi:${mangaSource}:${selectedManga.id}`;
 
       try {
         await exploreService.importSuwayomiManga({
-          sourceId: selectedSource,
+          sourceId: mangaSource,
           mangaUrl: selectedManga.id,
         });
 
@@ -335,7 +351,7 @@ export const useTachideskExplorer = () => {
         setImportingChapter(null);
       }
     },
-    [selectedManga, selectedSource, navigate],
+    [selectedManga, mangaSource, navigate],
   );
 
   const getProxiedImageUrl = useCallback((url: string) => {
@@ -376,6 +392,9 @@ export const useTachideskExplorer = () => {
     filtersUnavailable: catalogFilters.filtersUnavailable,
     onFiltersApplied: catalogFilters.onFiltersApplied,
     selectedManga,
+    // Réservé à la FERMETURE (`setSelectedManga(null)`) : ouvrir une œuvre par
+    // ici court-circuiterait `selectManga`, seule à retenir la source de
+    // l'œuvre, et rendrait un composite `suwayomi::<id>` sans source.
     setSelectedManga,
     mangaDetails,
     chapters,
@@ -406,5 +425,9 @@ export const useTachideskExplorer = () => {
     progressSummary: isAuthenticated ? (progressSummary ?? null) : undefined,
     onToggleChapterRead: isAuthenticated ? onToggleChapterRead : undefined,
     progressMediaId, // même composite que la progression, consommé par MangaDetailModal pour la mise en file
+    // La source de l'œuvre ouverte, que la popup réutilise pour l'import
+    // préalable à la mise en file : sous `selectedSource`, le manga serait
+    // importé au nom d'une autre source que celle où l'utilisateur l'a trouvé.
+    mangaSource,
   };
 };

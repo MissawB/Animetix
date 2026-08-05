@@ -36,10 +36,12 @@ interface MangaDetailModalProps {
    *  (même valeur que celle qui alimente le suivi de lecture ci-dessus).
    *  `undefined` tant qu'aucune œuvre n'est sélectionnée. */
   progressMediaId?: string;
-  /** Id de la source Suwayomi sélectionnée, nécessaire pour importer l'œuvre
-   *  dans le catalogue local avant de mettre des chapitres en file (voir
-   *  `onConfirm` plus bas : sans cet import, `GET .../chapters/<n>/` rend 404). */
-  selectedSource?: string;
+  /** Id de la source de l'ŒUVRE OUVERTE — pas celle du sélecteur, dont elle
+   *  diffère dès que la carte vient d'une section multi-source. Nécessaire pour
+   *  importer l'œuvre dans le catalogue local avant de mettre des chapitres en
+   *  file (voir `onConfirm` plus bas : sans cet import, `GET .../chapters/<n>/`
+   *  rend 404), et l'import doit se faire au nom de la BONNE source. */
+  mangaSource?: string;
 }
 
 const STATUS_LABEL: Record<string, string> = {
@@ -72,7 +74,7 @@ const MangaDetailModalComponent: React.FC<MangaDetailModalProps> = ({
   progressSummary,
   onToggleChapterRead,
   progressMediaId,
-  selectedSource,
+  mangaSource,
 }) => {
   // Le suivi de lecture n'est branché (par le hook appelant) que pour un
   // utilisateur connecté : son absence EST le signal « visiteur anonyme ».
@@ -115,10 +117,10 @@ const MangaDetailModalComponent: React.FC<MangaDetailModalProps> = ({
   // qui ne reçoit pas `skipToast` sur cet appel).
   const handleConfirmQueue = useCallback(
     async (numbers: number[]) => {
-      if (!selectedManga || !selectedSource) return;
+      if (!selectedManga || !mangaSource) return;
       try {
         await exploreService.importSuwayomiManga({
-          sourceId: selectedSource,
+          sourceId: mangaSource,
           mangaUrl: selectedManga.id,
         });
       } catch {
@@ -140,7 +142,7 @@ const MangaDetailModalComponent: React.FC<MangaDetailModalProps> = ({
         })),
       );
     },
-    [addToQueue, progressMediaId, selectedManga, selectedSource, sortedChapters, titles],
+    [addToQueue, progressMediaId, selectedManga, mangaSource, sortedChapters, titles],
   );
 
   const rawStatus = mangaDetails?.status || '';

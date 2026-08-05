@@ -65,5 +65,13 @@ export function useGlobalSearch(sources: Source[], appLang: string) {
     [sources, appLang],
   );
 
-  return { sections, run };
+  // Oublie l'éventail précédent. Le numéro de recherche est incrémenté avec :
+  // sans ça, les réponses encore en vol de la recherche abandonnée
+  // repeupleraient les sections juste après les avoir vidées.
+  const reset = useCallback(() => {
+    runId.current += 1;
+    setSections([]);
+  }, []);
+
+  return { sections, run, reset };
 }

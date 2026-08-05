@@ -81,6 +81,35 @@ const mockFetchWithResultsFrom = (resultsSourceId: string) =>
     return { ok: true, json: async () => [] } as Response;
   });
 
+/** Monte l'explorateur avec le catalogue MONO-source bloqué en chargement : la
+ *  première requête `/search/` (celle du montage) ne se résout jamais, les
+ *  suivantes répondent normalement. C'est la fenêtre de 3,4 s pendant laquelle
+ *  l'utilisateur arrive et coche la case. */
+const withPendingMonoCatalog = async (
+  scenario: (user: ReturnType<typeof userEvent.setup>) => Promise<void>,
+) => {
+  const calls = { search: 0 };
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: RequestInfo | URL) => {
+      const u = typeof url === 'string' ? url : url.toString();
+      if (u.includes('/sources/')) return { ok: true, json: async () => mockSources } as Response;
+      if (u.includes('/search/')) {
+        calls.search += 1;
+        if (calls.search === 1) return new Promise<Response>(() => {});
+        return { ok: true, json: async () => ({ mangas: [] }) } as Response;
+      }
+      return { ok: true, json: async () => [] } as Response;
+    }),
+  );
+  const user = userEvent.setup();
+  renderExplorer();
+
+  await waitFor(() => expect(screen.getByLabelText(/Source Suwayomi/i)).toHaveValue('1'));
+  await waitFor(() => expect(calls.search).toBe(1));
+  await scenario(user);
+};
+
 describe('TachideskExplorerPage — global search', () => {
   beforeEach(() => {
     queryClient.clear();
@@ -246,5 +275,105 @@ describe('TachideskExplorerPage — global search', () => {
     expect(totalSearchCalls()).toBe(before);
 
     refreshResolver.current?.({ ok: true, json: async () => mockSources } as Response);
+  });
+
+  it('does not gate the fan-out on the mono-source catalogue still loading', () => {
+    // Catalogue mono-source en cours de chargement (3,4 s sur MangaDex au
+    // montage) : le bouton se désactivait alors AUSSI en multi-source, le clic
+    // était perdu et rien ne le rejouait — pendant qu'Entrée, elle, lançait
+    // bien l'éventail à la même seconde.
+    return withPendingMonoCatalog(async (user) => {
+      await user.click(screen.getByRole('checkbox', { name: /toutes les sources/i }));
+      await user.click(screen.getByRole('button', { name: /scanner/i }));
+
+      await waitFor(() => expect(searchCallsFor('2')).toBe(1));
+    });
+  });
+
+  it('keeps the Scanner label instead of a spinner about the other mode', () =>
+    // Le spinner ne parle que du catalogue mono-source : l'afficher pendant
+    // que la zone multi-source invite encore à lancer une recherche annonce
+    // une recherche qui n'existe pas.
+    withPendingMonoCatalog(async (user) => {
+      await user.click(screen.getByRole('checkbox', { name: /toutes les sources/i }));
+
+      const scanner = screen.getByRole('button', { name: /scanner/i });
+      expect(scanner).toBeEnabled();
+      expect(scanner).toHaveTextContent(/scanner/i);
+    }));
+});
+
+describe('TachideskExplorerPage — bascule mono/multi', () => {
+  beforeEach(() => {
+    queryClient.clear();
+    vi.restoreAllMocks();
+    vi.stubGlobal('fetch', vi.fn());
+    addToQueue.mockClear();
+    useAuthStore.setState({ isAuthenticated: false });
+  });
+
+  // Le catalogue populaire du montage (requête vide) et le résultat de
+  // « naruto » portent des titres DIFFÉRENTS : c'est la seule façon de voir
+  // qu'une grille est restée sur un contenu périmé.
+  const mockFetchDistinguishingQueries = () =>
+    vi.fn(async (url: RequestInfo | URL) => {
+      const u = typeof url === 'string' ? url : url.toString();
+      if (u.includes('/sources/')) return { ok: true, json: async () => mockSources } as Response;
+      if (u.includes('/search/')) {
+        const naruto = u.includes('q=naruto');
+        const source2 = u.includes('source_id=2&');
+        const title = source2
+          ? 'Naruto vu par Manganato'
+          : naruto
+            ? 'Naruto vu par MangaDex'
+            : 'Populaire du montage';
+        return {
+          ok: true,
+          json: async () => ({ mangas: [{ id: 'm1', title, thumbnailUrl: '' }] }),
+        } as Response;
+      }
+      return { ok: true, json: async () => [] } as Response;
+    });
+
+  const searchGloballyForNaruto = async () => {
+    vi.stubGlobal('fetch', mockFetchDistinguishingQueries());
+    const user = userEvent.setup();
+    renderExplorer();
+
+    await waitFor(() => expect(screen.getByLabelText(/Source Suwayomi/i)).toHaveValue('1'));
+    await screen.findByText('Populaire du montage');
+    await user.type(screen.getByPlaceholderText(/rechercher un manga/i), 'naruto');
+    await user.click(screen.getByRole('checkbox', { name: /toutes les sources/i }));
+    await user.click(screen.getByRole('button', { name: /scanner/i }));
+    await screen.findByText('Naruto vu par Manganato');
+    return user;
+  };
+
+  it('refreshes the mono grid when leaving global search', async () => {
+    // Sans relance, la grille mono ré-affiche le catalogue populaire chargé au
+    // montage — jamais rien de « naruto » n'y a été demandé — pendant que le
+    // champ affiche « naruto » : rien ne distingue cet écran d'un résultat.
+    const user = await searchGloballyForNaruto();
+
+    await user.click(screen.getByRole('checkbox', { name: /toutes les sources/i }));
+
+    await screen.findByText('Naruto vu par MangaDex');
+    expect(screen.queryByText('Populaire du montage')).not.toBeInTheDocument();
+  });
+
+  it('clears the stale sections when coming back to global search', async () => {
+    // Décocher puis recocher après avoir changé la requête ré-affichait
+    // instantanément les anciennes sections « naruto », sans chargement et
+    // sans invite : des résultats d'une requête jamais lancée.
+    const user = await searchGloballyForNaruto();
+
+    await user.click(screen.getByRole('checkbox', { name: /toutes les sources/i }));
+    const input = screen.getByPlaceholderText(/rechercher un manga/i);
+    await user.clear(input);
+    await user.type(input, 'one piece');
+    await user.click(screen.getByRole('checkbox', { name: /toutes les sources/i }));
+
+    expect(await screen.findByText(/lance une recherche pour interroger/i)).toBeInTheDocument();
+    expect(screen.queryByText('Naruto vu par Manganato')).not.toBeInTheDocument();
   });
 });

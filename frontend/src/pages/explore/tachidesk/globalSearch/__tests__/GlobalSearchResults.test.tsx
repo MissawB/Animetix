@@ -55,6 +55,19 @@ describe('GlobalSearchResults', () => {
     expect(onSeeAll).toHaveBeenCalledWith('2');
   });
 
+  // La source voyage AVEC le manga : sans elle, l'aval reconstruit l'identité
+  // depuis la source du sélecteur et enregistre l'œuvre sous une source qui
+  // n'est pas la sienne.
+  it('hands over the source of the section the card belongs to', async () => {
+    const onSelectManga = vi.fn();
+    const user = userEvent.setup();
+    render(<GlobalSearchResults sections={SECTIONS} {...props} onSelectManga={onSelectManga} />);
+
+    await user.click(screen.getByRole('button', { name: /naruto/i }));
+
+    expect(onSelectManga).toHaveBeenCalledWith(expect.objectContaining({ id: 'a' }), '2');
+  });
+
   it('says so when every source came back empty', () => {
     // Deux sections vides, pas une : avec une seule, supprimer l'early-return
     // `allEmpty` laisserait passer ce test quand même (le repli par section

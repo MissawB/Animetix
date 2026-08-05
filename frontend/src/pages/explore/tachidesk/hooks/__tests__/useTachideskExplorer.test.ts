@@ -237,12 +237,35 @@ describe('useTachideskExplorer', () => {
     const { result } = renderHook(() => useTachideskExplorer(), { wrapper });
     await waitFor(() => expect(result.current.selectedSource).toBe('src-1'));
 
-    act(() => {
-      result.current.setSelectedManga(mockMangas[0]);
+    // Par `selectManga`, la seule porte d'entrée : c'est elle qui retient la
+    // source de l'œuvre (celle de sa section en multi-source, celle du
+    // sélecteur sinon). `setSelectedManga` ne sert qu'à FERMER la popup.
+    await act(async () => {
+      await result.current.selectManga(mockMangas[0]);
     });
 
     await waitFor(() => expect(result.current.progressMediaId).toMatch(/^suwayomi:src-1:/));
     expect(result.current.progressMediaId).toBe('suwayomi:src-1:manga-1');
+  });
+
+  it('builds the composite on the source the work was opened from, not the selector', async () => {
+    // Multi-source : la carte cliquée vient d'une section dont la source n'est
+    // pas celle du sélecteur. Sous `selectedSource`, l'œuvre s'enregistrerait
+    // sous une source qui n'est pas la sienne — et se dédoublerait dès qu'on
+    // la rouvre en mono-source depuis sa vraie source.
+    const { result } = renderHook(() => useTachideskExplorer(), { wrapper });
+    await waitFor(() => expect(result.current.selectedSource).toBe('src-1'));
+
+    await act(async () => {
+      await result.current.selectManga(mockMangas[0], 'src-2');
+    });
+
+    expect(result.current.progressMediaId).toBe('suwayomi:src-2:manga-1');
+    expect(result.current.mangaSource).toBe('src-2');
+    expect(mockApiClient).toHaveBeenCalledWith(
+      '/api/v1/media/Manga/suwayomi:src-2:manga-1/favorite/',
+      { skipToast: true },
+    );
   });
 
   it('keeps progress fields undefined and makes no progress network call for an anonymous visitor', async () => {

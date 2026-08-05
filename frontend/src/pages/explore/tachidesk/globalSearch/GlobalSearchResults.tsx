@@ -5,7 +5,10 @@ import type { Manga } from '../types';
 
 export interface GlobalSearchResultsProps {
   sections: GlobalSearchSection[];
-  onSelectManga: (manga: Manga) => void;
+  /** La source de la SECTION accompagne le manga : sans elle, l'aval
+   *  reconstruirait l'identité depuis la source du sélecteur, qui n'a aucune
+   *  raison d'être celle de la carte cliquée. */
+  onSelectManga: (manga: Manga, sourceId: string) => void;
   getProxiedImageUrl: (url: string) => string;
   /** Repasse en mono-source sur cette source, requête conservée. */
   onSeeAll: (sourceId: string) => void;
@@ -70,7 +73,7 @@ export const GlobalSearchResults: React.FC<GlobalSearchResultsProps> = ({
               mangas={section.mangas}
               selectedManga={null}
               loadingMangas={section.status === 'loading'}
-              onSelectManga={onSelectManga}
+              onSelectManga={(manga) => onSelectManga(manga, section.source.id)}
               getProxiedImageUrl={getProxiedImageUrl}
             />
           )}

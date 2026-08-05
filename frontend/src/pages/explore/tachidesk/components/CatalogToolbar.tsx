@@ -1,5 +1,6 @@
 import React from 'react';
 import { Search, Loader2 } from 'lucide-react';
+import { isSearchSubmitBlocked } from '../globalSearch/searchSubmitGuard';
 import type { Source } from '../types';
 
 interface CatalogToolbarProps {
@@ -102,15 +103,20 @@ const CatalogToolbarComponent: React.FC<CatalogToolbarProps> = ({
       <button
         type="button"
         onClick={() => onSubmit()}
-        // En multi-source, lancer la recherche avant que `/sources/` ait
-        // répondu grouperait un tableau vide : aucune section ne se peuple
-        // jamais, et rien ne relance la recherche à l'arrivée des sources —
-        // une impasse. On bloque donc « Scanner » tant qu'aucune source n'est
-        // disponible, plutôt que de laisser l'utilisateur dans le vide.
-        disabled={loadingMangas || (globalSearch && (loadingSources || sources.length === 0))}
+        // Prédicat PARTAGÉ avec la soumission au clavier (voir
+        // `searchSubmitGuard`) : deux copies avaient déjà divergé.
+        disabled={isSearchSubmitBlocked({
+          globalSearch,
+          loadingSources,
+          sourceCount: sources.length,
+          loadingMangas,
+        })}
         className="inline-flex w-full items-center justify-center gap-2 rounded-xl border-none bg-[#E8442B] px-8 py-3 font-manga text-base font-black uppercase italic text-[#F4F1E8] transition-colors hover:bg-[#c93a24] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FDB913] disabled:cursor-not-allowed disabled:opacity-50 md:w-auto"
       >
-        {loadingMangas ? <Loader2 className="h-5 w-5 animate-spin" /> : 'Scanner'}
+        {/* Le spinner ne parle que du catalogue mono-source : l'afficher en
+            multi-source annoncerait une recherche en cours pendant que la zone
+            de résultats, elle, invite encore à en lancer une. */}
+        {!globalSearch && loadingMangas ? <Loader2 className="h-5 w-5 animate-spin" /> : 'Scanner'}
       </button>
 
       <button

@@ -64,3 +64,29 @@ def test_empty_payload_yields_an_empty_list():
     adapter = SuwayomiAdapter()
     with patch.object(adapter, "_query", return_value={}):
         assert adapter.get_sources() == []
+
+
+def test_a_schema_without_extension_falls_back_instead_of_losing_sources():
+    """`extension` est un ajout : sur un Suwayomi qui ne l'expose pas, la
+    requête entière est invalide et `_query` rend `{}`. Sans repli, la liste
+    des sources se vide — en mono-source aussi, où ce champ ne sert à rien."""
+    adapter = SuwayomiAdapter()
+    without_extension = {
+        "sources": {"nodes": [{"id": "1", "name": "MangaDex", "lang": "en"}]}
+    }
+    with patch.object(adapter, "_query", side_effect=[{}, without_extension]) as query:
+        sources = adapter.get_sources()
+
+    assert sources == [{"id": "1", "name": "MangaDex", "lang": "en", "pkg": None}]
+    # Le repli doit vraiment retirer le champ fautif, pas rejouer à l'identique.
+    assert "extension" in query.call_args_list[0].args[0]
+    assert "extension" not in query.call_args_list[1].args[0]
+
+
+def test_the_enriched_query_is_not_replayed_when_it_worked():
+    """Un serveur sain ne doit pas payer un aller-retour de plus."""
+    adapter = SuwayomiAdapter()
+    with patch.object(adapter, "_query", return_value=RAW) as query:
+        adapter.get_sources()
+
+    assert query.call_count == 1

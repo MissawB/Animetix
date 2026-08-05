@@ -108,20 +108,38 @@ class SuwayomiAdapter(SuwayomiPort):
             logger.error(f"Failed to query Suwayomi at {self.url}: {e}")
             return {}
 
-    def get_sources(self) -> List[Dict[str, Any]]:
-        q = """
-        query {
-          sources {
-            nodes {
+    @staticmethod
+    def _sources_query(with_extension: bool) -> str:
+        extension = "extension { pkgName }" if with_extension else ""
+        return f"""
+        query {{
+          sources {{
+            nodes {{
               id
               name
               lang
-              extension { pkgName }
-            }
-          }
-        }
+              {extension}
+            }}
+          }}
+        }}
         """
-        data = self._query(q)
+
+    def get_sources(self) -> List[Dict[str, Any]]:
+        data = self._query(self._sources_query(with_extension=True))
+        # Le schéma Suwayomi a déjà dérivé sous nos pieds une fois (cf.
+        # `get_pages`). Si `SourceType` n'expose pas `extension`, la requête
+        # ENTIÈRE est invalide et `_query` rend `{}` : la vue répondrait 200
+        # avec une liste vide, et l'explorateur afficherait « Aucune source
+        # installée » — y compris en mono-source, où le champ enrichi ne sert
+        # à rien. On rejoue donc sans lui : les sources reviennent avec
+        # `pkg: None` (chacune sa propre extension côté client, recherche
+        # multi-source dégradée) plutôt que de disparaître.
+        if not data.get("sources"):
+            logger.warning(
+                "Suwayomi: `extension` absent du schéma des sources, "
+                "repli sur la requête sans regroupement d'extension"
+            )
+            data = self._query(self._sources_query(with_extension=False))
         nodes = data.get("sources", {}).get("nodes", [])
         # `pkg` est aplati ici plutôt que rendu imbriqué : c'est l'identité
         # d'extension dont le client a besoin pour regrouper les 61 variantes de
