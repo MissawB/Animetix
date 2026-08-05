@@ -47,6 +47,11 @@ class DjangoMangaProgressRepositoryAdapter(MangaProgressRepositoryPort):
                     Value(False),
                     output_field=BooleanField(),
                 ),
+                bookmark_flag=Coalesce(
+                    Subquery(progress.values("is_bookmarked")[:1]),
+                    Value(False),
+                    output_field=BooleanField(),
+                ),
                 page_cursor=Coalesce(
                     Subquery(progress.values("last_page_read")[:1]),
                     Value(0),
@@ -60,6 +65,7 @@ class DjangoMangaProgressRepositoryAdapter(MangaProgressRepositoryPort):
             {
                 "number": row.number,
                 "is_read": row.read_flag,
+                "is_bookmarked": row.bookmark_flag,
                 "last_page_read": row.page_cursor,
                 "page_count": row.pages_known,
                 "external_id": row.external_id,

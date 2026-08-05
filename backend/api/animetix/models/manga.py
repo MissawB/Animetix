@@ -95,6 +95,9 @@ class MangaReadingProgress(models.Model):
     # Index 0-based, comme `lastPageRead` de Suwayomi et `currentPageIndex` du lecteur.
     last_page_read = models.IntegerField(default=0)
     is_read = models.BooleanField(default=False)
+    # Champ frère de `is_read`, et non un modèle à part : un signet appartient à
+    # la même paire (utilisateur, chapitre), déjà unique ici.
+    is_bookmarked = models.BooleanField(default=False)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:

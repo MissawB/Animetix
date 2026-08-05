@@ -33,6 +33,7 @@ class MangaProgressService:
             {
                 "number": row["number"],
                 "is_read": row["is_read"],
+                "is_bookmarked": row["is_bookmarked"],
                 "last_page_read": row["last_page_read"],
                 "page_count": row["page_count"],
             }

@@ -50,6 +50,7 @@ def test_put_then_get_progress_roundtrip(reader):
     assert payload["chapters"][0] == {
         "number": 164.2,
         "is_read": False,
+        "is_bookmarked": False,
         "last_page_read": 1,
         "page_count": 3,
     }
@@ -215,6 +216,29 @@ def test_string_false_is_not_read_as_true(reader):
 
     res = client.put(put_url, {"last_page_read": 2, "is_read": "true"}, format="json")
     assert res.data["is_read"] is True
+
+
+@pytest.mark.django_db
+def test_progress_payload_carries_the_bookmark_flag(reader):
+    client, user, _manga, chapter = reader
+    MangaReadingProgress.objects.create(user=user, chapter=chapter, is_bookmarked=True)
+
+    url = reverse("api_manga_progress", kwargs={"media_id": "suwayomi:1:809"})
+    rows = client.get(url).json()["chapters"]
+
+    assert [row["is_bookmarked"] for row in rows] == [True]
+
+
+@pytest.mark.django_db
+def test_a_chapter_without_progress_is_not_bookmarked(reader):
+    """Le drapeau doit valoir `False` — pas être absent — pour un chapitre jamais
+    touché : le client filtre dessus sans avoir à distinguer les deux cas."""
+    client, *_ = reader
+
+    url = reverse("api_manga_progress", kwargs={"media_id": "suwayomi:1:809"})
+    rows = client.get(url).json()["chapters"]
+
+    assert rows[0]["is_bookmarked"] is False
 
 
 @pytest.mark.django_db
