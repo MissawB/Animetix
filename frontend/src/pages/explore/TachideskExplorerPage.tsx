@@ -92,8 +92,12 @@ const TachideskExplorerPage: React.FC = () => {
   // `runGlobalSearch`/`handleSearch` sans porter l'événement.
   //
   // Le <form> reste actif même quand CatalogToolbar désactive le bouton
-  // « Scanner » : Entrée dans le champ contournerait ce garde sans la MÊME
-  // condition ici — d'où le prédicat partagé plutôt qu'une seconde copie.
+  // « Scanner » sur `loadingMangas` : en mono-source, Entrée doit pourtant
+  // PASSER — c'était déjà le comportement d'avant la branche, et le garder
+  // est la seule chose qui distingue encore `isSearchSubmitBlocked` (ce
+  // hook) de `isSearchButtonDisabled` (CatalogToolbar). Les deux partagent
+  // en revanche la règle multi-source : d'où le prédicat commun plutôt
+  // qu'une seconde copie de CETTE règle-là.
   const submitBlocked = isSearchSubmitBlocked({
     globalSearch,
     loadingSources,

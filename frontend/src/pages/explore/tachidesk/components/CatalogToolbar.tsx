@@ -1,6 +1,6 @@
 import React from 'react';
 import { Search, Loader2 } from 'lucide-react';
-import { isSearchSubmitBlocked } from '../globalSearch/searchSubmitGuard';
+import { isSearchButtonDisabled } from '../globalSearch/searchSubmitGuard';
 import type { Source } from '../types';
 
 interface CatalogToolbarProps {
@@ -103,9 +103,11 @@ const CatalogToolbarComponent: React.FC<CatalogToolbarProps> = ({
       <button
         type="button"
         onClick={() => onSubmit()}
-        // Prédicat PARTAGÉ avec la soumission au clavier (voir
-        // `searchSubmitGuard`) : deux copies avaient déjà divergé.
-        disabled={isSearchSubmitBlocked({
+        // Le bouton et la soumission clavier partagent la règle MULTI-source
+        // (voir `searchSubmitGuard`) mais pas la règle mono-source : le
+        // bouton reste gardé par `loadingMangas` (spinner honnête), la
+        // soumission clavier ne l'est plus depuis la régression corrigée ici.
+        disabled={isSearchButtonDisabled({
           globalSearch,
           loadingSources,
           sourceCount: sources.length,

@@ -119,4 +119,19 @@ describe('CatalogToolbar — Scanner guard in global search', () => {
 
     expect(screen.getByRole('button', { name: /scanner/i })).toBeEnabled();
   });
+
+  // Constat résiduel : l'unification du garde du bouton avec celui de la
+  // soumission clavier ne doit PAS faire perdre au bouton son propre garde
+  // mono-source (`loadingMangas`), qui existait déjà avant la branche. Ce
+  // test rougit si `loadingMangas` disparaît du garde du bouton.
+  it('keeps Scanner disabled in mono-source mode while the catalogue is loading', () => {
+    render(
+      <CatalogToolbar {...base} filtersUnavailable={false} globalSearch={false} loadingMangas />,
+    );
+
+    // Le spinner remplace le libellé « Scanner » pendant le chargement (voir
+    // plus haut) : son nom accessible disparaît avec lui, d'où le repérage
+    // par position — seuls deux boutons existent ici, Scanner puis Filtres.
+    expect(screen.getAllByRole('button')[0]).toBeDisabled();
+  });
 });

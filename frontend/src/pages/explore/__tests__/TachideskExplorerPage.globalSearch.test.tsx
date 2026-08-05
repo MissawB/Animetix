@@ -301,6 +301,36 @@ describe('TachideskExplorerPage — global search', () => {
       expect(scanner).toBeEnabled();
       expect(scanner).toHaveTextContent(/scanner/i);
     }));
+
+  // Constat résiduel : l'unification du garde avait fait retomber la
+  // soumission clavier MONO-source sur `loadingMangas`, ce que la branche
+  // ne faisait pas avant elle (`void handleSearch(e)`, aucun garde). Reste
+  // en mono-source (case décochée) tout du long — c'est la forme miroir du
+  // test « does not gate the fan-out » ci-dessus, côté clavier plutôt que
+  // clic, et côté mono plutôt que multi.
+  it('submits the mono-source search on Enter while the catalogue is still loading', () =>
+    withPendingMonoCatalog(async (user) => {
+      const input = screen.getByPlaceholderText(/rechercher un manga/i);
+      await user.type(input, 'naruto');
+
+      const form = input.closest('form');
+      if (!form) throw new Error('search form not found');
+      // Le bouton, lui, reste désactivé pendant ce chargement — seule la
+      // soumission via le <form> (Entrée) doit passer. Le spinner (voir
+      // CatalogToolbar) remplace le libellé « Scanner » tant que le
+      // catalogue mono-source charge, donc plus de nom accessible à viser :
+      // repérage par position dans le DOM, le bouton étant le frère
+      // immédiat du <form> dans la barre d'outils.
+      const scannerButton = form.nextElementSibling;
+      expect(scannerButton).toBeDisabled();
+
+      fireEvent.submit(form);
+
+      // Une deuxième requête `/search/` part malgré la première encore en
+      // vol : sans quoi la recherche tapée au clavier ne part jamais, et rien
+      // ne la rejoue une fois le catalogue chargé.
+      await waitFor(() => expect(searchCallsFor('1')).toBe(2));
+    }));
 });
 
 describe('TachideskExplorerPage — bascule mono/multi', () => {
