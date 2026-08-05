@@ -42,6 +42,7 @@ interface ApiChapter {
 interface ChapterProgress {
   number: number;
   is_read: boolean;
+  is_bookmarked: boolean;
   last_page_read: number;
   page_count: number;
 }
@@ -69,8 +70,10 @@ vi.mock('../../progress/useMangaProgress', () => ({
 }));
 
 const markChaptersReadMock = vi.fn().mockResolvedValue(undefined);
+const putChapterBookmarkMock = vi.fn().mockResolvedValue(undefined);
 vi.mock('../../progress/progressService', () => ({
   markChaptersRead: (...args: unknown[]) => markChaptersReadMock(...args),
+  putChapterBookmark: (...args: unknown[]) => putChapterBookmarkMock(...args),
 }));
 
 const TWO_CHAPTERS: ApiChapter[] = [
@@ -93,6 +96,7 @@ describe('ChapterList', () => {
     mockByChapter = new Map();
     invalidateQueriesMock.mockClear();
     markChaptersReadMock.mockClear();
+    putChapterBookmarkMock.mockClear();
   });
 
   it('renders a loading message', () => {
@@ -135,7 +139,7 @@ describe('ChapterList', () => {
     mockState.isAuthenticated = true;
     mockProgressData = { resume: { chapter_number: 2 }, read_count: 1, total_count: 2 };
     mockByChapter = new Map([
-      [1, { number: 1, is_read: true, last_page_read: 82, page_count: 83 }],
+      [1, { number: 1, is_read: true, is_bookmarked: false, last_page_read: 82, page_count: 83 }],
     ]);
     setChapters({ isLoading: false, isError: false, data: TWO_CHAPTERS });
     renderList();
@@ -154,7 +158,7 @@ describe('ChapterList', () => {
     mockState.isAuthenticated = true;
     mockProgressData = { resume: null, read_count: 0, total_count: 1 };
     mockByChapter = new Map([
-      [1, { number: 1, is_read: true, last_page_read: 82, page_count: 83 }],
+      [1, { number: 1, is_read: true, is_bookmarked: false, last_page_read: 82, page_count: 83 }],
     ]);
     setChapters({
       isLoading: false,
@@ -180,7 +184,7 @@ describe('ChapterList', () => {
     // anonyme ne doit jamais les voir ni déclencher le hook en mode "enabled".
     mockProgressData = { resume: { chapter_number: 2 }, read_count: 1, total_count: 2 };
     mockByChapter = new Map([
-      [1, { number: 1, is_read: true, last_page_read: 82, page_count: 83 }],
+      [1, { number: 1, is_read: true, is_bookmarked: false, last_page_read: 82, page_count: 83 }],
     ]);
     setChapters({ isLoading: false, isError: false, data: TWO_CHAPTERS });
     renderList();
@@ -189,6 +193,73 @@ describe('ChapterList', () => {
     expect(
       screen.queryByRole('button', { name: /marquer comme (non )?lu/i }),
     ).not.toBeInTheDocument();
+  });
+
+  /** Deux chapitres affichés, le SECOND seulement marqué. */
+  const withOneBookmark = () => {
+    mockState.isAuthenticated = true;
+    setChapters({ data: TWO_CHAPTERS, isLoading: false, isError: false });
+    mockByChapter = new Map([
+      [1, { number: 1, is_read: false, is_bookmarked: false, last_page_read: 0, page_count: 0 }],
+      [2, { number: 2, is_read: false, is_bookmarked: true, last_page_read: 0, page_count: 0 }],
+    ]);
+  };
+
+  it('shows no bookmark control to an anonymous visitor', async () => {
+    setChapters({ data: TWO_CHAPTERS, isLoading: false, isError: false });
+    mockState.isAuthenticated = false;
+    renderList();
+
+    expect(await screen.findByText(/Romance Dawn/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /signet/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /signets seulement/i })).not.toBeInTheDocument();
+  });
+
+  it('sends the wanted state when the star is clicked', async () => {
+    withOneBookmark();
+    const user = userEvent.setup();
+    renderList();
+
+    await user.click((await screen.findAllByRole('button', { name: /poser un signet/i }))[0]);
+
+    expect(putChapterBookmarkMock).toHaveBeenCalledWith('42', 1, true);
+  });
+
+  it('keeps only the bookmarked chapters when the filter is on', async () => {
+    withOneBookmark();
+    const user = userEvent.setup();
+    renderList();
+
+    await user.click(await screen.findByRole('button', { name: /signets seulement/i }));
+
+    expect(screen.getByText(/Buggy the Clown/)).toBeInTheDocument();
+    expect(screen.queryByText(/Romance Dawn/)).not.toBeInTheDocument();
+  });
+
+  // Si la liste NON filtrée était passée à `ChapterSelection`, « Tous »
+  // sélectionnerait des chapitres invisibles et le compteur annoncerait 2.
+  it('gives the selection only the chapters it displays', async () => {
+    withOneBookmark();
+    const user = userEvent.setup();
+    renderList();
+
+    await user.click(await screen.findByRole('button', { name: /signets seulement/i }));
+    await user.click(screen.getByRole('button', { name: /^sélectionner$/i }));
+    await user.click(screen.getByRole('button', { name: /^tous$/i }));
+
+    expect(screen.getByRole('button', { name: /télécharger \(1\)/i })).toBeInTheDocument();
+  });
+
+  it('says so when the filter leaves nothing', async () => {
+    mockState.isAuthenticated = true;
+    setChapters({ data: TWO_CHAPTERS, isLoading: false, isError: false });
+    mockByChapter = new Map();
+    const user = userEvent.setup();
+    renderList();
+
+    await user.click(await screen.findByRole('button', { name: /signets seulement/i }));
+
+    expect(screen.getByText(/aucun chapitre marqué/i)).toBeInTheDocument();
   });
 });
 

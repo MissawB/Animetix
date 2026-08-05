@@ -1,16 +1,17 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { BookOpen } from 'lucide-react';
 import { apiClient } from '../../../utils/apiClient';
 import { useAuthStore } from '../../../store/authStore';
+import { ChapterBookmarkButton } from './ChapterBookmarkButton';
 import { ChapterDownloadButton, type ApiChapter } from './ChapterDownloadButton';
 import { ChapterReadBadge } from './ChapterReadBadge';
 import { ChapterSelection } from './ChapterSelection';
 import { useDownloadQueue } from '../offline/useDownloadQueue';
 import { useServerEnqueue } from '../offline/useServerEnqueue';
 import { useMangaProgress, mangaProgressKey } from '../progress/useMangaProgress';
-import { markChaptersRead } from '../progress/progressService';
+import { markChaptersRead, putChapterBookmark } from '../progress/progressService';
 
 export const ChapterList: React.FC<{ mediaId: string; mediaTitle: string }> = ({
   mediaId,
@@ -37,6 +38,16 @@ export const ChapterList: React.FC<{ mediaId: string; mediaTitle: string }> = ({
     );
   };
 
+  const [bookmarksOnly, setBookmarksOnly] = useState(false);
+
+  const handleToggleBookmark = (chapterNumber: number, next: boolean) => {
+    // Pas de mise à jour optimiste : on invalide et l'étoile reflète ce que le
+    // serveur a réellement enregistré. Même motif que `handleToggleRead`.
+    void putChapterBookmark(mediaId, chapterNumber, next).then(() =>
+      queryClient.invalidateQueries({ queryKey: mangaProgressKey(mediaId) }),
+    );
+  };
+
   if (isLoading) {
     return (
       <p className="text-xs opacity-30 uppercase tracking-widest italic">
@@ -59,6 +70,14 @@ export const ChapterList: React.FC<{ mediaId: string; mediaTitle: string }> = ({
     );
   }
 
+  // La liste filtrée est la SEULE que voient et le rendu et `ChapterSelection` :
+  // sinon « Tous » sélectionnerait des chapitres invisibles, et le maj-clic
+  // calculerait sa plage sur un ordre qui n'est pas celui affiché.
+  const visible =
+    bookmarksOnly && isAuthenticated
+      ? data.filter((c) => byChapter.get(c.number)?.is_bookmarked)
+      : data;
+
   return (
     <section>
       <h3 className="text-xs font-black uppercase opacity-40 mb-6 tracking-widest flex items-center gap-2">
@@ -75,8 +94,22 @@ export const ChapterList: React.FC<{ mediaId: string; mediaTitle: string }> = ({
           </span>
         </Link>
       )}
+      {isAuthenticated && (
+        <button
+          type="button"
+          aria-pressed={bookmarksOnly}
+          onClick={() => setBookmarksOnly((on) => !on)}
+          className={`mb-4 rounded-xl border px-3 py-2 text-[10px] font-black uppercase tracking-[0.2em] transition-colors ${
+            bookmarksOnly
+              ? 'border-[#FDB913]/50 bg-[#FDB913]/10 text-[#FDB913]'
+              : 'border-[#F4F1E8]/15 text-[#8F94A5] hover:border-[#FDB913] hover:text-[#F4F1E8]'
+          }`}
+        >
+          Signets seulement
+        </button>
+      )}
       <ChapterSelection
-        chapters={data.map((c) => ({ number: c.number, title: c.title }))}
+        chapters={visible.map((c) => ({ number: c.number, title: c.title }))}
         // Anonyme : pas de raccourci « Non lus ». `byChapter` est vide sans
         // session, il prétendrait qu'aucun chapitre n'est lu.
         isReadByNumber={isAuthenticated ? (n) => Boolean(byChapter.get(n)?.is_read) : undefined}
@@ -103,7 +136,10 @@ export const ChapterList: React.FC<{ mediaId: string; mediaTitle: string }> = ({
       >
         {({ isSelecting, isSelected, toggle }) => (
           <div className="space-y-2">
-            {data.map((chapter) => (
+            {visible.length === 0 && (
+              <p className="text-xs italic opacity-40">Aucun chapitre marqué.</p>
+            )}
+            {visible.map((chapter) => (
               <div
                 key={chapter.id}
                 className="flex items-center justify-between p-4 bg-gray-900/50 rounded-2xl border border-white/5 hover:border-white/10 transition-colors"
@@ -134,6 +170,12 @@ export const ChapterList: React.FC<{ mediaId: string; mediaTitle: string }> = ({
                     <ChapterReadBadge
                       progress={byChapter.get(chapter.number)}
                       onToggleRead={(next) => handleToggleRead(chapter.number, next)}
+                    />
+                  )}
+                  {isAuthenticated && (
+                    <ChapterBookmarkButton
+                      isBookmarked={Boolean(byChapter.get(chapter.number)?.is_bookmarked)}
+                      onToggle={(next) => handleToggleBookmark(chapter.number, next)}
                     />
                   )}
                   <ChapterDownloadButton
