@@ -195,6 +195,14 @@ const VisionGuessResponse = z.object({
   guesses: z.array(z.object({ text: z.string(), score: z.number() })),
 });
 
+const QuizWhoStart = z.object({
+  media_type: z.string(),
+  board: z.array(z.object({ id: z.string(), title: z.string(), image: z.string().nullable() })),
+  questions: z.array(z.object({ attr: z.string(), label: z.string() })),
+  asked_count: z.number(),
+  game_over: z.boolean(),
+});
+
 const QuizWhoAsk = z.object({
   answer: z.enum(['OUI', 'NON']),
   eliminated: z.array(z.string()),
@@ -227,6 +235,7 @@ const MIRROR_CASES: Array<[string, z.ZodTypeAny]> = [
   ['vision_start', VisionState],
   ['vision_guess_scored', VisionGuessResponse],
   ['vision_guess_win', VisionGuessResponse],
+  ['quizwho_start', QuizWhoStart],
   ['quizwho_ask', QuizWhoAsk],
   ['quizwho_guess_wrong', QuizWhoGuess],
   ['quizwho_guess_win', QuizWhoGuess],

@@ -23,15 +23,16 @@ puis relire le diff des JSON comme n'importe quel diff d'API publique, et
 relancer la suite vitest de contrat avant de committer les deux ensemble.
 
 Les scénarios n'utilisent QUE des mocks déterministes (aucun timestamp, aucun
-aléa) : l'égalité est stricte sur tout le payload. Le start de Quiz-Who n'est
-volontairement pas couvert (board tiré au hasard côté vue) — les scénarios
-ask/guess partent d'une session semée.
+aléa) : l'égalité est stricte sur tout le payload. L'aléa du start Quiz-Who
+est patché explicitement dans son scénario (sample → N premiers, choice →
+premier) ; les scénarios ask/guess partent d'une session semée.
 """
 
 import json
 import os
 from pathlib import Path
 from types import SimpleNamespace
+from unittest import mock
 from unittest.mock import MagicMock
 
 import pytest
@@ -619,7 +620,11 @@ class _FakeEngine:
     formatter = _Formatter()
 
     def _item_attribute_set(self, item, fine):
-        return set(item.get("attrs", []))
+        # Liste ordonnée, PAS un set : la vue start itère dessus pour compter
+        # les attributs, et l'ordre d'insertion du compteur détermine l'ordre
+        # des `questions` du payload. Un set de str varie avec PYTHONHASHSEED
+        # d'un process à l'autre — la fixture ne serait pas déterministe.
+        return list(item.get("attrs", []))
 
     def _check_attribute_instance(self, item, attr, fine):
         return attr in item.get("attrs", [])
@@ -665,6 +670,32 @@ def _qw_seed(api_client, secret="0", asked=None):
         }
     )
     session.save()
+
+
+@pytest.mark.django_db
+def test_quizwho_start(api_client):
+    """Start rendu déterministe en patchant l'aléa de la vue : ``random.sample``
+    prend les N premiers du pool, ``random.choice`` le premier du board. Le tri
+    des questions est déjà stable (sort stable sur un dict d'insertion)."""
+    import animetix.api.games.quiz_who as quiz_who_mod
+
+    cat, ak = _qw_overrides()
+    with (
+        container.core.catalog_service.override(providers.Object(cat)),
+        container.core.akinetix_service.override(providers.Object(ak)),
+        mock.patch.object(
+            quiz_who_mod.random, "sample", side_effect=lambda pop, k: list(pop[:k])
+        ),
+        mock.patch.object(
+            quiz_who_mod.random, "choice", side_effect=lambda seq: seq[0]
+        ),
+    ):
+        resp = api_client.post(
+            reverse("api_quiz_who_start"), {"media_type": "Anime"}, format="json"
+        )
+    payload = contract("quizwho_start", resp)
+    assert payload["game_over"] is False
+    assert len(payload["board"]) == 16
 
 
 @pytest.mark.django_db
