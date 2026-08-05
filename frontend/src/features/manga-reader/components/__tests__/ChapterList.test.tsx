@@ -223,6 +223,14 @@ describe('ChapterList', () => {
     await user.click((await screen.findAllByRole('button', { name: /poser un signet/i }))[0]);
 
     expect(putChapterBookmarkMock).toHaveBeenCalledWith('42', 1, true);
+    // Pas de mise à jour optimiste : l'étoile doit tenir sa valeur de la cache
+    // invalidée, pas d'un état local. Sans cette assertion, supprimer
+    // l'invalidation dans `handleToggleBookmark` laissait les 18 tests verts.
+    await waitFor(() =>
+      expect(invalidateQueriesMock).toHaveBeenCalledWith({
+        queryKey: ['manga', '42', 'progress'],
+      }),
+    );
   });
 
   it('keeps only the bookmarked chapters when the filter is on', async () => {
