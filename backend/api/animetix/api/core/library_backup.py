@@ -6,6 +6,8 @@ l'alimente jamais — elle s'en sert comme proxy de sources. Ce qu'on sauvegarde
 c'est la bibliothèque de l'utilisateur dans la base de l'application.
 """
 
+import math
+
 from adapters.persistence.suwayomi_adapter import SuwayomiUnavailableError
 from django.db import transaction
 from django.utils import timezone
@@ -18,12 +20,20 @@ from ...containers import Container
 FORMAT = "animetix-manga-library"
 VERSION = 1
 
-# Plafond défensif sur un fichier importé : au-delà, on refuse franchement
-# (400) plutôt que de risquer un timeout au milieu d'un import monstrueux.
-# Une bibliothèque légitime (des centaines d'œuvres, quelques dizaines de
-# catégories) reste très largement sous ces seuils.
+# Plafonds défensifs sur un fichier importé. Le corps est déjà entièrement
+# désérialisé quand `post()` s'exécute (DRF a fait ce travail avant d'y entrer) :
+# ces plafonds ne protègent PAS la mémoire — c'est le rôle de
+# `DATA_UPLOAD_MAX_MEMORY_SIZE`, en amont. Ils bornent l'AMPLIFICATION en base
+# (nombre de requêtes SQL, durée de la transaction d'écriture) pour qu'un
+# fichier légitime mais énorme échoue en 400 plutôt qu'en timeout au milieu
+# d'une transaction ouverte depuis des minutes.
 MAX_WORKS = 5000
 MAX_CATEGORIES = 500
+MAX_CHAPTERS = 200_000
+
+# Borne d'un IntegerField sur Postgres (32 bits signé). sqlite, utilisé en
+# test, n'a pas cette contrainte et ne verrait jamais le dépassement.
+_MAX_INT32 = 2_147_483_647
 
 
 def _suwayomi_identities(suwayomi_ids):
@@ -59,26 +69,43 @@ def _as_list(value):
 
 
 def _to_float(value):
-    """Convertit vers un float, ou `None` si impossible — jamais d'exception.
-    Une valeur numérique illisible dans un fichier importé est traitée comme
-    absente, pas comme une erreur fatale : c'est ce qui évite qu'un
-    `"number": "abc"` ou un `"last_page_read": {}"` fasse planter la vue."""
+    """Convertit vers un float FINI, ou `None` si impossible — jamais
+    d'exception. Une valeur numérique illisible dans un fichier importé est
+    traitée comme absente, pas comme une erreur fatale : c'est ce qui évite
+    qu'un `"number": "abc"` ou un `"last_page_read": {}"` fasse planter la vue.
+
+    JSON n'a pas de borne d'entier : `float(10**400)` lève `OverflowError`, et
+    `float("1e400")` rend `inf` SANS lever (c'est `int(inf)` en aval qui
+    planterait) — les deux sont couverts ici, pas seulement le cas `ValueError`
+    d'une chaîne non numérique.
+    """
     if isinstance(value, bool):
         return None
     if isinstance(value, (int, float)):
-        return float(value)
+        try:
+            result = float(value)
+        except OverflowError:
+            return None
+        return result if math.isfinite(result) else None
     if isinstance(value, str):
         try:
-            return float(value)
+            result = float(value)
         except ValueError:
             return None
+        return result if math.isfinite(result) else None
     return None
 
 
 def _to_int(value):
-    """Comme `_to_float`, pour les compteurs entiers (pages lues, position)."""
+    """Comme `_to_float`, pour les compteurs entiers (pages lues, position) —
+    en plus bornée à l'intervalle d'un `IntegerField` Postgres : au-delà,
+    ramenée à la borne plutôt que de laisser passer un `integer out of range`
+    en prod, ou un `int(inf)`/`int(nan)` (`OverflowError`/`ValueError`) que
+    `_to_float` seule ne suffit pas à empêcher une fois la borne appliquée."""
     as_float = _to_float(value)
-    return int(as_float) if as_float is not None else None
+    if as_float is None:
+        return None
+    return max(0, min(int(as_float), _MAX_INT32))
 
 
 class LibraryExportView(APIView):
@@ -199,6 +226,15 @@ class LibraryImportView(APIView):
     normalisée ou ignorée AVANT d'écrire quoi que ce soit ; ce qui reste
     inexploitable au niveau du fichier (racine, `works`, `categories`) rend
     400, jamais un 500 issu d'une exception non attrapée.
+
+    Règle de lecture du fichier : ce qui casse au niveau de la STRUCTURE
+    (« works » ou « categories » qui n'est pas une liste d'objets — je ne
+    peux même pas dire ce que c'est) rend 400. Ce qui casse au niveau d'une
+    VALEUR-FEUILLE dans une œuvre par ailleurs bien formée (un `external_id`
+    qui est un entier, un `number` illisible...) est traité comme absent et
+    l'œuvre est simplement listée dans `skipped` — jamais silencieusement
+    perdue : `{"external_id": 42}` rend `external_id=None`, ne résout nulle
+    part, et finit dans `skipped` avec `title: "?"`.
     """
 
     permission_classes = [permissions.IsAuthenticated]
@@ -212,11 +248,15 @@ class LibraryImportView(APIView):
                 "unknown_format", "Ce fichier n'est pas un export Animetix."
             )
         version = payload.get("version")
-        if (
-            not isinstance(version, int)
-            or isinstance(version, bool)  # bool est une sous-classe d'int
-            or version > VERSION
-        ):
+        if isinstance(version, bool) or not isinstance(version, int):
+            # Distinct de `unsupported_version` ci-dessous : une version
+            # absente ou du mauvais type n'est pas « trop récente », elle est
+            # illisible — dire l'inverse serait faux, et cette fonctionnalité
+            # repose entièrement sur le fait de dire la vérité à l'utilisateur.
+            return self._reject(
+                "invalid_payload", "Le fichier ne précise pas de version valide."
+            )
+        if version > VERSION:
             # Version supérieure à celle qu'on sait lire : on refuse franchement
             # plutôt que d'interpréter à moitié un format qu'on ne connaît pas.
             return self._reject(
@@ -244,11 +284,9 @@ class LibraryImportView(APIView):
             return self._reject(
                 "invalid_payload", "La liste des catégories du fichier est invalide."
             )
-        if len(categories_decl) > MAX_CATEGORIES:
-            return self._reject(
-                "too_many_categories",
-                f"Le fichier contient plus de {MAX_CATEGORIES} catégories.",
-            )
+        # Le plafond sur `categories_decl` seul ne suffit pas : les œuvres
+        # résolues peuvent en citer bien d'autres (voir plus bas, une fois la
+        # fusion faite) — c'est CE total-là qui est réellement borné.
 
         user = request.user
 
@@ -286,6 +324,7 @@ class LibraryImportView(APIView):
                 identity = identities.get(suwayomi_id) or {}
                 if not identity.get("url"):
                     continue
+                identity_source_id = identity.get("sourceId")
                 for source_id, manga in entries:
                     # Le sourceId rendu par Suwayomi doit correspondre à celui
                     # de l'external_id LOCAL : sans ce garde-fou, une instance
@@ -293,7 +332,14 @@ class LibraryImportView(APIView):
                     # rattacherait la progression à la mauvaise œuvre — la
                     # règle n°2 de la conception, sur le chemin même censé la
                     # servir (la résolution portable).
-                    if identity.get("sourceId") == source_id:
+                    # `str(...)` des deux côtés : `source_id` (local) est
+                    # toujours une chaîne, mais le GraphQL de Suwayomi peut
+                    # rendre `sourceId` en nombre selon la version — une
+                    # comparaison `int == str` serait TOUJOURS fausse, et la
+                    # résolution portable mourrait en silence (suite verte).
+                    if identity_source_id is not None and (
+                        str(identity_source_id) == source_id
+                    ):
                         by_identity[(source_id, identity["url"])] = manga
 
         resolved, skipped = [], []
@@ -310,17 +356,38 @@ class LibraryImportView(APIView):
                 continue
             resolved.append((work, manga))
 
+        resolved_works = [w for w, _m in resolved]
+
+        # Les catégories ne sont considérées qu'une fois la résolution connue,
+        # et seulement à partir des œuvres RÉSOLUES : sinon un fichier dont
+        # aucune œuvre ne se résout laisserait des catégories vides, jamais
+        # rattachées à rien.
+        wanted_categories = (
+            self._collect_wanted_categories(categories_decl, resolved_works)
+            if resolved
+            else {}
+        )
+        # Plafonné APRÈS fusion (déclarées + citées par les œuvres résolues) :
+        # `categories_decl` seul peut être petit pendant que les œuvres, elles,
+        # en citent des dizaines chacune — c'est le total qui doit tenir sous
+        # le plafond, pas seulement la liste déclarée en tête de fichier.
+        if len(wanted_categories) > MAX_CATEGORIES:
+            return self._reject(
+                "too_many_categories",
+                f"Le fichier contient plus de {MAX_CATEGORIES} catégories.",
+            )
+        total_chapters = sum(len(_as_list(w.get("chapters"))) for w in resolved_works)
+        if total_chapters > MAX_CHAPTERS:
+            return self._reject(
+                "too_many_chapters",
+                f"Le fichier contient plus de {MAX_CHAPTERS} chapitres.",
+            )
+
         applied = 0
         with transaction.atomic():
-            # Les catégories ne sont créées qu'une fois la résolution connue,
-            # et seulement à partir des œuvres RÉSOLUES : sinon un fichier dont
-            # aucune œuvre ne se résout laisserait des catégories vides,
-            # jamais rattachées à rien.
             categories = (
-                self._ensure_categories(
-                    user, categories_decl, [w for w, _m in resolved]
-                )
-                if resolved
+                self._ensure_categories(user, wanted_categories)
+                if wanted_categories
                 else {}
             )
             for work, manga in resolved:
@@ -334,10 +401,12 @@ class LibraryImportView(APIView):
             {"error": error, "message": message}, status=status.HTTP_400_BAD_REQUEST
         )
 
-    def _ensure_categories(self, user, declared, works):
-        """Crée les catégories manquantes, réutilise les existantes. Les noms
-        cités par les œuvres comptent autant que la liste déclarée : un fichier
-        peut référencer une catégorie que la liste a oubliée."""
+    def _collect_wanted_categories(self, declared, works):
+        """Fusionne les catégories déclarées et celles citées par les œuvres
+        RÉSOLUES, filtre les noms invalides (vide, trop long). Séparé de
+        l'écriture pour pouvoir plafonner le total AVANT d'ouvrir la
+        transaction — le plafond sur la liste déclarée seule ne suffirait pas,
+        les œuvres pouvant en citer bien d'autres."""
         from animetix.models import MangaCategory
 
         max_len = MangaCategory._meta.get_field("name").max_length
@@ -361,6 +430,11 @@ class LibraryImportView(APIView):
                 if not name or len(name) > max_len:
                     continue
                 wanted.setdefault(name, 0)
+        return wanted
+
+    def _ensure_categories(self, user, wanted):
+        """Crée les catégories manquantes, réutilise les existantes."""
+        from animetix.models import MangaCategory
 
         existing = {
             c.name: c for c in MangaCategory.objects.filter(user=user, name__in=wanted)

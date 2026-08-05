@@ -218,8 +218,11 @@ def test_import_never_lowers_last_read_chapter(library):
 
     older = dict(NARUTO)
     older["last_read_chapter"] = 1.0
-    client.post(reverse("api_library_import"), _file([older]), format="json")
+    res = client.post(reverse("api_library_import"), _file([older]), format="json")
 
+    # Sans elle, un import qui échouerait purement et simplement (400/500,
+    # rien d'appliqué) laisserait ce test vert pour la mauvaise raison.
+    assert res.json()["applied"] == 1
     favorite = FavoriteManga.objects.get(user=user, manga=manga)
     assert favorite.last_read_chapter == 5.0
 
@@ -383,8 +386,14 @@ def test_import_creates_missing_categories_and_reuses_existing_ones(library):
     work = dict(NARUTO)
     work["categories"] = ["À lire", "Favoris absolus"]
 
-    client.post(reverse("api_library_import"), _file([work]), format="json")
+    res = client.post(reverse("api_library_import"), _file([work]), format="json")
 
+    # Sans elles, un import qui échouerait purement et simplement laisserait
+    # ce test vert : aucune catégorie des deux ne serait créée, mais
+    # l'assertion sur `names` ne le verrait pas si elle portait sur un
+    # ensemble vide comparé à un ensemble vide attendu par erreur.
+    assert res.status_code == 200
+    assert res.json()["applied"] == 1
     names = set(MangaCategory.objects.filter(user=user).values_list("name", flat=True))
     assert names == {"À lire", "Favoris absolus"}
 
@@ -530,6 +539,7 @@ def test_import_coerces_a_stringified_chapter_number(library):
     res = client.post(reverse("api_library_import"), _file([work]), format="json")
 
     assert res.status_code == 200
+    assert res.json()["applied"] == 1
     row = MangaReadingProgress.objects.get(user=user, chapter=chapter)
     assert row.last_page_read == 30
 
@@ -567,6 +577,7 @@ def test_import_ignores_an_unknown_favorite_status(library):
     res = client.post(reverse("api_library_import"), _file([work]), format="json")
 
     assert res.status_code == 200
+    assert res.json()["applied"] == 1
     favorite = FavoriteManga.objects.get(user=user, manga=manga)
     assert favorite.status == "reading"  # défaut du modèle, jamais "poney"
 
@@ -580,4 +591,171 @@ def test_import_ignores_an_oversized_category_name(library):
     res = client.post(reverse("api_library_import"), _file([work]), format="json")
 
     assert res.status_code == 200
+    assert res.json()["applied"] == 1
     assert not MangaCategory.objects.filter(user=user, name__startswith="xxx").exists()
+
+
+@pytest.mark.parametrize("value", ["1e400", "nan", 10**400, 3_000_000_000])
+@pytest.mark.django_db
+def test_import_survives_unbounded_or_non_finite_numbers(library, value):
+    """JSON n'a pas de borne d'entier ni de garde-fou sur l'infini :
+    `float(10**400)` lève `OverflowError`, `float("1e400")` rend `inf` sans
+    lever (c'est `int(inf)` en aval qui casserait), et `int(float("nan"))`
+    lève `ValueError` — trois chemins de 500 distincts, dans le code même
+    censé les éliminer."""
+    client, user, manga, chapter = library
+    work = dict(NARUTO)
+    work["last_read_chapter"] = value
+    work["chapters"] = [
+        {
+            "number": value,
+            "last_page_read": value,
+            "is_read": False,
+            "is_bookmarked": False,
+        }
+    ]
+
+    res = client.post(reverse("api_library_import"), _file([work]), format="json")
+
+    assert res.status_code == 200
+
+
+@pytest.mark.parametrize("value", ["1e400", "nan"])
+@pytest.mark.django_db
+def test_import_ignores_a_non_finite_progress_value_on_a_matched_chapter(
+    library, value
+):
+    """Contrairement au cas où `number` lui-même est non-fini (aucun chapitre
+    ne matche jamais l'infini ou NaN, donc `_to_int` n'est jamais appelé sur
+    `last_page_read`), ici le chapitre existe bel et bien : `_to_int` reçoit
+    vraiment `"1e400"`/`"nan"` et doit survivre à `int(inf)`/`int(nan)`."""
+    client, user, manga, chapter = library
+    work = dict(NARUTO)
+    work["chapters"] = [
+        {
+            "number": 1.0,  # matche le chapitre réel de la fixture
+            "last_page_read": value,
+            "is_read": False,
+            "is_bookmarked": False,
+        }
+    ]
+
+    res = client.post(reverse("api_library_import"), _file([work]), format="json")
+
+    assert res.status_code == 200
+    row = MangaReadingProgress.objects.get(user=user, chapter=chapter)
+    assert row.last_page_read == 12  # valeur illisible ignorée, rien n'a bougé
+
+
+@pytest.mark.django_db
+def test_import_clamps_an_oversized_page_count_to_the_integer_field_bound(library):
+    """`last_page_read` est un `IntegerField` : 32 bits signés sur Postgres.
+    Un compteur au-delà de la borne doit être ramené dedans, pas planter en
+    `integer out of range` (invisible sur sqlite, la base des tests)."""
+    client, user, manga, chapter = library
+    work = dict(NARUTO)
+    work["chapters"] = [
+        {
+            "number": 1.0,
+            "last_page_read": 3_000_000_000,  # > 2_147_483_647
+            "is_read": False,
+            "is_bookmarked": False,
+        }
+    ]
+
+    res = client.post(reverse("api_library_import"), _file([work]), format="json")
+
+    assert res.status_code == 200
+    row = MangaReadingProgress.objects.get(user=user, chapter=chapter)
+    assert row.last_page_read == 2_147_483_647
+
+
+@pytest.mark.django_db
+def test_import_resolves_a_portable_identity_whose_source_id_is_an_int(library):
+    """Le mock des autres tests code toujours `sourceId` en chaîne ; si une
+    version de Suwayomi le rend en nombre, une comparaison `== ` non
+    normalisée en type serait TOUJOURS fausse (`int != str`) et la résolution
+    portable mourrait en silence, avec la suite verte puisque le mock ne
+    montre jamais ce cas."""
+    client, user, manga, _chapter = library
+    FavoriteManga.objects.all().delete()
+    foreign = dict(NARUTO)
+    foreign["external_id"] = "suwayomi:5104384223103778991:9999"
+
+    with patch(
+        "animetix.api.core.library_backup._suwayomi_identities",
+        return_value={
+            50: {
+                "url": "/catalogue/naruto/",
+                "sourceId": 5104384223103778991,  # entier, pas une chaîne
+                "title": "Naruto",
+            }
+        },
+    ):
+        res = client.post(
+            reverse("api_library_import"), _file([foreign]), format="json"
+        )
+
+    assert res.json()["applied"] == 1
+    assert FavoriteManga.objects.filter(user=user, manga=manga).exists()
+
+
+@pytest.mark.django_db
+def test_import_rejects_too_many_categories_after_merging_declared_and_per_work_names(
+    library,
+):
+    """Le plafond sur `categories` (liste déclarée en tête de fichier) ne
+    suffit pas : une seule œuvre résolue peut en citer, à elle seule, plus que
+    le plafond entier. C'est le total FUSIONNÉ qui doit tenir dessous."""
+    client, user, *_ = library
+    from animetix.api.core.library_backup import MAX_CATEGORIES
+
+    work = dict(NARUTO)
+    work["categories"] = [f"cat-{i}" for i in range(MAX_CATEGORIES + 1)]
+
+    res = client.post(reverse("api_library_import"), _file([work]), format="json")
+
+    assert res.status_code == 400
+    assert not MangaCategory.objects.filter(user=user, name__startswith="cat-").exists()
+
+
+@pytest.mark.django_db
+def test_import_rejects_too_many_chapters(library):
+    """`MAX_CHAPTERS` est patché à une petite valeur : reproduire le vrai
+    plafond de production nécessiterait un fichier de plusieurs dizaines de
+    milliers d'entrées rien que pour le dépasser, coûteux à construire et à
+    sérialiser pour ce que le test vérifie (le même chemin de code, quelle
+    que soit la valeur du seuil)."""
+    client, user, *_ = library
+    work = dict(NARUTO)
+    work["chapters"] = [
+        {
+            "number": float(i),
+            "last_page_read": 0,
+            "is_read": False,
+            "is_bookmarked": False,
+        }
+        for i in range(5)
+    ]
+
+    with patch("animetix.api.core.library_backup.MAX_CHAPTERS", 3):
+        res = client.post(reverse("api_library_import"), _file([work]), format="json")
+
+    assert res.status_code == 400
+
+
+@pytest.mark.django_db
+def test_import_rejects_a_missing_version_truthfully(library):
+    """Une version absente n'est pas « trop récente » : dire ça serait faux.
+    Distinct de `test_import_rejects_a_future_version`, qui porte sur une
+    version VALIDE mais trop grande."""
+    client, user, *_ = library
+    FavoriteManga.objects.all().delete()
+    body = _file([NARUTO])
+    del body["version"]
+
+    res = client.post(reverse("api_library_import"), body, format="json")
+
+    assert res.status_code == 400
+    assert res.json()["error"] == "invalid_payload"
+    assert not FavoriteManga.objects.filter(user=user).exists()
