@@ -2570,6 +2570,8 @@
     "loading": "Synchronisation de la bibliothèque...",
     "nav_category": "Ma Bibliothèque",
     "new_category": "Nouvelle catégorie",
+    "orphans_intro": "La source de ces œuvres n'est plus installée. Vous pouvez les rattacher à une autre source sans perdre votre progression.",
+    "orphans_title": "Sources indisponibles",
     "remove_favorite": "Retirer des favoris",
     "search_placeholder": "Rechercher un manga...",
     "sort_date": "Ajoutés",

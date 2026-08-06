@@ -26,6 +26,7 @@ import {
 } from '../../features/media/categories/CategoryFilterRow';
 import { LibraryBackupPanel } from '../../features/media/library/LibraryBackupPanel';
 import { LibraryFavoriteCard } from '../../features/media/library/LibraryFavoriteCard';
+import { OrphanedSourcesBanner } from '../../features/media/library/OrphanedSourcesBanner';
 
 export const MangaLibraryPage: React.FC = () => {
   const { t } = useTranslation();
@@ -166,6 +167,7 @@ export const MangaLibraryPage: React.FC = () => {
               persisté 24h — le même décalage que documenté plus bas sur le
               bouton catégories des cartes, en pire (un bloc entier qui
               pousse tout le contenu). */}
+          <OrphanedSourcesBanner />
           <LibraryBackupPanel />
 
           {/* Tabs and Controls */}

@@ -2570,6 +2570,8 @@
     "loading": "Syncing library...",
     "nav_category": "My Library",
     "new_category": "New category",
+    "orphans_intro": "These titles' source is no longer installed. You can attach them to another source without losing your progress.",
+    "orphans_title": "Unavailable sources",
     "remove_favorite": "Remove from favorites",
     "search_placeholder": "Search for a manga...",
     "sort_date": "Added",
