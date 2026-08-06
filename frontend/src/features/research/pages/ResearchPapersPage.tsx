@@ -1,244 +1,456 @@
-import React, { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { 
-  BookOpen, Brain, Cpu, Database, ShieldCheck, 
-  Layers, ExternalLink, Search, Info,
-  Atom, Video, Radio, Zap
-} from 'lucide-react';
-import { researchPapers } from '../data/papers';
+import React, { useMemo, useState } from 'react';
+import { Search, ArrowUpRight, X } from 'lucide-react';
+import { researchPapers, type ResearchPaper } from '../data/papers';
+import { parseArxivDate, type PaperDate } from '../data/arxiv';
 
 const CATEGORIES = [
-  { id: 'all', label: 'Tous les papiers', icon: <BookOpen className="w-4 h-4" /> },
-  { id: 'reasoning', label: 'Raisonnement & CoT', icon: <Brain className="w-4 h-4" /> },
-  { id: 'agents', label: 'Agents & Jeux', icon: <Cpu className="w-4 h-4" /> },
-  { id: 'multimodal', label: 'Multimodalité', icon: <Video className="w-4 h-4" /> },
-  { id: 'rag', label: 'RAG & Graphes', icon: <Database className="w-4 h-4" /> },
-  { id: 'mlops', label: 'MLOps & Sécurité', icon: <ShieldCheck className="w-4 h-4" /> },
-  { id: 'advanced', label: 'Sciences Avancées', icon: <Atom className="w-4 h-4" /> },
+  { id: 'all', label: 'Tous les papiers' },
+  { id: 'reasoning', label: 'Raisonnement & CoT' },
+  { id: 'agents', label: 'Agents & Jeux' },
+  { id: 'multimodal', label: 'Multimodalité' },
+  { id: 'rag', label: 'RAG & Graphes' },
+  { id: 'mlops', label: 'MLOps & Sécurité' },
+  { id: 'advanced', label: 'Sciences Avancées' },
+] as const;
+
+const CATEGORY_SHORT: Record<string, string> = {
+  reasoning: 'Raisonnement',
+  agents: 'Agents',
+  multimodal: 'Multimodal',
+  rag: 'RAG',
+  mlops: 'MLOps',
+  advanced: 'Avancé',
+};
+
+const MONTHS = [
+  'janv.',
+  'févr.',
+  'mars',
+  'avril',
+  'mai',
+  'juin',
+  'juil.',
+  'août',
+  'sept.',
+  'oct.',
+  'nov.',
+  'déc.',
 ];
 
-const CATEGORY_STYLES: Record<string, { border: string; bg: string; iconColor: string }> = {
-  reasoning: {
-    border: 'hover:border-pink-500/30',
-    bg: 'bg-pink-500/10 dark:bg-pink-500/5',
-    iconColor: 'text-pink-500'
-  },
-  agents: {
-    border: 'hover:border-cyan-500/30',
-    bg: 'bg-cyan-500/10 dark:bg-cyan-500/5',
-    iconColor: 'text-cyan-500'
-  },
-  multimodal: {
-    border: 'hover:border-purple-500/30',
-    bg: 'bg-purple-500/10 dark:bg-purple-500/5',
-    iconColor: 'text-purple-500'
-  },
-  rag: {
-    border: 'hover:border-emerald-500/30',
-    bg: 'bg-emerald-500/10 dark:bg-emerald-500/5',
-    iconColor: 'text-emerald-500'
-  },
-  mlops: {
-    border: 'hover:border-blue-500/30',
-    bg: 'bg-blue-500/10 dark:bg-blue-500/5',
-    iconColor: 'text-blue-500'
-  },
-  advanced: {
-    border: 'hover:border-orange-500/30',
-    bg: 'bg-orange-500/10 dark:bg-orange-500/5',
-    iconColor: 'text-orange-500'
+/** Géométrie de la bande, en unités du viewBox (le SVG se met à l'échelle). */
+const COL = 12;
+const ROW = 10;
+const DOT_R = 4;
+const AXIS_H = 20;
+
+interface CorpusDot {
+  paper: ResearchPaper;
+  date: PaperDate;
+  /** Position dans la pile du mois, de bas en haut. */
+  stack: number;
+}
+
+/**
+ * La bande de corpus : un point par publication, empilé dans la colonne de son
+ * mois. Rien n'est agrégé — un point vaut un papier, donc la densité se lit
+ * directement. Les points hors sélection restent visibles en gris : on voit ce
+ * que le filtre retient *dans le temps*, pas seulement combien.
+ */
+const CorpusStrip: React.FC<{
+  dots: CorpusDot[];
+  selectedIds: Set<string>;
+  span: { first: number; last: number };
+  maxStack: number;
+}> = ({ dots, selectedIds, span, maxStack }) => {
+  const columns = span.last - span.first + 1;
+  const plotH = maxStack * ROW;
+  const width = columns * COL;
+  const height = plotH + AXIS_H;
+
+  const years: number[] = [];
+  for (let i = span.first; i <= span.last; i += 1) {
+    if (i % 12 === 0) years.push(i / 12);
   }
+
+  const x = (index: number) => (index - span.first) * COL + COL / 2;
+
+  return (
+    <svg
+      viewBox={`0 0 ${width} ${height}`}
+      className="h-auto w-full overflow-visible"
+      role="img"
+      aria-label={`Répartition des ${dots.length} publications par mois, de ${Math.floor(span.first / 12)} à ${Math.floor(span.last / 12)}. Un point représente une publication.`}
+    >
+      {/* Ligne de base : les points reposent dessus au lieu de flotter. */}
+      <line
+        x1={0}
+        x2={width}
+        y1={plotH + 0.5}
+        y2={plotH + 0.5}
+        className="stroke-surface-text/15"
+        strokeWidth={1}
+      />
+
+      {years.map((year) => (
+        <g key={year}>
+          <line
+            x1={x(year * 12) - COL / 2}
+            x2={x(year * 12) - COL / 2}
+            y1={0}
+            y2={plotH}
+            className="stroke-surface-text/10"
+            strokeWidth={1}
+          />
+          <text
+            x={x(year * 12) - COL / 2 + 3}
+            y={height - 6}
+            className="fill-[#6B7280] font-mono text-[11px] dark:fill-[#767C8C]"
+          >
+            {year}
+          </text>
+        </g>
+      ))}
+
+      {dots.map(({ paper, date, stack }, i) => {
+        const isSelected = selectedIds.has(paper.id);
+        return (
+          <circle
+            key={paper.id}
+            cx={x(date.index)}
+            cy={plotH - stack * ROW - ROW / 2}
+            r={DOT_R}
+            /* Opacité pleine des deux côtés : les tons sont validés à >= 3:1 sur
+               leur surface, un voile la ferait retomber sous le plancher. La
+               distinction se joue sur la teinte (dE 15 en deutéranopie). */
+            className={`animate-corpus-dot transition-[fill] duration-300 ${
+              isSelected ? 'fill-[#E8442B]' : 'fill-[#6B7280] dark:fill-[#767C8C]'
+            }`}
+            style={{ animationDelay: `${Math.min(i * 14, 600)}ms` }}
+          >
+            <title>{`${paper.source} — ${paper.title}`}</title>
+          </circle>
+        );
+      })}
+    </svg>
+  );
 };
 
 const ResearchPapersPage: React.FC = () => {
-  const [activeTab, setActiveTab] = useState('all');
+  const [activeTab, setActiveTab] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
 
-  const filteredPapers = researchPapers.filter(paper => {
-    const matchesTab = activeTab === 'all' || paper.category === activeTab;
-    const matchesSearch = paper.title.toLowerCase().includes(searchQuery.toLowerCase()) || 
-                          paper.keyConcept.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchesTab && matchesSearch;
-  });
+  /** Corpus daté une fois pour toutes, du plus récent au plus ancien. */
+  const dated = useMemo(
+    () =>
+      researchPapers
+        .map((paper) => ({ paper, date: parseArxivDate(paper.source) }))
+        .sort((a, b) => (b.date?.index ?? -1) - (a.date?.index ?? -1)),
+    [],
+  );
 
-  const getCategoryCount = (catId: string) => {
-    if (catId === 'all') return researchPapers.length;
-    return researchPapers.filter(p => p.category === catId).length;
+  const filtered = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    return dated.filter(({ paper }) => {
+      const matchesTab = activeTab === 'all' || paper.category === activeTab;
+      const matchesSearch =
+        !query ||
+        paper.title.toLowerCase().includes(query) ||
+        paper.keyConcept.toLowerCase().includes(query);
+      return matchesTab && matchesSearch;
+    });
+  }, [dated, activeTab, searchQuery]);
+
+  const selectedIds = useMemo(() => new Set(filtered.map(({ paper }) => paper.id)), [filtered]);
+
+  /** Empilement par mois : chaque point connaît son rang dans sa colonne. */
+  const corpus = useMemo(() => {
+    const withDate = dated.filter(
+      (entry): entry is { paper: ResearchPaper; date: PaperDate } => entry.date !== null,
+    );
+    if (withDate.length === 0) return null;
+
+    const indices = withDate.map((entry) => entry.date.index);
+    const span = { first: Math.min(...indices), last: Math.max(...indices) };
+
+    const perMonth = new Map<number, number>();
+    // Du plus ancien au plus récent, pour que la cascade se joue dans le sens
+    // de l'accumulation du corpus.
+    const dots: CorpusDot[] = [...withDate].reverse().map(({ paper, date }) => {
+      const stack = perMonth.get(date.index) ?? 0;
+      perMonth.set(date.index, stack + 1);
+      return { paper, date, stack };
+    });
+
+    return { dots, span, maxStack: Math.max(...perMonth.values()) };
+  }, [dated]);
+
+  /** Le registre, regroupé par millésime. Les entrées non datées ferment la liste. */
+  const groups = useMemo(() => {
+    const byYear = new Map<number | 'undated', typeof filtered>();
+    filtered.forEach((entry) => {
+      const key = entry.date?.year ?? 'undated';
+      const bucket = byYear.get(key);
+      if (bucket) bucket.push(entry);
+      else byYear.set(key, [entry]);
+    });
+    return [...byYear.entries()];
+  }, [filtered]);
+
+  const countFor = (categoryId: string) =>
+    categoryId === 'all'
+      ? researchPapers.length
+      : researchPapers.filter((paper) => paper.category === categoryId).length;
+
+  const isFiltering = activeTab !== 'all' || searchQuery.trim() !== '';
+
+  const resetFilters = () => {
+    setActiveTab('all');
+    setSearchQuery('');
   };
 
   return (
-    <div className="min-h-screen bg-surface-bg pt-32 pb-20 px-6 md:px-10 transition-colors duration-500">
-      <div className="max-w-7xl mx-auto">
-        
-        {/* Header Section */}
-        <motion.div 
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="text-center mb-16"
-        >
-          <div className="inline-flex items-center gap-2 px-4 py-2 bg-yellow-400/10 dark:bg-yellow-400/5 border border-yellow-400/20 rounded-full text-yellow-600 dark:text-yellow-400 text-xs font-black uppercase tracking-widest mb-6">
-            <Zap className="w-4 h-4 fill-current" /> State-of-the-Art Architecture
-          </div>
-          <h1 className="manga-font text-5xl md:text-7xl mb-6 text-surface-text tracking-tighter">
-            LABO DE <span className="text-yellow-400">RECHERCHE</span>
-          </h1>
-          <p className="text-gray-600 dark:text-gray-400 max-w-2xl mx-auto text-lg leading-relaxed italic">
-            "L'architecture d'Animetix n'est pas le fruit du hasard. Découvrez les fondations académiques et les publications scientifiques qui propulsent nos algorithmes."
+    <div className="min-h-screen bg-surface-bg pb-24 pt-28 text-surface-text transition-colors duration-500">
+      <div className="mx-auto max-w-5xl px-6 md:px-10">
+        {/* ── Entête : la bande de corpus tient lieu de hero ─────────────── */}
+        <header className="animate-register-rise">
+          <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#6B7280] dark:text-[#767C8C]">
+            Bibliographie · {researchPapers.length} références
           </p>
-        </motion.div>
- 
-        {/* Search & Filter Bar */}
-        <div className="mb-12 flex flex-col xl:flex-row gap-6 items-center justify-between sticky top-24 z-40 bg-surface-bg/80 backdrop-blur-xl p-4 rounded-3xl border border-surface-text/5 shadow-2xl">
-          <div className="relative w-full xl:w-96 shrink-0">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+          <h1 className="manga-font mt-3 text-4xl font-black uppercase italic tracking-tighter md:text-6xl">
+            Papiers de <span className="text-[#E8442B]">recherche</span>
+          </h1>
+          <p className="mt-5 max-w-2xl text-base leading-relaxed text-[#6B7280] dark:text-[#767C8C]">
+            Les publications sur lesquelles le moteur d&apos;Animetix est construit. Pour chacune :
+            le concept, et ce qu&apos;il fait concrètement dans le produit.
+          </p>
+        </header>
+
+        {corpus && (
+          <section className="mt-12" aria-labelledby="corpus-heading">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
+              <h2
+                id="corpus-heading"
+                className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#6B7280] dark:text-[#767C8C]"
+              >
+                Un point par publication, par mois de parution
+              </h2>
+              {/* Légende : l'état de sélection ne se lit jamais à la couleur seule. */}
+              <p className="flex items-center gap-4 font-mono text-[11px] text-[#6B7280] dark:text-[#767C8C]">
+                <span className="flex items-center gap-1.5">
+                  <span className="h-2 w-2 rounded-full bg-[#E8442B]" aria-hidden />
+                  {filtered.length} affichée{filtered.length > 1 ? 's' : ''}
+                </span>
+                {filtered.length < researchPapers.length && (
+                  <span className="flex items-center gap-1.5">
+                    <span
+                      className="h-2 w-2 rounded-full bg-[#6B7280] dark:bg-[#767C8C]"
+                      aria-hidden
+                    />
+                    {researchPapers.length - filtered.length} hors sélection
+                  </span>
+                )}
+              </p>
+            </div>
+            {/* 67 colonnes mensuelles ne tiennent pas sous ~700px sans rendre les
+                points illisibles : la bande défile alors dans son propre conteneur
+                plutôt que d'être écrasée (ou retirée) sur mobile. */}
+            <div className="mt-4 overflow-x-auto pb-1">
+              <div className="min-w-[680px]">
+                <CorpusStrip
+                  dots={corpus.dots}
+                  selectedIds={selectedIds}
+                  span={corpus.span}
+                  maxStack={corpus.maxStack}
+                />
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* ── Contrôles : une seule rangée qui passe à la ligne (jamais rognée) ── */}
+        <div className="sticky top-20 z-30 -mx-6 mt-10 border-y border-surface-text/10 bg-surface-bg/95 px-6 py-4 backdrop-blur md:-mx-10 md:px-10">
+          <div className="relative">
+            <Search
+              className="pointer-events-none absolute left-0 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B7280] dark:text-[#767C8C]"
+              aria-hidden
+            />
             <input
               type="text"
-              placeholder="Rechercher un concept ou un papier..."
+              placeholder="Rechercher un concept ou un papier"
               aria-label="Rechercher un concept ou un papier"
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full bg-surface-card dark:bg-black/40 border-2 border-transparent focus:border-yellow-400 rounded-2xl py-3 pl-12 pr-4 text-surface-text transition-all outline-none shadow-sm"
+              onChange={(event) => setSearchQuery(event.target.value)}
+              /* Filet permanent de 2px : le champ se lit comme un champ, et le
+                 focus se voit sans décaler la mise en page. */
+              className="w-full border-0 border-b-2 border-surface-text/15 bg-transparent py-2 pl-7 pr-4 text-base outline-none transition-colors placeholder:text-[#6B7280] focus:border-[#E8442B] dark:placeholder:text-[#767C8C]"
             />
           </div>
-          
-          <div className="flex gap-2 overflow-x-auto pb-2 xl:pb-0 no-scrollbar w-full xl:w-auto justify-start xl:justify-end">
-            {CATEGORIES.map((cat) => (
-              <button
-                key={cat.id}
-                onClick={() => setActiveTab(cat.id)}
-                className={`flex items-center gap-2 px-5 py-2.5 rounded-xl whitespace-nowrap text-xs font-black transition-all ${
-                  activeTab === cat.id 
-                    ? 'bg-yellow-400 text-black shadow-lg scale-105' 
-                    : 'bg-surface-card dark:bg-white/5 text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-white/10'
-                }`}
-              >
-                {cat.icon}
-                {cat.label}
-                <span className={`ml-1.5 px-1.5 py-0.5 rounded-md text-[9px] ${
-                  activeTab === cat.id 
-                    ? 'bg-black/20 text-black font-black' 
-                    : 'bg-black/5 dark:bg-white/10 text-gray-400 dark:text-gray-400'
-                }`}>
-                  {getCategoryCount(cat.id)}
-                </span>
-              </button>
-            ))}
-          </div>
-        </div>
- 
-        {/* Papers Grid */}
-        <motion.div 
-          layout
-          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8"
-        >
-          <AnimatePresence mode="popLayout">
-            {filteredPapers.map((paper, index) => {
-              const style = CATEGORY_STYLES[paper.category] || {
-                border: 'hover:border-yellow-400/30',
-                bg: 'bg-yellow-400/10',
-                iconColor: 'text-yellow-400'
-              };
-
+          <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2">
+            {CATEGORIES.map((category) => {
+              const isActive = activeTab === category.id;
               return (
-                <motion.div
-                  key={paper.id}
-                  layout
-                  initial={{ opacity: 0, scale: 0.9 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.9 }}
-                  transition={{ duration: 0.3, delay: index * 0.05 }}
-                  className={`group relative bg-white dark:bg-surface-card/40 rounded-[2.5rem] p-8 border border-surface-text/5 dark:border-white/5 shadow-xl hover:shadow-2xl transition-all duration-300 hover:-translate-y-2 flex flex-col overflow-hidden ${style.border}`}
+                <button
+                  key={category.id}
+                  type="button"
+                  onClick={() => setActiveTab(category.id)}
+                  aria-pressed={isActive}
+                  className={`group flex items-baseline gap-1.5 rounded-sm text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#E8442B] ${
+                    isActive
+                      ? 'font-semibold text-[#E8442B]'
+                      : 'text-[#6B7280] hover:text-surface-text dark:text-[#767C8C]'
+                  }`}
                 >
-                  {/* Background Decoration */}
-                  <div className="absolute top-0 right-0 -mt-4 -mr-4 w-24 h-24 bg-yellow-400/10 rounded-full blur-3xl group-hover:bg-yellow-400/20 transition-colors" />
-                  
-                  <div className="mb-6 flex justify-between items-start relative z-10">
-                    <div className={`p-3 rounded-2xl border border-black/5 dark:border-white/10 ${style.bg}`}>
-                      {paper.category === 'reasoning' && <Brain className={`w-6 h-6 ${style.iconColor}`} />}
-                      {paper.category === 'agents' && <Cpu className={`w-6 h-6 ${style.iconColor}`} />}
-                      {paper.category === 'multimodal' && <Video className={`w-6 h-6 ${style.iconColor}`} />}
-                      {paper.category === 'rag' && <Database className={`w-6 h-6 ${style.iconColor}`} />}
-                      {paper.category === 'mlops' && <ShieldCheck className={`w-6 h-6 ${style.iconColor}`} />}
-                      {paper.category === 'advanced' && <Atom className={`w-6 h-6 ${style.iconColor}`} />}
-                    </div>
-                    <a 
-                      href={paper.url} 
-                      target="_blank" 
-                      rel="noopener noreferrer"
-                      className="p-2 text-gray-400 hover:text-yellow-400 transition-colors bg-white dark:bg-black/20 rounded-xl"
-                    >
-                      <ExternalLink className="w-5 h-5" />
-                    </a>
-                  </div>
-  
-                  <div className="flex-grow relative z-10">
-                    <span className="text-[10px] font-bold text-yellow-600 dark:text-yellow-400 uppercase tracking-widest mb-2 block">
-                      {paper.source}
-                    </span>
-                    <h3 className="manga-font text-xl leading-tight mb-4 text-black dark:text-white group-hover:text-yellow-400 transition-colors">
-                      {paper.title}
-                    </h3>
-                    
-                    <div className="space-y-4">
-                      <div>
-                        <h4 className="text-[10px] font-black uppercase text-gray-400 mb-1 flex items-center gap-1">
-                          <Info className="w-3 h-3" /> Concept Clé
-                        </h4>
-                        <p className="text-sm text-gray-600 dark:text-gray-300 italic">
-                          {paper.keyConcept}
-                        </p>
-                      </div>
-                      
-                      <div className="bg-yellow-400/5 dark:bg-black/30 p-4 rounded-2xl border border-yellow-400/10">
-                        <h4 className="text-[10px] font-black uppercase text-yellow-600 dark:text-yellow-400 mb-2 flex items-center gap-1">
-                          <Layers className="w-3 h-3" /> Implémentation Animetix
-                        </h4>
-                        <p className="text-xs text-gray-600 dark:text-gray-400 leading-relaxed font-medium">
-                          {paper.implementation}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-  
-                  {/* Bottom Number */}
-                  <div className="absolute bottom-6 right-8 text-5xl font-black opacity-[0.03] dark:opacity-[0.05] pointer-events-none select-none">
-                    #{index + 1}
-                  </div>
-                </motion.div>
+                  {category.label}
+                  <span className="font-mono text-[11px] opacity-60">{countFor(category.id)}</span>
+                </button>
               );
             })}
-          </AnimatePresence>
-        </motion.div>
+          </div>
+        </div>
 
-        {/* Empty State */}
-        {filteredPapers.length === 0 && (
-          <div className="py-40 text-center">
-            <div className="w-20 h-20 bg-gray-100 dark:bg-white/5 rounded-full flex items-center justify-center mx-auto mb-6">
-              <Search className="w-10 h-10 text-gray-300" />
-            </div>
-            <p className="text-gray-500 font-bold uppercase tracking-widest">Aucun papier trouvé pour cette recherche.</p>
+        {/* ── Le registre ────────────────────────────────────────────────── */}
+        {filtered.length > 0 ? (
+          <div className="mt-4">
+            {groups.map(([year, entries]) => (
+              <section
+                key={String(year)}
+                className="grid gap-x-10 border-t border-surface-text/10 py-8 first:border-t-0 lg:grid-cols-[7rem_1fr]"
+              >
+                <div className="mb-4 self-start lg:sticky lg:top-56 lg:mb-0">
+                  <p className="manga-font text-3xl font-black italic leading-none tracking-tighter text-surface-text/30">
+                    {year === 'undated' ? '—' : year}
+                  </p>
+                  <p className="mt-1 font-mono text-[11px] text-[#6B7280] dark:text-[#767C8C]">
+                    {entries.length} réf.
+                  </p>
+                </div>
+
+                <ol className="space-y-9">
+                  {entries.map(({ paper, date }, index) => (
+                    <li
+                      key={paper.id}
+                      className="animate-register-rise"
+                      style={{ animationDelay: `${Math.min(index * 35, 280)}ms` }}
+                    >
+                      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                        <a
+                          href={paper.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="group inline-flex items-baseline gap-1 font-mono text-xs text-[#6B7280] transition-colors hover:text-[#E8442B] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8442B] dark:text-[#767C8C]"
+                        >
+                          {paper.source.replace('arXiv:', '')}
+                          <ArrowUpRight
+                            className="h-3 w-3 shrink-0 transition-transform group-hover:-translate-y-0.5"
+                            aria-hidden
+                          />
+                          <span className="sr-only">— ouvrir sur arXiv (nouvel onglet)</span>
+                        </a>
+                        <span
+                          className="font-mono text-[11px] text-[#6B7280] dark:text-[#767C8C]"
+                          aria-hidden
+                        >
+                          ·
+                        </span>
+                        <span className="font-mono text-[11px] text-[#6B7280] dark:text-[#767C8C]">
+                          {date ? `${MONTHS[date.month - 1]} ${date.year}` : 'date inconnue'}
+                        </span>
+                        <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#6B7280]/70 dark:text-[#767C8C]/70">
+                          {CATEGORY_SHORT[paper.category] ?? paper.category}
+                        </span>
+                      </div>
+
+                      <h3 className="mt-2 text-lg font-semibold leading-snug tracking-tight">
+                        {paper.title}
+                      </h3>
+
+                      <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-[#6B7280] dark:text-[#767C8C]">
+                        {paper.keyConcept}
+                      </p>
+
+                      {/* Le lien papier → produit : l'argument de la page. Un filet shu
+                          plutôt qu'un glyphe — il tient à toutes les tailles et rythme
+                          la colonne du registre. Quand une mesure existe, elle vit sous
+                          le même filet : l'affirmation et sa preuve ne se séparent pas. */}
+                      <div className="mt-3 max-w-2xl border-l-2 border-[#E8442B] pl-3.5">
+                        <p className="text-sm leading-relaxed">
+                          <span className="sr-only">Dans le produit : </span>
+                          {paper.implementation}
+                        </p>
+                        {paper.benchmark && (
+                          <div className="mt-3">
+                            <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#6B7280] dark:text-[#767C8C]">
+                              Mesuré
+                              <span className="normal-case tracking-normal">
+                                {' — '}
+                                {paper.benchmark.protocol}
+                              </span>
+                            </p>
+                            <dl className="mt-1.5 space-y-1">
+                              {paper.benchmark.rows.map((row) => (
+                                <div
+                                  key={row.label}
+                                  className={`flex flex-wrap items-baseline justify-between gap-x-6 gap-y-0.5 text-sm ${
+                                    row.measured
+                                      ? 'font-semibold'
+                                      : 'text-[#6B7280] dark:text-[#767C8C]'
+                                  }`}
+                                >
+                                  <dt>{row.label}</dt>
+                                  <dd className="font-mono tabular-nums">{row.value}</dd>
+                                </div>
+                              ))}
+                            </dl>
+                          </div>
+                        )}
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              </section>
+            ))}
+          </div>
+        ) : (
+          <div className="mt-4 border-t border-surface-text/10 py-24 text-center">
+            <p className="text-lg font-semibold">Aucun papier trouvé pour cette recherche.</p>
+            <p className="mx-auto mt-2 max-w-md text-sm text-[#6B7280] dark:text-[#767C8C]">
+              La recherche porte sur le titre et le concept clé. Essayez un terme plus court, ou
+              repartez du corpus complet.
+            </p>
+            <button
+              type="button"
+              onClick={resetFilters}
+              className="mt-6 inline-flex items-center gap-2 border-b border-[#E8442B] pb-0.5 text-sm font-semibold text-[#E8442B] transition-opacity hover:opacity-70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#E8442B]"
+            >
+              <X className="h-4 w-4" aria-hidden />
+              Afficher les {researchPapers.length} références
+            </button>
           </div>
         )}
 
-        {/* Methodology Notice */}
-        <div className="mt-20 p-10 bg-black text-white rounded-[3rem] shadow-2xl relative overflow-hidden group">
-           <div className="absolute top-0 right-0 w-64 h-64 bg-yellow-400/20 rounded-full blur-[100px] -translate-y-1/2 translate-x-1/2" />
-           <div className="relative z-10">
-              <h2 className="manga-font text-3xl mb-4 tracking-tighter">PROTOCOLE DE <span className="text-yellow-400">VEILLE</span></h2>
-              <p className="text-gray-400 leading-relaxed max-w-3xl text-sm italic">
-                "Notre équipe d'ingénieurs maintient une veille technologique constante. Chaque semaine, de nouveaux papiers de recherche sont analysés, testés dans nos 'Ghost Labs', puis intégrés dans le moteur Animetix s'ils prouvent une amélioration significative de l'expérience utilisateur ou de la sécurité du système."
-              </p>
-              <div className="mt-8 flex flex-wrap gap-4">
-                 <div className="flex items-center gap-2 px-4 py-2 bg-white/5 rounded-full border border-white/10 text-[10px] font-black tracking-widest uppercase">
-                    <Radio className="w-4 h-4 text-red-500 animate-pulse" /> Live Monitoring 2026
-                 </div>
-                 <div className="flex items-center gap-2 px-4 py-2 bg-white/5 rounded-full border border-white/10 text-[10px] font-black tracking-widest uppercase text-yellow-400">
-                    100% Academic Compliance
-                 </div>
-              </div>
-           </div>
-        </div>
+        {isFiltering && filtered.length > 0 && (
+          <div className="mt-10 border-t border-surface-text/10 pt-6">
+            <button
+              type="button"
+              onClick={resetFilters}
+              className="font-mono text-xs text-[#6B7280] underline-offset-4 transition-colors hover:text-[#E8442B] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#E8442B] dark:text-[#767C8C]"
+            >
+              Réinitialiser les filtres
+            </button>
+          </div>
+        )}
 
+        {/* ── Colophon : la règle d'entrée dans cette liste ───────────────── */}
+        <section className="mt-20 border-t border-surface-text/10 pt-8">
+          <h2 className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#6B7280] dark:text-[#767C8C]">
+            Comment cette liste évolue
+          </h2>
+          <p className="mt-4 max-w-2xl text-sm leading-relaxed text-[#6B7280] dark:text-[#767C8C]">
+            Une publication entre dans ce registre quand son concept tourne réellement dans le
+            moteur — pas quand elle est lue. Chaque entrée cite ce qu&apos;elle fait en production.
+            Les travaux évalués puis écartés n&apos;y figurent pas.
+          </p>
+        </section>
       </div>
     </div>
   );

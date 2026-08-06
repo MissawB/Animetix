@@ -53,6 +53,17 @@ const papers: ResearchPaper[] = [
     keyConcept: 'Self-play agents',
     implementation: 'Powers the VS battle mode.',
     category: 'agents',
+    benchmark: {
+      protocol: '100 simulated games, fixed seed',
+      rows: [
+        { label: 'Ancienne politique', value: '20 questions · 50 % devinées' },
+        {
+          label: 'Nouvelle politique (en production)',
+          value: '15 questions · 80 % devinées',
+          measured: true,
+        },
+      ],
+    },
   },
 ];
 
@@ -65,7 +76,7 @@ vi.mock('../../data/papers', () => ({
 describe('ResearchPapersPage', () => {
   it('renders header and all papers initially', () => {
     render(<ResearchPapersPage />);
-    expect(screen.getByText(/LABO DE/i)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/PAPIERS DE/i);
     expect(screen.getByText('Deep Reasoning Networks')).toBeInTheDocument();
     expect(screen.getByText('Agentic Game Playing')).toBeInTheDocument();
   });
@@ -86,9 +97,7 @@ describe('ResearchPapersPage', () => {
     expect(screen.getByText('Agentic Game Playing')).toBeInTheDocument();
 
     fireEvent.change(input, { target: { value: 'zzzznomatch' } });
-    expect(
-      screen.getByText(/Aucun papier trouvé pour cette recherche/i)
-    ).toBeInTheDocument();
+    expect(screen.getByText(/Aucun papier trouvé pour cette recherche/i)).toBeInTheDocument();
   });
 
   it('filters by category tab selection', () => {
@@ -96,5 +105,15 @@ describe('ResearchPapersPage', () => {
     fireEvent.click(screen.getByText('Agents & Jeux'));
     expect(screen.getByText('Agentic Game Playing')).toBeInTheDocument();
     expect(screen.queryByText('Deep Reasoning Networks')).not.toBeInTheDocument();
+  });
+
+  it('renders the benchmark block only for papers that carry one', () => {
+    render(<ResearchPapersPage />);
+    expect(screen.getByText(/Mesuré/)).toBeInTheDocument();
+    expect(screen.getByText(/100 simulated games, fixed seed/)).toBeInTheDocument();
+    expect(screen.getByText('Ancienne politique')).toBeInTheDocument();
+    expect(screen.getByText('15 questions · 80 % devinées')).toBeInTheDocument();
+    // p1 n'a pas de mesure : un seul bloc « Mesuré » dans tout le registre.
+    expect(screen.getAllByText(/Mesuré/)).toHaveLength(1);
   });
 });

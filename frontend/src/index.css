@@ -115,7 +115,7 @@
   animation: float-particle linear infinite;
 }
 
-/* Singularity Labs — drifting latent-space grid (signature motion) */
+/* Research Labs — drifting latent-space grid (signature motion) */
 @keyframes grid-pan {
   0% {
     background-position: 0 0;
@@ -165,10 +165,46 @@
   animation: boss-pulse 3.5s ease-in-out infinite;
 }
 
+/* Papiers de recherche — la bande de corpus se compose point par point, dans
+   l'ordre chronologique : on voit le corpus s'accumuler de 2020 à aujourd'hui. */
+@keyframes corpus-dot-in {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+.animate-corpus-dot {
+  /* Sans fill-box, le scale d'un <circle> se fait autour de l'origine du SVG. */
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: corpus-dot-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Papiers de recherche — chaque entrée du registre monte d'un cran à l'ouverture. */
+@keyframes register-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.animate-register-rise {
+  animation: register-rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-grid-pan,
   .animate-boss-sweep,
-  .animate-boss-pulse {
+  .animate-boss-pulse,
+  .animate-corpus-dot,
+  .animate-register-rise {
     animation: none;
   }
 }
