@@ -205,6 +205,15 @@ manque aujourd'hui — il se constitue en produisant de la valeur, sans travail 
 **Ce que ce spec ne couvre pas** : la procédure d'annotation. Sans labels, pas d'entraînement — c'est un
 chantier distinct, à ouvrir quand le corpus aura du volume.
 
+> **Avertissement pour le futur `TrainedDecider`.** `minority_size`, `minority_confidence` et
+> `minority_relevance` sont calculées **sans filtrer sur `revised`** : un agent absent du tour 2 y compte
+> avec son vote replié du tour 1, comme s'il avait effectivement tenu sa position. `RuleBasedDecider` ne
+> lit aucune de ces trois features, donc c'est inerte aujourd'hui — mais un décideur entraîné qui les
+> consommerait brutes réintroduirait le silence comme signal, exactement le défaut critique que §5 vient
+> de corriger (une panne du tour de révision ne doit jamais se lire comme « la minorité a tenu bon »). À
+> traiter avant tout entraînement : filtrer sur `revised`, ou refaire porter ces trois features sur les
+> seuls votes effectivement révisés.
+
 ## 8. Configuration et sécurité d'exécution
 
 | Variable | Valeurs | Défaut |
