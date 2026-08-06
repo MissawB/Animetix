@@ -120,6 +120,7 @@ Unit tests, integration tests, visual regression tests, and end-to-end suites.
 | `npm run test` | `frontend/` | Runs Vitest unit and component tests for the React application. |
 | `npm run test:vrt` | `frontend/` | Runs Visual Regression Testing (VRT) using Playwright screenshots. |
 | `npm run test:vrt:update` | `frontend/` | Updates baseline reference screenshots for VRT. |
+| `npx playwright install chromium` | `frontend/` | Downloads the browser binaries. **Required after every `playwright` version bump** — the binaries are versioned with the library, and a stale set fails `test:e2e`, `test:vrt` and `test:storybook` with `Executable doesn't exist`. CI is immune (it downloads them on every run); local checkouts are not. |
 
 ### Python lint & type gate (`.venv-tools/`)
 
