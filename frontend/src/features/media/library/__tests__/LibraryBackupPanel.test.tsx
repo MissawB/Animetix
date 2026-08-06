@@ -75,7 +75,7 @@ describe('LibraryBackupPanel', () => {
 
     await user.click(screen.getByRole('button', { name: /exporter/i }));
 
-    expect(await screen.findByText(/pas portable/i)).toBeInTheDocument();
+    expect(await screen.findByText(/identité portable/i)).toBeInTheDocument();
   });
 
   it('says nothing about portability when the file is portable', async () => {
@@ -85,7 +85,7 @@ describe('LibraryBackupPanel', () => {
 
     await user.click(screen.getByRole('button', { name: /exporter/i }));
 
-    expect(screen.queryByText(/pas portable/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/identité portable/i)).not.toBeInTheDocument();
   });
 
   // I2 (revue) : le chemin Blob/ancre/révocation n'était exécuté par AUCUN
@@ -133,10 +133,10 @@ describe('LibraryBackupPanel', () => {
     const exportButton = screen.getByRole('button', { name: /exporter/i });
 
     await user.click(exportButton);
-    expect(await screen.findByText(/pas portable/i)).toBeInTheDocument();
+    expect(await screen.findByText(/identité portable/i)).toBeInTheDocument();
 
     await user.click(exportButton);
-    await waitFor(() => expect(screen.queryByText(/pas portable/i)).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByText(/identité portable/i)).not.toBeInTheDocument());
   });
 
   // Le rapport est le SEUL endroit où l'utilisateur apprend qu'une œuvre n'a pas
@@ -160,6 +160,49 @@ describe('LibraryBackupPanel', () => {
     expect(
       await screen.findByText(/Introuvable\s*—\s*introuvable dans le catalogue local/),
     ).toBeInTheDocument();
+  });
+
+  // C1 (revue finale de branche) : une œuvre pouvait être restaurée, toute sa
+  // progression par chapitre jetée faute de lignes locales, et l'écran
+  // annoncer « restaurée » sans un mot. `partial` est le canal qui le dit —
+  // distinct de `skipped`, qui signifierait à tort que RIEN n'a été restauré.
+  it('names the works whose chapter progress could only be partly applied', async () => {
+    vi.mocked(importLibrary).mockResolvedValue({
+      applied: 1,
+      skipped: [],
+      partial: [{ title: 'Naruto', missing_chapters: 3 }],
+    });
+    const user = userEvent.setup();
+    renderPanel();
+
+    await user.upload(
+      screen.getByLabelText(/importer/i),
+      file({ format: 'animetix-manga-library', version: 1, works: [] }),
+    );
+
+    expect(await screen.findByText(/Naruto\s*—\s*3 chapitre/)).toBeInTheDocument();
+    // Le message doit dire QUOI FAIRE : la cause est réparable (les chapitres
+    // n'existent en base qu'une fois la liste de l'œuvre ouverte) et l'import
+    // est rejouable. Un simple constat laisserait l'utilisateur sans issue.
+    expect(screen.getByText(/relance l'import/i)).toBeInTheDocument();
+    // Ce n'est PAS une perte : rien ne doit partir dans le bloc des ignorées.
+    expect(screen.queryByText(/ignor/i)).not.toBeInTheDocument();
+  });
+
+  // Un backend antérieur à `partial` n'envoie pas le champ : l'absence ne doit
+  // ni planter ni afficher un bloc vide.
+  it('shows nothing partial when the field is absent', async () => {
+    vi.mocked(importLibrary).mockResolvedValue({ applied: 2, skipped: [] });
+    const user = userEvent.setup();
+    renderPanel();
+
+    await user.upload(
+      screen.getByLabelText(/importer/i),
+      file({ format: 'animetix-manga-library', version: 1, works: [] }),
+    );
+
+    expect(await screen.findByText(/2/)).toBeInTheDocument();
+    expect(screen.queryByText(/relance l'import/i)).not.toBeInTheDocument();
   });
 
   it('shows nothing skipped when everything was restored', async () => {

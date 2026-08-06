@@ -237,11 +237,18 @@ export const LibraryBackupPanel: React.FC = () => {
         </label>
       </div>
 
+      {/* Ne NOMME PAS de cause : `portable: false` remonte de plusieurs
+          situations distinctes — Suwayomi injoignable, mais aussi Suwayomi
+          répondant très bien à une œuvre dont il n'a pas l'identité, et
+          surtout le cas le plus courant, une seule œuvre de la bibliothèque
+          sans identifiant Suwayomi du tout. Affirmer « Suwayomi était
+          injoignable » serait faux la plupart du temps, sur une
+          fonctionnalité dont tout le principe est de ne pas mentir. */}
       {notPortable && (
         <p className="mt-3 text-xs text-[#FDB913]">
           {t(
             'library.backup_not_portable',
-            "Suwayomi était injoignable au moment de l'export : ce fichier n'est pas portable vers une autre installation. Il restaure parfaitement celle-ci.",
+            "Certaines œuvres n'ont pas d'identité portable : ce fichier restaure parfaitement cette installation, mais il peut être incomplet sur une autre.",
           )}
         </p>
       )}
@@ -265,6 +272,32 @@ export const LibraryBackupPanel: React.FC = () => {
                 {report.skipped.map((skipped, index) => (
                   <li key={`${skipped.title}-${index}`}>
                     {skipped.title} — {reasonLabel(skipped.reason)}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {/* Distinct de `skipped`, et en avertissement plutôt qu'en erreur :
+              ces œuvres SONT restaurées, seule une partie de leur progression
+              par chapitre n'a pas trouvé d'équivalent local. La cause est
+              réparable par l'utilisateur — les chapitres n'existent en base
+              que si quelqu'un a déjà ouvert la liste de l'œuvre — et l'import
+              est rejouable, d'où la consigne plutôt qu'un simple constat. */}
+          {report.partial && report.partial.length > 0 && (
+            <div className="mt-2 text-[#FDB913]">
+              <p>
+                {t(
+                  'library.backup_partial_intro',
+                  "Restaurées, mais il manque des chapitres en base. Ouvre la liste des chapitres de ces œuvres, puis relance l'import :",
+                )}
+              </p>
+              <ul className="mt-1 list-disc pl-4">
+                {report.partial.map((entry, index) => (
+                  <li key={`${entry.title}-${index}`}>
+                    {t('library.backup_partial_entry', '{{title}} — {{count}} chapitre(s)', {
+                      title: entry.title,
+                      count: entry.missing_chapters,
+                    })}
                   </li>
                 ))}
               </ul>
