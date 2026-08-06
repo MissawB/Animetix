@@ -104,10 +104,31 @@ groupe, pas déclencher des alliances).
 
 Chaque agent rend un vote révisé dans `[0, 1]`. Un agent peut tenir sa position à l'identique.
 
-**Repli** : toute défaillance du tour 2 (appel en échec, JSON illisible, agent manquant) fait retomber
-ce vote révisé sur le vote du tour 1. Une trace où tous les agents ont « tenu » est indistinguable d'une
-trace sans tour 2 — et c'est le comportement voulu : **sans signal de révision, la règle ne peut pas
-renverser** (§6, clause 4).
+### Repli — corrigé le 2026-08-06 après revue
+
+> **La première version de ce paragraphe contenait une erreur qui inversait la propriété de sûreté du
+> composant.** Elle disait : « toute défaillance fait retomber le vote révisé sur celui du tour 1 ; une
+> trace où tous les agents ont tenu est indistinguable d'une trace sans tour 2 — et c'est le
+> comportement voulu ». La seconde moitié est fausse. Recopier les votes du tour 1 donne `drift = 0`
+> pour tout le monde, donc « **il a tenu sa position** », donc **renversement**. Un simple timeout du
+> brain suffisait à transformer une acceptation en rejet, silencieusement, sur un endpoint facturé.
+> Le scénario de panne était strictement indiscernable du scénario nominal.
+
+Le repli doit donc **distinguer trois situations**, et non deux :
+
+| Situation | Ce que rend `run_revision_round` | Effet |
+|---|---|---|
+| Le tour 2 n'a pas eu lieu (moteur absent, appel en échec, réponse inexploitable) | `None` | `review()` rend `triggered=False` : aucun renversement possible |
+| Le tour 2 a eu lieu, réponse partielle | dict des agents ayant répondu | Les agents absents gardent leur vote du tour 1, **mais ne comptent pas comme ayant tenu** |
+| Le tour 2 a eu lieu, réponse complète | dict de tous les agents | Cas nominal |
+
+Pour que la deuxième ligne soit tenable, l'information « cet agent a-t-il réellement revoté ? » doit
+exister dans les données, pas seulement à la frontière : `AgentVote` porte un champ `revised: bool`,
+vrai uniquement si l'agent figure dans la réponse du tour 2. `extract_fingerprint` n'accepte comme
+dissident constant qu'un agent dont `revised` est vrai.
+
+**L'invariant, réénoncé** : le sentinel ne renverse que sur un signal de révision **observé**. L'absence
+de signal n'est jamais un signal.
 
 ## 6. L'empreinte et la règle
 
@@ -123,10 +144,14 @@ renverser** (§6, clause 4).
 | `conformity` | Proportion des dissidents du tour 1 qui se sont ralliés au tour 2 |
 | `held_dissent` | Existe-t-il un dissident **pertinent** qui a **tenu** sa position ? |
 
-« Tenir sa position » se définit précisément : au tour 2, l'agent **s'oppose toujours** au verdict
-(son vote révisé reste du côté opposé) **et** sa confiance dans cette opposition n'a pas faibli de plus
-de `DRIFT_TOLERANCE`. Un agent qui s'oppose encore mais dont la conviction s'effondre a cédé à la
-pression du groupe sans le dire — il ne compte pas comme dissident constant.
+« Tenir sa position » se définit précisément — **trois conditions, pas deux** (la troisième ajoutée le
+2026-08-06, cf. §5) : l'agent a **réellement revoté** au tour 2 (`revised` vrai), il **s'oppose toujours**
+au verdict, **et** sa confiance dans cette opposition n'a pas faibli de plus de `DRIFT_TOLERANCE`.
+
+La première condition n'est pas une formalité : sans elle, un agent absent de la réponse du tour 2
+garderait son vote du tour 1, afficherait un `drift` de zéro, et serait compté comme ayant tenu — alors
+qu'il n'a rien dit. Un agent qui s'oppose encore mais dont la conviction s'effondre a, lui, cédé à la
+pression du groupe sans le dire ; il ne compte pas davantage.
 
 `conformity` est le signal de sycophancie : un dissident qui se rallie après avoir vu le décompte
 n'apporte pas d'information. Celui qui tient sous pression, si.
@@ -184,7 +209,15 @@ chantier distinct, à ouvrir quand le corpus aura du volume.
 
 | Variable | Valeurs | Défaut |
 |---|---|---|
-| `SWARM_SENTINEL_MODE` | `off` / `shadow` / `active` | `active` |
+| `SWARM_SENTINEL_MODE` | `off` / `shadow` / `active` | `shadow` |
+
+> **Défaut révisé le 2026-08-06.** Il valait `active`. La revue a montré que le journal censé justifier
+> les seuils (§7) écrit dans un chemin relatif au CWD, donc **n'écrira rien sur le système de fichiers
+> en lecture seule de Cloud Run** — l'exception est avalée par conception. Mettre en production un
+> composant qui renverse des verdicts facturés *sans* que les données censées valider sa règle
+> s'accumulent était intenable. `shadow` calcule et trace ; le passage à `active` devient une décision
+> prise sur des données, ce que le papier exige (« flip safety »). Deux préalables à ce passage :
+> réparer le chemin du journal, et afficher le bloc `sentinel` dans le Swarm Lab.
 
 - `off` — aucun tour 2, aucun coût, comportement strictement identique à aujourd'hui.
 - `shadow` — tour 2, empreinte et journal, mais le verdict **n'est jamais renversé**.
