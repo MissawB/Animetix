@@ -10,6 +10,7 @@ import math
 
 from adapters.persistence.suwayomi_adapter import SuwayomiUnavailableError
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 from rest_framework import permissions, status
 from rest_framework.response import Response
@@ -374,10 +375,26 @@ class LibraryImportView(APIView):
             )
         }
         unresolved = [w for w in works if _as_str(w.get("external_id")) not in known]
+        # Seules les sources CITÉES par les œuvres non résolues sont
+        # candidates au rattachement `(sourceId, url)` : énumérer tout le
+        # catalogue `suwayomi:*` local enverrait des milliers d'ids sans
+        # rapport dans la requête GraphQL (client à 15 s), pour un fichier
+        # qui n'en cite peut-être qu'une. Et sans le moindre `source_id`
+        # exploitable, aucun couple portable n'existe — Suwayomi n'est même
+        # pas contacté. Borné par construction : au plus MAX_WORKS sources
+        # distinctes, en pratique une poignée.
+        cited_sources = {
+            sid for sid in (_as_str(w.get("source_id")) for w in unresolved) if sid
+        }
         by_identity = {}
-        if unresolved:
-            local = MediaItem.objects.filter(
-                media_type="Manga", external_id__startswith="suwayomi:"
+        if cited_sources:
+            from_cited_sources = Q()
+            for source_id in cited_sources:
+                from_cited_sources |= Q(
+                    external_id__startswith=f"suwayomi:{source_id}:"
+                )
+            local = MediaItem.objects.filter(media_type="Manga").filter(
+                from_cited_sources
             )
             # Groupé par id Suwayomi plutôt qu'écrasé : deux œuvres locales de
             # SOURCES différentes peuvent partager le même id numérique côté
@@ -557,10 +574,22 @@ class LibraryImportView(APIView):
         nettoyée — elle serait recréée en double plutôt que réutilisée. Toutes
         les catégories de l'utilisateur sont donc lues (l'ensemble reste
         petit), et comparées ici plutôt qu'en SQL.
+
+        Deux catégories ne différant que par des espaces (` À lire ` vs
+        `À lire`) partagent la même clé nettoyée : le choix doit être
+        DÉTERMINISTE, pas « dernière ligne du queryset » (ordre non
+        spécifié). Le nom exact gagne toujours ; sans candidate exacte, la
+        plus ancienne. Ni perte ni doublon dans les deux cas — seulement un
+        rattachement stable d'un import à l'autre.
         """
         from animetix.models import MangaCategory
 
-        existing = {c.name.strip(): c for c in MangaCategory.objects.filter(user=user)}
+        existing = {}
+        for category in MangaCategory.objects.filter(user=user).order_by("id"):
+            key = category.name.strip()
+            holder = existing.get(key)
+            if holder is None or (holder.name != key and category.name == key):
+                existing[key] = category
         missing = [name for name in wanted if name not in existing]
         if missing:
             # Une seule requête d'écriture pour tout le lot, plutôt qu'un

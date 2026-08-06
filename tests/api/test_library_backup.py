@@ -990,6 +990,206 @@ def test_import_ignores_an_out_of_range_last_read_chapter(library):
 
 
 @pytest.mark.django_db
+def test_import_pins_the_chapter_number_bound_at_one_hundred_thousand(library):
+    """Épingle la VALEUR de `_MAX_CHAPTER_NUMBER` (100 000), pas seulement
+    l'existence d'une borne : le test à `1e300` reste vert si la borne bouge
+    d'un facteur cent (c'est un jugement métier, contrairement à `_to_int`
+    qui s'appuie sur la borne d'un `IntegerField` Postgres). Juste au-dessus
+    de la borne : absent, jamais clampé — sur un favori encore à 0.0, sinon
+    « ignoré » et « clampé à la borne déjà écrite » seraient indistinguables.
+    À la borne exacte : la valeur s'écrit telle quelle."""
+    client, user, manga, _chapter = library
+
+    above = dict(NARUTO)
+    above["last_read_chapter"] = 100_000.5
+    res = client.post(reverse("api_library_import"), _file([above]), format="json")
+    assert res.status_code == 200
+    favorite = FavoriteManga.objects.get(user=user, manga=manga)
+    assert favorite.last_read_chapter == 0.0  # au-dessus = absent, pas clampé
+
+    at_bound = dict(NARUTO)
+    at_bound["last_read_chapter"] = 100_000.0
+    res = client.post(reverse("api_library_import"), _file([at_bound]), format="json")
+    assert res.status_code == 200
+    favorite.refresh_from_db()
+    assert favorite.last_read_chapter == 100_000.0  # la borne elle-même passe
+
+
+@pytest.mark.django_db
+def test_import_round_trips_through_the_portable_identity_path(library):
+    """L'autre aller-retour : `test_import_restores_the_exact_state_the_export_produced`
+    se re-résout par `external_id`, donc la moitié `(sourceId, url)` du
+    contrat de format n'était assertée que par des dicts écrits à la main.
+    Ici, le fichier EXPORTÉ (non retouché) est rejoué sur une instance
+    « réinstallée » : le même Suwayomi a réindexé l'œuvre sous un autre id
+    interne (50 -> 60), donc l'`external_id` du fichier ne résout plus rien —
+    seule l'identité portable produite par l'export peut rattacher la
+    progression. Un renommage silencieux de `source_id`/`url` côté export
+    passerait sous tous les autres tests d'import ; celui-ci le voit."""
+    client, user, manga, chapter = library
+    with patch(
+        "animetix.api.core.library_backup._suwayomi_identities", return_value=IDENTITIES
+    ):
+        exported = client.get(reverse("api_library_export")).json()
+
+    FavoriteManga.objects.all().delete()
+    MangaCategory.objects.all().delete()
+    MangaReadingProgress.objects.all().delete()
+    # L'instance a réindexé : même source, même url, autre id interne.
+    manga.external_id = "suwayomi:5104384223103778991:60"
+    manga.save(update_fields=["external_id"])
+
+    with patch(
+        "animetix.api.core.library_backup._suwayomi_identities",
+        return_value={
+            60: {
+                "url": "/catalogue/naruto/",
+                "sourceId": "5104384223103778991",
+                "title": "Naruto",
+            }
+        },
+    ):
+        res = client.post(reverse("api_library_import"), exported, format="json")
+
+    assert res.status_code == 200
+    assert res.json()["applied"] == 1
+    favorite = FavoriteManga.objects.get(user=user, manga=manga)
+    assert favorite.status == "reading"
+    assert [c.name for c in favorite.categories.all()] == ["À lire"]
+    row = MangaReadingProgress.objects.get(user=user, chapter=chapter)
+    assert (row.last_page_read, row.is_read, row.is_bookmarked) == (12, False, True)
+
+
+@pytest.mark.django_db
+def test_import_requests_row_locks_on_the_existing_progress_read(library):
+    """`select_for_update()` est silencieusement omis par sqlite
+    (`has_select_for_update` est faux) : le verrou lui-même ne peut pas être
+    prouvé ici, seulement sa DEMANDE. Sans elle, le `max()` de fusion se
+    calcule sur une lecture non verrouillée et une écriture concurrente (le
+    lecteur qui tourne une page pendant l'import) serait écrasée sur
+    Postgres — la suite locale resterait verte. Ce test épingle la présence
+    de l'appel sur la lecture des progressions existantes."""
+    from django.db.models.query import QuerySet
+
+    client, user, _manga, _chapter = library
+    locked_models = []
+    original = QuerySet.select_for_update
+
+    def recording(self, *args, **kwargs):
+        locked_models.append(self.model.__name__)
+        return original(self, *args, **kwargs)
+
+    with patch.object(QuerySet, "select_for_update", recording):
+        res = client.post(reverse("api_library_import"), _file([NARUTO]), format="json")
+
+    assert res.status_code == 200
+    assert res.json()["applied"] == 1
+    assert "MangaReadingProgress" in locked_models
+
+
+@pytest.mark.django_db
+def test_import_attaches_to_the_exact_name_over_a_whitespace_variant(library):
+    """Deux catégories existantes ne différant que par des espaces (` À lire `
+    vs `À lire`) : le dict de `_ensure_categories` étant indexé par nom
+    nettoyé, l'une écrase l'autre — et laquelle dépendait de l'ordre du
+    queryset, non spécifié. Le rattachement doit être déterministe : le nom
+    EXACT gagne toujours sur une variante à espaces, quel que soit l'ordre de
+    création (ici l'exacte est créée en premier — l'ordre qui perdait avec un
+    « dernière ligne gagne »)."""
+    client, user, manga, _chapter = library
+    FavoriteManga.objects.all().delete()
+    MangaCategory.objects.all().delete()
+    exact = MangaCategory.objects.create(user=user, name="À lire", position=0)
+    MangaCategory.objects.create(user=user, name=" À lire ", position=1)
+
+    res = client.post(reverse("api_library_import"), _file([NARUTO]), format="json")
+
+    assert res.status_code == 200
+    favorite = FavoriteManga.objects.get(user=user, manga=manga)
+    assert [c.id for c in favorite.categories.all()] == [exact.id]
+
+
+@pytest.mark.django_db
+def test_import_attaches_to_the_oldest_when_no_exact_name_exists(library):
+    """Même entrée pathologique, sans candidate au nom exact : entre ` À lire`
+    et `À lire `, la plus ANCIENNE gagne — un choix arbitraire mais stable,
+    là où « dernière ligne du queryset » pouvait changer d'un import à
+    l'autre."""
+    client, user, manga, _chapter = library
+    FavoriteManga.objects.all().delete()
+    MangaCategory.objects.all().delete()
+    oldest = MangaCategory.objects.create(user=user, name=" À lire", position=0)
+    MangaCategory.objects.create(user=user, name="À lire ", position=1)
+
+    res = client.post(reverse("api_library_import"), _file([NARUTO]), format="json")
+
+    assert res.status_code == 200
+    favorite = FavoriteManga.objects.get(user=user, manga=manga)
+    assert [c.id for c in favorite.categories.all()] == [oldest.id]
+
+
+@pytest.mark.django_db
+def test_import_portable_resolution_only_queries_works_from_cited_sources(library):
+    """La résolution portable ne doit pas énumérer tout le catalogue
+    `suwayomi:*` local : seules les œuvres des sources CITÉES par le fichier
+    sont candidates au rattachement `(sourceId, url)`. Une bibliothèque
+    locale de milliers d'œuvres réparties sur d'autres sources ne doit pas
+    finir dans la requête GraphQL (client à 15 s) pour restaurer un fichier
+    qui n'en cite qu'une."""
+    client, user, manga, _chapter = library
+    FavoriteManga.objects.all().delete()
+    MediaItem.objects.create(
+        external_id="suwayomi:999:77", media_type="Manga", title="Autre source"
+    )
+    foreign = dict(NARUTO)
+    foreign["external_id"] = "suwayomi:5104384223103778991:9999"  # id d'ailleurs
+
+    queried = []
+
+    def record(ids):
+        queried.append(sorted(ids))
+        return IDENTITIES
+
+    with patch(
+        "animetix.api.core.library_backup._suwayomi_identities", side_effect=record
+    ):
+        res = client.post(
+            reverse("api_library_import"), _file([foreign]), format="json"
+        )
+
+    # La résolution marche toujours (c'est le test-témoin : borner ne doit
+    # rien casser)...
+    assert res.json()["applied"] == 1
+    assert FavoriteManga.objects.filter(user=user, manga=manga).exists()
+    # ... mais l'œuvre de la source 999, jamais citée par le fichier, n'a
+    # pas été demandée à Suwayomi.
+    assert queried == [[50]]
+
+
+@pytest.mark.django_db
+def test_import_skips_suwayomi_when_no_unresolved_work_has_a_source_id(library):
+    """Si aucune œuvre non résolue ne porte de `source_id`, il n'existe aucun
+    couple portable à chercher : appeler Suwayomi ne servirait à rien et
+    coûterait l'aller-retour (15 s de timeout si l'instance est injoignable)."""
+    client, user, *_ = library
+    FavoriteManga.objects.all().delete()
+    orphan = dict(NARUTO)
+    orphan.update(external_id="suwayomi:1:404", title="Introuvable")
+    del orphan["source_id"]
+    del orphan["url"]
+
+    with patch(
+        "animetix.api.core.library_backup._suwayomi_identities", return_value={}
+    ) as identities:
+        res = client.post(reverse("api_library_import"), _file([orphan]), format="json")
+
+    body = res.json()
+    assert body["applied"] == 0
+    assert [s["title"] for s in body["skipped"]] == ["Introuvable"]
+    identities.assert_not_called()
+
+
+@pytest.mark.django_db
 def test_import_reuses_an_existing_category_with_stray_whitespace(library):
     """Une catégorie enregistrée avec des espaces superflus par un AUTRE
     chemin que cet import (l'API de catégories, par exemple) ne doit pas
