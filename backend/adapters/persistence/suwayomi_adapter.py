@@ -75,6 +75,15 @@ class SuwayomiUnavailableError(Exception):
     """
 
 
+class SuwayomiQueryFailed(Exception):
+    """La requête n'a pas abouti — distinct d'un résultat vide.
+
+    `_query` rend `{}` dans les deux cas, ce qui convient à ses appelants
+    (best-effort) mais interdit à la détection de faire la différence entre
+    « cette œuvre n'a plus de chapitres » et « la requête a échoué ».
+    """
+
+
 class SuwayomiAdapter(SuwayomiPort):
 
     def __init__(self):
@@ -83,9 +92,11 @@ class SuwayomiAdapter(SuwayomiPort):
         if settings.SUWAYOMI_PASSWORD:
             self.headers["Authorization"] = f"Bearer {settings.SUWAYOMI_PASSWORD}"
 
-    def _query(
+    def _query_or_raise(
         self, query: str, variables: Optional[Dict[str, Any]] = None
     ) -> Dict[str, Any]:
+        """Comme `_query`, mais lève au lieu de rendre `{}`. Le corps est
+        celui de `_query` ; seules les deux sorties d'échec changent."""
         try:
             with httpx.Client(timeout=15.0) as client:
                 res = client.post(
@@ -97,16 +108,47 @@ class SuwayomiAdapter(SuwayomiPort):
                 data = res.json()
                 if "errors" in data:
                     logger.error(f"GraphQL Errors: {data['errors']}")
-                    return {}
+                    raise SuwayomiQueryFailed(str(data["errors"]))
                 return data.get("data", {})
         except httpx.RequestError as e:
             # Erreur de transport (connexion refusée / timeout) : le serveur
             # Suwayomi n'est pas joignable (non démarré ou mauvaise URL).
             logger.warning(f"Suwayomi unreachable at {self.url}: {e}")
             raise SuwayomiUnavailableError(str(e)) from e
+        except SuwayomiQueryFailed:
+            raise
         except Exception as e:
             logger.error(f"Failed to query Suwayomi at {self.url}: {e}")
+            raise SuwayomiQueryFailed(str(e)) from e
+
+    def _query(
+        self, query: str, variables: Optional[Dict[str, Any]] = None
+    ) -> Dict[str, Any]:
+        """Contrat inchangé : `{}` sur tout échec sauf serveur injoignable."""
+        try:
+            return self._query_or_raise(query, variables)
+        except SuwayomiQueryFailed:
             return {}
+
+    def probe_manga_chapters(self, suwayomi_manga_id: str) -> str:
+        """`"alive"` si la source rend au moins un chapitre, `"empty"` si elle
+        répond mais ne rend rien.
+
+        Passe par la MUTATION `fetchChapters` et non par `manga(id){chapters}` :
+        cette dernière lit le cache de Suwayomi, qui rendrait des chapitres même
+        pour une source morte depuis des mois — on déclarerait vivante une
+        source qu'on ne peut plus joindre. Coût assumé : un vrai aller-retour
+        vers la source, d'où une sonde à la demande et jamais en balayage."""
+        mut = """
+        mutation FetchChapters($id: Int!) {
+          fetchChapters(input: { mangaId: $id }) {
+            chapters { id }
+          }
+        }
+        """
+        data = self._query_or_raise(mut, {"id": int(suwayomi_manga_id)})
+        chapters = (data.get("fetchChapters") or {}).get("chapters") or []
+        return "alive" if chapters else "empty"
 
     @staticmethod
     def _sources_query(with_extension: bool) -> str:

@@ -4,7 +4,7 @@ import pytest
 from adapters.persistence.django_manga_repository_adapter import (
     DjangoMangaRepositoryAdapter,
 )
-from adapters.persistence.suwayomi_adapter import SuwayomiAdapter
+from adapters.persistence.suwayomi_adapter import SuwayomiAdapter, SuwayomiQueryFailed
 from animetix.models import MediaItem
 from core.domain.services.manga_service import MangaService
 
@@ -257,3 +257,42 @@ def test_suwayomi_adapter_update_extensions():
         assert "variables" in called_kwargs["json"]
         assert called_kwargs["json"]["variables"]["ids"] == ["com.mangadex"]
         assert called_kwargs["json"]["variables"]["patch"]["install"] is True
+
+
+def _post(payload):
+    mock = MagicMock()
+    mock.status_code = 200
+    mock.json.return_value = payload
+    return mock
+
+
+def test_probe_reports_alive_when_the_source_still_serves_chapters():
+    adapter = SuwayomiAdapter()
+    with patch(
+        "httpx.Client.post",
+        return_value=_post({"data": {"fetchChapters": {"chapters": [{"id": 1}]}}}),
+    ):
+        assert adapter.probe_manga_chapters("50") == "alive"
+
+
+def test_probe_reports_empty_when_the_source_answers_with_nothing():
+    """Réponse VALIDE mais vide : la source répond, l'œuvre n'a plus rien."""
+    adapter = SuwayomiAdapter()
+    with patch(
+        "httpx.Client.post",
+        return_value=_post({"data": {"fetchChapters": {"chapters": []}}}),
+    ):
+        assert adapter.probe_manga_chapters("50") == "empty"
+
+
+def test_probe_raises_rather_than_calling_a_failed_query_empty():
+    """LE test de ce module : une erreur GraphQL ne doit PAS se lire comme
+    « cette œuvre n'a plus de chapitres ». Sans la distinction, la détection
+    déclarerait morte une source qui a juste eu un hoquet."""
+    adapter = SuwayomiAdapter()
+    with patch(
+        "httpx.Client.post",
+        return_value=_post({"errors": [{"message": "boom"}]}),
+    ):
+        with pytest.raises(SuwayomiQueryFailed):
+            adapter.probe_manga_chapters("50")
