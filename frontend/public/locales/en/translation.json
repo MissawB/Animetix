@@ -2512,7 +2512,7 @@
     "backup_import_unreadable": "This file isn't valid JSON.",
     "backup_not_portable": "Some titles have no portable identity: this file restores this install perfectly, but it may be incomplete on another one.",
     "backup_partial_entry": "{{title}} — {{count}} chapter(s)",
-    "backup_partial_intro": "Restored, but some chapters are missing from the database. Open these titles' chapter lists, then run the import again:",
+    "backup_partial_intro": "Incomplete progress: these chapters aren't in the database yet. Open these titles' chapter lists, then run the import again:",
     "backup_reason_unresolved": "not found in the local catalog",
     "backup_skipped_intro": "Skipped — couldn't be matched to an existing title:",
     "backup_subtitle": "Favorites, categories, and reading progress — not the chapters themselves.",

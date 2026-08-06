@@ -278,17 +278,21 @@ export const LibraryBackupPanel: React.FC = () => {
             </div>
           )}
           {/* Distinct de `skipped`, et en avertissement plutôt qu'en erreur :
-              ces œuvres SONT restaurées, seule une partie de leur progression
-              par chapitre n'a pas trouvé d'équivalent local. La cause est
-              réparable par l'utilisateur — les chapitres n'existent en base
-              que si quelqu'un a déjà ouvert la liste de l'œuvre — et l'import
-              est rejouable, d'où la consigne plutôt qu'un simple constat. */}
+              la progression par chapitre n'a pas trouvé d'équivalent local.
+              Le libellé ne dit PAS « restaurées » : `partial` et `applied` ne
+              sont pas emboîtés — une œuvre sans favori dont aucun chapitre ne
+              matche est dans `partial` sans être dans `applied`, et l'écran
+              afficherait « 0 œuvre(s) restaurée(s) » suivi de « Restaurées… »
+              à trois lignes d'écart. La cause est réparable par l'utilisateur
+              — les chapitres n'existent en base que si quelqu'un a déjà ouvert
+              la liste de l'œuvre — et l'import est rejouable, d'où la consigne
+              plutôt qu'un simple constat. */}
           {report.partial && report.partial.length > 0 && (
             <div className="mt-2 text-[#FDB913]">
               <p>
                 {t(
                   'library.backup_partial_intro',
-                  "Restaurées, mais il manque des chapitres en base. Ouvre la liste des chapitres de ces œuvres, puis relance l'import :",
+                  "Progression incomplète : ces chapitres n'existent pas encore en base. Ouvre la liste des chapitres de ces œuvres, puis relance l'import :",
                 )}
               </p>
               <ul className="mt-1 list-disc pl-4">
