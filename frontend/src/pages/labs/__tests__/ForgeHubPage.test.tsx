@@ -4,15 +4,22 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import ForgeHubPage from '../ForgeHubPage';
+import { creativeLabs } from '../labHubData';
 
 // react-i18next is mocked globally (t returns the key) in vitest setup.
 
 vi.mock('framer-motion', () => ({
   motion: {
-    div: ({ children, ...props }: React.PropsWithChildren<React.HTMLAttributes<HTMLDivElement>>) => (
+    div: ({
+      children,
+      ...props
+    }: React.PropsWithChildren<React.HTMLAttributes<HTMLDivElement>>) => (
       <div {...props}>{children}</div>
     ),
-    button: ({ children, ...props }: React.PropsWithChildren<React.ButtonHTMLAttributes<HTMLButtonElement>>) => (
+    button: ({
+      children,
+      ...props
+    }: React.PropsWithChildren<React.ButtonHTMLAttributes<HTMLButtonElement>>) => (
       <button {...props}>{children}</button>
     ),
   },
@@ -63,5 +70,28 @@ describe('ForgeHubPage', () => {
     expect(screen.getByText('Forge de Réalité')).toBeInTheDocument();
     fireEvent.click(screen.getByLabelText('Fermer'));
     expect(screen.queryByLabelText('Fermer')).not.toBeInTheDocument();
+  });
+
+  // Garde-fou : ce hub est le seul chemin vers les labs créatifs. Un lab sans
+  // catégorie tombe hors de la grille et redevient injoignable au clic.
+  it('files every creative lab under a Forge category', () => {
+    expect(creativeLabs.filter((lab) => !lab.category).map((lab) => lab.id)).toEqual([]);
+  });
+
+  it('surfaces every lab of the creative catalogue', () => {
+    for (const category of ['narrative', 'visual', 'audio', 'experimental'] as const) {
+      const { unmount } = renderPage();
+      fireEvent.click(screen.getByLabelText(`forge_hub.categories.${category}.title`));
+      for (const lab of creativeLabs.filter((entry) => entry.category === category)) {
+        expect(document.querySelector(`a[href="${lab.url}"]`)).toBeInTheDocument();
+      }
+      unmount();
+    }
+  });
+
+  it('offers the cognition hub among the experimental relics', () => {
+    renderPage();
+    fireEvent.click(screen.getByLabelText('forge_hub.categories.experimental.title'));
+    expect(document.querySelector('a[href="/lab/cognition-hub/"]')).toBeInTheDocument();
   });
 });

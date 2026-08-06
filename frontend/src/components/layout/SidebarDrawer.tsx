@@ -103,11 +103,14 @@ const SidebarDrawer: React.FC<SidebarDrawerProps> = ({
     { to: '/leaderboard/', glyph: '位', label: t('nav.leaderboard', 'Classement') },
   ];
 
-  // Labs is a hub (/lab/) that links to every experimental tool, so a single entry is enough.
+  // Trois hubs couvrent l'ensemble des labs : Creative (création), Research
+  // (prototypes IA) et Insight (introspection). Chacun a besoin de son entrée,
+  // sinon ses labs deviennent injoignables au clic.
   const creationLinks: NavDef[] = [
-    { to: '/lab/forge-hub/', glyph: '鍛', label: t('nav.forge', 'Forge Créative') },
-    { to: '/lab/', glyph: '実', label: t('nav.labs_hub', 'Labs') },
-    { to: '/research/papers/', glyph: '究', label: t('nav.research', 'Recherche IA') },
+    { to: '/lab/forge-hub/', glyph: '鍛', label: t('nav.forge', 'Creative Labs') },
+    { to: '/lab/', glyph: '実', label: t('nav.labs_hub', 'Research Labs') },
+    { to: '/lab/cognition-hub/', glyph: '知', label: t('nav.cognition', 'Insight Labs') },
+    { to: '/research/papers/', glyph: '究', label: t('nav.research', 'Papiers de recherche') },
   ];
 
   const systemLinks: NavDef[] = [
