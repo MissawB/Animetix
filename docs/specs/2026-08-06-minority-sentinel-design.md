@@ -1,0 +1,228 @@
+# Minority Sentinel — renverser le consensus quand une minorité compétente tient bon
+
+> Design validé le 2026-08-06. Branche `worktree-minority-sentinel`.
+> Papiers : [Minority Sentinel](https://arxiv.org/abs/2606.29270) (arXiv:2606.29270, juin 2026) et
+> [Heterogeneous LLM Debate Under Adversarial Peers](https://arxiv.org/abs/2606.19826) (arXiv:2606.19826, juin 2026).
+
+## 1. Le problème, et pourquoi ce papier
+
+Le diagnostic du papier décrit notre régression connue : comme les modèles partagent leurs données
+d'entraînement, **leurs erreurs sont corrélées**. L'agrégat ne corrige donc pas le bruit, il l'amplifie —
+une minorité correcte se fait écraser par une majorité qui se trompe *ensemble*. Chez nous, ça s'est
+manifesté par un faux fait accepté par le consensus.
+
+Deux résultats du papier survivent indépendamment de son implémentation, et cadrent tout ce design :
+
+- **« Flip safety, not recovery volume, determines intervention value »** — la précision du renversement
+  prime sur le nombre de cas rattrapés. Un renversement à tort coûte plus qu'un rattrapage manqué.
+- **Le baseline LLM-as-Judge rend un Net Gain négatif**, malgré un meilleur rappel. Autrement dit,
+  l'implémentation évidente (« demander à un LLM si la minorité avait raison ») est mesurée comme
+  **nuisible**. On ne la fait pas.
+
+Le papier atteint 81,2 % de Flip Precision avec un LightGBM entraîné sur des logs de débat annotés.
+
+## 2. Ce qu'on a, ce qu'on n'a pas
+
+Trois écarts avec le cadre du papier, à énoncer avant de concevoir :
+
+| Le papier suppose | Chez nous |
+|---|---|
+| Un log de débat multi-tours (qui révise, quand, sous quelle pression) | Un tour unique de votes indépendants, sans révision ni visibilité mutuelle |
+| Un corpus annoté (la minorité avait-elle raison ?) | Aucun label |
+| LightGBM | Absent des requirements ; `scikit-learn 1.9.0` est déjà là et son gradient boosting fait le même travail |
+
+**Ce design est donc un transfert de la méthode, pas une réimplémentation.** Deux transferts sont
+assumés et documentés ici :
+
+1. Le papier opère sur un **vote majoritaire discret**. Notre chemin vivant agrège par **moyenne
+   pondérée** (gating MoE) avec un seuil à 0,70. Le mécanisme diffère, le mode de panne est le même :
+   l'agrégat noie un dissident correct.
+2. Le classifieur entraîné est remplacé **au départ** par une règle explicite, derrière la même
+   interface (§7).
+
+### Cible : le chemin vivant, pas le chemin mort
+
+`SwarmConsensusOrchestrator` expose deux chemins :
+
+- **`propose_fact()`** — vote majoritaire brut (`positive_votes > n/2` au seuil 0,6). C'est la cible
+  littérale du papier… mais il n'a **aucun appelant en production**, seulement des tests. On n'y touche pas.
+- **`get_paxos_diagnostics()`** — moyenne pondérée, seuil 0,70. **C'est le chemin vivant** : appelé par
+  l'endpoint Swarm Lab (`api/labs/singularity.py`), et facturé en Bx (`singularity_mid`).
+
+Le sentinel se branche donc sur `get_paxos_diagnostics()`.
+
+## 3. Architecture
+
+Module neuf, `backend/core/domain/services/swarm/minority_sentinel.py`. On ne greffe pas dans
+`swarm_consensus.py`, déjà à 451 lignes. Cinq unités à frontière nette :
+
+| Unité | Rôle | Dépend de |
+|---|---|---|
+| `DebateTrace` | Structure de log : votes du tour 1, votes révisés du tour 2, poids, agents | rien (dataclass pure) |
+| `RevisionRound` | Le 2ᵉ appel LLM : les agents voient le décompte et peuvent réviser | moteur d'inférence |
+| `DebateFingerprint` | Extraction des features depuis une `DebateTrace` | `DebateTrace` (fonction pure) |
+| `FlipDecider` (protocole) + `RuleBasedDecider` | Décide s'il faut renverser | `DebateFingerprint` |
+| `SentinelJournal` | Journalise (empreinte, verdict, décision) en JSONL | système de fichiers |
+
+`DebateFingerprint` et `RuleBasedDecider` sont des **fonctions pures** : testables sans moteur, sans
+réseau, sans horloge.
+
+## 4. Flux
+
+```text
+get_paxos_diagnostics(fact, media)
+  │
+  ├─ Tour 1 — appel MoE existant (poids + votes en une passe)   [inchangé]
+  ├─ Consensus pondéré + verdict au seuil 0,70                  [inchangé]
+  │
+  ├─ acceptation à marge fine ? ── non ──► verdict inchangé, pas de tour 2, pas de coût
+  │       │ oui
+  │       ▼
+  ├─ Tour 2 — RevisionRound : les agents voient le décompte, révisent ou tiennent
+  ├─ DebateFingerprint(trace)
+  ├─ FlipDecider.should_flip(fingerprint, verdict)
+  ├─ SentinelJournal.record(...)                                [toujours, même sans flip]
+  │
+  └─ verdict éventuellement renversé + bloc `sentinel` dans la réponse
+```
+
+**Le tour 2 ne part que si le verdict est une acceptation à marge fine** — `0 ≤ score − 0,70 ≤ MARGIN_BAND`.
+Le déclencheur est **unilatéral**, et il doit l'être : la règle ne renverse jamais un rejet (§6, clause 1),
+donc lancer un tour 2 sur un rejet serait payer un appel LLM pour une décision impossible. Un consensus
+franc (0,95) ou un rejet (0,30) gardent exactement le coût d'aujourd'hui.
+
+Conséquence assumée : le journal ne contiendra **que des acceptations à marge fine**. Le futur corpus
+d'entraînement sera donc biaisé vers cette tranche — c'est précisément la tranche où le classifieur devra
+décider, mais il faudra s'en souvenir au moment de l'entraînement plutôt que de le découvrir alors.
+
+## 5. Le tour de révision
+
+Un appel, tous les agents en une passe (même forme que le MoE existant, pour ne pas doubler la latence
+agent par agent). Le prompt donne à chaque agent : le fait, son rôle, **son propre vote du tour 1**, et
+le **décompte agrégé** (score de consensus, sans nommer qui a voté quoi — on veut mesurer la pression du
+groupe, pas déclencher des alliances).
+
+Chaque agent rend un vote révisé dans `[0, 1]`. Un agent peut tenir sa position à l'identique.
+
+**Repli** : toute défaillance du tour 2 (appel en échec, JSON illisible, agent manquant) fait retomber
+ce vote révisé sur le vote du tour 1. Une trace où tous les agents ont « tenu » est indistinguable d'une
+trace sans tour 2 — et c'est le comportement voulu : **sans signal de révision, la règle ne peut pas
+renverser** (§6, clause 4).
+
+## 6. L'empreinte et la règle
+
+### Features extraites de la trace
+
+| Feature | Définition |
+|---|---|
+| `margin` | `score_consensus − 0,70` (signé) |
+| `minority_size` | Nombre d'agents éligibles dont le vote s'oppose au verdict |
+| `minority_confidence` | Confiance moyenne de ces agents dans leur opposition |
+| `minority_relevance` | Poids de routage moyen de ces agents (un dissident expert du domaine pèse plus qu'un hors-sujet) |
+| `revision_churn` | Proportion d'agents ayant changé de vote entre les deux tours |
+| `conformity` | Proportion des dissidents du tour 1 qui se sont ralliés au tour 2 |
+| `held_dissent` | Existe-t-il un dissident **pertinent** qui a **tenu** sa position ? |
+
+« Tenir sa position » se définit précisément : au tour 2, l'agent **s'oppose toujours** au verdict
+(son vote révisé reste du côté opposé) **et** sa confiance dans cette opposition n'a pas faibli de plus
+de `DRIFT_TOLERANCE`. Un agent qui s'oppose encore mais dont la conviction s'effondre a cédé à la
+pression du groupe sans le dire — il ne compte pas comme dissident constant.
+
+`conformity` est le signal de sycophancie : un dissident qui se rallie après avoir vu le décompte
+n'apporte pas d'information. Celui qui tient sous pression, si.
+
+### L'Avocat du Diable est exclu du calcul de minorité
+
+Il dissent **par construction** (`hit: 0.4`, `miss: 0.35`, et −0,3 sur le vote de repli). L'inclure
+ferait sonner le sentinel à presque chaque consensus, ce qui détruirait précisément la Flip Precision
+que le papier désigne comme la seule métrique qui compte.
+
+C'est le second papier qui tranche : un pair hétérogène **honnête** réduit fortement les révisions
+nuisibles, un pair **adverse** inverse le gain. L'Avocat du Diable est structurellement le second.
+Son vote reste **tracé et journalisé** — il n'est simplement pas comptabilisé comme minorité crédible,
+ni au tour 1 ni au tour 2. Le code existant le traite déjà à part (poids fixe 0,15, hors routage) ;
+cette exclusion prolonge une décision déjà prise.
+
+### La règle v1
+
+Renverse **uniquement** si les quatre clauses sont vraies :
+
+1. **Le verdict est une ACCEPTATION.** On ne renverse jamais un rejet. Asymétrie assumée : un faux
+   accept écrit dans le graphe de connaissances et s'y propage ; un faux rejet ne coûte qu'une
+   proposition perdue. C'est la traduction directe de « flip safety », et ça vise notre régression réelle.
+2. **La marge est fine** — `0 ≤ margin ≤ MARGIN_BAND`.
+3. **Il existe un dissident pertinent et confiant** — `minority_relevance ≥ RELEVANCE_MIN` et
+   `minority_confidence ≥ CONFIDENCE_MIN`.
+4. **Ce dissident a tenu au tour 2** — `held_dissent`.
+
+Les seuils sont des constantes nommées du module, pas des littéraux dispersés :
+
+| Constante | Départ | Pourquoi cette valeur |
+|---|---|---|
+| `MARGIN_BAND` | `0.08` | Bande `[0,70 ; 0,78]`. Au-delà, la majorité est trop nette pour qu'un dissident isolé la renverse. |
+| `RELEVANCE_MIN` | `0.55` | Nettement au-dessus du plancher de routage (`0,20`) : exige un expert que le routeur a jugé pertinent, pas un hors-sujet. |
+| `CONFIDENCE_MIN` | `0.70` | Symétrique du seuil d'acceptation : on exige du dissident la même force de conviction que du consensus qu'il conteste. |
+| `DRIFT_TOLERANCE` | `0.10` | Une érosion au-delà d'un dixième entre les deux tours vaut ralliement. |
+
+Valeurs de départ délibérément strictes — elles privilégient la précision sur le rappel, comme le papier
+l'impose. Elles se régleront sur le journal, pas à l'intuition.
+
+## 7. Journal et chemin vers le classifieur entraîné
+
+`SentinelJournal` écrit une ligne JSONL par consensus **ayant déclenché un tour 2** : empreinte complète,
+verdict d'origine, décision du sentinel, horodatage, hash du fait. C'est le corpus d'entraînement qui
+manque aujourd'hui — il se constitue en produisant de la valeur, sans travail dédié.
+
+`FlipDecider` est un `Protocol` à une méthode. Quand le journal contiendra assez de cas **annotés**, un
+`TrainedDecider` (gradient boosting `scikit-learn`, déjà dans `requirements-web`) se substitue sans que
+`swarm_consensus.py` ni l'endpoint ne changent d'une ligne.
+
+**Ce que ce spec ne couvre pas** : la procédure d'annotation. Sans labels, pas d'entraînement — c'est un
+chantier distinct, à ouvrir quand le corpus aura du volume.
+
+## 8. Configuration et sécurité d'exécution
+
+| Variable | Valeurs | Défaut |
+|---|---|---|
+| `SWARM_SENTINEL_MODE` | `off` / `shadow` / `active` | `active` |
+
+- `off` — aucun tour 2, aucun coût, comportement strictement identique à aujourd'hui.
+- `shadow` — tour 2, empreinte et journal, mais le verdict **n'est jamais renversé**.
+- `active` — le renversement s'applique.
+
+**Le sentinel ne peut pas casser le consensus.** Toute exception dans le tour 2, l'empreinte, la règle ou
+le journal est capturée, journalisée, et laisse le **verdict d'origine** intact. Le repli est le
+comportement d'aujourd'hui, jamais une erreur remontée à l'appelant.
+
+Le bloc `sentinel` de la réponse est **toujours présent** quand un tour 2 a eu lieu (avec
+`flipped: true|false` et l'empreinte), pour que le Swarm Lab puisse l'afficher : un renversement
+silencieux serait indéfendable sur une action facturée.
+
+## 9. Tests
+
+En TDD, du pur vers l'intégré :
+
+1. **Empreinte** (pure, table-driven) : minorité vide, minorité unanime, dissident hors-sujet vs expert
+   du domaine, churn nul, conformité totale.
+2. **Exclusion de l'Avocat du Diable** : un test prouve qu'une trace où il est le **seul** opposant ne
+   produit **jamais** de renversement — quelles que soient sa confiance et sa constance.
+3. **Règle** : chaque clause testée en isolation (les trois autres satisfaites), puis la conjonction.
+   Un test par « presque-cas » qui ne doit pas renverser.
+4. **Asymétrie** : un rejet, même avec un dissident pertinent qui tient, n'est jamais renversé.
+5. **Tour de révision** (moteur bouchonné) : le prompt contient bien le décompte ; une réponse illisible
+   fait retomber sur les votes du tour 1 ; un agent absent de la réponse aussi.
+6. **Déclenchement** : score franc → aucun appel au moteur (vérifié par compteur d'appels).
+7. **Modes** : `off` ne fait aucun appel ; `shadow` journalise sans renverser ; `active` renverse.
+8. **Intégration** `get_paxos_diagnostics` : le scénario de la régression (faux fait accepté de justesse,
+   avec un expert du domaine confiant qui tient) est renversé ; les scénarios voisins ne le sont pas.
+9. **Non-régression** : les 6 tests existants de `test_quantum_swarm.py` passent sans modification.
+
+## 10. Hors périmètre
+
+- **`propose_fact()`** — code mort (aucun appelant en production). Non modifié. À signaler dans
+  `TODO.md` comme candidat à suppression, dans un chantier séparé.
+- **L'entraînement du classifieur** — pas de labels (§7).
+- **`self_play_debate_service.py`** — autre sous-système (génération de dataset DPO, Pro/Anti/Juge en un
+  tour). Non touché.
+- **Le réglage fin des seuils** — valeurs de départ strictes ; l'ajustement se fera sur les données du
+  journal, pas dans ce chantier.
