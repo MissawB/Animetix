@@ -1,0 +1,13 @@
+{
+  "game_over": true,
+  "guesses": [
+    {
+      "image": "b.jpg",
+      "is_correct": true,
+      "title": "Berserk"
+    }
+  ],
+  "is_correct": true,
+  "newly_unlocked_achievements": [],
+  "secret_title": "Berserk"
+}

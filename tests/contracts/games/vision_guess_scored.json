@@ -1,0 +1,24 @@
+{
+  "best_score": 80,
+  "game_over": false,
+  "guesses": [
+    {
+      "score": 40,
+      "text": "a ninja"
+    }
+  ],
+  "is_correct": false,
+  "is_new_best": false,
+  "meta": {
+    "visual_config": {
+      "archetype_id": "default",
+      "aura_intensity": 0.0,
+      "aura_type": "none",
+      "font_vibe": "default",
+      "primary_accent": "#FD7706"
+    }
+  },
+  "newly_unlocked_achievements": [],
+  "score": 40,
+  "secret_title": null
+}

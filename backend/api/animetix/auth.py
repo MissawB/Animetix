@@ -172,7 +172,9 @@ class GoogleIdentityAuthentication(authentication.BaseAuthentication):
                 user = self._get_or_create_user(email)
                 return (user, payload)
             except Exception as e:
-                raise exceptions.AuthenticationFailed(f"Invalid Emulator ID Token: {e}")
+                raise exceptions.AuthenticationFailed(
+                    f"Invalid Emulator ID Token: {e}"
+                ) from e
 
         # Standard Production Verification
         public_keys = get_google_public_keys()
@@ -198,11 +200,12 @@ class GoogleIdentityAuthentication(authentication.BaseAuthentication):
                 issuer=f"https://securetoken.google.com/{project_id}",
             )
         except jwt.ExpiredSignatureError:
-            raise exceptions.AuthenticationFailed("ID Token has expired.")
+            # Expiration = flux normal traduit en 401, rien à chaîner.
+            raise exceptions.AuthenticationFailed("ID Token has expired.") from None
         except jwt.InvalidTokenError as e:
-            raise exceptions.AuthenticationFailed(f"Invalid ID Token: {e}")
+            raise exceptions.AuthenticationFailed(f"Invalid ID Token: {e}") from e
         except Exception as e:
-            raise exceptions.AuthenticationFailed(f"Authentication failed: {e}")
+            raise exceptions.AuthenticationFailed(f"Authentication failed: {e}") from e
 
         email = payload.get("email")
         if not email:
@@ -259,7 +262,10 @@ class DeveloperApiKeyAuthentication(authentication.BaseAuthentication):
         try:
             profile = Profile.objects.select_related("user").get(pk=profile_id)
         except (Profile.DoesNotExist, ValueError):
-            raise exceptions.AuthenticationFailed("Developer Profile not found.")
+            # Profil absent/clé illisible = 401 attendu, rien à chaîner.
+            raise exceptions.AuthenticationFailed(
+                "Developer Profile not found."
+            ) from None
 
         # Check if the user is in the 'pro' tier
         if profile.tier != "pro":

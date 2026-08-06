@@ -56,7 +56,7 @@ class DepthEstimationMixin:
             return buf.getvalue()
         except Exception as e:
             logger.error(f"❌ Depth estimation failed: {e}")
-            raise InferenceError(f"Depth estimation failed: {str(e)}")
+            raise InferenceError(f"Depth estimation failed: {str(e)}") from e
 
     def generate_3d_scene(
         self, image_data: bytes, depth_map: bytes, mode: str = "point_cloud"
@@ -123,7 +123,7 @@ class DepthEstimationMixin:
             }
         except Exception as e:
             logger.error(f"❌ Point cloud generation failed: {e}")
-            raise InferenceError(f"Point cloud generation failed: {str(e)}")
+            raise InferenceError(f"Point cloud generation failed: {str(e)}") from e
 
     def generate_3d_splats(self, image_data: bytes, depth_map: bytes) -> Dict[str, Any]:
         """
@@ -225,4 +225,6 @@ class DepthEstimationMixin:
             }
         except Exception as e:
             logger.error(f"❌ Gaussian Splatting generation failed: {e}")
-            raise InferenceError(f"Gaussian Splatting generation failed: {str(e)}")
+            raise InferenceError(
+                f"Gaussian Splatting generation failed: {str(e)}"
+            ) from e

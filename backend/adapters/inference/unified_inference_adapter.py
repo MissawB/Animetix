@@ -139,7 +139,7 @@ class UnifiedInferenceAdapter(
             logger.error(
                 f"Failed to generate text embedding via UnifiedInferenceAdapter: {e}"
             )
-            raise InferenceError(f"Embedding generation failed: {e}")
+            raise InferenceError(f"Embedding generation failed: {e}") from e
         return []
 
     def generate(
@@ -513,7 +513,7 @@ class UnifiedInferenceAdapter(
                                     continue
         except Exception as e:
             logger.error(f"Unified Stream Error: {e}")
-            raise InferenceError(f"Streaming failed: {e}")
+            raise InferenceError(f"Streaming failed: {e}") from e
 
     async def astream_generate(
         self,
@@ -608,7 +608,7 @@ class UnifiedInferenceAdapter(
                             continue
         except Exception as e:
             logger.error(f"Unified Async Stream Error: {e}")
-            raise InferenceError(f"Async streaming failed: {e}")
+            raise InferenceError(f"Async streaming failed: {e}") from e
 
     def health_check(self) -> dict:
         # Multi-endpoint reachability: prefer the Ollama /api/tags probe (richer:

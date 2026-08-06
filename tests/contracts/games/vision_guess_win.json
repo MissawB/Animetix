@@ -1,0 +1,24 @@
+{
+  "best_score": 95,
+  "game_over": true,
+  "guesses": [
+    {
+      "score": 95,
+      "text": "a ninja"
+    }
+  ],
+  "is_correct": true,
+  "is_new_best": true,
+  "meta": {
+    "visual_config": {
+      "archetype_id": "default",
+      "aura_intensity": 0.0,
+      "aura_type": "none",
+      "font_vibe": "default",
+      "primary_accent": "#FD7706"
+    }
+  },
+  "newly_unlocked_achievements": [],
+  "score": 95,
+  "secret_title": "Naruto"
+}

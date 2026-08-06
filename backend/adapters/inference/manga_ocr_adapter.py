@@ -99,4 +99,4 @@ class MangaOCRAdapter(LazyLocalModelAdapter):
             }
         except Exception as e:
             logger.error(f"Manga OCR processing failed: {e}")
-            raise InferenceError(f"Manga OCR processing failed: {e}")
+            raise InferenceError(f"Manga OCR processing failed: {e}") from e

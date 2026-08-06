@@ -112,7 +112,7 @@ class CatalogService:
                 raise
             raise GameLogicError(
                 f"Critical error loading catalog {media_type}: {str(e)}"
-            )
+            ) from e
 
     def get_akinetix_attributes(self) -> Dict:
         """Charge les attributs fins Akinetix depuis les fichiers traités."""

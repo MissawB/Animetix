@@ -67,7 +67,7 @@ def process_client_audio(audio_bytes: bytes) -> bytes:
         logger.error(f"pydub audio conversion failed: {e}")
         raise ValueError(
             f"Audio conversion failed: ffmpeg might be required for compressed formats. Details: {e}"
-        )
+        ) from e
 
 
 def pcm_to_wav(

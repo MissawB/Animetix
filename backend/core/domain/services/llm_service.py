@@ -154,7 +154,7 @@ class LLMService:
             raise InferenceError(
                 f"AI Generation failed: {str(e)}",
                 context={"original_error": str(e)},
-            )
+            ) from e
 
     def stream_generate(
         self,
@@ -216,7 +216,7 @@ class LLMService:
         try:
             return extract_and_validate_json(text, schema)
         except Exception as e:
-            raise ParsingError(f"Failed to parse or validate JSON: {str(e)}")
+            raise ParsingError(f"Failed to parse or validate JSON: {str(e)}") from e
 
     def _retry_json(
         self,
@@ -247,7 +247,7 @@ class LLMService:
             logger.error(
                 f"JSON retry failed: {e}", extra={"context": {"output": res[:500]}}
             )
-            raise ParsingError(f"JSON recovery failed after retry: {str(e)}")
+            raise ParsingError(f"JSON recovery failed after retry: {str(e)}") from e
 
     def generate_fusion_scenario(
         self,

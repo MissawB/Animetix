@@ -725,7 +725,8 @@ class ClubEventViewSet(viewsets.ModelViewSet):
         except ClubMembership.DoesNotExist:
             from rest_framework.exceptions import PermissionDenied  # noqa: E402
 
-            raise PermissionDenied("Vous n'êtes pas membre de ce club.")
+            # Absence de ligne = flux normal traduit en 403, pas une panne à chaîner.
+            raise PermissionDenied("Vous n'êtes pas membre de ce club.") from None
         serializer.save()
 
     @action(
