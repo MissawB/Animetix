@@ -224,7 +224,9 @@ class ClipVisionMixin:
             )
         except Exception as e:
             logger.error(f"❌ Failed to load CLIP: {e}")
-            raise InferenceError(f"Critical failure during CLIP loading: {str(e)}")
+            raise InferenceError(
+                f"Critical failure during CLIP loading: {str(e)}"
+            ) from e
 
     async def _fetch_images(self, urls: List[str]) -> List[Any]:
         tasks = [self._fetch_single_image(None, url) for url in urls]
@@ -326,7 +328,7 @@ class ClipVisionMixin:
             logger.info("✅ ColPali engine loaded.")
         except Exception as e:
             logger.error(f"❌ Failed to load ColPali: {e}")
-            raise InferenceError(f"ColPali engine loading failed: {str(e)}")
+            raise InferenceError(f"ColPali engine loading failed: {str(e)}") from e
 
     def get_multimodal_late_interaction(self, image_data: bytes) -> List[List[float]]:
         """Implémentation réelle ColPali late interaction."""
@@ -352,4 +354,4 @@ class ClipVisionMixin:
             return embeddings.cpu().tolist()
         except Exception as e:
             logger.error(f"❌ ColPali inference failed: {e}")
-            raise InferenceError(f"ColPali inference failed: {str(e)}")
+            raise InferenceError(f"ColPali inference failed: {str(e)}") from e

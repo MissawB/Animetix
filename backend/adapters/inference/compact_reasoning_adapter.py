@@ -69,7 +69,7 @@ class CompactReasoningAdapter(LocalTextAdapter):
             return response
         except Exception as e:
             logger.error(f"Compact reasoning generation failed: {e}")
-            raise InferenceError(f"Compact Reasoning Engine Failure: {str(e)}")
+            raise InferenceError(f"Compact Reasoning Engine Failure: {str(e)}") from e
 
     def health_check(self) -> dict:
         status = super().health_check()

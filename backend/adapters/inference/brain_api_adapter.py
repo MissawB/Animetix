@@ -234,7 +234,7 @@ class BrainAPIAdapter(ReachabilityHealthCheckMixin, InferencePort):
             logger.error(f"BrainAPI Sprite Generation failed: {e}")
             raise InferenceNotImplementedError(
                 f"BrainAPI Sprite Generation failed: {e}"
-            )
+            ) from e
 
     @staticmethod
     def _checked_vector(vector: Optional[List[float]], what: str) -> List[float]:

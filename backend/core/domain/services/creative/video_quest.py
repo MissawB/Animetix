@@ -86,5 +86,5 @@ class VideoQuestService:
         except Exception as e:
             logger.error(f"Failed to parse combat lore JSON: {e}")
             if not isinstance(e, ParsingError):
-                raise ParsingError(f"JSON Decode Error in combat lore: {str(e)}")
+                raise ParsingError(f"JSON Decode Error in combat lore: {str(e)}") from e
             raise

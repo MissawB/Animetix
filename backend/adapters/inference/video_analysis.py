@@ -71,7 +71,7 @@ class VideoAnalysisMixin:
             )
         except Exception as e:
             logger.error(f"❌ Failed to load Qwen3-VL: {e}")
-            raise InferenceError(f"Video VLM loading failed: {str(e)}")
+            raise InferenceError(f"Video VLM loading failed: {str(e)}") from e
 
     def _sample_video_frames(self, video_data: bytes, max_frames: int = 8) -> List:
         """Helper pour extraire des frames uniformément d'un buffer vidéo."""
@@ -168,7 +168,7 @@ class VideoAnalysisMixin:
 
         except Exception as e:
             logger.error(f"❌ Video temporal analysis failed: {e}")
-            raise InferenceError(f"Video reasoning failed: {str(e)}")
+            raise InferenceError(f"Video reasoning failed: {str(e)}") from e
 
     def localize_video_actions(
         self, video_data: bytes, action_queries: List[str]
@@ -235,7 +235,7 @@ class VideoAnalysisMixin:
 
         except Exception as e:
             logger.error(f"❌ Action localization failed: {e}")
-            raise InferenceError(f"Video action localization failed: {str(e)}")
+            raise InferenceError(f"Video action localization failed: {str(e)}") from e
 
     def generate_video_description(
         self, video_data: bytes, prompt: str = "Décris cette vidéo d'anime."
