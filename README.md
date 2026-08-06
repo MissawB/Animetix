@@ -1,141 +1,141 @@
-# 🎭 Animetix: Next-Gen AI Sandbox & Interactive Games
+# 🎭 Animetix: AI Sandbox & Interactive Games
 
 [![CI](https://github.com/MissawB/Animetix/actions/workflows/ci.yml/badge.svg)](https://github.com/MissawB/Animetix/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/Python-3.12+-blue.svg)](https://www.python.org/)
-[![Django](https://img.shields.io/badge/Django-5.x-green.svg)](https://www.djangoproject.com/)
+[![Django](https://img.shields.io/badge/Django-5.2-green.svg)](https://www.djangoproject.com/)
 [![React](https://img.shields.io/badge/React-TypeScript-61DAFB.svg)](https://react.dev/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-pgvector-336791.svg)](https://github.com/pgvector/pgvector)
 [![Neo4j](https://img.shields.io/badge/Neo4j-Knowledge_Graph-008CC1.svg)](https://neo4j.com/)
 [![Google Cloud](https://img.shields.io/badge/Google_Cloud-Cloud_Run-4285F4.svg)](https://cloud.google.com/run)
 [![Firebase](https://img.shields.io/badge/Google_Identity_Platform-GCIP-orange.svg)](https://cloud.google.com/identity-platform)
-[![Hugging Face](https://img.shields.io/badge/%F0%9F%A4%97%20Hugging%20Face-Spaces-yellow.svg)](https://huggingface.co/spaces)
 
-**Animetix** is a next-generation AI-powered cognitive sandbox and game platform for Anime, Manga, Movies, and Video Games. Powered by a **RAG 2.0 Knowledge Engine**, Animetix fuses advanced semantic graphs, multimodal reasoning, and deep reinforcement learning to power a vast suite of interactive game modes and research-grade AI laboratories.
+**Animetix** is an AI-powered game and discovery platform for Anime, Manga, Movies, and Video Games. It combines a retrieval pipeline over a semantic catalog and a Neo4j knowledge graph, a suite of interactive game modes, a Suwayomi-backed manga reader, and a set of experimental AI labs.
 
-Built on an **Atomic & Hexagonal Architecture**, the platform runs with enterprise-grade cloud capabilities on **Google Cloud Platform (GCP)** in production, while maintaining a lightweight, zero-configuration local fallback ecosystem for local development.
+Built on a **hexagonal architecture** — a pure domain layer, driven adapters, and a Django presentation layer wired by `dependency_injector` — the platform deploys to **Google Cloud Platform** and keeps a lightweight local fallback (SQLite + Ollama) for development.
 
-🌐 **Live at [animetix.xyz](https://animetix.xyz)**
+🌐 Production deployment: **[animetix.xyz](https://animetix.xyz)** — see [Project Status](#%EF%B8%8F-project-status--known-limitations) before assuming a feature is live.
 
 ---
 
 ## 📌 Table of Contents
 
-- [🎮 Next-Gen AI Game Suite](#-next-gen-ai-game-suite)
-- [🔍 Universal Search Engine](#-universal-search-engine)
-- [🧪 The Ghost Labs (Advanced AI Sandbox)](#-the-ghost-labs-advanced-ai-sandbox)
-- [💎 Rewarded Economy: The Berrix Model](#-rewarded-economy-the-berrix-model)
-- [🧠 Core RAG 2.0 & Cognitive Architecture](#-core-rag-20--cognitive-architecture)
+- [🎮 Game Suite](#-game-suite)
+- [🔍 Search](#-search)
+- [🧭 Explore & Manga Library](#-explore--manga-library-suwayomi)
+- [🧪 The Ghost Labs (AI Sandbox)](#-the-ghost-labs-ai-sandbox)
+- [💎 The Berrix Economy](#-the-berrix-economy)
+- [🧠 Retrieval & Cognitive Architecture](#-retrieval--cognitive-architecture)
 - [☁️ GCP Infrastructure](#%EF%B8%8F-gcp-infrastructure)
 - [🚀 Getting Started](#-getting-started)
 - [📂 Project Structure](#-project-structure)
 - [📊 MLOps, Security & Observability](#-mlops-security--observability)
 - [🧪 Running Tests](#-running-tests)
+- [⚠️ Project Status & Known Limitations](#%EF%B8%8F-project-status--known-limitations)
 - [📜 License](#-license)
 
 ---
 
-## 🎮 Next-Gen AI Game Suite
+## 🎮 Game Suite
 
-Animetix features a rich variety of AI-driven game modes powered by customized domain services:
+Every mode below is routed, playable, and backed by a real domain service.
 
-
-| Game Mode                       | AI Engine / Mechanics            | Description                                                                                     |
-| :------------------------------ | :------------------------------- | :---------------------------------------------------------------------------------------------- |
-| **Classic Game**                | Semantic similarity scores       | Challenge your anime knowledge by searching for titles matching specific thematic descriptions. |
-| **Akinetix**                    | Entropy-based decision trees     | Think of a media or character; the AI will ask strategic questions to guess it.                 |
-| **Akinetix RL**                 | Reinforcement Learning (PPO/DQN) | Play against or train a neural network agent learning optimal query strategies.                 |
-| **Animinator (Oracle)**         | CoVe Fact-Checking               | Interrogate the AI Oracle. The agent dynamically audits facts before responding.                |
-| **The Forge (Creative Fusion)** | Generative fusion & diffusion    | Merge two universes, art styles, or characters to synthesize hybrid works.                      |
-| **Forge VN**                    | Interactive Visual Novel         | Experience dynamic, AI-generated branching stories based on your creative fusions.              |
-| **Vs Battle Arena**             | LLM Battle Simulation            | Simulate hypothetical battles between characters with comparative capability analysis.          |
-| **Emoji Decode**                | Translation sequence models      | Decipher complex plot summaries translated into emojis by an adversarial LLM.                   |
-| **Blindtest**                   | Audio recognition                | Name the anime from its opening/ending theme (optionally warped by AI), with bonus points for the artist or track number. |
-| **Quiz Who? (Guess-Who Duel)**  | Character deduction duel         | A real-time "Guess Who?" duel: narrow down the hidden character through attribute questions.     |
-| **Covertest**                   | Cover recognition                | Identify the manga from its cover art alone, against the clock.                                  |
-| **The Paradox**                 | Temporal reasoning               | Solve chronology puzzles where multiple anime timelines intertwine.                              |
-| **Daily Challenge**             | Deterministic daily seed         | One shared daily target per universe — everyone races the same puzzle, tracked by streaks.       |
-| **World Boss Raids**            | Cooperative weekly raid          | A code-named boss spawns each week; the whole community deals damage by guessing the hidden work. Defeating it splits an XP reward across every participant, ranked on a contributor leaderboard. |
-| **Duel Arena**                  | Realtime 1v1 (WebSockets)        | Face another player head-to-head in a live anime-culture duel.                                  |
-| **Multiplayer Labs**            | WebSockets Matchmaking           | Play **Undercover** (find the intruder) or **CodeManga** (Codenames variation) in real-time.    |
-| **Vision Quest**                | VLM Multimodal analysis          | Identify visual tropes, frames, and scenes using multimodal vision queries.                     |
+| Game Mode                       | Engine / Mechanics                | Description                                                                                     |
+| :------------------------------ | :-------------------------------- | :---------------------------------------------------------------------------------------------- |
+| **Classic Game**                | Rank-based proximity scoring      | Hunt a secret work: each guess is ranked against the catalogue by shared tags, studio/source/decade/franchise structure, and recommendation overlap. Above a score threshold, the game reveals which signal earned the points. |
+| **Akinetix**                    | Exact expected information gain   | Think of a media or character; the engine scores its whole attribute pool by closed-form EIG each turn and asks within a variety band of the best question. |
+| **Akinetix RL**                 | Bayesian belief updating          | An alternate front-end over the same guessing engine, themed around an agent narrowing its candidate set. |
+| **Animinator (Oracle)**         | LLM Q&A with entity extraction    | Interrogate the AI Oracle about the catalogue. (The chain-of-verification engine lives in the labs — see Ghost Labs.) |
+| **The Forge (Creative Fusion)** | Diffusion image generation        | Merge two universes, art styles, or characters into a synthesized hybrid work. Requires a GPU brain or a Vertex/Gemini image backend. |
+| **Vs Battle Arena**             | Two-advocate + judge LLM pipeline | Simulate hypothetical battles: two advocates argue from wiki-grounded tier statistics, a judge rules. |
+| **Emoji Decode**                | Pre-generated emoji puzzle bank   | Decipher plot summaries rendered as emoji sequences, served from a pre-built artifact (no live inference). |
+| **Blindtest**                   | Audio recognition                 | Name the anime from its opening/ending theme, optionally obscured by visual distortion filters, with bonus points for the artist or track number. |
+| **Quiz Who? (Guess-Who Duel)**  | Realtime duel (WebSockets)        | A live "Guess Who?" duel: narrow down the hidden character through attribute questions.          |
+| **Covertest**                   | Cover recognition                 | Identify the manga from its cover art alone, with a limited number of attempts.                  |
+| **The Paradox**                 | Odd-one-out deduction             | Three works are drawn from the catalogue — one is an intruder from far outside the popularity band. Spot it. |
+| **Daily Challenge**             | Deterministic daily seed          | One shared daily target per universe, derived from the date — everyone races the same puzzle.    |
+| **World Boss Raids**            | Cooperative quiz ladder           | A code-named boss spawns each week; the community climbs an exponential ladder of timed, server-held relational questions to deal damage, ranked on a contributor leaderboard. |
+| **Duel Arena**                  | Realtime 1v1 + matchmaking        | Face another player head-to-head in a live anime-culture duel.                                   |
+| **Undercover / CodeManga**      | Realtime rooms (WebSockets)       | Join via room code or the public room list to play **Undercover** (find the intruder) or **CodeManga** (a Codenames variant). |
 
 ---
 
-## 🔍 Universal Search Engine
+## 🔍 Search
 
-A single query box unifies metadata, semantics, and multi-agent reasoning through three complementary modes:
-
-* **Meta-Search:** Hybrid lexical + semantic lookup across the entire catalog (anime, manga, characters, seiyuu), filterable by type and backed by the RAG 2.0 engine.
-* **Visual Nexus:** Describe a scene in natural language and retrieve the matching temporal video segments via multimodal embeddings.
-* **Expert Nexus:** An agentic RAG pipeline that streams its reasoning live over Server-Sent Events — a Monte Carlo Tree-of-Thoughts of specialized agents (semantic router, judge, synthesizer) that grounds every claim before delivering a synthesized answer.
+* **Meta-Search:** Lexical lookup across the whole catalog — anime, manga, characters, and voice actors — filterable by type, ranked by popularity.
+* **Image Search:** Upload a cover to identify a work, or a character portrait to identify a character. Backed by **CLIP** and **CCIP** encoders served by the GPU brain over a pgvector index.
+* **Expert Nexus:** An agentic RAG pipeline that streams its reasoning live over Server-Sent Events. A semantic router classifies the query, specialized processors gather evidence (catalog retrieval, graph traversal, web research), a synthesizer composes the answer, and a judge rates its faithfulness before it is finalized.
 
 ---
 
-## 🧪 The Ghost Labs (Advanced AI Sandbox)
+## 🧭 Explore & Manga Library (Suwayomi)
 
-The **Ghost Labs** are specialized playgrounds for exploring cutting-edge machine learning and cognitive architectures directly in the browser:
+Beyond the games, Animetix is a discovery and reading platform:
 
-### 🎙️ Speech & Audio Labs
-
-* **Voice Lab / Zero-Shot Cloning:** Synthesize voices and clone any voice from a short audio sample.
-* **Manga Voice Lab:** Click on speech bubbles in a manga panel to generate matching voice-overs using cloned character voices.
-* **Speech-to-Speech Live:** Converse with a real-time, bi-directional AI companion using the **Gemini Multimodal Live API** over raw WebSockets.
-
-### 🖼️ Vision & Manga Translation
-
-* **Manga Lab:** Run panel segmentation, optical character recognition (OCR), and translation pipelines on manga scans.
-* **Video Lab (FateZero):** Perform temporal frame analysis, translations, and video style transfer using diffusion networks.
-
-### 📐 Spatial Computing & 3D Labs
-
-* **Spatial Lab:** Estimate depth maps from 2D images and export 3D object meshes.
-* **Cinematic Volumetric Reconstruction:** View immersive, interactive 3D volumetric scenes rendered in real-time using `Three.js` and depth sensors.
-
-### 🧠 Cognitive & Neuromorphic Sandbox
-
-* **Tree of Thoughts Visualizer:** Watch the Monte Carlo Tree Search (MCTS) reasoning paths and decision trees of the thinking LLM.
-* **Swarm Consensus Arena:** Spawn multiple LLM agents, watch them debate a prompt, and reach a unified semantic consensus.
-* **Strategy CFR Solver:** Optimize game strategies using Counterfactual Regret Minimization (CFR) solvers.
-* **Liquid Neural Networks:** Experiment with continuous-time dynamical LNN models predicting popularity trajectories.
-* **Quantum Fiction Lab:** Interactive storytelling where narrative states exist in quantum-like superpositions.
-* **Neuro-Symbolic Profile:** Formalize your player profile using **Z3 Theorem Prover** rules derived from user memories.
-* **Self-Evolving Compiler:** Let the LLM self-improve and compile optimized backend routines on-the-fly.
+* **Explore Feed:** A composed recommendation feed — collaborative-filtering recommendations from a BigQuery ML job, a genre-affinity row derived from your favorites, and graph-based neighbours — over a cold-start floor of top-ranked titles and recent novelties that always renders.
+* **Source Explorer:** Browse and search manga sources through a headless **Suwayomi-Server** backend, with each source's native filter tree rendered as interactive controls, plus a global search that fans out across every installed extension in parallel.
+* **Library & Categories:** Organize works into custom categories (create, rename, reorder, delete), filter your library by category, and bookmark individual chapters.
+* **Offline Reading:** Select whole chapter ranges with shift-click, queue them into a crash-resilient IndexedDB download queue with cross-tab locking, optionally re-encode pages to WebP at a chosen quality, and track progress from the navbar or the offline page. Server-side pre-downloads are also available.
+* **Portable Backups:** Export your library keyed on a portable `(source, url)` work identity rather than the title, and re-import it anywhere. Restores run in a transaction, never delete, and never move reading progress backwards.
 
 ---
 
-## 💎 Rewarded Economy: The Berrix Model
+## 🧪 The Ghost Labs (AI Sandbox)
 
-Animetix is **100% free** for all users, financed by a sustainable "attention-to-compute" economy. All advanced AI features (Creative Forge, Visual Novel Generation, Deep Graph Visualizer) are powered by **Berrix** (Bx).
+The **Ghost Labs** are research playgrounds. They are exploratory by nature — read [Project Status](#%EF%B8%8F-project-status--known-limitations) for which ones are wired end-to-end.
 
-*   **Passive Mining**: Earn Berrix simply by playing our suite of interactive games (+20 Bx / 3 min).
-*   **Active Injection**: Watch short sponsored clips in the **Power Station** to instantly recharge your neuronal battery (+250 Bx / clip).
-*   **Zero-Paywall Philosophy**: No features are locked behind subscriptions. Only the developer API remains subject to strict quotas.
+### 🧠 Cognitive Sandbox
+
+* **Tree of Thoughts Visualizer:** Watch a beam search expand, score, and prune LLM reasoning branches in real time, one model call per node.
+* **Swarm Consensus Arena:** Spawn multiple LLM agents with distinct personas, watch them debate a prompt across rounds, and reach a weighted semantic consensus. A **Minority Sentinel** re-examines dissenting agents; it ships in shadow mode, logging its verdicts to JSONL without altering the outcome.
+* **CoVe Oracle:** A chain-of-verification agent that drafts an answer, generates its own verification questions, answers them independently, and revises the draft before responding.
+* **Strategy Solver:** Iterative regret matching over a normal-form game, converging to an approximate equilibrium.
+* **Liquid Neural Networks:** A continuous-time liquid time-constant ODE integrated with Runge-Kutta 4, run on randomly initialized weights as a dynamical-systems demonstration.
+* **Quantum Cognition:** Genre preference modelled as a state vector, with Born-rule measurement and collapse.
+* **Neuro-Symbolic Profile:** Formalize your player profile as **Z3 Theorem Prover** constraints derived from your stored feedback, with a Python fallback when the constraint set is unsatisfiable.
+
+### 🎙️ Speech & Audio
+
+* **Speech-to-Speech Live:** Converse with a real-time, bi-directional AI companion over raw WebSockets, powered by the **Gemini Multimodal Live API**.
+* **Kyutai STT + XTTS-v2 cascade:** A self-hosted transcription and voice-synthesis path exposed by the brain service, available to backend callers.
+
+### 🖼️ Vision, Video & 3D
+
+Panel OCR and translation, video frame analysis and style transfer, depth estimation, and volumetric reconstruction all have backend implementations, but their browser paths are **not currently functional** — see [Project Status](#%EF%B8%8F-project-status--known-limitations).
 
 ---
 
-## 🧠 Core RAG 2.0 & Cognitive Architecture
+## 💎 The Berrix Economy
 
-Animetix separates domain rules from infrastructure concerns using a modular hexagonal approach:
+Animetix is **free to use**. GPU- and LLM-backed features are metered in **Berrix** (Bx), an in-app compute credit — roughly 33 features carry a Bx cost, including the Forge, visual-novel generation, graph expansion, Vs Battle, and most labs.
 
-*   **Local-First Inference**: Minimizes latency and costs by prioritizing local SLMs (Qwen and Llama families) running on GPU Spot instances before falling back to cloud APIs.
-*   **Hybrid Memory**: Merges dense vector search (**PostgreSQL + pgvector** in production, SQLite fallback locally) with **Neo4j** logical knowledge graphs mapping relationships.
-*   **Cross-Encoder Reranking**: Fine-tuned cross-encoders score candidate matches to mitigate hallucination.
-*   **Dependency Injection Everywhere**: Views, services, and adapters are wired through `dependency_injector` containers — every collaborator is constructor-injected and overridable in tests.
+*   **Passive Mining**: Earn **+10 Bx** roughly every 3 minutes from the Power Station while a mining session is active.
+*   **Power Station**: A wallet hub showing your balance, the active mining session, and a paginated, filterable transaction ledger.
+*   **No Subscriptions**: Nothing is locked behind a paywall. Free-tier accounts get a daily AI-request quota; global rate limits apply to GPU endpoints.
+
+---
+
+## 🧠 Retrieval & Cognitive Architecture
+
+Animetix separates domain rules from infrastructure using a hexagonal approach:
+
+*   **Tiered Inference**: A configurable adapter chain. Production routes to the self-hosted GPU **brain service** first and falls back to the **Gemini API**; local development routes to **Ollama**. Local small models are Qwen-family, pinned in a central model registry.
+*   **Hybrid Memory**: A **PostgreSQL + pgvector** store (with a SQLite brute-force fallback locally) alongside a **Neo4j** knowledge graph mapping studios, tags, people, and characters. Vector search currently powers image/character retrieval; the text-RAG path ranks with TF-IDF.
+*   **Cross-Encoder Reranking**: An off-the-shelf `ms-marco-MiniLM` cross-encoder is available to score candidate passages, used by the offline ablation tooling.
+*   **Dependency Injection**: Five `dependency_injector` containers wire views, services, and adapters across ~40 modules, so collaborators are injected and overridable in tests.
 
 ---
 
 ## ☁️ GCP Infrastructure
 
-For production scale and security, Animetix utilizes managed Google Cloud Platform services:
+Production runs on managed Google Cloud services:
 
-* **Cloud Run (europe-west9):** The web service and a scale-to-zero GPU "brain" service for heavy inference, deployed behind the custom domain **animetix.xyz** via a Cloudflare Worker proxy.
-* **Google Identity Platform (GCIP):** Manages user registration and logins (Firebase Web SDK, custom DRF JWT validation, and OAuth providers: Google, Discord, X, MyAnimeList).
-* **Cloud Run Jobs & Cloud Scheduler:** Serverless nightly database synchronizations and MLOps pipelines (catalog sync, drift baselines, RLHF loops), replacing standard Celery Beat infrastructure.
-* **Secret Manager:** Every credential (database, Neo4j Aura, Hugging Face, Gemini) is mounted as a secret reference — no secrets ship in images or env files.
-* **Cloud KMS (CMEK):** Customer-managed encryption keys for GCS buckets containing generated creative assets.
-* **Edge Defense (Cloud Armor):** Preempts token-based DDoS, web application attacks, and prompt injections via CEL filtering.
-* **Managed Data:** Serverless **PostgreSQL + pgvector** (Neon) and **Neo4j Aura** for the knowledge graph.
+* **Cloud Run:** The web service (`europe-west9`) and a scale-to-zero GPU "brain" service for heavy inference (`europe-west1`, L4), served on the custom domain **animetix.xyz** through a Cloudflare Worker proxy.
+* **Cloud SQL (PostgreSQL 15 + pgvector):** The production database, in `europe-west9`. (Neon serverless Postgres is used for local development.)
+* **Neo4j Aura:** The managed knowledge graph.
+* **Google Identity Platform (GCIP):** User registration and login via the Firebase Web SDK with custom DRF JWT validation. **Google** sign-in is the enabled OAuth provider; additional providers are scaffolded but not configured.
+* **Cloud Run Jobs & Cloud Scheduler:** Serverless catalog synchronization, RLHF sensors, and MLOps pipelines, replacing a Celery Beat deployment.
+* **Secret Manager:** Credentials — database, Neo4j Aura, Hugging Face, Gemini and more — are mounted as secret references rather than baked into images.
 
 ---
 
@@ -147,6 +147,8 @@ For production scale and security, Animetix utilizes managed Google Cloud Platfo
 * Node.js 18+ (for frontend development)
 * Docker & Docker Compose
 * *Optional:* GCP credentials & Firebase config.
+* *Optional:* [Ollama](https://ollama.com/) for local LLM inference.
+* *Optional:* A local [Suwayomi-Server](https://github.com/Suwayomi/Suwayomi-Server) for the manga explorer, reader, and offline library.
 
 ### 🐳 Run with Docker (Development Mode)
 
@@ -191,6 +193,8 @@ For production scale and security, Animetix utilizes managed Google Cloud Platfo
 
    The React Vite server runs on `http://localhost:5173` and proxies calls to the backend on port 8000.
 
+> **Note:** `requirements.txt` is the full development set. The deployed images use split lockfiles — `requirements-web.txt` (web service), `requirements-brain.txt` (GPU inference), and `requirements-dataflow.txt` (pipelines). Heavy dependencies such as `diffusers` and `coqui-tts` ship only in the brain image.
+
 ---
 
 ## 📂 Project Structure
@@ -203,10 +207,11 @@ Animetix/
 │   │   ├── ports/          # Abstract boundary interfaces (InferencePort)
 │   │   └── utils/          # Model registry & shared security utilities
 │   ├── adapters/           # Infrastructure Layer (Driven Adapters)
-│   │   ├── persistence/    # pgvector, Vertex AI, Neo4j and Suwayomi adapters
+│   │   ├── persistence/    # pgvector, Neo4j and Suwayomi adapters
 │   │   └── inference/      # Google GenAI, Brain API and Ollama adapters
+│   ├── pipeline/           # Ingestion, vector client, Neo4j client, MLOps
 │   └── api/                # Presentation Layer, split by domain
-│       └── animetix/api/   # core/, labs/, games/ packages + SSE stream views
+│       └── animetix/       # api/ (core, labs, games), consumers/, containers/
 ├── frontend/               # React Single Page Application (TypeScript + Vite)
 │   ├── src/
 │   │   ├── pages/          # Decoupled Page Components (Games, Labs)
@@ -223,10 +228,11 @@ Animetix/
 
 ## 📊 MLOps, Security & Observability
 
-* **Prompt Sanitization:** Ingested context is audited to prevent indirect prompt injections.
-* **Telemetry & Tracing:** RAG decision steps and agent actions are injected into OpenTelemetry spans, which export directly to Google Cloud Trace when active.
-* **DPO Loop:** User preferences and corrections are logged to fine-tune local models.
-* **Transparency Hub:** Real hallucination rates, community satisfaction, and embedding-drift reports are published on a public transparency page.
+* **Prompt Sanitization:** Context is sanitized on ingestion into the vector store and the graph, and on the Companion chat path.
+* **Guardrails:** User input passes an LLM moderation check before reaching generation. A dedicated small-model moderation tier is implemented and can be pointed at a smaller engine via `GUARDRAIL_MODEL_NAME`.
+* **Telemetry & Tracing:** RAG decision steps and agent actions are instrumented as OpenTelemetry spans, intended for export to Google Cloud Trace.
+* **Feedback Logging:** User preferences and corrections are captured as preference pairs for later fine-tuning, and an RLHF sensor job aggregates them on a schedule.
+* **Transparency Hub:** A public page reporting embedding drift (Kolmogorov–Smirnov test against a stored baseline) and community satisfaction computed from real feedback rows, degrading to "insufficient data" rather than inventing numbers.
 
 ---
 
@@ -234,7 +240,7 @@ Animetix/
 
 ### Unit & Integration Suite
 
-With the virtual environment active (a 75% coverage gate is enforced in CI):
+With the virtual environment active (a **76%** coverage gate is enforced as a hard gate in CI):
 
 ```bash
 pytest
@@ -248,6 +254,34 @@ live Django/GPU needed):
 ```bash
 cd frontend && npm run test:e2e
 ```
+
+---
+
+## ⚠️ Project Status & Known Limitations
+
+Animetix is a solo research project, and parts of it are ahead of others. This section is deliberately specific so that nothing above reads as a promise the code does not keep.
+
+**Not currently functional in the browser** — these labs have backend implementations but broken request paths (URL or payload mismatches, unresolved dependency wiring), and will error if invoked:
+
+* Voice Lab (zero-shot cloning), Manga Voice Lab
+* Manga Lab (panel segmentation / OCR / translation)
+* Video Lab (frame analysis & style transfer)
+* Spatial Lab (depth estimation, point-cloud export)
+* Cinematic Volumetric Reconstruction (the viewer is a placeholder)
+* Self-Evolving Compiler (only three hardcoded kernels are reachable; the LLM path is not wired to the UI)
+* Vision Quest (the game route resolves the wrong service)
+
+**Implemented but dormant:**
+
+* **Character image search** — the CCIP index exists but was never fully built, so character lookups may return "index not built".
+* **Video-segment retrieval** — the temporal index has no production writer; the UI correctly shows it as upcoming.
+* **Minority Sentinel** — ships in shadow mode: it logs its verdicts but does not overturn a consensus.
+* **Forge VN** — the backend generates linear (non-branching) visual-novel scripts; the page currently renders mock scenes.
+* **Akinetix RL** — no reinforcement-learning policy is trained or served; the mode runs the classical Bayesian engine, and the neural telemetry shown on the page is decorative.
+* **DPO / LoRA training loop** — feedback is collected and a fine-tune was trained, but no fine-tuned model is served in production.
+* **Cloud Armor and CMEK** — present as deployment templates; not applied to the live project.
+
+**Deployment:** the production service is manual-deploy only and the GPU brain image is built separately from the web image, so a backend dependency added for a brain feature does not reach production through the normal web deploy.
 
 ---
 
