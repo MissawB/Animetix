@@ -26,7 +26,7 @@ class LazyLocalModelAdapter(InferencePort):
             logger.error(f"❌ Failed to load {self.ENGINE_NAME} model: {e}")
             raise InferenceError(
                 f"Critical failure during {self.ENGINE_NAME} model loading: {e}"
-            )
+            ) from e
 
     def _is_loaded(self) -> bool:
         return getattr(self, "model", None) is not None

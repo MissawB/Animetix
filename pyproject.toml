@@ -17,7 +17,7 @@ line-length = 88
 target-version = "py312"
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "TID251"]
+select = ["E", "F", "I", "TID251", "B904"]
 ignore = ["E501"]  # Handled by black; strings/comments intentionally left long
 
 [tool.ruff.lint.flake8-tidy-imports.banned-api]

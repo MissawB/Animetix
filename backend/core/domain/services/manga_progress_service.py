@@ -33,6 +33,7 @@ class MangaProgressService:
             {
                 "number": row["number"],
                 "is_read": row["is_read"],
+                "is_bookmarked": row["is_bookmarked"],
                 "last_page_read": row["last_page_read"],
                 "page_count": row["page_count"],
             }
@@ -83,6 +84,25 @@ class MangaProgressService:
             "chapter_completed": completed,
         }
 
+    def set_bookmark(
+        self,
+        user: Any,
+        manga_id: str,
+        chapter_number: float,
+        is_bookmarked: bool,
+    ) -> Optional[Dict]:
+        """`None` quand le chapitre est introuvable — la vue en fait un 404.
+
+        Aucun miroir vers Suwayomi, contrairement à la progression : son état est
+        mono-utilisateur et injoignable en production, donc un signet miroité
+        serait invisible et n'ajouterait qu'un chemin d'échec.
+        """
+        chapter = self.repo.get_chapter(manga_id, chapter_number)
+        if chapter is None:
+            return None
+        self.repo.set_bookmark(user, chapter, is_bookmarked)
+        return {"number": chapter_number, "is_bookmarked": is_bookmarked}
+
     def set_read(
         self,
         user: Any,
@@ -115,11 +135,28 @@ class MangaProgressService:
             return {"last_page_read": 0, "is_read": False}
         return {"last_page_read": row.last_page_read, "is_read": row.is_read}
 
+    def _is_bookmark_only(self, row: Dict) -> bool:
+        """Ligne créée/touchée par le seul signet, jamais par une lecture.
+
+        `updated_at` (auto_now) ne dit plus « le lecteur est passé ici » depuis
+        que le signet écrit la même ligne : il est bumpé à l'INSERT comme à
+        l'UPDATE, y compris pour un chapitre jamais ouvert. Le critère fiable
+        est celui déjà retenu par `get_has_started` / `started_subquery` :
+        entamé == `is_read` OU `last_page_read > 0`.
+        """
+        return (
+            row.get("is_bookmarked", False)
+            and not row["is_read"]
+            and row["last_page_read"] == 0
+        )
+
     def _resume_point(self, chapters: List[Dict]) -> Optional[Dict]:
         started = [
             row
             for row in chapters
-            if not row["is_read"] and row["updated_at"] is not None
+            if not row["is_read"]
+            and row["updated_at"] is not None
+            and not self._is_bookmark_only(row)
         ]
         if started:
             row = max(started, key=lambda item: item["updated_at"])

@@ -1,0 +1,97 @@
+{
+  "asked_count": 0,
+  "board": [
+    {
+      "id": "0",
+      "image": "i0.png",
+      "title": "C0"
+    },
+    {
+      "id": "1",
+      "image": "i1.png",
+      "title": "C1"
+    },
+    {
+      "id": "2",
+      "image": "i2.png",
+      "title": "C2"
+    },
+    {
+      "id": "3",
+      "image": "i3.png",
+      "title": "C3"
+    },
+    {
+      "id": "4",
+      "image": "i4.png",
+      "title": "C4"
+    },
+    {
+      "id": "5",
+      "image": "i5.png",
+      "title": "C5"
+    },
+    {
+      "id": "6",
+      "image": "i6.png",
+      "title": "C6"
+    },
+    {
+      "id": "7",
+      "image": "i7.png",
+      "title": "C7"
+    },
+    {
+      "id": "8",
+      "image": "i8.png",
+      "title": "C8"
+    },
+    {
+      "id": "9",
+      "image": "i9.png",
+      "title": "C9"
+    },
+    {
+      "id": "10",
+      "image": "i10.png",
+      "title": "C10"
+    },
+    {
+      "id": "11",
+      "image": "i11.png",
+      "title": "C11"
+    },
+    {
+      "id": "12",
+      "image": "i12.png",
+      "title": "C12"
+    },
+    {
+      "id": "13",
+      "image": "i13.png",
+      "title": "C13"
+    },
+    {
+      "id": "14",
+      "image": "i14.png",
+      "title": "C14"
+    },
+    {
+      "id": "15",
+      "image": "i15.png",
+      "title": "C15"
+    }
+  ],
+  "game_over": false,
+  "media_type": "Anime",
+  "questions": [
+    {
+      "attr": "fille",
+      "label": "est fille"
+    },
+    {
+      "attr": "magie",
+      "label": "est magie"
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "author": null,
+  "cover_url": "http://cover.jpg",
+  "game_over": false,
+  "guesses": [],
+  "is_daily": false,
+  "locale": "ja",
+  "secret_title": null,
+  "volume": 1
+}

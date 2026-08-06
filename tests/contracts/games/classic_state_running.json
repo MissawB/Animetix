@@ -1,0 +1,81 @@
+{
+  "difficulty": "Normal",
+  "gameOver": false,
+  "game_over": false,
+  "guess_count": 0,
+  "guesses": [],
+  "hints": {
+    "desc": {
+      "can_reveal": false,
+      "label": "Description",
+      "revealed": false,
+      "unlocks_at": 40,
+      "value": null
+    },
+    "genres": {
+      "can_reveal": false,
+      "label": "Genres",
+      "revealed": false,
+      "unlocks_at": 20,
+      "value": null
+    },
+    "letter": {
+      "can_reveal": false,
+      "label": "Première lettre",
+      "revealed": false,
+      "unlocks_at": 30,
+      "value": null
+    },
+    "origin": {
+      "can_reveal": false,
+      "label": "Origine",
+      "revealed": false,
+      "unlocks_at": 10,
+      "value": null
+    },
+    "studio": {
+      "can_reveal": false,
+      "label": "Studio",
+      "revealed": false,
+      "unlocks_at": 25,
+      "value": null
+    },
+    "tags": {
+      "can_reveal": false,
+      "label": "Tags",
+      "revealed": false,
+      "unlocks_at": 15,
+      "value": null
+    },
+    "words": {
+      "can_reveal": false,
+      "label": "Nombre de mots",
+      "revealed": false,
+      "unlocks_at": 35,
+      "value": null
+    },
+    "year": {
+      "can_reveal": false,
+      "label": "Année de sortie",
+      "revealed": false,
+      "unlocks_at": 5,
+      "value": null
+    }
+  },
+  "isDaily": false,
+  "is_daily": false,
+  "is_ranked": false,
+  "mediaType": "Anime",
+  "media_type": "Anime",
+  "meta": {
+    "visual_config": {
+      "archetype_id": "default",
+      "aura_intensity": 0.0,
+      "aura_type": "none",
+      "font_vibe": "default",
+      "primary_accent": "#FD7706"
+    }
+  },
+  "secret_data": null,
+  "secret_title": null
+}

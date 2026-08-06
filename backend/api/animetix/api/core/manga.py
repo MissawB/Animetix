@@ -4,6 +4,7 @@ import base64
 
 from adapters.persistence.suwayomi_adapter import SuwayomiUnavailableError
 from animetix_project.logging_config import get_logger
+from core.domain.services.manga_category_service import CategoryError
 from dependency_injector.wiring import Provide, inject
 from rest_framework import permissions, status
 from rest_framework.response import Response
@@ -28,6 +29,17 @@ def parse_bool(value, default: bool) -> bool:
     if isinstance(value, str):
         return value.strip().lower() not in _FALSY_STRINGS
     return bool(value)
+
+
+def is_identifier(value) -> bool:
+    """Vrai pour un entier utilisable comme clé primaire.
+
+    `bool` hérite de `int` en Python, donc `isinstance(True, int)` est vrai :
+    un corps JSON `{"category_ids": [true]}` passait la validation, puis Django
+    convertissait `True` en `1` dans la requête — l'appelant se voyait affecter
+    la catégorie n°1, qu'il n'avait jamais demandée. On rejette explicitement.
+    """
+    return isinstance(value, int) and not isinstance(value, bool)
 
 
 class MangaChapterListView(APIView):
@@ -157,6 +169,48 @@ class MangaChapterProgressView(APIView):
             logger.warning("Push trackers échoué pour %s ch.%s", media_id, number)
 
 
+class MangaChapterBookmarkView(APIView):
+    """Pose ou retire le signet d'un chapitre.
+
+    Route distincte de la progression, et ce n'est pas un détail : le `PUT` de
+    progression est un remplacement (`parse_bool(..., False)` sur une clé
+    absente) et le lecteur l'appelle à chaque tournement de page. Un signet
+    embarqué dans cette charge serait remis à zéro sans le moindre signal.
+    """
+
+    permission_classes = [permissions.IsAuthenticated]
+
+    @inject
+    def __init__(
+        self,
+        progress_service=Provide[Container.core.manga_progress_service],
+        **kwargs,
+    ):
+        super().__init__(**kwargs)
+        self.progress_service = progress_service
+
+    def put(self, request, media_id, chapter_number):
+        try:
+            number = float(chapter_number)
+        except (TypeError, ValueError):
+            return Response(
+                {"error": "Invalid chapter number"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        is_bookmarked = parse_bool(request.data.get("is_bookmarked"), False)
+
+        result = self.progress_service.set_bookmark(
+            request.user, media_id, number, is_bookmarked
+        )
+        if result is None:
+            # Même corps que la route sœur de progression : sans lui le client
+            # retombe sur un message générique là où le voisin dit pourquoi.
+            return Response(
+                {"error": "Chapter not found"}, status=status.HTTP_404_NOT_FOUND
+            )
+        return Response(result)
+
+
 class MangaProgressMarkReadView(APIView):
     """Marque un ou plusieurs chapitres comme lus / non lus."""
 
@@ -193,6 +247,138 @@ class MangaProgressMarkReadView(APIView):
             parse_bool(request.data.get("is_read"), True),
         )
         return Response({"updated": updated})
+
+
+class LibraryCategoryListView(APIView):
+    """Liste et création des catégories de bibliothèque."""
+
+    permission_classes = [permissions.IsAuthenticated]
+
+    @inject
+    def __init__(
+        self, category_service=Provide[Container.core.manga_category_service], **kwargs
+    ):
+        super().__init__(**kwargs)
+        self.category_service = category_service
+
+    def get(self, request):
+        return Response(self.category_service.list_categories(request.user))
+
+    def post(self, request):
+        try:
+            category = self.category_service.create(
+                request.user, request.data.get("name", "")
+            )
+        except CategoryError as exc:
+            return Response({"error": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        return Response(category, status=status.HTTP_201_CREATED)
+
+
+class LibraryCategoryDetailView(APIView):
+    """Renommage et suppression d'une catégorie de bibliothèque."""
+
+    permission_classes = [permissions.IsAuthenticated]
+
+    @inject
+    def __init__(
+        self, category_service=Provide[Container.core.manga_category_service], **kwargs
+    ):
+        super().__init__(**kwargs)
+        self.category_service = category_service
+
+    def patch(self, request, category_id):
+        try:
+            category = self.category_service.rename(
+                request.user, category_id, request.data.get("name", "")
+            )
+        except CategoryError as exc:
+            return Response({"error": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        if category is None:
+            return Response(
+                {"error": "Category not found"}, status=status.HTTP_404_NOT_FOUND
+            )
+        return Response(category)
+
+    def delete(self, request, category_id):
+        deleted = self.category_service.delete(request.user, category_id)
+        if not deleted:
+            return Response(
+                {"error": "Category not found"}, status=status.HTTP_404_NOT_FOUND
+            )
+        return Response({"success": True})
+
+
+class LibraryCategoryReorderView(APIView):
+    """Réordonne les catégories de bibliothèque de l'utilisateur."""
+
+    permission_classes = [permissions.IsAuthenticated]
+
+    @inject
+    def __init__(
+        self, category_service=Provide[Container.core.manga_category_service], **kwargs
+    ):
+        super().__init__(**kwargs)
+        self.category_service = category_service
+
+    def post(self, request):
+        ordered_ids = request.data.get("ordered_ids")
+        if (
+            not isinstance(ordered_ids, list)
+            or not ordered_ids
+            or not all(is_identifier(value) for value in ordered_ids)
+        ):
+            return Response(
+                {"error": "ordered_ids must be a non-empty list of integers"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            categories = self.category_service.reorder(request.user, ordered_ids)
+        except CategoryError as exc:
+            return Response({"error": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        return Response(categories)
+
+
+class MangaCategoriesView(APIView):
+    """Catégories de bibliothèque attribuées à une œuvre donnée."""
+
+    permission_classes = [permissions.IsAuthenticated]
+
+    @inject
+    def __init__(
+        self, category_service=Provide[Container.core.manga_category_service], **kwargs
+    ):
+        super().__init__(**kwargs)
+        self.category_service = category_service
+
+    def get(self, request, media_id):
+        payload = self.category_service.list_categories_for_manga(
+            request.user, media_id
+        )
+        if payload is None:
+            # Manga absent du catalogue local : rien à afficher.
+            return Response(status=status.HTTP_204_NO_CONTENT)
+        return Response(payload)
+
+    def put(self, request, media_id):
+        category_ids = request.data.get("category_ids")
+        if not isinstance(category_ids, list) or not all(
+            is_identifier(value) for value in category_ids
+        ):
+            return Response(
+                {"error": "category_ids must be a list of integers"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            payload = self.category_service.set_categories_for_manga(
+                request.user, media_id, category_ids
+            )
+        except CategoryError as exc:
+            return Response({"error": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        if payload is None:
+            return Response(status=status.HTTP_204_NO_CONTENT)
+        return Response(payload)
 
 
 class FavoriteMangaToggleView(APIView):
@@ -357,6 +543,7 @@ class FavoriteMangaListView(APIView):
         favorites = (
             FavoriteManga.objects.filter(user=request.user)
             .select_related("manga")
+            .prefetch_related("categories")
             .annotate(
                 unread_chapters_count_annotated=Coalesce(
                     Subquery(unread_chapters_subquery, output_field=IntegerField()), 0

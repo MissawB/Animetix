@@ -47,6 +47,11 @@ class DjangoMangaProgressRepositoryAdapter(MangaProgressRepositoryPort):
                     Value(False),
                     output_field=BooleanField(),
                 ),
+                bookmark_flag=Coalesce(
+                    Subquery(progress.values("is_bookmarked")[:1]),
+                    Value(False),
+                    output_field=BooleanField(),
+                ),
                 page_cursor=Coalesce(
                     Subquery(progress.values("last_page_read")[:1]),
                     Value(0),
@@ -60,6 +65,7 @@ class DjangoMangaProgressRepositoryAdapter(MangaProgressRepositoryPort):
             {
                 "number": row.number,
                 "is_read": row.read_flag,
+                "is_bookmarked": row.bookmark_flag,
                 "last_page_read": row.page_cursor,
                 "page_count": row.pages_known,
                 "external_id": row.external_id,
@@ -82,6 +88,22 @@ class DjangoMangaProgressRepositoryAdapter(MangaProgressRepositoryPort):
             user=user,
             chapter=chapter,
             defaults={"last_page_read": last_page_read, "is_read": is_read},
+        )
+        return row
+
+    def set_bookmark(self, user: Any, chapter: Any, is_bookmarked: bool) -> Any:
+        """Pose ou retire le signet SANS toucher au curseur ni à l'état lu.
+
+        `defaults` ne nomme que `is_bookmarked` : `update_or_create` préserve les
+        autres champs d'une ligne existante, et une ligne créée ici part avec les
+        valeurs par défaut du modèle (curseur à zéro, non lu).
+        """
+        from animetix.models import MangaReadingProgress
+
+        row, _created = MangaReadingProgress.objects.update_or_create(
+            user=user,
+            chapter=chapter,
+            defaults={"is_bookmarked": is_bookmarked},
         )
         return row
 

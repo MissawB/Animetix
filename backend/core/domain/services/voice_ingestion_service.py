@@ -49,7 +49,7 @@ class VoiceIngestionService:
             logger.error(f"Erreur d'importation des dépendances d'ingestion : {e}")
             raise InferenceError(
                 f"Les dépendances requises (yt-dlp, pydub) ne sont pas installées. Détail: {str(e)}"
-            )
+            ) from e
 
         with tempfile.TemporaryDirectory() as temp_dir:
             ydl_opts = {
@@ -151,4 +151,6 @@ class VoiceIngestionService:
 
             except Exception as e:
                 logger.error(f"Échec de l'ingestion de la voix : {e}")
-                raise InferenceError(f"Erreur lors de l'ingestion YouTube : {str(e)}")
+                raise InferenceError(
+                    f"Erreur lors de l'ingestion YouTube : {str(e)}"
+                ) from e

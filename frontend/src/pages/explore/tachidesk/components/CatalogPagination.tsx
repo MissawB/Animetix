@@ -7,6 +7,10 @@ interface CatalogPaginationProps {
   lastPage: number | null;
   onGoToPage: (n: number) => void;
   onSeekLetter: (letter: string) => void;
+  /** La barre A→Z fait une recherche BINAIRE qui suppose un ordre
+   *  alphabétique : elle n'a de sens que si la source ne déclare pas de tri
+   *  (décidé sur la FORME de l'arbre, jamais sur le nom d'un filtre). */
+  showAlphabet: boolean;
 }
 
 const LETTERS = ['#', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')];
@@ -20,6 +24,7 @@ const CatalogPaginationComponent: React.FC<CatalogPaginationProps> = ({
   lastPage,
   onGoToPage,
   onSeekLetter,
+  showAlphabet,
 }) => {
   const [jumpValue, setJumpValue] = useState('');
 
@@ -35,23 +40,27 @@ const CatalogPaginationComponent: React.FC<CatalogPaginationProps> = ({
 
   return (
     <div className="space-y-4 pt-2">
-      {/* Navigation alphabétique */}
-      <div className="flex flex-wrap items-center justify-center gap-1.5">
-        <span className="mr-1 text-[10px] font-black uppercase tracking-widest text-[#8F94A5]">
-          A→Z
-        </span>
-        {LETTERS.map((letter) => (
-          <button
-            key={letter}
-            type="button"
-            onClick={() => onSeekLetter(letter)}
-            title={`Aller à « ${letter} »`}
-            className="h-7 w-7 rounded-md border border-[#F4F1E8]/10 text-xs font-black tabular-nums text-[#8F94A5] transition-colors hover:border-[#E8442B] hover:text-[#F4F1E8]"
-          >
-            {letter}
-          </button>
-        ))}
-      </div>
+      {/* Navigation alphabétique : masquée si la source déclare un tri (sa
+          recherche binaire suppose un ordre alphabétique qui n'existe pas
+          forcément, ex. MangaDex trié par défaut sur « Relevance »). */}
+      {showAlphabet && (
+        <div className="flex flex-wrap items-center justify-center gap-1.5">
+          <span className="mr-1 text-[10px] font-black uppercase tracking-widest text-[#8F94A5]">
+            A→Z
+          </span>
+          {LETTERS.map((letter) => (
+            <button
+              key={letter}
+              type="button"
+              onClick={() => onSeekLetter(letter)}
+              title={`Aller à « ${letter} »`}
+              className="h-7 w-7 rounded-md border border-[#F4F1E8]/10 text-xs font-black tabular-nums text-[#8F94A5] transition-colors hover:border-[#E8442B] hover:text-[#F4F1E8]"
+            >
+              {letter}
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* Pagination numérique */}
       <nav

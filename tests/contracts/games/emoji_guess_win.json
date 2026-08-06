@@ -1,0 +1,30 @@
+{
+  "difficulty": "Normal",
+  "emojis": [
+    "🍥",
+    "🦊"
+  ],
+  "game_over": true,
+  "guess_count": 1,
+  "guesses": [
+    {
+      "image": "http://img.jpg",
+      "is_correct": true,
+      "title": "Naruto",
+      "title_en": "Naruto EN",
+      "title_jp": "ナルト"
+    }
+  ],
+  "is_correct": true,
+  "latest_guess": {
+    "image": "http://img.jpg",
+    "is_correct": true,
+    "title": "Naruto",
+    "title_en": "Naruto EN",
+    "title_jp": "ナルト"
+  },
+  "media_type": "Anime",
+  "newly_unlocked_achievements": [],
+  "secret_title": "Naruto",
+  "total_emojis": 2
+}

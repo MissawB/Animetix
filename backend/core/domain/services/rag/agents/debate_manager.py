@@ -45,7 +45,8 @@ def robust_json_loads(raw: str) -> dict:
 
             return orjson.loads(json_str)
         except Exception:
-            raise ValueError(f"Failed to parse JSON: {e}")
+            # `e` vient de l'except englobant : c'est la vraie cause rapportée.
+            raise ValueError(f"Failed to parse JSON: {e}") from e
 
 
 def sanitize_judge_data(data: dict) -> dict:

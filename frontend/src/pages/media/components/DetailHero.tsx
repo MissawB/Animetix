@@ -1,11 +1,16 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, BookOpen, Star, TrendingUp } from 'lucide-react';
+import { ArrowLeft, BookOpen, Star, TrendingUp, Tags } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { useQuery } from '@tanstack/react-query';
 import { Button } from '../../../components/ui/Button';
 import { WatchButton } from './WatchButton';
 import { LibraryButton } from './LibraryButton';
 import { ShareButton } from './ShareButton';
+import { useAuthStore } from '../../../store/authStore';
+import { fetchMangaCategories } from '../../../features/media/categories/categoryService';
+import { CategoryPicker } from '../../../features/media/categories/CategoryPicker';
+import { mangaCategoriesKey } from '../../../features/media/categories/useCategories';
 import type { MediaDetail } from '../../../types';
 
 const MEDIA_JP: Record<string, string> = {
@@ -26,6 +31,17 @@ export const DetailHero: React.FC<DetailHeroProps> = ({ item, mediaType, itemId 
   const isManga = mediaType.toLowerCase() === 'manga';
   const subTitles = [item.title_native, item.title_english].filter(Boolean);
   const jp = MEDIA_JP[mediaType.toLowerCase()];
+
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const [isCategoryPickerOpen, setIsCategoryPickerOpen] = useState(false);
+  const categoriesEnabled = isManga && isAuthenticated;
+  // `null` : le manga est absent du catalogue local (204) — la ligne ne doit
+  // pas s'afficher, pas plus qu'un état vide.
+  const { data: categoryData } = useQuery({
+    queryKey: mangaCategoriesKey(itemId),
+    queryFn: () => fetchMangaCategories(itemId),
+    enabled: categoriesEnabled,
+  });
 
   return (
     <header className="relative w-full overflow-hidden border-b border-[#F4F1E8]/10 bg-[#0B0C10] text-[#F4F1E8]">
@@ -128,9 +144,41 @@ export const DetailHero: React.FC<DetailHeroProps> = ({ item, mediaType, itemId 
               )}
               <ShareButton title={item.title} />
             </div>
+            {categoriesEnabled && categoryData && (
+              <div className="flex flex-wrap items-center gap-2 pt-1 text-[10px] font-bold uppercase tracking-widest text-[#8F94A5]">
+                <span>
+                  {t('media.detail.categories_label', 'Catégories :')}{' '}
+                  {categoryData.categories.length > 0
+                    ? categoryData.categories.map((c) => c.name).join(', ')
+                    : t('media.detail.categories_none', 'aucune')}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setIsCategoryPickerOpen(true)}
+                  aria-label={t(
+                    'media.detail.categories_edit',
+                    'Modifier les catégories de {{title}}',
+                    { title: item.title },
+                  )}
+                  className="inline-flex items-center gap-1.5 rounded-sm border border-[#F4F1E8]/15 px-2 py-1 text-[#F4F1E8]/80 transition-colors hover:text-[#F4F1E8]"
+                >
+                  <Tags className="h-3 w-3" />
+                  {t('media.detail.categories_button', 'Modifier')}
+                </button>
+              </div>
+            )}
           </div>
         </div>
       </div>
+      {categoriesEnabled && categoryData && (
+        <CategoryPicker
+          mediaId={itemId}
+          isOpen={isCategoryPickerOpen}
+          onClose={() => setIsCategoryPickerOpen(false)}
+          selected={categoryData.categories.map((c) => c.id)}
+          isInLibrary={categoryData.in_library}
+        />
+      )}
     </header>
   );
 };

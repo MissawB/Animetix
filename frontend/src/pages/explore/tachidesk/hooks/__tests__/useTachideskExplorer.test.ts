@@ -81,6 +81,10 @@ describe('useTachideskExplorer', () => {
     // Default mock implementation to avoid unhandled promise rejections
     mockApiClient.mockImplementation(async (url) => {
       if (url.includes('/sources/')) return mockSources;
+      // Arbre de filtres (Task 9) : aucun filtre déclaré par défaut, aiguillé
+      // AVANT `/extensions/`/`/search/` pour ne jamais tomber dans une autre
+      // branche et renvoyer `undefined` aux tests existants.
+      if (url.includes('/filters/')) return [];
       if (url.includes('/extensions/')) return [];
       // La recherche paginée renvoie { mangas, hasNextPage } (fetchSourceManga).
       if (url.includes('/search/')) return { mangas: mockMangas, hasNextPage: false };
@@ -223,6 +227,45 @@ describe('useTachideskExplorer', () => {
     );
     expect(result.current.progressByChapter?.get(1)).toEqual(mockProgress.chapters[0]);
     expect(result.current.onToggleChapterRead).toBeInstanceOf(Function);
+  });
+
+  it('exposes the composite media id the reader and the offline library use', async () => {
+    // L'id BRUT (`manga-1`) rangerait les chapitres mis en file à une clé que
+    // le lecteur ne consulte jamais (il route sur le composite) : téléchargés
+    // et invisibles. C'est ce composite, calculé une seule fois ici, que
+    // MangaDetailModal doit recevoir et transmettre tel quel à la file.
+    const { result } = renderHook(() => useTachideskExplorer(), { wrapper });
+    await waitFor(() => expect(result.current.selectedSource).toBe('src-1'));
+
+    // Par `selectManga`, la seule porte d'entrée : c'est elle qui retient la
+    // source de l'œuvre (celle de sa section en multi-source, celle du
+    // sélecteur sinon). `setSelectedManga` ne sert qu'à FERMER la popup.
+    await act(async () => {
+      await result.current.selectManga(mockMangas[0]);
+    });
+
+    await waitFor(() => expect(result.current.progressMediaId).toMatch(/^suwayomi:src-1:/));
+    expect(result.current.progressMediaId).toBe('suwayomi:src-1:manga-1');
+  });
+
+  it('builds the composite on the source the work was opened from, not the selector', async () => {
+    // Multi-source : la carte cliquée vient d'une section dont la source n'est
+    // pas celle du sélecteur. Sous `selectedSource`, l'œuvre s'enregistrerait
+    // sous une source qui n'est pas la sienne — et se dédoublerait dès qu'on
+    // la rouvre en mono-source depuis sa vraie source.
+    const { result } = renderHook(() => useTachideskExplorer(), { wrapper });
+    await waitFor(() => expect(result.current.selectedSource).toBe('src-1'));
+
+    await act(async () => {
+      await result.current.selectManga(mockMangas[0], 'src-2');
+    });
+
+    expect(result.current.progressMediaId).toBe('suwayomi:src-2:manga-1');
+    expect(result.current.mangaSource).toBe('src-2');
+    expect(mockApiClient).toHaveBeenCalledWith(
+      '/api/v1/media/Manga/suwayomi:src-2:manga-1/favorite/',
+      { skipToast: true },
+    );
   });
 
   it('keeps progress fields undefined and makes no progress network call for an anonymous visitor', async () => {

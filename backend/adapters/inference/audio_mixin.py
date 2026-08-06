@@ -207,7 +207,7 @@ class AudioMixin(LazyLoadMixin):
             return audio_data
         except Exception as e:
             logger.error(f"❌ Voice Cloning failed: {e}")
-            raise InferenceError(f"Voice cloning failed: {str(e)}")
+            raise InferenceError(f"Voice cloning failed: {str(e)}") from e
 
     def generate_soundscape(
         self, video_metadata: Dict[str, Any], prompt: Optional[str] = None
@@ -236,7 +236,7 @@ class AudioMixin(LazyLoadMixin):
             return f"data:audio/wav;base64,{base64.b64encode(buffer.getvalue()).decode('utf-8')}"
         except Exception as e:
             logger.error(f"❌ Soundscape generation failed: {e}")
-            raise InferenceError(f"Soundscape generation failed: {str(e)}")
+            raise InferenceError(f"Soundscape generation failed: {str(e)}") from e
 
     def speech_to_speech(self, audio_input: bytes, system_prompt: str = "") -> bytes:
         """End-to-End Voice via the Kyutai STT -> LLM -> XTTS cascade.
@@ -256,10 +256,10 @@ class AudioMixin(LazyLoadMixin):
                     prompt=transcript,
                     system_prompt=system_prompt or DEFAULT_S2S_SYSTEM,
                 ).text
-            except InferenceNotImplementedError:
+            except InferenceNotImplementedError as e:
                 raise InferenceError(
                     "S2S requires an LLM-capable host (no generate available)."
-                )
+                ) from e
             audio_bytes = self._synthesize(reply)
             self._log_usage(engine="kyutai_stt+xtts", units=1)
             return audio_bytes
@@ -267,4 +267,4 @@ class AudioMixin(LazyLoadMixin):
             raise
         except Exception as e:
             logger.error(f"❌ S2S failed: {e}")
-            raise InferenceError(f"Native S2S failed: {str(e)}")
+            raise InferenceError(f"Native S2S failed: {str(e)}") from e

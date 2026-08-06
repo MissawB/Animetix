@@ -92,6 +92,13 @@ class PersistenceContainer(containers.DeclarativeContainer):
         )
     )
 
+    manga_category_repository_adapter = providers.Singleton(
+        LazyClass(
+            "adapters.persistence.django_manga_category_repository_adapter",
+            "DjangoMangaCategoryRepositoryAdapter",
+        )
+    )
+
     safety_adapter = providers.Singleton(
         LazyClass("adapters.persistence.django_safety_adapter", "DjangoSafetyAdapter")
     )

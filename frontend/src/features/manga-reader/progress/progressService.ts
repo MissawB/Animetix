@@ -3,6 +3,7 @@ import { apiClient } from '../../../utils/apiClient';
 export interface ChapterProgress {
   number: number;
   is_read: boolean;
+  is_bookmarked: boolean;
   last_page_read: number;
   page_count: number;
 }
@@ -35,4 +36,16 @@ export const markChaptersRead = (mediaId: string, chapterNumbers: number[], isRe
   apiClient(`${base(mediaId)}/progress/mark-read/`, {
     method: 'POST',
     body: JSON.stringify({ chapter_numbers: chapterNumbers, is_read: isRead }),
+  });
+
+/** Route distincte de la progression : celle-ci est un remplacement que le
+ *  lecteur appelle à chaque page, et qui effacerait le signet. */
+export const putChapterBookmark = (
+  mediaId: string,
+  chapterNumber: number | string,
+  isBookmarked: boolean,
+) =>
+  apiClient(`${base(mediaId)}/chapters/${chapterNumber}/bookmark/`, {
+    method: 'PUT',
+    body: JSON.stringify({ is_bookmarked: isBookmarked }),
   });

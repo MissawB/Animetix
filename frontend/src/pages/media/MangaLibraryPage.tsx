@@ -10,6 +10,7 @@ import {
   Folder,
   Search,
   SlidersHorizontal,
+  Tag,
   Trash2,
   CheckCircle2,
   Bookmark,
@@ -20,14 +21,33 @@ import { AnimatedPage } from '../../components/ui/AnimatedPage';
 import { FavoriteManga } from '../../types';
 import { apiClient } from '../../utils/apiClient';
 import { mangaFavoritesKey } from '../../features/manga-reader/progress/useMangaProgress';
+import { useAuthStore } from '../../store/authStore';
+import { useCategories } from '../../features/media/categories/useCategories';
+import { CategoryManagerModal } from '../../features/media/categories/CategoryManagerModal';
+import { CategoryPicker } from '../../features/media/categories/CategoryPicker';
+import {
+  CategoryFilterRow,
+  type ActiveCategory,
+} from '../../features/media/categories/CategoryFilterRow';
 
 export const MangaLibraryPage: React.FC = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
 
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  // L'auth est un état transitoire, pas un fait acquis : le store démarre à
+  // `{ isAuthenticated: false, isLoading: true }` et Firebase tranche de façon
+  // asynchrone. Sans distinguer « pas connecté » de « pas encore su », la
+  // surface catégories se comporte comme pour un anonyme pendant ce laps.
+  const isAuthLoading = useAuthStore((s) => s.isLoading);
+  const { categories, isLoading: categoriesLoading } = useCategories(isAuthenticated);
+
   const [activeTab, setActiveTab] = useState<'all' | 'reading' | 'plan_to_read' | 'completed'>(
     'all',
   );
+  const [activeCategory, setActiveCategory] = useState<ActiveCategory>('all');
+  const [isManagerOpen, setIsManagerOpen] = useState(false);
+  const [categoryPickerMediaId, setCategoryPickerMediaId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<'title' | 'unread' | 'date_added'>('title');
 
@@ -64,6 +84,38 @@ export const MangaLibraryPage: React.FC = () => {
     return favorites.filter((f) => f.status === tab).length;
   };
 
+  // Le pastille de catégorie doit refléter l'onglet de statut actif — pas un
+  // total global — sans quoi le compteur promet plus de lignes que le
+  // croisement des deux filtres n'en ouvre réellement.
+  const byStatus = favorites.filter((f) => activeTab === 'all' || f.status === activeTab);
+
+  const countFor = (id: number | 'uncategorized') =>
+    byStatus.filter((f) =>
+      id === 'uncategorized'
+        ? (f.category_ids ?? []).length === 0
+        : (f.category_ids ?? []).includes(id),
+    ).length;
+
+  const byCategory = byStatus.filter((f) => {
+    if (activeCategory === 'all') return true;
+    if (activeCategory === 'uncategorized') return (f.category_ids ?? []).length === 0;
+    return (f.category_ids ?? []).includes(activeCategory);
+  });
+
+  // Si la catégorie sélectionnée vient de disparaître (supprimée depuis la
+  // modale de gestion), on retombe sur « Toutes » plutôt que de figer
+  // l'affichage sur un filtre mort. Ajustement pendant le rendu (pattern React
+  // officiel pour dériver un état) : la condition est auto-terminante — une
+  // fois `setActiveCategory('all')` appelé, `typeof activeCategory ===
+  // 'number'` devient faux au rendu suivant, sans besoin de comparer
+  // `categories` à sa valeur précédente pour couper la boucle.
+  if (
+    typeof activeCategory === 'number' &&
+    !categories.some((category) => category.id === activeCategory)
+  ) {
+    setActiveCategory('all');
+  }
+
   const getStatusIcon = (status: 'reading' | 'plan_to_read' | 'completed') => {
     switch (status) {
       case 'reading':
@@ -86,9 +138,8 @@ export const MangaLibraryPage: React.FC = () => {
     }
   };
 
-  const filteredFavorites = favorites
+  const filteredFavorites = byCategory
     .filter((f) => {
-      if (activeTab !== 'all' && f.status !== activeTab) return false;
       if (searchQuery) {
         const title = f.manga.title.toLowerCase();
         return title.includes(searchQuery.toLowerCase());
@@ -107,6 +158,8 @@ export const MangaLibraryPage: React.FC = () => {
       }
       return 0;
     });
+
+  const categoryPickerFav = favorites.find((f) => f.manga.id === categoryPickerMediaId) ?? null;
 
   return (
     <AnimatedPage>
@@ -197,6 +250,44 @@ export const MangaLibraryPage: React.FC = () => {
             </div>
           </div>
 
+          {/* Toute la surface « catégories » est montée derrière
+              `isAuthenticated` — rangée, modale de gestion ET sélecteur. La
+              garde ne doit pas être transitive : la modale et le sélecteur
+              n'émettent aujourd'hui aucune requête pour un anonyme seulement
+              parce qu'il n'a aucune carte à cliquer, ce qui ne retient aucune
+              régression. Montés ici, ils ne peuvent pas fetcher /library/
+              categories/ sans session. */}
+          {isAuthenticated && (
+            <>
+              <CategoryFilterRow
+                categories={categories}
+                isLoading={categoriesLoading}
+                activeCategory={activeCategory}
+                onSelectCategory={setActiveCategory}
+                onManage={() => setIsManagerOpen(true)}
+                countFor={countFor}
+              />
+
+              <CategoryManagerModal
+                isOpen={isManagerOpen}
+                onClose={() => setIsManagerOpen(false)}
+              />
+
+              {/* Une carte de bibliothèque est par définition dans la
+                  bibliothèque : `isInLibrary` est toujours vrai ici,
+                  l'avertissement ne peut donc jamais s'afficher depuis cette
+                  surface. */}
+              <CategoryPicker
+                key={categoryPickerMediaId ?? 'none'}
+                mediaId={categoryPickerMediaId ?? ''}
+                isOpen={categoryPickerMediaId !== null}
+                onClose={() => setCategoryPickerMediaId(null)}
+                selected={categoryPickerFav?.category_ids ?? []}
+                isInLibrary
+              />
+            </>
+          )}
+
           {loading ? (
             <div className="flex flex-col items-center justify-center py-32 gap-4">
               <Loader2 className="w-8 h-8 animate-spin text-yellow-400" />
@@ -262,6 +353,30 @@ export const MangaLibraryPage: React.FC = () => {
                       loading="lazy"
                       decoding="async"
                     />
+
+                    {/* Category picker trigger. Monté dès que l'authentification
+                        est établie OU encore en cours de résolution, puis
+                        désactivé tant qu'elle n'est pas tranchée.
+                        `isAuthenticated` seul le faisait apparaître APRÈS
+                        Firebase : les cartes, elles, viennent du cache persisté
+                        24 h et sont peintes tout de suite, si bien que l'icône
+                        surgissait sur une grille déjà affichée. Le rendre
+                        cliquable pendant ce laps ouvrirait le sélecteur sans
+                        session — d'où `disabled`, qui empêche aussi le
+                        sélecteur lui-même d'être monté (il l'est via cet
+                        état). */}
+                    {(isAuthenticated || isAuthLoading) && (
+                      <button
+                        onClick={() => setCategoryPickerMediaId(fav.manga.id)}
+                        disabled={isAuthLoading}
+                        aria-label={t('library.card_categories', 'Catégories de {{title}}', {
+                          title: fav.manga.title,
+                        })}
+                        className="absolute top-4 left-4 p-1.5 bg-black/60 hover:bg-black/80 backdrop-blur-md text-white/80 hover:text-yellow-400 rounded-full border border-white/10 transition-colors disabled:cursor-default disabled:opacity-40 disabled:hover:bg-black/60 disabled:hover:text-white/80"
+                      >
+                        <Tag className="w-3.5 h-3.5" />
+                      </button>
+                    )}
 
                     {/* Unread badge */}
                     {fav.unread_chapters_count > 0 && (

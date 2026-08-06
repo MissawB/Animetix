@@ -40,6 +40,11 @@ urlpatterns = [
         name="api_manga_chapter_progress",
     ),
     path(
+        "media/Manga/<str:media_id>/chapters/<str:chapter_number>/bookmark/",
+        api_views.MangaChapterBookmarkView.as_view(),
+        name="api_manga_chapter_bookmark",
+    ),
+    path(
         "media/Manga/<str:media_id>/trackers/",
         api_views.MangaTrackerLinksView.as_view(),
         name="api_manga_trackers",
@@ -58,6 +63,26 @@ urlpatterns = [
         "media/Manga/<str:media_id>/trackers/<str:tracker>/",
         api_views.MangaTrackerUnlinkView.as_view(),
         name="api_manga_trackers_unlink",
+    ),
+    path(
+        "library/categories/",
+        api_views.LibraryCategoryListView.as_view(),
+        name="api_library_categories",
+    ),
+    path(
+        "library/categories/reorder/",
+        api_views.LibraryCategoryReorderView.as_view(),
+        name="api_library_categories_reorder",
+    ),
+    path(
+        "library/categories/<int:category_id>/",
+        api_views.LibraryCategoryDetailView.as_view(),
+        name="api_library_category_detail",
+    ),
+    path(
+        "media/Manga/<str:media_id>/categories/",
+        api_views.MangaCategoriesView.as_view(),
+        name="api_manga_categories",
     ),
     path(
         "media/<str:media_type>/<str:item_id>/",
@@ -93,6 +118,11 @@ urlpatterns = [
         "explore/suwayomi/sources/",
         api_views.SuwayomiSourcesView.as_view(),
         name="api_suwayomi_sources",
+    ),
+    path(
+        "explore/suwayomi/filters/",
+        api_views.SuwayomiSourceFiltersView.as_view(),
+        name="api_suwayomi_filters",
     ),
     path(
         "explore/suwayomi/search/",
@@ -133,6 +163,16 @@ urlpatterns = [
         "explore/suwayomi/extensions/action/",
         api_views.SuwayomiExtensionsActionView.as_view(),
         name="api_suwayomi_extensions_action",
+    ),
+    path(
+        "explore/suwayomi/downloads/",
+        api_views.SuwayomiDownloadsView.as_view(),
+        name="api_suwayomi_downloads",
+    ),
+    path(
+        "explore/suwayomi/downloads/stop/",
+        api_views.SuwayomiDownloadsStopView.as_view(),
+        name="api_suwayomi_downloads_stop",
     ),
     path("explore/", api_views.MediaExploreView.as_view(), name="api_explore"),
     path(

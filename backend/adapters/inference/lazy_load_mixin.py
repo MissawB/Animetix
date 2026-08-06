@@ -32,4 +32,4 @@ class LazyLoadMixin:
             if on_error == "raise":
                 raise InferenceError(
                     f"Critical failure during {label} model loading: {e}"
-                )
+                ) from e

@@ -1,7 +1,7 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import type { Source, Manga, Chapter, Extension, ExtensionAction, MangaDetails } from '../types';
+import type { Source, Manga, Chapter, MangaDetails } from '../types';
 import { apiClient } from '../../../../utils/apiClient';
 import { useAuthStore } from '../../../../store/authStore';
 import { exploreService } from '../../../../features/explore/services/exploreService';
@@ -10,17 +10,12 @@ import {
   mangaProgressKey,
 } from '../../../../features/manga-reader/progress/useMangaProgress';
 import { markChaptersRead } from '../../../../features/manga-reader/progress/progressService';
-
-/**
- * Message d'erreur clair pour l'explorateur Suwayomi. Quand le backend renvoie
- * un 503 « suwayomi_unreachable » (serveur non démarré), on affiche son message
- * actionnable ; sinon on retombe sur un libellé générique.
- */
-const suwayomiErrorMessage = (err: unknown, fallback: string): string => {
-  const e = err as { status?: number; message?: string } | null;
-  if (e?.status === 503 && e.message) return e.message;
-  return fallback;
-};
+import { useCatalogFilters } from './useCatalogFilters';
+import { useSourceExtensions } from './useSourceExtensions';
+// `suwayomiErrorMessage` vivait ici, ce qui créait un cycle d'import avec
+// `useSourceExtensions` (lui-même importé ci-dessus) : extrait dans son propre
+// module partagé, qui ne dépend d'aucun des deux hooks.
+import { suwayomiErrorMessage } from './suwayomiErrorMessage';
 
 export const useTachideskExplorer = () => {
   const navigate = useNavigate();
@@ -40,11 +35,9 @@ export const useTachideskExplorer = () => {
   // Dernière page (calculée en fond) : permet « aller à la fin » et de borner.
   const [lastPage, setLastPage] = useState<number | null>(null);
 
-  // Extensions States
-  const [extensions, setExtensions] = useState<Extension[]>([]);
-  const [extensionSearchQuery, setExtensionSearchQuery] = useState<string>('');
-  const [loadingExtensions, setLoadingExtensions] = useState<boolean>(false);
-  const [actionProgress, setActionProgress] = useState<Record<string, boolean>>({});
+  const [isFiltersOpen, setIsFiltersOpen] = useState(false); // voir useCatalogFilters (Task 5-9)
+  const catalogFilters = useCatalogFilters(selectedSource, setPage);
+  const { withFilters, appliedFiltersParam } = catalogFilters;
 
   // Details Modal States
   const [selectedManga, setSelectedManga] = useState<Manga | null>(null);
@@ -62,16 +55,23 @@ export const useTachideskExplorer = () => {
   const [error, setError] = useState<string | null>(null);
   const [importStatus, setImportStatus] = useState<string | null>(null);
 
-  // Progression de lecture (Task 7/9) : la popup est purement présentationnelle,
-  // l'appel réseau (et son gating anonyme) vit ici. Même id que celui utilisé
-  // par le lecteur pour un manga Suwayomi non encore importé.
-  // Sélecteur réactif (pas `.getState()`) : sinon une connexion pendant que la
-  // popup est déjà montée laisse le suivi de lecture invisible jusqu'au
-  // prochain re-render sans rapport (cf. ChapterList.tsx, même pattern).
+  // Progression de lecture (Task 7/9) : popup présentationnelle, appel réseau
+  // (et gating anonyme) ici. Sélecteur réactif (pas `.getState()`) : sinon une
+  // connexion pendant que la popup est déjà montée laisse le suivi invisible
+  // jusqu'au prochain re-render sans rapport (cf. ChapterList.tsx, idem).
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
-  const progressMediaId = selectedManga
-    ? `suwayomi:${selectedSource}:${selectedManga.id}`
-    : undefined;
+  // Source de l'ŒUVRE OUVERTE, distincte de la source du sélecteur. En
+  // recherche multi-source, la carte cliquée appartient à la section de SA
+  // source, qui n'est presque jamais `selectedSource` (le sélecteur reste sur
+  // la première source installée). Bâtir le composite sur `selectedSource`
+  // enregistrerait l'œuvre sous une source qui n'est pas la sienne : la
+  // lecture marcherait quand même (chapitres et pages se résolvent sur le seul
+  // id Suwayomi), donc la corruption serait silencieuse — jusqu'à ce que la
+  // même œuvre, rouverte en mono-source depuis sa vraie source, produise une
+  // SECONDE entrée de bibliothèque : favori perdu, progression à zéro,
+  // chapitres hors-ligne rangés sous l'autre clé et donc invisibles.
+  const [mangaSource, setMangaSource] = useState<string>('');
+  const progressMediaId = selectedManga ? `suwayomi:${mangaSource}:${selectedManga.id}` : undefined;
   const { data: progressSummary, byChapter: progressByChapter } = useMangaProgress(
     progressMediaId,
     isAuthenticated,
@@ -103,19 +103,6 @@ export const useTachideskExplorer = () => {
     }
   }, [selectedSource]);
 
-  const fetchExtensions = useCallback(async () => {
-    setLoadingExtensions(true);
-    setError(null);
-    try {
-      const data = await exploreService.getSuwayomiExtensions();
-      setExtensions(data as unknown as Extension[]);
-    } catch (err) {
-      setError(suwayomiErrorMessage(err, 'Impossible de charger les extensions Suwayomi'));
-    } finally {
-      setLoadingExtensions(false);
-    }
-  }, []);
-
   // Fetch available sources on mount. Defer in a microtask so the effect body
   // does not synchronously reach setState (avoids cascading renders).
   useEffect(() => {
@@ -124,14 +111,12 @@ export const useTachideskExplorer = () => {
     });
   }, [fetchSources]);
 
-  // Fetch extensions when tab changes
-  useEffect(() => {
-    if (activeTab === 'extensions') {
-      queueMicrotask(() => {
-        void fetchExtensions();
-      });
-    }
-  }, [activeTab, fetchExtensions]);
+  // Extensions Suwayomi : état, chargement, action d'installation et listes
+  // dérivées, extraites (voir useSourceExtensions.ts) pour la même raison que
+  // useCatalogFilters — garder ce fichier sous le plafond de lignes du repo.
+  // `fetchSources` lui est passé : une installation d'extension peut faire
+  // apparaître de nouvelles sources.
+  const sourceExtensions = useSourceExtensions(activeTab, setError, fetchSources);
 
   const fetchMangas = useCallback(
     async (pageNum: number) => {
@@ -140,9 +125,9 @@ export const useTachideskExplorer = () => {
       setError(null);
       try {
         const data: { mangas?: Manga[]; hasNextPage?: boolean } = await apiClient(
-          `/api/v1/explore/suwayomi/search/?source_id=${selectedSource}&q=${encodeURIComponent(
-            searchQuery,
-          )}&page=${pageNum}`,
+          withFilters(
+            `/api/v1/explore/suwayomi/search/?source_id=${selectedSource}&q=${encodeURIComponent(searchQuery)}&page=${pageNum}`,
+          ),
           { skipToast: true },
         );
         setMangas(data?.mangas ?? []);
@@ -155,7 +140,7 @@ export const useTachideskExplorer = () => {
         setLoadingMangas(false);
       }
     },
-    [selectedSource, searchQuery],
+    [selectedSource, searchQuery, withFilters],
   );
 
   // Dernière page, calculée en fond (le seek coûte quelques requêtes, mis en
@@ -164,19 +149,18 @@ export const useTachideskExplorer = () => {
     if (!selectedSource) return;
     try {
       const d: { lastPage?: number } = await apiClient(
-        `/api/v1/explore/suwayomi/last-page/?source_id=${selectedSource}&q=${encodeURIComponent(
-          searchQuery,
-        )}`,
+        withFilters(
+          `/api/v1/explore/suwayomi/last-page/?source_id=${selectedSource}&q=${encodeURIComponent(searchQuery)}`,
+        ),
         { skipToast: true },
       );
       setLastPage(typeof d?.lastPage === 'number' ? d.lastPage : null);
     } catch {
       setLastPage(null);
     }
-  }, [selectedSource, searchQuery]);
+  }, [selectedSource, searchQuery, withFilters]);
 
-  // Nouvelle recherche (submit ou changement de source) : on repart page 1
-  // et on recalcule la dernière page pour la nouvelle requête.
+  // Nouvelle recherche : on repart page 1 et on recalcule la dernière page.
   const handleSearch = useCallback(
     async (e?: React.FormEvent) => {
       if (e) e.preventDefault();
@@ -205,9 +189,9 @@ export const useTachideskExplorer = () => {
       setLoadingMangas(true);
       try {
         const d: { page?: number; lastPage?: number } = await apiClient(
-          `/api/v1/explore/suwayomi/seek-letter/?source_id=${selectedSource}&q=${encodeURIComponent(
-            searchQuery,
-          )}&letter=${encodeURIComponent(letter)}`,
+          withFilters(
+            `/api/v1/explore/suwayomi/seek-letter/?source_id=${selectedSource}&q=${encodeURIComponent(searchQuery)}&letter=${encodeURIComponent(letter)}`,
+          ),
           { skipToast: true },
         );
         if (typeof d?.lastPage === 'number') setLastPage(d.lastPage);
@@ -219,11 +203,11 @@ export const useTachideskExplorer = () => {
         setLoadingMangas(false);
       }
     },
-    [selectedSource, searchQuery, fetchMangas],
+    [selectedSource, searchQuery, fetchMangas, withFilters],
   );
 
-  // Recharge la page 1 quand la source (ou l'onglet) change, et (re)calcule la
-  // dernière page en tâche de fond.
+  // Recharge la page 1 quand la source, l'onglet, ou la sélection de filtres
+  // appliquée change (`apply()` seul rejoue déjà le catalogue).
   useEffect(() => {
     if (selectedSource && activeTab === 'catalog') {
       queueMicrotask(() => {
@@ -234,10 +218,15 @@ export const useTachideskExplorer = () => {
       });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedSource, activeTab]);
+  }, [selectedSource, activeTab, appliedFiltersParam]);
 
+  // `sourceId` est la source de la SECTION d'où vient la carte cliquée (voir
+  // `GlobalSearchResults`). Omis en mono-source : on retombe alors sur la
+  // source du sélecteur, donc ce mode ne change pas d'un iota.
   const selectManga = useCallback(
-    async (manga: Manga) => {
+    async (manga: Manga, sourceId?: string) => {
+      const source = sourceId || selectedSource;
+      setMangaSource(source);
       setSelectedManga(manga);
       setChapters([]);
       setMangaDetails(null);
@@ -255,7 +244,9 @@ export const useTachideskExplorer = () => {
         .catch(() => setMangaDetails(null));
 
       try {
-        const extId = `suwayomi:${selectedSource}:${manga.id}`;
+        // `source` (local), pas l'état `mangaSource` : celui-ci ne sera à jour
+        // qu'au rendu suivant, alors que cette requête part maintenant.
+        const extId = `suwayomi:${source}:${manga.id}`;
         void apiClient(`/api/v1/media/Manga/${extId}/favorite/`, { skipToast: true })
           .then(
             (data: {
@@ -288,7 +279,7 @@ export const useTachideskExplorer = () => {
 
   const toggleFavorite = useCallback(async () => {
     if (!selectedManga) return;
-    const extId = `suwayomi:${selectedSource}:${selectedManga.id}`;
+    const extId = `suwayomi:${mangaSource}:${selectedManga.id}`;
     setTogglingFavorite(true);
     try {
       const data: {
@@ -296,7 +287,7 @@ export const useTachideskExplorer = () => {
         status: 'reading' | 'completed' | 'plan_to_read' | null;
       } = await apiClient(`/api/v1/media/Manga/${extId}/favorite/`, {
         method: 'POST',
-        body: JSON.stringify({ source_id: selectedSource, suwayomi_manga_id: selectedManga.id }),
+        body: JSON.stringify({ source_id: mangaSource, suwayomi_manga_id: selectedManga.id }),
         skipToast: true,
       });
       setIsFavorited(data.is_favorite);
@@ -306,12 +297,12 @@ export const useTachideskExplorer = () => {
     } finally {
       setTogglingFavorite(false);
     }
-  }, [selectedManga, selectedSource]);
+  }, [selectedManga, mangaSource]);
 
   const updateFavoriteStatus = useCallback(
     async (status: 'reading' | 'completed' | 'plan_to_read') => {
       if (!selectedManga) return;
-      const extId = `suwayomi:${selectedSource}:${selectedManga.id}`;
+      const extId = `suwayomi:${mangaSource}:${selectedManga.id}`;
       setTogglingFavorite(true);
       try {
         const data: {
@@ -320,7 +311,7 @@ export const useTachideskExplorer = () => {
         } = await apiClient(`/api/v1/media/Manga/${extId}/favorite/`, {
           method: 'POST',
           body: JSON.stringify({
-            source_id: selectedSource,
+            source_id: mangaSource,
             suwayomi_manga_id: selectedManga.id,
             status,
           }),
@@ -334,7 +325,7 @@ export const useTachideskExplorer = () => {
         setTogglingFavorite(false);
       }
     },
-    [selectedManga, selectedSource],
+    [selectedManga, mangaSource],
   );
 
   const handleReadChapter = useCallback(
@@ -343,11 +334,11 @@ export const useTachideskExplorer = () => {
       setImportingChapter(String(chapter.id));
       setImportStatus('Synchronisation en cours...');
 
-      const extId = `suwayomi:${selectedSource}:${selectedManga.id}`;
+      const extId = `suwayomi:${mangaSource}:${selectedManga.id}`;
 
       try {
         await exploreService.importSuwayomiManga({
-          sourceId: selectedSource,
+          sourceId: mangaSource,
           mangaUrl: selectedManga.id,
         });
 
@@ -360,37 +351,7 @@ export const useTachideskExplorer = () => {
         setImportingChapter(null);
       }
     },
-    [selectedManga, selectedSource, navigate],
-  );
-
-  const handleExtensionAction = useCallback(
-    async (pkgName: string, action: ExtensionAction) => {
-      // Installer/mettre à jour/désinstaller mute le serveur Suwayomi → login requis.
-      // On tranche en amont pour un message clair au lieu d'un 401 opaque (la liste,
-      // elle, reste consultable en anonyme).
-      if (!useAuthStore.getState().isAuthenticated) {
-        setError('Connecte-toi pour installer ou mettre à jour des extensions.');
-        return;
-      }
-      setActionProgress((prev) => ({ ...prev, [pkgName]: true }));
-      setError(null);
-      try {
-        await apiClient('/api/v1/explore/suwayomi/extensions/action/', {
-          method: 'POST',
-          body: JSON.stringify({ ids: [pkgName], action }),
-          skipToast: true,
-        });
-
-        // Refresh both list of extensions and sources list to sync
-        await fetchExtensions();
-        await fetchSources();
-      } catch {
-        setError(`L'action ${action} a échoué`);
-      } finally {
-        setActionProgress((prev) => ({ ...prev, [pkgName]: false }));
-      }
-    },
-    [fetchExtensions, fetchSources],
+    [selectedManga, mangaSource, navigate],
   );
 
   const getProxiedImageUrl = useCallback((url: string) => {
@@ -409,31 +370,6 @@ export const useTachideskExplorer = () => {
     }
   }, []);
 
-  // Extensions filtering
-  const filteredExtensions = useMemo(
-    () =>
-      extensions.filter(
-        (ext) =>
-          ext.name.toLowerCase().includes(extensionSearchQuery.toLowerCase()) ||
-          ext.pkgName.toLowerCase().includes(extensionSearchQuery.toLowerCase()) ||
-          ext.lang.toLowerCase().includes(extensionSearchQuery.toLowerCase()),
-      ),
-    [extensions, extensionSearchQuery],
-  );
-
-  const updateExtensions = useMemo(
-    () => filteredExtensions.filter((ext) => ext.hasUpdate),
-    [filteredExtensions],
-  );
-  const installedExtensions = useMemo(
-    () => filteredExtensions.filter((ext) => ext.isInstalled && !ext.hasUpdate),
-    [filteredExtensions],
-  );
-  const availableExtensions = useMemo(
-    () => filteredExtensions.filter((ext) => !ext.isInstalled),
-    [filteredExtensions],
-  );
-
   return {
     activeTab,
     setActiveTab,
@@ -448,33 +384,35 @@ export const useTachideskExplorer = () => {
     lastPage,
     goToPage,
     seekLetter,
+    isFiltersOpen,
+    setIsFiltersOpen,
+    filterSelection: catalogFilters.filterSelection,
+    activeFilterCount: catalogFilters.activeFilterCount,
+    showAlphabet: catalogFilters.showAlphabet,
+    filtersUnavailable: catalogFilters.filtersUnavailable,
+    onFiltersApplied: catalogFilters.onFiltersApplied,
     selectedManga,
+    // Réservé à la FERMETURE (`setSelectedManga(null)`) : ouvrir une œuvre par
+    // ici court-circuiterait `selectManga`, seule à retenir la source de
+    // l'œuvre, et rendrait un composite `suwayomi::<id>` sans source.
     setSelectedManga,
     mangaDetails,
     chapters,
-    extensions,
-    extensionSearchQuery,
-    setExtensionSearchQuery,
-    actionProgress,
+    // Extensions Suwayomi (état, listes dérivées, action d'installation) :
+    // même noms qu'avant l'extraction, voir useSourceExtensions.ts.
+    ...sourceExtensions,
     loadingSources,
     loadingMangas,
     loadingDetails,
-    loadingExtensions,
     importingChapter,
     error,
     setError,
     importStatus,
     fetchSources,
-    fetchExtensions,
     handleSearch,
     selectManga,
     handleReadChapter,
-    handleExtensionAction,
     getProxiedImageUrl,
-    filteredExtensions,
-    updateExtensions,
-    installedExtensions,
-    availableExtensions,
     isFavorited,
     favoriteStatus,
     togglingFavorite,
@@ -486,5 +424,10 @@ export const useTachideskExplorer = () => {
     progressByChapter: isAuthenticated ? progressByChapter : undefined,
     progressSummary: isAuthenticated ? (progressSummary ?? null) : undefined,
     onToggleChapterRead: isAuthenticated ? onToggleChapterRead : undefined,
+    progressMediaId, // même composite que la progression, consommé par MangaDetailModal pour la mise en file
+    // La source de l'œuvre ouverte, que la popup réutilise pour l'import
+    // préalable à la mise en file : sous `selectedSource`, le manga serait
+    // importé au nom d'une autre source que celle où l'utilisateur l'a trouvé.
+    mangaSource,
   };
 };

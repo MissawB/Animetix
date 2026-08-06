@@ -567,6 +567,17 @@ class CoreServicesContainer(containers.DeclarativeContainer):
         ),
     )
 
+    # Factory (pas Singleton) : le chantier précédent a montré qu'un Singleton
+    # fige ses dépendances à la première résolution, ce qui rend inopérant
+    # tout `override()` de test (des tests finissaient par appeler de vraies
+    # API externes faute de pouvoir substituer l'adaptateur après coup).
+    manga_category_service = providers.Factory(
+        LazyClass(
+            "core.domain.services.manga_category_service", "MangaCategoryService"
+        ),
+        repository=persistence.manga_category_repository_adapter,
+    )
+
     voice_ingestion_service = providers.Singleton(
         LazyClass(
             "core.domain.services.voice_ingestion_service", "VoiceIngestionService"

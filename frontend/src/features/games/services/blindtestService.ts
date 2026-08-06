@@ -21,7 +21,8 @@ const RawBlindtestStateSchema = z.object({
   game_over: z.boolean().optional(),
   won: z.boolean().optional(),
   is_daily: z.boolean().optional(),
-  secret_title: z.string().optional(),
+  // `null` tant que la manche tourne : le back cache le secret jusqu'au game over.
+  secret_title: z.string().nullable().optional(),
   secret_image: z.string().nullable().optional(),
   difficulty: z.string().optional(),
   max_attempts: z.number().optional(),
@@ -44,7 +45,7 @@ const normalize = (raw: RawBlindtestState): BlindtestState => ({
   isDaily: !!raw.is_daily,
   mediaType: 'Anime',
   video_url: raw.video_url,
-  secret_title: raw.secret_title,
+  secret_title: raw.secret_title ?? undefined,
   secret_image: raw.secret_image ?? undefined,
   theme_type: raw.theme_type,
   sequence: raw.blindtest_sequence ?? undefined,
@@ -93,7 +94,7 @@ export const blindtestService = {
       gameOver: !!raw.game_over,
       won: !!raw.won,
       guesses: raw.guesses ?? [],
-      secret_title: raw.secret_title,
+      secret_title: raw.secret_title ?? undefined,
       secret_image: raw.secret_image ?? undefined,
       attemptsLeft: raw.attempts_left,
     };

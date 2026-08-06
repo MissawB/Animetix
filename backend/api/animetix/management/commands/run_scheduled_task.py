@@ -51,4 +51,4 @@ class Command(BaseCommand):
             self.stderr.write(
                 self.style.ERROR(f"Task '{task_key}' failed with error: {e}")
             )
-            raise CommandError(f"Task '{task_key}' execution failed.")
+            raise CommandError(f"Task '{task_key}' execution failed.") from e

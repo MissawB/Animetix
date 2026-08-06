@@ -168,6 +168,124 @@ describe('useReadingProgress', () => {
     expect(put).not.toHaveBeenCalled();
   });
 
+  // Écriture-écho : la reprise place le lecteur à la position lue sur le
+  // serveur, ce changement de `currentPageIndex` relance l'effet d'écriture, et
+  // le lecteur renvoyait au serveur la valeur qu'il venait d'en recevoir — un
+  // PUT inutile à chaque réouverture d'un chapitre repris, et derrière lui une
+  // mutation Suwayomi.
+  describe('echo write on mount', () => {
+    it('writes nothing when the reader is merely placed where the server said', async () => {
+      const put = vi.spyOn(svc, 'putChapterProgress').mockResolvedValue({});
+      renderHook(
+        () =>
+          useReadingProgress({
+            mediaId: 'm1',
+            chapterNumber: '1',
+            enabled: true,
+            serverPosition: { last_page_read: 1, is_read: false },
+          }),
+        { wrapper },
+      );
+
+      // Ce que fait la reprise : poser la position enregistrée.
+      act(() => {
+        useReaderStore.getState().setCurrentPageIndex(1);
+      });
+      await act(async () => {
+        vi.advanceTimersByTime(5000);
+      });
+
+      expect(put).not.toHaveBeenCalled();
+    });
+
+    it('still writes as soon as the user actually turns a page', async () => {
+      const put = vi.spyOn(svc, 'putChapterProgress').mockResolvedValue({});
+      renderHook(
+        () =>
+          useReadingProgress({
+            mediaId: 'm1',
+            chapterNumber: '1',
+            enabled: true,
+            serverPosition: { last_page_read: 1, is_read: false },
+          }),
+        { wrapper },
+      );
+
+      act(() => {
+        useReaderStore.getState().setCurrentPageIndex(1); // reprise
+      });
+      act(() => {
+        useReaderStore.getState().setCurrentPageIndex(2); // vrai tour de page
+      });
+      await act(async () => {
+        vi.advanceTimersByTime(1500);
+      });
+
+      expect(put).toHaveBeenCalledTimes(1);
+      expect(put).toHaveBeenCalledWith('m1', '1', { last_page_read: 2, is_read: true });
+    });
+
+    // Conséquence de la garde : revenir sur la position déjà stockée pendant la
+    // fenêtre de debounce doit ANNULER l'écriture programmée, pas la laisser
+    // partir avec une position que l'utilisateur a déjà quittée.
+    it('cancels a scheduled write when the user comes back to the stored position', async () => {
+      const put = vi.spyOn(svc, 'putChapterProgress').mockResolvedValue({});
+      renderHook(
+        () =>
+          useReadingProgress({
+            mediaId: 'm1',
+            chapterNumber: '1',
+            enabled: true,
+            serverPosition: { last_page_read: 1, is_read: false },
+          }),
+        { wrapper },
+      );
+
+      act(() => {
+        useReaderStore.getState().setCurrentPageIndex(1);
+      });
+      act(() => {
+        useReaderStore.getState().setCurrentPageIndex(2);
+      });
+      // Retour sur la page 1 avant la fin du debounce.
+      act(() => {
+        useReaderStore.getState().setCurrentPageIndex(1);
+      });
+      await act(async () => {
+        vi.advanceTimersByTime(5000);
+      });
+
+      expect(put).not.toHaveBeenCalled();
+    });
+
+    // Un chapitre déjà lu ouvert à la page 1 : la reprise ne déplace rien, donc
+    // rien ne doit partir. La garde ne doit surtout pas transformer ce cas en
+    // écriture `{page 0, non lu}` qui le repasserait en non-lu.
+    it('never un-reads a finished chapter reopened from the start', async () => {
+      const put = vi.spyOn(svc, 'putChapterProgress').mockResolvedValue({});
+      const { unmount } = renderHook(
+        () =>
+          useReadingProgress({
+            mediaId: 'm1',
+            chapterNumber: '1',
+            enabled: true,
+            serverPosition: { last_page_read: 2, is_read: true },
+          }),
+        { wrapper },
+      );
+
+      await act(async () => {
+        vi.advanceTimersByTime(5000);
+      });
+      unmount();
+      await act(async () => {
+        await Promise.resolve();
+      });
+
+      expect(put).not.toHaveBeenCalled();
+    });
+  });
+
   // Le défaut : la spec exige que /progress/ soit « invalidée après chaque
   // écriture », et le lecteur n'invalidait rien. Comme tout le cache est
   // persisté 24 h en IndexedDB (utils/queryClient), la fiche œuvre, la popup
@@ -303,6 +421,39 @@ describe('useReadingProgress', () => {
       expect(put).not.toHaveBeenCalled();
       expect(isInvalidated(mangaProgressKey('m1'))).toBe(false);
       expect(isInvalidated(mangaFavoritesKey)).toBe(false);
+    });
+
+    // `dirtyMediaId` était posé dans le `.then()` de l'écriture : quitter le
+    // lecteur pendant que le PUT était en vol laissait le flush de sortie sans
+    // rien en attente ET sans marque de média sale — l'invalidation était
+    // perdue, et la fiche œuvre repartait sur la copie persistée 24 h.
+    it('invalidates on exit even when the write is still in flight', async () => {
+      let settle: (() => void) | undefined;
+      const put = vi.spyOn(svc, 'putChapterProgress').mockReturnValue(
+        new Promise<Record<string, never>>((resolve) => {
+          settle = () => resolve({});
+        }),
+      );
+      const { unmount } = renderHook(
+        () => useReadingProgress({ mediaId: 'm1', chapterNumber: '1', enabled: true }),
+        { wrapper },
+      );
+
+      act(() => {
+        useReaderStore.getState().setCurrentPageIndex(1);
+      });
+      // L'écriture debouncée part…
+      await act(async () => {
+        vi.advanceTimersByTime(1500);
+      });
+      expect(put).toHaveBeenCalledTimes(1);
+
+      // …et on quitte AVANT qu'elle n'ait répondu.
+      unmount();
+      await waitFor(() => expect(isInvalidated(mangaProgressKey('m1'))).toBe(true));
+      expect(isInvalidated(mangaFavoritesKey)).toBe(true);
+
+      settle?.();
     });
 
     it('does not invalidate when the write itself failed', async () => {

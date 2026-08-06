@@ -120,4 +120,4 @@ class MoondreamAdapter(LazyLocalModelAdapter):
             return description
         except Exception as e:
             logger.error(f"SmolVLM visual description failed: {e}")
-            raise InferenceError(f"SmolVLM visual description failed: {e}")
+            raise InferenceError(f"SmolVLM visual description failed: {e}") from e
