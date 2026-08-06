@@ -132,6 +132,32 @@ def test_export_survives_an_unreachable_suwayomi(library):
     assert payload["works"][0]["external_id"] == EXTERNAL_ID
 
 
+@pytest.mark.django_db
+def test_export_refuses_a_url_whose_source_id_does_not_match(library):
+    """Symétrique du garde-fou côté import
+    (`test_import_ignores_a_portable_identity_whose_source_id_moved`) :
+    Suwayomi peut rendre une url pour un `sourceId` différent de celui de
+    l'`external_id` LOCAL (instance réindexée) — l'export ne doit pas
+    prétendre que cette url décrit cette œuvre-ci sur une autre instance.
+    L'œuvre reste restaurable par `external_id` sur CETTE instance."""
+    client, *_ = library
+    with patch(
+        "animetix.api.core.library_backup._suwayomi_identities",
+        return_value={
+            50: {
+                "url": "/catalogue/naruto/",
+                "sourceId": "UNE_AUTRE_SOURCE",
+                "title": "Naruto",
+            }
+        },
+    ):
+        payload = client.get(reverse("api_library_export")).json()
+
+    assert payload["portable"] is False
+    assert payload["works"][0]["url"] is None
+    assert payload["works"][0]["external_id"] == EXTERNAL_ID
+
+
 def _file(works, version=1, fmt="animetix-manga-library"):
     return {
         "format": fmt,
@@ -178,6 +204,45 @@ def test_import_restores_favourite_categories_and_progress(library):
     assert res.json()["applied"] == 1
     favorite = FavoriteManga.objects.get(user=user, manga=manga)
     assert favorite.status == "reading"
+    assert [c.name for c in favorite.categories.all()] == ["À lire"]
+    row = MangaReadingProgress.objects.get(user=user, chapter=chapter)
+    assert (row.last_page_read, row.is_read, row.is_bookmarked) == (12, False, True)
+
+
+@pytest.mark.django_db
+def test_import_restores_the_exact_state_the_export_produced(library):
+    """Le test que la conception réclame explicitement (section « Tests » du
+    document) : un aller-retour export -> base vidée -> import doit
+    restaurer l'état à l'identique. Sans lui, les deux moitiés (export,
+    import) ne se sont jamais vraiment parlé dans le corpus — tous les
+    autres tests d'import partent du dict `NARUTO` écrit à la main, jamais
+    de la réponse réelle de `LibraryExportView`. Un renommage silencieux
+    d'un champ côté export (`last_read_chapter` -> `lastReadChapter`, par
+    exemple) ne serait jamais détecté par ces autres tests."""
+    client, user, manga, chapter = library
+    # Valeur non triviale AVANT l'export : si la clé se perdait en route, la
+    # ligne réimportée retomberait au défaut du modèle (0.0), pas à 3.0.
+    FavoriteManga.objects.filter(user=user, manga=manga).update(last_read_chapter=3.0)
+
+    with patch(
+        "animetix.api.core.library_backup._suwayomi_identities", return_value=IDENTITIES
+    ):
+        exported = client.get(reverse("api_library_export")).json()
+
+    FavoriteManga.objects.all().delete()
+    MangaCategory.objects.all().delete()
+    MangaReadingProgress.objects.all().delete()
+
+    with patch(
+        "animetix.api.core.library_backup._suwayomi_identities", return_value=IDENTITIES
+    ):
+        res = client.post(reverse("api_library_import"), exported, format="json")
+
+    assert res.status_code == 200
+    assert res.json()["applied"] == 1
+    favorite = FavoriteManga.objects.get(user=user, manga=manga)
+    assert favorite.status == "reading"
+    assert favorite.last_read_chapter == 3.0
     assert [c.name for c in favorite.categories.all()] == ["À lire"]
     row = MangaReadingProgress.objects.get(user=user, chapter=chapter)
     assert (row.last_page_read, row.is_read, row.is_bookmarked) == (12, False, True)
@@ -837,3 +902,106 @@ def test_import_rejects_a_missing_version_truthfully(library):
     assert res.status_code == 400
     assert res.json()["error"] == "invalid_payload"
     assert not FavoriteManga.objects.filter(user=user).exists()
+
+
+@pytest.mark.django_db
+def test_import_reports_a_partial_restore_when_chapters_have_no_local_match(library):
+    """Les `MangaChapter` sont créés PARESSEUSEMENT (à l'ouverture de la liste
+    des chapitres d'une œuvre) : une œuvre retrouvée sur une autre instance
+    peut avoir son `MediaItem` local sans un seul chapitre. Le favori EST
+    restauré (`applied` la compte), mais la progression par chapitre est
+    entièrement perdue — `partial` doit le dire ; `skipped` mentirait
+    (l'œuvre est bien rattachée), et se taire complètement mentirait aussi
+    (le rapport annoncerait « restaurée » en cachant la perte)."""
+    client, user, manga, _chapter = library
+    work = dict(NARUTO)
+    work["chapters"] = [
+        {"number": 99.0, "last_page_read": 5, "is_read": False, "is_bookmarked": False}
+    ]
+
+    res = client.post(reverse("api_library_import"), _file([work]), format="json")
+
+    body = res.json()
+    assert body["applied"] == 1
+    assert body["skipped"] == []
+    assert body["partial"] == [{"title": "Naruto", "missing_chapters": 1}]
+    assert FavoriteManga.objects.filter(user=user, manga=manga).exists()
+
+
+@pytest.mark.django_db
+def test_import_partial_count_reflects_only_the_unmatched_chapters(library):
+    """Le compte de `partial` porte sur ce qui n'a PAS matché, pas sur le
+    total demandé : une œuvre pour laquelle un chapitre matche et un autre
+    non doit rendre `missing_chapters: 1`, et le chapitre qui matche doit
+    quand même voir sa progression appliquée."""
+    client, user, manga, chapter = library
+    work = dict(NARUTO)
+    work["chapters"] = [
+        {"number": 1.0, "last_page_read": 20, "is_read": False, "is_bookmarked": False},
+        {"number": 99.0, "last_page_read": 5, "is_read": False, "is_bookmarked": False},
+    ]
+
+    res = client.post(reverse("api_library_import"), _file([work]), format="json")
+
+    body = res.json()
+    assert body["applied"] == 1
+    assert body["partial"] == [{"title": "Naruto", "missing_chapters": 1}]
+    row = MangaReadingProgress.objects.get(user=user, chapter=chapter)
+    assert row.last_page_read == 20
+
+
+@pytest.mark.django_db
+def test_import_does_not_count_a_resolved_work_where_nothing_was_written(library):
+    """M3, même face que C1 : une œuvre résolue mais sans `favorite_status`
+    ET sans un seul chapitre matché ne doit pas compter dans `applied` — il
+    ne s'est rien passé du tout pour elle, même si sa résolution a réussi.
+    Elle apparaît quand même dans `partial` (sa progression déclarée est
+    perdue), mais pas dans `skipped` (l'œuvre EST identifiée localement)."""
+    client, user, *_ = library
+    work = dict(NARUTO)
+    del work["favorite_status"]
+    work["chapters"] = [
+        {"number": 99.0, "last_page_read": 5, "is_read": False, "is_bookmarked": False}
+    ]
+
+    res = client.post(reverse("api_library_import"), _file([work]), format="json")
+
+    body = res.json()
+    assert body["applied"] == 0
+    assert body["skipped"] == []
+    assert body["partial"] == [{"title": "Naruto", "missing_chapters": 1}]
+
+
+@pytest.mark.django_db
+def test_import_ignores_an_out_of_range_last_read_chapter(library):
+    """Même raisonnement que P1 pour `last_page_read` : une valeur aberrante
+    ne doit pas s'écrire via `max()`. `last_read_chapter` passait par
+    `_to_float` seule, sans borne, alors que la même fabrication-permanente
+    s'y applique tout autant qu'à un `IntegerField`."""
+    client, user, manga, _chapter = library
+    work = dict(NARUTO)
+    work["last_read_chapter"] = 1e300
+
+    res = client.post(reverse("api_library_import"), _file([work]), format="json")
+
+    assert res.status_code == 200
+    favorite = FavoriteManga.objects.get(user=user, manga=manga)
+    assert favorite.last_read_chapter == 0.0  # inchangé (défaut du modèle), pas 1e300
+
+
+@pytest.mark.django_db
+def test_import_reuses_an_existing_category_with_stray_whitespace(library):
+    """Une catégorie enregistrée avec des espaces superflus par un AUTRE
+    chemin que cet import (l'API de catégories, par exemple) ne doit pas
+    être dupliquée : sans comparaison par nom NETTOYÉ des deux côtés, un
+    `filter(name__in=wanted)` chercherait la version déjà nettoyée et ne
+    trouverait jamais la version historique à espaces."""
+    client, user, *_ = library
+    MangaCategory.objects.all().delete()
+    MangaCategory.objects.create(user=user, name=" À lire ", position=0)
+
+    res = client.post(reverse("api_library_import"), _file([NARUTO]), format="json")
+
+    assert res.status_code == 200
+    names = list(MangaCategory.objects.filter(user=user).values_list("name", flat=True))
+    assert names == [" À lire "]  # réutilisée telle quelle, jamais dupliquée

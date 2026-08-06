@@ -35,6 +35,12 @@ MAX_CHAPTERS = 200_000
 # test, n'a pas cette contrainte et ne verrait jamais le dépassement.
 _MAX_INT32 = 2_147_483_647
 
+# Borne de bon sens sur un numéro de chapitre : très largement au-delà de
+# n'importe quelle œuvre réelle (les séries les plus longues plafonnent à
+# quelques milliers), pour laisser toute marge légitime tout en excluant un
+# `1e300` qui, une fois écrit via `max()`, y resterait pour toujours.
+_MAX_CHAPTER_NUMBER = 100_000.0
+
 
 def _suwayomi_identities(suwayomi_ids):
     """Indirection volontaire : les tests la remplacent sans toucher au
@@ -133,6 +139,20 @@ def _to_int(value):
     return as_int if 0 <= as_int <= _MAX_INT32 else None
 
 
+def _to_chapter_number(value):
+    """Comme `_to_int`, mais pour `last_read_chapter` : hors bornes = absent,
+    jamais fabriqué. `_to_float` seule n'exclut que le non-fini — un
+    `"last_read_chapter": 1e300` la traverserait, s'écrirait via `max()` (qui
+    ne recule jamais), et resterait planté là pour toujours. Même
+    raisonnement que `_to_int` (P1), qui s'applique mot pour mot ici : un
+    `FloatField` n'est pas borné par Postgres comme un `IntegerField`, mais
+    « ne recule jamais » rend la fabrication tout aussi irréversible."""
+    as_float = _to_float(value)
+    if as_float is None:
+        return None
+    return as_float if 0 <= as_float <= _MAX_CHAPTER_NUMBER else None
+
+
 class LibraryExportView(APIView):
     """Rend la bibliothèque de l'utilisateur sous forme de fichier."""
 
@@ -205,14 +225,27 @@ class LibraryExportView(APIView):
         works = []
         for manga_id, manga in works_by_id.items():
             identity = identities.get(suwayomi_ids.get(manga_id)) or {}
-            if not identity.get("url"):
+            url = identity.get("url")
+            local_source_id = source_ids.get(manga_id)
+            if url and str(identity.get("sourceId")) != local_source_id:
+                # Le sourceId rendu par Suwayomi ne correspond pas à celui de
+                # l'external_id LOCAL : une instance réindexée peut associer
+                # la même url à une AUTRE œuvre que celle qu'on exporte (voir
+                # 1841/1861 dans la conception : même url MangaDex, sourceId
+                # différent — EN vs FR). Sans ce garde-fou, symétrique de
+                # celui de l'import, le fichier mentirait sur une autre
+                # instance. L'œuvre reste restaurable par `external_id` SUR
+                # CETTE instance ; elle cesse seulement de prétendre être
+                # portable.
+                url = None
+            if not url:
                 portable = False
             favorite = favorites.get(manga_id)
             works.append(
                 {
                     "external_id": manga.external_id,
-                    "source_id": source_ids.get(manga_id),
-                    "url": identity.get("url"),
+                    "source_id": local_source_id,
+                    "url": url,
                     "title": manga.title,
                     "favorite_status": favorite.status if favorite else None,
                     "last_read_chapter": (
@@ -260,6 +293,20 @@ class LibraryImportView(APIView):
     l'œuvre est simplement listée dans `skipped` — jamais silencieusement
     perdue : `{"external_id": 42}` rend `external_id=None`, ne résout nulle
     part, et finit dans `skipped` avec `title: "?"`.
+
+    `skipped` et `partial` répondent à deux questions différentes. `skipped`
+    veut dire « rien n'a été restauré pour cette œuvre » (non résolue).
+    `partial` veut dire « l'œuvre EST rattachée (favori, catégories), mais
+    une partie de sa progression ne l'est pas » — le cas d'une œuvre dont le
+    `MediaItem` existe localement (retrouvée sur une autre instance) mais
+    dont les `MangaChapter` n'ont pas encore été créés : ils le sont
+    PARESSEUSEMENT, à l'ouverture de la liste des chapitres, jamais par un
+    job de fond. Mettre une telle œuvre dans `skipped` mentirait (le favori
+    EST restauré) ; ne rien dire du tout mentirait aussi (le rapport
+    annoncerait « restaurée » alors qu'une progression entière a disparu).
+    Réparable par l'utilisateur : ouvrir la liste des chapitres crée les
+    lignes manquantes, un second import applique alors ce qui manquait —
+    l'import est rejouable par construction.
     """
 
     permission_classes = [permissions.IsAuthenticated]
@@ -409,6 +456,7 @@ class LibraryImportView(APIView):
             )
 
         applied = 0
+        partial = []
         with transaction.atomic():
             categories = (
                 self._ensure_categories(user, wanted_categories)
@@ -423,7 +471,9 @@ class LibraryImportView(APIView):
             # fin de boucle, un seul `add(*favorites)` par catégorie.
             category_favorites = {}
             for work, manga in resolved:
-                favorite = self._apply_work(user, manga, work, categories)
+                favorite, wrote_anything, requested, matched = self._apply_work(
+                    user, manga, work, categories
+                )
                 if favorite is not None:
                     for name in _as_list(work.get("categories")):
                         if not isinstance(name, str):
@@ -431,11 +481,34 @@ class LibraryImportView(APIView):
                         category = categories.get(name.strip())
                         if category:
                             category_favorites.setdefault(category, []).append(favorite)
-                applied += 1
+                # `applied` ne compte que les œuvres où quelque chose a
+                # réellement été traité (favori et/ou au moins un chapitre
+                # matché) : une œuvre résolue mais sans `favorite_status` ET
+                # sans aucun chapitre local ne doit pas se prétendre
+                # restaurée.
+                if wrote_anything:
+                    applied += 1
+                missing = requested - matched
+                if missing > 0:
+                    # Les lignes `MangaChapter` sont créées PARESSEUSEMENT
+                    # (à l'ouverture de la liste des chapitres d'une œuvre) :
+                    # une œuvre juste retrouvée sur une autre instance peut
+                    # avoir son `MediaItem` sans un seul chapitre local. Sans
+                    # cette liste, sa progression entière disparaîtrait en
+                    # silence pendant que le rapport annoncerait « restaurée ».
+                    # Distinct de `skipped` : ici l'œuvre EST rattachée (favori,
+                    # catégories), seule une partie de sa progression ne l'est
+                    # pas — dire « ignorée » serait aussi faux que de ne rien
+                    # dire. Réparable : ouvrir la liste des chapitres de
+                    # l'œuvre crée les lignes manquantes, un second import
+                    # applique alors la progression restante.
+                    title = work.get("title")
+                    title = title if isinstance(title, str) and title else "?"
+                    partial.append({"title": title, "missing_chapters": missing})
             for category, favorites in category_favorites.items():
                 category.favorites.add(*favorites)
 
-        return Response({"applied": applied, "skipped": skipped})
+        return Response({"applied": applied, "skipped": skipped, "partial": partial})
 
     def _reject(self, error, message):
         return Response(
@@ -474,23 +547,40 @@ class LibraryImportView(APIView):
         return wanted
 
     def _ensure_categories(self, user, wanted):
-        """Crée les catégories manquantes, réutilise les existantes."""
+        """Crée les catégories manquantes, réutilise les existantes.
+
+        Comparaison par nom NETTOYÉ des deux côtés : `wanted` est déjà
+        strippé par `_collect_wanted_categories`, mais une catégorie
+        existante enregistrée avec des espaces superflus par un AUTRE chemin
+        que cet import (l'API de catégories, par exemple) ne matcherait
+        jamais un `filter(name__in=wanted)` qui ne cherche que la version
+        nettoyée — elle serait recréée en double plutôt que réutilisée. Toutes
+        les catégories de l'utilisateur sont donc lues (l'ensemble reste
+        petit), et comparées ici plutôt qu'en SQL.
+        """
         from animetix.models import MangaCategory
 
-        existing = {
-            c.name: c for c in MangaCategory.objects.filter(user=user, name__in=wanted)
-        }
+        existing = {c.name.strip(): c for c in MangaCategory.objects.filter(user=user)}
         missing = [name for name in wanted if name not in existing]
         if missing:
             # Une seule requête d'écriture pour tout le lot, plutôt qu'un
-            # `create()` par catégorie manquante.
+            # `create()` par catégorie manquante. `ignore_conflicts=True` :
+            # `unique_together` porte sur (user, name), et ce lot est calculé
+            # après une lecture — la même course que celle fermée pour la
+            # progression (`bulk_create` de `_apply_chapter_progress`) : une
+            # catégorie créée par ailleurs entre la lecture et l'écriture
+            # ferait sinon échouer toute la transaction (500) plutôt que de
+            # simplement laisser gagner la version concurrente.
             MangaCategory.objects.bulk_create(
-                MangaCategory(user=user, name=name, position=wanted[name])
-                for name in missing
+                (
+                    MangaCategory(user=user, name=name, position=wanted[name])
+                    for name in missing
+                ),
+                ignore_conflicts=True,
             )
             existing.update(
                 {
-                    c.name: c
+                    c.name.strip(): c
                     for c in MangaCategory.objects.filter(user=user, name__in=missing)
                 }
             )
@@ -498,15 +588,26 @@ class LibraryImportView(APIView):
 
     def _apply_work(self, user, manga, work, categories):
         """Applique le statut favori / `last_read_chapter` / la progression
-        des chapitres d'une œuvre. Rend le `FavoriteManga` (ou `None` si
-        l'œuvre n'en réclame pas) : l'attache aux catégories se fait une
-        seule fois pour tout le lot, groupée PAR CATÉGORIE, dans `post()` —
-        pas ici (voir le commentaire sur `category_favorites`)."""
+        des chapitres d'une œuvre. Rend `(favorite, wrote_anything, requested,
+        matched)` :
+        - `favorite` : le `FavoriteManga` (ou `None` si l'œuvre n'en réclame
+          pas) — l'attache aux catégories se fait une seule fois pour tout le
+          lot, groupée PAR CATÉGORIE, dans `post()`, pas ici.
+        - `wrote_anything` : faux seulement quand rien n'était à faire pour
+          cette œuvre (ni `favorite_status`, ni un seul chapitre matché) — ce
+          qui distingue une œuvre réellement traitée d'une œuvre résolue mais
+          pour laquelle il ne s'est rien passé.
+        - `requested`/`matched` : nombre de chapitres demandés par le fichier
+          et nombre qui ont trouvé un `MangaChapter` local — la différence
+          alimente `partial` dans `post()`.
+        """
         from animetix.models import FavoriteManga
 
         favorite = None
+        wrote_anything = False
         status_value = work.get("favorite_status")
         if status_value:
+            wrote_anything = True
             valid_statuses = {choice for choice, _label in FavoriteManga.STATUS_CHOICES}
             valid = isinstance(status_value, str) and status_value in valid_statuses
             # Un statut hors des choix connus est ignoré : le favori est quand
@@ -521,10 +622,13 @@ class LibraryImportView(APIView):
             # `last_read_chapter`, un statut n'est pas ordonné (aucune valeur
             # n'« avance » sur une autre) — l'écraser serait un recul possible
             # qu'on ne pourrait jamais détecter.
-            # `last_read_chapter` ne recule pas non plus.
+            # `last_read_chapter` ne recule pas non plus. `_to_chapter_number`
+            # (pas `_to_float` seule) : hors bornes = absent, pas fabriqué —
+            # sinon un `1e300` s'écrirait via ce `max()` et y resterait pour
+            # toujours (même raisonnement que `_to_int` pour `last_page_read`).
             highest = max(
                 favorite.last_read_chapter,
-                _to_float(work.get("last_read_chapter")) or 0.0,
+                _to_chapter_number(work.get("last_read_chapter")) or 0.0,
             )
             if highest != favorite.last_read_chapter:
                 favorite.last_read_chapter = highest
@@ -553,10 +657,13 @@ class LibraryImportView(APIView):
                 # plus lisible qu'un invariant SQL implicite, et ne coûte rien.
                 continue
             numbers[number] = entry
-        if numbers:
-            self._apply_chapter_progress(user, manga, numbers)
 
-        return favorite
+        requested = len(numbers)
+        matched = self._apply_chapter_progress(user, manga, numbers) if numbers else 0
+        if matched:
+            wrote_anything = True
+
+        return favorite, wrote_anything, requested, matched
 
     def _apply_chapter_progress(self, user, manga, numbers):
         """Groupé PAR ŒUVRE : deux lectures (les chapitres, les progressions
@@ -565,14 +672,21 @@ class LibraryImportView(APIView):
         changent pas d'un iota : `max()` sur `last_page_read`,
         `is_read`/`is_bookmarked` seulement faux -> vrai, aucune ligne
         supprimée, aucun champ non mentionné réécrit, et seules les lignes
-        RÉELLEMENT modifiées sont touchées."""
+        RÉELLEMENT modifiées sont touchées. Rend le nombre de chapitres
+        DEMANDÉS qui ont trouvé un `MangaChapter` local — `post()` en déduit
+        ce qui n'a pas matché pour `partial`."""
         from animetix.models import MangaChapter, MangaReadingProgress
 
         chapters = list(
             MangaChapter.objects.filter(manga=manga, number__in=numbers.keys())
         )
         if not chapters:
-            return
+            # Les `MangaChapter` sont créés PARESSEUSEMENT (à l'ouverture de
+            # la liste des chapitres) : une œuvre tout juste retrouvée sur
+            # une autre instance peut n'en avoir aucun. `post()` reporte ce
+            # cas dans `partial`, pas dans `skipped` — l'œuvre elle-même
+            # (favori, catégories) est bien rattachée.
+            return 0
         # `select_for_update()` : verrouille les lignes existantes pour la
         # durée de la transaction. Sans lui, le `max()` plus bas se calcule en
         # Python sur une lecture non verrouillée ; une écriture concurrente
@@ -641,3 +755,4 @@ class LibraryImportView(APIView):
             MangaReadingProgress.objects.bulk_update(
                 to_update, ["last_page_read", "is_read", "is_bookmarked"]
             )
+        return len(chapters)
