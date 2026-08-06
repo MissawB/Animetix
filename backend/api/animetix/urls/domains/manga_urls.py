@@ -90,6 +90,16 @@ urlpatterns = [
         name="api_library_import",
     ),
     path(
+        "library/orphans/",
+        api_views.LibraryOrphansView.as_view(),
+        name="api_library_orphans",
+    ),
+    path(
+        "library/source-health/",
+        api_views.MangaSourceHealthView.as_view(),
+        name="api_library_source_health",
+    ),
+    path(
         "media/Manga/<str:media_id>/categories/",
         api_views.MangaCategoriesView.as_view(),
         name="api_manga_categories",
