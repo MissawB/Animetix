@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Loader2 } from 'lucide-react';
 import { Modal } from '../../../components/ui/Modal';
@@ -13,6 +13,13 @@ import { MigrationCandidateList, type PickedCandidate } from './MigrationCandida
 export interface MigrationDialogProps {
   work: Orphan;
   onClose: () => void;
+  /** Appelé quand la migration a RÉUSSI, avant même que l'utilisateur ne
+   *  ferme le dialogue — pas un simple relais de `onClose`. Le bandeau s'en
+   *  sert pour rafraîchir sa liste d'orphelines (I2, revue) : sans lui,
+   *  l'œuvre migrée y resterait affichée jusqu'au rechargement complet de la
+   *  page, et la recliquer relancerait une migration sur une œuvre dont le
+   *  favori d'origine n'existe déjà plus côté serveur. */
+  onMigrated?: () => void;
 }
 
 /** Dialogue de migration d'une œuvre orpheline (Task 6). Deux règles tiennent
@@ -26,8 +33,16 @@ export interface MigrationDialogProps {
  *
  *  La cible doit exister au catalogue AVANT que `/library/migrate/` ne
  *  l'accepte : `confirm()` importe donc d'abord (même route que
- *  l'explorateur), et ne migre qu'ensuite — jamais l'inverse. */
-export const MigrationDialog: React.FC<MigrationDialogProps> = ({ work, onClose }) => {
+ *  l'explorateur), et ne migre qu'ensuite — jamais l'inverse.
+ *
+ *  Troisième règle, ajoutée en revue (I1) : le dialogue ne se ferme JAMAIS
+ *  pendant un appel en cours. Sans ce verrou, fermer pendant `migrating`
+ *  laisse `confirm()` continuer en tâche de fond — si elle réussit, le favori
+ *  d'origine est supprimé côté serveur SANS QUE PERSONNE NE LE VOIE, et un
+ *  second essai sur la même œuvre reçoit `not_in_library`, affiché comme un
+ *  échec alors que la migration avait réussi. Un mensonge, sur une fonction
+ *  dont tout le principe est de dire la vérité. */
+export const MigrationDialog: React.FC<MigrationDialogProps> = ({ work, onClose, onMigrated }) => {
   const { t, i18n } = useTranslation();
   const [sources, setSources] = useState<Source[]>([]);
   const { sections, run } = useGlobalSearch(sources, i18n.language);
@@ -35,6 +50,20 @@ export const MigrationDialog: React.FC<MigrationDialogProps> = ({ work, onClose 
   const [report, setReport] = useState<MigrationReport | null>(null);
   const [migrating, setMigrating] = useState(false);
   const [migrateError, setMigrateError] = useState<string | null>(null);
+
+  // Drapeau de montage, même motif que l'effet de chargement des sources
+  // ci-dessous : le verrou de fermeture (I1) couvre le chemin normal, mais
+  // rien n'empêche un DÉMONTAGE externe pendant l'appel (le parent qui
+  // disparaît pour une autre raison, ex. déconnexion) — sans ce garde, les
+  // `setState` d'après-await de `confirm()` s'appliqueraient à un composant
+  // déjà démonté.
+  const mountedRef = useRef(true);
+  useEffect(
+    () => () => {
+      mountedRef.current = false;
+    },
+    [],
+  );
 
   // Les sources installées ne sont connues qu'ici : `useGlobalSearch` les
   // reçoit en argument, il ne les charge pas lui-même (voir TachideskExplorerPage,
@@ -84,19 +113,38 @@ export const MigrationDialog: React.FC<MigrationDialogProps> = ({ work, onClose 
         work.external_id,
         `suwayomi:${picked.sourceId}:${picked.manga.id}`,
       );
+      if (!mountedRef.current) return;
       setReport(result);
+      // Le favori d'origine vient d'être supprimé côté serveur : le bandeau
+      // doit le savoir MAINTENANT, pas au prochain rechargement de page.
+      onMigrated?.();
     } catch {
+      if (!mountedRef.current) return;
       // apiClient a déjà notifié l'échec réseau (import ou migration) par
       // toast — ce message local explique seulement qu'aucun rapport n'est
       // arrivé, sans dupliquer ce que le toast vient de dire.
       setMigrateError(t('library.migration_failed', 'La migration a échoué.'));
     } finally {
-      setMigrating(false);
+      if (mountedRef.current) setMigrating(false);
     }
   };
 
+  // Fermeture verrouillée tant qu'un appel est en vol (voir la note de tête,
+  // I1) : couvre à la fois le bouton X et la touche Échap de `Modal`, qui
+  // appellent tous deux ce SEUL callback — pas besoin de dupliquer le garde.
+  const guardedClose = () => {
+    if (!migrating) onClose();
+  };
+
   return (
-    <Modal isOpen onClose={onClose} title={work.title} size="lg">
+    <Modal
+      isOpen
+      onClose={guardedClose}
+      closeOnBackdropClick={!migrating}
+      closeOnEscape={!migrating}
+      title={work.title}
+      size="lg"
+    >
       <div className="space-y-5">
         {report ? (
           <div className="space-y-3 text-xs text-white/70">
@@ -137,7 +185,7 @@ export const MigrationDialog: React.FC<MigrationDialogProps> = ({ work, onClose 
             {migrateError && <p className="text-xs text-red-400">{migrateError}</p>}
 
             <div className="flex justify-end gap-2">
-              <Button variant="outline" onClick={onClose}>
+              <Button variant="outline" onClick={guardedClose} disabled={migrating}>
                 {t('common.cancel', 'Annuler')}
               </Button>
               <Button onClick={() => void confirm()} disabled={!picked || migrating}>

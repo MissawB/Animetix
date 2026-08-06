@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AlertTriangle } from 'lucide-react';
 import { fetchOrphans, type Orphan } from './libraryMigrationService';
@@ -31,17 +31,12 @@ export const OrphanedSourcesBanner: React.FC = () => {
   // condition de l'effet ci-dessous).
   const isAuthLoading = useAuthStore((s) => s.isLoading);
 
-  useEffect(() => {
-    // Anonyme CONFIRMÉ (ni connecté, ni en cours de résolution) : rien à
-    // vérifier, la route rendrait systématiquement 401. Pendant la
-    // résolution (isAuthLoading), on attend plutôt que de tirer une requête
-    // vouée à l'échec la moitié du temps. Pas de `setOrphans([])` ici : un
-    // `setState` synchrone dans le corps de l'effet déclenche un rendu en
-    // cascade (règle `react-hooks/set-state-in-effect`) pour une valeur
-    // qu'on peut dériver directement au rendu — voir `visibleOrphans`
-    // ci-dessous, qui masque `orphans` dès que l'auth n'est plus favorable,
-    // sans jamais avoir besoin de vider l'état lui-même.
-    if (!isAuthenticated || isAuthLoading) return;
+  // Extrait de l'effet pour être réutilisable après une migration réussie
+  // (I2, revue) : sans un second appelant, l'œuvre migrée resterait listée
+  // comme orpheline jusqu'au rechargement complet de la page, et la
+  // recliquer relancerait une migration sur un favori déjà supprimé côté
+  // serveur — voir `MigrationDialog.onMigrated`.
+  const loadOrphans = useCallback(() => {
     // Le rapport distingue `status: 'ok'` (zéro orpheline) de
     // `status: 'unknown'` (Suwayomi injoignable ou en erreur) — cette
     // distinction existe côté backend précisément pour éviter qu'un Suwayomi
@@ -57,11 +52,25 @@ export const OrphanedSourcesBanner: React.FC = () => {
     fetchOrphans()
       .then((report) => setOrphans(report.status === 'ok' ? report.orphans : []))
       .catch(() => setOrphans([]));
+  }, []);
+
+  useEffect(() => {
+    // Anonyme CONFIRMÉ (ni connecté, ni en cours de résolution) : rien à
+    // vérifier, la route rendrait systématiquement 401. Pendant la
+    // résolution (isAuthLoading), on attend plutôt que de tirer une requête
+    // vouée à l'échec la moitié du temps. Pas de `setOrphans([])` ici : un
+    // `setState` synchrone dans le corps de l'effet déclenche un rendu en
+    // cascade (règle `react-hooks/set-state-in-effect`) pour une valeur
+    // qu'on peut dériver directement au rendu — voir `visibleOrphans`
+    // ci-dessous, qui masque `orphans` dès que l'auth n'est plus favorable,
+    // sans jamais avoir besoin de vider l'état lui-même.
+    if (!isAuthenticated || isAuthLoading) return;
+    loadOrphans();
     // Dépend de l'auth : la résolution Firebase peut trancher APRÈS le
     // premier rendu (isAuthLoading true -> false), et c'est ce changement de
     // valeur qui doit déclencher le premier fetch réel — pas seulement le
     // montage.
-  }, [isAuthenticated, isAuthLoading]);
+  }, [isAuthenticated, isAuthLoading, loadOrphans]);
 
   // Dérivé, pas stocké : si l'auth bascule vers « anonyme confirmé » (ex.
   // déconnexion pendant que la page est ouverte) APRÈS qu'un fetch a rempli
@@ -71,7 +80,12 @@ export const OrphanedSourcesBanner: React.FC = () => {
   // une fuite d'information, aussi mineure que le cas soit.
   const visibleOrphans = isAuthenticated && !isAuthLoading ? orphans : [];
 
-  if (visibleOrphans.length === 0) return null;
+  // `&& !target` : une migration réussie rafraîchit la liste TOUT DE SUITE
+  // (`onMigrated`), ce qui peut la vider avant que l'utilisateur n'ait fermé
+  // le dialogue — sans cette clause, la section entière (dialogue de rapport
+  // compris) disparaîtrait sous ses yeux au moment précis où il lit le
+  // nombre de chapitres rattachés.
+  if (visibleOrphans.length === 0 && !target) return null;
 
   return (
     <section className="mb-6 rounded-3xl border border-[#FDB913]/30 bg-[#FDB913]/5 p-5">
@@ -102,7 +116,9 @@ export const OrphanedSourcesBanner: React.FC = () => {
         ))}
       </ul>
 
-      {target && <MigrationDialog work={target} onClose={() => setTarget(null)} />}
+      {target && (
+        <MigrationDialog work={target} onClose={() => setTarget(null)} onMigrated={loadOrphans} />
+      )}
     </section>
   );
 };

@@ -1,9 +1,21 @@
 import { render, screen, act } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { OrphanedSourcesBanner } from '../OrphanedSourcesBanner';
 import { fetchOrphans } from '../libraryMigrationService';
 
 vi.mock('../libraryMigrationService', () => ({ fetchOrphans: vi.fn() }));
+
+// `MigrationDialog` a sa propre suite (MigrationDialog.test.tsx) : ici on ne
+// teste QUE le rappel `onMigrated` que le bandeau lui passe, pas son contenu.
+// Le remplacer par un simple bouton évite d'entraîner toute sa chaîne de
+// dépendances (useGlobalSearch, apiClient, migrateWork) dans une suite qui ne
+// porte pas dessus.
+vi.mock('../MigrationDialog', () => ({
+  MigrationDialog: ({ onMigrated }: { onMigrated?: () => void }) => (
+    <button onClick={() => onMigrated?.()}>fake-migrate</button>
+  ),
+}));
 
 // `vi.waitFor(() => expect(fetchOrphans).toHaveBeenCalled())` est vrai dès le
 // premier essai SYNCHRONE (l'effet appelle `fetchOrphans()` pendant le
@@ -131,5 +143,64 @@ describe('OrphanedSourcesBanner', () => {
     rerender(<OrphanedSourcesBanner />);
 
     expect(await screen.findByText(/Berserk/)).toBeInTheDocument();
+  });
+
+  // I2 (revue) : sans ce rafraîchissement, l'œuvre migrée resterait affichée
+  // comme orpheline jusqu'au rechargement complet de la page — et la
+  // recliquer relancerait une migration sur un favori déjà supprimé côté
+  // serveur, exactement le scénario que le verrou de fermeture du dialogue
+  // (I1, `MigrationDialog.test.tsx`) empêche de son côté.
+  it('refetches orphans after a successful migration, so a just-migrated title stops being listed', async () => {
+    vi.mocked(fetchOrphans)
+      .mockResolvedValueOnce({
+        status: 'ok',
+        orphans: [{ external_id: 'suwayomi:999:70', title: 'Berserk', source_id: '999' }],
+      })
+      .mockResolvedValueOnce({ status: 'ok', orphans: [] });
+
+    const user = userEvent.setup();
+    render(<OrphanedSourcesBanner />);
+    expect(await screen.findByText(/Berserk/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Berserk' }));
+    await user.click(screen.getByText('fake-migrate'));
+
+    // Second appel de `fetchOrphans`, déclenché par `onMigrated` : on attend
+    // sa promesse RENDUE (même motif que `flushFetch`, sur cet appel-ci —
+    // `mock.results[1]`), pas `vi.waitFor(() => expect(...).toHaveBeenCalled())`,
+    // qui réussirait dès le clic — avant que `.then()` n'ait vidé la liste —
+    // et laisserait passer un composant qui ignorerait totalement `onMigrated`.
+    await act(() => vi.mocked(fetchOrphans).mock.results[1]!.value);
+
+    expect(screen.queryByText(/Berserk/)).not.toBeInTheDocument();
+  });
+
+  // Corollaire de I2, trouvé en implémentant le rafraîchissement : la garde
+  // de rendu du bandeau (`visibleOrphans.length === 0`) masquait TOUTE la
+  // section, dialogue de rapport compris, dès que la liste refraîchie devient
+  // vide — soit exactement au moment où la migration qui vient de réussir a
+  // le plus de chances d'être la dernière orpheline. Sans `&& !target`,
+  // l'utilisateur perdrait le rapport (chapitres rattachés, hors-ligne) sous
+  // ses yeux, sans jamais avoir cliqué pour fermer.
+  it('keeps the dialog on screen even if the refreshed list becomes empty', async () => {
+    vi.mocked(fetchOrphans)
+      .mockResolvedValueOnce({
+        status: 'ok',
+        orphans: [{ external_id: 'suwayomi:999:70', title: 'Berserk', source_id: '999' }],
+      })
+      .mockResolvedValueOnce({ status: 'ok', orphans: [] });
+
+    const user = userEvent.setup();
+    render(<OrphanedSourcesBanner />);
+    expect(await screen.findByText(/Berserk/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Berserk' }));
+    await user.click(screen.getByText('fake-migrate'));
+    await act(() => vi.mocked(fetchOrphans).mock.results[1]!.value);
+
+    // La liste s'est vidée, mais le dialogue (ici mocké) reste monté : c'est
+    // lui qui porte le rapport de migration, et l'utilisateur n'a pas encore
+    // cliqué pour le fermer.
+    expect(screen.getByText('fake-migrate')).toBeInTheDocument();
   });
 });
