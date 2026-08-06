@@ -25,6 +25,9 @@ MANIFEST
 
 # --- Virtual Environments ---
 .venv/
+# Outillage lint/format/types, tenu HORS de .venv : black et mypy exigent
+# pathspec>=1.0 alors que les locks du projet épinglent 0.12.1 (cf. docs/COMMANDS.md §6).
+.venv-tools/
 winvenv/
 venv/
 ENV/

@@ -31,7 +31,9 @@ def _normalise_filters(
     """
     out: List[Dict[str, Any]] = []
     for position, node in enumerate(nodes):
-        kind = _FILTER_TYPES.get(node.get("__typename"), "unsupported")
+        # `or ""` : un `__typename` absent vaut déjà « inconnu » côté table de
+        # correspondance, mais `None` n'est pas une clé valide pour son `.get`.
+        kind = _FILTER_TYPES.get(node.get("__typename") or "", "unsupported")
         entry: Dict[str, Any] = {
             "type": kind,
             "position": position,

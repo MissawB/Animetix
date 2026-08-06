@@ -121,6 +121,28 @@ Unit tests, integration tests, visual regression tests, and end-to-end suites.
 | `npm run test:vrt` | `frontend/` | Runs Visual Regression Testing (VRT) using Playwright screenshots. |
 | `npm run test:vrt:update` | `frontend/` | Updates baseline reference screenshots for VRT. |
 
+### Python lint & type gate (`.venv-tools/`)
+
+> [!IMPORTANT]
+> `black` and `mypy` **must not** be installed into the project `.venv`. They require
+> `pathspec>=1.0`, while the project locks pin `pathspec==0.12.1` — installing them there
+> leaves both tools unrunnable. CI sidesteps this by installing them into a bare
+> environment (`ci.yml`, lint job), so reproduce that locally with a dedicated venv.
+> `mypy` is left unpinned here **on purpose**: CI does the same, so the local gate drifts
+> exactly when CI does instead of silently disagreeing with it.
+
+```bash
+# One-off setup (gitignored, independent from .venv)
+python -m venv .venv-tools
+.venv-tools/Scripts/python.exe -m pip install ruff==0.15.17 black==26.5.1 mypy
+```
+
+| Command | Directory | Description |
+| :--- | :--- | :--- |
+| `python -m ruff check .` | Root | Lint gate. Runnable from the project `.venv` too — ruff has no conflicting dependency. |
+| `.venv-tools/Scripts/python.exe -m black --check .` | Root | Format gate, byte-identical to CI (`black==26.5.1`). Drop `--check` to apply. |
+| `.venv-tools/Scripts/python.exe -m mypy . --config-file ../pyproject.toml --no-site-packages` | `backend/` | Type gate. Same invocation as CI; the baseline is expected to stay at zero errors. |
+
 ---
 
 ## 🧹 7. Maintenance, Diagnostics & Workers

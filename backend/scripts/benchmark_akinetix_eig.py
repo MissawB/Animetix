@@ -87,11 +87,16 @@ def run(policy: str, db, seed: int, games: int) -> tuple:
     catalog_service.get_akinetix_attributes.return_value = {}
     engine = AkinetixEngine(catalog_service, rng=random.Random(seed))
     if policy == "legacy":
-        engine._propose_classical_question = (
-            lambda items, attributes, probs, asked, fine=None: legacy_propose(
-                engine, items, attributes, probs, asked, fine
+        # Écraser la méthode est tout l'objet du script : on compare legacy et
+        # EIG sur le MÊME moteur, seule la politique de question change. Les
+        # noms de paramètres reprennent ceux de la vraie méthode pour rester
+        # substituables par mot-clé.
+        def _legacy_policy(items, attributes, probs, asked_attrs, fine_attributes=None):
+            return legacy_propose(
+                engine, items, attributes, probs, asked_attrs, fine_attributes
             )
-        )
+
+        engine._propose_classical_question = _legacy_policy  # type: ignore[method-assign]
     total_turns, wins = 0, 0
     for _ in range(games):
         target = rng.choice(db)
