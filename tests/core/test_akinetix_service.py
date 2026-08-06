@@ -63,6 +63,11 @@ def test_akinetix_service_process_answer(sample_db, mock_catalog):
         "genre:Drama",
         "genre:Sci-Fi",
     ]
+    # Sur ce catalogue de 2 items, tous les attributs restants splittent 1/1
+    # (EIG identique) : la sélection EIG tire un attribut au hasard parmi les
+    # quasi-optimaux (bande de variété). Fixer current_attr rend le test
+    # déterministe sans dépendre de ce tirage.
+    new_state.current_attr = "genre:Action"
 
     final_state = domain_service.process_answer(sample_db, new_state, "OUI")
     assert final_state.game_over is True
