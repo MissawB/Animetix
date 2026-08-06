@@ -29,6 +29,7 @@ import {
   CategoryFilterRow,
   type ActiveCategory,
 } from '../../features/media/categories/CategoryFilterRow';
+import { LibraryBackupPanel } from '../../features/media/library/LibraryBackupPanel';
 
 export const MangaLibraryPage: React.FC = () => {
   const { t } = useTranslation();
@@ -185,6 +186,8 @@ export const MangaLibraryPage: React.FC = () => {
         </header>
 
         <main className="container mx-auto px-6 py-8">
+          <LibraryBackupPanel />
+
           {/* Tabs and Controls */}
           <div className="flex flex-col md:flex-row gap-6 justify-between items-center mb-8 border-b border-white/5 pb-6">
             {/* Tabs */}

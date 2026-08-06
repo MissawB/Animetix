@@ -2503,6 +2503,16 @@
     }
   },
   "library": {
+    "backup_applied": "{{count}} title(s) restored.",
+    "backup_export": "Export",
+    "backup_import": "Import",
+    "backup_import_label": "Import a library",
+    "backup_import_unreadable": "This file isn't valid JSON.",
+    "backup_not_portable": "Suwayomi was unreachable at export time: this file isn't portable to another install. It restores this one perfectly.",
+    "backup_reason_unresolved": "not found in the local catalog",
+    "backup_skipped_intro": "Skipped — couldn't be matched to an existing title:",
+    "backup_subtitle": "Favorites, categories, and reading progress — not the chapters themselves.",
+    "backup_title": "Library backup",
     "btn_continue": "Continue",
     "btn_explore": "Discover manga",
     "btn_resume": "Resume",
