@@ -28,9 +28,11 @@ def test_le_cas_nominal_renverse():
 
 
 def test_un_rejet_n_est_jamais_renverse():
+    # Marge volontairement VALIDE (0.04, dans la bande) pour isoler la clause 1 :
+    # seul `accepted=False` doit pouvoir expliquer le refus de renverser ici.
     from core.domain.services.swarm.decider import RuleBasedDecider
 
-    assert RuleBasedDecider().should_flip(_fp(accepted=False, margin=-0.04)) is False
+    assert RuleBasedDecider().should_flip(_fp(accepted=False, margin=0.04)) is False
 
 
 def test_marge_trop_large_ne_renverse_pas():

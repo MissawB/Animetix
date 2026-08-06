@@ -13,6 +13,10 @@ from .debate import DebateFingerprint
 # Bande [0,70 ; 0,78]. Au-delà, la majorité est trop nette pour qu'un dissident
 # isolé la renverse.
 MARGIN_BAND = 0.08
+# Plancher de la bande : on ne renverse jamais du côté rejet (marge négative).
+# Un consensus qui n'a pas franchi son propre seuil n'a pas besoin d'être
+# « corrigé » vers l'acceptation par un dissident.
+MARGIN_MIN = 0.0
 # Nettement au-dessus du plancher de routage (0,20) : on exige un expert que le
 # routeur a jugé pertinent, pas un hors-sujet qui passait par là.
 RELEVANCE_MIN = 0.55
@@ -40,7 +44,7 @@ class RuleBasedDecider:
         if not fingerprint.accepted:
             return False
         # 2. Marge fine, du bon côté du seuil.
-        if not (0.0 <= fingerprint.margin <= MARGIN_BAND):
+        if not (MARGIN_MIN <= fingerprint.margin <= MARGIN_BAND):
             return False
         # 3. Un dissident que le routeur juge pertinent, et convaincu.
         if fingerprint.top_dissent_relevance < RELEVANCE_MIN:
