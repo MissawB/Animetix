@@ -5,6 +5,8 @@ ont exactement le même problème — des valeurs voulues, un jeu de chapitres
 locaux, et le numéro pour seul lien entre les deux.
 """
 
+from .library_coercion import _as_bool, _to_int
+
 
 def apply_chapter_progress(user, manga, numbers):
     """Groupé PAR ŒUVRE : deux lectures (les chapitres, les progressions
@@ -17,8 +19,6 @@ def apply_chapter_progress(user, manga, numbers):
     DEMANDÉS qui ont trouvé un `MangaChapter` local — `post()` en déduit
     ce qui n'a pas matché pour `partial`."""
     from animetix.models import MangaChapter, MangaReadingProgress
-
-    from .library_backup import _as_bool, _to_int
 
     chapters = list(MangaChapter.objects.filter(manga=manga, number__in=numbers.keys()))
     if not chapters:
