@@ -155,7 +155,7 @@ class ImageGenMixin(LazyLoadMixin):
             return f"data:image/jpeg;base64,{base64.b64encode(buffered.getvalue()).decode('utf-8')}"
         except Exception as e:
             logger.error(f"❌ Image Gen failed: {e}")
-            raise InferenceError(f"Image generation failed: {e}")
+            raise InferenceError(f"Image generation failed: {e}") from e
 
     def generate_sprite(self, prompt: str, style: str = "") -> str:
         """Génère un sprite de personnage sur fond blanc pour un détourage facile."""
@@ -287,4 +287,4 @@ class ImageGenMixin(LazyLoadMixin):
             return f"data:image/jpeg;base64,{base64.b64encode(buf.getvalue()).decode('utf-8')}"
         except Exception as e:
             logger.error(f"❌ Inpaint failed: {e}")
-            raise InferenceError(f"Inpainting failed: {e}")
+            raise InferenceError(f"Inpainting failed: {e}") from e

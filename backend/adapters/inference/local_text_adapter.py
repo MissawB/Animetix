@@ -179,7 +179,7 @@ class LocalTextAdapter(LazyLoadMixin, LazyLocalModelAdapter):
             return InferenceResponse(text=text)
         except Exception as e:
             logger.error(f"Generation failed: {e}")
-            raise InferenceError(f"Text generation failed: {str(e)}")
+            raise InferenceError(f"Text generation failed: {str(e)}") from e
 
     def stream_generate(
         self,

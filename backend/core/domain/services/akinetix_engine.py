@@ -1,9 +1,11 @@
 import logging
+import random
 from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 
 from ..entities.akinetix import AkinetixGameState, AkinetixQuestion
+from .akinetix import eig
 from .akinetix.question_formatter import QuestionFormatter, is_valid_micro_tag
 from .akinetix_rl_env import AkinetixRLEnvironment
 from .catalog_service import CatalogService
@@ -37,24 +39,11 @@ class AkinetixEngine:
         self,
         catalog_service: CatalogService,
         formatter: Optional[QuestionFormatter] = None,
-        cfr_solver: Any = None,
+        rng: Optional[random.Random] = None,
     ):
         self.catalog_service = catalog_service
         self.formatter = formatter or QuestionFormatter()
-        self.cfr_solver = cfr_solver
-
-    def get_next_question(
-        self, candidates: List[str], game_state: Dict[str, Any]
-    ) -> Tuple[str, float]:
-        """
-        Délègue la sélection de la meilleure question au solveur CFR si disponible,
-        sinon retourne la première avec une confiance par défaut.
-        """
-        if self.cfr_solver:
-            return self.cfr_solver.solve_best_question(candidates, game_state)
-
-        # Fallback si pas de solveur (heuristique simple)
-        return candidates[0] if candidates else "Inconnu", 0.5
+        self._rng = rng or random.Random()
 
     def start_game(
         self, catalog_db: List[Dict], mode: str = "classical"
@@ -246,8 +235,8 @@ class AkinetixEngine:
         if len(items) == 0:
             return probs
         likelihoods = {
-            "yes": (0.9, 0.1),
-            "no": (0.1, 0.9),
+            "yes": (eig.P_TRUE_POSITIVE, eig.P_FALSE_POSITIVE),
+            "no": (eig.P_FALSE_POSITIVE, eig.P_TRUE_POSITIVE),
             "dont_know": (0.5, 0.5),
             "probably": (0.75, 0.25),
             "probably_not": (0.25, 0.75),
@@ -320,44 +309,28 @@ class AkinetixEngine:
         fine_attributes: Optional[Dict] = None,
     ) -> Optional[str]:
         candidates = [a for a in attributes if a not in asked_attrs]
-        if not candidates:
+        if not candidates or probs.size == 0:
             return None
 
-        # Inverted index attribute -> item indices, built once. Avoids re-scanning
-        # every item (with a per-call split) for each candidate: the previous
-        # O(candidates x items) double loop dominated the per-answer latency.
-        considered = candidates[:200]  # Limite pour la performance
-        considered_set = set(considered)
+        # Index inversé attribut -> indices d'items, une passe sur le catalogue.
+        candidate_set = set(candidates)
         attr_to_indices: Dict[str, List[int]] = {}
         for i, item in enumerate(items):
             for attr in self._item_attribute_set(item, fine_attributes or {}):
-                if attr in considered_set:
+                if attr in candidate_set:
                     attr_to_indices.setdefault(attr, []).append(i)
 
-        # 1. Calcul de l'entropie (gain d'information) pour chaque candidat
-        scored_candidates = []
-        for attr in considered:
-            idx = attr_to_indices.get(attr)
-            p_yes = float(probs[idx].sum()) if idx else 0.0
-            gain = 1.0 - abs(p_yes - 0.5) * 2  # 1.0 = entropie max, 0.0 = min
-            scored_candidates.append((attr, gain))
-
-        # Tri par gain d'information décroissant
-        scored_candidates.sort(key=lambda x: x[1], reverse=True)
-        top_candidates = [x[0] for x in scored_candidates[:10]]
-
-        # 2. Utilisation du solveur CFR pour choisir le chemin optimal parmi les meilleurs
-        if self.cfr_solver:
-            game_state = {
-                "probs": probs.tolist(),
-                "asked_attrs": list(asked_attrs),
-                "items_count": len(items),
-            }
-            best_attr, _ = self.get_next_question(top_candidates, game_state)
-            return best_attr
-
-        # Fallback classique (le meilleur selon l'entropie pure)
-        return top_candidates[0] if top_candidates else None
+        # EIG exact en O(1) par attribut après agrégation : tout le pool est
+        # scoré, plus de troncature.
+        h_total = eig.total_entropy(probs)
+        aggregates = eig.attribute_aggregates(probs, attr_to_indices)
+        scores = {
+            attr: eig.expected_information_gain(mass, h_partial, h_total)
+            for attr, (mass, h_partial) in aggregates.items()
+        }
+        # Les candidats portés par aucun item n'apparaissent pas dans scores :
+        # EIG nul, on ne les propose que s'il ne reste qu'eux.
+        return eig.select_question(scores, self._rng) or candidates[0]
 
     def _get_classical_best_guess(
         self, items: List[Dict], probs: np.ndarray

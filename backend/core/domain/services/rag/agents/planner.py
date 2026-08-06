@@ -119,7 +119,10 @@ class SearchPlanner:
 
                         data = orjson.loads(json_str)
                     except Exception:
-                        raise ParsingError(f"Failed to parse JSON: {parse_err}")
+                        # parse_err (json.loads) est la cause que le message cite.
+                        raise ParsingError(
+                            f"Failed to parse JSON: {parse_err}"
+                        ) from parse_err
 
                 if not isinstance(data, dict):
                     raise ParsingError("Parsed JSON is not a dictionary.")
@@ -163,5 +166,5 @@ class SearchPlanner:
             except Exception as e:
                 logger.warning(f"Plan parsing failed: {e}.")
                 if not isinstance(e, ParsingError):
-                    raise ParsingError(f"Plan structure invalid: {str(e)}")
+                    raise ParsingError(f"Plan structure invalid: {str(e)}") from e
                 raise

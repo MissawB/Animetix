@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useBlindtestStore } from '../../../features/games/stores/blindtestStore';
 import { blindtestService } from '../../../features/games/services/blindtestService';
+import { useGameSession } from '../../../features/games/hooks/useGameSession';
 import { normalizeText } from '../../../utils/normalizeText';
 
 // Local binding used across the hook; also re-exported under its historical
@@ -39,12 +40,11 @@ export const useBlindtestGame = () => {
   const launchType = cfg?.type;
   const launchDifficulty = cfg?.difficulty;
 
+  const { round, totalScore, results, sessionOver, lastRound, recordRound } =
+    useGameSession(sessionLength);
+
   const [guess, setGuess] = useState<string>('');
   const [isPlaying, setIsPlaying] = useState(false);
-  const [round, setRound] = useState(1);
-  const [totalScore, setTotalScore] = useState(0);
-  const [results, setResults] = useState<{ score: number; won: boolean; secret?: string }[]>([]);
-  const [sessionOver, setSessionOver] = useState(false);
   const [hintType, setHintType] = useState<HintType>(() => pickHint());
   const [aspect, setAspect] = useState(16 / 9);
   const [titles, setTitles] = useState<string[]>([]);
@@ -174,15 +174,12 @@ export const useBlindtestGame = () => {
   };
 
   const finishRound = () => {
-    setResults((r) => [
-      ...r,
-      { score: roundScore, won: !!gameState?.won, secret: gameState?.secret_title },
-    ]);
-    setTotalScore((t) => t + roundScore);
-    if (round >= sessionLength) {
-      setSessionOver(true);
-    } else {
-      setRound((r) => r + 1);
+    const outcome = recordRound({
+      score: roundScore,
+      won: !!gameState?.won,
+      secret: gameState?.secret_title,
+    });
+    if (outcome === 'next') {
       setHintType(pickHint());
       resetBonus();
       restartGame(launchType ?? currentMode, launchDifficulty ?? gameState?.difficulty);
@@ -235,7 +232,7 @@ export const useBlindtestGame = () => {
     bonusPending,
     bonusScore,
     roundScore,
-    lastRound: round >= sessionLength,
+    lastRound,
     mediaRef,
     // Actions
     onSubmit,

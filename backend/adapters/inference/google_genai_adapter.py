@@ -279,7 +279,7 @@ class GoogleGenAIAdapter(
             )
         except Exception as e:
             logger.error(f"Error during GoogleGenAI generate: {e}")
-            raise InferenceError(f"GoogleGenAI generate failed: {e}")
+            raise InferenceError(f"GoogleGenAI generate failed: {e}") from e
 
     def stream_generate(
         self,
@@ -328,7 +328,7 @@ class GoogleGenAIAdapter(
                 )
         except Exception as e:
             logger.error(f"Error during GoogleGenAI stream_generate: {e}")
-            raise InferenceError(f"GoogleGenAI stream_generate failed: {e}")
+            raise InferenceError(f"GoogleGenAI stream_generate failed: {e}") from e
 
     async def astream_generate(
         self,
@@ -378,7 +378,7 @@ class GoogleGenAIAdapter(
                 )
         except Exception as e:
             logger.error(f"Error during GoogleGenAI astream_generate: {e}")
-            raise InferenceError(f"GoogleGenAI astream_generate failed: {e}")
+            raise InferenceError(f"GoogleGenAI astream_generate failed: {e}") from e
 
     def generate_structured(
         self,
@@ -417,7 +417,9 @@ class GoogleGenAIAdapter(
                     f"Structured Generation failed (Attempt {attempt + 1}/{max_retries}): {e}"
                 )
                 if attempt == max_retries - 1:
-                    raise InferenceError(f"GoogleGenAI generate_structured failed: {e}")
+                    raise InferenceError(
+                        f"GoogleGenAI generate_structured failed: {e}"
+                    ) from e
                 time.sleep(1)
         raise InferenceError(
             "GoogleGenAI generate_structured failed to return valid data."
@@ -448,7 +450,9 @@ class GoogleGenAIAdapter(
             return text
         except Exception as e:
             logger.error(f"Error during GoogleGenAI generate_image_description: {e}")
-            raise InferenceError(f"GoogleGenAI generate_image_description failed: {e}")
+            raise InferenceError(
+                f"GoogleGenAI generate_image_description failed: {e}"
+            ) from e
 
     def generate_video_description(
         self,
@@ -474,7 +478,9 @@ class GoogleGenAIAdapter(
             return text
         except Exception as e:
             logger.error(f"Error during GoogleGenAI generate_video_description: {e}")
-            raise InferenceError(f"GoogleGenAI generate_video_description failed: {e}")
+            raise InferenceError(
+                f"GoogleGenAI generate_video_description failed: {e}"
+            ) from e
 
     def get_video_temporal_embeddings(self, video_data: bytes) -> List[Dict[str, Any]]:
         """Génère des métadonnées temporelles pour une vidéo via Gemini."""
@@ -708,7 +714,7 @@ class GoogleGenAIAdapter(
             )
         except Exception as e:
             logger.error(f"Google Imagen generation failed: {e}")
-            raise InferenceError(f"Imagen failed: {e}")
+            raise InferenceError(f"Imagen failed: {e}") from e
 
     def generate_sprite(self, prompt: str, style: str = "") -> str:
         """Génère un sprite de personnage (généralement sur fond transparent ou blanc)."""

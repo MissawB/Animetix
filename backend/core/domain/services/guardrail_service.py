@@ -479,7 +479,7 @@ class GuardrailService:
             # En test, on veut que ça lève une exception spécifique
             raise ContentModerationError(
                 f"Guardrail verification failed due to internal error: {e}"
-            )
+            ) from e
 
 
 class RedTeamingAgent:
