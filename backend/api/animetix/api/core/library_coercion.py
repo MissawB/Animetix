@@ -89,12 +89,24 @@ def _split_external_id(external_id):
     elle reste exportable, mais ne se restaurera que sur cette instance.
 
     Contrat STRICT et partagé (export/import, détection d'orphelines, sonde
-    de source) : exactement 3 segments, `mangaId` numérique rendu en `int`.
-    C'est ce qui ferme la porte à un id malformé (`suwayomi:1:abc`) qui,
-    sans ce garde, remonterait un `ValueError` brut jusqu'à l'appelant — la
-    sonde de source fait `int(suwayomi_manga_id)` sans le protéger elle-même.
+    de source, migration) : exactement 3 segments, `mangaId` numérique rendu
+    en `int`. C'est ce qui ferme la porte à un id malformé (`suwayomi:1:abc`)
+    qui, sans ce garde, remonterait un `ValueError` brut jusqu'à l'appelant —
+    la sonde de source fait `int(suwayomi_manga_id)` sans le protéger
+    elle-même.
+
+    `isinstance(external_id, str)` AVANT tout : partout ailleurs, cette
+    fonction ne reçoit que des query params (toujours des chaînes). La
+    migration (Task 4) est la première route à la nourrir directement avec
+    un corps JSON désérialisé — un entier, un flottant, un booléen ou un
+    objet y sont des valeurs TRUTHY mais n'ont pas de `.split()`. Sans ce
+    garde, `(external_id or "").split(":")` laisse passer ces valeurs et
+    lève `AttributeError` (500) au lieu de rendre `(None, None)` (400) ;
+    seules les valeurs FALSY (`None`, `""`, `0`...) tombaient proprement.
     """
-    parts = (external_id or "").split(":")
+    if not isinstance(external_id, str):
+        return None, None
+    parts = external_id.split(":")
     if len(parts) != 3 or parts[0] != "suwayomi":
         return None, None
     try:

@@ -217,6 +217,16 @@ def _migrate(client, source, target):
 
 
 @pytest.mark.django_db
+def test_migrate_requires_authentication():
+    res = APIClient().post(
+        reverse("api_library_migrate"),
+        {"from_external_id": DEAD, "to_external_id": TARGET},
+        format="json",
+    )
+    assert res.status_code in (401, 403)
+
+
+@pytest.mark.django_db
 def test_migrate_carries_progress_matched_by_chapter_number(migratable):
     from animetix.models import MangaReadingProgress
 
@@ -340,6 +350,27 @@ def test_migrate_merges_without_ever_moving_a_value_backwards(migratable):
 
 
 @pytest.mark.django_db
+def test_migrate_carries_last_read_chapter_forward_when_the_target_lags(migratable):
+    """Symétrique du test précédent : ne pas reculer ne suffit pas à prouver
+    que la valeur de la source est effectivement PORTÉE quand elle dépasse
+    celle de la cible. La source a une progression, la cible n'a jamais été
+    suivie (favori créé par la migration, `last_read_chapter` à son défaut
+    0.0) : le résultat doit refléter la source, pas rester bloqué à 0."""
+    from animetix.models import FavoriteManga
+
+    client, user, dead, target = migratable
+    favorite = FavoriteManga.objects.get(user=user, manga=dead)
+    favorite.last_read_chapter = 5.0
+    favorite.save(update_fields=["last_read_chapter"])
+
+    res = _migrate(client, DEAD, TARGET)
+
+    assert res.status_code == 200
+    moved = FavoriteManga.objects.get(user=user, manga=target)
+    assert moved.last_read_chapter == 5.0
+
+
+@pytest.mark.django_db
 def test_migrate_refuses_a_target_without_local_chapters(library):
     """Rien n'est déplacé : migrer vers une œuvre sans chapitres locaux
     disperserait toute la progression sans rien rattacher."""
@@ -363,3 +394,32 @@ def test_migrate_refuses_the_degenerate_and_the_unknown(library):
         _migrate(client, DEAD, "suwayomi:111:404").json()["error"] == "target_missing"
     )
     assert _migrate(client, "tmdb:1234", TARGET).json()["error"] == "not_suwayomi"
+
+
+@pytest.mark.django_db
+def test_migrate_refuses_a_work_not_in_the_library(library):
+    """Un id bien formé (`suwayomi:<source>:<manga>`) mais qu'aucun favori
+    de cet utilisateur ne porte : distinct de `not_suwayomi` (id malformé)
+    et de `target_missing` (c'est ici la SOURCE qui est vérifiée)."""
+    client, *_ = library
+    res = _migrate(client, "suwayomi:222:5", TARGET)
+    assert res.status_code == 400
+    assert res.json()["error"] == "not_in_library"
+
+
+@pytest.mark.django_db
+def test_migrate_rejects_a_hostile_body_instead_of_crashing(library):
+    """Seule route du lot où du JSON arbitrairement typé atteint
+    `_split_external_id` : ailleurs, elle ne reçoit que des query params,
+    toujours des chaînes. Un entier est TRUTHY mais n'a pas de `.split()` —
+    sans le garde `isinstance`, `(external_id or "").split(":")` laisse
+    passer la valeur et lève `AttributeError` (500) au lieu d'un 400
+    propre."""
+    client, *_ = library
+    res = client.post(
+        reverse("api_library_migrate"),
+        {"from_external_id": 123, "to_external_id": TARGET},
+        format="json",
+    )
+    assert res.status_code == 400
+    assert res.json()["error"] == "not_suwayomi"

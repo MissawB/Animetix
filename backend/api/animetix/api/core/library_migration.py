@@ -243,7 +243,7 @@ class LibraryMigrateView(APIView):
             }
 
         with transaction.atomic():
-            target_favorite, created = FavoriteManga.objects.get_or_create(
+            target_favorite, _created = FavoriteManga.objects.get_or_create(
                 user=request.user,
                 manga=target,
                 defaults={"status": favorite.status},
@@ -271,12 +271,24 @@ class LibraryMigrateView(APIView):
                 tracker__in=existing
             ).update(manga=target)
 
-            matched = apply_chapter_progress(request.user, target, numbers)
+            # Une SEULE requête de vérité : `matched` (le compte) et
+            # `unmatched` (la liste) sont TOUS DEUX dérivés du même ensemble
+            # rendu par `apply_chapter_progress`, jamais recalculés par une
+            # seconde requête. Les `MangaChapter` sont créés PARESSEUSEMENT
+            # (à l'ouverture de la liste des chapitres) : une requête
+            # indépendante — même dans cette même transaction — pourrait voir
+            # un chapitre apparu entre les deux lectures et prétendre à tort
+            # qu'il a été rattaché, alors que le moteur n'a rien écrit pour
+            # lui. Diverger de ce que le moteur a RÉELLEMENT appliqué est
+            # exactement le mensonge que la règle « ce qui ne s'apparie pas
+            # est listé » interdit.
+            matched_numbers = apply_chapter_progress(request.user, target, numbers)
+            matched = len(matched_numbers)
+            unmatched = sorted(set(numbers) - matched_numbers)
             # L'ancien favori quitte la bibliothèque ; le MediaItem et ses
             # chapitres RESTENT (filet si la migration s'avère mauvaise).
             favorite.delete()
 
-        unmatched = self._unmatched(target, numbers)
         return Response(
             {
                 "matched": matched,
@@ -284,17 +296,3 @@ class LibraryMigrateView(APIView):
                 "target_external_id": target_ext,
             }
         )
-
-    @staticmethod
-    def _unmatched(target, numbers):
-        """Les numéros demandés qui n'ont pas d'équivalent chez la cible,
-        triés. C'est la seule trace que l'utilisateur aura de ce qui n'a pas
-        été transporté."""
-        from animetix.models import MangaChapter
-
-        found = set(
-            MangaChapter.objects.filter(
-                manga=target, number__in=numbers.keys()
-            ).values_list("number", flat=True)
-        )
-        return sorted(set(numbers) - found)

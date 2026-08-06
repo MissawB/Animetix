@@ -15,9 +15,19 @@ def apply_chapter_progress(user, manga, numbers):
     changent pas d'un iota : `max()` sur `last_page_read`,
     `is_read`/`is_bookmarked` seulement faux -> vrai, aucune ligne
     supprimée, aucun champ non mentionné réécrit, et seules les lignes
-    RÉELLEMENT modifiées sont touchées. Rend le nombre de chapitres
-    DEMANDÉS qui ont trouvé un `MangaChapter` local — `post()` en déduit
-    ce qui n'a pas matché pour `partial`."""
+    RÉELLEMENT modifiées sont touchées.
+
+    Rend l'ENSEMBLE des numéros DEMANDÉS qui ont trouvé un `MangaChapter`
+    local — PAS un compte. Un appelant qui a aussi besoin de savoir ce qui
+    N'A PAS matché (`unmatched`/`partial`) doit le déduire de ce même
+    ensemble (`set(numbers) - matched`), jamais le recalculer par une
+    seconde requête indépendante : les `MangaChapter` sont créés
+    PARESSEUSEMENT (à l'ouverture de la liste des chapitres), donc une
+    requête séparée, même dans la même transaction, pourrait voir un
+    chapitre apparu entre les deux lectures et diverger de ce que cette
+    fonction a réellement écrit — l'écran annoncerait alors une réussite
+    sur un chapitre pour lequel rien n'a été rattaché. Un simple `len(...)`
+    suffit à qui ne veut qu'un compte."""
     from animetix.models import MangaChapter, MangaReadingProgress
 
     chapters = list(MangaChapter.objects.filter(manga=manga, number__in=numbers.keys()))
@@ -27,7 +37,7 @@ def apply_chapter_progress(user, manga, numbers):
         # une autre instance peut n'en avoir aucun. `post()` reporte ce
         # cas dans `partial`, pas dans `skipped` — l'œuvre elle-même
         # (favori, catégories) est bien rattachée.
-        return 0
+        return set()
     # `select_for_update()` : verrouille les lignes existantes pour la
     # durée de la transaction. Sans lui, le `max()` plus bas se calcule en
     # Python sur une lecture non verrouillée ; une écriture concurrente
@@ -96,4 +106,4 @@ def apply_chapter_progress(user, manga, numbers):
         MangaReadingProgress.objects.bulk_update(
             to_update, ["last_page_read", "is_read", "is_bookmarked"]
         )
-    return len(chapters)
+    return {chapter.number for chapter in chapters}

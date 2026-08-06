@@ -591,7 +591,10 @@ class LibraryImportView(APIView):
             numbers[number] = entry
 
         requested = len(numbers)
-        matched = apply_chapter_progress(user, manga, numbers) if numbers else 0
+        # `apply_chapter_progress` rend l'ENSEMBLE des numéros appariés, pas
+        # un compte (Task 4) : ici on ne veut que la taille, `partial` se
+        # contente d'un entier (`requested - matched`).
+        matched = len(apply_chapter_progress(user, manga, numbers)) if numbers else 0
         if matched:
             wrote_anything = True
 
