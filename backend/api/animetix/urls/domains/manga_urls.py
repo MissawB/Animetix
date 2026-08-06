@@ -100,6 +100,11 @@ urlpatterns = [
         name="api_library_source_health",
     ),
     path(
+        "library/migrate/",
+        api_views.LibraryMigrateView.as_view(),
+        name="api_library_migrate",
+    ),
+    path(
         "media/Manga/<str:media_id>/categories/",
         api_views.MangaCategoriesView.as_view(),
         name="api_manga_categories",

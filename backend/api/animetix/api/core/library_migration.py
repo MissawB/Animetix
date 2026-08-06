@@ -15,14 +15,24 @@ from adapters.persistence.suwayomi_adapter import (
     SuwayomiQueryFailed,
     SuwayomiUnavailableError,
 )
+from django.db import transaction
 from rest_framework import permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from ...containers import Container
 from .library_coercion import _split_external_id
+from .library_progress import apply_chapter_progress
 
 logger = logging.getLogger(__name__)
+
+
+def _reject(error, message):
+    """Réponse 400 uniforme pour la migration : `error` sert au branchement
+    front, `message` est ce qui s'affiche."""
+    return Response(
+        {"error": error, "message": message}, status=status.HTTP_400_BAD_REQUEST
+    )
 
 
 def _sources():
@@ -153,3 +163,138 @@ class MangaSourceHealthView(APIView):
             # « je ne sais pas » doit rester distinct de « vide ».
             logger.warning(f"Sonde de {external_id} indéterminée: {exc}")
             return Response({"state": "unknown"})
+
+
+class LibraryMigrateView(APIView):
+    """Déplace une œuvre de la bibliothèque vers son équivalent sur une autre
+    source, en emportant favori, catégories, trackers et progression.
+
+    Ne CRÉE PAS la cible : le front appelle d'abord
+    `explore/suwayomi/import/` (`SuwayomiImportView`), le chemin déjà
+    emprunté quand on ouvre une œuvre depuis l'explorateur. Dupliquer ici la
+    création du `MediaItem` maintiendrait deux chemins de création
+    divergents pour la même chose.
+    """
+
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request):
+        from animetix.models import (
+            FavoriteManga,
+            MangaReadingProgress,
+            MangaTrackerLink,
+            MediaItem,
+        )
+
+        payload = request.data if isinstance(request.data, dict) else {}
+        source_ext = payload.get("from_external_id")
+        target_ext = payload.get("to_external_id")
+
+        if _split_external_id(source_ext) == (None, None) or _split_external_id(
+            target_ext
+        ) == (None, None):
+            return _reject(
+                "not_suwayomi", "Seules les œuvres d'une source peuvent être migrées."
+            )
+        if source_ext == target_ext:
+            return _reject("same_work", "L'œuvre de destination est la même.")
+
+        favorite = (
+            FavoriteManga.objects.filter(
+                user=request.user, manga__external_id=source_ext
+            )
+            .select_related("manga")
+            .first()
+        )
+        if favorite is None:
+            return _reject(
+                "not_in_library", "Cette œuvre n'est pas dans votre bibliothèque."
+            )
+
+        target = MediaItem.objects.filter(
+            external_id=target_ext, media_type="Manga"
+        ).first()
+        if target is None:
+            return _reject(
+                "target_missing", "L'œuvre de destination n'a pas encore été importée."
+            )
+        if not target.chapters.exists():
+            # Sans chapitres locaux chez la cible, `apply_chapter_progress` ne
+            # rattacherait RIEN : on déplacerait le favori en dispersant toute
+            # la progression. Mieux vaut refuser franchement.
+            return _reject(
+                "target_without_chapters",
+                "Les chapitres de l'œuvre de destination ne sont pas encore connus.",
+            )
+
+        source = favorite.manga
+        # Les valeurs VOULUES viennent de la progression existante de l'œuvre
+        # d'origine : même forme que les entrées d'un fichier d'import, donc
+        # le même moteur les applique.
+        numbers = {}
+        rows = MangaReadingProgress.objects.filter(
+            user=request.user, chapter__manga=source
+        ).select_related("chapter")
+        for row in rows:
+            numbers[row.chapter.number] = {
+                "last_page_read": row.last_page_read,
+                "is_read": row.is_read,
+                "is_bookmarked": row.is_bookmarked,
+            }
+
+        with transaction.atomic():
+            target_favorite, created = FavoriteManga.objects.get_or_create(
+                user=request.user,
+                manga=target,
+                defaults={"status": favorite.status},
+            )
+            # `last_read_chapter` ne recule jamais, même quand la cible était
+            # déjà suivie et plus avancée.
+            highest = max(target_favorite.last_read_chapter, favorite.last_read_chapter)
+            if highest != target_favorite.last_read_chapter:
+                target_favorite.last_read_chapter = highest
+                target_favorite.save(update_fields=["last_read_chapter"])
+
+            for category in favorite.categories.all():
+                category.favorites.add(target_favorite)
+
+            # Les liens de trackers désignent l'œuvre chez un tracker tiers,
+            # pas chez la source : ils suivent. `update` plutôt que boucle —
+            # `unique_together (user, manga, tracker)` interdit le doublon, donc
+            # on ne déplace que ceux qui n'existent pas déjà côté cible.
+            existing = set(
+                MangaTrackerLink.objects.filter(
+                    user=request.user, manga=target
+                ).values_list("tracker", flat=True)
+            )
+            MangaTrackerLink.objects.filter(user=request.user, manga=source).exclude(
+                tracker__in=existing
+            ).update(manga=target)
+
+            matched = apply_chapter_progress(request.user, target, numbers)
+            # L'ancien favori quitte la bibliothèque ; le MediaItem et ses
+            # chapitres RESTENT (filet si la migration s'avère mauvaise).
+            favorite.delete()
+
+        unmatched = self._unmatched(target, numbers)
+        return Response(
+            {
+                "matched": matched,
+                "unmatched": unmatched,
+                "target_external_id": target_ext,
+            }
+        )
+
+    @staticmethod
+    def _unmatched(target, numbers):
+        """Les numéros demandés qui n'ont pas d'équivalent chez la cible,
+        triés. C'est la seule trace que l'utilisateur aura de ce qui n'a pas
+        été transporté."""
+        from animetix.models import MangaChapter
+
+        found = set(
+            MangaChapter.objects.filter(
+                manga=target, number__in=numbers.keys()
+            ).values_list("number", flat=True)
+        )
+        return sorted(set(numbers) - found)

@@ -178,3 +178,188 @@ def test_source_health_rejects_a_manga_id_outside_the_library(library):
         reverse("api_library_source_health"), {"external_id": "suwayomi:1:99999"}
     )
     assert res.status_code == 404
+
+
+TARGET = "suwayomi:111:80"
+
+
+@pytest.fixture
+def migratable(library):
+    """L'œuvre morte a 3 chapitres lus ; la cible n'en a que 2 en commun.
+    Le chapitre 3 n'a PAS d'équivalent : c'est lui qui prouve que ce qui ne
+    s'apparie pas est listé plutôt que perdu en silence."""
+    from animetix.models import MangaChapter, MangaReadingProgress
+
+    client, user, _live, dead = library
+    for number in (1.0, 2.0, 3.0):
+        chapter = MangaChapter.objects.create(manga=dead, number=number)
+        MangaReadingProgress.objects.create(
+            user=user,
+            chapter=chapter,
+            last_page_read=int(number) * 10,
+            is_read=True,
+            is_bookmarked=(number == 2.0),
+        )
+    target = MediaItem.objects.create(
+        external_id=TARGET, media_type="Manga", title="Berserk (MangaDex)"
+    )
+    for number in (1.0, 2.0):
+        MangaChapter.objects.create(manga=target, number=number)
+    return client, user, dead, target
+
+
+def _migrate(client, source, target):
+    return client.post(
+        reverse("api_library_migrate"),
+        {"from_external_id": source, "to_external_id": target},
+        format="json",
+    )
+
+
+@pytest.mark.django_db
+def test_migrate_carries_progress_matched_by_chapter_number(migratable):
+    from animetix.models import MangaReadingProgress
+
+    client, user, _dead, target = migratable
+
+    res = _migrate(client, DEAD, TARGET)
+
+    assert res.status_code == 200
+    assert res.json()["matched"] == 2
+    rows = MangaReadingProgress.objects.filter(user=user, chapter__manga=target)
+    assert {(r.chapter.number, r.last_page_read, r.is_bookmarked) for r in rows} == {
+        (1.0, 10, False),
+        (2.0, 20, True),
+    }
+
+
+@pytest.mark.django_db
+def test_migrate_lists_the_chapters_it_could_not_carry(migratable):
+    """Le chapitre 3 n'existe pas chez la cible. Sans cette liste, sa
+    progression disparaîtrait pendant que l'écran annoncerait une réussite."""
+    client, *_ = migratable
+
+    assert _migrate(client, DEAD, TARGET).json()["unmatched"] == [3.0]
+
+
+@pytest.mark.django_db
+def test_migrate_moves_the_favourite_its_categories_and_its_trackers(migratable):
+    """Le nom du test est une promesse : il doit couvrir les trackers, pas
+    seulement le favori et la catégorie. Deux cas distincts sont nécessaires
+    pour que `exclude(tracker__in=existing)` ne soit pas du code décoratif :
+    un lien SANS équivalent côté cible (doit être déplacé), et un lien AVEC
+    un équivalent côté cible (ne doit être ni dupliqué — l'`unique_together`
+    lèverait — ni écrasé par la valeur de la source)."""
+    from animetix.models import FavoriteManga, MangaCategory, MangaTrackerLink
+
+    client, user, dead, target = migratable
+    favorite = FavoriteManga.objects.get(user=user, manga=dead)
+    category = MangaCategory.objects.create(user=user, name="En cours", position=0)
+    category.favorites.add(favorite)
+    # Sans équivalent côté cible : doit migrer vers `target`.
+    MangaTrackerLink.objects.create(
+        user=user, manga=dead, tracker="myanimelist", remote_id="dead-mal"
+    )
+    # Avec équivalent côté cible : la valeur de la cible doit survivre, et
+    # celle de la source doit disparaître plutôt que de créer un doublon
+    # interdit par `unique_together ("user", "manga", "tracker")`.
+    target_link = MangaTrackerLink.objects.create(
+        user=user, manga=target, tracker="anilist", remote_id="target-anilist"
+    )
+    MangaTrackerLink.objects.create(
+        user=user, manga=dead, tracker="anilist", remote_id="dead-anilist"
+    )
+
+    _migrate(client, DEAD, TARGET)
+
+    assert not FavoriteManga.objects.filter(user=user, manga=dead).exists()
+    moved = FavoriteManga.objects.get(user=user, manga=target)
+    assert moved.status == "reading"
+    assert list(category.favorites.all()) == [moved]
+
+    mal_link = MangaTrackerLink.objects.get(user=user, tracker="myanimelist")
+    assert mal_link.manga == target
+    assert mal_link.remote_id == "dead-mal"
+
+    target_link.refresh_from_db()
+    assert target_link.manga == target
+    assert target_link.remote_id == "target-anilist"
+    # Le lien de la source n'est ni écrasé ni supprimé : sans équivalent
+    # possible côté cible (déjà pris), il reste attaché à `dead`, comme le
+    # `MediaItem` d'origine (règle 3 : rien ne disparaît en silence).
+    dead_link = MangaTrackerLink.objects.get(user=user, manga=dead, tracker="anilist")
+    assert dead_link.remote_id == "dead-anilist"
+    assert MangaTrackerLink.objects.filter(user=user, tracker="anilist").count() == 2
+
+
+@pytest.mark.django_db
+def test_migrate_keeps_the_original_work_out_of_the_library_but_in_the_database(
+    migratable,
+):
+    """Deux sources ne découpent pas forcément une œuvre pareil : une migration
+    peut perdre de la progression, et on ne le sait qu'après. Supprimer la
+    trace d'origine rendrait ça irréversible."""
+    client, _user, dead, _target = migratable
+
+    _migrate(client, DEAD, TARGET)
+
+    assert MediaItem.objects.filter(external_id=DEAD).exists()
+    assert dead.chapters.count() == 3
+
+
+@pytest.mark.django_db
+def test_migrate_merges_without_ever_moving_a_value_backwards(migratable):
+    """La cible est DÉJÀ en bibliothèque et plus avancée que la source :
+    migrer ne doit pas ramener sa progression en arrière. Couvre les DEUX
+    valeurs qui ne doivent jamais reculer : `last_page_read` (fusionné par
+    `apply_chapter_progress`) ET `last_read_chapter` (fusionné par la vue
+    elle-même) — deux `max()` distincts sur ce chemin, donc deux garanties
+    à prouver séparément."""
+    from animetix.models import FavoriteManga, MangaChapter, MangaReadingProgress
+
+    client, user, dead, target = migratable
+    favorite = FavoriteManga.objects.get(user=user, manga=dead)
+    favorite.last_read_chapter = 1.0
+    favorite.save(update_fields=["last_read_chapter"])
+    FavoriteManga.objects.create(
+        user=user, manga=target, status="completed", last_read_chapter=3.0
+    )
+    chapter = MangaChapter.objects.get(manga=target, number=1.0)
+    MangaReadingProgress.objects.create(
+        user=user, chapter=chapter, last_page_read=99, is_read=True, is_bookmarked=True
+    )
+
+    res = _migrate(client, DEAD, TARGET)
+
+    assert res.status_code == 200
+    assert FavoriteManga.objects.filter(user=user, manga=target).count() == 1
+    row = MangaReadingProgress.objects.get(user=user, chapter=chapter)
+    assert (row.last_page_read, row.is_bookmarked) == (99, True)
+    moved = FavoriteManga.objects.get(user=user, manga=target)
+    assert moved.last_read_chapter == 3.0
+
+
+@pytest.mark.django_db
+def test_migrate_refuses_a_target_without_local_chapters(library):
+    """Rien n'est déplacé : migrer vers une œuvre sans chapitres locaux
+    disperserait toute la progression sans rien rattacher."""
+    from animetix.models import FavoriteManga
+
+    client, user, _live, _dead = library
+    MediaItem.objects.create(external_id=TARGET, media_type="Manga", title="Vide")
+
+    res = _migrate(client, DEAD, TARGET)
+
+    assert res.status_code == 400
+    assert res.json()["error"] == "target_without_chapters"
+    assert FavoriteManga.objects.filter(user=user, manga__external_id=DEAD).exists()
+
+
+@pytest.mark.django_db
+def test_migrate_refuses_the_degenerate_and_the_unknown(library):
+    client, *_ = library
+    assert _migrate(client, DEAD, DEAD).json()["error"] == "same_work"
+    assert (
+        _migrate(client, DEAD, "suwayomi:111:404").json()["error"] == "target_missing"
+    )
+    assert _migrate(client, "tmdb:1234", TARGET).json()["error"] == "not_suwayomi"
