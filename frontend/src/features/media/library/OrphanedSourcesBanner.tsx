@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AlertTriangle } from 'lucide-react';
 import { fetchOrphans, type Orphan } from './libraryMigrationService';
+import { useAuthStore } from '../../../store/authStore';
 
 /** Signale les œuvres de la bibliothèque dont la source Suwayomi n'est plus
  *  installée. Se monte comme `LibraryBackupPanel` : lit son propre état, la
@@ -10,7 +11,33 @@ export const OrphanedSourcesBanner: React.FC = () => {
   const { t } = useTranslation();
   const [orphans, setOrphans] = useState<Orphan[]>([]);
 
+  // `/library/orphans/` est `IsAuthenticated` côté backend, et — contrairement
+  // aux routes de `LibraryBackupPanel`, qui ne partent que sur clic —
+  // `fetchOrphans()` part AUTOMATIQUEMENT au montage : sans ce garde, un
+  // visiteur anonyme déclenche un 401 garanti à chaque chargement de la page
+  // Bibliothèque. `skipToast` (côté service) supprime le bruit du toast, pas
+  // la requête elle-même — inutile de la lancer pour un visiteur dont on sait
+  // déjà qu'elle échouera.
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  // Le store démarre à `{ isAuthenticated: false, isLoading: true }` et
+  // Firebase tranche en asynchrone : une garde sur `isAuthenticated` seul
+  // ferait apparaître le bandeau APRÈS coup, au-dessus d'une page déjà
+  // peinte — même piège que documenté dans `LibraryBackupPanel`. Pendant la
+  // résolution, on reste monté (mais on ne fetch pas encore, voir la
+  // condition de l'effet ci-dessous).
+  const isAuthLoading = useAuthStore((s) => s.isLoading);
+
   useEffect(() => {
+    // Anonyme CONFIRMÉ (ni connecté, ni en cours de résolution) : rien à
+    // vérifier, la route rendrait systématiquement 401. Pendant la
+    // résolution (isAuthLoading), on attend plutôt que de tirer une requête
+    // vouée à l'échec la moitié du temps. Pas de `setOrphans([])` ici : un
+    // `setState` synchrone dans le corps de l'effet déclenche un rendu en
+    // cascade (règle `react-hooks/set-state-in-effect`) pour une valeur
+    // qu'on peut dériver directement au rendu — voir `visibleOrphans`
+    // ci-dessous, qui masque `orphans` dès que l'auth n'est plus favorable,
+    // sans jamais avoir besoin de vider l'état lui-même.
+    if (!isAuthenticated || isAuthLoading) return;
     // Le rapport distingue `status: 'ok'` (zéro orpheline) de
     // `status: 'unknown'` (Suwayomi injoignable ou en erreur) — cette
     // distinction existe côté backend précisément pour éviter qu'un Suwayomi
@@ -26,9 +53,21 @@ export const OrphanedSourcesBanner: React.FC = () => {
     fetchOrphans()
       .then((report) => setOrphans(report.status === 'ok' ? report.orphans : []))
       .catch(() => setOrphans([]));
-  }, []);
+    // Dépend de l'auth : la résolution Firebase peut trancher APRÈS le
+    // premier rendu (isAuthLoading true -> false), et c'est ce changement de
+    // valeur qui doit déclencher le premier fetch réel — pas seulement le
+    // montage.
+  }, [isAuthenticated, isAuthLoading]);
 
-  if (orphans.length === 0) return null;
+  // Dérivé, pas stocké : si l'auth bascule vers « anonyme confirmé » (ex.
+  // déconnexion pendant que la page est ouverte) APRÈS qu'un fetch a rempli
+  // `orphans`, le bandeau doit disparaître sans attendre un second cycle
+  // d'effet — un `MediaItem` orphelin appartient à UN utilisateur, afficher
+  // la liste du précédent à un visiteur qui vient de se déconnecter serait
+  // une fuite d'information, aussi mineure que le cas soit.
+  const visibleOrphans = isAuthenticated && !isAuthLoading ? orphans : [];
+
+  if (visibleOrphans.length === 0) return null;
 
   return (
     <section className="mb-6 rounded-3xl border border-[#FDB913]/30 bg-[#FDB913]/5 p-5">
@@ -43,7 +82,7 @@ export const OrphanedSourcesBanner: React.FC = () => {
         )}
       </p>
       <ul className="list-disc pl-4 text-xs text-white/70">
-        {orphans.map((orphan) => (
+        {visibleOrphans.map((orphan) => (
           <li key={orphan.external_id}>{orphan.title}</li>
         ))}
       </ul>
