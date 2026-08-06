@@ -17,6 +17,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from ...containers import Container
+from .library_progress import apply_chapter_progress
 
 FORMAT = "animetix-manga-library"
 VERSION = 1
@@ -596,7 +597,7 @@ class LibraryImportView(APIView):
             # `create()` par catégorie manquante. `ignore_conflicts=True` :
             # `unique_together` porte sur (user, name), et ce lot est calculé
             # après une lecture — la même course que celle fermée pour la
-            # progression (`bulk_create` de `_apply_chapter_progress`) : une
+            # progression (`bulk_create` de `apply_chapter_progress`) : une
             # catégorie créée par ailleurs entre la lecture et l'écriture
             # ferait sinon échouer toute la transaction (500) plutôt que de
             # simplement laisser gagner la version concurrente.
@@ -688,100 +689,8 @@ class LibraryImportView(APIView):
             numbers[number] = entry
 
         requested = len(numbers)
-        matched = self._apply_chapter_progress(user, manga, numbers) if numbers else 0
+        matched = apply_chapter_progress(user, manga, numbers) if numbers else 0
         if matched:
             wrote_anything = True
 
         return favorite, wrote_anything, requested, matched
-
-    def _apply_chapter_progress(self, user, manga, numbers):
-        """Groupé PAR ŒUVRE : deux lectures (les chapitres, les progressions
-        existantes) puis un `bulk_create`/`bulk_update` pour ce qui manque ou
-        a changé — au lieu d'un aller-retour par chapitre. Les règles ne
-        changent pas d'un iota : `max()` sur `last_page_read`,
-        `is_read`/`is_bookmarked` seulement faux -> vrai, aucune ligne
-        supprimée, aucun champ non mentionné réécrit, et seules les lignes
-        RÉELLEMENT modifiées sont touchées. Rend le nombre de chapitres
-        DEMANDÉS qui ont trouvé un `MangaChapter` local — `post()` en déduit
-        ce qui n'a pas matché pour `partial`."""
-        from animetix.models import MangaChapter, MangaReadingProgress
-
-        chapters = list(
-            MangaChapter.objects.filter(manga=manga, number__in=numbers.keys())
-        )
-        if not chapters:
-            # Les `MangaChapter` sont créés PARESSEUSEMENT (à l'ouverture de
-            # la liste des chapitres) : une œuvre tout juste retrouvée sur
-            # une autre instance peut n'en avoir aucun. `post()` reporte ce
-            # cas dans `partial`, pas dans `skipped` — l'œuvre elle-même
-            # (favori, catégories) est bien rattachée.
-            return 0
-        # `select_for_update()` : verrouille les lignes existantes pour la
-        # durée de la transaction. Sans lui, le `max()` plus bas se calcule en
-        # Python sur une lecture non verrouillée ; une écriture concurrente
-        # (le lecteur qui tourne une page dans un autre onglet PENDANT
-        # l'import) entre ce SELECT et le `bulk_update` serait écrasée — un
-        # recul, exactement ce que la règle centrale interdit. Les lignes
-        # seront verrouillées par l'UPDATE de toute façon : ceci prend
-        # simplement le verrou plus tôt, dans la même transaction. Sans effet
-        # sur sqlite (tests) : `has_select_for_update` y est `False`, la
-        # clause est silencieusement omise plutôt que de lever — la garantie
-        # ne vaut que pour Postgres (prod), seule base réellement concurrente.
-        existing = {
-            row.chapter_id: row
-            for row in MangaReadingProgress.objects.filter(
-                user=user, chapter__in=chapters
-            ).select_for_update()
-        }
-
-        to_create, to_update = [], []
-        for chapter in chapters:
-            wanted = numbers[chapter.number]
-            wanted_page = _to_int(wanted.get("last_page_read")) or 0
-            wanted_read = _as_bool(wanted.get("is_read"))
-            wanted_bookmarked = _as_bool(wanted.get("is_bookmarked"))
-            row = existing.get(chapter.id)
-            if row is None:
-                to_create.append(
-                    MangaReadingProgress(
-                        user=user,
-                        chapter=chapter,
-                        last_page_read=wanted_page,
-                        is_read=wanted_read,
-                        is_bookmarked=wanted_bookmarked,
-                    )
-                )
-                continue
-            new_page = max(row.last_page_read, wanted_page)
-            new_read = row.is_read or wanted_read
-            new_bookmarked = row.is_bookmarked or wanted_bookmarked
-            if (new_page, new_read, new_bookmarked) == (
-                row.last_page_read,
-                row.is_read,
-                row.is_bookmarked,
-            ):
-                continue
-            row.last_page_read = new_page
-            row.is_read = new_read
-            row.is_bookmarked = new_bookmarked
-            to_update.append(row)
-
-        if to_create:
-            # `ignore_conflicts=True` : `get_or_create` (avant cette réécriture
-            # en bulk) attrapait l'`IntegrityError` d'une ligne (user,
-            # chapitre) apparue entre la lecture et l'écriture, et rejouait la
-            # lecture. `bulk_create` nu ne le fait pas : sans ce paramètre, la
-            # même course ferait échouer l'`IntegrityError` jusqu'en haut,
-            # annulant toute la transaction (500) au lieu de fusionner. Avec
-            # lui, la ligne concurrente gagne — exactement la sémantique de
-            # fusion voulue, pas une perte.
-            MangaReadingProgress.objects.bulk_create(to_create, ignore_conflicts=True)
-        if to_update:
-            # `bulk_update` ne déclenche pas `auto_now` sur `updated_at`,
-            # exactement comme le `save(update_fields=[...])` qu'il remplace
-            # (qui excluait déjà `updated_at` de la liste) : comportement
-            # inchangé, pas une régression de ce round.
-            MangaReadingProgress.objects.bulk_update(
-                to_update, ["last_page_read", "is_read", "is_bookmarked"]
-            )
-        return len(chapters)
