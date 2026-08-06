@@ -175,6 +175,43 @@ describe('OrphanedSourcesBanner', () => {
     expect(screen.queryByText(/Berserk/)).not.toBeInTheDocument();
   });
 
+  // I3 (revue) : les huit tests précédents de la même famille (garde `||`)
+  // n'ont jamais posé `isAuthLoading` à `true` alors qu'`isAuthenticated`
+  // vaut DÉJÀ `true` — la première clause de `!isAuthenticated ||
+  // isAuthLoading` suffisait partout ailleurs à faire passer le test du
+  // dessus (`isAuthenticated` y est `false`), laissant `|| isAuthLoading`
+  // et `&& !isAuthLoading` (dans `visibleOrphans`) sans AUCUNE couverture.
+  // Ce test tient `isAuthenticated` à `true` du début à la fin et ne fait
+  // bouger QUE `isAuthLoading`, dans les deux sens : d'abord pour prouver
+  // que la garde de l'effet le respecte seul, puis pour prouver que
+  // `visibleOrphans` masque une liste déjà chargée quand l'auth se remet à
+  // résoudre (ex. bascule de session), sans jamais vider `orphans` lui-même.
+  it('treats isAuthLoading as its own gate, independent of isAuthenticated', async () => {
+    mockIsAuthenticated = true;
+    mockIsAuthLoading = true;
+    vi.mocked(fetchOrphans).mockResolvedValue({
+      status: 'ok',
+      orphans: [{ external_id: 'suwayomi:999:70', title: 'Berserk', source_id: '999' }],
+    });
+
+    const { container, rerender } = render(<OrphanedSourcesBanner />);
+    // `isAuthenticated` est DÉJÀ `true` ici : si `|| isAuthLoading` était
+    // retiré de la garde de l'effet, ce fetch partirait quand même.
+    expect(fetchOrphans).not.toHaveBeenCalled();
+    expect(container).toBeEmptyDOMElement();
+
+    mockIsAuthLoading = false;
+    rerender(<OrphanedSourcesBanner />);
+    expect(await screen.findByText(/Berserk/)).toBeInTheDocument();
+
+    // La liste est chargée ; l'auth se remet à résoudre (ex. bascule de
+    // session) SANS que `orphans` soit vidé côté état. Si `&& !isAuthLoading`
+    // était retiré de `visibleOrphans`, Berserk resterait affiché ici.
+    mockIsAuthLoading = true;
+    rerender(<OrphanedSourcesBanner />);
+    expect(screen.queryByText(/Berserk/)).not.toBeInTheDocument();
+  });
+
   // Corollaire de I2, trouvé en implémentant le rafraîchissement : la garde
   // de rendu du bandeau (`visibleOrphans.length === 0`) masquait TOUTE la
   // section, dialogue de rapport compris, dès que la liste refraîchie devient

@@ -67,7 +67,7 @@ class LibraryOrphansView(APIView):
         from animetix.models import FavoriteManga
 
         try:
-            installed = {str(s.get("id")) for s in _sources()}
+            sources = _sources()
         except (SuwayomiUnavailableError, SuwayomiQueryFailed) as exc:
             # Serveur injoignable OU joignable mais EN ERREUR (401 après
             # rotation du mot de passe, 502/503 en cours de démarrage, schéma
@@ -86,6 +86,25 @@ class LibraryOrphansView(APIView):
             )
             return Response({"status": "unknown", "orphans": []})
 
+        if not sources:
+            # Une requête qui RÉUSSIT en rendant zéro source ne lève RIEN —
+            # elle échappe au `except` ci-dessus. Cet état est INDISCERNABLE
+            # d'un Suwayomi qui vient de démarrer et dont les extensions ne
+            # sont pas encore chargées : le lire comme « aucune source
+            # installée » ferait ressortir CHAQUE favori Suwayomi comme
+            # orphelin, sous un `status: "ok"` qui se prétend fiable — le
+            # mensonge que cette vue existe pour empêcher, revenu par la
+            # porte d'à côté. Et de toute façon la fonctionnalité n'a rien à
+            # proposer dans cet état : le dialogue de migration n'aurait
+            # aucune source à interroger.
+            logger.warning(
+                "Détection des orphelines impossible (Suwayomi ne rend "
+                "aucune source), bibliothèque déclarée `unknown`"
+            )
+            return Response({"status": "unknown", "orphans": []})
+
+        installed = {str(s.get("id")) for s in sources}
+
         orphans = []
         # Filtré et projeté en base : seules les œuvres Suwayomi peuvent être
         # orphelines (une œuvre `tmdb:*` n'a pas de source à quitter), et la
@@ -99,9 +118,23 @@ class LibraryOrphansView(APIView):
         for favorite in favorites:
             external_id = favorite["manga__external_id"]
             source_id, _manga_id = _split_external_id(external_id)
-            if source_id is None or source_id in installed:
-                # Pas de préfixe `suwayomi:` -> pas de source à quitter, donc
-                # jamais orpheline. Source encore installée -> toujours servie.
+            if source_id is None:
+                # Le filtre SQL ne garantit QUE le préfixe `suwayomi:`, pas un
+                # mangaId numérique : un id malformé (`suwayomi:999:abc`) fait
+                # échouer le parsing STRICT de `_split_external_id`, qui rend
+                # `(None, None)`. Ce n'est pas une œuvre à écarter — c'est une
+                # orpheline réelle (rien ne peut plus la joindre avec un id
+                # pareil), et « ce qui ne peut pas être traité est signalé,
+                # jamais avalé ». Le `source_id` reste extractible à la main,
+                # sans repasser par le parsing qui a refusé le mangaId.
+                parts = external_id.split(":")
+                source_id = (
+                    parts[1] if len(parts) == 3 and parts[0] == "suwayomi" else None
+                )
+                if source_id is None:
+                    continue
+            elif source_id in installed:
+                # Source encore installée -> toujours servie.
                 continue
             orphans.append(
                 {

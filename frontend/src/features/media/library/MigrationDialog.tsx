@@ -45,6 +45,11 @@ export interface MigrationDialogProps {
 export const MigrationDialog: React.FC<MigrationDialogProps> = ({ work, onClose, onMigrated }) => {
   const { t, i18n } = useTranslation();
   const [sources, setSources] = useState<Source[]>([]);
+  // Distinct de `sources.length === 0` seul : sans ce drapeau, l'état initial
+  // (rien encore chargé) et l'état final « Suwayomi ne connaît aucune source »
+  // sont IDENTIQUES pour le rendu — voir plus bas, c'est ce qui empêchait de
+  // sortir du spinner permanent (I1, revue).
+  const [sourcesLoaded, setSourcesLoaded] = useState(false);
   const { sections, run } = useGlobalSearch(sources, i18n.language);
   const [picked, setPicked] = useState<PickedCandidate | null>(null);
   const [report, setReport] = useState<MigrationReport | null>(null);
@@ -78,6 +83,13 @@ export const MigrationDialog: React.FC<MigrationDialogProps> = ({ work, onClose,
       })
       .catch(() => {
         if (!cancelled) setSources([]);
+      })
+      .finally(() => {
+        // Se déclenche dans les DEUX cas (succès à vide OU rejet) : c'est
+        // justement l'état que le bandeau orphelines est le plus susceptible
+        // de coexister avec, puisqu'il apparaît précisément quand Suwayomi se
+        // comporte mal.
+        if (!cancelled) setSourcesLoaded(true);
       });
     return () => {
       cancelled = true;
@@ -92,6 +104,12 @@ export const MigrationDialog: React.FC<MigrationDialogProps> = ({ work, onClose,
   useEffect(() => {
     if (sources.length > 0) run(work.title);
   }, [sources, run, work.title]);
+
+  // Aucune source connue APRÈS résolution (rejet ou succès à vide) : sans ce
+  // drapeau, `sections` reste `[]` pour toujours (rien ne peut jamais appeler
+  // `run`), et `MigrationCandidateList` rend un spinner qui ne s'arrête
+  // jamais — ni erreur, ni « aucun candidat », rien. Seule sortie : Annuler.
+  const noSourcesKnown = sourcesLoaded && sources.length === 0;
 
   const confirm = async () => {
     if (!picked) return;
@@ -180,7 +198,16 @@ export const MigrationDialog: React.FC<MigrationDialogProps> = ({ work, onClose,
           </div>
         ) : (
           <>
-            <MigrationCandidateList sections={sections} picked={picked} onPick={setPicked} />
+            {noSourcesKnown ? (
+              <p className="text-xs italic text-white/40">
+                {t(
+                  'library.migration_no_sources',
+                  'Aucune source Suwayomi connue : impossible de chercher un candidat.',
+                )}
+              </p>
+            ) : (
+              <MigrationCandidateList sections={sections} picked={picked} onPick={setPicked} />
+            )}
 
             {migrateError && <p className="text-xs text-red-400">{migrateError}</p>}
 

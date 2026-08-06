@@ -2571,6 +2571,7 @@
     "migration_confirm": "Migrate to this title",
     "migration_failed": "Migration failed.",
     "migration_matched": "{{count}} chapter(s) attached.",
+    "migration_no_sources": "No Suwayomi source known: cannot search for a candidate.",
     "migration_offline_note": "Chapters you already downloaded stay readable from the Offline page, under the old title.",
     "migration_search_empty": "No candidate found.",
     "migration_unmatched": "No match at the new source:",

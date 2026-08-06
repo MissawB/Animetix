@@ -280,6 +280,7 @@ Animetix is a solo research project, and parts of it are ahead of others. This s
 * **Akinetix RL** — no reinforcement-learning policy is trained or served; the mode runs the classical Bayesian engine, and the neural telemetry shown on the page is decorative.
 * **DPO / LoRA training loop** — feedback is collected and a fine-tune was trained, but no fine-tuned model is served in production.
 * **Cloud Armor and CMEK** — present as deployment templates; not applied to the live project.
+* **Manga source-health probe** — the backend can check whether a favourited manga's source still serves it (a real round-trip to Suwayomi, not a cache read), but no page calls it yet; the intended entry point is the work-detail view, outside the Library page.
 
 **Deployment:** the production service is manual-deploy only and the GPU brain image is built separately from the web image, so a backend dependency added for a brain feature does not reach production through the normal web deploy.
 

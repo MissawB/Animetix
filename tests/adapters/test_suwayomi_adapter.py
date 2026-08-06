@@ -271,8 +271,17 @@ def test_probe_reports_alive_when_the_source_still_serves_chapters():
     with patch(
         "httpx.Client.post",
         return_value=_post({"data": {"fetchChapters": {"chapters": [{"id": 1}]}}}),
-    ):
+    ) as mock_post:
         assert adapter.probe_manga_chapters("50") == "alive"
+
+        # C'EST la décision qui fonde toute la sonde : `fetchChapters` est
+        # une MUTATION (force un aller-retour vers la source), pas
+        # `manga(id){chapters}` (lirait le cache de Suwayomi et déclarerait
+        # vivante une source morte depuis des mois). Un mock qui ignore la
+        # requête envoyée (`return_value` seul) laisserait passer une
+        # régression qui remplacerait la mutation par la lecture de cache.
+        assert "fetchChapters" in mock_post.call_args.kwargs["json"]["query"]
+        assert mock_post.call_args.kwargs["json"]["variables"] == {"id": 50}
 
 
 def test_probe_reports_empty_when_the_source_answers_with_nothing():
@@ -281,8 +290,10 @@ def test_probe_reports_empty_when_the_source_answers_with_nothing():
     with patch(
         "httpx.Client.post",
         return_value=_post({"data": {"fetchChapters": {"chapters": []}}}),
-    ):
+    ) as mock_post:
         assert adapter.probe_manga_chapters("50") == "empty"
+
+        assert "fetchChapters" in mock_post.call_args.kwargs["json"]["query"]
 
 
 def test_probe_raises_rather_than_calling_a_failed_query_empty():

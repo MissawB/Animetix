@@ -4,9 +4,20 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { MigrationDialog } from '../MigrationDialog';
 import { migrateWork } from '../libraryMigrationService';
 import { apiClient } from '../../../../utils/apiClient';
+import { exploreService } from '../../../explore/services/exploreService';
 
 vi.mock('../libraryMigrationService', () => ({ migrateWork: vi.fn() }));
 vi.mock('../../../../utils/apiClient', () => ({ apiClient: vi.fn() }));
+// Découplé de `apiClient` (qui sert aussi à l'appel d'import de `confirm()`,
+// mocké différemment selon le test) : sans son propre mock, la liste de
+// sources dépendrait de la valeur générique donnée à `apiClient` par chaque
+// test, et deviendrait `[]` dans des tests qui n'ont jamais eu l'intention de
+// tester « aucune source connue » — exactement le test qui suit celui-ci.
+vi.mock('../../../explore/services/exploreService', () => ({
+  exploreService: {
+    getSuwayomiSources: vi.fn().mockResolvedValue([{ id: '111', name: 'MangaDex', lang: 'en' }]),
+  },
+}));
 
 const WORK = { external_id: 'suwayomi:999:70', title: 'Berserk', source_id: '999' };
 
@@ -125,6 +136,24 @@ describe('MigrationDialog', () => {
     // fermable — mais seulement maintenant que le résultat est affiché.
     resolveImport({});
     expect(await screen.findByText(/rattaché/i)).toBeInTheDocument();
+  });
+
+  it('shows a message instead of spinning forever when no source is known (I1)', async () => {
+    /* Sans distinction entre "pas encore chargé" et "aucune source connue",
+       `sections` reste `[]` pour toujours dans ce cas et `MigrationCandidateList`
+       affiche un spinner qui ne s'arrête jamais — ni erreur, ni « aucun
+       candidat », rien. `useGlobalSearch` reste mocké avec les DEUX sections
+       non vides (comme dans tous les autres tests du fichier) : ce n'est PAS
+       lui qui doit décider — c'est `sources` (résolu ici à `[]` via
+       `exploreService.getSuwayomiSources`) qui doit empêcher
+       `MigrationCandidateList` de s'afficher du tout, avant même de
+       consulter `sections`. */
+    vi.mocked(exploreService.getSuwayomiSources).mockResolvedValueOnce([]);
+    render(<MigrationDialog work={WORK} onClose={vi.fn()} />);
+
+    expect(await screen.findByText(/aucune source/i)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Berserk/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /annuler/i })).toBeEnabled();
   });
 
   it('always mentions the offline files, even when nothing was left unmatched', async () => {
