@@ -30,7 +30,7 @@
 
 **Interfaces:**
 - Consumes: rien (première tâche).
-- Produces: `AgentVote(agent: str, round1: float, round2: float, weight: float)`, `DebateTrace(fact, media, votes: tuple[AgentVote, ...], consensus_score: float, threshold: float, accepted: bool)`, `DebateFingerprint` (10 champs, voir code), `extract_fingerprint(trace: DebateTrace) -> DebateFingerprint`, et la constante `DEVILS_ADVOCATE = "Avocat du Diable"`.
+- Produces: `AgentVote(agent: str, round1: float, round2: float, weight: float, revised: bool = False)` — le champ `revised` a été ajouté après la revue (cf. spec §5), `DebateTrace(fact, media, votes: tuple[AgentVote, ...], consensus_score: float, threshold: float, accepted: bool)`, `DebateFingerprint` (10 champs, voir code), `extract_fingerprint(trace: DebateTrace) -> DebateFingerprint`, et la constante `DEVILS_ADVOCATE = "Avocat du Diable"`.
 
 - [ ] **Step 1: Écrire les tests qui échouent**
 
@@ -878,7 +878,7 @@ git commit -m "feat(swarm): journal JSONL des examens du sentinel"
 **Interfaces:**
 - Consumes: tout ce qui précède.
 - Produces: `SentinelMode` (Enum `OFF`/`SHADOW`/`ACTIVE`), `SentinelOutcome(triggered: bool, flipped: bool, fingerprint: Optional[DebateFingerprint])`, et `MinoritySentinel(engine, decider=None, journal=None, mode=None).review(*, fact, media, roles, votes, weights, consensus_score, threshold, accepted) -> SentinelOutcome`.
-- Le mode est lu dans `SWARM_SENTINEL_MODE` (défaut `active`) quand `mode` n'est pas passé.
+- Le mode est lu dans `SWARM_SENTINEL_MODE` quand `mode` n'est pas passé. **Le défaut est passé à `shadow` après la revue (cf. spec §8) ; ce plan a été écrit avec `active`.**
 
 - [ ] **Step 1: Écrire les tests qui échouent**
 
@@ -1452,7 +1452,7 @@ git commit -m "feat(swarm): branche le Minority Sentinel sur get_paxos_diagnosti
 Remplacer l'item `- [ ] **Consensus du swarm : la majorité écrase les minorités correctes**` par `- [x]`, en conservant le corps, et ajouter à la fin de son bloc :
 
 ```markdown
-  - **Livré le 2026-08-06** (branche `worktree-minority-sentinel`) — `backend/core/domain/services/swarm/`, branché sur `get_paxos_diagnostics`. Règle explicite biaisée haute-précision derrière un `Protocol` ; journal JSONL dans `data/mlops/datasets/swarm_sentinel.jsonl` qui constitue le corpus du futur classifieur. `SWARM_SENTINEL_MODE` = `off`/`shadow`/`active` (défaut `active`).
+  - **Livré le 2026-08-06** (branche `worktree-minority-sentinel`) — `backend/core/domain/services/swarm/`, branché sur `get_paxos_diagnostics`. Règle explicite biaisée haute-précision derrière un `Protocol` ; journal JSONL dans `data/mlops/datasets/swarm_sentinel.jsonl` qui constitue le corpus du futur classifieur. `SWARM_SENTINEL_MODE` = `off`/`shadow`/`active` (**défaut `shadow`**, révisé après la revue finale).
   - **Constaté en passant** : `SwarmConsensusOrchestrator.propose_fact()` fait bien le vote majoritaire du papier mais **n'a aucun appelant en production** — candidat à suppression, chantier séparé.
 ```
 

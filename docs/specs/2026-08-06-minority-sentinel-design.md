@@ -199,8 +199,19 @@ verdict d'origine, décision du sentinel, horodatage, hash du fait. C'est le cor
 manque aujourd'hui — il se constitue en produisant de la valeur, sans travail dédié.
 
 `FlipDecider` est un `Protocol` à une méthode. Quand le journal contiendra assez de cas **annotés**, un
-`TrainedDecider` (gradient boosting `scikit-learn`, déjà dans `requirements-web`) se substitue sans que
-`swarm_consensus.py` ni l'endpoint ne changent d'une ligne.
+`TrainedDecider` (gradient boosting `scikit-learn`, déjà dans `requirements-web`) prendra sa place.
+
+> **Correction du 2026-08-06 (revue finale).** Ce paragraphe promettait une substitution « sans que
+> `swarm_consensus.py` ni l'endpoint ne changent d'une ligne ». C'est faux tel que câblé :
+> `SwarmConsensusOrchestrator.__init__` construit `MinoritySentinel(inference_engine)` sans passer de
+> décideur, et le conteneur d'injection ne fournit que `agent_names` et `inference_engine`. Substituer
+> exige donc **une ligne** dans `swarm_consensus.py`, ou de câbler le décideur jusqu'au conteneur.
+> La *signature* du `Protocol` est bien substituable ; c'est le câblage qui ne l'est pas encore.
+>
+> Second point à connaître avant d'entraîner : la porte de coût de `review()` importe `MARGIN_MIN` et
+> `MARGIN_BAND` **du décideur v1**. Un décideur entraîné ne verra donc jamais un cas hors de la bande
+> `[0 ; 0,08]`, quelles que soient ses propres bornes. C'est défendable — la bande est un choix de coût,
+> pas de règle — mais ça doit être décidé, pas subi.
 
 **Ce que ce spec ne couvre pas** : la procédure d'annotation. Sans labels, pas d'entraînement — c'est un
 chantier distinct, à ouvrir quand le corpus aura du volume.
