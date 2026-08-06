@@ -128,13 +128,14 @@ Unit tests, integration tests, visual regression tests, and end-to-end suites.
 > `pathspec>=1.0`, while the project locks pin `pathspec==0.12.1` — installing them there
 > leaves both tools unrunnable. CI sidesteps this by installing them into a bare
 > environment (`ci.yml`, lint job), so reproduce that locally with a dedicated venv.
-> `mypy` is left unpinned here **on purpose**: CI does the same, so the local gate drifts
-> exactly when CI does instead of silently disagreeing with it.
+> Keep the three versions **byte-identical to `ci.yml`** — all three are pinned there so
+> that no upstream release can redden lint without a code change, and a local venv that
+> drifts from those pins is worse than no local gate at all.
 
 ```bash
 # One-off setup (gitignored, independent from .venv)
 python -m venv .venv-tools
-.venv-tools/Scripts/python.exe -m pip install ruff==0.15.17 black==26.5.1 mypy
+.venv-tools/Scripts/python.exe -m pip install ruff==0.15.17 black==26.5.1 mypy==2.3.0
 ```
 
 | Command | Directory | Description |
