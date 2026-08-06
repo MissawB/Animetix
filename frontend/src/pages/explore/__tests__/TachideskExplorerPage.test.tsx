@@ -111,8 +111,11 @@ describe('TachideskExplorerPage', () => {
     );
 
     expect(screen.getByRole('heading', { name: /Explorateur/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Catalogue/i })).toHaveClass('bg-[#E8442B]');
-    expect(screen.getByRole('button', { name: /Extensions/i })).not.toHaveClass('bg-[#E8442B]');
+    // L'onglet actif porte le rouge de marque. Le token `bg-shu` a remplacé le
+    // hex en dur : même couleur, mais associée à un texte ink comme l'exige le
+    // design system (crème sur shu ne fait que 3.51:1, sous le seuil AA).
+    expect(screen.getByRole('button', { name: /Catalogue/i })).toHaveClass('bg-shu');
+    expect(screen.getByRole('button', { name: /Extensions/i })).not.toHaveClass('bg-shu');
 
     await waitFor(() => {
       expect(screen.getByLabelText(/Source Suwayomi/i)).toBeInTheDocument();

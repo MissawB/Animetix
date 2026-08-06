@@ -27,7 +27,12 @@ class SentinelJournal:
         # Run) ; `SWARM_SENTINEL_JOURNAL` permet de le pointer ailleurs sans
         # toucher au code, et la résolution tardive permet à un test de la
         # changer via `monkeypatch` avant d'instancier.
-        self.path = path or os.getenv("SWARM_SENTINEL_JOURNAL", DEFAULT_JOURNAL_PATH)
+        # Ternaire et non `or` : mypy type `Optional[str] or str` en `str | None`
+        # (il ne restreint pas la branche vraie), et le journal serait alors
+        # « peut-être None » jusqu'à `open()`. Le ternaire, lui, est bien affiné.
+        self.path: str = (
+            path if path else os.getenv("SWARM_SENTINEL_JOURNAL", DEFAULT_JOURNAL_PATH)
+        )
 
     def record(
         self,

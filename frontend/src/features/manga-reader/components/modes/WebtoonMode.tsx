@@ -82,7 +82,7 @@ export const WebtoonMode = () => {
 
   if (pages.length === 0) {
     return (
-      <div className="flex items-center justify-center h-64 text-gray-500 italic">
+      <div className="flex items-center justify-center h-64 text-surface-muted italic">
         Aucune page chargée
       </div>
     );
@@ -136,7 +136,7 @@ export const WebtoonMode = () => {
           <img
             src={page.url}
             alt={`Page ${page.index + 1}`}
-            className="w-full h-auto block rounded-lg shadow-md border border-white/5"
+            className="w-full h-auto block rounded-lg shadow-md border border-surface-text/5"
             onLoad={(e) =>
               setPageDimensions(
                 page.url,
@@ -154,7 +154,7 @@ export const WebtoonMode = () => {
       {visibleCount < pages.length && (
         <div
           ref={sentinelRef}
-          className="h-20 w-full flex items-center justify-center text-gray-500 text-xs italic tracking-wider uppercase font-bold"
+          className="h-20 w-full flex items-center justify-center text-surface-muted text-xs italic tracking-wider uppercase font-bold"
         >
           Chargement des pages suivantes...
         </div>

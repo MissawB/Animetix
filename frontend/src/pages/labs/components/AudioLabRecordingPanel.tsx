@@ -46,20 +46,20 @@ export const AudioLabRecordingPanel: React.FC<{
       role="button"
       tabIndex={0}
       aria-label={t('labs.audio.forge_title', 'Source Vocale')}
-      className={`h-fit rounded-2xl border bg-[#0F1016] p-6 transition-colors duration-300 ${
-        isDraggingOver ? 'border-[#FDB913] bg-[#FDB913]/5' : 'border-[#F4F1E8]/10'
+      className={`h-fit rounded-2xl border bg-surface-card p-6 transition-colors duration-300 ${
+        isDraggingOver ? 'border-warning-ink bg-[#FDB913]/5' : 'border-surface-text/10'
       }`}
       onDragOver={onDragOver}
       onDragLeave={onDragLeave}
       onDrop={onDrop}
     >
       <div className="mb-6 flex items-center gap-3">
-        <span className="h-4 w-1 flex-none bg-[#E8442B]" aria-hidden />
-        <h3 className="font-manga flex items-center gap-2 text-sm font-black uppercase italic tracking-wide text-[#F4F1E8]">
+        <span className="h-4 w-1 flex-none bg-shu" aria-hidden />
+        <h3 className="font-manga flex items-center gap-2 text-sm font-black uppercase italic tracking-wide text-surface-text">
           <Mic className="h-4 w-4" aria-hidden="true" />{' '}
           {t('labs.audio.forge_title', 'Source Vocale')}
         </h3>
-        <span className="h-px flex-1 bg-[#F4F1E8]/10" aria-hidden />
+        <span className="h-px flex-1 bg-surface-text/10" aria-hidden />
       </div>
 
       <div className="flex flex-col items-center py-6">
@@ -67,10 +67,10 @@ export const AudioLabRecordingPanel: React.FC<{
           onClick={isRecording ? stopRecording : startRecording}
           className={`relative flex h-24 w-24 cursor-pointer items-center justify-center rounded-full border-none transition-all ${
             isRecording
-              ? 'animate-pulse bg-[#E8442B] text-[#F4F1E8] scale-110'
+              ? 'animate-pulse bg-shu text-on-accent scale-110'
               : selectedSeiyuu
-                ? 'bg-[#FDB913] text-[#0B0C10]'
-                : 'bg-[#F4F1E8] text-[#0B0C10] hover:scale-105'
+                ? 'bg-[#FDB913] text-on-accent'
+                : 'bg-surface-text text-on-accent hover:scale-105'
           }`}
           aria-label={
             isRecording
@@ -90,7 +90,11 @@ export const AudioLabRecordingPanel: React.FC<{
         </button>
         <span
           className={`mt-6 text-[9px] font-black uppercase italic tracking-widest ${
-            isRecording ? 'text-[#E8442B]' : selectedSeiyuu ? 'text-[#FDB913]' : 'text-[#8F94A5]'
+            isRecording
+              ? 'text-accent-ink'
+              : selectedSeiyuu
+                ? 'text-warning-ink'
+                : 'text-surface-muted'
           }`}
         >
           {audioLoading
@@ -105,7 +109,7 @@ export const AudioLabRecordingPanel: React.FC<{
                 : t('labs.audio.recording_ready_status', 'Prêt à enregistrer')}
         </span>
         {selectedSeiyuu && (
-          <p className="mt-1 text-[7px] font-bold uppercase text-[#8F94A5]">
+          <p className="mt-1 text-[7px] font-bold uppercase text-surface-muted">
             {t('labs.audio.recording_drag_note', 'Glissez un autre seiyuu pour changer')}
           </p>
         )}
@@ -113,10 +117,10 @@ export const AudioLabRecordingPanel: React.FC<{
 
       <div className="relative mb-6">
         <div className="absolute inset-0 flex items-center">
-          <div className="w-full border-t border-[#F4F1E8]/10"></div>
+          <div className="w-full border-t border-surface-text/10"></div>
         </div>
         <div className="relative flex justify-center text-[9px] uppercase font-black">
-          <span className="bg-[#0F1016] px-2 text-[#8F94A5]">ou</span>
+          <span className="bg-surface-card px-2 text-surface-muted">ou</span>
         </div>
       </div>
 
@@ -140,27 +144,27 @@ export const AudioLabRecordingPanel: React.FC<{
         {recordings.map((rec) => (
           <div
             key={rec.id}
-            className="group flex items-center justify-between rounded-xl border border-[#F4F1E8]/10 bg-[#0B0C10] p-3"
+            className="group flex items-center justify-between rounded-xl border border-surface-text/10 bg-surface-bg p-3"
           >
             <div className="flex items-center gap-2">
               <div
-                className={`flex h-6 w-6 items-center justify-center rounded-lg text-[#0B0C10] ${
-                  selectedSeiyuu ? 'bg-[#FDB913]' : 'bg-[#F4F1E8]'
+                className={`flex h-6 w-6 items-center justify-center rounded-lg text-on-accent ${
+                  selectedSeiyuu ? 'bg-[#FDB913]' : 'bg-surface-text'
                 }`}
               >
                 <Play className="w-3 h-3 fill-current" />
               </div>
-              <span className="max-w-[80px] truncate text-[9px] font-bold text-[#F4F1E8]">
+              <span className="max-w-[80px] truncate text-[9px] font-bold text-surface-text">
                 {rec.name}
               </span>
             </div>
             <button
               type="button"
               aria-label={t('labs.audio.recording_delete_aria', "Supprimer l'enregistrement")}
-              className="cursor-pointer rounded border-none bg-transparent p-1 opacity-0 transition-all hover:bg-[#E8442B]/10 group-hover:opacity-100"
+              className="cursor-pointer rounded border-none bg-transparent p-1 opacity-0 transition-all hover:bg-shu/10 group-hover:opacity-100"
               onClick={onClearRecordings}
             >
-              <Trash2 className="w-3 h-3 text-[#E8442B]" />
+              <Trash2 className="w-3 h-3 text-accent-ink" />
             </button>
           </div>
         ))}

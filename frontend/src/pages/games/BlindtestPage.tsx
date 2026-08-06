@@ -6,9 +6,9 @@ import { BlindtestBonusRecap } from './components/BlindtestBonusRecap';
 import { BlindtestSecretReveal } from './components/BlindtestSecretReveal';
 import { BlindtestPlayer } from './components/BlindtestPlayer';
 
-const PANEL = 'rounded-2xl border border-[#F4F1E8]/10 bg-[#0F1016]';
+const PANEL = 'rounded-2xl border border-surface-text/10 bg-surface-card';
 const SHU_CTA =
-  'inline-flex items-center justify-center gap-2 rounded-xl bg-[#E8442B] px-6 py-4 font-manga text-base font-black uppercase italic text-[#F4F1E8] transition-colors hover:bg-[#c93a24] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FDB913] cursor-pointer';
+  'inline-flex items-center justify-center gap-2 rounded-xl bg-shu px-6 py-4 font-manga text-base font-black uppercase italic text-on-accent transition-colors hover:bg-shu-bright disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-warning-ink cursor-pointer';
 
 const BlindtestPage: React.FC = () => {
   const { t } = useTranslation();
@@ -65,19 +65,19 @@ const BlindtestPage: React.FC = () => {
 
   if (isLoading)
     return (
-      <div className="min-h-screen bg-[#0B0C10] text-center py-20 text-[#F4F1E8] font-black animate-pulse uppercase tracking-widest">
+      <div className="min-h-screen bg-surface-bg text-center py-20 text-surface-text font-black animate-pulse uppercase tracking-widest">
         {t('games.blindtest.game.loading', "Récupération de l'audio...")}
       </div>
     );
 
   if (error) {
     return (
-      <div className="min-h-screen bg-[#0B0C10] flex justify-center items-center py-20 px-6">
-        <div className={`${PANEL} border-[#E8442B]/40 p-8 md:p-10 text-center max-w-md`}>
-          <h2 className="font-manga text-2xl font-black italic uppercase text-[#E8442B] mb-4">
+      <div className="min-h-screen bg-surface-bg flex justify-center items-center py-20 px-6">
+        <div className={`${PANEL} border-shu/40 p-8 md:p-10 text-center max-w-md`}>
+          <h2 className="font-manga text-2xl font-black italic uppercase text-accent-ink mb-4">
             {t('games.blindtest.game.error_title', 'SIGNAL PERDU')}
           </h2>
-          <p className="mb-8 font-bold text-[#8F94A5]">{error}</p>
+          <p className="mb-8 font-bold text-surface-muted">{error}</p>
           <button className={SHU_CTA} onClick={() => restartGame()}>
             {t('games.blindtest.game.reconnect', 'RECONNEXION')}
           </button>
@@ -94,17 +94,17 @@ const BlindtestPage: React.FC = () => {
     const maxScore = sessionLength * 100;
     const wins = results.filter((r) => r.won).length;
     return (
-      <div className="min-h-screen bg-[#0B0C10] text-[#F4F1E8]">
+      <div className="min-h-screen bg-surface-bg text-surface-text">
         <div className="max-w-2xl mx-auto px-6 py-20">
           <div className={`${PANEL} p-8 md:p-10 text-center`}>
-            <Trophy className="w-14 h-14 text-[#FDB913] mx-auto mb-4" />
-            <h1 className="font-manga text-4xl font-black italic uppercase text-[#F4F1E8]">
+            <Trophy className="w-14 h-14 text-warning-ink mx-auto mb-4" />
+            <h1 className="font-manga text-4xl font-black italic uppercase text-surface-text">
               {t('games.blindtest.game.session_over', 'Session terminée')}
             </h1>
-            <p className="font-manga mt-6 text-6xl font-black italic text-[#FDB913]">
+            <p className="font-manga mt-6 text-6xl font-black italic text-warning-ink">
               {totalScore}
             </p>
-            <p className="text-xs font-black uppercase tracking-widest text-[#8F94A5] mt-1">
+            <p className="text-xs font-black uppercase tracking-widest text-surface-muted mt-1">
               {t('games.blindtest.game.session_summary', {
                 defaultValue: 'sur {{max}} points · {{wins}}/{{total}} trouvés',
                 max: maxScore,
@@ -124,7 +124,12 @@ const BlindtestPage: React.FC = () => {
                     secret: r.secret ? ` — ${r.secret}` : '',
                   })}
                   className={`h-8 rounded-md grid place-items-center text-[10px] font-black ${
-                    r.won ? 'bg-[#FDB913]/15 text-[#FDB913]' : 'bg-[#E8442B]/15 text-[#E8442B]'
+                    r.won
+                      ? 'bg-[#FDB913]/15 text-warning-ink'
+                      : // `shu-bright` et non `shu` : sur la teinte rouge à 15 %
+                        // composée avec le panneau #0F1016, le rouge de marque
+                        // ne fait que 4.17:1. C'est le rôle même du token.
+                        'bg-shu/15 text-accent-ink'
                   }`}
                 >
                   {r.score}
@@ -144,27 +149,27 @@ const BlindtestPage: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-[#0B0C10] text-[#F4F1E8]">
+    <div className="min-h-screen bg-surface-bg text-surface-text">
       <div className="max-w-7xl mx-auto px-6 py-16">
         {/* Session progress */}
         {isSession && (
           <div className="max-w-7xl mx-auto mb-8">
             <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-black uppercase tracking-widest text-[#8F94A5]">
+              <span className="text-xs font-black uppercase tracking-widest text-surface-muted">
                 {t('games.blindtest.game.round_progress', {
                   defaultValue: 'Manche {{round}} / {{total}}',
                   round,
                   total: sessionLength,
                 })}
               </span>
-              <span className="text-xs font-black uppercase tracking-widest text-[#FDB913]">
+              <span className="text-xs font-black uppercase tracking-widest text-warning-ink">
                 {t('games.blindtest.game.points', {
                   defaultValue: '{{score}} pts',
                   score: totalScore,
                 })}
               </span>
             </div>
-            <div className="w-full h-2 rounded-full bg-[#F4F1E8]/10 overflow-hidden">
+            <div className="w-full h-2 rounded-full bg-surface-text/10 overflow-hidden">
               <div
                 className="h-full bg-[#FDB913] transition-all"
                 style={{ width: `${((round - 1) / sessionLength) * 100}%` }}
@@ -209,11 +214,11 @@ const BlindtestPage: React.FC = () => {
 
           {/* JEU */}
           <div className={`${PANEL} p-8 md:p-10`}>
-            <h2 className="font-manga text-3xl font-black italic uppercase mb-8 flex items-center gap-3 text-[#F4F1E8]">
+            <h2 className="font-manga text-3xl font-black italic uppercase mb-8 flex items-center gap-3 text-surface-text">
               <span className="explore-stamp -rotate-2" aria-hidden>
                 歌
               </span>
-              <Music className="w-8 h-8 text-[#FDB913]" />{' '}
+              <Music className="w-8 h-8 text-warning-ink" />{' '}
               {t('games.blindtest.game.title', "DÉCOUVREZ L'ANIMÉ")}
             </h2>
             {!gameState.gameOver ? (
@@ -233,13 +238,13 @@ const BlindtestPage: React.FC = () => {
                       if (suggestions.length) setShowSug(true);
                     }}
                     onBlur={() => setTimeout(() => setShowSug(false), 150)}
-                    className="w-full p-4 rounded-xl bg-[#0B0C10] border border-[#F4F1E8]/15 focus:border-[#FDB913] outline-none font-bold text-[#F4F1E8] transition-colors placeholder:text-[#8F94A5]/60"
+                    className="w-full p-4 rounded-xl bg-surface-bg border border-surface-text/15 focus:border-warning-ink outline-none font-bold text-surface-text transition-colors placeholder:text-surface-muted/60"
                     placeholder={t('games.blindtest.game.input_placeholder', "Titre de l'animé...")}
                     aria-label={t('games.blindtest.game.input_aria', "Titre de l'animé")}
                     autoComplete="off"
                   />
                   {showSug && suggestions.length > 0 && (
-                    <ul className="absolute z-30 left-0 right-0 mt-2 bg-[#0F1016] rounded-xl border border-[#F4F1E8]/10 shadow-2xl overflow-hidden max-h-72 overflow-y-auto">
+                    <ul className="absolute z-30 left-0 right-0 mt-2 bg-surface-card rounded-xl border border-surface-text/10 shadow-2xl overflow-hidden max-h-72 overflow-y-auto">
                       {suggestions.map((tt) => (
                         <li key={tt}>
                           <button
@@ -248,7 +253,7 @@ const BlindtestPage: React.FC = () => {
                               e.preventDefault();
                               pick(tt);
                             }}
-                            className="w-full text-left px-4 py-3 hover:bg-[#FDB913]/10 font-bold text-sm text-[#F4F1E8] truncate transition-colors"
+                            className="w-full text-left px-4 py-3 hover:bg-[#FDB913]/10 font-bold text-sm text-surface-text truncate transition-colors"
                           >
                             {tt}
                           </button>
@@ -262,8 +267,8 @@ const BlindtestPage: React.FC = () => {
                 </button>
               </div>
             ) : bonusPending ? (
-              <div className="p-6 rounded-2xl text-center border-2 bg-[#FDB913]/[0.06] border-[#FDB913]/40">
-                <p className="font-manga font-black text-2xl italic text-[#FDB913]">
+              <div className="p-6 rounded-2xl text-center border-2 bg-[#FDB913]/[0.06] border-warning-ink/40">
+                <p className="font-manga font-black text-2xl italic text-warning-ink">
                   {t('games.blindtest.game.found_base_score', {
                     defaultValue: '🎉 Trouvé ! +{{score}} pts',
                     score: baseScore,
@@ -273,8 +278,8 @@ const BlindtestPage: React.FC = () => {
                   title={gameState.secret_title}
                   image={gameState.secret_image}
                 />
-                <div className="mt-5 pt-5 border-t border-[#F4F1E8]/10 space-y-3 text-left max-w-sm mx-auto">
-                  <p className="text-[11px] font-black uppercase tracking-widest text-[#FDB913] text-center">
+                <div className="mt-5 pt-5 border-t border-surface-text/10 space-y-3 text-left max-w-sm mx-auto">
+                  <p className="text-[11px] font-black uppercase tracking-widest text-warning-ink text-center">
                     {t('games.blindtest.game.bonus_title', 'Bonus (+25 pts chacun)')}
                   </p>
                   {bonusArtistOn && (
@@ -286,7 +291,7 @@ const BlindtestPage: React.FC = () => {
                         'Chanteur / interprète…',
                       )}
                       aria-label={t('games.blindtest.game.singer_aria', 'Chanteur')}
-                      className="w-full p-3 rounded-xl bg-[#0B0C10] border border-[#F4F1E8]/15 focus:border-[#FDB913] outline-none font-bold text-[#F4F1E8] transition-colors placeholder:text-[#8F94A5]/60"
+                      className="w-full p-3 rounded-xl bg-surface-bg border border-surface-text/15 focus:border-warning-ink outline-none font-bold text-surface-text transition-colors placeholder:text-surface-muted/60"
                     />
                   )}
                   {bonusSeqOn && (
@@ -299,7 +304,7 @@ const BlindtestPage: React.FC = () => {
                         format: currentMode === 'ED' ? 'ending' : 'opening',
                       })}
                       aria-label={t('games.blindtest.game.number_aria', "Numéro d'opening")}
-                      className="w-full p-3 rounded-xl bg-[#0B0C10] border border-[#F4F1E8]/15 focus:border-[#FDB913] outline-none font-bold text-[#F4F1E8] transition-colors placeholder:text-[#8F94A5]/60"
+                      className="w-full p-3 rounded-xl bg-surface-bg border border-surface-text/15 focus:border-warning-ink outline-none font-bold text-surface-text transition-colors placeholder:text-surface-muted/60"
                     />
                   )}
                   <button className={`${SHU_CTA} w-full`} onClick={validateBonus}>
@@ -309,10 +314,10 @@ const BlindtestPage: React.FC = () => {
               </div>
             ) : isSession ? (
               <div
-                className={`p-6 rounded-2xl text-center border-2 ${gameState.won ? 'bg-[#FDB913]/[0.06] border-[#FDB913]/40' : 'bg-[#E8442B]/[0.06] border-[#E8442B]/40'}`}
+                className={`p-6 rounded-2xl text-center border-2 ${gameState.won ? 'bg-[#FDB913]/[0.06] border-warning-ink/40' : 'bg-shu/[0.06] border-shu/40'}`}
               >
                 <p
-                  className={`font-black text-2xl ${gameState.won ? 'text-[#FDB913]' : 'text-[#E8442B]'}`}
+                  className={`font-black text-2xl ${gameState.won ? 'text-warning-ink' : 'text-accent-ink'}`}
                 >
                   {gameState.won
                     ? t('games.blindtest.game.round_won_score', {
@@ -344,8 +349,8 @@ const BlindtestPage: React.FC = () => {
                 </button>
               </div>
             ) : lost ? (
-              <div className="bg-[#E8442B]/[0.06] border-2 border-[#E8442B]/40 p-6 rounded-2xl text-center">
-                <p className="text-[#E8442B] font-black text-2xl">
+              <div className="bg-shu/[0.06] border-2 border-shu/40 p-6 rounded-2xl text-center">
+                <p className="text-accent-ink font-black text-2xl">
                   {t('games.blindtest.game.lost', '😵 PERDU !')}
                 </p>
                 <BlindtestSecretReveal
@@ -357,8 +362,8 @@ const BlindtestPage: React.FC = () => {
                 </button>
               </div>
             ) : (
-              <div className="bg-[#FDB913]/[0.06] border-2 border-[#FDB913]/40 p-6 rounded-2xl text-center">
-                <p className="text-[#FDB913] font-black text-2xl animate-bounce">
+              <div className="bg-[#FDB913]/[0.06] border-2 border-warning-ink/40 p-6 rounded-2xl text-center">
+                <p className="text-warning-ink font-black text-2xl animate-bounce">
                   {t('games.blindtest.game.well_played', '🎉 BIEN JOUÉ !')}
                   {bonusScore > 0
                     ? t('games.blindtest.game.bonus_suffix', {
@@ -389,19 +394,19 @@ const BlindtestPage: React.FC = () => {
             )}
 
             <div className="mt-10 space-y-3">
-              <h4 className="text-[10px] font-black text-[#8F94A5]/60 uppercase tracking-widest">
+              <h4 className="text-[10px] font-black text-surface-muted/60 uppercase tracking-widest">
                 {t('games.blindtest.game.previous_attempts', 'Tentatives précédentes')}
               </h4>
               {gameState.guesses.map((g: { title: string; is_correct: boolean }, i: number) => (
                 <div
                   key={i}
-                  className="flex items-center justify-between p-4 bg-[#0B0C10] rounded-xl border border-[#F4F1E8]/10"
+                  className="flex items-center justify-between p-4 bg-surface-bg rounded-xl border border-surface-text/10"
                 >
-                  <span className="font-bold text-[#F4F1E8]/80">{g.title}</span>
+                  <span className="font-bold text-surface-text/80">{g.title}</span>
                   {g.is_correct ? (
-                    <Check className="text-[#FDB913] w-5 h-5" />
+                    <Check className="text-warning-ink w-5 h-5" />
                   ) : (
-                    <X className="text-[#E8442B] w-5 h-5" />
+                    <X className="text-accent-ink w-5 h-5" />
                   )}
                 </div>
               ))}

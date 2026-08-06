@@ -46,7 +46,7 @@ const MarketWikiPage: React.FC = () => {
 
   return (
     <AnimatedPage>
-      <div className="min-h-screen bg-[#05050a] text-white p-6 max-w-7xl mx-auto py-16">
+      <div className="min-h-screen bg-surface-bg text-surface-text p-6 max-w-7xl mx-auto py-16">
         <header className="mb-12 text-center md:text-left">
           <div className="flex items-center justify-center md:justify-start gap-4 mb-4">
             <div className="p-3 bg-anime-accent/20 rounded-2xl border border-anime-accent/30 shadow-[0_0_15px_rgba(var(--accent-rgb),0.2)]">
@@ -56,7 +56,7 @@ const MarketWikiPage: React.FC = () => {
               WIKI-<span className="text-anime-accent">MARCHÉ</span>
             </h1>
           </div>
-          <p className="text-white/60 text-lg max-w-2xl">
+          <p className="text-surface-muted text-lg max-w-2xl">
             Explorez l'écosystème industriel du manga et de l'animation. Données structurées sur les
             éditeurs historiques, les diffuseurs majeurs et les comités de production.
           </p>
@@ -64,16 +64,16 @@ const MarketWikiPage: React.FC = () => {
 
         {/* Tabs & Controls */}
         <div className="flex flex-col md:flex-row gap-6 mb-10 items-center justify-between">
-          <div className="flex bg-white/5 p-1.5 rounded-2xl border border-white/10 backdrop-blur-xl">
+          <div className="flex bg-surface-text/5 p-1.5 rounded-2xl border border-surface-text/10 backdrop-blur-xl">
             <button
               onClick={() => setActiveTab('japanese')}
-              className={`px-8 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest transition-all ${activeTab === 'japanese' ? 'bg-anime-accent text-white shadow-lg shadow-anime-accent/20' : 'hover:bg-white/5 opacity-40 hover:opacity-100'}`}
+              className={`px-8 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest transition-all ${activeTab === 'japanese' ? 'bg-anime-accent text-surface-text shadow-lg shadow-anime-accent/20' : 'hover:bg-surface-text/5 opacity-40 hover:opacity-100'}`}
             >
               Japon (Origines)
             </button>
             <button
               onClick={() => setActiveTab('french')}
-              className={`px-8 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest transition-all ${activeTab === 'french' ? 'bg-anime-accent text-white shadow-lg shadow-anime-accent/20' : 'hover:bg-white/5 opacity-40 hover:opacity-100'}`}
+              className={`px-8 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest transition-all ${activeTab === 'french' ? 'bg-anime-accent text-surface-text shadow-lg shadow-anime-accent/20' : 'hover:bg-surface-text/5 opacity-40 hover:opacity-100'}`}
             >
               France (Import)
             </button>
@@ -87,22 +87,22 @@ const MarketWikiPage: React.FC = () => {
                 onChange={(e) => setSearchTerm(e.target.value)}
                 aria-label="Rechercher une entité"
                 placeholder="Rechercher une entité..."
-                className="bg-white/5 border border-white/10 rounded-xl px-10 py-2.5 text-sm outline-none focus:border-anime-accent transition-all w-64"
+                className="bg-surface-text/5 border border-surface-text/10 rounded-xl px-10 py-2.5 text-sm outline-none focus:border-anime-accent transition-all w-64"
               />
               <Search className="absolute left-3 top-3 w-4 h-4 opacity-30" />
             </div>
 
-            <div className="flex bg-white/5 p-1 rounded-xl border border-white/10">
+            <div className="flex bg-surface-text/5 p-1 rounded-xl border border-surface-text/10">
               <button
                 onClick={() => setActiveCategory('publishers')}
-                className={`p-2 rounded-lg transition-all ${activeCategory === 'publishers' ? 'bg-white/10 text-white' : 'text-white/30 hover:text-white'}`}
+                className={`p-2 rounded-lg transition-all ${activeCategory === 'publishers' ? 'bg-surface-text/10 text-surface-text' : 'text-surface-muted hover:text-surface-text'}`}
                 title="Éditeurs"
               >
                 <Book className="w-5 h-5" />
               </button>
               <button
                 onClick={() => setActiveCategory('distributors')}
-                className={`p-2 rounded-lg transition-all ${activeCategory === 'distributors' ? 'bg-white/10 text-white' : 'text-white/30 hover:text-white'}`}
+                className={`p-2 rounded-lg transition-all ${activeCategory === 'distributors' ? 'bg-surface-text/10 text-surface-text' : 'text-surface-muted hover:text-surface-text'}`}
                 title="Diffuseurs / Studios"
               >
                 <Landmark className="w-5 h-5" />
@@ -120,7 +120,7 @@ const MarketWikiPage: React.FC = () => {
                 .map((_, i) => (
                   <div
                     key={i}
-                    className="h-64 bg-white/5 rounded-3xl animate-pulse border border-white/5"
+                    className="h-64 bg-surface-text/5 rounded-3xl animate-pulse border border-surface-text/5"
                   />
                 ))
             ) : filteredEntities.length > 0 ? (
@@ -135,16 +135,16 @@ const MarketWikiPage: React.FC = () => {
                 >
                   <Card
                     padding="none"
-                    className="group overflow-hidden bg-navy-900/40 border-white/5 hover:border-anime-accent/50 transition-all h-full flex flex-col"
+                    className="group overflow-hidden bg-navy-900/40 border-surface-text/5 hover:border-anime-accent/50 transition-all h-full flex flex-col"
                   >
-                    <div className="p-6 border-b border-white/5 bg-white/[0.02]">
+                    <div className="p-6 border-b border-surface-text/5 bg-white/[0.02]">
                       <div className="flex items-center justify-between mb-2">
                         <h2 className="text-xl font-black italic tracking-tighter uppercase group-hover:text-anime-accent transition-colors">
                           {name}
                         </h2>
                         <TrendingUp className="w-4 h-4 opacity-20 group-hover:opacity-100 group-hover:text-anime-accent transition-all" />
                       </div>
-                      <p className="text-xs text-white/40 font-bold uppercase tracking-widest leading-tight">
+                      <p className="text-xs text-surface-muted font-bold uppercase tracking-widest leading-tight">
                         {activeCategory === 'publishers'
                           ? "Maison d'Édition"
                           : 'Diffuseur / Production'}
@@ -156,7 +156,7 @@ const MarketWikiPage: React.FC = () => {
                         <span className="text-[10px] font-black text-anime-accent uppercase tracking-widest block">
                           Définition
                         </span>
-                        <p className="text-sm text-white/70 leading-relaxed italic">
+                        <p className="text-sm text-surface-text/70 leading-relaxed italic">
                           "{details.definition}"
                         </p>
                       </div>
@@ -166,13 +166,13 @@ const MarketWikiPage: React.FC = () => {
                           <span className="text-[10px] font-black opacity-30 uppercase tracking-widest block">
                             Origine
                           </span>
-                          <p className="text-[11px] text-white/50">{details.origin}</p>
+                          <p className="text-[11px] text-surface-muted">{details.origin}</p>
                         </div>
                         <div className="space-y-1.5">
                           <span className="text-[10px] font-black opacity-30 uppercase tracking-widest block">
                             Impact
                           </span>
-                          <p className="text-[11px] text-white/50">{details.impact}</p>
+                          <p className="text-[11px] text-surface-muted">{details.impact}</p>
                         </div>
                       </div>
 
@@ -180,7 +180,7 @@ const MarketWikiPage: React.FC = () => {
                         <span className="text-[10px] font-black opacity-30 uppercase tracking-widest block">
                           Œuvres Clés
                         </span>
-                        <div className="text-[11px] text-white/60 bg-black/40 p-3 rounded-xl border border-white/5 leading-relaxed">
+                        <div className="text-[11px] text-surface-muted bg-black/40 p-3 rounded-xl border border-surface-text/5 leading-relaxed">
                           {details.examples.split(', ').map((ex, idx) => (
                             <span
                               key={idx}
@@ -198,7 +198,7 @@ const MarketWikiPage: React.FC = () => {
             ) : (
               <div className="col-span-full py-20 text-center">
                 <Globe className="w-12 h-12 opacity-10 mx-auto mb-4" />
-                <p className="text-white/30 font-black italic uppercase tracking-widest">
+                <p className="text-surface-muted font-black italic uppercase tracking-widest">
                   Aucune entité trouvée pour "{searchTerm}"
                 </p>
               </div>
@@ -207,7 +207,7 @@ const MarketWikiPage: React.FC = () => {
         </div>
 
         {/* Info Footer */}
-        <footer className="mt-16 pt-8 border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-6 opacity-30">
+        <footer className="mt-16 pt-8 border-t border-surface-text/5 flex flex-col md:flex-row justify-between items-center gap-6 opacity-30">
           <p className="text-[10px] font-bold uppercase tracking-widest">
             Source: Animetix MLOps Knowledge Ingestion Pipeline v2.4
           </p>

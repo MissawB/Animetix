@@ -120,6 +120,30 @@ Unit tests, integration tests, visual regression tests, and end-to-end suites.
 | `npm run test` | `frontend/` | Runs Vitest unit and component tests for the React application. |
 | `npm run test:vrt` | `frontend/` | Runs Visual Regression Testing (VRT) using Playwright screenshots. |
 | `npm run test:vrt:update` | `frontend/` | Updates baseline reference screenshots for VRT. |
+| `npx playwright install chromium` | `frontend/` | Downloads the browser binaries. **Required after every `playwright` version bump** — the binaries are versioned with the library, and a stale set fails `test:e2e`, `test:vrt` and `test:storybook` with `Executable doesn't exist`. CI is immune (it downloads them on every run); local checkouts are not. |
+
+### Python lint & type gate (`.venv-tools/`)
+
+> [!IMPORTANT]
+> `black` and `mypy` **must not** be installed into the project `.venv`. They require
+> `pathspec>=1.0`, while the project locks pin `pathspec==0.12.1` — installing them there
+> leaves both tools unrunnable. CI sidesteps this by installing them into a bare
+> environment (`ci.yml`, lint job), so reproduce that locally with a dedicated venv.
+> Keep the three versions **byte-identical to `ci.yml`** — all three are pinned there so
+> that no upstream release can redden lint without a code change, and a local venv that
+> drifts from those pins is worse than no local gate at all.
+
+```bash
+# One-off setup (gitignored, independent from .venv)
+python -m venv .venv-tools
+.venv-tools/Scripts/python.exe -m pip install ruff==0.15.17 black==26.5.1 mypy==2.3.0
+```
+
+| Command | Directory | Description |
+| :--- | :--- | :--- |
+| `python -m ruff check .` | Root | Lint gate. Runnable from the project `.venv` too — ruff has no conflicting dependency. |
+| `.venv-tools/Scripts/python.exe -m black --check .` | Root | Format gate, byte-identical to CI (`black==26.5.1`). Drop `--check` to apply. |
+| `.venv-tools/Scripts/python.exe -m mypy . --config-file ../pyproject.toml --no-site-packages` | `backend/` | Type gate. Same invocation as CI; the baseline is expected to stay at zero errors. |
 
 ---
 

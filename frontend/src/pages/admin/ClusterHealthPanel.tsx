@@ -21,8 +21,8 @@ const ClusterHealthPanel: React.FC = () => {
     return (
       <div className="space-y-6">
         <div className="flex items-center gap-4 mb-8">
-          <div className="w-4 h-4 rounded-full bg-white/10 animate-pulse" />
-          <div className="h-8 w-64 bg-white/5 rounded-lg animate-pulse" />
+          <div className="w-4 h-4 rounded-full bg-surface-text/10 animate-pulse" />
+          <div className="h-8 w-64 bg-surface-text/5 rounded-lg animate-pulse" />
         </div>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {[1, 2, 3].map((i) => (
@@ -98,7 +98,7 @@ const ClusterHealthPanel: React.FC = () => {
             onClick={refresh}
             disabled={isRefreshing}
             aria-label={t('admin.cluster.refresh', 'Refresh')}
-            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 transition-all text-[10px] font-black uppercase tracking-widest disabled:opacity-30"
+            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-surface-text/5 hover:bg-surface-text/10 border border-surface-text/10 hover:border-surface-text/20 transition-all text-[10px] font-black uppercase tracking-widest disabled:opacity-30"
           >
             {isRefreshing ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -119,7 +119,7 @@ const ClusterHealthPanel: React.FC = () => {
 
       {/* ── GPU Detail Grid (if GPU node exists) ────────────────── */}
       {gpuNode?.gpus && gpuNode.gpus.length > 0 && (
-        <Card padding="lg" className="bg-black/40 border-white/5">
+        <Card padding="lg" className="bg-black/40 border-surface-text/5">
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-xs font-black uppercase opacity-40 tracking-widest flex items-center gap-2">
               <Cpu className="w-4 h-4 text-green-400" /> GPU Instance Detail

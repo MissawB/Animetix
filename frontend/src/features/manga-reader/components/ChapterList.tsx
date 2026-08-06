@@ -101,8 +101,8 @@ export const ChapterList: React.FC<{ mediaId: string; mediaTitle: string }> = ({
           onClick={() => setBookmarksOnly((on) => !on)}
           className={`mb-4 rounded-xl border px-3 py-2 text-[10px] font-black uppercase tracking-[0.2em] transition-colors ${
             bookmarksOnly
-              ? 'border-[#FDB913]/50 bg-[#FDB913]/10 text-[#FDB913]'
-              : 'border-[#F4F1E8]/15 text-[#8F94A5] hover:border-[#FDB913] hover:text-[#F4F1E8]'
+              ? 'border-warning-ink/50 bg-[#FDB913]/10 text-warning-ink'
+              : 'border-surface-text/15 text-surface-muted hover:border-warning-ink hover:text-surface-text'
           }`}
         >
           Signets seulement
@@ -142,7 +142,7 @@ export const ChapterList: React.FC<{ mediaId: string; mediaTitle: string }> = ({
             {visible.map((chapter) => (
               <div
                 key={chapter.id}
-                className="flex items-center justify-between p-4 bg-gray-900/50 rounded-2xl border border-white/5 hover:border-white/10 transition-colors"
+                className="flex items-center justify-between p-4 bg-gray-900/50 rounded-2xl border border-surface-text/5 hover:border-surface-text/10 transition-colors"
               >
                 {isSelecting && (
                   <input
@@ -151,7 +151,7 @@ export const ChapterList: React.FC<{ mediaId: string; mediaTitle: string }> = ({
                     checked={isSelected(chapter.number)}
                     readOnly
                     onClick={(e) => toggle(chapter.number, e.shiftKey)}
-                    className="mr-3 h-4 w-4 rounded border-[#F4F1E8]/25 accent-[#FDB913]"
+                    className="mr-3 h-4 w-4 rounded border-surface-text/25 accent-[#FDB913]"
                   />
                 )}
                 <Link

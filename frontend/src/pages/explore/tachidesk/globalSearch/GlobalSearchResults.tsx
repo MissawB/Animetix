@@ -14,7 +14,7 @@ export interface GlobalSearchResultsProps {
   onSeeAll: (sourceId: string) => void;
 }
 
-const TITLE = 'font-manga text-sm font-black uppercase italic text-[#F4F1E8]';
+const TITLE = 'font-manga text-sm font-black uppercase italic text-surface-text';
 
 export const GlobalSearchResults: React.FC<GlobalSearchResultsProps> = ({
   sections,
@@ -28,7 +28,7 @@ export const GlobalSearchResults: React.FC<GlobalSearchResultsProps> = ({
   // resterait blanche et sans la moindre issue pour l'utilisateur.
   if (sections.length === 0) {
     return (
-      <p className="text-sm text-[#8F94A5]">
+      <p className="text-sm text-surface-muted">
         Lance une recherche pour interroger toutes les sources installées.
       </p>
     );
@@ -39,7 +39,7 @@ export const GlobalSearchResults: React.FC<GlobalSearchResultsProps> = ({
   const allEmpty = sections.every((s) => s.status === 'done' && s.mangas.length === 0);
 
   if (allEmpty) {
-    return <p className="text-sm text-[#8F94A5]">Aucun résultat dans aucune des sources.</p>;
+    return <p className="text-sm text-surface-muted">Aucun résultat dans aucune des sources.</p>;
   }
 
   return (
@@ -50,14 +50,14 @@ export const GlobalSearchResults: React.FC<GlobalSearchResultsProps> = ({
             <h3 className={TITLE}>
               {section.source.name}
               {section.status === 'done' && (
-                <span className="ml-2 text-[#8F94A5]">({section.mangas.length})</span>
+                <span className="ml-2 text-surface-muted">({section.mangas.length})</span>
               )}
             </h3>
             {section.status === 'done' && section.mangas.length > 0 && (
               <button
                 type="button"
                 onClick={() => onSeeAll(section.source.id)}
-                className="rounded-xl border border-[#F4F1E8]/15 px-3 py-1.5 text-[10px] font-black uppercase tracking-[0.2em] text-[#8F94A5] transition-colors hover:border-[#FDB913] hover:text-[#F4F1E8]"
+                className="rounded-xl border border-surface-text/15 px-3 py-1.5 text-[10px] font-black uppercase tracking-[0.2em] text-surface-muted transition-colors hover:border-warning-ink hover:text-surface-text"
               >
                 Tout voir dans {section.source.name}
               </button>
@@ -65,9 +65,9 @@ export const GlobalSearchResults: React.FC<GlobalSearchResultsProps> = ({
           </div>
 
           {section.status === 'error' ? (
-            <p className="text-sm text-[#E8442B]">{section.error}</p>
+            <p className="text-sm text-accent-ink">{section.error}</p>
           ) : section.status === 'done' && section.mangas.length === 0 ? (
-            <p className="text-xs italic text-[#8F94A5]/70">Aucun résultat ici.</p>
+            <p className="text-xs italic text-surface-muted/70">Aucun résultat ici.</p>
           ) : (
             <MangaGrid
               mangas={section.mangas}

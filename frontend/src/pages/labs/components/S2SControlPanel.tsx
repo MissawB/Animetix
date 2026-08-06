@@ -33,7 +33,7 @@ export const S2SControlPanel: React.FC<{
           <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
         ) : isRecording ? (
           <span className="flex items-center gap-1.5">
-            <span className="h-2 w-2 animate-ping rounded-full bg-[#E8442B]" aria-hidden /> rec
+            <span className="h-2 w-2 animate-ping rounded-full bg-shu" aria-hidden /> rec
           </span>
         ) : undefined
       }
@@ -46,8 +46,8 @@ export const S2SControlPanel: React.FC<{
           aria-label={isRecording ? "Arrêter l'enregistrement" : 'Parler au micro'}
           className={`flex h-32 w-32 cursor-pointer items-center justify-center rounded-full border-none transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
             isRecording
-              ? 'bg-[#FDB913] text-[#0B0C10]'
-              : 'bg-[#E8442B] text-[#F4F1E8] hover:bg-[#c93a24]'
+              ? 'bg-[#FDB913] text-on-accent'
+              : 'bg-shu text-on-accent hover:bg-shu-bright'
           }`}
         >
           {isRecording ? (
@@ -58,10 +58,10 @@ export const S2SControlPanel: React.FC<{
         </button>
 
         <div className="text-center">
-          <p className="font-manga text-base font-black uppercase italic tracking-wide text-[#F4F1E8]">
+          <p className="font-manga text-base font-black uppercase italic tracking-wide text-surface-text">
             {STATUS_LABELS[status]}
           </p>
-          <p className="mt-2 text-xs leading-relaxed text-[#8F94A5]">
+          <p className="mt-2 text-xs leading-relaxed text-surface-muted">
             {status === 'error' ? errorMessage : 'Flux vocal continu, faible latence.'}
           </p>
         </div>

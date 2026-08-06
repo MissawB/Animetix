@@ -41,7 +41,7 @@ export function GraphExplorer({ initialId, initialType }: GraphExplorerProps) {
 
   return (
     <div className="flex flex-col h-full w-full">
-      <div className="p-4 bg-gray-800 text-white flex items-center justify-between z-10">
+      <div className="p-4 bg-gray-800 text-surface-text flex items-center justify-between z-10">
         <h2 className="text-xl font-bold">Graph Explorer</h2>
         <div className="flex items-center space-x-4">
           <label htmlFor="depth-slider" className="text-sm">
@@ -64,7 +64,7 @@ export function GraphExplorer({ initialId, initialType }: GraphExplorerProps) {
       <div className="flex-grow relative w-full min-h-[600px] bg-gray-900 overflow-hidden">
         {isLoading && (
           <div className="absolute inset-0 flex items-center justify-center bg-gray-900 bg-opacity-75 z-20">
-            <span className="text-white text-lg">Loading graph data...</span>
+            <span className="text-surface-text text-lg">Loading graph data...</span>
           </div>
         )}
 
@@ -77,7 +77,7 @@ export function GraphExplorer({ initialId, initialType }: GraphExplorerProps) {
         <div className="absolute inset-0">
           <Suspense
             fallback={
-              <div className="flex items-center justify-center h-full text-white">
+              <div className="flex items-center justify-center h-full text-surface-text">
                 Loading graph canvas...
               </div>
             }

@@ -160,12 +160,12 @@ const MangaDetailModalComponent: React.FC<MangaDetailModalProps> = ({
         </span>
       }
       ariaDescription="Détails de l'œuvre : titre, description et liste des chapitres."
-      contentClassName="!bg-[#0F1016] !border-[#F4F1E8]/10"
+      contentClassName="!bg-surface-card !border-surface-text/10"
     >
       <div className="space-y-6">
         {/* Affiche + informations */}
         <div className="flex flex-col gap-6 sm:flex-row">
-          <div className="mx-auto w-40 flex-shrink-0 self-start overflow-hidden rounded-xl border border-[#F4F1E8]/10 bg-[#0B0C10] sm:mx-0">
+          <div className="mx-auto w-40 flex-shrink-0 self-start overflow-hidden rounded-xl border border-surface-text/10 bg-surface-bg sm:mx-0">
             <img
               src={getProxiedImageUrl(selectedManga?.thumbnailUrl || '')}
               alt={titles[0] || ''}
@@ -183,8 +183,8 @@ const MangaDetailModalComponent: React.FC<MangaDetailModalProps> = ({
                   key={t}
                   className={
                     i === 0
-                      ? 'font-manga text-xl font-black uppercase italic leading-tight text-[#F4F1E8]'
-                      : 'text-sm font-bold italic text-[#8F94A5]'
+                      ? 'font-manga text-xl font-black uppercase italic leading-tight text-surface-text'
+                      : 'text-sm font-bold italic text-surface-muted'
                   }
                 >
                   {t}
@@ -193,22 +193,22 @@ const MangaDetailModalComponent: React.FC<MangaDetailModalProps> = ({
             </div>
 
             {/* Méta */}
-            <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#8F94A5]">
+            <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-surface-muted">
               {mangaDetails?.author && (
                 <span>
-                  <span className="text-[#8F94A5]/60">Auteur : </span>
-                  <span className="text-[#F4F1E8]/90">{mangaDetails.author}</span>
+                  <span className="text-surface-muted/60">Auteur : </span>
+                  <span className="text-surface-text/90">{mangaDetails.author}</span>
                 </span>
               )}
               {status && (
                 <span>
-                  <span className="text-[#8F94A5]/60">Statut : </span>
-                  <span className="text-[#F4F1E8]/90">{status}</span>
+                  <span className="text-surface-muted/60">Statut : </span>
+                  <span className="text-surface-text/90">{status}</span>
                 </span>
               )}
               <span>
-                <span className="text-[#8F94A5]/60">Chapitres : </span>
-                <span className="tabular-nums text-[#F4F1E8]/90">{chapters.length}</span>
+                <span className="text-surface-muted/60">Chapitres : </span>
+                <span className="tabular-nums text-surface-text/90">{chapters.length}</span>
               </span>
             </div>
 
@@ -218,7 +218,7 @@ const MangaDetailModalComponent: React.FC<MangaDetailModalProps> = ({
                 {genres.slice(0, 14).map((g) => (
                   <span
                     key={g}
-                    className="rounded-full border border-[#F4F1E8]/10 bg-[#F4F1E8]/[0.04] px-2.5 py-0.5 text-[10px] font-bold text-[#8F94A5]"
+                    className="rounded-full border border-surface-text/10 bg-surface-text/[0.04] px-2.5 py-0.5 text-[10px] font-bold text-surface-muted"
                   >
                     {g}
                   </span>
@@ -235,15 +235,15 @@ const MangaDetailModalComponent: React.FC<MangaDetailModalProps> = ({
                   disabled={togglingFavorite}
                   className={`flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-[10px] font-black uppercase italic tracking-wider transition-colors ${
                     isFavorited
-                      ? 'border-[#FDB913]/40 bg-[#FDB913]/10 text-[#FDB913] hover:bg-[#FDB913]/20'
-                      : 'border-[#F4F1E8]/15 bg-[#F4F1E8]/[0.04] text-[#8F94A5] hover:text-[#F4F1E8]'
+                      ? 'border-warning-ink/40 bg-[#FDB913]/10 text-warning-ink hover:bg-[#FDB913]/20'
+                      : 'border-surface-text/15 bg-surface-text/[0.04] text-surface-muted hover:text-surface-text'
                   }`}
                 >
                   {togglingFavorite ? (
                     <Loader2 className="h-3 w-3 animate-spin" />
                   ) : (
                     <Heart
-                      className={`h-3 w-3 ${isFavorited ? 'fill-current text-[#FDB913]' : ''}`}
+                      className={`h-3 w-3 ${isFavorited ? 'fill-current text-warning-ink' : ''}`}
                     />
                   )}
                   {isFavorited ? 'Suivi' : 'Suivre'}
@@ -259,19 +259,19 @@ const MangaDetailModalComponent: React.FC<MangaDetailModalProps> = ({
                         e.target.value as 'reading' | 'completed' | 'plan_to_read',
                       )
                     }
-                    className="cursor-pointer appearance-none rounded-xl border border-[#F4F1E8]/10 bg-[#F4F1E8]/[0.04] py-1.5 pl-3 pr-8 text-[10px] font-black uppercase tracking-wider text-[#F4F1E8]/80 outline-none transition-colors hover:bg-[#F4F1E8]/[0.08]"
+                    className="cursor-pointer appearance-none rounded-xl border border-surface-text/10 bg-surface-text/[0.04] py-1.5 pl-3 pr-8 text-[10px] font-black uppercase tracking-wider text-surface-text/80 outline-none transition-colors hover:bg-surface-text/[0.08]"
                   >
-                    <option value="reading" className="bg-[#0F1016] text-[#F4F1E8]">
+                    <option value="reading" className="bg-surface-card text-surface-text">
                       En cours
                     </option>
-                    <option value="plan_to_read" className="bg-[#0F1016] text-[#F4F1E8]">
+                    <option value="plan_to_read" className="bg-surface-card text-surface-text">
                       À lire
                     </option>
-                    <option value="completed" className="bg-[#0F1016] text-[#F4F1E8]">
+                    <option value="completed" className="bg-surface-card text-surface-text">
                       Terminé
                     </option>
                   </select>
-                  <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3 w-3 -translate-y-1/2 text-[#8F94A5]" />
+                  <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3 w-3 -translate-y-1/2 text-surface-muted" />
                 </div>
               )}
             </div>
@@ -280,23 +280,23 @@ const MangaDetailModalComponent: React.FC<MangaDetailModalProps> = ({
 
         {/* Description */}
         <div>
-          <h4 className="mb-2 flex items-center gap-2 font-manga text-xs font-black uppercase tracking-widest text-[#8F94A5]">
-            <span className="h-3 w-1 flex-none bg-[#E8442B]" aria-hidden />
+          <h4 className="mb-2 flex items-center gap-2 font-manga text-xs font-black uppercase tracking-widest text-surface-muted">
+            <span className="h-3 w-1 flex-none bg-shu" aria-hidden />
             Description
           </h4>
           {mangaDetails?.description ? (
-            <p className="whitespace-pre-line text-sm leading-relaxed text-[#F4F1E8]/75">
+            <p className="whitespace-pre-line text-sm leading-relaxed text-surface-text/75">
               {mangaDetails.description}
             </p>
           ) : loadingDetails ? (
-            <p className="text-sm text-[#8F94A5]">Chargement de la description…</p>
+            <p className="text-sm text-surface-muted">Chargement de la description…</p>
           ) : (
-            <p className="text-sm italic text-[#8F94A5]">Aucune description disponible.</p>
+            <p className="text-sm italic text-surface-muted">Aucune description disponible.</p>
           )}
         </div>
 
         {importStatus && (
-          <div className="flex items-center gap-3 rounded-xl border border-[#FDB913]/25 bg-[#FDB913]/10 p-3.5 text-xs font-semibold text-[#FDB913]">
+          <div className="flex items-center gap-3 rounded-xl border border-warning-ink/25 bg-[#FDB913]/10 p-3.5 text-xs font-semibold text-warning-ink">
             <Loader2 className="h-4 w-4 flex-shrink-0 animate-spin" />
             <div>{importStatus}</div>
           </div>
@@ -305,14 +305,14 @@ const MangaDetailModalComponent: React.FC<MangaDetailModalProps> = ({
         {/* Chapitres */}
         <div>
           <div className="mb-3 flex items-center justify-between gap-3">
-            <h4 className="flex items-center gap-2 font-manga text-xs font-black uppercase tracking-widest text-[#8F94A5]">
-              <span className="h-3 w-1 flex-none bg-[#E8442B]" aria-hidden />
+            <h4 className="flex items-center gap-2 font-manga text-xs font-black uppercase tracking-widest text-surface-muted">
+              <span className="h-3 w-1 flex-none bg-shu" aria-hidden />
               Chapitres
-              <span className="rounded-full bg-[#F4F1E8]/5 px-2 py-0.5 text-[10px] tabular-nums text-[#8F94A5]">
+              <span className="rounded-full bg-surface-text/5 px-2 py-0.5 text-[10px] tabular-nums text-surface-muted">
                 {chapters.length}
               </span>
               {progressTrackingEnabled && progressSummary && (
-                <span className="rounded-full bg-[#FDB913]/10 px-2 py-0.5 text-[10px] tabular-nums text-[#FDB913]">
+                <span className="rounded-full bg-[#FDB913]/10 px-2 py-0.5 text-[10px] tabular-nums text-warning-ink">
                   {progressSummary.read_count}/{progressSummary.total_count} lus
                 </span>
               )}
@@ -322,7 +322,7 @@ const MangaDetailModalComponent: React.FC<MangaDetailModalProps> = ({
               onClick={() => setSortDesc((v) => !v)}
               disabled={chapters.length === 0}
               title="Inverser l'ordre des chapitres"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#F4F1E8]/15 px-3 py-1.5 text-[10px] font-black uppercase tracking-wider text-[#8F94A5] transition-colors hover:border-[#FDB913] hover:text-[#F4F1E8] disabled:opacity-40"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-surface-text/15 px-3 py-1.5 text-[10px] font-black uppercase tracking-wider text-surface-muted transition-colors hover:border-warning-ink hover:text-surface-text disabled:opacity-40"
             >
               {sortDesc ? (
                 <ArrowDown className="h-3.5 w-3.5" />
@@ -334,7 +334,7 @@ const MangaDetailModalComponent: React.FC<MangaDetailModalProps> = ({
           </div>
 
           {!progressTrackingEnabled && (
-            <span className="mb-3 block text-[10px] font-medium normal-case text-[#8F94A5]">
+            <span className="mb-3 block text-[10px] font-medium normal-case text-surface-muted">
               Connecte-toi pour suivre ta lecture
             </span>
           )}
@@ -348,7 +348,7 @@ const MangaDetailModalComponent: React.FC<MangaDetailModalProps> = ({
                 );
                 if (target) onReadChapter(target);
               }}
-              className="mb-3 flex w-full items-center justify-between rounded-2xl border border-[#FDB913]/30 bg-[#FDB913]/10 px-4 py-3 text-left text-xs font-black uppercase tracking-widest text-[#FDB913] transition-colors hover:bg-[#FDB913]/15"
+              className="mb-3 flex w-full items-center justify-between rounded-2xl border border-warning-ink/30 bg-[#FDB913]/10 px-4 py-3 text-left text-xs font-black uppercase tracking-widest text-warning-ink transition-colors hover:bg-[#FDB913]/15"
             >
               Reprendre au chapitre {progressSummary.resume.chapter_number}
               <span className="opacity-60">
@@ -358,12 +358,12 @@ const MangaDetailModalComponent: React.FC<MangaDetailModalProps> = ({
           )}
 
           {loadingDetails ? (
-            <div className="flex flex-col items-center justify-center gap-3 py-12 text-[#8F94A5]">
-              <Loader2 className="h-6 w-6 animate-spin text-[#FDB913]" />
+            <div className="flex flex-col items-center justify-center gap-3 py-12 text-surface-muted">
+              <Loader2 className="h-6 w-6 animate-spin text-warning-ink" />
               <p className="text-xs font-medium">Récupération des chapitres…</p>
             </div>
           ) : chapters.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-[#F4F1E8]/10 py-12 text-center text-xs font-semibold text-[#8F94A5]">
+            <div className="rounded-2xl border border-dashed border-surface-text/10 py-12 text-center text-xs font-semibold text-surface-muted">
               Aucun chapitre indexé pour ce manga.
             </div>
           ) : (
@@ -396,7 +396,7 @@ const MangaDetailModalComponent: React.FC<MangaDetailModalProps> = ({
                   {sortedChapters.map((ch) => (
                     <div
                       key={ch.id}
-                      className="group flex items-center justify-between rounded-xl border border-[#F4F1E8]/5 bg-[#0B0C10] p-3 transition-colors hover:border-[#F4F1E8]/15"
+                      className="group flex items-center justify-between rounded-xl border border-surface-text/5 bg-surface-bg p-3 transition-colors hover:border-surface-text/15"
                     >
                       {isSelecting && (
                         <input
@@ -405,14 +405,14 @@ const MangaDetailModalComponent: React.FC<MangaDetailModalProps> = ({
                           checked={isSelected(ch.chapterNumber)}
                           readOnly
                           onClick={(e) => toggle(ch.chapterNumber, e.shiftKey)}
-                          className="mr-3 h-4 w-4 flex-shrink-0 rounded border-[#F4F1E8]/25 accent-[#FDB913]"
+                          className="mr-3 h-4 w-4 flex-shrink-0 rounded border-surface-text/25 accent-[#FDB913]"
                         />
                       )}
                       <div className="flex min-w-0 flex-col pr-4">
-                        <span className="line-clamp-1 text-xs font-bold text-[#F4F1E8]/90 transition-colors group-hover:text-[#FDB913]">
+                        <span className="line-clamp-1 text-xs font-bold text-surface-text/90 transition-colors group-hover:text-warning-ink">
                           {ch.name}
                         </span>
-                        <span className="text-[9px] font-medium tabular-nums text-[#8F94A5]">
+                        <span className="text-[9px] font-medium tabular-nums text-surface-muted">
                           Numéro {ch.chapterNumber}
                         </span>
                       </div>
@@ -427,7 +427,7 @@ const MangaDetailModalComponent: React.FC<MangaDetailModalProps> = ({
                           type="button"
                           onClick={() => onReadChapter(ch)}
                           disabled={!!importingChapter}
-                          className="flex items-center gap-1 rounded-lg border border-[#FDB913]/25 bg-[#FDB913]/10 px-3 py-1.5 text-[10px] font-black uppercase italic tracking-wider text-[#FDB913] transition-colors hover:bg-[#FDB913] hover:text-[#0B0C10] disabled:opacity-50"
+                          className="flex items-center gap-1 rounded-lg border border-warning-ink/25 bg-[#FDB913]/10 px-3 py-1.5 text-[10px] font-black uppercase italic tracking-wider text-warning-ink transition-colors hover:bg-[#FDB913] hover:text-on-accent disabled:opacity-50"
                         >
                           {importingChapter === ch.id ? (
                             <Loader2 className="h-3 w-3 animate-spin" />

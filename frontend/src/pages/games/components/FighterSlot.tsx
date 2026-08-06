@@ -9,14 +9,14 @@ export type Slot = 'A' | 'B';
 const slotTheme = (slot: Slot) =>
   slot === 'A'
     ? {
-        ring: 'border-[#E8442B]',
-        soft: 'border-[#E8442B]/25 bg-[#E8442B]/5',
-        text: 'text-[#E8442B]',
+        ring: 'border-shu',
+        soft: 'border-shu/25 bg-shu/5',
+        text: 'text-accent-ink',
       }
     : {
-        ring: 'border-[#F4F1E8]',
-        soft: 'border-[#F4F1E8]/25 bg-[#F4F1E8]/5',
-        text: 'text-[#F4F1E8]',
+        ring: 'border-surface-text',
+        soft: 'border-surface-text/25 bg-surface-text/5',
+        text: 'text-surface-text',
       };
 
 export const FighterSlot: React.FC<{
@@ -39,7 +39,7 @@ export const FighterSlot: React.FC<{
           onActivate();
         }
       }}
-      className={`relative w-full text-left rounded-2xl border-2 overflow-hidden transition-all aspect-[3/4] cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FDB913] ${
+      className={`relative w-full text-left rounded-2xl border-2 overflow-hidden transition-all aspect-[3/4] cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-warning-ink ${
         active ? `${theme.ring} shadow-2xl scale-[1.02]` : theme.soft
       }`}
     >
@@ -58,16 +58,16 @@ export const FighterSlot: React.FC<{
               e.stopPropagation();
               onClear();
             }}
-            className="absolute top-3 right-3 z-10 w-8 h-8 grid place-items-center rounded-full bg-black/60 text-white hover:bg-[#E8442B] transition-colors"
+            className="absolute top-3 right-3 z-10 w-8 h-8 grid place-items-center rounded-full bg-black/60 text-surface-text hover:bg-shu transition-colors"
             aria-label={t('games.vs_battle.remove_fighter', 'Retirer le combattant')}
           >
             <X className="w-4 h-4" />
           </button>
           <div className="absolute bottom-0 left-0 right-0 p-4 z-10">
-            <p className="font-black italic manga-font uppercase text-white leading-tight text-base sm:text-lg break-words">
+            <p className="font-black italic manga-font uppercase text-surface-text leading-tight text-base sm:text-lg break-words">
               {char.name}
             </p>
-            <p className="text-[10px] font-black uppercase tracking-widest text-white/60 leading-snug break-words mt-1">
+            <p className="text-[10px] font-black uppercase tracking-widest text-surface-muted leading-snug break-words mt-1">
               {char.franchise}
             </p>
           </div>
@@ -82,7 +82,7 @@ export const FighterSlot: React.FC<{
           <p className={`font-black italic uppercase ${theme.text}`}>
             {t('games.vs_battle.challenger', { defaultValue: 'Challenger {{slot}}', slot })}
           </p>
-          <p className="text-[10px] font-bold uppercase tracking-widest text-[#8F94A5]">
+          <p className="text-[10px] font-bold uppercase tracking-widest text-surface-muted">
             {active
               ? t('games.vs_battle.choose_below', 'Choisis ci-dessous')
               : t('games.vs_battle.tap_to_select', 'Touche pour sélectionner')}

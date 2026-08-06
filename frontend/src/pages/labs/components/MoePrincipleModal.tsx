@@ -66,12 +66,12 @@ export const MoePrincipleModal: React.FC<{ isOpen: boolean; onClose: () => void 
       size="xl"
       title={<span className="font-manga uppercase italic tracking-wide">Mixture-of-Experts</span>}
       ariaDescription="Explication du fonctionnement d'un Mixture-of-Experts en quatre étapes cliquables."
-      contentClassName="!bg-[#0F1016] !border-[#F4F1E8]/10"
+      contentClassName="!bg-surface-card !border-surface-text/10"
     >
-      <p className="mb-8 max-w-2xl text-sm leading-relaxed text-[#8F94A5] sm:text-base">
+      <p className="mb-8 max-w-2xl text-sm leading-relaxed text-surface-muted sm:text-base">
         Un modèle unique doit tout savoir, et le fait mal. Un{' '}
-        <span className="font-bold text-[#F4F1E8]">Mixture-of-Experts</span> délègue à des{' '}
-        <span className="font-bold text-[#F4F1E8]">spécialistes</span> — et un{' '}
+        <span className="font-bold text-surface-text">Mixture-of-Experts</span> délègue à des{' '}
+        <span className="font-bold text-surface-text">spécialistes</span> — et un{' '}
         <span className="font-bold text-[#5D7FD3]">routeur</span> décide, pour chaque question, qui
         mérite qu'on l'écoute.
       </p>
@@ -79,13 +79,13 @@ export const MoePrincipleModal: React.FC<{ isOpen: boolean; onClose: () => void 
       <div className="grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.45fr)] md:gap-8">
         {/* Rail : le chemin du signal */}
         <div>
-          <p className="mb-4 text-[10px] font-black uppercase tracking-[0.3em] text-[#8F94A5]">
+          <p className="mb-4 text-[10px] font-black uppercase tracking-[0.3em] text-surface-muted">
             Le pipeline
           </p>
           <div className="relative">
             {/* ligne verticale reliant les stations */}
             <span
-              className="absolute bottom-6 left-[18px] top-6 w-px -translate-x-1/2 bg-[#F4F1E8]/10"
+              className="absolute bottom-6 left-[18px] top-6 w-px -translate-x-1/2 bg-surface-text/10"
               aria-hidden="true"
             />
             <div className="space-y-1.5">
@@ -99,27 +99,29 @@ export const MoePrincipleModal: React.FC<{ isOpen: boolean; onClose: () => void 
                     onClick={() => setSelected(i)}
                     aria-pressed={isSel}
                     className={`group relative flex w-full cursor-pointer items-center gap-3 rounded-xl py-2 pl-0 pr-3 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5D7FD3] ${
-                      isSel ? 'bg-[#5D7FD3]/[0.08]' : 'hover:bg-[#F4F1E8]/[0.03]'
+                      isSel ? 'bg-[#5D7FD3]/[0.08]' : 'hover:bg-surface-text/[0.03]'
                     }`}
                   >
                     <span
                       className={`relative z-10 flex h-9 w-9 flex-none items-center justify-center rounded-lg border font-manga text-sm font-black italic transition-colors ${
                         isSel
                           ? 'border-[#5D7FD3] bg-[#5D7FD3]/15 text-[#5D7FD3]'
-                          : 'border-[#F4F1E8]/15 bg-[#0F1016] text-[#8F94A5] group-hover:border-[#5D7FD3]/40'
+                          : 'border-surface-text/15 bg-surface-card text-surface-muted group-hover:border-[#5D7FD3]/40'
                       }`}
                     >
                       {String(i + 1).padStart(2, '0')}
                     </span>
                     <Icon
                       className={`h-4 w-4 flex-none transition-colors ${
-                        isSel ? 'text-[#5D7FD3]' : 'text-[#8F94A5]'
+                        isSel ? 'text-[#5D7FD3]' : 'text-surface-muted'
                       }`}
                       aria-hidden="true"
                     />
                     <span
                       className={`font-manga text-sm font-black uppercase italic tracking-wide transition-colors ${
-                        isSel ? 'text-[#F4F1E8]' : 'text-[#F4F1E8]/70 group-hover:text-[#F4F1E8]'
+                        isSel
+                          ? 'text-surface-text'
+                          : 'text-surface-text/70 group-hover:text-surface-text'
                       }`}
                     >
                       {station.name}
@@ -156,18 +158,18 @@ export const MoePrincipleModal: React.FC<{ isOpen: boolean; onClose: () => void 
             >
               <div className="mb-2 flex items-center gap-2">
                 <ActiveIcon className="h-4 w-4 text-[#5D7FD3]" aria-hidden="true" />
-                <span className="text-[10px] font-black uppercase tracking-[0.25em] text-[#E8442B]">
+                <span className="text-[10px] font-black uppercase tracking-[0.25em] text-accent-ink">
                   {active.role}
                 </span>
               </div>
-              <h3 className="font-manga mb-4 text-2xl font-black uppercase italic leading-none text-[#F4F1E8]">
+              <h3 className="font-manga mb-4 text-2xl font-black uppercase italic leading-none text-surface-text">
                 {active.name}
               </h3>
-              <p className="max-w-prose text-sm leading-relaxed text-[#F4F1E8]/75">
+              <p className="max-w-prose text-sm leading-relaxed text-surface-text/75">
                 {active.detail}
               </p>
               {active.formula && (
-                <div className="mt-5 inline-flex items-center gap-2 rounded-lg border border-[#FDB913]/30 bg-[#FDB913]/[0.06] px-3.5 py-2 font-mono text-sm text-[#FDB913]">
+                <div className="mt-5 inline-flex items-center gap-2 rounded-lg border border-warning-ink/30 bg-[#FDB913]/[0.06] px-3.5 py-2 font-mono text-sm text-warning-ink">
                   {active.formula}
                 </div>
               )}

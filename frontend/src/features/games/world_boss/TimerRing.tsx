@@ -87,7 +87,7 @@ export const TimerRing: React.FC<Props> = ({ seconds, onExpire, paused, question
       <span
         aria-hidden="true"
         className={`absolute inset-0 grid place-items-center font-mono font-black text-2xl ${
-          urgent ? 'text-red-500' : 'text-white'
+          urgent ? 'text-red-500' : 'text-surface-text'
         }`}
       >
         {left}

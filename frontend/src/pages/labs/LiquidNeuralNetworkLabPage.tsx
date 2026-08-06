@@ -101,11 +101,11 @@ const LiquidNeuralNetworkLabPage: React.FC = () => {
                   step="0.01"
                   value={dt}
                   onChange={(e) => setDt(parseFloat(e.target.value))}
-                  className="h-1 w-full cursor-pointer appearance-none rounded-full bg-[#F4F1E8]/10 accent-[#E8442B]"
+                  className="h-1 w-full cursor-pointer appearance-none rounded-full bg-surface-text/10 accent-[#E8442B]"
                 />
-                <div className="mt-2 flex justify-between font-mono text-[10px] text-[#8F94A5]">
+                <div className="mt-2 flex justify-between font-mono text-[10px] text-surface-muted">
                   <span>0.01s</span>
-                  <span className="font-bold text-[#FDB913]">{dt}s</span>
+                  <span className="font-bold text-warning-ink">{dt}s</span>
                   <span>0.20s</span>
                 </div>
               </div>
@@ -140,10 +140,10 @@ const LiquidNeuralNetworkLabPage: React.FC = () => {
               <LabStat label="Dimension d'état" value="4" tone="gold" />
               <LabStat label="Dimension d'entrée" value="2" />
             </div>
-            <div className="mt-6 rounded-xl border border-[#F4F1E8]/10 bg-[#0B0C10] p-4">
-              <p className="text-xs leading-relaxed text-[#8F94A5]">
+            <div className="mt-6 rounded-xl border border-surface-text/10 bg-surface-bg p-4">
+              <p className="text-xs leading-relaxed text-surface-muted">
                 {t('labs.liquid_nn.system_resolves', 'Le système résout :')} <br />
-                <code className="font-mono text-[#FDB913]">dx/dt = -x/τ + f(Wx + Iu)(A - x)</code>
+                <code className="font-mono text-warning-ink">dx/dt = -x/τ + f(Wx + Iu)(A - x)</code>
               </p>
             </div>
           </LabPanel>
@@ -191,10 +191,10 @@ const LiquidNeuralNetworkLabPage: React.FC = () => {
               ) : (
                 <div className="flex h-full flex-col items-center justify-center py-16 text-center">
                   <Layers
-                    className="mb-6 h-20 w-20 animate-pulse text-[#8F94A5]/25"
+                    className="mb-6 h-20 w-20 animate-pulse text-surface-muted/25"
                     aria-hidden="true"
                   />
-                  <p className="text-xs font-black uppercase tracking-[0.2em] text-[#8F94A5]">
+                  <p className="text-xs font-black uppercase tracking-[0.2em] text-surface-muted">
                     {t(
                       'labs.liquid_nn.cluster_sync',
                       'Synchronisation du cluster neuromorphique...',
@@ -207,7 +207,7 @@ const LiquidNeuralNetworkLabPage: React.FC = () => {
 
           <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
             <LabPanel title="Flux continu">
-              <p className="text-sm leading-relaxed text-[#8F94A5]">
+              <p className="text-sm leading-relaxed text-surface-muted">
                 {t(
                   'labs.liquid_nn.comparison_note',
                   "Contrairement aux réseaux classiques, les LNN traitent les données comme un flux continu, permettant une adaptation dynamique à la variabilité temporelle des signaux multimodaux d'Animetix.",
@@ -215,7 +215,7 @@ const LiquidNeuralNetworkLabPage: React.FC = () => {
               </p>
             </LabPanel>
             <LabPanel title="Solveur ODE">
-              <p className="text-sm leading-relaxed text-[#8F94A5]">
+              <p className="text-sm leading-relaxed text-surface-muted">
                 {t(
                   'labs.liquid_nn.solver_note',
                   "Le solveur utilise une intégration numérique de Runge-Kutta d'ordre 4 (RK4) pour garantir la stabilité des états neuronaux même avec des pas temporels (dt) élevés.",

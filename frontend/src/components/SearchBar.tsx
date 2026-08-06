@@ -164,7 +164,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({ onSelect, placeholder, id 
           {isLoading ? (
             <Loader2 className="w-5 h-5 animate-spin text-blue-500" />
           ) : (
-            <Search className="text-black/30 dark:text-white/30 w-5 h-5 group-focus-within:text-blue-500 transition-colors" />
+            <Search className="text-surface-muted w-5 h-5 group-focus-within:text-blue-500 transition-colors" />
           )}
         </div>
 
@@ -192,14 +192,14 @@ export const SearchBar: React.FC<SearchBarProps> = ({ onSelect, placeholder, id 
                 onClick={() => setPreviewUrl(null)}
                 className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover/preview:opacity-100 transition-opacity"
               >
-                <X className="w-3 h-3 text-white" />
+                <X className="w-3 h-3 text-surface-text" />
               </button>
             </div>
           )}
 
           <button
             onClick={() => fileInputRef.current?.click()}
-            className="p-2 hover:bg-black/5 dark:hover:bg-white/5 rounded-xl transition-colors text-blue-500"
+            className="p-2 hover:bg-black/5 dark:hover:bg-surface-text/5 rounded-xl transition-colors text-blue-500"
             title={t('search.image_search_hint')}
           >
             <Camera className="w-5 h-5" />
@@ -216,7 +216,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({ onSelect, placeholder, id 
           {query && (
             <button
               onClick={clearSearch}
-              className="p-2 text-black/30 dark:text-white/30 hover:text-black/60 dark:hover:text-white/60 transition-colors"
+              className="p-2 text-surface-muted hover:text-black/60 dark:hover:text-surface-muted transition-colors"
             >
               <X className="w-5 h-5" />
             </button>
@@ -229,7 +229,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({ onSelect, placeholder, id 
         aria-label={t('search.target_label', 'Cible de la recherche visuelle')}
         className="flex items-center gap-4 px-1 pt-2"
       >
-        <label className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-black/50 dark:text-white/50 cursor-pointer">
+        <label className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-surface-muted cursor-pointer">
           <input
             type="radio"
             name={targetGroupName}
@@ -241,7 +241,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({ onSelect, placeholder, id 
           />
           {t('search.target_work', 'Jaquette')}
         </label>
-        <label className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-black/50 dark:text-white/50 cursor-pointer">
+        <label className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-surface-muted cursor-pointer">
           <input
             type="radio"
             name={targetGroupName}
@@ -254,7 +254,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({ onSelect, placeholder, id 
           {t('search.target_character', 'Personnage')}
         </label>
       </div>
-      <p className="px-1 pt-0.5 text-[10px] italic text-black/30 dark:text-white/30">
+      <p className="px-1 pt-0.5 text-[10px] italic text-surface-muted">
         {t(
           'search.target_hint',
           'Cherchez une œuvre par sa jaquette, ou un personnage par son portrait.',
@@ -267,7 +267,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({ onSelect, placeholder, id 
           padding="none"
         >
           {isLoading ? (
-            <div className="p-4 flex items-center gap-3 text-black/50 dark:text-white/50">
+            <div className="p-4 flex items-center gap-3 text-surface-muted">
               <Loader2 className="w-4 h-4 text-blue-500 animate-spin" />
               {t('search.searching')}
             </div>
@@ -276,16 +276,14 @@ export const SearchBar: React.FC<SearchBarProps> = ({ onSelect, placeholder, id 
               {t(searchError.key, searchError.fallback)}
             </div>
           ) : results.length === 0 ? (
-            <div className="p-4 text-black/40 dark:text-white/40 text-sm italic">
-              {t('search.no_results')}
-            </div>
+            <div className="p-4 text-surface-muted text-sm italic">{t('search.no_results')}</div>
           ) : (
             <ul>
               {results.slice(0, 8).map((item, idx) => (
                 <li key={item.id || idx}>
                   <button
                     onClick={() => handleSelect(item)}
-                    className="w-full text-left px-5 py-4 hover:bg-gray-50 dark:hover:bg-white/5 transition-all flex items-center gap-4 group"
+                    className="w-full text-left px-5 py-4 hover:bg-gray-50 dark:hover:bg-surface-text/5 transition-all flex items-center gap-4 group"
                   >
                     {item.image_url && (
                       <div className="relative">
@@ -300,11 +298,11 @@ export const SearchBar: React.FC<SearchBarProps> = ({ onSelect, placeholder, id 
                       </div>
                     )}
                     <div className="min-w-0">
-                      <p className="font-black text-sm text-black dark:text-white group-hover:text-blue-500 transition-colors truncate uppercase tracking-tighter">
+                      <p className="font-black text-sm text-surface-text group-hover:text-blue-500 transition-colors truncate uppercase tracking-tighter">
                         {item.title || item.name}
                       </p>
                       {item.type && (
-                        <p className="text-[10px] font-black text-black/30 dark:text-white/30 uppercase tracking-[0.2em] mt-1">
+                        <p className="text-[10px] font-black text-surface-muted uppercase tracking-[0.2em] mt-1">
                           {item.type}
                         </p>
                       )}

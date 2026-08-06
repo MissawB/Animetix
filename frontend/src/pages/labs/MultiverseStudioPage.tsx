@@ -125,7 +125,7 @@ const MultiverseStudioPage: React.FC = () => {
   }, [graphData, activeSynthesis]);
 
   return (
-    <div className="w-full bg-[#0B0C10] text-[#F4F1E8]">
+    <div className="w-full bg-surface-bg text-surface-text">
       <AnimatedPage>
         <div className="relative flex h-[calc(100vh-64px)] w-full overflow-hidden">
           {/* --- MAIN AREA: Nexus Explorer --- */}
@@ -135,13 +135,13 @@ const MultiverseStudioPage: React.FC = () => {
 
             {/* Graph Overlay: Controls */}
             <div className="pointer-events-none absolute right-8 top-8 z-20 flex gap-4">
-              <div className="pointer-events-auto flex gap-1 rounded-2xl border border-[#F4F1E8]/10 bg-[#0B0C10]/80 p-1.5 backdrop-blur-xl">
-                <div className="cursor-default rounded-xl bg-[#E8442B] px-6 py-2.5 text-[10px] font-black uppercase tracking-widest text-[#F4F1E8]">
+              <div className="pointer-events-auto flex gap-1 rounded-2xl border border-surface-text/10 bg-surface-bg/80 p-1.5 backdrop-blur-xl">
+                <div className="cursor-default rounded-xl bg-shu px-6 py-2.5 text-[10px] font-black uppercase tracking-widest text-on-accent">
                   Nexus Map
                 </div>
                 <Link
                   to="/multiverse/catalog/"
-                  className="flex items-center gap-2 rounded-xl px-6 py-2.5 text-[10px] font-black uppercase tracking-widest text-[#8F94A5] transition-colors hover:bg-[#F4F1E8]/5 hover:text-[#F4F1E8]"
+                  className="flex items-center gap-2 rounded-xl px-6 py-2.5 text-[10px] font-black uppercase tracking-widest text-surface-muted transition-colors hover:bg-surface-text/5 hover:text-surface-text"
                 >
                   <LayoutGrid className="h-3.5 w-3.5" />
                   {t('labs.multiverse.catalog_btn', 'Catalogue')}
@@ -150,11 +150,11 @@ const MultiverseStudioPage: React.FC = () => {
             </div>
 
             {/* Graph View */}
-            <div className="relative flex-1 bg-[#0B0C10]">
+            <div className="relative flex-1 bg-surface-bg">
               {isGraphLoading ? (
-                <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-[#0B0C10]">
-                  <Loader2 className="mb-4 h-12 w-12 animate-spin text-[#FDB913]" />
-                  <p className="text-[10px] font-black uppercase tracking-widest text-[#8F94A5]">
+                <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-surface-bg">
+                  <Loader2 className="mb-4 h-12 w-12 animate-spin text-warning-ink" />
+                  <p className="text-[10px] font-black uppercase tracking-widest text-surface-muted">
                     {t('labs.multiverse.sync_nexus', 'Synchronisation du Nexus...')}
                   </p>
                 </div>
@@ -170,19 +170,19 @@ const MultiverseStudioPage: React.FC = () => {
               {/* Quick Stats Overlay */}
               <div className="pointer-events-none absolute bottom-8 left-8 z-20 hidden md:block">
                 <div className="flex gap-4">
-                  <div className="pointer-events-auto min-w-[150px] rounded-xl border border-[#F4F1E8]/10 bg-[#0B0C10]/80 px-5 py-4 backdrop-blur-xl">
-                    <span className="mb-1 block text-[9px] font-black uppercase tracking-[0.25em] text-[#8F94A5]">
+                  <div className="pointer-events-auto min-w-[150px] rounded-xl border border-surface-text/10 bg-surface-bg/80 px-5 py-4 backdrop-blur-xl">
+                    <span className="mb-1 block text-[9px] font-black uppercase tracking-[0.25em] text-surface-muted">
                       {t('labs.multiverse.graph_entities', 'Entités Graphe')}
                     </span>
-                    <span className="font-manga text-xl font-black italic text-[#FDB913]">
+                    <span className="font-manga text-xl font-black italic text-warning-ink">
                       {mergedData.nodes.length || 0}
                     </span>
                   </div>
-                  <div className="pointer-events-auto min-w-[150px] rounded-xl border border-[#F4F1E8]/10 bg-[#0B0C10]/80 px-5 py-4 backdrop-blur-xl">
-                    <span className="mb-1 block text-[9px] font-black uppercase tracking-[0.25em] text-[#8F94A5]">
+                  <div className="pointer-events-auto min-w-[150px] rounded-xl border border-surface-text/10 bg-surface-bg/80 px-5 py-4 backdrop-blur-xl">
+                    <span className="mb-1 block text-[9px] font-black uppercase tracking-[0.25em] text-surface-muted">
                       {t('labs.multiverse.semantic_links', 'Liaisons Sémantiques')}
                     </span>
-                    <span className="font-manga text-xl font-black italic text-[#F4F1E8]">
+                    <span className="font-manga text-xl font-black italic text-surface-text">
                       {mergedData.links.length || 0}
                     </span>
                   </div>
@@ -198,37 +198,34 @@ const MultiverseStudioPage: React.FC = () => {
                   animate={{ x: 0 }}
                   exit={{ x: '100%' }}
                   transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-                  className="absolute right-0 top-0 z-40 flex h-full w-[450px] flex-col border-l border-[#F4F1E8]/10 bg-[#0F1016] shadow-[-20px_0_50px_rgba(0,0,0,0.8)]"
+                  className="absolute right-0 top-0 z-40 flex h-full w-[450px] flex-col border-l border-surface-text/10 bg-surface-card shadow-[-20px_0_50px_rgba(0,0,0,0.8)]"
                 >
-                  <div className="flex items-start justify-between border-b border-[#F4F1E8]/10 p-10">
+                  <div className="flex items-start justify-between border-b border-surface-text/10 p-10">
                     <div>
-                      <p className="mb-4 text-[10px] font-black uppercase tracking-[0.25em] text-[#FDB913]">
+                      <p className="mb-4 text-[10px] font-black uppercase tracking-[0.25em] text-warning-ink">
                         {t('labs.multiverse.synthetic_universe', 'UNIVERS SYNTHÉTIQUE')}
                       </p>
-                      <h2 className="font-manga text-4xl font-black uppercase italic leading-none tracking-tighter text-[#F4F1E8]">
+                      <h2 className="font-manga text-4xl font-black uppercase italic leading-none tracking-tighter text-surface-text">
                         {selectedNode.name}
                       </h2>
                     </div>
                     <button
                       onClick={() => setSelectedNode(null)}
-                      className="group relative z-10 rounded-full border border-[#F4F1E8]/10 bg-transparent p-3 transition-colors hover:border-[#FDB913]"
+                      className="group relative z-10 rounded-full border border-surface-text/10 bg-transparent p-3 transition-colors hover:border-warning-ink"
                     >
-                      <X className="h-6 w-6 text-[#8F94A5] transition-colors group-hover:text-[#F4F1E8]" />
+                      <X className="h-6 w-6 text-surface-muted transition-colors group-hover:text-surface-text" />
                     </button>
                   </div>
 
                   <div className="custom-scrollbar flex-1 space-y-12 overflow-y-auto p-10">
                     <section className="space-y-4">
                       <header className="flex items-center gap-3">
-                        <Maximize2 className="h-4 w-4 text-[#E8442B]" aria-hidden="true" />
+                        <Maximize2 className="h-4 w-4 text-accent-ink" aria-hidden="true" />
                         <h3 className={LAB_LABEL}>Cosmologie &amp; Narration</h3>
                       </header>
-                      <div className="relative overflow-hidden rounded-2xl border border-[#F4F1E8]/10 bg-[#0B0C10] p-8">
-                        <div
-                          className="absolute left-0 top-0 h-full w-1 bg-[#E8442B]"
-                          aria-hidden
-                        />
-                        <p className="whitespace-pre-wrap text-sm leading-relaxed text-[#F4F1E8]/80">
+                      <div className="relative overflow-hidden rounded-2xl border border-surface-text/10 bg-surface-bg p-8">
+                        <div className="absolute left-0 top-0 h-full w-1 bg-shu" aria-hidden />
+                        <p className="whitespace-pre-wrap text-sm leading-relaxed text-surface-text/80">
                           {selectedNode.metadata?.description ||
                             selectedNode.metadata?.cosmology ||
                             t(
@@ -243,7 +240,7 @@ const MultiverseStudioPage: React.FC = () => {
                       selectedNode.metadata.characters.length > 0 && (
                         <section className="space-y-6">
                           <header className="flex items-center gap-3">
-                            <Users className="h-4 w-4 text-[#E8442B]" aria-hidden="true" />
+                            <Users className="h-4 w-4 text-accent-ink" aria-hidden="true" />
                             <h3 className={LAB_LABEL}>
                               {t('labs.multiverse.nexus_entities', 'Entités du Nexus')}
                             </h3>
@@ -252,12 +249,12 @@ const MultiverseStudioPage: React.FC = () => {
                             {selectedNode.metadata.characters.map((char, idx) => (
                               <div
                                 key={idx}
-                                className="flex cursor-default items-center gap-3 rounded-xl border border-[#F4F1E8]/10 bg-[#0B0C10] p-4 transition-colors hover:border-[#FDB913]/40"
+                                className="flex cursor-default items-center gap-3 rounded-xl border border-surface-text/10 bg-surface-bg p-4 transition-colors hover:border-warning-ink/40"
                               >
-                                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#FDB913]/15 text-[10px] font-black text-[#FDB913]">
+                                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#FDB913]/15 text-[10px] font-black text-warning-ink">
                                   {char.charAt(0)}
                                 </div>
-                                <span className="truncate text-xs font-black uppercase text-[#F4F1E8]/80">
+                                <span className="truncate text-xs font-black uppercase text-surface-text/80">
                                   {char}
                                 </span>
                               </div>
@@ -266,7 +263,7 @@ const MultiverseStudioPage: React.FC = () => {
                         </section>
                       )}
 
-                    <div className="border-t border-[#F4F1E8]/10 pt-8">
+                    <div className="border-t border-surface-text/10 pt-8">
                       <button type="button" className={LAB_CTA}>
                         {t('labs.multiverse.enter_universe', "ENTRER DANS L'UNIVERS")}
                       </button>

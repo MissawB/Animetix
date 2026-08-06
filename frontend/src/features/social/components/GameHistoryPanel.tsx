@@ -25,7 +25,7 @@ export const GameHistoryPanel: React.FC = () => {
   });
 
   if (isLoading) {
-    return <div className="animate-pulse bg-white/5 h-64 rounded-3xl"></div>;
+    return <div className="animate-pulse bg-surface-text/5 h-64 rounded-3xl"></div>;
   }
 
   if (isError || !sessions) {
@@ -37,7 +37,7 @@ export const GameHistoryPanel: React.FC = () => {
   }
 
   return (
-    <Card padding="lg" className="bg-navy-900/40 border-white/5 h-full">
+    <Card padding="lg" className="bg-navy-900/40 border-surface-text/5 h-full">
       <div className="flex items-center justify-between mb-8">
         <h3 className="text-xs font-black uppercase opacity-40 tracking-widest flex items-center gap-2">
           <Gamepad2 className="w-4 h-4 text-blue-500" /> Historique de Jeu
@@ -51,7 +51,7 @@ export const GameHistoryPanel: React.FC = () => {
         {sessions.map((session) => (
           <div
             key={session.id}
-            className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 bg-white/5 rounded-2xl border border-white/5 hover:bg-white/10 transition-colors"
+            className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 bg-surface-text/5 rounded-2xl border border-surface-text/5 hover:bg-surface-text/10 transition-colors"
           >
             <div className="flex items-center gap-4">
               <div
@@ -61,7 +61,7 @@ export const GameHistoryPanel: React.FC = () => {
               </div>
               <div>
                 <div className="flex items-center gap-2 mb-1">
-                  <span className="text-sm font-black uppercase tracking-widest bg-white/10 px-2 py-0.5 rounded text-white">
+                  <span className="text-sm font-black uppercase tracking-widest bg-surface-text/10 px-2 py-0.5 rounded text-surface-text">
                     {session.game_mode}
                   </span>
                   <span className="text-xs opacity-60 font-bold">{session.media_type}</span>

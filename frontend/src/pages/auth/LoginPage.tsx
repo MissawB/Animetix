@@ -79,21 +79,21 @@ const LoginPage: React.FC = () => {
   };
 
   const inputClass =
-    'w-full pl-12 pr-4 py-3.5 rounded-xl border border-[#F4F1E8]/15 bg-[#0F1016] text-sm font-medium text-[#F4F1E8] outline-none transition-colors placeholder:text-[#8F94A5]/60 focus:border-[#FDB913]';
+    'w-full pl-12 pr-4 py-3.5 rounded-xl border border-surface-text/15 bg-surface-card text-sm font-medium text-surface-text outline-none transition-colors placeholder:text-surface-muted/60 focus:border-warning-ink';
   const iconClass =
-    'absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[#8F94A5] pointer-events-none';
-  const labelClass = 'block text-[10px] font-black uppercase tracking-[0.2em] text-[#8F94A5]';
+    'absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-surface-muted pointer-events-none';
+  const labelClass = 'block text-[10px] font-black uppercase tracking-[0.2em] text-surface-muted';
   const socialBtn =
-    'flex items-center justify-center py-3.5 rounded-xl border border-[#F4F1E8]/15 hover:border-[#FDB913] hover:bg-[#FDB913]/5 transition-colors disabled:opacity-50 disabled:cursor-not-allowed';
+    'flex items-center justify-center py-3.5 rounded-xl border border-surface-text/15 hover:border-warning-ink hover:bg-[#FDB913]/5 transition-colors disabled:opacity-50 disabled:cursor-not-allowed';
   // Discord/X/MAL OIDC providers aren't configured yet — keep them disabled.
   const socialBtnSoon =
-    'flex items-center justify-center py-3.5 rounded-xl border border-[#F4F1E8]/10 opacity-40 grayscale cursor-not-allowed';
+    'flex items-center justify-center py-3.5 rounded-xl border border-surface-text/10 opacity-40 grayscale cursor-not-allowed';
 
   return (
     <AnimatedPage>
-      <div className="min-h-[calc(100vh-64px)] flex bg-[#0B0C10] text-[#F4F1E8]">
+      <div className="min-h-[calc(100vh-64px)] flex bg-surface-bg text-surface-text">
         {/* ── Brand panel ───────────────────────────────────────── */}
-        <aside className="hidden lg:flex lg:w-[45%] xl:w-1/2 relative overflow-hidden bg-[#0F1016] flex-col items-center justify-center text-center p-12 xl:p-16 border-r border-[#F4F1E8]/10">
+        <aside className="hidden lg:flex lg:w-[45%] xl:w-1/2 relative overflow-hidden bg-surface-card flex-col items-center justify-center text-center p-12 xl:p-16 border-r border-surface-text/10">
           <div className="explore-halftone pointer-events-none absolute inset-0" aria-hidden />
           <span className="explore-stamp -rotate-2 absolute top-10 left-10" aria-hidden>
             帰
@@ -107,13 +107,13 @@ const LoginPage: React.FC = () => {
               loading="lazy"
               decoding="async"
             />
-            <span className="font-manga text-[#F4F1E8] text-4xl tracking-tighter mt-6">
-              ANIME<span className="text-[#E8442B]">TIX</span>
+            <span className="font-manga text-surface-text text-4xl tracking-tighter mt-6">
+              ANIME<span className="text-accent-ink">TIX</span>
             </span>
-            <p className="mt-2 text-sm font-bold uppercase tracking-[0.25em] text-[#8F94A5] italic">
+            <p className="mt-2 text-sm font-bold uppercase tracking-[0.25em] text-surface-muted italic">
               {t('auth.brand_tagline', "L'IA au service de ta passion")}
             </p>
-            <p className="mt-8 text-[#8F94A5] text-base font-medium leading-snug">
+            <p className="mt-8 text-surface-muted text-base font-medium leading-snug">
               {t(
                 'auth.login.brand_desc',
                 "Ton aventure reprend là où tu l'as laissée. Classements, défis et créations t'attendent.",
@@ -127,22 +127,22 @@ const LoginPage: React.FC = () => {
           <div className="w-full max-w-md">
             <Link
               to="/"
-              className="inline-flex items-center gap-2 text-xs font-black uppercase tracking-widest text-[#8F94A5] hover:text-[#F4F1E8] mb-10 no-underline transition-colors"
+              className="inline-flex items-center gap-2 text-xs font-black uppercase tracking-widest text-surface-muted hover:text-surface-text mb-10 no-underline transition-colors"
             >
               <ArrowLeft className="w-4 h-4" /> {t('auth.back_home', "Retour à l'accueil")}
             </Link>
 
-            <h1 className="text-4xl md:text-5xl font-black italic font-manga tracking-tighter uppercase text-[#F4F1E8] leading-none">
+            <h1 className="text-4xl md:text-5xl font-black italic font-manga tracking-tighter uppercase text-surface-text leading-none">
               {t('auth.login.title_part1', 'CONTENT DE TE')}{' '}
-              <span className="text-[#E8442B]">{t('auth.login.title_part2', 'REVOIR')}</span>
+              <span className="text-accent-ink">{t('auth.login.title_part2', 'REVOIR')}</span>
             </h1>
-            <p className="mt-4 mb-10 text-base font-medium text-[#8F94A5]">
+            <p className="mt-4 mb-10 text-base font-medium text-surface-muted">
               {t('auth.login.subtitle', 'Connecte-toi pour reprendre la partie.')}
             </p>
 
             <form onSubmit={handleSubmit} className="space-y-5">
               {error && (
-                <div className="bg-[#E8442B]/10 border border-[#E8442B]/50 text-[#E8442B] p-4 rounded-xl text-sm font-bold text-center">
+                <div className="bg-shu/10 border border-shu/50 text-accent-ink p-4 rounded-xl text-sm font-bold text-center">
                   {error}
                 </div>
               )}
@@ -150,7 +150,7 @@ const LoginPage: React.FC = () => {
               {notice && (
                 <div
                   role="status"
-                  className="bg-[#FDB913]/10 border border-[#FDB913]/40 text-[#FDB913] p-4 rounded-xl text-sm font-bold text-center"
+                  className="bg-[#FDB913]/10 border border-warning-ink/40 text-warning-ink p-4 rounded-xl text-sm font-bold text-center"
                 >
                   {notice}
                 </div>
@@ -183,7 +183,7 @@ const LoginPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={handlePasswordReset}
-                    className="text-xs font-black uppercase tracking-widest text-[#FDB913] hover:underline disabled:opacity-50"
+                    className="text-xs font-black uppercase tracking-widest text-warning-ink hover:underline disabled:opacity-50"
                   >
                     {t('auth.login.forgot_password', 'Mot de passe oublié ?')}
                   </button>
@@ -214,11 +214,11 @@ const LoginPage: React.FC = () => {
               </button>
 
               <div className="relative flex py-1 items-center">
-                <div className="flex-grow border-t border-[#F4F1E8]/10"></div>
-                <span className="flex-shrink mx-4 text-[10px] font-black uppercase tracking-widest text-[#8F94A5]">
+                <div className="flex-grow border-t border-surface-text/10"></div>
+                <span className="flex-shrink mx-4 text-[10px] font-black uppercase tracking-widest text-surface-muted">
                   {t('auth.login.social_title', 'Connexions sociales')}
                 </span>
-                <div className="flex-grow border-t border-[#F4F1E8]/10"></div>
+                <div className="flex-grow border-t border-surface-text/10"></div>
               </div>
 
               <div className="grid grid-cols-3 gap-3">
@@ -279,16 +279,16 @@ const LoginPage: React.FC = () => {
                   </svg>
                 </button>
               </div>
-              <p className="text-center text-[10px] font-black uppercase tracking-widest text-[#8F94A5]/70 mt-3">
+              <p className="text-center text-[10px] font-black uppercase tracking-widest text-surface-muted/70 mt-3">
                 {t('auth.login.social_soon_note', 'Discord & MyAnimeList bientôt disponibles')}
               </p>
 
-              <div className="text-center pt-6 border-t border-[#F4F1E8]/10">
-                <p className="text-sm font-bold text-[#8F94A5]">
+              <div className="text-center pt-6 border-t border-surface-text/10">
+                <p className="text-sm font-bold text-surface-muted">
                   {t('auth.login.no_account', 'Pas encore de compte ?')}{' '}
                   <Link
                     to="/auth/register/"
-                    className="text-[#E8442B] hover:underline uppercase tracking-wide"
+                    className="text-accent-ink hover:underline uppercase tracking-wide"
                   >
                     {t('auth.login.create_account', 'Créer un compte')}
                   </Link>

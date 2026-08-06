@@ -15,10 +15,12 @@ const Section: React.FC<{ step: number; title: string; children: React.ReactNode
 }) => (
   <div>
     <div className="flex items-baseline gap-3 mb-4">
-      <span className="shrink-0 w-6 h-6 rounded-md bg-[#E8442B]/12 text-[#E8442B] grid place-items-center font-black text-xs">
+      <span className="shrink-0 w-6 h-6 rounded-md bg-shu/12 text-accent-ink grid place-items-center font-black text-xs">
         {step}
       </span>
-      <h2 className="text-[11px] font-black uppercase tracking-[0.2em] text-[#8F94A5]">{title}</h2>
+      <h2 className="text-[11px] font-black uppercase tracking-[0.2em] text-surface-muted">
+        {title}
+      </h2>
     </div>
     {children}
   </div>
@@ -36,25 +38,25 @@ const AkinetixLobbyPage: React.FC = () => {
       key: 'Easy',
       label: t('games.akinetix.lobby.diff_easy', 'Facile'),
       sub: t('games.akinetix.lobby.diff_easy_sub', 'Très connus'),
-      active: 'border-[#FDB913] bg-[#FDB913]/10 text-[#FDB913]',
+      active: 'border-warning-ink bg-[#FDB913]/10 text-warning-ink',
     },
     {
       key: 'Normal',
       label: t('games.akinetix.lobby.diff_normal', 'Normal'),
       sub: t('games.akinetix.lobby.diff_normal_sub', 'Grand public'),
-      active: 'border-[#FDB913] bg-[#FDB913]/10 text-[#FDB913]',
+      active: 'border-warning-ink bg-[#FDB913]/10 text-warning-ink',
     },
     {
       key: 'Hard',
       label: t('games.akinetix.lobby.diff_hard', 'Difficile'),
       sub: t('games.akinetix.lobby.diff_hard_sub', 'Connaisseurs'),
-      active: 'border-[#E8442B] bg-[#E8442B]/10 text-[#E8442B]',
+      active: 'border-shu bg-shu/10 text-accent-ink',
     },
     {
       key: 'Impossible',
       label: t('games.akinetix.lobby.diff_impossible', 'Impossible'),
       sub: t('games.akinetix.lobby.diff_impossible_sub', 'Pépites obscures'),
-      active: 'border-[#E8442B] bg-[#E8442B]/10 text-[#E8442B]',
+      active: 'border-shu bg-shu/10 text-accent-ink',
     },
   ];
 
@@ -128,7 +130,7 @@ const AkinetixLobbyPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#0B0C10] text-[#F4F1E8]">
+    <div className="min-h-screen bg-surface-bg text-surface-text">
       <div className="max-w-3xl mx-auto px-6 py-14">
         {/* Header — plaque de protocole */}
         <header className="relative mb-12">
@@ -140,23 +142,23 @@ const AkinetixLobbyPage: React.FC = () => {
             <span className="explore-stamp -rotate-2" aria-hidden>
               読
             </span>
-            <span className="text-[10px] font-black uppercase tracking-[0.3em] text-[#E8442B]">
+            <span className="text-[10px] font-black uppercase tracking-[0.3em] text-accent-ink">
               {t('games.akinetix.lobby.kicker', 'Lecture de pensées')}
             </span>
           </div>
-          <h1 className="font-manga relative mt-4 text-5xl md:text-6xl font-black uppercase italic leading-none tracking-tighter text-[#F4F1E8]">
-            AKI<span className="text-[#E8442B]">NETIX</span>
+          <h1 className="font-manga relative mt-4 text-5xl md:text-6xl font-black uppercase italic leading-none tracking-tighter text-surface-text">
+            AKI<span className="text-accent-ink">NETIX</span>
           </h1>
-          <p className="relative mt-4 max-w-2xl text-base leading-relaxed text-[#8F94A5]">
+          <p className="relative mt-4 max-w-2xl text-base leading-relaxed text-surface-muted">
             {t(
               'games.akinetix.lobby.subtitle',
               'Choisis ton mode et ton univers, puis laisse la magie opérer.',
             )}
           </p>
-          <span className="relative mt-8 block h-px bg-[#F4F1E8]/10" aria-hidden />
+          <span className="relative mt-8 block h-px bg-surface-text/10" aria-hidden />
         </header>
 
-        <div className="rounded-2xl border border-[#F4F1E8]/10 bg-[#0F1016] p-6 sm:p-8 md:p-9 space-y-10">
+        <div className="rounded-2xl border border-surface-text/10 bg-surface-card p-6 sm:p-8 md:p-9 space-y-10">
           {/* Mode */}
           <Section step={1} title={t('games.akinetix.lobby.step_mode', 'Mode de jeu')}>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -167,24 +169,24 @@ const AkinetixLobbyPage: React.FC = () => {
                   aria-pressed={mode === key}
                   className={`flex flex-col items-start gap-3 p-5 rounded-2xl border-2 text-left transition-colors ${
                     mode === key
-                      ? 'border-[#FDB913] bg-[#FDB913]/10'
-                      : 'border-[#F4F1E8]/10 hover:border-[#FDB913]/50'
+                      ? 'border-warning-ink bg-[#FDB913]/10'
+                      : 'border-surface-text/10 hover:border-warning-ink/50'
                   }`}
                 >
                   <div className="flex items-center gap-3">
                     <Icon
-                      className={`w-8 h-8 ${mode === key ? 'text-[#FDB913]' : 'text-[#8F94A5]'}`}
+                      className={`w-8 h-8 ${mode === key ? 'text-warning-ink' : 'text-surface-muted'}`}
                     />
                     <div>
-                      <span className="block font-manga text-lg text-[#F4F1E8] leading-none">
+                      <span className="block font-manga text-lg text-surface-text leading-none">
                         {label}
                       </span>
-                      <span className="text-[10px] font-bold uppercase tracking-widest text-[#8F94A5]">
+                      <span className="text-[10px] font-bold uppercase tracking-widest text-surface-muted">
                         {sub}
                       </span>
                     </div>
                   </div>
-                  <p className="text-xs font-medium text-[#8F94A5] leading-relaxed">{desc}</p>
+                  <p className="text-xs font-medium text-surface-muted leading-relaxed">{desc}</p>
                 </button>
               ))}
             </div>
@@ -200,17 +202,17 @@ const AkinetixLobbyPage: React.FC = () => {
                   aria-pressed={universe === key}
                   className={`flex flex-col items-center gap-3 p-5 sm:p-6 rounded-2xl border-2 transition-colors ${
                     universe === key
-                      ? 'border-[#FDB913] bg-[#FDB913]/10'
-                      : 'border-[#F4F1E8]/10 hover:border-[#FDB913]/50'
+                      ? 'border-warning-ink bg-[#FDB913]/10'
+                      : 'border-surface-text/10 hover:border-warning-ink/50'
                   }`}
                 >
                   <Icon
-                    className={`w-8 h-8 sm:w-9 sm:h-9 ${universe === key ? 'text-[#FDB913]' : 'text-[#8F94A5]'}`}
+                    className={`w-8 h-8 sm:w-9 sm:h-9 ${universe === key ? 'text-warning-ink' : 'text-surface-muted'}`}
                   />
-                  <span className="font-manga text-base sm:text-lg text-[#F4F1E8] text-center leading-none">
+                  <span className="font-manga text-base sm:text-lg text-surface-text text-center leading-none">
                     {label}
                   </span>
-                  <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-widest text-[#8F94A5] text-center">
+                  <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-widest text-surface-muted text-center">
                     {sub}
                   </span>
                 </button>
@@ -224,20 +226,20 @@ const AkinetixLobbyPage: React.FC = () => {
               options={DIFFICULTIES}
               value={difficulty}
               onChange={setDifficulty}
-              hoverClassName="hover:border-[#FDB913]/40"
+              hoverClassName="hover:border-warning-ink/40"
             />
           </Section>
 
           {/* Launch */}
           <button
             onClick={launch}
-            className="w-full flex items-center justify-center gap-3 bg-[#E8442B] hover:bg-[#c93a24] text-[#F4F1E8] font-manga font-black italic uppercase tracking-widest text-lg py-5 rounded-xl transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FDB913]"
+            className="w-full flex items-center justify-center gap-3 bg-shu hover:bg-shu-bright text-on-accent font-manga font-black italic uppercase tracking-widest text-lg py-5 rounded-xl transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-warning-ink"
           >
             <Play className="w-6 h-6 fill-current" />{' '}
             {t('games.akinetix.lobby.launch', 'Lancer la partie')}
           </button>
-          <p className="-mt-4 text-center text-[11px] font-bold uppercase tracking-widest text-[#8F94A5] flex items-center justify-center gap-1.5">
-            <Sparkles className="w-3.5 h-3.5 text-[#FDB913]" />
+          <p className="-mt-4 text-center text-[11px] font-bold uppercase tracking-widest text-surface-muted flex items-center justify-center gap-1.5">
+            <Sparkles className="w-3.5 h-3.5 text-warning-ink" />
             {MODES.find((m) => m.key === mode)?.label} ·{' '}
             {UNIVERSES.find((u) => u.key === universe)?.label} ·{' '}
             {DIFFICULTIES.find((d) => d.key === difficulty)?.label}

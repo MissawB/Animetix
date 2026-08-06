@@ -62,10 +62,13 @@ const UndercoverRoom: React.FC = () => {
   // Paint revealed roles metadata.
   const roleMeta = (role?: string): { label: string; cls: string } => {
     if (role === 'Undercover')
-      return { label: t('games.undercover.roles.intruder', '⚠ Intrus'), cls: 'text-[#E8442B]' };
+      return { label: t('games.undercover.roles.intruder', '⚠ Intrus'), cls: 'text-accent-ink' };
     if (role === 'MrWhite')
-      return { label: t('games.undercover.roles.mrwhite', '◐ Mr. White'), cls: 'text-[#F4F1E8]' };
-    return { label: t('games.undercover.roles.civil', '✓ Civil'), cls: 'text-[#FDB913]' };
+      return {
+        label: t('games.undercover.roles.mrwhite', '◐ Mr. White'),
+        cls: 'text-surface-text',
+      };
+    return { label: t('games.undercover.roles.civil', '✓ Civil'), cls: 'text-warning-ink' };
   };
 
   const STATUS: Record<string, string> = {
@@ -81,7 +84,7 @@ const UndercoverRoom: React.FC = () => {
   if (!connected) {
     return (
       <div className="min-h-[60vh] grid place-items-center">
-        <div className="flex flex-col items-center gap-4 text-[#E8442B]">
+        <div className="flex flex-col items-center gap-4 text-accent-ink">
           <Radio className="w-12 h-12 animate-pulse" />
           <p className="font-black uppercase tracking-[0.4em] animate-pulse">
             {t('games.undercover.room.connecting', 'Connexion au réseau sécurisé…')}
@@ -96,7 +99,7 @@ const UndercoverRoom: React.FC = () => {
   const iAmPendingWhite = state === 'mrwhite_guess' && pendingWhite === myId;
   const isMrWhite = myRole.role === 'MrWhite';
 
-  const panel = 'rounded-2xl border border-[#F4F1E8]/10 bg-[#0F1016]';
+  const panel = 'rounded-2xl border border-surface-text/10 bg-surface-card';
 
   // ── Winner banner content (ended) ───────────────────────────────────────
   const winnerBanner = () => {
@@ -104,14 +107,14 @@ const UndercoverRoom: React.FC = () => {
     const whites = result?.mrwhite_winners || [];
     if (w === 'civils') {
       return {
-        cls: 'bg-[#FDB913]/10 border-[#FDB913]',
+        cls: 'bg-[#FDB913]/10 border-warning-ink',
         title: t('games.undercover.room.winner_civils_title', '🎯 Les Civils gagnent !'),
         sub: t('games.undercover.room.winner_civils_sub', 'Toutes les menaces ont été démasquées.'),
       };
     }
     if (w === 'mrwhite') {
       return {
-        cls: 'bg-[#F4F1E8]/10 border-[#F4F1E8]',
+        cls: 'bg-surface-text/10 border-surface-text',
         title: t('games.undercover.room.winner_mrwhite_title', '◐ Mr. White gagne !'),
         sub: t('games.undercover.room.winner_mrwhite_sub', {
           defaultValue: '{{names}} a deviné le mot des civils.',
@@ -120,7 +123,7 @@ const UndercoverRoom: React.FC = () => {
       };
     }
     return {
-      cls: 'bg-[#E8442B]/10 border-[#E8442B]',
+      cls: 'bg-shu/10 border-shu',
       title: t('games.undercover.room.winner_intruders_title', '🕵️ Les infiltrés gagnent !'),
       sub: whites.length
         ? t('games.undercover.room.winner_intruders_sub_mrwhite', {
@@ -134,20 +137,20 @@ const UndercoverRoom: React.FC = () => {
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8">
       {/* ── Mission banner ───────────────────────────────── */}
-      <div className="relative overflow-hidden rounded-2xl border border-[#F4F1E8]/10 bg-[#0F1016] p-7 sm:p-9 mb-8">
+      <div className="relative overflow-hidden rounded-2xl border border-surface-text/10 bg-surface-card p-7 sm:p-9 mb-8">
         <div
           className="explore-halftone absolute -inset-x-6 -top-10 h-40 pointer-events-none"
           aria-hidden
         />
         <div className="relative">
-          <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.4em] text-[#E8442B] mb-3">
+          <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.4em] text-accent-ink mb-3">
             <span className="explore-stamp -rotate-2" aria-hidden>
               潜
             </span>
             <Fingerprint className="w-4 h-4" />{' '}
             {t('games.undercover.classified_badge', 'Dossier classifié · Undercover')}
-            <span className="ml-2 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#E8442B]/15 text-[#E8442B] normal-case tracking-wider">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#E8442B] animate-pulse" />{' '}
+            <span className="ml-2 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-shu/15 text-accent-ink normal-case tracking-wider">
+              <span className="w-1.5 h-1.5 rounded-full bg-shu animate-pulse" />{' '}
               {players.length > 1
                 ? t('games.undercover.room.agents_count_plural', {
                     defaultValue: '{{count}} agents',
@@ -159,7 +162,7 @@ const UndercoverRoom: React.FC = () => {
                   })}
             </span>
             {round > 0 && state !== 'ended' && (
-              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#F4F1E8]/10 text-[#8F94A5] normal-case tracking-wider">
+              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-surface-text/10 text-surface-muted normal-case tracking-wider">
                 {t('games.undercover.room.round_badge', {
                   defaultValue: 'Manche {{round}}',
                   round,
@@ -168,7 +171,9 @@ const UndercoverRoom: React.FC = () => {
             )}
             <span
               className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full normal-case tracking-wider ${
-                isPublic ? 'bg-[#FDB913]/15 text-[#FDB913]' : 'bg-[#F4F1E8]/10 text-[#8F94A5]'
+                isPublic
+                  ? 'bg-[#FDB913]/15 text-warning-ink'
+                  : 'bg-surface-text/10 text-surface-muted'
               }`}
             >
               {isPublic ? <Globe className="w-3 h-3" /> : <EyeOff className="w-3 h-3" />}
@@ -178,25 +183,25 @@ const UndercoverRoom: React.FC = () => {
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-            <h1 className="text-5xl sm:text-7xl font-black italic font-manga uppercase tracking-tighter text-[#F4F1E8] leading-none">
+            <h1 className="text-5xl sm:text-7xl font-black italic font-manga uppercase tracking-tighter text-surface-text leading-none">
               {t('games.undercover.room.title', 'Mission')}
             </h1>
             <button
               onClick={copyCode}
               title={t('games.undercover.room.copy_code_title', 'Copier le code de la salle')}
-              className="group inline-flex items-center gap-3 rounded-xl border border-[#FDB913]/40 bg-[#FDB913]/10 hover:bg-[#FDB913]/20 px-5 py-2.5 transition-colors"
+              className="group inline-flex items-center gap-3 rounded-xl border border-warning-ink/40 bg-[#FDB913]/10 hover:bg-[#FDB913]/20 px-5 py-2.5 transition-colors"
             >
-              <span className="text-3xl sm:text-4xl font-black tracking-[0.25em] text-[#FDB913] font-mono">
+              <span className="text-3xl sm:text-4xl font-black tracking-[0.25em] text-warning-ink font-mono">
                 {code}
               </span>
               {copied ? (
-                <Check className="w-5 h-5 text-[#FDB913]" />
+                <Check className="w-5 h-5 text-warning-ink" />
               ) : (
-                <Copy className="w-5 h-5 text-[#FDB913] opacity-60 group-hover:opacity-100" />
+                <Copy className="w-5 h-5 text-warning-ink opacity-60 group-hover:opacity-100" />
               )}
             </button>
           </div>
-          <p className="mt-3 text-sm font-bold uppercase tracking-widest text-[#8F94A5]">
+          <p className="mt-3 text-sm font-bold uppercase tracking-widest text-surface-muted">
             {STATUS[state]}
           </p>
         </div>

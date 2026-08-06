@@ -51,9 +51,16 @@ jobs:
       with:
         python-version: '3.12'
     - name: Install Tools
-      # Pin black so CI formatting matches local (black's formatting changes
-      # between releases; an unpinned install drifted from the committed style).
-      run: pip install ruff==0.15.17 black==26.5.1 mypy
+      # All three are PINNED, on purpose: an upstream release must never be able
+      # to redden this job with no code change. That is exactly what happened on
+      # 2026-08-06 — mypy was unpinned, moved 2.1 -> 2.3, and surfaced 5 errors
+      # in already-committed code (2.3 types `Optional[str] or str` as
+      # `str | None`). Black likewise shifts its formatting between releases and
+      # an unpinned install had already drifted from the committed style.
+      # Dependabot does NOT see these (they are a `pip install` in a run step),
+      # so raising them is a deliberate act: bump here, reinstall .venv-tools
+      # with the same versions (docs/COMMANDS.md §6), fix the fallout, commit.
+      run: pip install ruff==0.15.17 black==26.5.1 mypy==2.3.0
     - name: Run Checks
       run: |
         ruff check .

@@ -79,7 +79,7 @@ class VlmRerankProcessor(StateProcessor):
                 type="thought",
                 content=f"[VLM-Reranker] Échec de l'analyse visuelle : {str(e)}",
             ).model_dump()
-        except (InferenceError, InfrastructureError, RuntimeError) as e:
+        except (InfrastructureError, RuntimeError) as e:
             logger.error(f"Unexpected error in VLM Reranker: {e}")
             yield StreamStep(
                 type="thought",

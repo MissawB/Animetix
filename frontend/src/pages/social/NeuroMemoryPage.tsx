@@ -54,9 +54,9 @@ const NeuroMemoryPage: React.FC = () => {
 
   if (isLoading)
     return (
-      <div className="flex min-h-screen w-full flex-col items-center justify-center bg-[#0B0C10]">
-        <Loader2 className="mb-8 h-12 w-12 animate-spin text-[#FDB913]" aria-hidden="true" />
-        <p className="text-sm font-black uppercase tracking-[0.3em] text-[#8F94A5]">
+      <div className="flex min-h-screen w-full flex-col items-center justify-center bg-surface-bg">
+        <Loader2 className="mb-8 h-12 w-12 animate-spin text-warning-ink" aria-hidden="true" />
+        <p className="text-sm font-black uppercase tracking-[0.3em] text-surface-muted">
           {t('social.neuro.loading', 'Accessing Neural Engrams...')}
         </p>
       </div>
@@ -87,22 +87,22 @@ const NeuroMemoryPage: React.FC = () => {
               </span>
             }
           >
-            <p className="mb-8 text-sm leading-relaxed text-[#8F94A5]">
+            <p className="mb-8 text-sm leading-relaxed text-surface-muted">
               {t(
                 'social.neuro.trust_desc',
                 'Vous avez un contrôle total sur ce que le solveur Z3 déduit de vos interactions. Vous pouvez réinitialiser votre profil logique à tout moment.',
               )}
             </p>
-            <div className="mb-8 rounded-xl border border-[#F4F1E8]/10 bg-[#0B0C10] p-6">
+            <div className="mb-8 rounded-xl border border-surface-text/10 bg-surface-bg p-6">
               <div className="mb-2 flex items-center justify-between">
-                <span className="text-[10px] font-black uppercase tracking-widest text-[#8F94A5]">
+                <span className="text-[10px] font-black uppercase tracking-widest text-surface-muted">
                   Signaux neuronaux
                 </span>
-                <span className="font-manga text-xl font-black italic text-[#FDB913]">
+                <span className="font-manga text-xl font-black italic text-warning-ink">
                   {data?.total_signals || 0}
                 </span>
               </div>
-              <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#F4F1E8]/10">
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-text/10">
                 <motion.div
                   initial={{ width: 0 }}
                   animate={{ width: '75%' }}
@@ -126,16 +126,16 @@ const NeuroMemoryPage: React.FC = () => {
 
           <LabPanel title={t('social.neuro.deduction_system', 'Système de Déduction')}>
             <ul className="space-y-4">
-              <li className="flex gap-3 text-xs leading-relaxed text-[#8F94A5]">
-                <Target className="h-4 w-4 shrink-0 text-[#FDB913]" aria-hidden="true" /> Solveur
+              <li className="flex gap-3 text-xs leading-relaxed text-surface-muted">
+                <Target className="h-4 w-4 shrink-0 text-warning-ink" aria-hidden="true" /> Solveur
                 formel : Z3 theorem prover.
               </li>
-              <li className="flex gap-3 text-xs leading-relaxed text-[#8F94A5]">
-                <Scale className="h-4 w-4 shrink-0 text-[#FDB913]" aria-hidden="true" />{' '}
+              <li className="flex gap-3 text-xs leading-relaxed text-surface-muted">
+                <Scale className="h-4 w-4 shrink-0 text-warning-ink" aria-hidden="true" />{' '}
                 {t('social.neuro.constraints', 'Contraintes: Logique SAT binaire.')}
               </li>
-              <li className="flex gap-3 text-xs leading-relaxed text-[#8F94A5]">
-                <Lock className="h-4 w-4 shrink-0 text-[#FDB913]" aria-hidden="true" />{' '}
+              <li className="flex gap-3 text-xs leading-relaxed text-surface-muted">
+                <Lock className="h-4 w-4 shrink-0 text-warning-ink" aria-hidden="true" />{' '}
                 Confidentialité : inférence local-first.
               </li>
             </ul>
@@ -150,32 +150,32 @@ const NeuroMemoryPage: React.FC = () => {
                 data.deduced_rules.map((item: DeducedRule) => (
                   <div
                     key={item.id}
-                    className="flex flex-col justify-between rounded-xl border border-[#F4F1E8]/10 bg-[#0B0C10] p-5 transition-colors hover:border-[#FDB913]/40"
+                    className="flex flex-col justify-between rounded-xl border border-surface-text/10 bg-surface-bg p-5 transition-colors hover:border-warning-ink/40"
                   >
                     <div>
                       <div className="mb-4 flex items-start justify-between">
-                        <div className="rounded-lg bg-[#FDB913]/10 p-2.5 text-[#FDB913]">
+                        <div className="rounded-lg bg-[#FDB913]/10 p-2.5 text-warning-ink">
                           <Zap className="h-4 w-4 fill-current" aria-hidden="true" />
                         </div>
-                        <span className="text-[9px] font-black uppercase tracking-widest text-[#8F94A5]">
+                        <span className="text-[9px] font-black uppercase tracking-widest text-surface-muted">
                           {item.source}
                         </span>
                       </div>
-                      <h4 className="font-manga mb-2 text-lg font-black uppercase italic tracking-tighter text-[#F4F1E8]">
+                      <h4 className="font-manga mb-2 text-lg font-black uppercase italic tracking-tighter text-surface-text">
                         {item.rule.replace(' == ', ': ')}
                       </h4>
-                      <p className="text-[10px] leading-relaxed text-[#8F94A5]">
+                      <p className="text-[10px] leading-relaxed text-surface-muted">
                         {t(
                           'social.neuro.deduced_via',
                           'Déduit via analyse sémantique des feedbacks récents.',
                         )}
                       </p>
                     </div>
-                    <div className="mt-6 flex items-center justify-between border-t border-[#F4F1E8]/10 pt-4">
-                      <span className="text-[10px] font-black uppercase tracking-widest text-[#FDB913]">
+                    <div className="mt-6 flex items-center justify-between border-t border-surface-text/10 pt-4">
+                      <span className="text-[10px] font-black uppercase tracking-widest text-warning-ink">
                         Confiance : {item.confidence * 100}%
                       </span>
-                      <button className="text-[#E8442B]/50 transition-colors hover:text-[#E8442B]">
+                      <button className="text-accent-ink/50 transition-colors hover:text-accent-ink">
                         <Trash2 className="h-4 w-4" aria-hidden="true" />
                       </button>
                     </div>
@@ -205,7 +205,7 @@ const NeuroMemoryPage: React.FC = () => {
             </span>
           }
         >
-          <p className="mb-6 text-xs leading-relaxed text-[#8F94A5]">
+          <p className="mb-6 text-xs leading-relaxed text-surface-muted">
             {t(
               'social.neuro.signal_desc',
               'Ajustez le poids de chaque interaction ou révoquez les signaux obsolètes.',
@@ -218,16 +218,16 @@ const NeuroMemoryPage: React.FC = () => {
                   key={signal.id}
                   className={`flex flex-col items-center gap-8 rounded-xl border p-6 transition-colors md:flex-row ${
                     signal.is_ignored
-                      ? 'border-[#F4F1E8]/5 bg-[#0B0C10] opacity-40'
-                      : 'border-[#F4F1E8]/10 bg-[#0B0C10] hover:border-[#FDB913]/30'
+                      ? 'border-surface-text/5 bg-surface-bg opacity-40'
+                      : 'border-surface-text/10 bg-surface-bg hover:border-warning-ink/30'
                   }`}
                 >
                   <div className="flex shrink-0 items-center gap-4">
                     <div
                       className={`rounded-lg p-2.5 ${
                         signal.is_positive
-                          ? 'bg-[#FDB913]/10 text-[#FDB913]'
-                          : 'bg-[#E8442B]/10 text-[#E8442B]'
+                          ? 'bg-[#FDB913]/10 text-warning-ink'
+                          : 'bg-shu/10 text-accent-ink'
                       }`}
                     >
                       {signal.is_positive ? (
@@ -237,20 +237,20 @@ const NeuroMemoryPage: React.FC = () => {
                       )}
                     </div>
                     <div className="text-right">
-                      <p className="text-[9px] font-black uppercase tracking-widest text-[#8F94A5]">
+                      <p className="text-[9px] font-black uppercase tracking-widest text-surface-muted">
                         Poids
                       </p>
-                      <p className="font-manga text-sm font-black italic text-[#F4F1E8]">
+                      <p className="font-manga text-sm font-black italic text-surface-text">
                         x{signal.weight.toFixed(1)}
                       </p>
                     </div>
                   </div>
 
                   <div className="flex-grow">
-                    <p className="text-xs font-bold italic text-[#F4F1E8]/70">
+                    <p className="text-xs font-bold italic text-surface-text/70">
                       "{signal.input_context}"
                     </p>
-                    <p className="mt-1 text-[9px] font-black uppercase tracking-widest text-[#8F94A5]">
+                    <p className="mt-1 text-[9px] font-black uppercase tracking-widest text-surface-muted">
                       {new Date(signal.created_at).toLocaleDateString()} • {signal.feedback_type}
                     </p>
                   </div>
@@ -271,9 +271,9 @@ const NeuroMemoryPage: React.FC = () => {
                             weight: parseFloat(e.target.value),
                           })
                         }
-                        className="h-1 w-full cursor-pointer appearance-none rounded-lg bg-[#F4F1E8]/10 accent-[#FDB913]"
+                        className="h-1 w-full cursor-pointer appearance-none rounded-lg bg-surface-text/10 accent-[#FDB913]"
                       />
-                      <div className="flex justify-between text-[8px] font-black uppercase text-[#8F94A5]">
+                      <div className="flex justify-between text-[8px] font-black uppercase text-surface-muted">
                         <span>Faible</span>
                         <span>Dominant</span>
                       </div>
@@ -289,8 +289,8 @@ const NeuroMemoryPage: React.FC = () => {
                       }
                       className={`${LAB_BTN_GHOST} ${
                         signal.is_ignored
-                          ? 'hover:border-[#FDB913] hover:text-[#FDB913]'
-                          : 'hover:border-[#E8442B] hover:text-[#E8442B]'
+                          ? 'hover:border-warning-ink hover:text-warning-ink'
+                          : 'hover:border-shu hover:text-accent-ink'
                       }`}
                     >
                       {signal.is_ignored ? (

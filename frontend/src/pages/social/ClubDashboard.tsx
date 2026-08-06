@@ -94,7 +94,7 @@ const ClubDashboard: React.FC = () => {
 
   if (isLoadingClub) {
     return (
-      <div className="min-h-screen animate-pulse bg-[#0B0C10] p-20 text-center font-black uppercase tracking-widest text-[#F4F1E8]">
+      <div className="min-h-screen animate-pulse bg-surface-bg p-20 text-center font-black uppercase tracking-widest text-surface-text">
         {t('social.club.syncing', 'Synchronisation avec le club...')}
       </div>
     );
@@ -104,21 +104,21 @@ const ClubDashboard: React.FC = () => {
   const description = club?.description;
 
   return (
-    <div className="flex h-screen flex-col overflow-hidden bg-[#0B0C10] text-[#F4F1E8]">
+    <div className="flex h-screen flex-col overflow-hidden bg-surface-bg text-surface-text">
       {/* Header */}
-      <div className="flex flex-none items-center justify-between border-b border-[#F4F1E8]/10 p-4 lg:p-6">
+      <div className="flex flex-none items-center justify-between border-b border-surface-text/10 p-4 lg:p-6">
         <div className="flex items-center gap-4">
           <Link
             to="/social/discovery/"
-            className="rounded-xl p-2 text-[#8F94A5] transition-colors hover:bg-[#F4F1E8]/5 hover:text-[#F4F1E8]"
+            className="rounded-xl p-2 text-surface-muted transition-colors hover:bg-surface-text/5 hover:text-surface-text"
           >
             <ChevronLeft className="w-6 h-6" />
           </Link>
           <div>
-            <h1 className="font-manga text-xl font-black uppercase italic leading-none tracking-tighter text-[#F4F1E8]">
+            <h1 className="font-manga text-xl font-black uppercase italic leading-none tracking-tighter text-surface-text">
               {clubName}
             </h1>
-            <div className="mt-1 flex items-center gap-2 text-[#8F94A5]">
+            <div className="mt-1 flex items-center gap-2 text-surface-muted">
               <Users className="w-3 h-3" />
               <span className="text-[10px] font-bold uppercase tracking-widest">
                 {t('social.club.active_members', '{{count}} Membres actifs', {
@@ -131,13 +131,13 @@ const ClubDashboard: React.FC = () => {
 
         <div className="flex items-center gap-2">
           {/* Tabs Selector */}
-          <div className="mr-4 flex rounded-xl border border-[#F4F1E8]/10 bg-[#0F1016] p-1">
+          <div className="mr-4 flex rounded-xl border border-surface-text/10 bg-surface-card p-1">
             <button
               onClick={() => setActiveTab('chat')}
               className={`rounded-lg px-4 py-2 text-xs font-black uppercase tracking-wider transition-colors ${
                 activeTab === 'chat'
-                  ? 'bg-[#E8442B] text-[#F4F1E8]'
-                  : 'text-[#8F94A5] hover:text-[#F4F1E8]'
+                  ? 'bg-shu text-on-accent'
+                  : 'text-surface-muted hover:text-surface-text'
               }`}
             >
               {t('social.club.discussion', 'Discussion')}
@@ -146,18 +146,18 @@ const ClubDashboard: React.FC = () => {
               onClick={() => setActiveTab('events')}
               className={`rounded-lg px-4 py-2 text-xs font-black uppercase tracking-wider transition-colors ${
                 activeTab === 'events'
-                  ? 'bg-[#E8442B] text-[#F4F1E8]'
-                  : 'text-[#8F94A5] hover:text-[#F4F1E8]'
+                  ? 'bg-shu text-on-accent'
+                  : 'text-surface-muted hover:text-surface-text'
               }`}
             >
               {t('social.club.events', 'Événements ({{count}})', { count: events.length })}
             </button>
           </div>
 
-          <button className="rounded-xl p-2 text-[#8F94A5] transition-colors hover:bg-[#F4F1E8]/5 hover:text-[#F4F1E8]">
+          <button className="rounded-xl p-2 text-surface-muted transition-colors hover:bg-surface-text/5 hover:text-surface-text">
             <Bell className="w-5 h-5" />
           </button>
-          <button className="rounded-xl p-2 text-[#8F94A5] transition-colors hover:bg-[#F4F1E8]/5 hover:text-[#F4F1E8]">
+          <button className="rounded-xl p-2 text-surface-muted transition-colors hover:bg-surface-text/5 hover:text-surface-text">
             <Settings className="w-5 h-5" />
           </button>
         </div>
@@ -178,10 +178,10 @@ const ClubDashboard: React.FC = () => {
             <div className="mx-auto max-w-4xl space-y-6">
               <div className="flex items-center justify-between">
                 <div>
-                  <h2 className="font-manga text-2xl font-black uppercase italic tracking-tight text-[#F4F1E8]">
+                  <h2 className="font-manga text-2xl font-black uppercase italic tracking-tight text-surface-text">
                     {t('social.club.scheduled_events', 'Événements programmés')}
                   </h2>
-                  <p className="mt-1 text-xs font-bold uppercase tracking-wider text-[#8F94A5]">
+                  <p className="mt-1 text-xs font-bold uppercase tracking-wider text-surface-muted">
                     {t(
                       'social.club.events_desc',
                       'Découvrez et rejoignez les activités organisées par le club.',
@@ -190,16 +190,16 @@ const ClubDashboard: React.FC = () => {
                 </div>
                 <button
                   onClick={() => setShowCreateModal(true)}
-                  className="group relative flex items-center gap-2 rounded-xl border-none bg-[#E8442B] px-5 py-3 font-manga text-xs font-black uppercase italic tracking-widest text-[#F4F1E8] transition-colors hover:bg-[#c93a24] cursor-pointer"
+                  className="group relative flex items-center gap-2 rounded-xl border-none bg-shu px-5 py-3 font-manga text-xs font-black uppercase italic tracking-widest text-on-accent transition-colors hover:bg-shu-bright cursor-pointer"
                 >
                   <Plus className="w-4 h-4" /> {t('social.club.create_event', 'Créer un événement')}
                 </button>
               </div>
 
               {events.length === 0 ? (
-                <div className="space-y-4 rounded-2xl border border-dashed border-[#F4F1E8]/15 p-16 text-center">
-                  <Calendar className="mx-auto h-12 w-12 text-[#8F94A5]/40" />
-                  <p className="font-bold text-[#8F94A5]">
+                <div className="space-y-4 rounded-2xl border border-dashed border-surface-text/15 p-16 text-center">
+                  <Calendar className="mx-auto h-12 w-12 text-surface-muted/40" />
+                  <p className="font-bold text-surface-muted">
                     {t(
                       'social.club.no_events',
                       "Aucun événement n'est actuellement programmé pour ce club.",
@@ -207,7 +207,7 @@ const ClubDashboard: React.FC = () => {
                   </p>
                   <button
                     onClick={() => setShowCreateModal(true)}
-                    className="cursor-pointer border-none bg-transparent text-xs font-black uppercase tracking-widest text-[#E8442B] hover:underline"
+                    className="cursor-pointer border-none bg-transparent text-xs font-black uppercase tracking-widest text-accent-ink hover:underline"
                   >
                     {t(
                       'social.club.launch_first_event',
@@ -221,14 +221,14 @@ const ClubDashboard: React.FC = () => {
                     <Link
                       key={event.id}
                       to={`/clubs/${id}/events/${event.id}`}
-                      className="group flex flex-col justify-between rounded-2xl border border-[#F4F1E8]/10 bg-[#0F1016] p-6 text-[#F4F1E8] no-underline transition-colors hover:border-[#E8442B]/40"
+                      className="group flex flex-col justify-between rounded-2xl border border-surface-text/10 bg-surface-card p-6 text-surface-text no-underline transition-colors hover:border-shu/40"
                     >
                       <div className="space-y-4">
                         <div className="flex items-start justify-between">
-                          <span className="rounded-xl bg-[#E8442B]/10 p-3 text-[#E8442B] transition-transform group-hover:scale-110">
+                          <span className="rounded-xl bg-shu/10 p-3 text-accent-ink transition-transform group-hover:scale-110">
                             <Calendar className="w-6 h-6" />
                           </span>
-                          <span className="flex items-center gap-1 rounded-full bg-[#F4F1E8]/5 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-[#8F94A5]">
+                          <span className="flex items-center gap-1 rounded-full bg-surface-text/5 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-surface-muted">
                             <Clock className="w-3 h-3" />
                             {new Date(event.event_date).toLocaleDateString('fr-FR', {
                               day: 'numeric',
@@ -239,15 +239,15 @@ const ClubDashboard: React.FC = () => {
                           </span>
                         </div>
                         <div className="space-y-2">
-                          <h3 className="font-manga line-clamp-1 text-lg font-black uppercase italic tracking-tight text-[#F4F1E8] transition-colors group-hover:text-[#E8442B]">
+                          <h3 className="font-manga line-clamp-1 text-lg font-black uppercase italic tracking-tight text-surface-text transition-colors group-hover:text-accent-ink">
                             {event.title}
                           </h3>
-                          <p className="line-clamp-3 text-xs leading-relaxed text-[#8F94A5]">
+                          <p className="line-clamp-3 text-xs leading-relaxed text-surface-muted">
                             {event.description}
                           </p>
                         </div>
                       </div>
-                      <div className="mt-4 flex items-center justify-between border-t border-[#F4F1E8]/10 pt-4 text-xs font-black uppercase tracking-widest text-[#E8442B]">
+                      <div className="mt-4 flex items-center justify-between border-t border-surface-text/10 pt-4 text-xs font-black uppercase tracking-widest text-accent-ink">
                         <span>{t('social.club.view_details', 'Voir les détails')}</span>
                         <ChevronLeft className="w-4 h-4 rotate-180" />
                       </div>
@@ -260,14 +260,14 @@ const ClubDashboard: React.FC = () => {
         )}
 
         {/* Sidebar - Members & Info */}
-        <div className="hidden w-80 flex-col overflow-hidden border-l border-[#F4F1E8]/10 bg-[#0F1016] lg:flex">
+        <div className="hidden w-80 flex-col overflow-hidden border-l border-surface-text/10 bg-surface-card lg:flex">
           <div className="space-y-8 overflow-y-auto p-6">
             {/* Club Info */}
             <div className="space-y-3">
-              <h3 className="flex items-center gap-2 text-xs font-black uppercase tracking-[0.2em] text-[#8F94A5]">
+              <h3 className="flex items-center gap-2 text-xs font-black uppercase tracking-[0.2em] text-surface-muted">
                 <Info className="w-3 h-3" /> About Club
               </h3>
-              <p className="text-sm leading-relaxed text-[#8F94A5]">
+              <p className="text-sm leading-relaxed text-surface-muted">
                 {description ||
                   t('social.club.no_description', 'Pas de description disponible pour ce club.')}
               </p>
@@ -275,7 +275,7 @@ const ClubDashboard: React.FC = () => {
 
             {/* Member List */}
             <div className="space-y-4">
-              <h3 className="flex items-center gap-2 text-xs font-black uppercase tracking-[0.2em] text-[#8F94A5]">
+              <h3 className="flex items-center gap-2 text-xs font-black uppercase tracking-[0.2em] text-surface-muted">
                 <Users className="w-3 h-3" />{' '}
                 {t('social.club.members_online', 'Membres — {{count}} en ligne', {
                   count: members.filter((m) => m.status === 'online').length,
@@ -285,28 +285,28 @@ const ClubDashboard: React.FC = () => {
                 {members.map((member) => (
                   <div
                     key={member.id}
-                    className="group flex items-center justify-between rounded-xl p-2 transition-colors hover:bg-[#F4F1E8]/5"
+                    className="group flex items-center justify-between rounded-xl p-2 transition-colors hover:bg-surface-text/5"
                   >
                     <div className="flex items-center gap-3">
                       <div className="relative">
-                        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#E8442B]/15 text-xs font-bold text-[#E8442B]">
+                        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-shu/15 text-xs font-bold text-accent-ink">
                           {member.username[0]}
                         </div>
                         <div
-                          className={`absolute -bottom-1 -right-1 h-3 w-3 rounded-full border-2 border-[#0F1016] ${
-                            member.status === 'online' ? 'bg-[#FDB913]' : 'bg-[#8F94A5]'
+                          className={`absolute -bottom-1 -right-1 h-3 w-3 rounded-full border-2 border-surface-card ${
+                            member.status === 'online' ? 'bg-[#FDB913]' : 'bg-surface-muted'
                           }`}
                         />
                       </div>
                       <div>
-                        <p className="text-sm font-bold text-[#F4F1E8]">{member.username}</p>
+                        <p className="text-sm font-bold text-surface-text">{member.username}</p>
                         <p
                           className={`text-[9px] font-black uppercase tracking-widest ${
                             member.role === 'admin'
-                              ? 'text-[#E8442B]'
+                              ? 'text-accent-ink'
                               : member.role === 'moderator'
-                                ? 'text-[#FDB913]'
-                                : 'text-[#8F94A5]'
+                                ? 'text-warning-ink'
+                                : 'text-surface-muted'
                           }`}
                         >
                           {member.role}
@@ -327,13 +327,13 @@ const ClubDashboard: React.FC = () => {
         onClose={() => setShowCreateModal(false)}
         title={t('social.club.plan_event', 'Planifier un événement')}
         size="md"
-        contentClassName="bg-[#0F1016] border border-[#F4F1E8]/10 rounded-2xl shadow-2xl"
+        contentClassName="bg-surface-card border border-surface-text/10 rounded-2xl shadow-2xl"
       >
         <form onSubmit={handleCreateEvent} className="space-y-6">
           <div className="space-y-2">
             <label
               htmlFor="event-title"
-              className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-[#8F94A5]"
+              className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-surface-muted"
             >
               <FileText className="w-3 h-3" />{' '}
               {t('social.club.event_title', "Titre de l'événement")}
@@ -349,14 +349,14 @@ const ClubDashboard: React.FC = () => {
               )}
               value={newEventTitle}
               onChange={(e) => setNewEventTitle(e.target.value)}
-              className="w-full rounded-xl border border-[#F4F1E8]/15 bg-[#0B0C10] p-4 text-sm font-medium text-[#F4F1E8] outline-none transition-colors placeholder:text-[#8F94A5]/60 focus:border-[#FDB913]"
+              className="w-full rounded-xl border border-surface-text/15 bg-surface-bg p-4 text-sm font-medium text-surface-text outline-none transition-colors placeholder:text-surface-muted/60 focus:border-warning-ink"
             />
           </div>
 
           <div className="space-y-2">
             <label
               htmlFor="event-description"
-              className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-[#8F94A5]"
+              className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-surface-muted"
             >
               <Info className="w-3 h-3" />{' '}
               {t('social.club.event_desc_label', "Description de l'activité")}
@@ -372,14 +372,14 @@ const ClubDashboard: React.FC = () => {
               )}
               value={newEventDescription}
               onChange={(e) => setNewEventDescription(e.target.value)}
-              className="w-full resize-none rounded-xl border border-[#F4F1E8]/15 bg-[#0B0C10] p-4 text-sm font-medium text-[#F4F1E8] outline-none transition-colors placeholder:text-[#8F94A5]/60 focus:border-[#FDB913]"
+              className="w-full resize-none rounded-xl border border-surface-text/15 bg-surface-bg p-4 text-sm font-medium text-surface-text outline-none transition-colors placeholder:text-surface-muted/60 focus:border-warning-ink"
             />
           </div>
 
           <div className="space-y-2">
             <label
               htmlFor="event-date"
-              className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-[#8F94A5]"
+              className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-surface-muted"
             >
               <Clock className="w-3 h-3" /> {t('social.club.event_date', 'Date et Heure')}
             </label>
@@ -390,14 +390,14 @@ const ClubDashboard: React.FC = () => {
               aria-label={t('social.club.event_date', 'Date et Heure')}
               value={newEventDate}
               onChange={(e) => setNewEventDate(e.target.value)}
-              className="w-full rounded-xl border border-[#F4F1E8]/15 bg-[#0B0C10] p-4 text-sm font-medium text-[#F4F1E8] outline-none transition-colors focus:border-[#FDB913]"
+              className="w-full rounded-xl border border-surface-text/15 bg-surface-bg p-4 text-sm font-medium text-surface-text outline-none transition-colors focus:border-warning-ink"
             />
           </div>
 
           <button
             type="submit"
             disabled={isSubmitting}
-            className="flex w-full items-center justify-center gap-2 rounded-xl border-none bg-[#E8442B] py-4 font-manga text-xs font-black uppercase italic tracking-widest text-[#F4F1E8] transition-colors hover:bg-[#c93a24] disabled:opacity-50 cursor-pointer"
+            className="flex w-full items-center justify-center gap-2 rounded-xl border-none bg-shu py-4 font-manga text-xs font-black uppercase italic tracking-widest text-on-accent transition-colors hover:bg-shu-bright disabled:opacity-50 cursor-pointer"
           >
             {isSubmitting
               ? t('social.club.creating', 'Création en cours...')

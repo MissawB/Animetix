@@ -78,10 +78,10 @@ export const ServerQueueSection: React.FC = () => {
     : undefined;
 
   return (
-    <section className="mb-8 rounded-3xl border border-white/5 bg-white/5 p-6 backdrop-blur-xl">
+    <section className="mb-8 rounded-3xl border border-surface-text/5 bg-surface-text/5 p-6 backdrop-blur-xl">
       <div className="mb-4 flex items-start justify-between gap-4">
         <div className="min-w-0">
-          <p className="flex items-center gap-2 text-[10px] font-black uppercase tracking-wider text-white/40">
+          <p className="flex items-center gap-2 text-[10px] font-black uppercase tracking-wider text-surface-muted">
             <Server className="h-4 w-4" /> Sur le serveur ({queue.length})
           </p>
           {/* La distinction centrale de la conception était écrite trois fois
@@ -90,7 +90,7 @@ export const ServerQueueSection: React.FC = () => {
               chapitres réellement téléchargés dans ce navigateur, ne rien dire
               revenait à affirmer le contraire de ce que la fonctionnalité
               fait. */}
-          <p className="mt-1.5 max-w-prose text-xs leading-relaxed text-white/40">
+          <p className="mt-1.5 max-w-prose text-xs leading-relaxed text-surface-muted">
             Ces chapitres sont préparés sur le disque de Suwayomi :{' '}
             <strong className="font-bold text-amber-300/90">
               ils ne sont pas disponibles hors connexion
@@ -105,7 +105,7 @@ export const ServerQueueSection: React.FC = () => {
             onClick={() => stop.mutate()}
             disabled={stopDisabled}
             title={stopTitle}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-white/10 px-3 py-1.5 text-[10px] font-black uppercase tracking-wider text-white/50 transition-colors hover:border-white/30 hover:text-white/80 disabled:opacity-40"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-surface-text/10 px-3 py-1.5 text-[10px] font-black uppercase tracking-wider text-surface-muted transition-colors hover:border-surface-text/30 hover:text-surface-text/80 disabled:opacity-40"
           >
             <StopCircle className="h-3.5 w-3.5" /> Arrêter
           </button>
@@ -119,11 +119,11 @@ export const ServerQueueSection: React.FC = () => {
       )}
 
       {isError ? (
-        <p className="text-sm text-white/50">
+        <p className="text-sm text-surface-muted">
           Suwayomi est injoignable : impossible de lire sa file de téléchargement.
         </p>
       ) : queue.length === 0 ? (
-        <p className="text-xs italic text-white/30">Rien à télécharger sur le serveur.</p>
+        <p className="text-xs italic text-surface-muted">Rien à télécharger sur le serveur.</p>
       ) : (
         <>
           {data?.state !== 'STARTED' && (
@@ -138,10 +138,10 @@ export const ServerQueueSection: React.FC = () => {
                 key={item.chapter.id}
                 className="flex items-center justify-between gap-4 rounded-xl bg-black/20 px-4 py-2.5 text-sm"
               >
-                <span className="min-w-0 truncate text-white/80">
+                <span className="min-w-0 truncate text-surface-text/80">
                   {item.manga.title} · {item.chapter.name}
                 </span>
-                <span className="shrink-0 text-xs font-black uppercase tracking-wider text-white/40">
+                <span className="shrink-0 text-xs font-black uppercase tracking-wider text-surface-muted">
                   {item.state === 'DOWNLOADING'
                     ? `${Math.round(item.progress * 100)} %`
                     : item.state === 'ERROR'

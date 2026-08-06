@@ -64,7 +64,7 @@ export const TransactionLedgerTable: React.FC<TransactionLedgerTableProps> = ({
               setFilterType(e.target.value);
               setCurrentPage(1);
             }}
-            className="bg-white/5 border border-white/10 rounded-xl px-4 py-2 text-xs font-black uppercase tracking-wider text-gray-400 focus:outline-none focus:border-cyan-400"
+            className="bg-surface-text/5 border border-surface-text/10 rounded-xl px-4 py-2 text-xs font-black uppercase tracking-wider text-surface-muted focus:outline-none focus:border-cyan-400"
           >
             <option value="all">All Categories</option>
             <option value="ad_passive">Passive Mining</option>
@@ -81,7 +81,7 @@ export const TransactionLedgerTable: React.FC<TransactionLedgerTableProps> = ({
               setFilterDirection(e.target.value);
               setCurrentPage(1);
             }}
-            className="bg-white/5 border border-white/10 rounded-xl px-4 py-2 text-xs font-black uppercase tracking-wider text-gray-400 focus:outline-none focus:border-cyan-400"
+            className="bg-surface-text/5 border border-surface-text/10 rounded-xl px-4 py-2 text-xs font-black uppercase tracking-wider text-surface-muted focus:outline-none focus:border-cyan-400"
           >
             <option value="all">All Directions</option>
             <option value="credit">Credits Only (+)</option>
@@ -91,26 +91,26 @@ export const TransactionLedgerTable: React.FC<TransactionLedgerTableProps> = ({
       </div>
 
       {/* Table */}
-      <div className="bg-white/5 border border-white/10 rounded-[2rem] overflow-hidden">
+      <div className="bg-surface-text/5 border border-surface-text/10 rounded-[2rem] overflow-hidden">
         {isLoadingLedger ? (
-          <div className="p-20 text-center text-gray-500 font-black animate-pulse uppercase tracking-[0.2em] text-xs">
+          <div className="p-20 text-center text-surface-muted font-black animate-pulse uppercase tracking-[0.2em] text-xs">
             Querying database ledger...
           </div>
         ) : walletHistory.length > 0 ? (
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse min-w-[600px]">
               <thead>
-                <tr className="border-b border-white/5 bg-white/5">
-                  <th className="p-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-500">
+                <tr className="border-b border-surface-text/5 bg-surface-text/5">
+                  <th className="p-6 text-[10px] font-black uppercase tracking-[0.2em] text-surface-muted">
                     Transaction Description
                   </th>
-                  <th className="p-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-500">
+                  <th className="p-6 text-[10px] font-black uppercase tracking-[0.2em] text-surface-muted">
                     Source type
                   </th>
-                  <th className="p-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-500">
+                  <th className="p-6 text-[10px] font-black uppercase tracking-[0.2em] text-surface-muted">
                     Timestamp
                   </th>
-                  <th className="p-6 text-[10px] font-black uppercase tracking-[0.2em] text-gray-500 text-right">
+                  <th className="p-6 text-[10px] font-black uppercase tracking-[0.2em] text-surface-muted text-right">
                     Amount
                   </th>
                 </tr>
@@ -119,9 +119,9 @@ export const TransactionLedgerTable: React.FC<TransactionLedgerTableProps> = ({
                 {walletHistory.map((t, i) => (
                   <tr
                     key={i}
-                    className="border-b border-white/5 hover:bg-white/5 transition-colors"
+                    className="border-b border-surface-text/5 hover:bg-surface-text/5 transition-colors"
                   >
-                    <td className="p-6 font-bold text-sm text-white">{t.description}</td>
+                    <td className="p-6 font-bold text-sm text-surface-text">{t.description}</td>
                     <td className="p-6">
                       <span
                         className={`text-[8px] font-black uppercase px-3 py-1 rounded-full border ${
@@ -133,7 +133,7 @@ export const TransactionLedgerTable: React.FC<TransactionLedgerTableProps> = ({
                         {transactionTypeLabel(t.type)}
                       </span>
                     </td>
-                    <td className="p-6 text-xs text-gray-500 font-bold">
+                    <td className="p-6 text-xs text-surface-muted font-bold">
                       {new Date(t.date).toLocaleString()}
                     </td>
                     <td
@@ -157,8 +157,8 @@ export const TransactionLedgerTable: React.FC<TransactionLedgerTableProps> = ({
           </div>
         ) : (
           <div className="p-20 text-center space-y-4">
-            <AlertCircle className="w-12 h-12 text-gray-700 mx-auto" />
-            <p className="text-gray-500 font-bold uppercase tracking-widest text-sm">
+            <AlertCircle className="w-12 h-12 text-surface-muted mx-auto" />
+            <p className="text-surface-muted font-bold uppercase tracking-widest text-sm">
               No transaction ledger entries matched your query.
             </p>
           </div>
@@ -166,8 +166,8 @@ export const TransactionLedgerTable: React.FC<TransactionLedgerTableProps> = ({
 
         {/* Pagination Footer */}
         {totalPages > 1 && (
-          <div className="p-6 border-t border-white/5 bg-white/5 flex items-center justify-between">
-            <span className="text-xs font-bold text-gray-500 uppercase tracking-widest">
+          <div className="p-6 border-t border-surface-text/5 bg-surface-text/5 flex items-center justify-between">
+            <span className="text-xs font-bold text-surface-muted uppercase tracking-widest">
               Page {currentPage} of {totalPages}
             </span>
             <div className="flex gap-2">

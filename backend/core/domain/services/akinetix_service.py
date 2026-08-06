@@ -75,7 +75,10 @@ class AkinetixService:
             raise ValueError("Stateful operation requires catalog_db")
         return {
             (item.get("title") or item.get("name", "Inconnu")): prob
-            for item, prob in zip(self.items, self.probs)
+            # `probs` est recalé sur `items` à la construction (len == n_items)
+            # et `_update_classical_probs` préserve la longueur : un écart ici
+            # est un bug, pas un cas à tronquer en silence.
+            for item, prob in zip(self.items, self.probs, strict=True)
         }
 
     def format_question(self, attribute: str) -> str:

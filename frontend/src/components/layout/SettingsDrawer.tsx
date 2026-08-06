@@ -19,7 +19,12 @@ interface SettingsDrawerProps {
 }
 
 const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
-  isSettingsOpen, theme, currentLang, toggleSettings, setTheme, setCurrentLang
+  isSettingsOpen,
+  theme,
+  currentLang,
+  toggleSettings,
+  setTheme,
+  setCurrentLang,
 }) => {
   const { t } = useTranslation();
   const adsEnabled = useAdPreferenceStore((s) => s.adsEnabled);
@@ -28,14 +33,16 @@ const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
   return (
     <aside
       id="settings-drawer"
-      className={`fixed right-0 top-0 h-screen w-80 bg-[#fffcf0] dark:bg-[#1a1a2e] z-[2000] flex flex-col p-8 overflow-y-auto transition-transform duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] shadow-[-20px_0_50px_rgba(0,0,0,0.1)] border-l border-gray-100 dark:border-white/5 ${
+      className={`fixed right-0 top-0 h-screen w-80 bg-surface-card dark:bg-[#1a1a2e] z-[2000] flex flex-col p-8 overflow-y-auto transition-transform duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] shadow-[-20px_0_50px_rgba(0,0,0,0.1)] border-l border-gray-100 dark:border-surface-text/5 ${
         isSettingsOpen ? 'translate-x-0' : 'translate-x-full'
       }`}
     >
       <div className="mb-12 flex items-center justify-between">
-        <span className="manga-font text-2xl tracking-tighter text-black dark:text-white">⚙️ {t('nav.settings', 'Paramètres')}</span>
+        <span className="manga-font text-2xl tracking-tighter text-surface-text">
+          ⚙️ {t('nav.settings', 'Paramètres')}
+        </span>
         <button
-          className="text-3xl hover:rotate-90 transition-transform duration-300 text-black dark:text-white"
+          className="text-3xl hover:rotate-90 transition-transform duration-300 text-surface-text"
           onClick={() => toggleSettings(true)}
           aria-label={t('settings.close_drawer', 'Fermer les paramètres')}
         >
@@ -45,31 +52,33 @@ const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
 
       <div className="space-y-10">
         <div>
-          <p className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-500 dark:text-gray-400 mb-6">
+          <p className="text-[10px] font-black uppercase tracking-[0.2em] text-surface-muted mb-6">
             {t('nav.appearance', 'Apparence')}
           </p>
           <div className="grid grid-cols-3 gap-3">
-            {(['light', 'dark', 'auto'] as const).map(tName => {
+            {(['light', 'dark', 'auto'] as const).map((tName) => {
               const iconMap = {
                 light: <Sun className="w-5 h-5 text-yellow-500 fill-current" />,
                 dark: <Moon className="w-5 h-5 text-blue-500 fill-current" />,
-                auto: <Monitor className="w-5 h-5 text-gray-500" />
+                auto: <Monitor className="w-5 h-5 text-surface-muted" />,
               };
               const labelMap = {
                 light: t('theme.light', 'Clair'),
                 dark: t('theme.dark', 'Sombre'),
-                auto: t('theme.auto', 'Auto')
+                auto: t('theme.auto', 'Auto'),
               };
               return (
                 <button
                   key={tName}
                   onClick={() => setTheme(tName)}
-                  className={`flex flex-col items-center gap-2 p-3 rounded-2xl bg-white/50 dark:bg-black/20 border-2 transition-all ${
-                    theme === tName ? 'border-yellow-400 bg-yellow-400/10' : 'border-transparent hover:border-gray-200'
+                  className={`flex flex-col items-center gap-2 p-3 rounded-2xl bg-surface-text/50 dark:bg-black/20 border-2 transition-all ${
+                    theme === tName
+                      ? 'border-yellow-400 bg-yellow-400/10'
+                      : 'border-transparent hover:border-gray-200'
                   }`}
                 >
                   {iconMap[tName]}
-                  <span className="manga-font text-[9px] text-black dark:text-white">{labelMap[tName]}</span>
+                  <span className="manga-font text-[9px] text-surface-text">{labelMap[tName]}</span>
                 </button>
               );
             })}
@@ -77,32 +86,34 @@ const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
         </div>
 
         <div>
-          <p className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-500 dark:text-gray-400 mb-6">
+          <p className="text-[10px] font-black uppercase tracking-[0.2em] text-surface-muted mb-6">
             {t('nav.lang', 'Langue')}
           </p>
           <div className="space-y-3">
-            {(['Français', 'English'] as const).map(lang => (
+            {(['Français', 'English'] as const).map((lang) => (
               <button
                 key={lang}
                 onClick={() => setCurrentLang(lang)}
-                className="w-full flex items-center justify-between p-4 rounded-2xl text-black dark:text-white hover:bg-white/50 dark:hover:bg-black/20 transition-all text-left"
+                className="w-full flex items-center justify-between p-4 rounded-2xl text-surface-text hover:bg-surface-text/50 dark:hover:bg-black/20 transition-all text-left"
               >
                 <span className="manga-font text-xs">{lang}</span>
-                {currentLang === lang && <CheckCircle2 className="w-4 h-4 text-green-500 fill-current" />}
+                {currentLang === lang && (
+                  <CheckCircle2 className="w-4 h-4 text-green-500 fill-current" />
+                )}
               </button>
             ))}
           </div>
         </div>
 
         <div>
-          <p className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-500 dark:text-gray-400 mb-6">
+          <p className="text-[10px] font-black uppercase tracking-[0.2em] text-surface-muted mb-6">
             {t('settings.ads', 'Publicités')}
           </p>
           <button
             onClick={() => setAdsEnabled(!adsEnabled)}
             aria-label={t('settings.toggle_ads', 'Basculer les publicités')}
             aria-pressed={adsEnabled}
-            className="w-full flex items-center justify-between p-4 rounded-2xl text-black dark:text-white hover:bg-white/50 dark:hover:bg-black/20 transition-all text-left"
+            className="w-full flex items-center justify-between p-4 rounded-2xl text-surface-text hover:bg-surface-text/50 dark:hover:bg-black/20 transition-all text-left"
           >
             <span className="flex items-center gap-3">
               <Megaphone className="w-5 h-5 text-yellow-500" />
@@ -116,13 +127,13 @@ const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
               }`}
             >
               <span
-                className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                className={`inline-block h-4 w-4 transform rounded-full bg-surface-card transition-transform ${
                   adsEnabled ? 'translate-x-6' : 'translate-x-1'
                 }`}
               />
             </span>
           </button>
-          <p className="mt-3 text-[10px] leading-relaxed text-gray-500 dark:text-gray-400 px-1">
+          <p className="mt-3 text-[10px] leading-relaxed text-surface-muted px-1">
             {t(
               'settings.adsHint',
               'Désactiver les pubs met aussi en pause le minage passif de Bx.',
@@ -130,7 +141,7 @@ const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
           </p>
           <button
             onClick={() => window.googlefc?.showRevocationMessage?.()}
-            className="mt-3 w-full flex items-center gap-2 p-3 rounded-2xl text-gray-500 dark:text-gray-400 hover:bg-white/50 dark:hover:bg-black/20 transition-all text-left"
+            className="mt-3 w-full flex items-center gap-2 p-3 rounded-2xl text-surface-muted hover:bg-surface-text/50 dark:hover:bg-black/20 transition-all text-left"
           >
             <ShieldCheck className="w-4 h-4" />
             <span className="manga-font text-[11px]">
@@ -140,7 +151,7 @@ const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
         </div>
       </div>
 
-      <div className="mt-auto opacity-60 text-center text-black dark:text-white">
+      <div className="mt-auto opacity-60 text-center text-surface-text">
         <p className="manga-font text-[8px] tracking-widest">Animetix v6.0.4</p>
       </div>
     </aside>

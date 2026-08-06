@@ -21,7 +21,7 @@ const ResultsPagination: React.FC<ResultsPaginationProps> = ({
       <button
         onClick={onPrev}
         disabled={!pagination.has_previous}
-        className="flex cursor-pointer items-center gap-2 rounded-full border border-[#F4F1E8]/15 bg-transparent px-5 py-2.5 text-[10px] font-black uppercase tracking-widest text-[#8F94A5] transition-colors hover:border-[#FDB913] hover:text-[#F4F1E8] disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:border-[#F4F1E8]/15 disabled:hover:text-[#8F94A5]"
+        className="flex cursor-pointer items-center gap-2 rounded-full border border-surface-text/15 bg-transparent px-5 py-2.5 text-[10px] font-black uppercase tracking-widest text-surface-muted transition-colors hover:border-warning-ink hover:text-surface-text disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:border-surface-text/15 disabled:hover:text-surface-muted"
       >
         <ChevronLeft className="h-3.5 w-3.5" /> Précédent
       </button>
@@ -48,8 +48,8 @@ const ResultsPagination: React.FC<ResultsPaginationProps> = ({
               onClick={() => onSelectPage(pageNum)}
               className={`h-10 w-10 cursor-pointer rounded-xl text-[10px] font-black transition-colors ${
                 pageNum === currentPage
-                  ? 'border border-[#FDB913]/60 bg-[#FDB913]/10 text-[#FDB913]'
-                  : 'border border-transparent bg-[#0F1016] text-[#8F94A5] hover:text-[#F4F1E8]'
+                  ? 'border border-warning-ink/60 bg-[#FDB913]/10 text-warning-ink'
+                  : 'border border-transparent bg-surface-card text-surface-muted hover:text-surface-text'
               }`}
             >
               {pageNum}
@@ -61,7 +61,7 @@ const ResultsPagination: React.FC<ResultsPaginationProps> = ({
       <button
         onClick={onNext}
         disabled={!pagination.has_next}
-        className="flex cursor-pointer items-center gap-2 rounded-full border border-[#F4F1E8]/15 bg-transparent px-5 py-2.5 text-[10px] font-black uppercase tracking-widest text-[#8F94A5] transition-colors hover:border-[#FDB913] hover:text-[#F4F1E8] disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:border-[#F4F1E8]/15 disabled:hover:text-[#8F94A5]"
+        className="flex cursor-pointer items-center gap-2 rounded-full border border-surface-text/15 bg-transparent px-5 py-2.5 text-[10px] font-black uppercase tracking-widest text-surface-muted transition-colors hover:border-warning-ink hover:text-surface-text disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:border-surface-text/15 disabled:hover:text-surface-muted"
       >
         Suivant <ChevronRight className="h-3.5 w-3.5" />
       </button>

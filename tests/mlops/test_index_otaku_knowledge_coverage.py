@@ -299,7 +299,7 @@ def test_execute_indexation_upserts_vectorised_chunks(monkeypatch):
     # resulting vectors were forwarded verbatim.
     embed_inputs = [c.args[0][0] for c in repo.vectors.embedding_fn.call_args_list]
     assert any("[Source: Otaku Database" in t and "Alpha" in t for t in embed_inputs)
-    for text, vec in zip(embed_inputs, embeddings):
+    for text, vec in zip(embed_inputs, embeddings, strict=True):
         assert vec == [float(len(text)), 1.0, 2.0]
 
     # Metadata carries the category and the full chunk text as description.

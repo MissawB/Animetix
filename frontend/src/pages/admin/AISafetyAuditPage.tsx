@@ -59,7 +59,7 @@ const AISafetyAuditPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen w-full bg-[#fafafa] dark:bg-[#0a0a0f] text-black dark:text-white pt-20">
+    <div className="min-h-screen w-full bg-surface-bg dark:bg-[#0a0a0f] text-surface-text pt-20">
       <AnimatedPage>
         <div className="max-w-7xl mx-auto px-6 py-12 relative z-10">
           {/* Header */}
@@ -78,7 +78,7 @@ const AISafetyAuditPage: React.FC = () => {
             <Button
               onClick={() => refetch()}
               variant="outline"
-              className="border-black/10 dark:border-white/10 text-xs font-black uppercase tracking-widest"
+              className="border-surface-text/10 text-xs font-black uppercase tracking-widest"
             >
               <RefreshCw className="w-3 h-3 mr-2" /> Sync Logs
             </Button>
@@ -89,16 +89,16 @@ const AISafetyAuditPage: React.FC = () => {
             <div className="lg:col-span-7 space-y-4">
               <Card
                 padding="none"
-                className="bg-white dark:bg-navy-950/40 border-black/5 dark:border-white/5 rounded-[2.5rem] overflow-hidden shadow-xl"
+                className="bg-surface-card dark:bg-navy-950/40 border-surface-text/5 rounded-[2.5rem] overflow-hidden shadow-xl"
               >
-                <header className="px-8 py-6 border-b border-black/5 dark:border-white/5 flex justify-between items-center bg-gray-50/50 dark:bg-white/[0.02]">
+                <header className="px-8 py-6 border-b border-surface-text/5 flex justify-between items-center bg-gray-50/50 dark:bg-white/[0.02]">
                   <h3 className="text-xs font-black uppercase tracking-widest flex items-center gap-2 opacity-40">
                     <ShieldAlert className="w-4 h-4" /> Live Safety Stream
                   </h3>
                   <div className="flex gap-2">
                     <Badge
                       variant="neutral"
-                      className="bg-black/5 dark:bg-white/5 border-none text-[8px] italic"
+                      className="bg-black/5 dark:bg-surface-text/5 border-none text-[8px] italic"
                     >
                       REAL_TIME_FILTERING
                     </Badge>
@@ -127,7 +127,7 @@ const AISafetyAuditPage: React.FC = () => {
                           "Détails de l'événement {{id}}",
                           { id: event.id },
                         )}
-                        className={`p-8 border-b border-black/5 dark:border-white/5 transition-all cursor-pointer group flex items-start gap-6 ${selectedEvent?.id === event.id ? 'bg-red-500/[0.03] dark:bg-red-500/[0.05]' : 'hover:bg-gray-50 dark:hover:bg-white/[0.02]'}`}
+                        className={`p-8 border-b border-surface-text/5 transition-all cursor-pointer group flex items-start gap-6 ${selectedEvent?.id === event.id ? 'bg-red-500/[0.03] dark:bg-red-500/[0.05]' : 'hover:bg-gray-50 dark:hover:bg-white/[0.02]'}`}
                       >
                         <div
                           className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 border ${getActionColor(event.action)} shadow-lg shadow-current/10`}
@@ -147,7 +147,7 @@ const AISafetyAuditPage: React.FC = () => {
                               </span>
                               <Badge
                                 variant="neutral"
-                                className="bg-black/5 dark:bg-white/10 text-black dark:text-white border-none text-[8px] font-black uppercase tracking-widest"
+                                className="bg-black/5 dark:bg-surface-text/10 text-surface-text border-none text-[8px] font-black uppercase tracking-widest"
                               >
                                 {event.event_type}
                               </Badge>
@@ -156,7 +156,7 @@ const AISafetyAuditPage: React.FC = () => {
                               #{event.id}
                             </span>
                           </div>
-                          <p className="text-sm font-bold text-black dark:text-white/80 line-clamp-1 mb-2 italic">
+                          <p className="text-sm font-bold text-surface-text line-clamp-1 mb-2 italic">
                             "{event.input_text || event.output_text || 'System event'}"
                           </p>
                           <div className="flex flex-wrap gap-2">
@@ -201,7 +201,7 @@ const AISafetyAuditPage: React.FC = () => {
                   >
                     <Card
                       padding="lg"
-                      className="bg-white dark:bg-navy-950 border-2 border-red-500/20 rounded-[3rem] shadow-2xl relative overflow-hidden"
+                      className="bg-surface-card dark:bg-navy-950 border-2 border-red-500/20 rounded-[3rem] shadow-2xl relative overflow-hidden"
                     >
                       <div className="absolute top-0 right-0 p-12 opacity-[0.03] pointer-events-none">
                         <ShieldAlert className="w-48 h-48 text-red-500" />
@@ -214,13 +214,13 @@ const AISafetyAuditPage: React.FC = () => {
                           >
                             Action: {selectedEvent.action.toUpperCase()}
                           </Badge>
-                          <h2 className="text-4xl font-black italic manga-font uppercase tracking-tighter text-black dark:text-white">
+                          <h2 className="text-4xl font-black italic manga-font uppercase tracking-tighter text-surface-text">
                             Detailed Report
                           </h2>
                         </div>
                         <button
                           onClick={() => setSelectedEvent(null)}
-                          className="p-2 hover:bg-black/5 dark:hover:bg-white/5 rounded-xl transition-all text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white"
+                          className="p-2 hover:bg-black/5 dark:hover:bg-surface-text/5 rounded-xl transition-all text-surface-muted hover:text-gray-900 dark:hover:text-surface-text"
                           aria-label="Fermer le rapport"
                         >
                           <Eye className="w-5 h-5 rotate-180" />
@@ -229,7 +229,7 @@ const AISafetyAuditPage: React.FC = () => {
 
                       <div className="space-y-8 relative z-10">
                         {/* User Context */}
-                        <section className="p-6 bg-gray-50 dark:bg-white/[0.03] rounded-3xl border border-black/5 dark:border-white/5">
+                        <section className="p-6 bg-gray-50 dark:bg-white/[0.03] rounded-3xl border border-surface-text/5">
                           <h4 className="text-[10px] font-black uppercase tracking-widest opacity-30 mb-4 flex items-center gap-2">
                             <User className="w-3 h-3" /> Subject Identity
                           </h4>
@@ -237,7 +237,7 @@ const AISafetyAuditPage: React.FC = () => {
                             <div className="w-8 h-8 rounded-full bg-red-500/10 flex items-center justify-center text-[10px] font-black text-red-500">
                               {selectedEvent.username?.charAt(0) || 'G'}
                             </div>
-                            <span className="text-sm font-bold uppercase tracking-wider text-black dark:text-white/80">
+                            <span className="text-sm font-bold uppercase tracking-wider text-surface-text">
                               {selectedEvent.username || 'Guest / Anonymous'}
                             </span>
                           </div>
@@ -248,7 +248,7 @@ const AISafetyAuditPage: React.FC = () => {
                           <h4 className="text-[10px] font-black uppercase tracking-widest opacity-30 flex items-center gap-2">
                             <Info className="w-3 h-3" /> Captured Payload
                           </h4>
-                          <div className="p-6 bg-black dark:bg-black/40 rounded-3xl border border-white/5 font-mono text-xs text-white/90 leading-relaxed max-h-[200px] overflow-y-auto custom-scrollbar italic">
+                          <div className="p-6 bg-black dark:bg-black/40 rounded-3xl border border-surface-text/5 font-mono text-xs text-surface-text/90 leading-relaxed max-h-[200px] overflow-y-auto custom-scrollbar italic">
                             "{selectedEvent.input_text || selectedEvent.output_text}"
                           </div>
                         </section>
@@ -258,7 +258,7 @@ const AISafetyAuditPage: React.FC = () => {
                           <h4 className="text-[10px] font-black uppercase tracking-widest text-red-500 flex items-center gap-2">
                             <Database className="w-3 h-3" /> Guardrail Reasoning
                           </h4>
-                          <div className="p-6 bg-red-500/[0.03] dark:bg-red-500/[0.07] rounded-3xl border border-red-500/10 text-sm font-medium text-black dark:text-white/60 leading-relaxed italic">
+                          <div className="p-6 bg-red-500/[0.03] dark:bg-red-500/[0.07] rounded-3xl border border-red-500/10 text-sm font-medium text-surface-text leading-relaxed italic">
                             {selectedEvent.reasoning ||
                               'No detailed reasoning provided by the safety engine.'}
                           </div>
@@ -267,7 +267,7 @@ const AISafetyAuditPage: React.FC = () => {
                     </Card>
                   </motion.div>
                 ) : (
-                  <div className="h-[600px] flex flex-col items-center justify-center opacity-10 text-center border-4 border-dashed border-black/5 dark:border-white/5 rounded-[4rem]">
+                  <div className="h-[600px] flex flex-col items-center justify-center opacity-10 text-center border-4 border-dashed border-surface-text/5 rounded-[4rem]">
                     <ShieldCheck className="w-24 h-24 mb-8" />
                     <h3 className="text-4xl font-black italic manga-font uppercase mb-4">
                       Awaiting Selection
@@ -308,7 +308,7 @@ const AISafetyAuditPage: React.FC = () => {
               <Card
                 key={i}
                 padding="md"
-                className="bg-white dark:bg-navy-950 border-none shadow-lg"
+                className="bg-surface-card dark:bg-navy-950 border-none shadow-lg"
               >
                 <p className="text-[8px] font-black uppercase opacity-30 tracking-[0.2em] mb-1">
                   {stat.label}

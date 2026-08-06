@@ -57,8 +57,8 @@ const SocialHubPage: React.FC = () => {
 
   if (isDashboardLoading) {
     return (
-      <div className="min-h-screen w-full bg-[#0B0C10] pt-20 text-[#F4F1E8]">
-        <div className="animate-pulse p-20 text-center font-black uppercase tracking-[0.3em] text-[#8F94A5]">
+      <div className="min-h-screen w-full bg-surface-bg pt-20 text-surface-text">
+        <div className="animate-pulse p-20 text-center font-black uppercase tracking-[0.3em] text-surface-muted">
           {t('social.hub.loading', 'Initialisation du réseau social...')}
         </div>
       </div>
@@ -66,7 +66,7 @@ const SocialHubPage: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen w-full bg-[#0B0C10] pt-20 text-[#F4F1E8]">
+    <div className="min-h-screen w-full bg-surface-bg pt-20 text-surface-text">
       <AnimatedPage>
         <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
           {/* ── Header ─────────────────────────────────────────────── */}
@@ -81,15 +81,15 @@ const SocialHubPage: React.FC = () => {
                   <span className="explore-stamp -rotate-2" aria-hidden>
                     交
                   </span>
-                  <span className="text-[10px] font-black uppercase tracking-[0.3em] text-[#E8442B]">
+                  <span className="text-[10px] font-black uppercase tracking-[0.3em] text-accent-ink">
                     {t('social.hub.eyebrow', 'Registre · Liens')}
                   </span>
                 </div>
-                <h1 className="font-manga mt-4 flex items-center gap-3 text-4xl font-black uppercase italic leading-none tracking-tighter text-[#F4F1E8] md:text-5xl">
-                  <Users className="h-9 w-9 text-[#E8442B]" aria-hidden="true" />{' '}
+                <h1 className="font-manga mt-4 flex items-center gap-3 text-4xl font-black uppercase italic leading-none tracking-tighter text-surface-text md:text-5xl">
+                  <Users className="h-9 w-9 text-accent-ink" aria-hidden="true" />{' '}
                   {t('social.hub.title', 'HUB SOCIAL')}
                 </h1>
-                <p className="mt-4 max-w-xl text-sm leading-relaxed text-[#8F94A5]">
+                <p className="mt-4 max-w-xl text-sm leading-relaxed text-surface-muted">
                   {t(
                     'social.hub.subtitle',
                     'Gérez vos connexions, découvrez de nouveaux héros et restez informé.',
@@ -110,13 +110,13 @@ const SocialHubPage: React.FC = () => {
                 <button
                   type="submit"
                   aria-label={t('social.hub.search_placeholder', 'Rechercher un utilisateur...')}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 cursor-pointer border-none bg-transparent text-[#8F94A5] transition-colors hover:text-[#FDB913]"
+                  className="absolute right-4 top-1/2 -translate-y-1/2 cursor-pointer border-none bg-transparent text-surface-muted transition-colors hover:text-warning-ink"
                 >
                   <Search className="h-5 w-5" />
                 </button>
               </form>
             </div>
-            <span className="relative mt-8 block h-px bg-[#F4F1E8]/10" aria-hidden />
+            <span className="relative mt-8 block h-px bg-surface-text/10" aria-hidden />
           </header>
 
           {/* Tabs */}
@@ -139,13 +139,13 @@ const SocialHubPage: React.FC = () => {
                 <button
                   key={tabId}
                   onClick={() => setActiveTab(tabId)}
-                  className={`whitespace-nowrap rounded-full border px-6 py-2.5 text-xs font-black uppercase tracking-widest transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FDB913] ${
+                  className={`whitespace-nowrap rounded-full border px-6 py-2.5 text-xs font-black uppercase tracking-widest transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-warning-ink ${
                     activeTab === tabId
-                      ? 'border-[#E8442B] bg-[#E8442B] text-[#F4F1E8]'
-                      : 'border-[#F4F1E8]/15 bg-transparent text-[#8F94A5] hover:border-[#FDB913] hover:text-[#F4F1E8]'
+                      ? 'border-shu bg-shu text-on-accent'
+                      : 'border-surface-text/15 bg-transparent text-surface-muted hover:border-warning-ink hover:text-surface-text'
                   }`}
                 >
-                  {tabLabel} (<span className="text-[#FDB913]">{tabCount}</span>)
+                  {tabLabel} (<span className="text-warning-ink">{tabCount}</span>)
                 </button>
               );
             })}
@@ -157,28 +157,28 @@ const SocialHubPage: React.FC = () => {
               following.map((item) => (
                 <div
                   key={item.id}
-                  className="rounded-2xl border border-[#F4F1E8]/10 bg-[#0F1016] p-5 transition-colors hover:border-[#FDB913]/50"
+                  className="rounded-2xl border border-surface-text/10 bg-surface-card p-5 transition-colors hover:border-warning-ink/50"
                 >
                   <div className="flex items-center gap-4">
-                    <div className="flex h-12 w-12 flex-none items-center justify-center rounded-2xl bg-[#FDB913] text-xl font-black italic text-[#0B0C10]">
+                    <div className="flex h-12 w-12 flex-none items-center justify-center rounded-2xl bg-[#FDB913] text-xl font-black italic text-on-accent">
                       {item.username[0]}
                     </div>
                     <div className="min-w-0 flex-1">
                       <Link
                         to={`/profile/${item.username}/`}
-                        className="block truncate font-black uppercase tracking-tight text-[#F4F1E8] no-underline transition-colors hover:text-[#FDB913]"
+                        className="block truncate font-black uppercase tracking-tight text-surface-text no-underline transition-colors hover:text-warning-ink"
                       >
                         {item.username}
                       </Link>
                       <div className="mt-1 flex items-center gap-2">
-                        <span className="rounded border border-[#F4F1E8]/10 px-2 py-0.5 text-[10px] font-black uppercase text-[#8F94A5]">
+                        <span className="rounded border border-surface-text/10 px-2 py-0.5 text-[10px] font-black uppercase text-surface-muted">
                           {t('social.hub.level_short', 'Niv. {{level}}', { level: item.level })}
                         </span>
                       </div>
                     </div>
                     <button
                       onClick={() => handleToggleFollow(item.to_user)}
-                      className="inline-flex flex-none cursor-pointer items-center gap-2 rounded-full border border-[#F4F1E8]/15 bg-transparent px-3 py-2 text-[#8F94A5] transition-colors hover:border-[#E8442B] hover:text-[#E8442B] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FDB913]"
+                      className="inline-flex flex-none cursor-pointer items-center gap-2 rounded-full border border-surface-text/15 bg-transparent px-3 py-2 text-surface-muted transition-colors hover:border-shu hover:text-accent-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-warning-ink"
                     >
                       <UserMinus className="h-4 w-4" />
                     </button>
@@ -190,26 +190,26 @@ const SocialHubPage: React.FC = () => {
               followers.map((item) => (
                 <div
                   key={item.id}
-                  className="rounded-2xl border border-[#F4F1E8]/10 bg-[#0F1016] p-5 transition-colors hover:border-[#FDB913]/40"
+                  className="rounded-2xl border border-surface-text/10 bg-surface-card p-5 transition-colors hover:border-warning-ink/40"
                 >
                   <div className="flex items-center gap-4">
-                    <div className="flex h-12 w-12 flex-none items-center justify-center rounded-2xl bg-[#F4F1E8] text-xl font-black italic text-[#0B0C10]">
+                    <div className="flex h-12 w-12 flex-none items-center justify-center rounded-2xl bg-surface-text text-xl font-black italic text-on-accent">
                       {item.username[0]}
                     </div>
                     <div className="min-w-0 flex-1">
                       <Link
                         to={`/profile/${item.username}/`}
-                        className="block truncate font-black uppercase tracking-tight text-[#F4F1E8] no-underline transition-colors hover:text-[#FDB913]"
+                        className="block truncate font-black uppercase tracking-tight text-surface-text no-underline transition-colors hover:text-warning-ink"
                       >
                         {item.username}
                       </Link>
-                      <p className="mt-0.5 text-[10px] font-black uppercase tracking-widest text-[#8F94A5]">
+                      <p className="mt-0.5 text-[10px] font-black uppercase tracking-widest text-surface-muted">
                         {t('social.hub.follows_you', 'Vous suit')}
                       </p>
                     </div>
                     <Link
                       to={`/profile/${item.username}/`}
-                      className="flex-none text-[#8F94A5] transition-colors hover:text-[#FDB913]"
+                      className="flex-none text-surface-muted transition-colors hover:text-warning-ink"
                     >
                       <ChevronRight className="h-5 w-5" />
                     </Link>
@@ -221,20 +221,20 @@ const SocialHubPage: React.FC = () => {
               searchResults.map((user) => (
                 <div
                   key={user.id}
-                  className="rounded-2xl border border-[#F4F1E8]/10 bg-[#0F1016] p-5 transition-colors hover:border-[#FDB913]/40"
+                  className="rounded-2xl border border-surface-text/10 bg-surface-card p-5 transition-colors hover:border-warning-ink/40"
                 >
                   <div className="flex items-center gap-4">
-                    <div className="flex h-12 w-12 flex-none items-center justify-center rounded-2xl border border-[#F4F1E8]/10 bg-[#0B0C10] text-xl font-black italic text-[#F4F1E8]">
+                    <div className="flex h-12 w-12 flex-none items-center justify-center rounded-2xl border border-surface-text/10 bg-surface-bg text-xl font-black italic text-surface-text">
                       {user.username[0]}
                     </div>
                     <div className="min-w-0 flex-1">
                       <Link
                         to={`/profile/${user.username}/`}
-                        className="block truncate font-black uppercase tracking-tight text-[#F4F1E8] no-underline transition-colors hover:text-[#FDB913]"
+                        className="block truncate font-black uppercase tracking-tight text-surface-text no-underline transition-colors hover:text-warning-ink"
                       >
                         {user.username}
                       </Link>
-                      <p className="mt-0.5 text-[10px] font-black uppercase tracking-widest text-[#8F94A5]">
+                      <p className="mt-0.5 text-[10px] font-black uppercase tracking-widest text-surface-muted">
                         {t('social.hub.level_label', 'Niveau {{level}}', {
                           level: user.level || 1,
                         })}
@@ -242,10 +242,10 @@ const SocialHubPage: React.FC = () => {
                     </div>
                     <button
                       onClick={() => handleToggleFollow(user.id)}
-                      className={`inline-flex flex-none cursor-pointer items-center gap-2 rounded-full px-3 py-2 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FDB913] ${
+                      className={`inline-flex flex-none cursor-pointer items-center gap-2 rounded-full px-3 py-2 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-warning-ink ${
                         user.is_following
-                          ? 'border border-[#F4F1E8]/15 bg-transparent text-[#8F94A5] hover:border-[#E8442B] hover:text-[#E8442B]'
-                          : 'border-none bg-[#E8442B] text-[#F4F1E8] hover:bg-[#c93a24]'
+                          ? 'border border-surface-text/15 bg-transparent text-surface-muted hover:border-shu hover:text-accent-ink'
+                          : 'border-none bg-shu text-on-accent hover:bg-shu-bright'
                       }`}
                     >
                       {user.is_following ? (
@@ -262,9 +262,9 @@ const SocialHubPage: React.FC = () => {
             {((activeTab === 'following' && following.length === 0) ||
               (activeTab === 'followers' && followers.length === 0) ||
               (activeTab === 'discovery' && searchResults.length === 0)) && (
-              <div className="col-span-full flex flex-col items-center rounded-2xl border border-dashed border-[#F4F1E8]/15 py-20 text-center">
-                <Users className="mb-4 h-14 w-14 text-[#8F94A5]/30" />
-                <p className="text-sm font-black uppercase tracking-widest text-[#8F94A5]">
+              <div className="col-span-full flex flex-col items-center rounded-2xl border border-dashed border-surface-text/15 py-20 text-center">
+                <Users className="mb-4 h-14 w-14 text-surface-muted/30" />
+                <p className="text-sm font-black uppercase tracking-widest text-surface-muted">
                   {t('social.hub.empty_state', 'Rien à afficher ici pour le moment.')}
                 </p>
               </div>

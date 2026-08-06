@@ -523,7 +523,7 @@ class AgenticRAGService:
                 self.semantic_cache.set_cached_response(query, answer)
             except InfrastructureError as e:
                 logger.error(f"Semantic Cache storage failed: {e}")
-            except (InferenceError, InfrastructureError, RuntimeError) as e:
+            except (InferenceError, RuntimeError) as e:
                 logger.error(f"Unexpected error in Cache storage: {e}")
 
         if self.memory_service and user_id:
@@ -537,7 +537,7 @@ class AgenticRAGService:
                 )
             except InfrastructureError as e:
                 logger.error(f"Long-term memory storage failed for user {user_id}: {e}")
-            except (InferenceError, InfrastructureError, RuntimeError) as e:
+            except (InferenceError, RuntimeError) as e:
                 logger.error(f"Unexpected error in memory storage: {e}")
 
     def _extract_json(self, text: str) -> Dict[str, Any]:

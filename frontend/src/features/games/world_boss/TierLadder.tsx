@@ -19,7 +19,7 @@ export const TierLadder: React.FC<Props> = ({ tier, limiterBreak }) => {
 
   return (
     <div className="space-y-1">
-      <h3 className="text-xs font-black uppercase tracking-widest text-gray-500 mb-3">
+      <h3 className="text-xs font-black uppercase tracking-widest text-surface-muted mb-3">
         {t('games.world_boss.ladder', 'Échelle de puissance')}
       </h3>
 
@@ -45,8 +45,8 @@ export const TierLadder: React.FC<Props> = ({ tier, limiterBreak }) => {
               current
                 ? 'border-amber-400 bg-amber-400/15 text-amber-300'
                 : cleared
-                  ? 'border-white/10 bg-white/5 text-gray-400'
-                  : 'border-white/5 text-gray-700'
+                  ? 'border-surface-text/10 bg-surface-text/5 text-surface-muted'
+                  : 'border-surface-text/5 text-surface-muted'
             }`}
             style={{ height: `${18 + n * 2}px` }} // the rung grows with what it is worth
           >

@@ -22,7 +22,7 @@ const UniverseDetailPanel: React.FC<{ universe: Universe; onClose: () => void }>
       onClose={onClose}
       size="lg"
       showCloseButton={true}
-      contentClassName={`bg-[#0a0a14] border ${colorClasses.split(' ').pop()} rounded-3xl shadow-2xl custom-scrollbar`}
+      contentClassName={`bg-surface-card border ${colorClasses.split(' ').pop()} rounded-3xl shadow-2xl custom-scrollbar`}
     >
       {/* Header */}
       <div
@@ -33,7 +33,10 @@ const UniverseDetailPanel: React.FC<{ universe: Universe; onClose: () => void }>
         </div>
 
         <div className="flex items-center gap-2 mb-4">
-          <Badge variant="primary" className={`${accent} bg-black/30 border-white/10 text-[9px]`}>
+          <Badge
+            variant="primary"
+            className={`${accent} bg-black/30 border-surface-text/10 text-[9px]`}
+          >
             {universe.genre}
           </Badge>
           <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20">
@@ -42,7 +45,7 @@ const UniverseDetailPanel: React.FC<{ universe: Universe; onClose: () => void }>
           </div>
         </div>
 
-        <h2 className="text-4xl font-black italic manga-font uppercase tracking-tight text-white leading-none relative z-10">
+        <h2 className="text-4xl font-black italic manga-font uppercase tracking-tight text-surface-text leading-none relative z-10">
           {universe.name}
         </h2>
       </div>
@@ -55,7 +58,7 @@ const UniverseDetailPanel: React.FC<{ universe: Universe; onClose: () => void }>
             <h3 className="text-[10px] font-black uppercase tracking-[0.2em] opacity-30 mb-3 flex items-center gap-2">
               <BookOpen className="w-3.5 h-3.5" /> Synopsis
             </h3>
-            <p className="text-sm font-bold leading-relaxed text-gray-300 italic">
+            <p className="text-sm font-bold leading-relaxed text-surface-muted italic">
               {universe.description}
             </p>
           </section>
@@ -67,8 +70,8 @@ const UniverseDetailPanel: React.FC<{ universe: Universe; onClose: () => void }>
             <h3 className="text-[10px] font-black uppercase tracking-[0.2em] opacity-30 mb-3 flex items-center gap-2">
               <Orbit className="w-3.5 h-3.5" /> Cosmologie
             </h3>
-            <div className="p-6 rounded-2xl bg-white/[0.03] border border-white/5">
-              <p className="text-sm font-bold leading-relaxed text-gray-400">
+            <div className="p-6 rounded-2xl bg-white/[0.03] border border-surface-text/5">
+              <p className="text-sm font-bold leading-relaxed text-surface-muted">
                 {universe.cosmology}
               </p>
             </div>
@@ -85,15 +88,17 @@ const UniverseDetailPanel: React.FC<{ universe: Universe; onClose: () => void }>
               {universe.characters.map((c, i) => (
                 <div
                   key={i}
-                  className="flex items-center gap-4 p-4 rounded-xl bg-white/[0.03] border border-white/5 hover:bg-white/[0.05] transition-colors"
+                  className="flex items-center gap-4 p-4 rounded-xl bg-white/[0.03] border border-surface-text/5 hover:bg-white/[0.05] transition-colors"
                 >
                   <div
-                    className={`w-10 h-10 rounded-full bg-white/10 border border-white/20 flex items-center justify-center text-sm font-black ${accent}`}
+                    className={`w-10 h-10 rounded-full bg-surface-text/10 border border-surface-text/20 flex items-center justify-center text-sm font-black ${accent}`}
                   >
                     {c.name.charAt(0)}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="text-xs font-black uppercase text-white/80 truncate">{c.name}</p>
+                    <p className="text-xs font-black uppercase text-surface-text/80 truncate">
+                      {c.name}
+                    </p>
                     <p className="text-[9px] font-bold opacity-30 truncate">{c.role}</p>
                   </div>
                   {c.power_level > 0 && (
@@ -111,7 +116,7 @@ const UniverseDetailPanel: React.FC<{ universe: Universe; onClose: () => void }>
         )}
 
         {/* CTA */}
-        <div className="pt-6 border-t border-white/5 flex gap-4">
+        <div className="pt-6 border-t border-surface-text/5 flex gap-4">
           <Link to="/lab/multiverse/" className="flex-1">
             <Button className="w-full bg-cyan-600 hover:bg-cyan-500 text-white py-4 rounded-xl font-black italic uppercase shadow-lg shadow-cyan-900/20">
               <Network className="w-4 h-4 mr-2" /> Explorer dans le Nexus
@@ -124,7 +129,7 @@ const UniverseDetailPanel: React.FC<{ universe: Universe; onClose: () => void }>
                 '_blank',
               );
             }}
-            className="bg-white/5 hover:bg-white/10 text-white border border-white/10 py-4 px-6 rounded-xl font-black italic uppercase shrink-0 flex items-center justify-center"
+            className="bg-surface-text/5 hover:bg-surface-text/10 text-surface-text border border-surface-text/10 py-4 px-6 rounded-xl font-black italic uppercase shrink-0 flex items-center justify-center"
           >
             <Download className="w-4 h-4 mr-2" /> Exporter PDF
           </Button>

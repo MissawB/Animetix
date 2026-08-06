@@ -74,7 +74,7 @@ const SynapseNode: React.FC<{
         onMouseLeave={() => onDeactivate?.()}
         onFocus={() => onActivate?.(node)}
         onBlur={() => onDeactivate?.()}
-        className="group flex w-48 flex-col items-center text-center no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-[#FDB913]"
+        className="group flex w-48 flex-col items-center text-center no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-warning-ink"
       >
         <span className="relative mb-4 flex h-24 w-24 items-center justify-center">
           <span
@@ -96,11 +96,11 @@ const SynapseNode: React.FC<{
         >
           {node.sub}
         </p>
-        <h2 className="font-manga text-xl font-black uppercase italic leading-none text-white">
+        <h2 className="font-manga text-xl font-black uppercase italic leading-none text-surface-text">
           {node.title}
         </h2>
         {/* Description en ligne réservée au mobile empilé (md:hidden). */}
-        <p className="mt-2 text-[10px] leading-relaxed text-white/45 md:hidden">{desc}</p>
+        <p className="mt-2 text-[10px] leading-relaxed text-surface-muted md:hidden">{desc}</p>
       </Link>
     </motion.div>
   </div>
@@ -128,13 +128,13 @@ const CognitionHubPage: React.FC = () => {
 
   return (
     <AnimatedPage>
-      <div className="relative flex min-h-screen flex-col items-center overflow-hidden bg-[#020202] px-6 py-20 text-[#F4F1E8]">
+      <div className="relative flex min-h-screen flex-col items-center overflow-hidden bg-surface-bg px-6 py-20 text-surface-text">
         {/* Poussière d'étoiles */}
         <div className="pointer-events-none fixed inset-0 z-0">
           {particleConfig.map((p, i) => (
             <div
               key={i}
-              className="particle absolute h-1 w-1 rounded-full bg-white"
+              className="particle absolute h-1 w-1 rounded-full bg-surface-card"
               style={{
                 left: `${p.left}%`,
                 top: `${p.top}%`,
@@ -147,15 +147,15 @@ const CognitionHubPage: React.FC = () => {
         {/* Lueur du noyau */}
         <div className="pointer-events-none fixed inset-0 z-0 opacity-10">
           <div className="absolute left-1/3 top-1/3 h-[500px] w-[500px] rounded-full bg-[#5D7FD3]/30 blur-[150px]" />
-          <div className="absolute bottom-1/4 right-1/4 h-[400px] w-[400px] rounded-full bg-[#E8442B]/20 blur-[150px]" />
+          <div className="absolute bottom-1/4 right-1/4 h-[400px] w-[400px] rounded-full bg-shu/20 blur-[150px]" />
         </div>
 
         <header className="z-10 mb-10 text-center">
-          <h1 className="manga-font text-6xl font-black uppercase italic tracking-tighter text-white md:text-7xl">
+          <h1 className="manga-font text-6xl font-black uppercase italic tracking-tighter text-surface-text md:text-7xl">
             INSIGHT{' '}
             <span className="text-[#5D7FD3] drop-shadow-[0_0_15px_rgba(93,127,211,0.5)]">LABS</span>
           </h1>
-          <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-white/40">
+          <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-surface-muted">
             {t(
               'labs.cognition.hero_title',
               "Les sept synapses de votre profil IA. Cliquez sur l'une d'elles pour l'ouvrir.",
@@ -166,7 +166,7 @@ const CognitionHubPage: React.FC = () => {
               bulles voisines. Hauteur réservée → pas de saut de mise en page. */}
           <div className="mx-auto mt-5 hidden h-10 max-w-xl items-center justify-center md:flex">
             {active && (
-              <p className="text-sm leading-relaxed text-white/70 animate-in fade-in duration-200">
+              <p className="text-sm leading-relaxed text-surface-text/70 animate-in fade-in duration-200">
                 <span
                   className="text-[11px] font-black uppercase tracking-widest"
                   style={{ color: active.hex }}
@@ -242,7 +242,7 @@ const CognitionHubPage: React.FC = () => {
         </div>
 
         <footer className="z-10 mt-auto pt-16 text-center">
-          <p className="mx-auto max-w-2xl text-[11px] leading-relaxed text-white/25">
+          <p className="mx-auto max-w-2xl text-[11px] leading-relaxed text-surface-muted">
             {t(
               'labs.cognition.guide_footer_1',
               "Le Cognition Hub unifie les vecteurs d'identité et de décision.",

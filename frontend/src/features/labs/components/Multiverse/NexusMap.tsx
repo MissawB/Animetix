@@ -53,7 +53,7 @@ export const NexusMap: React.FC<NexusMapProps> = ({
 
   return (
     <div
-      className="w-full h-full relative bg-[#05050a]"
+      className="w-full h-full relative bg-surface-bg"
       role="button"
       tabIndex={0}
       aria-label="Zone de dépôt de la carte du nexus multivers"
@@ -62,7 +62,7 @@ export const NexusMap: React.FC<NexusMapProps> = ({
     >
       <Suspense
         fallback={
-          <div className="flex items-center justify-center h-full text-sm text-gray-400">
+          <div className="flex items-center justify-center h-full text-sm text-surface-muted">
             Loading graph...
           </div>
         }

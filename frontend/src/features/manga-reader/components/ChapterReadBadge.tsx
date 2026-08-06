@@ -21,7 +21,7 @@ export const ChapterReadBadge: React.FC<Props> = ({ progress, onToggleRead, disa
   return (
     <div className="flex items-center gap-2">
       {showCounter && (
-        <span className="text-[9px] font-bold tabular-nums text-[#FDB913]">
+        <span className="text-[9px] font-bold tabular-nums text-warning-ink">
           {lastPage + 1}/{pageCount}
         </span>
       )}
@@ -33,8 +33,8 @@ export const ChapterReadBadge: React.FC<Props> = ({ progress, onToggleRead, disa
         title={isRead ? 'Marquer comme non lu' : 'Marquer comme lu'}
         className={`rounded-full border p-1 transition-colors disabled:opacity-40 ${
           isRead
-            ? 'border-[#FDB913]/40 bg-[#FDB913]/15 text-[#FDB913]'
-            : 'border-[#F4F1E8]/15 text-[#8F94A5] hover:text-[#F4F1E8]'
+            ? 'border-warning-ink/40 bg-[#FDB913]/15 text-warning-ink'
+            : 'border-surface-text/15 text-surface-muted hover:text-surface-text'
         }`}
       >
         {isRead ? <Check className="h-3 w-3" /> : <Circle className="h-3 w-3" />}

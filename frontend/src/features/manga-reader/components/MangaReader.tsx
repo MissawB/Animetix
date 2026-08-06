@@ -6,16 +6,23 @@ import { InteractiveMode } from './modes/InteractiveMode';
 import { Layout, Scroll, Sparkles, Settings as SettingsIcon, X } from 'lucide-react';
 
 export const MangaReader: React.FC = () => {
-  const { 
-    mode, setMode,
-    readingDirection, setReadingDirection,
-    pageLayout, setPageLayout,
-    splitWidePages, setSplitWidePages,
-    imageWidth, setImageWidth,
-    gapSize, setGapSize,
-    brightness, setBrightness
+  const {
+    mode,
+    setMode,
+    readingDirection,
+    setReadingDirection,
+    pageLayout,
+    setPageLayout,
+    splitWidePages,
+    setSplitWidePages,
+    imageWidth,
+    setImageWidth,
+    gapSize,
+    setGapSize,
+    brightness,
+    setBrightness,
   } = useReaderStore();
-  
+
   const [showSettings, setShowSettings] = useState(false);
 
   // Keyboard navigation shortcuts
@@ -25,12 +32,12 @@ export const MangaReader: React.FC = () => {
       if (e.key === 'Escape') {
         setShowSettings(false);
       }
-      
+
       // Traditional / Interactive modes arrow keys navigation
       if (mode !== 'webtoon') {
         const state = useReaderStore.getState();
         if (state.pages.length === 0) return;
-        
+
         if (e.key === 'ArrowRight') {
           if (state.readingDirection === 'rtl') {
             state.goToPrevPage();
@@ -46,38 +53,42 @@ export const MangaReader: React.FC = () => {
         }
       }
     };
-    
+
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [mode]);
 
   const renderMode = () => {
     switch (mode) {
-      case 'webtoon': return <WebtoonMode />;
-      case 'traditional': return <TraditionalMode />;
-      case 'interactive': return <InteractiveMode />;
-      default: return null;
+      case 'webtoon':
+        return <WebtoonMode />;
+      case 'traditional':
+        return <TraditionalMode />;
+      case 'interactive':
+        return <InteractiveMode />;
+      default:
+        return null;
     }
   };
 
   const modeIcons = {
     webtoon: <Scroll className="w-4 h-4" />,
     traditional: <Layout className="w-4 h-4" />,
-    interactive: <Sparkles className="w-4 h-4" />
+    interactive: <Sparkles className="w-4 h-4" />,
   };
 
   return (
     <div className="w-full h-full flex flex-col relative">
       <div className="flex justify-center items-center gap-4 mb-12 relative">
-        <div className="bg-navy-900/80 backdrop-blur-md p-1.5 rounded-2xl flex gap-1 border border-white/10">
+        <div className="bg-navy-900/80 backdrop-blur-md p-1.5 rounded-2xl flex gap-1 border border-surface-text/10">
           {(['traditional', 'webtoon', 'interactive'] as const).map((m) => (
-            <button 
-              key={m} 
+            <button
+              key={m}
               onClick={() => setMode(m)}
               className={`px-6 py-2.5 rounded-xl flex items-center gap-2 text-xs font-black uppercase tracking-widest transition-all ${
-                mode === m 
-                ? 'bg-anime-accent text-white shadow-lg' 
-                : 'text-gray-400 hover:text-white hover:bg-white/5'
+                mode === m
+                  ? 'bg-anime-accent text-surface-text shadow-lg'
+                  : 'text-surface-muted hover:text-surface-text hover:bg-surface-text/5'
               }`}
             >
               {modeIcons[m]}
@@ -89,10 +100,10 @@ export const MangaReader: React.FC = () => {
         <div className="relative">
           <button
             onClick={() => setShowSettings(!showSettings)}
-            className={`p-3.5 rounded-2xl hover:bg-white/5 border transition-all ${
-              showSettings 
-                ? 'bg-anime-accent text-white border-anime-accent' 
-                : 'text-gray-400 hover:text-white border-white/10 bg-navy-900/80 backdrop-blur-md'
+            className={`p-3.5 rounded-2xl hover:bg-surface-text/5 border transition-all ${
+              showSettings
+                ? 'bg-anime-accent text-surface-text border-anime-accent'
+                : 'text-surface-muted hover:text-surface-text border-surface-text/10 bg-navy-900/80 backdrop-blur-md'
             }`}
             title="Paramètres du lecteur"
           >
@@ -102,24 +113,37 @@ export const MangaReader: React.FC = () => {
           {/* Settings Panel Popover */}
           <AnimatePresence>
             {showSettings && (
-              <div className="absolute right-0 top-16 bg-[#090912]/95 backdrop-blur-2xl border border-white/10 p-6 rounded-2xl w-80 shadow-2xl z-50 text-white space-y-5">
-                <div className="flex items-center justify-between border-b border-white/5 pb-3">
+              <div className="absolute right-0 top-16 bg-[#090912]/95 backdrop-blur-2xl border border-surface-text/10 p-6 rounded-2xl w-80 shadow-2xl z-50 text-surface-text space-y-5">
+                <div className="flex items-center justify-between border-b border-surface-text/5 pb-3">
                   <h3 className="text-xs font-black uppercase tracking-wider text-anime-accent flex items-center gap-2">
                     <SettingsIcon className="w-4 h-4" /> Options de lecture
                   </h3>
-                  <button onClick={() => setShowSettings(false)} className="text-gray-400 hover:text-white">
+                  <button
+                    onClick={() => setShowSettings(false)}
+                    className="text-surface-muted hover:text-surface-text"
+                  >
                     <X className="w-4 h-4" />
                   </button>
                 </div>
 
                 {/* Reading Direction */}
                 <div className="space-y-2">
-                  <label htmlFor="reader-reading-direction" className="text-[10px] font-black uppercase tracking-widest text-gray-400">Sens de lecture</label>
-                  <div id="reader-reading-direction" className="grid grid-cols-2 gap-2 bg-[#0c0c1b] p-1 rounded-xl border border-white/5">
+                  <label
+                    htmlFor="reader-reading-direction"
+                    className="text-[10px] font-black uppercase tracking-widest text-surface-muted"
+                  >
+                    Sens de lecture
+                  </label>
+                  <div
+                    id="reader-reading-direction"
+                    className="grid grid-cols-2 gap-2 bg-surface-card p-1 rounded-xl border border-surface-text/5"
+                  >
                     <button
                       onClick={() => setReadingDirection('rtl')}
                       className={`py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all ${
-                        readingDirection === 'rtl' ? 'bg-anime-accent text-white' : 'text-gray-400 hover:text-white'
+                        readingDirection === 'rtl'
+                          ? 'bg-anime-accent text-surface-text'
+                          : 'text-surface-muted hover:text-surface-text'
                       }`}
                     >
                       Manga (RTL)
@@ -127,7 +151,9 @@ export const MangaReader: React.FC = () => {
                     <button
                       onClick={() => setReadingDirection('ltr')}
                       className={`py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all ${
-                        readingDirection === 'ltr' ? 'bg-anime-accent text-white' : 'text-gray-400 hover:text-white'
+                        readingDirection === 'ltr'
+                          ? 'bg-anime-accent text-surface-text'
+                          : 'text-surface-muted hover:text-surface-text'
                       }`}
                     >
                       Webtoon/BD (LTR)
@@ -139,12 +165,22 @@ export const MangaReader: React.FC = () => {
                 {mode !== 'webtoon' && (
                   <>
                     <div className="space-y-2">
-                      <label htmlFor="reader-page-layout" className="text-[10px] font-black uppercase tracking-widest text-gray-400">Affichage</label>
-                      <div id="reader-page-layout" className="grid grid-cols-2 gap-2 bg-[#0c0c1b] p-1 rounded-xl border border-white/5">
+                      <label
+                        htmlFor="reader-page-layout"
+                        className="text-[10px] font-black uppercase tracking-widest text-surface-muted"
+                      >
+                        Affichage
+                      </label>
+                      <div
+                        id="reader-page-layout"
+                        className="grid grid-cols-2 gap-2 bg-surface-card p-1 rounded-xl border border-surface-text/5"
+                      >
                         <button
                           onClick={() => setPageLayout('single')}
                           className={`py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all ${
-                            pageLayout === 'single' ? 'bg-anime-accent text-white' : 'text-gray-400 hover:text-white'
+                            pageLayout === 'single'
+                              ? 'bg-anime-accent text-surface-text'
+                              : 'text-surface-muted hover:text-surface-text'
                           }`}
                         >
                           Simple page
@@ -152,7 +188,9 @@ export const MangaReader: React.FC = () => {
                         <button
                           onClick={() => setPageLayout('double')}
                           className={`py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all ${
-                            pageLayout === 'double' ? 'bg-anime-accent text-white' : 'text-gray-400 hover:text-white'
+                            pageLayout === 'double'
+                              ? 'bg-anime-accent text-surface-text'
+                              : 'text-surface-muted hover:text-surface-text'
                           }`}
                         >
                           Double page
@@ -161,8 +199,10 @@ export const MangaReader: React.FC = () => {
                     </div>
 
                     {/* Split Wide Pages */}
-                    <div className="flex items-center justify-between bg-[#0c0c1b]/40 border border-white/5 p-3 rounded-xl">
-                      <span className="text-[10px] font-black uppercase tracking-widest text-gray-400">Découper doubles pages</span>
+                    <div className="flex items-center justify-between bg-[#0c0c1b]/40 border border-surface-text/5 p-3 rounded-xl">
+                      <span className="text-[10px] font-black uppercase tracking-widest text-surface-muted">
+                        Découper doubles pages
+                      </span>
                       <input
                         type="checkbox"
                         checked={splitWidePages}
@@ -177,14 +217,24 @@ export const MangaReader: React.FC = () => {
                 {/* Gap Size (Only visible in webtoon mode) */}
                 {mode === 'webtoon' && (
                   <div className="space-y-2">
-                    <label htmlFor="reader-gap-size" className="text-[10px] font-black uppercase tracking-widest text-gray-400">Espacement</label>
-                    <div id="reader-gap-size" className="grid grid-cols-3 gap-2 bg-[#0c0c1b] p-1 rounded-xl border border-white/5">
+                    <label
+                      htmlFor="reader-gap-size"
+                      className="text-[10px] font-black uppercase tracking-widest text-surface-muted"
+                    >
+                      Espacement
+                    </label>
+                    <div
+                      id="reader-gap-size"
+                      className="grid grid-cols-3 gap-2 bg-surface-card p-1 rounded-xl border border-surface-text/5"
+                    >
                       {(['none', 'small', 'medium'] as const).map((size) => (
                         <button
                           key={size}
                           onClick={() => setGapSize(size)}
                           className={`py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all ${
-                            gapSize === size ? 'bg-anime-accent text-white' : 'text-gray-400 hover:text-white'
+                            gapSize === size
+                              ? 'bg-anime-accent text-surface-text'
+                              : 'text-surface-muted hover:text-surface-text'
                           }`}
                         >
                           {size === 'none' ? 'Aucun' : size === 'small' ? 'Petit' : 'Moyen'}
@@ -196,12 +246,17 @@ export const MangaReader: React.FC = () => {
 
                 {/* Image Width */}
                 <div className="space-y-2">
-                  <label htmlFor="reader-image-width" className="text-[10px] font-black uppercase tracking-widest text-gray-400">Largeur max</label>
+                  <label
+                    htmlFor="reader-image-width"
+                    className="text-[10px] font-black uppercase tracking-widest text-surface-muted"
+                  >
+                    Largeur max
+                  </label>
                   <select
                     id="reader-image-width"
                     value={imageWidth}
                     onChange={(e) => setImageWidth(e.target.value as ImageWidth)}
-                    className="w-full bg-[#0c0c1b] border border-white/10 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-anime-accent font-semibold text-white"
+                    className="w-full bg-surface-card border border-surface-text/10 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-anime-accent font-semibold text-surface-text"
                   >
                     <option value="scale-80">Étroite (80%)</option>
                     <option value="scale-100">Standard (100%)</option>
@@ -213,7 +268,7 @@ export const MangaReader: React.FC = () => {
 
                 {/* Brightness Adjustment */}
                 <div className="space-y-2">
-                  <div className="flex justify-between items-center text-[10px] font-black uppercase tracking-widest text-gray-400">
+                  <div className="flex justify-between items-center text-[10px] font-black uppercase tracking-widest text-surface-muted">
                     <span>Luminosité</span>
                     <span className="text-anime-accent font-bold">{brightness}%</span>
                   </div>
@@ -232,11 +287,8 @@ export const MangaReader: React.FC = () => {
           </AnimatePresence>
         </div>
       </div>
-      
-      <div 
-        className="flex-1 overflow-y-auto"
-        style={{ filter: `brightness(${brightness}%)` }}
-      >
+
+      <div className="flex-1 overflow-y-auto" style={{ filter: `brightness(${brightness}%)` }}>
         {renderMode()}
       </div>
     </div>
@@ -245,4 +297,3 @@ export const MangaReader: React.FC = () => {
 
 // Simple stub for AnimatePresence to avoid build errors if framer-motion imports are missing
 const AnimatePresence: React.FC<{ children: React.ReactNode }> = ({ children }) => <>{children}</>;
-

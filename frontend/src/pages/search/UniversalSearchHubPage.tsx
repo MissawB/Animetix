@@ -123,7 +123,7 @@ const UniversalSearchHubPage: React.FC = () => {
 
   return (
     <AnimatedPage>
-      <div className="min-h-screen w-full bg-[#0B0C10] pt-20 text-[#F4F1E8]">
+      <div className="min-h-screen w-full bg-surface-bg pt-20 text-surface-text">
         <div className="relative mx-auto max-w-7xl px-4 py-12 sm:px-6">
           <header className="relative mb-14 text-center">
             <div
@@ -134,11 +134,11 @@ const UniversalSearchHubPage: React.FC = () => {
               <span className="explore-stamp -rotate-2" aria-hidden>
                 探
               </span>
-              <span className="inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.3em] text-[#E8442B]">
+              <span className="inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.3em] text-accent-ink">
                 <Search className="h-3 w-3" /> Moteur de recherche unifié
               </span>
             </div>
-            <h1 className="font-manga relative text-5xl font-black uppercase italic leading-none tracking-tighter text-[#F4F1E8] md:text-8xl">
+            <h1 className="font-manga relative text-5xl font-black uppercase italic leading-none tracking-tighter text-surface-text md:text-8xl">
               RECHERCHE <span style={{ color: accentInk }}>UNIVERSELLE</span>
             </h1>
 
@@ -148,8 +148,8 @@ const UniversalSearchHubPage: React.FC = () => {
                 onClick={() => setMode('global')}
                 className={`flex items-center gap-3 rounded-xl border px-7 py-3.5 text-xs font-black uppercase italic tracking-[0.2em] transition-colors ${
                   mode === 'global'
-                    ? 'border-[#E8442B] bg-[#E8442B] text-[#F4F1E8]'
-                    : 'border-[#F4F1E8]/15 bg-transparent text-[#8F94A5] hover:border-[#FDB913] hover:text-[#F4F1E8]'
+                    ? 'border-shu bg-shu text-on-accent'
+                    : 'border-surface-text/15 bg-transparent text-surface-muted hover:border-warning-ink hover:text-surface-text'
                 }`}
               >
                 <Search className="h-5 w-5" /> Méta-recherche
@@ -158,8 +158,8 @@ const UniversalSearchHubPage: React.FC = () => {
                 onClick={() => setMode('visual')}
                 className={`flex items-center gap-3 rounded-xl border px-7 py-3.5 text-xs font-black uppercase italic tracking-[0.2em] transition-colors ${
                   mode === 'visual'
-                    ? 'border-[#FDB913] bg-[#FDB913] text-[#0B0C10]'
-                    : 'border-[#F4F1E8]/15 bg-transparent text-[#8F94A5] hover:border-[#FDB913] hover:text-[#F4F1E8]'
+                    ? 'border-warning-ink bg-[#FDB913] text-on-accent'
+                    : 'border-surface-text/15 bg-transparent text-surface-muted hover:border-warning-ink hover:text-surface-text'
                 }`}
               >
                 <Eye className="h-5 w-5" /> Nexus visuel
@@ -167,8 +167,8 @@ const UniversalSearchHubPage: React.FC = () => {
                   <span
                     className={`rounded-full px-2 py-0.5 text-[8px] font-black not-italic tracking-widest ${
                       mode === 'visual'
-                        ? 'bg-[#0B0C10]/20 text-[#0B0C10]'
-                        : 'bg-[#F4F1E8]/10 text-[#8F94A5]'
+                        ? 'bg-surface-bg/20 text-on-accent'
+                        : 'bg-surface-text/10 text-surface-muted'
                     }`}
                   >
                     Bientôt
@@ -179,8 +179,8 @@ const UniversalSearchHubPage: React.FC = () => {
                 onClick={() => setMode('expert')}
                 className={`flex items-center gap-3 rounded-xl border px-7 py-3.5 text-xs font-black uppercase italic tracking-[0.2em] transition-colors ${
                   mode === 'expert'
-                    ? 'border-[#E8442B] bg-[#E8442B] text-[#F4F1E8]'
-                    : 'border-[#F4F1E8]/15 bg-transparent text-[#8F94A5] hover:border-[#FDB913] hover:text-[#F4F1E8]'
+                    ? 'border-shu bg-shu text-on-accent'
+                    : 'border-surface-text/15 bg-transparent text-surface-muted hover:border-warning-ink hover:text-surface-text'
                 }`}
               >
                 <Brain className="h-5 w-5" /> Expert Nexus
@@ -189,7 +189,7 @@ const UniversalSearchHubPage: React.FC = () => {
 
             <form onSubmit={handleSearch} className="mx-auto mt-10 flex max-w-3xl gap-3">
               <div className="group relative flex-grow">
-                <Search className="absolute left-5 top-1/2 h-6 w-6 -translate-y-1/2 text-[#8F94A5]/50 transition-colors group-focus-within:text-[#FDB913]" />
+                <Search className="absolute left-5 top-1/2 h-6 w-6 -translate-y-1/2 text-surface-muted/50 transition-colors group-focus-within:text-warning-ink" />
                 <input
                   type="text"
                   aria-label="Rechercher"
@@ -208,13 +208,13 @@ const UniversalSearchHubPage: React.FC = () => {
                             'Posez une question profonde sur un univers, une relation ou un arc narratif...',
                           )
                   }
-                  className="w-full rounded-2xl border border-[#F4F1E8]/15 bg-[#0F1016] py-5 pl-14 pr-6 text-lg font-medium text-[#F4F1E8] outline-none transition-colors placeholder:text-[#8F94A5]/60 focus:border-[#FDB913]"
+                  className="w-full rounded-2xl border border-surface-text/15 bg-surface-card py-5 pl-14 pr-6 text-lg font-medium text-surface-text outline-none transition-colors placeholder:text-surface-muted/60 focus:border-warning-ink"
                 />
               </div>
               <button
                 type="submit"
                 disabled={mode === 'expert' && expertStreaming}
-                className="rounded-2xl border-none bg-[#E8442B] px-8 font-manga text-xl font-black uppercase italic text-[#F4F1E8] transition-colors hover:bg-[#c93a24] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FDB913] cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
+                className="rounded-2xl border-none bg-shu px-8 font-manga text-xl font-black uppercase italic text-on-accent transition-colors hover:bg-shu-bright focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-warning-ink cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {mode === 'expert' && expertStreaming ? 'ANALYSE…' : 'SCANNER'}
               </button>
@@ -237,8 +237,8 @@ const UniversalSearchHubPage: React.FC = () => {
                       onClick={() => setActiveTab(tab.id)}
                       className={`flex items-center gap-3 rounded-xl border px-6 py-3 text-[10px] font-black uppercase italic tracking-widest transition-colors ${
                         activeTab === tab.id
-                          ? 'border-[#E8442B] bg-[#E8442B] text-[#F4F1E8]'
-                          : 'border-[#F4F1E8]/15 bg-transparent text-[#8F94A5] hover:border-[#FDB913] hover:text-[#F4F1E8]'
+                          ? 'border-shu bg-shu text-on-accent'
+                          : 'border-surface-text/15 bg-transparent text-surface-muted hover:border-warning-ink hover:text-surface-text'
                       }`}
                     >
                       <tab.icon className="h-4 w-4" />
@@ -254,9 +254,9 @@ const UniversalSearchHubPage: React.FC = () => {
                     ))}
                   </div>
                 ) : filteredGlobalResults.length === 0 ? (
-                  <div className="rounded-2xl border border-dashed border-[#F4F1E8]/15 py-32 text-center text-[#8F94A5]">
-                    <Search className="mx-auto mb-6 h-20 w-20 text-[#8F94A5]/40" />
-                    <p className="font-manga text-2xl font-black uppercase italic text-[#F4F1E8]/50">
+                  <div className="rounded-2xl border border-dashed border-surface-text/15 py-32 text-center text-surface-muted">
+                    <Search className="mx-auto mb-6 h-20 w-20 text-surface-muted/40" />
+                    <p className="font-manga text-2xl font-black uppercase italic text-surface-muted">
                       {t('search.hub.no_metadata', 'Aucun résultat meta-data')}
                     </p>
                   </div>
@@ -268,8 +268,8 @@ const UniversalSearchHubPage: React.FC = () => {
                         to={`/media/${item.type}/${item.id}/`}
                         className="group no-underline"
                       >
-                        <div className="relative h-full overflow-hidden rounded-2xl border border-[#F4F1E8]/10 bg-[#0F1016] transition-colors duration-300 hover:border-[#FDB913]/40">
-                          <div className="relative aspect-[2/3] overflow-hidden bg-[#0B0C10]">
+                        <div className="relative h-full overflow-hidden rounded-2xl border border-surface-text/10 bg-surface-card transition-colors duration-300 hover:border-warning-ink/40">
+                          <div className="relative aspect-[2/3] overflow-hidden bg-surface-bg">
                             {item.image_url ? (
                               <img
                                 src={item.image_url}
@@ -280,17 +280,17 @@ const UniversalSearchHubPage: React.FC = () => {
                               />
                             ) : (
                               <div className="flex h-full w-full items-center justify-center opacity-10">
-                                <Sparkles className="h-16 w-16 text-[#F4F1E8]" />
+                                <Sparkles className="h-16 w-16 text-surface-text" />
                               </div>
                             )}
                             <div className="absolute inset-0 bg-gradient-to-t from-[#0B0C10] via-transparent to-transparent opacity-70"></div>
 
-                            <span className="absolute right-3 top-3 rounded-[2px] border border-[#E8442B]/60 bg-[#0B0C10]/80 px-2 py-1 text-[8px] font-black uppercase italic tracking-widest text-[#E8442B] backdrop-blur-md">
+                            <span className="absolute right-3 top-3 rounded-[2px] border border-shu/60 bg-surface-bg/80 px-2 py-1 text-[8px] font-black uppercase italic tracking-widest text-accent-ink backdrop-blur-md">
                               {item.type}
                             </span>
 
                             {item.rating != null && (
-                              <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-[2px] border border-[#FDB913]/50 bg-[#0B0C10]/80 px-2 py-1 text-[9px] font-black tabular-nums text-[#FDB913] backdrop-blur-md">
+                              <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-[2px] border border-warning-ink/50 bg-surface-bg/80 px-2 py-1 text-[9px] font-black tabular-nums text-warning-ink backdrop-blur-md">
                                 <Star
                                   className="h-2.5 w-2.5"
                                   fill="currentColor"
@@ -302,18 +302,18 @@ const UniversalSearchHubPage: React.FC = () => {
                           </div>
 
                           <div className="p-5">
-                            <h3 className="font-manga line-clamp-2 text-lg font-black uppercase italic leading-tight text-[#F4F1E8] transition-colors group-hover:text-[#FDB913]">
+                            <h3 className="font-manga line-clamp-2 text-lg font-black uppercase italic leading-tight text-surface-text transition-colors group-hover:text-warning-ink">
                               {item.title || item.name}
                             </h3>
                             {item.title_english &&
                               item.title_english.trim().toLowerCase() !==
                                 (item.title || '').trim().toLowerCase() && (
-                                <p className="mt-1 line-clamp-1 text-xs font-medium text-[#8F94A5]">
+                                <p className="mt-1 line-clamp-1 text-xs font-medium text-surface-muted">
                                   {item.title_english}
                                 </p>
                               )}
                             {item.year && (
-                              <p className="mt-2.5 text-[10px] font-bold uppercase tracking-widest tabular-nums text-[#8F94A5]">
+                              <p className="mt-2.5 text-[10px] font-bold uppercase tracking-widest tabular-nums text-surface-muted">
                                 {item.year}
                               </p>
                             )}
@@ -332,15 +332,15 @@ const UniversalSearchHubPage: React.FC = () => {
                 exit={{ opacity: 0, x: -20 }}
               >
                 {visualUnavailable ? (
-                  <div className="rounded-2xl border border-dashed border-[#FDB913]/25 bg-[#FDB913]/[0.04] px-6 py-28 text-center">
+                  <div className="rounded-2xl border border-dashed border-warning-ink/25 bg-[#FDB913]/[0.04] px-6 py-28 text-center">
                     <Video
-                      className="mx-auto mb-8 h-24 w-24 text-[#FDB913]/30"
+                      className="mx-auto mb-8 h-24 w-24 text-warning-ink/30"
                       aria-hidden="true"
                     />
-                    <h3 className="font-manga mb-4 text-3xl font-black uppercase italic text-[#F4F1E8]/70 md:text-4xl">
+                    <h3 className="font-manga mb-4 text-3xl font-black uppercase italic text-surface-text/70 md:text-4xl">
                       Nexus visuel — bientôt
                     </h3>
-                    <p className="mx-auto mb-8 max-w-md text-sm leading-relaxed text-[#8F94A5]">
+                    <p className="mx-auto mb-8 max-w-md text-sm leading-relaxed text-surface-muted">
                       La recherche par scène s'appuie sur un index vidéo qui n'est pas encore
                       constitué. Elle s'activera dès que des vidéos seront indexées — en attendant,
                       la méta-recherche couvre animes, mangas et personnages.
@@ -348,7 +348,7 @@ const UniversalSearchHubPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setMode('global')}
-                      className="inline-flex items-center gap-2 rounded-xl border border-[#F4F1E8]/15 px-6 py-3 text-xs font-black uppercase italic tracking-[0.2em] text-[#8F94A5] transition-colors hover:border-[#FDB913] hover:text-[#F4F1E8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FDB913]"
+                      className="inline-flex items-center gap-2 rounded-xl border border-surface-text/15 px-6 py-3 text-xs font-black uppercase italic tracking-[0.2em] text-surface-muted transition-colors hover:border-warning-ink hover:text-surface-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-warning-ink"
                     >
                       <Search className="h-4 w-4" /> Passer à la méta-recherche
                     </button>
@@ -356,12 +356,12 @@ const UniversalSearchHubPage: React.FC = () => {
                 ) : (
                   <div className="space-y-10">
                     <div className="flex items-center justify-between px-1">
-                      <h3 className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.25em] text-[#8F94A5]">
-                        <Layers className="h-4 w-4 text-[#FDB913]" />{' '}
+                      <h3 className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.25em] text-surface-muted">
+                        <Layers className="h-4 w-4 text-warning-ink" />{' '}
                         {t('search.hub.temporal_segments', 'Segments Temporels Identifiés')}
                       </h3>
                       {visualResults.length > 0 && (
-                        <span className="rounded-full border border-[#FDB913]/40 px-3 py-1 text-[9px] font-black uppercase tracking-widest text-[#FDB913]">
+                        <span className="rounded-full border border-warning-ink/40 px-3 py-1 text-[9px] font-black uppercase tracking-widest text-warning-ink">
                           {t('search.hub.moments_found', '{{count}} MOMENTS TROUVÉS', {
                             count: visualResults.length,
                           })}
@@ -374,7 +374,7 @@ const UniversalSearchHubPage: React.FC = () => {
                         {[1, 2, 3].map((i) => (
                           <div
                             key={i}
-                            className="aspect-video animate-pulse rounded-2xl border border-[#F4F1E8]/10 bg-[#0F1016]"
+                            className="aspect-video animate-pulse rounded-2xl border border-surface-text/10 bg-surface-card"
                           />
                         ))}
                       </div>
@@ -383,31 +383,31 @@ const UniversalSearchHubPage: React.FC = () => {
                         {visualResults.map((segment, idx) => (
                           <div
                             key={idx}
-                            className="group relative overflow-hidden rounded-2xl border border-[#F4F1E8]/10 bg-[#0F1016] transition-colors duration-300 hover:border-[#FDB913]/40"
+                            className="group relative overflow-hidden rounded-2xl border border-surface-text/10 bg-surface-card transition-colors duration-300 hover:border-warning-ink/40"
                           >
-                            <div className="relative aspect-video bg-[#0B0C10]">
+                            <div className="relative aspect-video bg-surface-bg">
                               <div className="absolute inset-0 flex items-center justify-center">
-                                <Film className="h-12 w-12 text-[#F4F1E8]/10 transition-transform duration-500 group-hover:scale-110" />
+                                <Film className="h-12 w-12 text-surface-muted transition-transform duration-500 group-hover:scale-110" />
                               </div>
-                              <div className="absolute inset-0 flex items-center justify-center bg-[#0B0C10]/40 opacity-0 transition-opacity group-hover:opacity-100">
-                                <div className="flex h-16 w-16 scale-75 items-center justify-center rounded-full bg-[#E8442B] transition-transform duration-300 group-hover:scale-100">
-                                  <Play className="h-8 w-8 fill-current text-[#F4F1E8]" />
+                              <div className="absolute inset-0 flex items-center justify-center bg-surface-bg/40 opacity-0 transition-opacity group-hover:opacity-100">
+                                <div className="flex h-16 w-16 scale-75 items-center justify-center rounded-full bg-shu transition-transform duration-300 group-hover:scale-100">
+                                  <Play className="h-8 w-8 fill-current text-surface-text" />
                                 </div>
                               </div>
-                              <div className="absolute bottom-3 right-3 flex items-center gap-2 rounded-lg bg-[#0B0C10]/80 px-3 py-1 font-mono text-[10px] font-bold text-[#F4F1E8] backdrop-blur-md">
-                                <Clock className="h-3 w-3 text-[#FDB913]" />
+                              <div className="absolute bottom-3 right-3 flex items-center gap-2 rounded-lg bg-surface-bg/80 px-3 py-1 font-mono text-[10px] font-bold text-surface-text backdrop-blur-md">
+                                <Clock className="h-3 w-3 text-warning-ink" />
                                 {Math.floor(segment.start_time / 60)}:
                                 {(segment.start_time % 60).toString().padStart(2, '0')}
                               </div>
                             </div>
                             <div className="p-5">
-                              <h4 className="font-manga mb-2 truncate text-lg font-black uppercase italic text-[#F4F1E8] transition-colors group-hover:text-[#FDB913]">
+                              <h4 className="font-manga mb-2 truncate text-lg font-black uppercase italic text-surface-text transition-colors group-hover:text-warning-ink">
                                 {segment.media_title ||
                                   t('search.hub.video_fallback', 'Vidéo #{{id}}', {
                                     id: segment.video_id,
                                   })}
                               </h4>
-                              <p className="line-clamp-2 text-[10px] font-bold uppercase italic leading-relaxed text-[#8F94A5]">
+                              <p className="line-clamp-2 text-[10px] font-bold uppercase italic leading-relaxed text-surface-muted">
                                 "{segment.description}"
                               </p>
                             </div>
@@ -415,9 +415,9 @@ const UniversalSearchHubPage: React.FC = () => {
                         ))}
                       </div>
                     ) : (
-                      <div className="rounded-2xl border border-dashed border-[#F4F1E8]/15 py-40 text-center text-[#8F94A5]">
-                        <Video className="mx-auto mb-8 h-28 w-28 text-[#8F94A5]/40" />
-                        <h3 className="font-manga mb-4 text-4xl font-black uppercase italic text-[#F4F1E8]/50">
+                      <div className="rounded-2xl border border-dashed border-surface-text/15 py-40 text-center text-surface-muted">
+                        <Video className="mx-auto mb-8 h-28 w-28 text-surface-muted/40" />
+                        <h3 className="font-manga mb-4 text-4xl font-black uppercase italic text-surface-muted">
                           {t('search.hub.engine_ready', 'Moteur Optique Prêt')}
                         </h3>
                         <p className="text-sm font-bold uppercase tracking-[0.3em]">
@@ -448,12 +448,12 @@ const UniversalSearchHubPage: React.FC = () => {
           </AnimatePresence>
 
           {/* Suggestions globales / stats techniques */}
-          <footer className="mt-32 grid grid-cols-1 gap-12 border-t border-[#F4F1E8]/10 pt-16 text-center md:grid-cols-3 md:text-left">
+          <footer className="mt-32 grid grid-cols-1 gap-12 border-t border-surface-text/10 pt-16 text-center md:grid-cols-3 md:text-left">
             <div className="space-y-4">
-              <span className="inline-block rounded-full border border-[#F4F1E8]/15 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-[#8F94A5]">
+              <span className="inline-block rounded-full border border-surface-text/15 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-surface-muted">
                 Multimodal RAG
               </span>
-              <p className="text-[10px] font-bold uppercase leading-relaxed tracking-wider text-[#8F94A5]/70">
+              <p className="text-[10px] font-bold uppercase leading-relaxed tracking-wider text-surface-muted/70">
                 {t(
                   'search.hub.footer_rag',
                   "La recherche unifiée combine les métadonnées de MAL/AniList avec l'analyse d'images par Computer Vision.",
@@ -461,10 +461,10 @@ const UniversalSearchHubPage: React.FC = () => {
               </p>
             </div>
             <div className="space-y-4">
-              <span className="inline-block rounded-full border border-[#F4F1E8]/15 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-[#8F94A5]">
+              <span className="inline-block rounded-full border border-surface-text/15 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-surface-muted">
                 Knowledge Graph
               </span>
-              <p className="text-[10px] font-bold uppercase leading-relaxed tracking-wider text-[#8F94A5]/70">
+              <p className="text-[10px] font-bold uppercase leading-relaxed tracking-wider text-surface-muted/70">
                 {t(
                   'search.hub.footer_graph',
                   'Toutes les entités sont reliées via Neo4j, permettant de trouver des corrélations thématiques entre anime et manga.',
@@ -472,10 +472,10 @@ const UniversalSearchHubPage: React.FC = () => {
               </p>
             </div>
             <div className="space-y-4">
-              <span className="inline-block rounded-full border border-[#F4F1E8]/15 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-[#8F94A5]">
+              <span className="inline-block rounded-full border border-surface-text/15 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-surface-muted">
                 Temporal Index
               </span>
-              <p className="text-[10px] font-bold uppercase leading-relaxed tracking-wider text-[#8F94A5]/70">
+              <p className="text-[10px] font-bold uppercase leading-relaxed tracking-wider text-surface-muted/70">
                 {t(
                   'search.hub.footer_temporal',
                   "L'indexation temporelle permet de chercher directement des frames au sein des épisodes.",

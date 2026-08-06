@@ -44,7 +44,7 @@ const MultiverseCatalogPage: React.FC = () => {
 
   return (
     <AnimatedPage>
-      <div className="min-h-screen w-full bg-[#0B0C10] pt-20 text-[#F4F1E8]">
+      <div className="min-h-screen w-full bg-surface-bg pt-20 text-surface-text">
         {/* ── Hero Header ─────────────────────────────────────── */}
         <CatalogHeader total={data?.pagination.total} />
 
@@ -80,7 +80,7 @@ const MultiverseCatalogPage: React.FC = () => {
             <main className="flex-1 min-w-0">
               {/* Results header */}
               <div className="mb-6 flex items-center justify-between">
-                <p className="text-[10px] font-black uppercase tracking-widest text-[#8F94A5]">
+                <p className="text-[10px] font-black uppercase tracking-widest text-surface-muted">
                   {data
                     ? data.pagination.total > 1
                       ? t('labs.multiverse.total_found_plural', '{{count}} universes found', {
@@ -94,7 +94,7 @@ const MultiverseCatalogPage: React.FC = () => {
                   {genre && ` • ${genre}`}
                 </p>
                 {isFetching && !isLoading && (
-                  <Loader2 className="h-4 w-4 animate-spin text-[#FDB913]" />
+                  <Loader2 className="h-4 w-4 animate-spin text-warning-ink" />
                 )}
               </div>
 
@@ -110,7 +110,7 @@ const MultiverseCatalogPage: React.FC = () => {
                   {Array.from({ length: 6 }).map((_, i) => (
                     <div
                       key={i}
-                      className={`animate-pulse rounded-2xl border border-[#F4F1E8]/5 bg-[#0F1016] ${viewMode === 'grid' ? 'h-72' : 'h-20'}`}
+                      className={`animate-pulse rounded-2xl border border-surface-text/5 bg-surface-card ${viewMode === 'grid' ? 'h-72' : 'h-20'}`}
                     />
                   ))}
                 </div>
@@ -118,12 +118,12 @@ const MultiverseCatalogPage: React.FC = () => {
 
               {/* Empty state */}
               {!isLoading && data && data.results.length === 0 && (
-                <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-[#F4F1E8]/15 px-8 py-24 text-center">
-                  <Globe className="mb-6 h-16 w-16 text-[#8F94A5]/40" />
-                  <h3 className="font-manga text-2xl font-black uppercase italic text-[#F4F1E8]/60">
+                <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-surface-text/15 px-8 py-24 text-center">
+                  <Globe className="mb-6 h-16 w-16 text-surface-muted/40" />
+                  <h3 className="font-manga text-2xl font-black uppercase italic text-surface-muted">
                     {t('labs.multiverse.no_universe_found', 'Aucun univers trouvé')}
                   </h3>
-                  <p className="mt-3 mb-6 max-w-md text-sm leading-relaxed text-[#8F94A5]">
+                  <p className="mt-3 mb-6 max-w-md text-sm leading-relaxed text-surface-muted">
                     {debouncedSearch
                       ? t('labs.multiverse.try_another_term', 'Essayez un autre terme de recherche')
                       : t(
@@ -134,7 +134,7 @@ const MultiverseCatalogPage: React.FC = () => {
                   {hasActiveFilters && (
                     <button
                       onClick={handleClearFilters}
-                      className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#F4F1E8]/15 bg-transparent px-5 py-2.5 text-xs font-black uppercase tracking-widest text-[#8F94A5] transition-colors hover:border-[#FDB913] hover:text-[#F4F1E8]"
+                      className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-surface-text/15 bg-transparent px-5 py-2.5 text-xs font-black uppercase tracking-widest text-surface-muted transition-colors hover:border-warning-ink hover:text-surface-text"
                     >
                       {t('labs.multiverse.reset_filters', 'Réinitialiser les filtres')}
                     </button>

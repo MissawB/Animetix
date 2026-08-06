@@ -140,7 +140,7 @@ def main():
             if not top:
                 continue
 
-            def obviousness(entry):
+            def obviousness(entry, freq=freq, maxf=maxf):
                 emo, (sim, tier) = entry
                 rarity = 1.0 - freq.get(emo, 1) / maxf
                 return 0.5 * (tier / 2.0) + 0.3 * rarity + 0.2 * sim

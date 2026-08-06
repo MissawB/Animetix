@@ -44,12 +44,20 @@ export function DifficultySelector<K extends string>({
           className={`flex flex-col items-center gap-1 py-4 rounded-2xl border-2 transition-all ${
             value === d.key
               ? d.active
-              : `border-black/5 dark:border-white/10 text-gray-500 dark:text-gray-400 ${hoverClassName}`
+              : // `text-surface-muted` et non `text-surface-muted` : ce dernier tombait
+                // à 3.92:1 sur le panneau sombre. Le `dark:text-surface-muted` qui
+                // l'accompagnait ne rattrapait rien — la variante `dark:` ne
+                // s'applique que sous `[data-bs-theme="dark"]`, or le thème suit
+                // la préférence système et vaut souvent `light`. Le token, lui,
+                // porte une valeur juste dans les DEUX éditions.
+                `border-surface-text/5 text-surface-muted ${hoverClassName}`
           }`}
         >
           <span className="font-black italic uppercase tracking-wide text-sm">{d.label}</span>
           {d.sub && (
-            <span className="text-[10px] font-bold uppercase tracking-wider opacity-60">
+            // `opacity-90` et non `opacity-60` : à 60 % ce sous-titre tombait à
+            // 2.17:1. 80 % ne suffit pas non plus (4.43), 90 % donne 5.30.
+            <span className="text-[10px] font-bold uppercase tracking-wider opacity-90">
               {d.sub}
             </span>
           )}

@@ -56,7 +56,7 @@ const ExplorePage: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-[#0B0C10] text-[#F4F1E8]">
+      <div className="min-h-screen bg-surface-bg text-surface-text">
         <FeedSkeleton />
       </div>
     );
@@ -64,7 +64,7 @@ const ExplorePage: React.FC = () => {
 
   if (isError) {
     return (
-      <div className="min-h-screen bg-[#0B0C10] text-[#F4F1E8]">
+      <div className="min-h-screen bg-surface-bg text-surface-text">
         <ErrorState onRetry={() => refetch()} />
       </div>
     );
@@ -72,7 +72,7 @@ const ExplorePage: React.FC = () => {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-h-screen bg-[#0B0C10] text-[#F4F1E8]">
+      <div className="min-h-screen bg-surface-bg text-surface-text">
         {hero && <HeroBanner hero={hero} mediaType={mediaType} />}
 
         <div className="relative z-20 space-y-14 px-4 pb-24 sm:px-8 lg:px-12">
@@ -90,32 +90,32 @@ const ExplorePage: React.FC = () => {
             <motion.div
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              className="relative overflow-hidden rounded-2xl border border-[#E8442B]/40 bg-gradient-to-r from-[#E8442B]/[0.10] via-[#E8442B]/[0.04] to-transparent"
+              className="relative overflow-hidden rounded-2xl border border-shu/40 bg-gradient-to-r from-[#E8442B]/[0.10] via-[#E8442B]/[0.04] to-transparent"
             >
               <span className="explore-halftone absolute inset-0 opacity-60" aria-hidden />
-              <span className="absolute inset-y-0 left-0 w-1 bg-[#E8442B]" aria-hidden />
+              <span className="absolute inset-y-0 left-0 w-1 bg-shu" aria-hidden />
               <div className="relative flex flex-wrap items-center gap-x-6 gap-y-4 px-6 py-6 sm:px-8">
                 <div className="min-w-[220px] flex-1">
-                  <p className="text-[10px] font-black uppercase tracking-[0.3em] text-[#E8442B]">
+                  <p className="text-[10px] font-black uppercase tracking-[0.3em] text-accent-ink">
                     Édition personnalisée
                   </p>
-                  <p className="font-manga mt-1 text-lg font-black uppercase italic tracking-wide text-[#F4F1E8]">
+                  <p className="font-manga mt-1 text-lg font-black uppercase italic tracking-wide text-surface-text">
                     Personnalise ton feed
                   </p>
-                  <p className="mt-1 max-w-xl text-sm leading-relaxed text-[#8F94A5]">
+                  <p className="mt-1 max-w-xl text-sm leading-relaxed text-surface-muted">
                     Connecte-toi et ajoute des favoris pour que l'IA affine tes recommandations.
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-3">
                   <Link
                     to="/auth/login/"
-                    className="rounded-full bg-[#FDB913] px-6 py-2.5 text-xs font-black uppercase tracking-widest text-[#0B0C10] no-underline transition-transform hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FDB913]"
+                    className="rounded-full bg-[#FDB913] px-6 py-2.5 text-xs font-black uppercase tracking-widest text-on-accent no-underline transition-transform hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-warning-ink"
                   >
                     Se connecter
                   </Link>
                   <Link
                     to="/auth/register/"
-                    className="rounded-full border border-[#F4F1E8]/20 px-6 py-2.5 text-xs font-black uppercase tracking-widest text-[#8F94A5] no-underline transition-colors hover:border-[#F4F1E8]/50 hover:text-[#F4F1E8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FDB913]"
+                    className="rounded-full border border-surface-text/20 px-6 py-2.5 text-xs font-black uppercase tracking-widest text-surface-muted no-underline transition-colors hover:border-surface-text/50 hover:text-surface-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-warning-ink"
                   >
                     Créer un compte
                   </Link>

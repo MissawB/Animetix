@@ -9,8 +9,8 @@ type Difficulty = 'Easy' | 'Normal' | 'Hard' | 'Impossible';
 
 const LENGTHS = [5, 10, 30, 50, 100];
 
-const ACTIVE_SEL = 'border-[#FDB913] bg-[#FDB913]/10';
-const IDLE_SEL = 'border-[#F4F1E8]/10 hover:border-[#FDB913]/50';
+const ACTIVE_SEL = 'border-warning-ink bg-[#FDB913]/10';
+const IDLE_SEL = 'border-surface-text/10 hover:border-warning-ink/50';
 
 const BlindtestLobbyPage: React.FC = () => {
   const { t } = useTranslation();
@@ -57,7 +57,7 @@ const BlindtestLobbyPage: React.FC = () => {
     });
 
   return (
-    <div className="min-h-screen bg-[#0B0C10] text-[#F4F1E8]">
+    <div className="min-h-screen bg-surface-bg text-surface-text">
       <div className="max-w-3xl mx-auto px-6 py-16">
         <header className="relative mb-12 text-center">
           <div
@@ -68,25 +68,25 @@ const BlindtestLobbyPage: React.FC = () => {
             <span className="explore-stamp -rotate-2" aria-hidden>
               歌
             </span>
-            <span className="inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.3em] text-[#E8442B]">
+            <span className="inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.3em] text-accent-ink">
               <Music2 className="w-3.5 h-3.5" /> {t('games.blindtest.lobby.badge', 'Blind Test')}
             </span>
           </div>
-          <h1 className="font-manga relative text-5xl md:text-6xl font-black italic tracking-tighter uppercase text-[#F4F1E8] leading-none">
+          <h1 className="font-manga relative text-5xl md:text-6xl font-black italic tracking-tighter uppercase text-surface-text leading-none">
             {t('games.blindtest.lobby.title_part1', 'DEVINE')}{' '}
-            <span className="text-[#E8442B]">
+            <span className="text-accent-ink">
               {t('games.blindtest.lobby.title_part2', "L'ANIMÉ")}
             </span>
           </h1>
-          <p className="relative mt-4 text-base font-medium text-[#8F94A5]">
+          <p className="relative mt-4 text-base font-medium text-surface-muted">
             {t('games.blindtest.lobby.subtitle', 'Configure ta partie, puis lance le disque.')}
           </p>
         </header>
 
-        <section className="rounded-2xl border border-[#F4F1E8]/10 bg-[#0F1016] p-8 md:p-10 space-y-10">
+        <section className="rounded-2xl border border-surface-text/10 bg-surface-card p-8 md:p-10 space-y-10">
           {/* Mode */}
           <div>
-            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[#8F94A5] mb-4">
+            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-surface-muted mb-4">
               {t('games.blindtest.lobby.section_mode', 'Mode de jeu')}
             </p>
             <div className="grid grid-cols-2 gap-4">
@@ -116,12 +116,12 @@ const BlindtestLobbyPage: React.FC = () => {
                   }`}
                 >
                   <Icon
-                    className={`w-9 h-9 ${mode === key ? 'text-[#FDB913]' : 'text-[#8F94A5]'}`}
+                    className={`w-9 h-9 ${mode === key ? 'text-warning-ink' : 'text-surface-muted'}`}
                   />
-                  <span className="font-manga font-black italic uppercase text-lg text-[#F4F1E8]">
+                  <span className="font-manga font-black italic uppercase text-lg text-surface-text">
                     {title}
                   </span>
-                  <span className="text-[11px] font-bold uppercase tracking-widest text-[#8F94A5] text-center">
+                  <span className="text-[11px] font-bold uppercase tracking-widest text-surface-muted text-center">
                     {sub}
                   </span>
                 </button>
@@ -132,7 +132,7 @@ const BlindtestLobbyPage: React.FC = () => {
           {/* Session length */}
           {mode === 'session' && (
             <div>
-              <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[#8F94A5] mb-4">
+              <p className="text-[10px] font-black uppercase tracking-[0.2em] text-surface-muted mb-4">
                 {t('games.blindtest.lobby.section_length', 'Durée de la session')}
               </p>
               <div className="grid grid-cols-5 gap-2">
@@ -143,8 +143,8 @@ const BlindtestLobbyPage: React.FC = () => {
                     aria-pressed={length === n}
                     className={`py-3 rounded-xl border-2 font-black italic text-sm transition-colors ${
                       length === n
-                        ? 'border-[#FDB913] bg-[#FDB913] text-[#0B0C10]'
-                        : 'border-[#F4F1E8]/10 text-[#8F94A5] hover:border-[#FDB913]/50'
+                        ? 'border-warning-ink bg-[#FDB913] text-on-accent'
+                        : 'border-surface-text/10 text-surface-muted hover:border-warning-ink/50'
                     }`}
                   >
                     {n}
@@ -156,7 +156,7 @@ const BlindtestLobbyPage: React.FC = () => {
 
           {/* Format */}
           <div>
-            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[#8F94A5] mb-4">
+            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-surface-muted mb-4">
               {t('games.blindtest.lobby.section_format', 'Format')}
             </p>
             <div className="grid grid-cols-2 gap-4">
@@ -170,12 +170,12 @@ const BlindtestLobbyPage: React.FC = () => {
                   }`}
                 >
                   <Disc3
-                    className={`w-10 h-10 transition-transform group-hover:rotate-180 duration-700 ${format === f.key ? 'text-[#FDB913]' : 'text-[#8F94A5]'}`}
+                    className={`w-10 h-10 transition-transform group-hover:rotate-180 duration-700 ${format === f.key ? 'text-warning-ink' : 'text-surface-muted'}`}
                   />
-                  <span className="font-manga font-black italic uppercase text-xl text-[#F4F1E8]">
+                  <span className="font-manga font-black italic uppercase text-xl text-surface-text">
                     {f.title}
                   </span>
-                  <span className="text-[11px] font-bold uppercase tracking-widest text-[#8F94A5]">
+                  <span className="text-[11px] font-bold uppercase tracking-widest text-surface-muted">
                     {f.sub}
                   </span>
                 </button>
@@ -185,10 +185,10 @@ const BlindtestLobbyPage: React.FC = () => {
 
           {/* Difficulté */}
           <div>
-            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[#8F94A5] mb-1">
+            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-surface-muted mb-1">
               {t('games.blindtest.lobby.section_difficulty', 'Difficulté')}
             </p>
-            <p className="text-[11px] text-[#8F94A5] mb-4">
+            <p className="text-[11px] text-surface-muted mb-4">
               {t(
                 'games.blindtest.lobby.section_difficulty_hint',
                 "Détermine le nombre d'essais par manche.",
@@ -202,8 +202,8 @@ const BlindtestLobbyPage: React.FC = () => {
                   aria-pressed={difficulty === d.key}
                   className={`py-3 rounded-xl border-2 font-black italic uppercase tracking-widest text-xs transition-colors ${
                     difficulty === d.key
-                      ? 'border-[#FDB913] bg-[#FDB913]/10 text-[#FDB913]'
-                      : 'border-[#F4F1E8]/10 text-[#8F94A5] hover:border-[#FDB913]/50'
+                      ? 'border-warning-ink bg-[#FDB913]/10 text-warning-ink'
+                      : 'border-surface-text/10 text-surface-muted hover:border-warning-ink/50'
                   }`}
                 >
                   {d.label}
@@ -214,7 +214,7 @@ const BlindtestLobbyPage: React.FC = () => {
 
           {/* Indices */}
           <div>
-            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[#8F94A5] mb-4">
+            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-surface-muted mb-4">
               {t('games.blindtest.lobby.section_hints', 'Indices visuels')}
             </p>
             <div className="grid grid-cols-2 gap-4">
@@ -241,13 +241,13 @@ const BlindtestLobbyPage: React.FC = () => {
                   }`}
                 >
                   <Icon
-                    className={`w-6 h-6 shrink-0 ${hints === on ? 'text-[#FDB913]' : 'text-[#8F94A5]'}`}
+                    className={`w-6 h-6 shrink-0 ${hints === on ? 'text-warning-ink' : 'text-surface-muted'}`}
                   />
                   <div>
-                    <p className="font-manga font-black italic uppercase text-sm text-[#F4F1E8] m-0">
+                    <p className="font-manga font-black italic uppercase text-sm text-surface-text m-0">
                       {title}
                     </p>
-                    <p className="text-[11px] font-bold uppercase tracking-widest text-[#8F94A5] m-0">
+                    <p className="text-[11px] font-bold uppercase tracking-widest text-surface-muted m-0">
                       {sub}
                     </p>
                   </div>
@@ -258,10 +258,10 @@ const BlindtestLobbyPage: React.FC = () => {
 
           {/* Objectifs bonus */}
           <div>
-            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[#8F94A5] mb-1">
+            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-surface-muted mb-1">
               {t('games.blindtest.lobby.section_bonus', 'Objectifs bonus')}
             </p>
-            <p className="text-[11px] text-[#8F94A5] mb-4">
+            <p className="text-[11px] text-surface-muted mb-4">
               {t(
                 'games.blindtest.lobby.section_bonus_hint',
                 "Une fois l'animé trouvé, gagne des points en plus.",
@@ -307,19 +307,19 @@ const BlindtestLobbyPage: React.FC = () => {
                   }`}
                 >
                   <Icon
-                    className={`w-5 h-5 shrink-0 ${on ? 'text-[#FDB913]' : 'text-[#8F94A5]'}`}
+                    className={`w-5 h-5 shrink-0 ${on ? 'text-warning-ink' : 'text-surface-muted'}`}
                   />
                   <div className="flex-grow">
-                    <p className="font-black text-sm leading-tight text-[#F4F1E8]">{title}</p>
-                    <p className="text-[11px] font-medium text-[#8F94A5]">{sub}</p>
+                    <p className="font-black text-sm leading-tight text-surface-text">{title}</p>
+                    <p className="text-[11px] font-medium text-surface-muted">{sub}</p>
                   </div>
                   <span
-                    className={`shrink-0 w-11 h-6 rounded-full p-0.5 transition-colors ${on ? 'bg-[#FDB913]' : 'bg-[#F4F1E8]/15'}`}
+                    className={`shrink-0 w-11 h-6 rounded-full p-0.5 transition-colors ${on ? 'bg-[#FDB913]' : 'bg-surface-text/15'}`}
                   >
                     <span
-                      className={`grid place-items-center w-5 h-5 rounded-full bg-[#0B0C10] shadow transition-transform ${on ? 'translate-x-5' : 'translate-x-0'}`}
+                      className={`grid place-items-center w-5 h-5 rounded-full bg-surface-bg shadow transition-transform ${on ? 'translate-x-5' : 'translate-x-0'}`}
                     >
-                      {on && <Check className="w-3 h-3 text-[#FDB913]" />}
+                      {on && <Check className="w-3 h-3 text-warning-ink" />}
                     </span>
                   </span>
                 </button>
@@ -330,7 +330,7 @@ const BlindtestLobbyPage: React.FC = () => {
           {/* Launch */}
           <button
             onClick={launch}
-            className="w-full flex items-center justify-center gap-3 bg-[#E8442B] hover:bg-[#c93a24] text-[#F4F1E8] font-manga font-black italic uppercase tracking-widest text-lg py-5 rounded-xl transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FDB913]"
+            className="w-full flex items-center justify-center gap-3 bg-shu hover:bg-shu-bright text-on-accent font-manga font-black italic uppercase tracking-widest text-lg py-5 rounded-xl transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-warning-ink"
           >
             <Play className="w-6 h-6 fill-current" />
             {mode === 'session'

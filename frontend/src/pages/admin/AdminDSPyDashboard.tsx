@@ -91,10 +91,10 @@ const AdminDSPyDashboard: React.FC = () => {
 
   return (
     <AnimatedPage>
-      <div className="min-h-[calc(100vh-64px)] bg-[#fffcf0] dark:bg-[#1a1a2e] transition-colors duration-500 bg-manga-overlay">
+      <div className="min-h-[calc(100vh-64px)] bg-surface-bg dark:bg-[#1a1a2e] transition-colors duration-500 bg-manga-overlay">
         <div className="max-w-7xl mx-auto px-6 py-12">
           {/* Header */}
-          <header className="mb-12 flex justify-between items-end text-black dark:text-white">
+          <header className="mb-12 flex justify-between items-end text-surface-text">
             <div>
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-[10px] font-black uppercase tracking-widest text-blue-500 mb-4">
                 <Cpu className="w-3 h-3" /> MLOps Engineering
@@ -109,20 +109,20 @@ const AdminDSPyDashboard: React.FC = () => {
             <div className="flex gap-4">
               <Badge
                 variant="neutral"
-                className="bg-white/5 border-black/5 dark:border-white/10 text-[10px] py-2 px-4 italic font-black text-black dark:text-white"
+                className="bg-surface-text/5 border-surface-text/5 text-[10px] py-2 px-4 italic font-black text-surface-text"
               >
                 PHASE G.1 : SEMANTIC MUTATION
               </Badge>
             </div>
           </header>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 text-black dark:text-white">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 text-surface-text">
             {/* Left Column: Editor & Failures */}
             <div className="lg:col-span-5 space-y-8">
               {/* Template Editor Card */}
               <Card
                 padding="lg"
-                className="bg-white dark:bg-[#0f0f1a] border-none shadow-2xl rounded-[3rem]"
+                className="bg-surface-card dark:bg-[#0f0f1a] border-none shadow-2xl rounded-[3rem]"
               >
                 <h3 className="text-xs font-black uppercase opacity-40 mb-8 tracking-widest flex items-center gap-2">
                   <Settings className="w-4 h-4 text-blue-500" />{' '}
@@ -142,7 +142,7 @@ const AdminDSPyDashboard: React.FC = () => {
                       aria-label="Template d'origine de l'optimiseur"
                       value={template}
                       onChange={(e) => setTemplate(e.target.value)}
-                      className="w-full bg-gray-50 dark:bg-black/20 border-2 border-black/5 dark:border-white/5 rounded-2xl p-6 text-sm font-bold min-h-[150px] focus:border-blue-500 outline-none transition-all font-mono text-black dark:text-white"
+                      className="w-full bg-gray-50 dark:bg-black/20 border-2 border-surface-text/5 rounded-2xl p-6 text-sm font-bold min-h-[150px] focus:border-blue-500 outline-none transition-all font-mono text-surface-text"
                       placeholder={t(
                         'admin.dspy.template_placeholder',
                         'Entrez le template avec le placeholder {query}...',
@@ -172,13 +172,13 @@ const AdminDSPyDashboard: React.FC = () => {
                   )}
 
                   <div className="grid grid-cols-2 gap-4">
-                    <div className="p-4 bg-gray-50 dark:bg-white/5 rounded-2xl border border-black/5 dark:border-white/5">
+                    <div className="p-4 bg-gray-50 dark:bg-surface-text/5 rounded-2xl border border-surface-text/5">
                       <p className="text-[8px] font-black opacity-30 uppercase mb-1">
                         {t('admin.dspy.strategy', 'Stratégie')}
                       </p>
                       <p className="text-xs font-bold text-blue-500">BayesianMutation</p>
                     </div>
-                    <div className="p-4 bg-gray-50 dark:bg-white/5 rounded-2xl border border-black/5 dark:border-white/5">
+                    <div className="p-4 bg-gray-50 dark:bg-surface-text/5 rounded-2xl border border-surface-text/5">
                       <p className="text-[10px] font-black opacity-30 uppercase mb-1 tracking-widest">
                         Variants
                       </p>
@@ -206,7 +206,7 @@ const AdminDSPyDashboard: React.FC = () => {
               {/* Production Failures Log Card */}
               <Card
                 padding="lg"
-                className="bg-white dark:bg-[#0f0f1a] border-none shadow-xl rounded-[3rem] overflow-hidden"
+                className="bg-surface-card dark:bg-[#0f0f1a] border-none shadow-xl rounded-[3rem] overflow-hidden"
               >
                 <h3 className="text-xs font-black uppercase opacity-40 mb-6 tracking-widest flex items-center gap-2">
                   <ShieldAlert className="w-4 h-4 text-red-500" />{' '}
@@ -231,7 +231,7 @@ const AdminDSPyDashboard: React.FC = () => {
                         role="button"
                         tabIndex={0}
                         aria-label={`Détails de l'échec ${fail.id}`}
-                        className={`p-4 rounded-2xl border-2 transition-all cursor-pointer group ${selectedFailure?.id === fail.id ? 'bg-red-500/10 border-red-500/50' : 'bg-gray-50 dark:bg-black/20 border-black/5 dark:border-white/5 hover:border-red-500/30'}`}
+                        className={`p-4 rounded-2xl border-2 transition-all cursor-pointer group ${selectedFailure?.id === fail.id ? 'bg-red-500/10 border-red-500/50' : 'bg-gray-50 dark:bg-black/20 border-surface-text/5 hover:border-red-500/30'}`}
                       >
                         <div className="flex justify-between items-center mb-2">
                           <Badge
@@ -270,7 +270,7 @@ const AdminDSPyDashboard: React.FC = () => {
 
               <Card
                 padding="lg"
-                className="bg-white dark:bg-[#0f0f1a] border-none shadow-xl rounded-[2.5rem]"
+                className="bg-surface-card dark:bg-[#0f0f1a] border-none shadow-xl rounded-[2.5rem]"
               >
                 <h3 className="text-xs font-black uppercase opacity-40 mb-6 tracking-widest flex items-center gap-2">
                   <Database className="w-4 h-4 text-emerald-500" /> Evaluation Dataset
@@ -319,13 +319,13 @@ const AdminDSPyDashboard: React.FC = () => {
                         </div>
                       </div>
 
-                      <div className="bg-gray-50 dark:bg-black/40 rounded-2xl p-6 border border-black/5 dark:border-white/5 relative">
+                      <div className="bg-gray-50 dark:bg-black/40 rounded-2xl p-6 border border-surface-text/5 relative">
                         <code className="text-xs font-bold text-emerald-600 dark:text-emerald-100 opacity-90 leading-relaxed block pr-8">
                           "{result.best_template}"
                         </code>
                         <button
                           onClick={() => copyToClipboard(result.best_template)}
-                          className="absolute top-4 right-4 text-black/20 dark:text-white/20 hover:text-blue-500 transition-colors"
+                          className="absolute top-4 right-4 text-surface-muted hover:text-blue-500 transition-colors"
                         >
                           <Copy size={16} />
                         </button>
@@ -348,14 +348,14 @@ const AdminDSPyDashboard: React.FC = () => {
                           >
                             <Card
                               padding="md"
-                              className={`bg-white dark:bg-[#0f0f1a] border-none shadow-md hover:scale-[1.01] transition-all ${mut === result.best_template ? 'ring-2 ring-emerald-500/20 shadow-[0_0_20px_rgba(16,185,129,0.1)]' : ''}`}
+                              className={`bg-surface-card dark:bg-[#0f0f1a] border-none shadow-md hover:scale-[1.01] transition-all ${mut === result.best_template ? 'ring-2 ring-emerald-500/20 shadow-[0_0_20px_rgba(16,185,129,0.1)]' : ''}`}
                             >
                               <div className="flex justify-between items-center mb-2">
                                 <span className="text-[8px] font-black opacity-30 uppercase tracking-widest">
                                   Variant #{i + 1}
                                 </span>
                                 <div className="flex items-center gap-3">
-                                  <div className="w-20 h-1 bg-gray-100 dark:bg-white/5 rounded-full overflow-hidden">
+                                  <div className="w-20 h-1 bg-gray-100 dark:bg-surface-text/5 rounded-full overflow-hidden">
                                     <div
                                       className={`h-full ${mut === result.best_template ? 'bg-emerald-500' : 'bg-blue-500/40'}`}
                                       style={{ width: `${mutationStats[i]?.width || 70}%` }}
@@ -376,7 +376,10 @@ const AdminDSPyDashboard: React.FC = () => {
                     </div>
 
                     {/* Deep Analytics Card */}
-                    <Card padding="lg" className="bg-white dark:bg-[#0f0f1a] border-none shadow-xl">
+                    <Card
+                      padding="lg"
+                      className="bg-surface-card dark:bg-[#0f0f1a] border-none shadow-xl"
+                    >
                       <div className="flex gap-8">
                         <div className="p-4 bg-blue-500/10 rounded-2xl flex items-center justify-center">
                           <Cpu className="w-10 h-10 text-blue-500" />
@@ -396,7 +399,7 @@ const AdminDSPyDashboard: React.FC = () => {
                     </Card>
                   </motion.div>
                 ) : (
-                  <div className="h-full flex flex-col items-center justify-center opacity-10 text-center py-48 border-4 border-dashed border-black/5 dark:border-white/5 rounded-[4rem]">
+                  <div className="h-full flex flex-col items-center justify-center opacity-10 text-center py-48 border-4 border-dashed border-surface-text/5 rounded-[4rem]">
                     <Cpu className="w-24 h-24 mb-8" />
                     <h3 className="text-4xl font-black italic manga-font uppercase mb-4">
                       Pipeline Idle
@@ -414,7 +417,7 @@ const AdminDSPyDashboard: React.FC = () => {
           </div>
 
           {/* Global Warning / System Status */}
-          <div className="mt-24 p-12 rounded-[4rem] bg-white dark:bg-[#0f0f1a] shadow-xl border border-black/5 dark:border-white/5 text-center">
+          <div className="mt-24 p-12 rounded-[4rem] bg-surface-card dark:bg-[#0f0f1a] shadow-xl border border-surface-text/5 text-center">
             <p className="text-[10px] font-black uppercase tracking-[0.4em] opacity-30 italic leading-relaxed">
               {t(
                 'admin.dspy.experimental_warning',

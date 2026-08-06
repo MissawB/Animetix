@@ -36,21 +36,21 @@ export const VsHowItWorks: React.FC = () => {
   ];
 
   return (
-    <section className="rounded-2xl border border-[#F4F1E8]/10 bg-[#0F1016] p-8 md:p-12">
+    <section className="rounded-2xl border border-surface-text/10 bg-surface-card p-8 md:p-12">
       <div className="mb-10 flex items-center gap-4">
-        <span className="h-6 w-1.5 flex-none bg-[#E8442B]" aria-hidden />
-        <h2 className="font-manga text-xl md:text-2xl font-black italic uppercase tracking-wide text-[#F4F1E8]">
+        <span className="h-6 w-1.5 flex-none bg-shu" aria-hidden />
+        <h2 className="font-manga text-xl md:text-2xl font-black italic uppercase tracking-wide text-surface-text">
           {t('games.vs_battle.how_title', "Comment fonctionne l'Arène")}
         </h2>
         <span
-          className="text-[10px] font-black uppercase tracking-[0.3em] text-[#E8442B]/60"
+          className="text-[10px] font-black uppercase tracking-[0.3em] text-accent-ink/60"
           aria-hidden
         >
           手順
         </span>
-        <span className="h-px flex-1 bg-[#F4F1E8]/10" aria-hidden />
+        <span className="h-px flex-1 bg-surface-text/10" aria-hidden />
       </div>
-      <p className="mb-8 -mt-6 text-sm text-[#8F94A5]">
+      <p className="mb-8 -mt-6 text-sm text-surface-muted">
         {t('games.vs_battle.how_subtitle', "Un arbitre IA tranche n'importe quel duel")}
       </p>
 
@@ -58,22 +58,22 @@ export const VsHowItWorks: React.FC = () => {
         {steps.map((step, i) => (
           <li key={step.t} className="flex gap-5">
             <span
-              className="font-manga flex-none text-2xl font-black italic leading-none text-[#E8442B]"
+              className="font-manga flex-none text-2xl font-black italic leading-none text-accent-ink"
               aria-hidden
             >
               {String(i + 1).padStart(2, '0')}
             </span>
             <div>
-              <p className="text-xs font-black uppercase tracking-widest text-[#F4F1E8]">
+              <p className="text-xs font-black uppercase tracking-widest text-surface-text">
                 {step.t}
               </p>
-              <p className="mt-1.5 text-sm leading-relaxed text-[#8F94A5]">{step.d}</p>
+              <p className="mt-1.5 text-sm leading-relaxed text-surface-muted">{step.d}</p>
             </div>
           </li>
         ))}
       </ol>
 
-      <p className="mt-10 flex items-center gap-2 text-[11px] font-black uppercase tracking-widest text-[#FDB913]">
+      <p className="mt-10 flex items-center gap-2 text-[11px] font-black uppercase tracking-widest text-warning-ink">
         <Swords className="w-3.5 h-3.5" aria-hidden="true" />{' '}
         {t(
           'games.vs_battle.tip',

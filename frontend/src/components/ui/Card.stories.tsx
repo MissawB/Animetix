@@ -26,7 +26,9 @@ export const Default: Story = {
     children: (
       <div>
         <h3 className="text-xl font-bold mb-4">Titre de la carte</h3>
-        <p className="text-gray-500">Ceci est un exemple de contenu affiché à l'intérieur de notre composant Card générique.</p>
+        <p className="text-surface-muted">
+          Ceci est un exemple de contenu affiché à l'intérieur de notre composant Card générique.
+        </p>
       </div>
     ),
   },
@@ -36,7 +38,7 @@ export const NoPadding: Story = {
   args: {
     padding: 'none',
     children: (
-      <div className="bg-gradient-to-r from-blue-500 to-purple-500 h-32 rounded-[2rem] md:rounded-[3rem] flex items-center justify-center text-white font-bold">
+      <div className="bg-gradient-to-r from-blue-500 to-purple-500 h-32 rounded-[2rem] md:rounded-[3rem] flex items-center justify-center text-surface-text font-bold">
         Contenu sans padding (idéal pour les images)
       </div>
     ),

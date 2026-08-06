@@ -12,10 +12,10 @@ import { Avatar } from '../../components/ui/Avatar';
 // Aucun dégradé : l'aplat encre chaque marche d'une seule voix.
 const PODIUM = [
   {
-    avatar: 'bg-[#FDB913] text-[#0B0C10]',
-    ring: 'ring-[#FDB913]/40',
-    icon: 'text-[#FDB913]',
-    label: 'text-[#FDB913]',
+    avatar: 'bg-[#FDB913] text-on-accent',
+    ring: 'ring-warning-ink/40',
+    icon: 'text-warning-ink',
+    label: 'text-warning-ink',
     bar: 'bg-[#FDB913]',
     glow: 'shadow-[0_0_45px_-8px_rgba(253,185,19,0.7)]',
     Icon: Crown,
@@ -23,22 +23,22 @@ const PODIUM = [
     lift: 'sm:-translate-y-4',
   },
   {
-    avatar: 'bg-[#F4F1E8] text-[#0B0C10]',
-    ring: 'ring-[#F4F1E8]/30',
-    icon: 'text-[#F4F1E8]',
-    label: 'text-[#F4F1E8]',
-    bar: 'bg-[#F4F1E8]',
+    avatar: 'bg-surface-text text-on-accent',
+    ring: 'ring-surface-text/30',
+    icon: 'text-surface-text',
+    label: 'text-surface-text',
+    bar: 'bg-surface-text',
     glow: '',
     Icon: Medal,
     order: 'sm:order-1',
     lift: '',
   },
   {
-    avatar: 'bg-[#8F94A5] text-[#0B0C10]',
+    avatar: 'bg-surface-muted text-on-accent',
     ring: 'ring-[#8F94A5]/30',
-    icon: 'text-[#8F94A5]',
-    label: 'text-[#8F94A5]',
-    bar: 'bg-[#8F94A5]',
+    icon: 'text-surface-muted',
+    label: 'text-surface-muted',
+    bar: 'bg-surface-muted',
     glow: '',
     Icon: Medal,
     order: 'sm:order-3',
@@ -49,7 +49,7 @@ const PODIUM = [
 const LevelPill: React.FC<{ level: number }> = ({ level }) => {
   const { t } = useTranslation();
   return (
-    <span className="mt-1 inline-block rounded-full border border-[#F4F1E8]/10 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-widest text-[#8F94A5]">
+    <span className="mt-1 inline-block rounded-full border border-surface-text/10 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-widest text-surface-muted">
       {t('social.profile.level', { level })}
     </span>
   );
@@ -64,18 +64,18 @@ const StatTile: React.FC<{
   mounted: boolean;
 }> = ({ icon, value, label, delay, mounted }) => (
   <div
-    className="rounded-2xl border border-[#F4F1E8]/10 bg-[#0F1016] px-5 py-4 transition-all duration-500 ease-out"
+    className="rounded-2xl border border-surface-text/10 bg-surface-card px-5 py-4 transition-all duration-500 ease-out"
     style={{
       opacity: mounted ? 1 : 0,
       transform: mounted ? 'none' : 'translateY(10px)',
       transitionDelay: `${delay}ms`,
     }}
   >
-    <div className="mb-2 flex items-center gap-2 text-[#8F94A5]">
+    <div className="mb-2 flex items-center gap-2 text-surface-muted">
       {icon}
       <span className="text-[9px] font-black uppercase tracking-[0.22em]">{label}</span>
     </div>
-    <p className="font-manga text-2xl font-black italic leading-none text-[#FDB913]">{value}</p>
+    <p className="font-manga text-2xl font-black italic leading-none text-warning-ink">{value}</p>
   </div>
 );
 
@@ -86,7 +86,7 @@ const XpBar: React.FC<{ pct: number; color: string; mounted: boolean; delay: num
   mounted,
   delay,
 }) => (
-  <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#F4F1E8]/10">
+  <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-text/10">
     <div
       className={`h-full rounded-full ${color}`}
       style={{
@@ -112,7 +112,7 @@ const LeaderboardPage: React.FC = () => {
 
   if (isLoading)
     return (
-      <div className="min-h-screen w-full bg-[#0B0C10] pt-20">
+      <div className="min-h-screen w-full bg-surface-bg pt-20">
         <div className="mx-auto max-w-4xl px-6 py-16">
           <CardSkeleton />
         </div>
@@ -121,8 +121,8 @@ const LeaderboardPage: React.FC = () => {
 
   if (isError)
     return (
-      <div className="flex min-h-screen w-full items-center justify-center bg-[#0B0C10] text-center">
-        <p className="font-manga text-2xl font-black uppercase italic text-[#E8442B]">
+      <div className="flex min-h-screen w-full items-center justify-center bg-surface-bg text-center">
+        <p className="font-manga text-2xl font-black uppercase italic text-accent-ink">
           {t('common.error')}
         </p>
       </div>
@@ -141,7 +141,7 @@ const LeaderboardPage: React.FC = () => {
   const relPct = (xp: number) => (championXp > 0 ? Math.max(4, (xp / championXp) * 100) : 0);
 
   return (
-    <div className="min-h-screen w-full bg-[#0B0C10] pt-20 text-[#F4F1E8]">
+    <div className="min-h-screen w-full bg-surface-bg pt-20 text-surface-text">
       <div className="mx-auto max-w-4xl px-6 py-16">
         {/* ── Header ─────────────────────────────────────────────── */}
         <div className="relative mb-12 text-center">
@@ -153,23 +153,23 @@ const LeaderboardPage: React.FC = () => {
             <span className="explore-stamp -rotate-2" aria-hidden>
               位
             </span>
-            <span className="inline-flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.3em] text-[#E8442B]">
+            <span className="inline-flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.3em] text-accent-ink">
               <Sparkles className="h-3.5 w-3.5" />{' '}
               {t('social.leaderboard.world_ranking', 'Classement mondial')}
             </span>
           </div>
-          <h1 className="font-manga relative text-5xl font-black uppercase italic leading-none tracking-tighter text-[#F4F1E8] md:text-6xl">
+          <h1 className="font-manga relative text-5xl font-black uppercase italic leading-none tracking-tighter text-surface-text md:text-6xl">
             {t('social.leaderboard.title')}
           </h1>
-          <p className="relative mt-4 text-sm leading-relaxed text-[#8F94A5]">
+          <p className="relative mt-4 text-sm leading-relaxed text-surface-muted">
             {t('social.leaderboard.subtitle', 'Les légendes qui ont décodé le plus de secrets.')}
           </p>
         </div>
 
         {leaders.length === 0 ? (
-          <div className="flex flex-col items-center rounded-2xl border border-dashed border-[#F4F1E8]/15 py-16 text-center">
-            <Trophy className="mb-4 h-12 w-12 text-[#8F94A5]/30" />
-            <p className="text-sm font-bold text-[#8F94A5]">
+          <div className="flex flex-col items-center rounded-2xl border border-dashed border-surface-text/15 py-16 text-center">
+            <Trophy className="mb-4 h-12 w-12 text-surface-muted/30" />
+            <p className="text-sm font-bold text-surface-muted">
               {t('social.leaderboard.empty', "Le panthéon est encore vide. À toi d'y entrer.")}
             </p>
           </div>
@@ -225,7 +225,7 @@ const LeaderboardPage: React.FC = () => {
                     }}
                   >
                     <div
-                      className={`relative flex flex-col items-center rounded-2xl border border-[#F4F1E8]/10 bg-[#0F1016] p-6 pt-8 transition-transform hover:-translate-y-1 ${s.glow}`}
+                      className={`relative flex flex-col items-center rounded-2xl border border-surface-text/10 bg-surface-card p-6 pt-8 transition-transform hover:-translate-y-1 ${s.glow}`}
                     >
                       <div className="relative mb-4">
                         {index === 0 && (
@@ -251,7 +251,7 @@ const LeaderboardPage: React.FC = () => {
                         #{index + 1}
                       </div>
                       <div
-                        className="font-manga max-w-full truncate text-lg font-black uppercase italic text-[#F4F1E8] transition-colors group-hover:text-[#FDB913]"
+                        className="font-manga max-w-full truncate text-lg font-black uppercase italic text-surface-text transition-colors group-hover:text-warning-ink"
                         style={
                           player.custom_username_color
                             ? { color: player.custom_username_color }
@@ -260,7 +260,7 @@ const LeaderboardPage: React.FC = () => {
                       >
                         {player.username}
                       </div>
-                      <div className="mt-2 font-black italic text-[#FDB913]">{player.xp} XP</div>
+                      <div className="mt-2 font-black italic text-warning-ink">{player.xp} XP</div>
                       <LevelPill level={player.level} />
                       <div className="mt-4 w-full">
                         <XpBar
@@ -283,7 +283,7 @@ const LeaderboardPage: React.FC = () => {
                   <Link
                     key={player.username}
                     to={`/profile/${player.username}/`}
-                    className="group flex items-center gap-4 rounded-2xl border border-[#F4F1E8]/10 bg-[#0F1016] px-5 py-4 no-underline transition-all hover:translate-x-1 hover:border-[#FDB913]/40"
+                    className="group flex items-center gap-4 rounded-2xl border border-surface-text/10 bg-surface-card px-5 py-4 no-underline transition-all hover:translate-x-1 hover:border-warning-ink/40"
                     style={{
                       opacity: mounted ? 1 : 0,
                       transform: mounted ? undefined : 'translateY(10px)',
@@ -291,18 +291,18 @@ const LeaderboardPage: React.FC = () => {
                       transitionDelay: `${Math.min(i, 12) * 45}ms`,
                     }}
                   >
-                    <span className="w-10 text-center text-lg font-black italic text-[#8F94A5]">
+                    <span className="w-10 text-center text-lg font-black italic text-surface-muted">
                       #{i + 4}
                     </span>
                     <Avatar
                       src={player.avatar}
                       name={player.username}
-                      className="h-11 w-11 flex-shrink-0 rounded-xl border border-[#F4F1E8]/10 font-black italic"
-                      fallbackClassName="bg-[#0B0C10] text-[#F4F1E8]"
+                      className="h-11 w-11 flex-shrink-0 rounded-xl border border-surface-text/10 font-black italic"
+                      fallbackClassName="bg-surface-bg text-surface-text"
                     />
                     <div className="flex min-w-0 flex-grow flex-col gap-1.5">
                       <span
-                        className="truncate font-bold text-[#F4F1E8] transition-colors group-hover:text-[#FDB913]"
+                        className="truncate font-bold text-surface-text transition-colors group-hover:text-warning-ink"
                         style={
                           player.custom_username_color
                             ? { color: player.custom_username_color }
@@ -319,7 +319,7 @@ const LeaderboardPage: React.FC = () => {
                       />
                     </div>
                     <div className="flex flex-col items-end">
-                      <span className="font-black italic text-[#FDB913]">{player.xp} XP</span>
+                      <span className="font-black italic text-warning-ink">{player.xp} XP</span>
                       <LevelPill level={player.level} />
                     </div>
                   </Link>

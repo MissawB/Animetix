@@ -13,7 +13,7 @@ import { LabGuide, LAB_LABEL, LAB_CTA } from './components/shared/LabKit';
 import { PlotlyEvent } from '../../types';
 
 const LATENT_SELECT =
-  'w-full cursor-pointer rounded-lg border border-[#F4F1E8]/15 bg-[#0F1016] px-3 py-2 text-[10px] font-black uppercase text-[#F4F1E8] outline-none transition-colors focus:border-[#FDB913]';
+  'w-full cursor-pointer rounded-lg border border-surface-text/15 bg-surface-card px-3 py-2 text-[10px] font-black uppercase text-surface-text outline-none transition-colors focus:border-warning-ink';
 
 interface LatentPoint {
   x: number;
@@ -88,17 +88,17 @@ const LatentSpacePage: React.FC = () => {
 
   return (
     <AnimatedPage>
-      <div className="relative flex h-[calc(100vh-64px)] w-full flex-col overflow-hidden bg-[#0B0C10] text-[#F4F1E8] lg:flex-row">
+      <div className="relative flex h-[calc(100vh-64px)] w-full flex-col overflow-hidden bg-surface-bg text-surface-text lg:flex-row">
         {/* LEFT PANEL: 3D PLOT (Takes full remaining space) */}
-        <div className="relative h-full flex-grow overflow-hidden bg-[#0B0C10]">
+        <div className="relative h-full flex-grow overflow-hidden bg-surface-bg">
           {/* OVERLAY CONTROLS (Top Left) */}
           <div className="pointer-events-none absolute left-6 top-6 z-20">
-            <div className="pointer-events-auto max-w-[220px] rounded-2xl border border-[#F4F1E8]/10 bg-[#0B0C10]/85 p-5 backdrop-blur-md">
-              <p className="text-[9px] font-black uppercase tracking-[0.3em] text-[#E8442B]">
+            <div className="pointer-events-auto max-w-[220px] rounded-2xl border border-surface-text/10 bg-surface-bg/85 p-5 backdrop-blur-md">
+              <p className="text-[9px] font-black uppercase tracking-[0.3em] text-accent-ink">
                 Protocole · Latent
               </p>
-              <h1 className="font-manga mt-2 text-2xl font-black uppercase italic leading-none tracking-tighter text-[#F4F1E8]">
-                Espace <span className="text-[#E8442B]">latent</span>
+              <h1 className="font-manga mt-2 text-2xl font-black uppercase italic leading-none tracking-tighter text-surface-text">
+                Espace <span className="text-accent-ink">latent</span>
               </h1>
 
               <div className="mt-6 flex flex-col gap-3">
@@ -141,9 +141,12 @@ const LatentSpacePage: React.FC = () => {
 
           {/* LOADING STATE */}
           {isLoading && (
-            <div className="absolute inset-0 z-30 flex flex-col items-center justify-center bg-[#0B0C10]/85 backdrop-blur-sm">
-              <Loader2 className="mb-6 h-12 w-12 animate-spin text-[#FDB913]" aria-hidden="true" />
-              <span className="text-xs font-black uppercase tracking-[0.3em] text-[#8F94A5]">
+            <div className="absolute inset-0 z-30 flex flex-col items-center justify-center bg-surface-bg/85 backdrop-blur-sm">
+              <Loader2
+                className="mb-6 h-12 w-12 animate-spin text-warning-ink"
+                aria-hidden="true"
+              />
+              <span className="text-xs font-black uppercase tracking-[0.3em] text-surface-muted">
                 {t('labs.latent.loading_projection', 'Projection Dimensionnelle...')}
               </span>
             </div>
@@ -181,7 +184,7 @@ const LatentSpacePage: React.FC = () => {
         </div>
 
         {/* RIGHT PANEL: ANALYSIS CARD (Docked to the right) */}
-        <div className="relative z-20 flex h-full flex-col border-l border-[#F4F1E8]/10 bg-[#0F1016] lg:w-[400px]">
+        <div className="relative z-20 flex h-full flex-col border-l border-surface-text/10 bg-surface-card lg:w-[400px]">
           <AnimatePresence mode="wait">
             {selectedItem ? (
               <motion.div
@@ -192,7 +195,7 @@ const LatentSpacePage: React.FC = () => {
                 className="flex h-full flex-col"
               >
                 {/* Item Image Header */}
-                <div className="relative h-64 w-full shrink-0 overflow-hidden bg-[#0B0C10]">
+                <div className="relative h-64 w-full shrink-0 overflow-hidden bg-surface-bg">
                   {selectedItem.image ? (
                     <img
                       src={selectedItem.image}
@@ -203,37 +206,37 @@ const LatentSpacePage: React.FC = () => {
                     />
                   ) : (
                     <div className="flex h-full w-full items-center justify-center">
-                      <Box className="h-12 w-12 text-[#8F94A5]" aria-hidden="true" />
+                      <Box className="h-12 w-12 text-surface-muted" aria-hidden="true" />
                     </div>
                   )}
                   <div className="absolute inset-0 bg-gradient-to-t from-[#0F1016] via-[#0F1016]/40 to-transparent"></div>
 
                   <div className="absolute bottom-6 left-6 right-6">
-                    <span className="mb-3 inline-block rounded-full bg-[#E8442B] px-3 py-1 text-[10px] font-black uppercase tracking-widest text-[#F4F1E8]">
+                    <span className="mb-3 inline-block rounded-full bg-shu px-3 py-1 text-[10px] font-black uppercase tracking-widest text-on-accent">
                       {selectedItem.category || t('labs.latent.ia_vector', 'Vecteur IA')}
                     </span>
-                    <h2 className="font-manga text-2xl font-black uppercase italic leading-tight tracking-tighter text-[#F4F1E8]">
+                    <h2 className="font-manga text-2xl font-black uppercase italic leading-tight tracking-tighter text-surface-text">
                       {selectedItem.title || selectedItem.name}
                     </h2>
                   </div>
                 </div>
 
                 {/* Analysis Content */}
-                <div className="custom-scrollbar flex-grow overflow-y-auto p-6 text-[#F4F1E8]">
+                <div className="custom-scrollbar flex-grow overflow-y-auto p-6 text-surface-text">
                   <div className="mb-6 grid grid-cols-2 gap-4">
-                    <div className="rounded-xl border border-[#F4F1E8]/10 bg-[#0B0C10] p-4 text-center">
-                      <span className="mb-1 block text-[9px] font-black uppercase tracking-widest text-[#8F94A5]">
+                    <div className="rounded-xl border border-surface-text/10 bg-surface-bg p-4 text-center">
+                      <span className="mb-1 block text-[9px] font-black uppercase tracking-widest text-surface-muted">
                         {t('labs.latent.year', 'Année')}
                       </span>
-                      <span className="font-manga text-sm font-black italic text-[#FDB913]">
+                      <span className="font-manga text-sm font-black italic text-warning-ink">
                         {selectedItem.year || 'N/A'}
                       </span>
                     </div>
-                    <div className="rounded-xl border border-[#F4F1E8]/10 bg-[#0B0C10] p-4 text-center">
-                      <span className="mb-1 block text-[9px] font-black uppercase tracking-widest text-[#8F94A5]">
+                    <div className="rounded-xl border border-surface-text/10 bg-surface-bg p-4 text-center">
+                      <span className="mb-1 block text-[9px] font-black uppercase tracking-widest text-surface-muted">
                         {t('labs.latent.cluster_id', 'Cluster ID')}
                       </span>
-                      <span className="font-manga text-sm font-black italic text-[#FDB913]">
+                      <span className="font-manga text-sm font-black italic text-warning-ink">
                         #{selectedItem.cluster || getCategoryIndex(selectedItem.category)}
                       </span>
                     </div>
@@ -241,11 +244,11 @@ const LatentSpacePage: React.FC = () => {
 
                   <div className="space-y-6">
                     <div>
-                      <h4 className="mb-4 flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-[#FDB913]">
+                      <h4 className="mb-4 flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-warning-ink">
                         <Info className="h-3 w-3" aria-hidden="true" />{' '}
                         {t('labs.latent.proximity_analysis', 'Analyse de Proximité')}
                       </h4>
-                      <p className="text-sm leading-relaxed text-[#8F94A5]">
+                      <p className="text-sm leading-relaxed text-surface-muted">
                         {t(
                           'labs.latent.proximity_desc',
                           "Cette œuvre est positionnée dans l'espace selon ses caractéristiques {{type}}. Sa position vectorielle indique une forte affinité sémantique avec les clusters environnants.",
@@ -254,7 +257,7 @@ const LatentSpacePage: React.FC = () => {
                       </p>
                     </div>
 
-                    <div className="border-t border-[#F4F1E8]/10 pt-6">
+                    <div className="border-t border-surface-text/10 pt-6">
                       <Link
                         to={`/search/?q=${encodeURIComponent(selectedItem.title || selectedItem.name || '')}`}
                         className={`${LAB_CTA} no-underline`}
@@ -268,13 +271,13 @@ const LatentSpacePage: React.FC = () => {
               </motion.div>
             ) : (
               <div className="flex h-full flex-col items-center justify-center p-10 text-center">
-                <div className="mb-8 flex h-24 w-24 items-center justify-center rounded-full border border-[#F4F1E8]/10 bg-[#0B0C10]">
-                  <Globe className="h-10 w-10 text-[#FDB913]" aria-hidden="true" />
+                <div className="mb-8 flex h-24 w-24 items-center justify-center rounded-full border border-surface-text/10 bg-surface-bg">
+                  <Globe className="h-10 w-10 text-warning-ink" aria-hidden="true" />
                 </div>
-                <h3 className="font-manga mb-4 text-xl font-black uppercase italic tracking-tighter text-[#F4F1E8]">
+                <h3 className="font-manga mb-4 text-xl font-black uppercase italic tracking-tighter text-surface-text">
                   {t('labs.latent.ready_explore', "Prêt pour l'exploration ?")}
                 </h3>
-                <p className="max-w-xs text-sm leading-relaxed text-[#8F94A5]">
+                <p className="max-w-xs text-sm leading-relaxed text-surface-muted">
                   {t(
                     'labs.latent.click_prompt',
                     "Cliquez sur un point lumineux dans l'espace pour l'analyser",
@@ -285,10 +288,10 @@ const LatentSpacePage: React.FC = () => {
           </AnimatePresence>
 
           {/* Bottom Footer Info */}
-          <div className="mt-auto border-t border-[#F4F1E8]/10 bg-[#0B0C10] p-6">
+          <div className="mt-auto border-t border-surface-text/10 bg-surface-bg p-6">
             <Link
               to="/graph/map/"
-              className="flex items-center justify-center gap-3 text-[9px] font-black uppercase tracking-[0.2em] text-[#8F94A5] no-underline transition-colors hover:text-[#FDB913]"
+              className="flex items-center justify-center gap-3 text-[9px] font-black uppercase tracking-[0.2em] text-surface-muted no-underline transition-colors hover:text-warning-ink"
             >
               <Globe className="h-3 w-3" aria-hidden="true" />{' '}
               {t('labs.latent.toggle_atlas', 'Basculer vers la Vue Atlas')}
@@ -298,7 +301,7 @@ const LatentSpacePage: React.FC = () => {
       </div>
 
       {/* Guide & Protocole */}
-      <div className="bg-[#0B0C10] px-4 pb-16 text-[#F4F1E8] sm:px-6">
+      <div className="bg-surface-bg px-4 pb-16 text-surface-text sm:px-6">
         <div className="mx-auto max-w-7xl">
           <LabGuide
             steps={[

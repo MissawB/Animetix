@@ -107,7 +107,7 @@ def test_image_and_text_are_comparable_in_the_joint_space(adapter):
         # Les deux tours rendent déjà des vecteurs normalisés L2 -> produit
         # scalaire = cosinus. On divise quand même : si un jour la
         # normalisation saute, ce test ne doit pas mentir pour autant.
-        dot = sum(x * y for x, y in zip(a, b))
+        dot = sum(x * y for x, y in zip(a, b, strict=True))
         na = sum(x * x for x in a) ** 0.5
         nb = sum(x * x for x in b) ** 0.5
         return dot / (na * nb)

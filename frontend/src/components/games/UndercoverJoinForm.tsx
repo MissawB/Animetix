@@ -28,10 +28,13 @@ export const UndercoverJoinForm: React.FC<UndercoverJoinFormProps> = ({
           onKeyDown={(e) => {
             if (e.key === 'Enter') submitName();
           }}
-          placeholder={t('games.undercover.room.codename_placeholder', "Choisis un pseudo d'agent…")}
+          placeholder={t(
+            'games.undercover.room.codename_placeholder',
+            "Choisis un pseudo d'agent…",
+          )}
           maxLength={15}
           aria-label={t('games.undercover.room.codename_label', 'Nom de code')}
-          className="flex-grow p-3.5 rounded-2xl bg-white/[0.04] border-2 border-white/10 focus:border-yellow-400 outline-none font-bold text-white placeholder:text-white/25 transition-colors"
+          className="flex-grow p-3.5 rounded-2xl bg-white/[0.04] border-2 border-surface-text/10 focus:border-yellow-400 outline-none font-bold text-surface-text placeholder:text-surface-muted transition-colors"
         />
         <button
           onClick={submitName}

@@ -53,7 +53,7 @@ def test_ingest_actors_success():
 
         with patch("time.sleep"):
             # Mock loop limit to 1 page for quick test execution
-            def mock_fetch_tmdb_page(endpoint, page=1, params={}):
+            def mock_fetch_tmdb_page(endpoint, page=1, params=None):
                 if endpoint == "person/popular":
                     if page == 1:
                         return mock_popular_resp.json()

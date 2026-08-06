@@ -28,7 +28,7 @@ export const CyberSlider: React.FC<CyberSliderProps> = ({
         onChange={(e) => onChange(Number(e.target.value))}
         aria-label="Curseur de réglage"
         style={{ accentColor: ink }}
-        className="h-2 w-full cursor-pointer appearance-none rounded-full bg-[#F4F1E8]/10"
+        className="h-2 w-full cursor-pointer appearance-none rounded-full bg-surface-text/10"
       />
       <style>{`
         input[type=range]::-webkit-slider-thumb {

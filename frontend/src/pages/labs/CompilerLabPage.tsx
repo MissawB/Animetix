@@ -85,19 +85,19 @@ const CompilerLabPage: React.FC = () => {
           </LabPanel>
 
           <LabPanel title="Pipeline JIT">
-            <p className="text-sm leading-relaxed text-[#8F94A5]">
+            <p className="text-sm leading-relaxed text-surface-muted">
               {t(
                 'labs.compiler.analysis_desc',
                 "L'IA analyse le graphe d'exécution et génère du code C vectorisé pour les calculs de similarité critique.",
               )}
             </p>
             <ul className="mt-5 space-y-3">
-              <li className="flex items-center gap-3 text-[10px] font-black uppercase tracking-widest text-[#8F94A5]">
-                <span className="h-1.5 w-1.5 flex-none rounded-full bg-[#E8442B]" aria-hidden />
+              <li className="flex items-center gap-3 text-[10px] font-black uppercase tracking-widest text-surface-muted">
+                <span className="h-1.5 w-1.5 flex-none rounded-full bg-shu" aria-hidden />
                 Vectorisation AVX-512
               </li>
-              <li className="flex items-center gap-3 text-[10px] font-black uppercase tracking-widest text-[#8F94A5]">
-                <span className="h-1.5 w-1.5 flex-none rounded-full bg-[#E8442B]" aria-hidden />
+              <li className="flex items-center gap-3 text-[10px] font-black uppercase tracking-widest text-surface-muted">
+                <span className="h-1.5 w-1.5 flex-none rounded-full bg-shu" aria-hidden />
                 Injection de microcode basse latence
               </li>
             </ul>
@@ -114,7 +114,7 @@ const CompilerLabPage: React.FC = () => {
                   aria-label="Microcode source en C"
                   value={cCode}
                   onChange={(e) => setCCode(e.target.value)}
-                  className="h-full w-full resize-none rounded-xl border border-[#F4F1E8]/10 bg-[#0B0C10] p-6 font-mono text-sm text-[#FDB913] outline-none transition-colors focus:border-[#FDB913] custom-scrollbar"
+                  className="h-full w-full resize-none rounded-xl border border-surface-text/10 bg-surface-bg p-6 font-mono text-sm text-warning-ink outline-none transition-colors focus:border-warning-ink custom-scrollbar"
                 />
               </div>
             </LabPanel>
@@ -137,21 +137,21 @@ const CompilerLabPage: React.FC = () => {
                     exit={{ opacity: 0, y: -10 }}
                     className="space-y-6"
                   >
-                    <div className="flex items-center gap-3 font-manga text-lg font-black uppercase italic tracking-tight text-[#FDB913]">
+                    <div className="flex items-center gap-3 font-manga text-lg font-black uppercase italic tracking-tight text-warning-ink">
                       <ShieldCheck className="h-7 w-7 flex-none" aria-hidden="true" />{' '}
                       {compilerResult.message}
                     </div>
 
-                    <div className="space-y-3 rounded-xl border border-[#F4F1E8]/10 bg-[#0B0C10] p-6">
+                    <div className="space-y-3 rounded-xl border border-surface-text/10 bg-surface-bg p-6">
                       <p className={LAB_LABEL}>Banc de performance</p>
-                      <p className="font-mono text-sm leading-relaxed text-[#F4F1E8]/80">
+                      <p className="font-mono text-sm leading-relaxed text-surface-text/80">
                         {compilerResult.test_output}
                       </p>
                     </div>
 
-                    <div className="rounded-xl border border-[#F4F1E8]/10 bg-[#0B0C10] p-6">
+                    <div className="rounded-xl border border-surface-text/10 bg-surface-bg p-6">
                       <span className={`${LAB_LABEL} mb-3 block`}>Signature runtime</span>
-                      <code className="block break-all font-mono text-xs text-[#FDB913]">
+                      <code className="block break-all font-mono text-xs text-warning-ink">
                         {compilerResult.c_code_generated || 'NO_SIGNATURE_GENERATED'}
                       </code>
                     </div>
@@ -163,11 +163,11 @@ const CompilerLabPage: React.FC = () => {
                     animate={{ opacity: 1 }}
                     className="flex flex-1 flex-col items-center justify-center py-16 text-center"
                   >
-                    <Cpu className="mb-6 h-20 w-20 text-[#8F94A5]/25" aria-hidden="true" />
-                    <span className="font-manga text-xl font-black uppercase italic text-[#F4F1E8]/60">
+                    <Cpu className="mb-6 h-20 w-20 text-surface-muted/25" aria-hidden="true" />
+                    <span className="font-manga text-xl font-black uppercase italic text-surface-muted">
                       {t('labs.compiler.waiting_deploy', 'En attente de déploiement')}
                     </span>
-                    <p className="mt-3 max-w-xs text-sm leading-relaxed text-[#8F94A5]">
+                    <p className="mt-3 max-w-xs text-sm leading-relaxed text-surface-muted">
                       Renseigne une fonction cible puis lance l'optimisation : le verdict de
                       compilation s'affichera ici.
                     </p>

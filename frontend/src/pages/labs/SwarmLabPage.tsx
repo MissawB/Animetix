@@ -37,7 +37,7 @@ interface SwarmResult {
   };
 }
 
-const PHASE_TONES = ['text-[#FDB913]', 'text-[#F4F1E8]', 'text-[#E8442B]'] as const;
+const PHASE_TONES = ['text-warning-ink', 'text-surface-text', 'text-accent-ink'] as const;
 
 const displayName = (agent: string) => agent.replace(/_/g, ' ');
 
@@ -83,24 +83,24 @@ const SwarmLabPage: React.FC = () => {
       <MoePrincipleModal isOpen={showPrinciple} onClose={() => setShowPrinciple(false)} />
 
       <div className="mb-8 flex items-center gap-4">
-        <span className="h-6 w-1.5 flex-none bg-[#E8442B]" aria-hidden />
-        <h2 className="font-manga text-xl font-black uppercase italic tracking-wide text-[#F4F1E8] md:text-2xl">
+        <span className="h-6 w-1.5 flex-none bg-shu" aria-hidden />
+        <h2 className="font-manga text-xl font-black uppercase italic tracking-wide text-surface-text md:text-2xl">
           Le MoE en action
         </h2>
-        <span className="h-px flex-1 bg-[#F4F1E8]/10" aria-hidden />
+        <span className="h-px flex-1 bg-surface-text/10" aria-hidden />
         <button
           type="button"
           onClick={() => setShowPrinciple(true)}
-          className="group relative inline-flex flex-none cursor-pointer items-center gap-2.5 overflow-hidden rounded-xl border-2 border-[#E8442B] bg-[#E8442B]/[0.07] px-5 py-3 text-left transition-colors hover:bg-[#E8442B]/[0.14] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FDB913]"
+          className="group relative inline-flex flex-none cursor-pointer items-center gap-2.5 overflow-hidden rounded-xl border-2 border-shu bg-shu/[0.07] px-5 py-3 text-left transition-colors hover:bg-shu/[0.14] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-warning-ink"
         >
           <span
             aria-hidden="true"
-            className="font-manga pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 select-none text-5xl font-black italic leading-none text-[#E8442B]/20"
+            className="font-manga pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 select-none text-5xl font-black italic leading-none text-accent-ink/20"
           >
             理
           </span>
-          <Network className="relative z-10 h-4 w-4 flex-none text-[#E8442B]" aria-hidden="true" />
-          <span className="relative z-10 font-manga text-sm font-black uppercase italic tracking-wide text-[#F4F1E8]">
+          <Network className="relative z-10 h-4 w-4 flex-none text-accent-ink" aria-hidden="true" />
+          <span className="relative z-10 font-manga text-sm font-black uppercase italic tracking-wide text-surface-text">
             Le principe
           </span>
         </button>
@@ -153,7 +153,7 @@ const SwarmLabPage: React.FC = () => {
                   'Router & voter'
                 )}
               </button>
-              <p className="text-xs leading-relaxed text-[#8F94A5]">
+              <p className="text-xs leading-relaxed text-surface-muted">
                 Un <span className="font-bold text-[#5D7FD3]">seul appel</span> au modèle local
                 renvoie à la fois les poids du routeur et les votes des experts.
               </p>
@@ -184,15 +184,15 @@ const SwarmLabPage: React.FC = () => {
                       className="mb-6 h-9 w-9 animate-spin text-[#5D7FD3]"
                       aria-hidden="true"
                     />
-                    <p className="font-manga text-lg font-black uppercase italic text-[#F4F1E8]">
+                    <p className="font-manga text-lg font-black uppercase italic text-surface-text">
                       Le routeur pondère les experts…
                     </p>
-                    <p className="mb-8 mt-2 max-w-sm text-xs leading-relaxed text-[#8F94A5]">
+                    <p className="mb-8 mt-2 max-w-sm text-xs leading-relaxed text-surface-muted">
                       Un appel au modèle local calcule les poids du routeur, puis les votes des sept
                       experts.
                     </p>
                     <div
-                      className="relative h-1.5 w-full max-w-md overflow-hidden rounded-full bg-[#F4F1E8]/10"
+                      className="relative h-1.5 w-full max-w-md overflow-hidden rounded-full bg-surface-text/10"
                       role="progressbar"
                       aria-label="Chargement du vote de l'essaim"
                     >
@@ -223,7 +223,7 @@ const SwarmLabPage: React.FC = () => {
                       </span>
                     }
                   >
-                    <p className="mb-5 text-xs leading-relaxed text-[#8F94A5]">
+                    <p className="mb-5 text-xs leading-relaxed text-surface-muted">
                       Avant tout vote, le routeur estime la{' '}
                       <span className="text-[#5D7FD3]">pertinence</span> de chaque expert pour ce
                       fait précis. Plus la barre est longue, plus son avis pèsera dans la décision
@@ -234,10 +234,10 @@ const SwarmLabPage: React.FC = () => {
                         const w = swarmResult.weights?.[agent] ?? 0;
                         return (
                           <div key={agent} className="flex items-center gap-3">
-                            <span className="w-36 flex-none truncate text-[10px] font-black uppercase tracking-widest text-[#8F94A5] sm:w-44">
+                            <span className="w-36 flex-none truncate text-[10px] font-black uppercase tracking-widest text-surface-muted sm:w-44">
                               {displayName(agent)}
                             </span>
-                            <div className="h-2 flex-1 overflow-hidden rounded-full bg-[#F4F1E8]/10">
+                            <div className="h-2 flex-1 overflow-hidden rounded-full bg-surface-text/10">
                               <div
                                 className="h-full bg-[#5D7FD3] transition-all duration-700"
                                 style={{ width: `${w * 100}%` }}
@@ -262,7 +262,7 @@ const SwarmLabPage: React.FC = () => {
                     </span>
                   }
                 >
-                  <p className="mb-5 text-xs leading-relaxed text-[#8F94A5]">
+                  <p className="mb-5 text-xs leading-relaxed text-surface-muted">
                     Chaque expert donne sa confiance que le fait soit vrai. Les cartes sont classées
                     par pertinence : celles que le routeur a écartées sont estompées — leur vote
                     comptera peu.
@@ -274,25 +274,25 @@ const SwarmLabPage: React.FC = () => {
                       return (
                         <div
                           key={agent}
-                          className="space-y-2 rounded-xl border border-[#F4F1E8]/10 bg-[#0B0C10] p-4 transition-opacity"
+                          className="space-y-2 rounded-xl border border-surface-text/10 bg-surface-bg p-4 transition-opacity"
                           style={withWeight ? { opacity: 0.45 + 0.55 * weight } : undefined}
                         >
                           <div className="flex items-center justify-between">
-                            <span className="text-[10px] font-black uppercase tracking-widest text-[#8F94A5]">
+                            <span className="text-[10px] font-black uppercase tracking-widest text-surface-muted">
                               {displayName(agent)}
                             </span>
                             <span
                               className={`text-xs font-black ${
-                                score >= 0.7 ? 'text-[#FDB913]' : 'text-[#E8442B]'
+                                score >= 0.7 ? 'text-warning-ink' : 'text-accent-ink'
                               }`}
                             >
                               {Math.round(score * 100)}%
                             </span>
                           </div>
-                          <div className="h-1.5 overflow-hidden rounded-full bg-[#F4F1E8]/10">
+                          <div className="h-1.5 overflow-hidden rounded-full bg-surface-text/10">
                             <div
                               className={`h-full transition-all duration-700 ${
-                                score >= 0.7 ? 'bg-[#FDB913]' : 'bg-[#E8442B]'
+                                score >= 0.7 ? 'bg-[#FDB913]' : 'bg-shu'
                               }`}
                               style={{ width: `${score * 100}%` }}
                             />
@@ -302,7 +302,7 @@ const SwarmLabPage: React.FC = () => {
                               <span className="text-[9px] font-black uppercase tracking-widest text-[#5D7FD3]/80">
                                 Poids
                               </span>
-                              <div className="h-1 flex-1 overflow-hidden rounded-full bg-[#F4F1E8]/10">
+                              <div className="h-1 flex-1 overflow-hidden rounded-full bg-surface-text/10">
                                 <div
                                   className="h-full bg-[#5D7FD3] transition-all duration-700"
                                   style={{ width: `${weight * 100}%` }}
@@ -344,9 +344,9 @@ const SwarmLabPage: React.FC = () => {
                       value={Object.keys(swarmResult.votes || {}).length || '—'}
                     />
                   </div>
-                  <p className="mt-6 text-xs leading-relaxed text-[#8F94A5]">
+                  <p className="mt-6 text-xs leading-relaxed text-surface-muted">
                     Le consensus n'est pas une simple moyenne : c'est la{' '}
-                    <span className="font-bold text-[#F4F1E8]">
+                    <span className="font-bold text-surface-text">
                       somme des votes multipliés par leur poids
                     </span>
                     , divisée par la somme des poids —{' '}
@@ -358,31 +358,31 @@ const SwarmLabPage: React.FC = () => {
 
                 {/* Comment la décision est scellée (Paxos) */}
                 {swarmResult.phases && (
-                  <div className="overflow-hidden rounded-2xl border border-[#F4F1E8]/10 bg-[#0F1016]">
+                  <div className="overflow-hidden rounded-2xl border border-surface-text/10 bg-surface-card">
                     <button
                       type="button"
                       onClick={() => setShowPaxos((v) => !v)}
                       aria-expanded={showPaxos}
-                      className="flex w-full items-center gap-3 p-6 text-left transition-colors hover:bg-[#F4F1E8]/[0.02] sm:p-8"
+                      className="flex w-full items-center gap-3 p-6 text-left transition-colors hover:bg-surface-text/[0.02] sm:p-8"
                     >
-                      <span className="h-4 w-1 flex-none bg-[#E8442B]" aria-hidden />
-                      <h3 className="font-manga text-sm font-black uppercase italic tracking-wide text-[#F4F1E8]">
+                      <span className="h-4 w-1 flex-none bg-shu" aria-hidden />
+                      <h3 className="font-manga text-sm font-black uppercase italic tracking-wide text-surface-text">
                         Comment la décision est scellée
                       </h3>
                       <span className="ml-auto flex items-center gap-3">
-                        <span className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-[#FDB913]">
+                        <span className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-warning-ink">
                           <Activity className="h-3.5 w-3.5" aria-hidden="true" />{' '}
                           {swarmResult.phases?.learn?.paxos_state}
                         </span>
                         <ChevronDown
-                          className={`h-4 w-4 text-[#8F94A5] transition-transform ${showPaxos ? 'rotate-180' : ''}`}
+                          className={`h-4 w-4 text-surface-muted transition-transform ${showPaxos ? 'rotate-180' : ''}`}
                           aria-hidden="true"
                         />
                       </span>
                     </button>
                     {showPaxos && (
                       <div className="px-6 pb-8 sm:px-8">
-                        <p className="mb-6 text-sm leading-relaxed text-[#8F94A5]">
+                        <p className="mb-6 text-sm leading-relaxed text-surface-muted">
                           Une fois le consensus calculé, la décision est figée en trois temps
                           (protocole inspiré de « Paxos ») : on ouvre un tour, on vérifie
                           qu&apos;assez d&apos;experts sont d&apos;accord, puis on scelle le
@@ -420,13 +420,13 @@ const SwarmLabPage: React.FC = () => {
                                 {String(i + 1).padStart(2, '0')}
                               </span>
                               <div>
-                                <h4 className="text-[10px] font-black uppercase tracking-widest text-[#F4F1E8]">
+                                <h4 className="text-[10px] font-black uppercase tracking-widest text-surface-text">
                                   {phase.name}
-                                  <span className="ml-2 font-bold text-[#8F94A5]">
+                                  <span className="ml-2 font-bold text-surface-muted">
                                     {phase.detail}
                                   </span>
                                 </h4>
-                                <p className="mt-1.5 text-xs leading-relaxed text-[#8F94A5]">
+                                <p className="mt-1.5 text-xs leading-relaxed text-surface-muted">
                                   {phase.body}
                                 </p>
                               </div>

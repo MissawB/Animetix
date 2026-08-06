@@ -13,9 +13,9 @@ import { useFilterSelection, useSourceFilters } from './useSourceFilters';
 // modale doit se lire comme une extension de la barre d'outils, pas comme un
 // composant venu d'ailleurs. `#E8442B` est la couleur du bouton « Scanner » —
 // « Appliquer » appartient à la même classe de verbe : va chercher à la source.
-const LABEL = 'text-[10px] font-black uppercase tracking-[0.2em] text-[#8F94A5]';
+const LABEL = 'text-[10px] font-black uppercase tracking-[0.2em] text-surface-muted';
 const ACTION =
-  'inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-xl px-5 py-3 font-manga text-sm font-black uppercase italic transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FDB913]';
+  'inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-xl px-5 py-3 font-manga text-sm font-black uppercase italic transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-warning-ink';
 
 export interface SourceFiltersModalProps {
   sourceId: string | undefined;
@@ -54,7 +54,7 @@ export const SourceFiltersModal: React.FC<SourceFiltersModalProps> = ({
     <Modal isOpen={isOpen} onClose={onClose} title="Filtres de la source" size="md">
       <div className="space-y-4">
         {chips.length > 0 && (
-          <div className="rounded-xl border border-[#FDB913]/25 bg-[#FDB913]/[0.06] p-3">
+          <div className="rounded-xl border border-warning-ink/25 bg-[#FDB913]/[0.06] p-3">
             <p className={LABEL}>Sélection ({chips.length})</p>
             <div className="mt-2 flex flex-wrap gap-2">
               {chips.map((chip) => (
@@ -69,7 +69,7 @@ export const SourceFiltersModal: React.FC<SourceFiltersModalProps> = ({
                         : setChildChange(draft, chip.position, chip.childPosition, null),
                     )
                   }
-                  className="group inline-flex items-center gap-1.5 rounded-full border border-[#FDB913]/40 bg-[#FDB913]/10 py-1 pl-3 pr-2 text-xs font-semibold text-[#FDB913] transition-colors hover:border-[#E8442B] hover:bg-[#E8442B]/15 hover:text-[#E8442B] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FDB913]"
+                  className="group inline-flex items-center gap-1.5 rounded-full border border-warning-ink/40 bg-[#FDB913]/10 py-1 pl-3 pr-2 text-xs font-semibold text-warning-ink transition-colors hover:border-shu hover:bg-shu/15 hover:text-accent-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-warning-ink"
                 >
                   <span className={chip.tone === 'exclude' ? 'line-through' : undefined}>
                     {chip.tone === 'exclude' ? '− ' : chip.tone === 'include' ? '+ ' : ''}
@@ -85,13 +85,15 @@ export const SourceFiltersModal: React.FC<SourceFiltersModalProps> = ({
         )}
 
         {isError ? (
-          <p className="text-sm text-[#E8442B]">
+          <p className="text-sm text-accent-ink">
             Source injoignable : impossible de charger ses filtres.
           </p>
         ) : isLoading ? (
-          <p className="text-sm text-[#8F94A5]">Lecture des filtres de la source…</p>
+          <p className="text-sm text-surface-muted">Lecture des filtres de la source…</p>
         ) : nodes.length === 0 ? (
-          <p className="text-xs italic text-[#8F94A5]/70">Cette source ne déclare aucun filtre.</p>
+          <p className="text-xs italic text-surface-muted/70">
+            Cette source ne déclare aucun filtre.
+          </p>
         ) : (
           <div className="max-h-[55vh] space-y-2 overflow-y-auto pr-1">
             {nodes.map((node) => (
@@ -105,18 +107,18 @@ export const SourceFiltersModal: React.FC<SourceFiltersModalProps> = ({
           </div>
         )}
 
-        <div className="flex flex-col-reverse items-stretch gap-3 border-t border-[#F4F1E8]/10 pt-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col-reverse items-stretch gap-3 border-t border-surface-text/10 pt-4 sm:flex-row sm:items-center sm:justify-between">
           {/* Une seule phrase : le bouton voisin dit déjà quoi faire, lui
               répéter « valide pour les prendre en compte » est du double emploi
               — et ça débordait sur trois lignes. */}
-          <p className="min-w-0 text-xs text-[#FDB913]" role={isDirty ? 'status' : undefined}>
+          <p className="min-w-0 text-xs text-warning-ink" role={isDirty ? 'status' : undefined}>
             {isDirty ? 'Modifications non appliquées.' : ' '}
           </p>
           <div className="flex gap-2">
             <button
               type="button"
               onClick={reset}
-              className={`${ACTION} border border-[#F4F1E8]/15 text-[#8F94A5] hover:border-[#F4F1E8]/40 hover:text-[#F4F1E8]`}
+              className={`${ACTION} border border-surface-text/15 text-surface-muted hover:border-surface-text/40 hover:text-surface-text`}
             >
               Réinitialiser
             </button>
@@ -127,7 +129,7 @@ export const SourceFiltersModal: React.FC<SourceFiltersModalProps> = ({
                 onApplied();
                 onClose();
               }}
-              className={`${ACTION} bg-[#E8442B] text-[#F4F1E8] hover:bg-[#c93a24]`}
+              className={`${ACTION} bg-shu text-on-accent hover:bg-shu-bright`}
             >
               {activeCount > 0 ? `Appliquer (${activeCount})` : 'Appliquer'}
             </button>

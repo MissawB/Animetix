@@ -98,16 +98,16 @@ const AkinetixRLPage: React.FC = () => {
   if (showDashboard) {
     return (
       <AnimatedPage>
-        <div className="min-h-screen bg-[#0B0C10] text-[#F4F1E8]">
+        <div className="min-h-screen bg-surface-bg text-surface-text">
           <div className="max-w-5xl mx-auto px-6 py-16">
             <header className="mb-16 text-center">
-              <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-[#E8442B]/25 text-[#E8442B] text-[10px] font-black uppercase tracking-[0.3em] mb-4">
+              <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-shu/25 text-accent-ink text-[10px] font-black uppercase tracking-[0.3em] mb-4">
                 <Cpu className="w-3 h-3" /> Reinforcement Learning Module
               </div>
-              <h1 className="text-7xl font-black italic font-manga tracking-tighter uppercase mb-2 leading-none text-[#F4F1E8]">
-                AKINETIX <span className="text-[#E8442B]">EXPERT</span>
+              <h1 className="text-7xl font-black italic font-manga tracking-tighter uppercase mb-2 leading-none text-surface-text">
+                AKINETIX <span className="text-accent-ink">EXPERT</span>
               </h1>
-              <p className="text-xl font-bold text-[#8F94A5] uppercase tracking-[0.3em] max-w-2xl mx-auto leading-relaxed">
+              <p className="text-xl font-bold text-surface-muted uppercase tracking-[0.3em] max-w-2xl mx-auto leading-relaxed">
                 {t(
                   'games.akinetix.rl.intro',
                   "Vous n'allez pas seulement jouer, vous allez entraîner une intelligence artificielle.",
@@ -116,36 +116,36 @@ const AkinetixRLPage: React.FC = () => {
             </header>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-16">
-              <div className="rounded-2xl border border-[#F4F1E8]/10 bg-[#0F1016] p-8 text-center">
-                <Target className="w-12 h-12 text-[#FDB913] mx-auto mb-6" />
-                <h3 className="text-xl font-black italic font-manga uppercase mb-4 text-[#F4F1E8]">
+              <div className="rounded-2xl border border-surface-text/10 bg-surface-card p-8 text-center">
+                <Target className="w-12 h-12 text-warning-ink mx-auto mb-6" />
+                <h3 className="text-xl font-black italic font-manga uppercase mb-4 text-surface-text">
                   {t('games.akinetix.rl.objective', 'Objectif')}
                 </h3>
-                <p className="text-[10px] font-bold text-[#8F94A5] uppercase leading-relaxed tracking-wider">
+                <p className="text-[10px] font-bold text-surface-muted uppercase leading-relaxed tracking-wider">
                   {t(
                     'games.akinetix.rl.objective_desc',
                     "L'IA doit deviner votre personnage en un minimum de questions en explorant l'espace latent du Lore.",
                   )}
                 </p>
               </div>
-              <div className="rounded-2xl border border-[#F4F1E8]/10 bg-[#0F1016] p-8 text-center">
-                <Brain className="w-12 h-12 text-[#E8442B] mx-auto mb-6" />
-                <h3 className="text-xl font-black italic font-manga uppercase mb-4 text-[#F4F1E8]">
+              <div className="rounded-2xl border border-surface-text/10 bg-surface-card p-8 text-center">
+                <Brain className="w-12 h-12 text-accent-ink mx-auto mb-6" />
+                <h3 className="text-xl font-black italic font-manga uppercase mb-4 text-surface-text">
                   {t('games.akinetix.rl.training', 'Entraînement')}
                 </h3>
-                <p className="text-[10px] font-bold text-[#8F94A5] uppercase leading-relaxed tracking-wider">
+                <p className="text-[10px] font-bold text-surface-muted uppercase leading-relaxed tracking-wider">
                   {t(
                     'games.akinetix.rl.training_desc',
                     "Chaque réponse que vous donnez affine les poids neuronaux de l'agent RL (Reinforcement Learning).",
                   )}
                 </p>
               </div>
-              <div className="rounded-2xl border border-[#F4F1E8]/10 bg-[#0F1016] p-8 text-center">
-                <TrendingUp className="w-12 h-12 text-[#FDB913] mx-auto mb-6" />
-                <h3 className="text-xl font-black italic font-manga uppercase mb-4 text-[#F4F1E8]">
+              <div className="rounded-2xl border border-surface-text/10 bg-surface-card p-8 text-center">
+                <TrendingUp className="w-12 h-12 text-warning-ink mx-auto mb-6" />
+                <h3 className="text-xl font-black italic font-manga uppercase mb-4 text-surface-text">
                   {t('games.akinetix.rl.progression', 'Progression')}
                 </h3>
-                <p className="text-[10px] font-bold text-[#8F94A5] uppercase leading-relaxed tracking-wider">
+                <p className="text-[10px] font-bold text-surface-muted uppercase leading-relaxed tracking-wider">
                   {t(
                     'games.akinetix.rl.progression_desc',
                     "Plus vous jouez, plus l'agent devient efficace pour réduire l'entropie de recherche.",
@@ -154,14 +154,14 @@ const AkinetixRLPage: React.FC = () => {
               </div>
             </div>
 
-            <div className="bg-[#0F1016] p-12 rounded-2xl border border-[#E8442B]/25 flex flex-col items-center">
-              <h4 className="text-2xl font-black italic font-manga uppercase mb-8 text-[#F4F1E8]">
+            <div className="bg-surface-card p-12 rounded-2xl border border-shu/25 flex flex-col items-center">
+              <h4 className="text-2xl font-black italic font-manga uppercase mb-8 text-surface-text">
                 {t('games.akinetix.rl.ready', "Prêt pour l'initiation ?")}
               </h4>
               <Button
                 onClick={() => startRLGame()}
                 variant="primary"
-                className="!bg-[#E8442B] hover:!bg-[#c93a24] !text-[#F4F1E8] border-none py-8 px-20 text-2xl rounded-xl transition-colors"
+                className="!bg-shu hover:!bg-[#c93a24] !text-on-accent border-none py-8 px-20 text-2xl rounded-xl transition-colors"
               >
                 {t('games.akinetix.rl.deploy', "DÉPLOYER L'AGENT")}
               </Button>
@@ -174,8 +174,8 @@ const AkinetixRLPage: React.FC = () => {
 
   if (!state && loading) {
     return (
-      <div className="min-h-screen bg-[#0B0C10] text-[#F4F1E8] flex flex-col items-center justify-center">
-        <Loader2 className="w-16 h-16 text-[#FDB913] animate-spin mb-4" />
+      <div className="min-h-screen bg-surface-bg text-surface-text flex flex-col items-center justify-center">
+        <Loader2 className="w-16 h-16 text-warning-ink animate-spin mb-4" />
         <span className="font-black italic font-manga animate-pulse">
           {t('games.akinetix.rl.syncing', 'SYNCHRONISATION DU CERVEAU RL...')}
         </span>
@@ -185,18 +185,18 @@ const AkinetixRLPage: React.FC = () => {
 
   return (
     <AnimatedPage>
-      <div className="min-h-screen bg-[#0B0C10] text-[#F4F1E8]">
+      <div className="min-h-screen bg-surface-bg text-surface-text">
         <div className="max-w-5xl mx-auto px-6 py-16">
           <div className="flex items-center justify-between mb-12">
             <div className="flex items-center gap-4">
-              <div className="w-12 h-12 bg-[#E8442B] rounded-xl flex items-center justify-center">
-                <Brain className="w-7 h-7 text-[#F4F1E8]" />
+              <div className="w-12 h-12 bg-shu rounded-xl flex items-center justify-center">
+                <Brain className="w-7 h-7 text-surface-text" />
               </div>
               <div>
-                <h1 className="text-4xl font-black italic font-manga tracking-tighter uppercase leading-none text-[#F4F1E8]">
-                  AKINETIX <span className="text-[#E8442B]">EXPERT</span>
+                <h1 className="text-4xl font-black italic font-manga tracking-tighter uppercase leading-none text-surface-text">
+                  AKINETIX <span className="text-accent-ink">EXPERT</span>
                 </h1>
-                <p className="text-[10px] font-bold text-[#8F94A5] uppercase tracking-[0.3em]">
+                <p className="text-[10px] font-bold text-surface-muted uppercase tracking-[0.3em]">
                   Neural Engine Active
                 </p>
               </div>
@@ -204,20 +204,20 @@ const AkinetixRLPage: React.FC = () => {
             <div className="flex items-center gap-6">
               <button
                 onClick={() => setShowDashboard(true)}
-                className="p-3 bg-[#F4F1E8]/5 rounded-xl border border-[#F4F1E8]/10 text-[#8F94A5] hover:text-[#FDB913] transition-colors"
+                className="p-3 bg-surface-text/5 rounded-xl border border-surface-text/10 text-surface-muted hover:text-warning-ink transition-colors"
                 title="Dashboard RL"
               >
                 <LayoutDashboard className="w-5 h-5" />
               </button>
               <div className="text-right hidden sm:block">
-                <div className="text-[10px] font-black text-[#8F94A5] uppercase mb-1 text-right">
+                <div className="text-[10px] font-black text-surface-muted uppercase mb-1 text-right">
                   {t('games.akinetix.rl.semantic_efficiency', 'Efficacité Sémantique')}
                 </div>
                 <div className="flex gap-1 justify-end">
                   {[1, 2, 3, 4, 5].map((i) => (
                     <div
                       key={i}
-                      className={`h-1.5 w-6 rounded-full ${i <= 5 - (state?.steps || 0) / 4 ? 'bg-[#FDB913]' : 'bg-[#F4F1E8]/10'}`}
+                      className={`h-1.5 w-6 rounded-full ${i <= 5 - (state?.steps || 0) / 4 ? 'bg-[#FDB913]' : 'bg-surface-text/10'}`}
                     />
                   ))}
                 </div>
@@ -228,9 +228,9 @@ const AkinetixRLPage: React.FC = () => {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
             {/* Main Interaction */}
             <div className="lg:col-span-8 space-y-8">
-              <div className="bg-[#0F1016] border border-[#F4F1E8]/10 relative overflow-hidden rounded-2xl">
+              <div className="bg-surface-card border border-surface-text/10 relative overflow-hidden rounded-2xl">
                 <div className="absolute top-0 right-0 p-8 opacity-[0.04]">
-                  <Zap className="w-40 h-40 text-[#E8442B]" />
+                  <Zap className="w-40 h-40 text-accent-ink" />
                 </div>
 
                 <div className="p-12">
@@ -239,14 +239,14 @@ const AkinetixRLPage: React.FC = () => {
                       <div className="mb-12">
                         <Badge
                           variant="primary"
-                          className="!bg-[#E8442B]/15 !text-[#E8442B] !border-[#E8442B]/30 mb-6 font-black italic uppercase tracking-widest"
+                          className="!bg-shu/15 !text-accent-ink !border-shu/30 mb-6 font-black italic uppercase tracking-widest"
                         >
                           {t('games.akinetix.rl.inference_num', {
                             defaultValue: 'Inférence #{{num}}',
                             num: state?.steps || 0,
                           })}
                         </Badge>
-                        <h2 className="text-4xl font-black italic font-manga leading-tight text-[#F4F1E8] uppercase tracking-tighter">
+                        <h2 className="text-4xl font-black italic font-manga leading-tight text-surface-text uppercase tracking-tighter">
                           {state?.current_q ||
                             t(
                               'games.akinetix.rl.computing',
@@ -269,7 +269,7 @@ const AkinetixRLPage: React.FC = () => {
                             key={ans.value}
                             onClick={() => submitAnswer(ans.value)}
                             disabled={loading}
-                            className="py-6 rounded-xl font-black italic uppercase transition-colors active:scale-95 bg-[#0B0C10] text-[#F4F1E8] border border-[#F4F1E8]/10 hover:border-[#FDB913]/50 hover:bg-[#FDB913]/5"
+                            className="py-6 rounded-xl font-black italic uppercase transition-colors active:scale-95 bg-surface-bg text-surface-text border border-surface-text/10 hover:border-warning-ink/50 hover:bg-[#FDB913]/5"
                           >
                             {ans.label}
                           </button>
@@ -278,18 +278,18 @@ const AkinetixRLPage: React.FC = () => {
                     </>
                   ) : (
                     <div className="text-center py-8 animate-fade-in">
-                      <Sparkles className="w-20 h-20 text-[#FDB913] mx-auto mb-8 animate-bounce" />
-                      <h2 className="text-6xl font-black italic font-manga mb-6 uppercase tracking-tighter text-[#F4F1E8]">
+                      <Sparkles className="w-20 h-20 text-warning-ink mx-auto mb-8 animate-bounce" />
+                      <h2 className="text-6xl font-black italic font-manga mb-6 uppercase tracking-tighter text-surface-text">
                         {t('games.akinetix.rl.verdict', 'VERDICT IA')}
                       </h2>
-                      <div className="bg-[#FDB913]/[0.06] border border-[#FDB913]/30 p-12 rounded-2xl mb-12">
-                        <p className="text-sm font-black text-[#8F94A5] uppercase mb-4 tracking-[0.3em]">
+                      <div className="bg-[#FDB913]/[0.06] border border-warning-ink/30 p-12 rounded-2xl mb-12">
+                        <p className="text-sm font-black text-surface-muted uppercase mb-4 tracking-[0.3em]">
                           {t(
                             'games.akinetix.rl.prediction',
                             "L'agent RL prédit avec 98.4% de certitude :",
                           )}
                         </p>
-                        <h3 className="text-5xl font-black italic font-manga text-[#FDB913] uppercase tracking-tighter">
+                        <h3 className="text-5xl font-black italic font-manga text-warning-ink uppercase tracking-tighter">
                           {state.ai_guess}
                         </h3>
                       </div>
@@ -297,13 +297,13 @@ const AkinetixRLPage: React.FC = () => {
                         <Button
                           onClick={() => startRLGame()}
                           variant="primary"
-                          className="flex-1 py-8 text-xl rounded-xl border-none !bg-[#E8442B] hover:!bg-[#c93a24] !text-[#F4F1E8] font-black uppercase italic transition-colors"
+                          className="flex-1 py-8 text-xl rounded-xl border-none !bg-shu hover:!bg-[#c93a24] !text-on-accent font-black uppercase italic transition-colors"
                         >
                           REBOOT AGENT
                         </Button>
                         <Button
                           variant="outline"
-                          className="p-8 !border-[#F4F1E8]/10 rounded-xl hover:!bg-[#FDB913]/10 hover:!text-[#FDB913] transition-colors"
+                          className="p-8 !border-surface-text/10 rounded-xl hover:!bg-[#FDB913]/10 hover:!text-warning-ink transition-colors"
                         >
                           <Check className="w-10 h-10" />
                         </Button>
@@ -314,23 +314,23 @@ const AkinetixRLPage: React.FC = () => {
               </div>
 
               {/* AI Reasoning Log */}
-              <div className="bg-[#0F1016] rounded-2xl p-8 border border-[#F4F1E8]/10">
-                <h4 className="text-[10px] font-black uppercase text-[#8F94A5] tracking-[0.4em] mb-6 flex items-center gap-2">
-                  <Info className="w-3 h-3 text-[#FDB913]" /> Neural Network Debug Stream
+              <div className="bg-surface-card rounded-2xl p-8 border border-surface-text/10">
+                <h4 className="text-[10px] font-black uppercase text-surface-muted tracking-[0.4em] mb-6 flex items-center gap-2">
+                  <Info className="w-3 h-3 text-warning-ink" /> Neural Network Debug Stream
                 </h4>
-                <div className="font-mono text-[10px] space-y-2 text-[#8F94A5]">
-                  <p className="text-[#FDB913]">{`> POOL_SIZE: ${state?.pool_size || 0} candidates`}</p>
+                <div className="font-mono text-[10px] space-y-2 text-surface-muted">
+                  <p className="text-warning-ink">{`> POOL_SIZE: ${state?.pool_size || 0} candidates`}</p>
                   <p className="flex justify-between">
                     <span>{`> ENTROPY_MINIMIZATION:`}</span>{' '}
-                    <span className="text-[#FDB913]">ACTIVE</span>
+                    <span className="text-warning-ink">ACTIVE</span>
                   </p>
                   <p className="flex justify-between">
                     <span>{`> CURRENT_POLICY:`}</span>{' '}
-                    <span className="text-[#FDB913]">GreedyInformationGain</span>
+                    <span className="text-warning-ink">GreedyInformationGain</span>
                   </p>
                   <p className="flex justify-between">
                     <span>{`> INFERENCE_STATUS:`}</span>{' '}
-                    <span className="text-[#E8442B]">OPTIMIZING_NODE_{state?.steps || 0}</span>
+                    <span className="text-accent-ink">OPTIMIZING_NODE_{state?.steps || 0}</span>
                   </p>
                 </div>
               </div>
@@ -338,26 +338,26 @@ const AkinetixRLPage: React.FC = () => {
 
             {/* Sidebar History */}
             <div className="lg:col-span-4 flex flex-col">
-              <div className="bg-[#0F1016] rounded-2xl p-8 border border-[#F4F1E8]/10 flex-grow">
-                <h3 className="text-xs font-black uppercase text-[#8F94A5] mb-8 tracking-widest flex items-center gap-2">
-                  <History className="w-4 h-4 text-[#FDB913]" /> Memory Trace
+              <div className="bg-surface-card rounded-2xl p-8 border border-surface-text/10 flex-grow">
+                <h3 className="text-xs font-black uppercase text-surface-muted mb-8 tracking-widest flex items-center gap-2">
+                  <History className="w-4 h-4 text-warning-ink" /> Memory Trace
                 </h3>
                 <div className="space-y-4 max-h-[600px] overflow-y-auto pr-2 no-scrollbar">
                   {state?.history.map((h, i) => (
                     <div
                       key={i}
-                      className="p-5 bg-[#0B0C10] rounded-xl border border-[#F4F1E8]/5 hover:border-[#F4F1E8]/10 transition-colors animate-fade-in group"
+                      className="p-5 bg-surface-bg rounded-xl border border-surface-text/5 hover:border-surface-text/10 transition-colors animate-fade-in group"
                     >
-                      <p className="text-[9px] font-black text-[#8F94A5] uppercase mb-2 tracking-widest group-hover:text-[#FDB913] transition-colors">
+                      <p className="text-[9px] font-black text-surface-muted uppercase mb-2 tracking-widest group-hover:text-warning-ink transition-colors">
                         Inf #{i + 1}
                       </p>
-                      <p className="text-xs font-bold text-[#8F94A5] mb-2 leading-relaxed uppercase italic">
+                      <p className="text-xs font-bold text-surface-muted mb-2 leading-relaxed uppercase italic">
                         "{h.q}"
                       </p>
                       <div className="flex justify-end">
                         <Badge
                           variant="neutral"
-                          className="!bg-[#F4F1E8]/5 !border-[#F4F1E8]/10 !text-[#F4F1E8] font-black italic"
+                          className="!bg-surface-text/5 !border-surface-text/10 !text-surface-text font-black italic"
                         >
                           {h.a}
                         </Badge>
@@ -365,7 +365,7 @@ const AkinetixRLPage: React.FC = () => {
                     </div>
                   ))}
                   {!state?.history.length && (
-                    <div className="text-center py-32 text-[#8F94A5]/30 flex flex-col items-center gap-4">
+                    <div className="text-center py-32 text-surface-muted/30 flex flex-col items-center gap-4">
                       <Zap className="w-12 h-12" />
                       <p className="text-[10px] font-black uppercase tracking-[0.3em]">
                         No memory found

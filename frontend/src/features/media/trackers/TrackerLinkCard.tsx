@@ -74,17 +74,17 @@ export const TrackerLinkCard: React.FC<{ mediaId: string }> = ({ mediaId }) => {
 
   return (
     <section>
-      <h3 className="mb-6 flex items-center gap-4 font-manga text-xl font-black uppercase italic tracking-wide text-[#F4F1E8] md:text-2xl">
-        <span className="h-6 w-1.5 flex-none bg-[#E8442B]" aria-hidden="true" />
+      <h3 className="mb-6 flex items-center gap-4 font-manga text-xl font-black uppercase italic tracking-wide text-surface-text md:text-2xl">
+        <span className="h-6 w-1.5 flex-none bg-shu" aria-hidden="true" />
         Trackers
-        <span className="h-px flex-1 bg-[#F4F1E8]/10" aria-hidden="true" />
+        <span className="h-px flex-1 bg-surface-text/10" aria-hidden="true" />
       </h3>
 
       <div className="space-y-2">
         {visibleLinks.map((link) => (
           <div
             key={link.tracker}
-            className="flex items-center justify-between gap-3 rounded-2xl border border-white/5 bg-gray-900/50 p-4 transition-colors hover:border-white/10"
+            className="flex items-center justify-between gap-3 rounded-2xl border border-surface-text/5 bg-gray-900/50 p-4 transition-colors hover:border-surface-text/10"
           >
             <div>
               <span className="mr-3 text-[10px] font-black uppercase opacity-30">
@@ -121,7 +121,7 @@ export const TrackerLinkCard: React.FC<{ mediaId: string }> = ({ mediaId }) => {
         {unmatched.map((tracker) => (
           <div
             key={tracker}
-            className="flex items-center justify-between gap-3 rounded-2xl border border-white/5 bg-gray-900/50 p-4 transition-colors hover:border-white/10"
+            className="flex items-center justify-between gap-3 rounded-2xl border border-surface-text/5 bg-gray-900/50 p-4 transition-colors hover:border-surface-text/10"
           >
             {/* Un seul état pour « rien trouvé », pas trois : le port ne
                 distingue pas un tracker injoignable ni un jeton expiré d'une
@@ -165,7 +165,7 @@ export const TrackerLinkCard: React.FC<{ mediaId: string }> = ({ mediaId }) => {
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') void handleSearch();
                 }}
-                className="flex-1 rounded-xl border border-white/10 bg-black/20 px-3 py-2 text-sm"
+                className="flex-1 rounded-xl border border-surface-text/10 bg-black/20 px-3 py-2 text-sm"
               />
               <Button size="sm" onClick={() => void handleSearch()}>
                 Rechercher
@@ -179,7 +179,7 @@ export const TrackerLinkCard: React.FC<{ mediaId: string }> = ({ mediaId }) => {
                 <button
                   type="button"
                   onClick={() => void handlePick(candidate)}
-                  className="flex w-full items-center justify-between rounded-xl border border-white/5 bg-white/5 px-4 py-3 text-left text-sm hover:border-white/10"
+                  className="flex w-full items-center justify-between rounded-xl border border-surface-text/5 bg-surface-text/5 px-4 py-3 text-left text-sm hover:border-surface-text/10"
                 >
                   <span className="font-bold italic">{candidate.title}</span>
                   {candidate.chapters != null && (

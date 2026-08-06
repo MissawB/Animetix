@@ -150,7 +150,7 @@ const TreeOfThoughtsPage: React.FC = () => {
   }, []);
 
   return (
-    <div className="min-h-screen w-full bg-[#0B0C10] text-[#F4F1E8] pt-20">
+    <div className="min-h-screen w-full bg-surface-bg text-surface-text pt-20">
       <AnimatedPage>
         <div className="h-[calc(100vh-84px)] w-full flex overflow-hidden relative z-10">
           {/* Input & Controls Sidebar */}
@@ -166,11 +166,11 @@ const TreeOfThoughtsPage: React.FC = () => {
           />
 
           {/* Main Visualization Area */}
-          <div className="flex-1 relative bg-[#0B0C10]">
+          <div className="flex-1 relative bg-surface-bg">
             {graphData ? (
               <Suspense
                 fallback={
-                  <div className="flex items-center justify-center h-full text-sm text-[#8F94A5]">
+                  <div className="flex items-center justify-center h-full text-sm text-surface-muted">
                     Chargement du canevas…
                   </div>
                 }
@@ -232,11 +232,11 @@ const TreeOfThoughtsPage: React.FC = () => {
               </Suspense>
             ) : (
               <div className="absolute inset-0 flex flex-col items-center justify-center px-8 text-center">
-                <Network className="mb-8 h-40 w-40 text-[#8F94A5]/30" aria-hidden="true" />
-                <h2 className="font-manga text-4xl font-black uppercase italic tracking-tighter text-[#F4F1E8]/50">
+                <Network className="mb-8 h-40 w-40 text-surface-muted/30" aria-hidden="true" />
+                <h2 className="font-manga text-4xl font-black uppercase italic tracking-tighter text-surface-muted">
                   En attente d'un raisonnement
                 </h2>
-                <p className="mt-3 max-w-sm text-sm leading-relaxed text-[#8F94A5]">
+                <p className="mt-3 max-w-sm text-sm leading-relaxed text-surface-muted">
                   Saisis une question dans le panneau de gauche pour faire pousser l'arbre.
                 </p>
               </div>

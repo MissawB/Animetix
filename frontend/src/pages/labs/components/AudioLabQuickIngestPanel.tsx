@@ -22,10 +22,10 @@ export const AudioLabQuickIngestPanel: React.FC<{
           animate={{ height: 'auto', opacity: 1 }}
           exit={{ height: 0, opacity: 0 }}
           onSubmit={quickIngest.submit}
-          className="space-y-4 overflow-hidden rounded-2xl border border-[#F4F1E8]/15 bg-[#0F1016] p-5"
+          className="space-y-4 overflow-hidden rounded-2xl border border-surface-text/15 bg-surface-card p-5"
         >
-          <h4 className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-[#FDB913]">
-            <Video className="h-3.5 w-3.5 text-[#E8442B]" aria-hidden="true" />{' '}
+          <h4 className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-warning-ink">
+            <Video className="h-3.5 w-3.5 text-accent-ink" aria-hidden="true" />{' '}
             {t('labs.audio.ingest_title', 'Ajouter via YouTube (30 Bx)')}
           </h4>
           <div className="space-y-1">
@@ -63,7 +63,7 @@ export const AudioLabQuickIngestPanel: React.FC<{
             />
           </div>
           {quickIngest.error && (
-            <p className="text-[10px] font-bold text-[#E8442B]">{quickIngest.error}</p>
+            <p className="text-[10px] font-bold text-accent-ink">{quickIngest.error}</p>
           )}
           <div className="flex justify-end gap-2">
             <button
@@ -76,7 +76,7 @@ export const AudioLabQuickIngestPanel: React.FC<{
             <button
               type="submit"
               disabled={isIngestingVoice}
-              className="inline-flex cursor-pointer items-center gap-2 rounded-full border-none bg-[#E8442B] px-5 py-2.5 text-[10px] font-black uppercase tracking-widest text-[#F4F1E8] transition-colors hover:bg-[#c93a24] disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex cursor-pointer items-center gap-2 rounded-full border-none bg-shu px-5 py-2.5 text-[10px] font-black uppercase tracking-widest text-on-accent transition-colors hover:bg-shu-bright disabled:cursor-not-allowed disabled:opacity-50"
             >
               {isIngestingVoice ? (
                 <Loader2 className="w-3 h-3 animate-spin" />

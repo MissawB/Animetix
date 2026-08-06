@@ -53,7 +53,7 @@ export const UndercoverActionCenter: React.FC<UndercoverActionCenterProps> = ({
                 <p className="text-[10px] font-black uppercase tracking-[0.25em] text-purple-300">
                   {t('games.undercover.room.you_are_mrwhite', 'Tu es Mr. White')}
                 </p>
-                <p className="text-lg font-black italic text-white leading-tight">
+                <p className="text-lg font-black italic text-surface-text leading-tight">
                   {t(
                     'games.undercover.room.mrwhite_card_text',
                     'Pas de mot — bluffe, devine, survis.',
@@ -70,15 +70,15 @@ export const UndercoverActionCenter: React.FC<UndercoverActionCenterProps> = ({
                   className="w-16 h-20 object-cover rounded-xl shadow-lg"
                 />
               ) : (
-                <div className="w-16 h-20 rounded-xl bg-white/10 grid place-items-center">
-                  <Lock className="w-6 h-6 text-white/30" />
+                <div className="w-16 h-20 rounded-xl bg-surface-text/10 grid place-items-center">
+                  <Lock className="w-6 h-6 text-surface-muted" />
                 </div>
               )}
               <div>
                 <p className="text-[10px] font-black uppercase tracking-[0.25em] text-yellow-400">
                   {t('games.undercover.room.secret_word_label', 'Ton mot secret')}
                 </p>
-                <p className="text-2xl font-black italic text-white">{myRole.word ?? '…'}</p>
+                <p className="text-2xl font-black italic text-surface-text">{myRole.word ?? '…'}</p>
               </div>
             </div>
           )}
@@ -93,7 +93,7 @@ export const UndercoverActionCenter: React.FC<UndercoverActionCenterProps> = ({
               onSubmit={submitGuess}
               className="p-4 rounded-2xl bg-purple-500/10 border-2 border-purple-400/50 space-y-3"
             >
-              <p className="text-sm text-white/85 flex items-start gap-2">
+              <p className="text-sm text-surface-text/85 flex items-start gap-2">
                 <HelpCircle className="w-5 h-5 text-purple-300 shrink-0 mt-0.5" />{' '}
                 {t(
                   'games.undercover.room.guess_prompt_before',
@@ -114,7 +114,7 @@ export const UndercoverActionCenter: React.FC<UndercoverActionCenterProps> = ({
                   placeholder={t('games.undercover.room.guess_placeholder', 'Le mot des civils…')}
                   aria-label={t('games.undercover.room.guess_aria', 'Deviner le mot')}
                   autoFocus
-                  className="flex-grow p-3.5 rounded-2xl bg-white/[0.04] border-2 border-purple-400/40 focus:border-purple-300 outline-none font-bold text-white placeholder:text-white/25"
+                  className="flex-grow p-3.5 rounded-2xl bg-white/[0.04] border-2 border-purple-400/40 focus:border-purple-300 outline-none font-bold text-surface-text placeholder:text-surface-muted"
                 />
                 <button
                   type="submit"
@@ -125,7 +125,7 @@ export const UndercoverActionCenter: React.FC<UndercoverActionCenterProps> = ({
               </div>
             </form>
           ) : (
-            <div className="p-4 rounded-2xl bg-purple-500/5 border border-purple-400/20 text-sm text-white/80 flex items-center gap-3">
+            <div className="p-4 rounded-2xl bg-purple-500/5 border border-purple-400/20 text-sm text-surface-text/80 flex items-center gap-3">
               <Ghost className="w-5 h-5 text-purple-300 shrink-0 animate-pulse" />
               <span>
                 <b className="text-purple-300">{pendingWhiteName}</b>
@@ -140,7 +140,7 @@ export const UndercoverActionCenter: React.FC<UndercoverActionCenterProps> = ({
       )}
 
       {state === 'playing' && (
-        <div className="p-4 rounded-2xl bg-red-500/5 border border-red-500/20 text-sm text-white/80 flex items-start gap-3">
+        <div className="p-4 rounded-2xl bg-red-500/5 border border-red-500/20 text-sm text-surface-text/80 flex items-start gap-3">
           <Vote className="w-5 h-5 text-red-400 shrink-0 mt-0.5" />
           {iAmAlive ? (
             <span>
@@ -154,7 +154,7 @@ export const UndercoverActionCenter: React.FC<UndercoverActionCenterProps> = ({
               )}
             </span>
           ) : (
-            <span className="italic text-white/50">
+            <span className="italic text-surface-muted">
               {t(
                 'games.undercover.room.spectator_hint',
                 'Tu es éliminé — observe la partie en spectateur.',
@@ -168,18 +168,18 @@ export const UndercoverActionCenter: React.FC<UndercoverActionCenterProps> = ({
       {state === 'ended' && (
         <div className="space-y-5">
           <div className={`p-6 rounded-2xl text-center border-2 ${winnerBanner().cls}`}>
-            <p className="font-black text-2xl italic manga-font text-white">
+            <p className="font-black text-2xl italic manga-font text-surface-text">
               {winnerBanner().title}
             </p>
-            <p className="mt-2 font-bold text-white/80">{winnerBanner().sub}</p>
+            <p className="mt-2 font-bold text-surface-text/80">{winnerBanner().sub}</p>
             <div className="mt-4 flex flex-wrap items-center justify-center gap-3 text-sm">
               <span className="px-3 py-1.5 rounded-xl bg-green-500/10 text-green-400 font-bold">
                 {t('games.undercover.room.civil_word_label', 'Mot civil :')}{' '}
-                <span className="text-white">{civilWord}</span>
+                <span className="text-surface-text">{civilWord}</span>
               </span>
               <span className="px-3 py-1.5 rounded-xl bg-red-500/10 text-red-400 font-bold">
                 {t('games.undercover.room.undercover_word_label', 'Mot intrus :')}{' '}
-                <span className="text-white">{undercoverWord}</span>
+                <span className="text-surface-text">{undercoverWord}</span>
               </span>
             </div>
           </div>

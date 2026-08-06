@@ -51,7 +51,7 @@ const SupportDashboardPage: React.FC = () => {
       <div className="max-w-6xl mx-auto p-6 space-y-8 pt-24 pb-32">
         <Link
           to="/"
-          className="inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-gray-500 hover:text-white transition-colors mb-4 no-underline group"
+          className="inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-surface-muted hover:text-surface-text transition-colors mb-4 no-underline group"
         >
           <ArrowLeft className="w-3 h-3 group-hover:-translate-x-1 transition-transform" /> Retour
           au Lobby
@@ -94,7 +94,7 @@ const SupportDashboardPage: React.FC = () => {
                   <Card
                     key={ticket.id}
                     padding="md"
-                    className={`cursor-pointer transition-all border-2 ${selectedTicketId === ticket.id ? 'border-blue-500 bg-blue-500/10' : 'border-white/5 bg-white/5 hover:border-white/20'}`}
+                    className={`cursor-pointer transition-all border-2 ${selectedTicketId === ticket.id ? 'border-blue-500 bg-blue-500/10' : 'border-surface-text/5 bg-surface-text/5 hover:border-surface-text/20'}`}
                     onClick={() => {
                       setSelectedTicketId(ticket.id);
                       setShowNewTicketForm(false);
@@ -105,7 +105,7 @@ const SupportDashboardPage: React.FC = () => {
                         {ticket.subject}
                       </h3>
                       <span
-                        className={`text-[8px] px-2 py-0.5 rounded-full font-black uppercase shrink-0 ${ticket.status === 'resolved' ? 'bg-green-500/20 text-green-500 border border-green-500/30' : ticket.status === 'closed' ? 'bg-gray-500/20 text-gray-400 border border-gray-500/30' : 'bg-yellow-500/20 text-yellow-500 border border-yellow-500/30'}`}
+                        className={`text-[8px] px-2 py-0.5 rounded-full font-black uppercase shrink-0 ${ticket.status === 'resolved' ? 'bg-green-500/20 text-green-500 border border-green-500/30' : ticket.status === 'closed' ? 'bg-gray-500/20 text-surface-muted border border-gray-500/30' : 'bg-yellow-500/20 text-yellow-500 border border-yellow-500/30'}`}
                       >
                         {ticket.status}
                       </span>
@@ -126,7 +126,7 @@ const SupportDashboardPage: React.FC = () => {
                 padding="lg"
                 className="border-blue-500/30 bg-blue-500/5 shadow-2xl shadow-blue-500/10"
               >
-                <h2 className="manga-font text-2xl mb-8 uppercase italic italic text-white font-black">
+                <h2 className="manga-font text-2xl mb-8 uppercase italic italic text-surface-text font-black">
                   Initialiser Nouveau Diagnostic
                 </h2>
                 <div className="space-y-6">
@@ -142,7 +142,7 @@ const SupportDashboardPage: React.FC = () => {
                       type="text"
                       aria-label="Sujet de la transmission"
                       placeholder="EX: PROBLÈME DE SYNCHRONISATION..."
-                      className="w-full bg-black/40 border border-white/10 p-4 rounded-xl focus:border-blue-500 outline-none text-sm font-bold uppercase tracking-tight transition-all text-white"
+                      className="w-full bg-black/40 border border-surface-text/10 p-4 rounded-xl focus:border-blue-500 outline-none text-sm font-bold uppercase tracking-tight transition-all text-surface-text"
                       value={subject}
                       onChange={(e) => setSubject(e.target.value)}
                     />
@@ -159,7 +159,7 @@ const SupportDashboardPage: React.FC = () => {
                       aria-label="Données de la requête"
                       placeholder="DÉCRIVEZ VOTRE SITUATION ICI..."
                       rows={8}
-                      className="w-full bg-black/40 border border-white/10 p-4 rounded-xl focus:border-blue-500 outline-none text-sm font-bold tracking-tight transition-all text-white"
+                      className="w-full bg-black/40 border border-surface-text/10 p-4 rounded-xl focus:border-blue-500 outline-none text-sm font-bold tracking-tight transition-all text-surface-text"
                       value={queryText}
                       onChange={(e) => setQueryText(e.target.value)}
                     />
@@ -186,14 +186,14 @@ const SupportDashboardPage: React.FC = () => {
               </Card>
             ) : selectedTicket ? (
               <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
-                <Card padding="lg" className="border-white/10 bg-white/5">
+                <Card padding="lg" className="border-surface-text/10 bg-surface-text/5">
                   <h2 className="text-[10px] uppercase font-black opacity-40 mb-4 tracking-widest flex items-center gap-2">
                     <HelpCircle className="w-3 h-3" /> Requête Originale
                   </h2>
                   <h3 className="text-xl font-black uppercase italic mb-4">
                     {selectedTicket.subject}
                   </h3>
-                  <p className="text-gray-300 font-medium leading-relaxed">
+                  <p className="text-surface-muted font-medium leading-relaxed">
                     {selectedTicket.query}
                   </p>
                 </Card>
@@ -215,7 +215,7 @@ const SupportDashboardPage: React.FC = () => {
                       </p>
                     </div>
 
-                    <div className="mt-12 pt-8 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-6">
+                    <div className="mt-12 pt-8 border-t border-surface-text/10 flex flex-col sm:flex-row items-center justify-between gap-6">
                       <span className="text-[10px] font-black uppercase opacity-60 tracking-widest text-center sm:text-left">
                         {selectedTicket.feedback_score !== null
                           ? 'Retour enregistré. Merci.'
@@ -259,9 +259,9 @@ const SupportDashboardPage: React.FC = () => {
                 )}
               </div>
             ) : (
-              <div className="h-[400px] flex flex-col items-center justify-center opacity-20 border-2 border-dashed border-white/10 rounded-3xl">
+              <div className="h-[400px] flex flex-col items-center justify-center opacity-20 border-2 border-dashed border-surface-text/10 rounded-3xl">
                 <HelpCircle className="w-20 h-20 mb-6" />
-                <p className="font-black italic uppercase tracking-[0.4em] text-center text-white">
+                <p className="font-black italic uppercase tracking-[0.4em] text-center text-surface-text">
                   Sélectionnez un signal pour débuter le diagnostic
                 </p>
               </div>

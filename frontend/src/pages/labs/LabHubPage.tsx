@@ -39,12 +39,12 @@ const ResearchCore: React.FC = () => (
       }}
     />
     {/* Évidement central : on masque le cœur du disque pour en faire un anneau. */}
-    <div className="absolute inset-[13%] rounded-full bg-[#020202]" />
+    <div className="absolute inset-[13%] rounded-full bg-surface-card" />
     {/* Halo pulsé du cœur. */}
-    <div className="absolute inset-[24%] rounded-full bg-[#E8442B]/25 blur-2xl motion-safe:animate-pulse" />
+    <div className="absolute inset-[24%] rounded-full bg-shu/25 blur-2xl motion-safe:animate-pulse" />
     {/* Cœur : le sceau de la recherche. */}
-    <div className="relative grid h-24 w-24 place-items-center rounded-full border border-[#F4F1E8]/10 bg-[#020202] shadow-[0_0_60px_rgba(232,68,43,0.45)]">
-      <span className="font-manga text-2xl font-black italic tracking-tighter text-[#F4F1E8]">
+    <div className="relative grid h-24 w-24 place-items-center rounded-full border border-surface-text/10 bg-surface-card shadow-[0_0_60px_rgba(232,68,43,0.45)]">
+      <span className="font-manga text-2xl font-black italic tracking-tighter text-surface-text">
         研究
       </span>
     </div>
@@ -68,13 +68,13 @@ const LabHubPage: React.FC = () => {
 
   return (
     <AnimatedPage>
-      <div className="relative min-h-screen overflow-hidden bg-[#020202] px-6 py-20 text-[#F4F1E8]">
+      <div className="relative min-h-screen overflow-hidden bg-surface-bg px-6 py-20 text-surface-text">
         {/* Poussière d'étoiles. */}
         <div className="pointer-events-none fixed inset-0 z-0">
           {particles.map((p, i) => (
             <div
               key={i}
-              className="particle absolute h-1 w-1 rounded-full bg-white"
+              className="particle absolute h-1 w-1 rounded-full bg-surface-card"
               style={{
                 left: `${p.left}%`,
                 top: `${p.top}%`,
@@ -86,7 +86,7 @@ const LabHubPage: React.FC = () => {
         </div>
         {/* Halos ambiants (shu + indigo cognitif). */}
         <div className="pointer-events-none fixed inset-0 z-0 opacity-[0.12]">
-          <div className="absolute left-1/4 top-1/4 h-[500px] w-[500px] rounded-full bg-[#E8442B]/30 blur-[150px]" />
+          <div className="absolute left-1/4 top-1/4 h-[500px] w-[500px] rounded-full bg-shu/30 blur-[150px]" />
           <div className="absolute bottom-1/4 right-1/4 h-[480px] w-[480px] rounded-full bg-[#5D7FD3]/25 blur-[150px]" />
         </div>
 
@@ -94,16 +94,16 @@ const LabHubPage: React.FC = () => {
           {/* Hero : la singularité, puis le titre. */}
           <header className="mb-20 flex flex-col items-center text-center">
             <ResearchCore />
-            <p className="mt-8 text-[10px] font-black uppercase tracking-[0.4em] text-[#FDB913]">
+            <p className="mt-8 text-[10px] font-black uppercase tracking-[0.4em] text-surface-text">
               {t('lab_hub.eyebrow', 'Annuaire · Protocoles')}
             </p>
-            <h1 className="manga-font mt-3 text-6xl font-black uppercase italic tracking-tighter text-white md:text-7xl">
+            <h1 className="manga-font mt-3 text-6xl font-black uppercase italic tracking-tighter text-surface-text md:text-7xl">
               Research{' '}
-              <span className="text-[#E8442B] drop-shadow-[0_0_18px_rgba(232,68,43,0.5)]">
+              <span className="text-accent-ink drop-shadow-[0_0_18px_rgba(232,68,43,0.5)]">
                 Labs
               </span>
             </h1>
-            <p className="mt-5 max-w-2xl text-base leading-relaxed text-white/50">
+            <p className="mt-5 max-w-2xl text-base leading-relaxed text-surface-muted">
               {t(
                 'lab_hub.subtitle',
                 "Explorez la frontière entre l'IA générative et la cognition pure.",
@@ -124,8 +124,8 @@ const LabHubPage: React.FC = () => {
             ))}
           </div>
 
-          <footer className="mt-24 border-t border-white/10 pt-12 text-center">
-            <p className="mx-auto max-w-3xl text-sm leading-relaxed text-white/55">
+          <footer className="mt-24 border-t border-surface-text/10 pt-12 text-center">
+            <p className="mx-auto max-w-3xl text-sm leading-relaxed text-surface-muted">
               {t(
                 'lab_hub.footer_1',
                 "Les Research Labs regroupent les fonctionnalités expérimentales d'Animetix : des outils d'IA générative et cognitive appliqués à l'univers anime & manga.",

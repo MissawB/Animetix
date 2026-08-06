@@ -85,27 +85,27 @@ const VoiceLabPage: React.FC = () => {
         {/* Left Side: Source */}
         <section className="space-y-6">
           <LabPanel title="Source audio">
-            <div className="relative flex aspect-video flex-col items-center justify-center overflow-hidden rounded-xl border border-dashed border-[#F4F1E8]/15 bg-[#0B0C10]">
+            <div className="relative flex aspect-video flex-col items-center justify-center overflow-hidden rounded-xl border border-dashed border-surface-text/15 bg-surface-bg">
               <WaveformVisualizer stream={stream} isActive={isRecording} />
 
               {!isRecording && !audioFile && (
                 <div className="p-6 text-center">
-                  <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full border border-[#E8442B]/25 bg-[#E8442B]/10">
-                    <Mic className="h-8 w-8 text-[#E8442B]" aria-hidden="true" />
+                  <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full border border-shu/25 bg-shu/10">
+                    <Mic className="h-8 w-8 text-accent-ink" aria-hidden="true" />
                   </div>
-                  <p className="text-sm text-[#8F94A5]">
+                  <p className="text-sm text-surface-muted">
                     Enregistre ou importe une voix de référence
                   </p>
                 </div>
               )}
 
               {audioFile && !isRecording && (
-                <div className="absolute inset-0 flex items-center justify-center bg-[#0B0C10]/80 backdrop-blur-sm">
+                <div className="absolute inset-0 flex items-center justify-center bg-surface-bg/80 backdrop-blur-sm">
                   <div className="text-center">
-                    <p className="mb-2 font-medium text-[#FDB913]">{audioFile.name}</p>
+                    <p className="mb-2 font-medium text-warning-ink">{audioFile.name}</p>
                     <button
                       onClick={() => setAudioFile(null)}
-                      className="cursor-pointer border-none bg-transparent text-xs text-[#8F94A5] underline hover:text-[#F4F1E8]"
+                      className="cursor-pointer border-none bg-transparent text-xs text-surface-muted underline hover:text-surface-text"
                     >
                       Retirer le fichier
                     </button>
@@ -119,7 +119,7 @@ const VoiceLabPage: React.FC = () => {
                 onClick={isRecording ? stopRecording : startRecording}
                 className={
                   isRecording
-                    ? 'inline-flex cursor-pointer animate-pulse items-center justify-center gap-2 rounded-xl border-none bg-[#E8442B] p-4 text-xs font-black uppercase tracking-widest text-[#F4F1E8] transition-colors'
+                    ? 'inline-flex cursor-pointer animate-pulse items-center justify-center gap-2 rounded-xl border-none bg-shu p-4 text-xs font-black uppercase tracking-widest text-on-accent transition-colors'
                     : `${LAB_BTN_GHOST} justify-center rounded-xl p-4`
                 }
               >
@@ -198,7 +198,7 @@ const VoiceLabPage: React.FC = () => {
                   <label htmlFor="pitch-shift" className={LAB_LABEL}>
                     Décalage de hauteur
                   </label>
-                  <span className="text-xs font-black text-[#FDB913]">
+                  <span className="text-xs font-black text-warning-ink">
                     {pitch > 0 ? `+${pitch}` : pitch} demi-tons
                   </span>
                 </div>
@@ -210,9 +210,9 @@ const VoiceLabPage: React.FC = () => {
                   max="12"
                   value={pitch}
                   onChange={(e) => setPitch(parseInt(e.target.value))}
-                  className="h-2 w-full rounded-lg bg-[#F4F1E8]/10 accent-[#FDB913]"
+                  className="h-2 w-full rounded-lg bg-surface-text/10 accent-[#FDB913]"
                 />
-                <div className="mt-1 flex justify-between text-[10px] font-bold text-[#8F94A5]">
+                <div className="mt-1 flex justify-between text-[10px] font-bold text-surface-muted">
                   <span>-12</span>
                   <span>0</span>
                   <span>+12</span>
@@ -225,7 +225,7 @@ const VoiceLabPage: React.FC = () => {
                 className={LAB_CTA}
               >
                 {loading ? (
-                  <div className="h-6 w-6 animate-spin rounded-full border-2 border-[#F4F1E8]/50 border-t-transparent" />
+                  <div className="h-6 w-6 animate-spin rounded-full border-2 border-surface-text/50 border-t-transparent" />
                 ) : (
                   <>
                     Synthétiser
@@ -245,27 +245,27 @@ const VoiceLabPage: React.FC = () => {
                 exit={{ opacity: 0, scale: 0.95 }}
                 className={`rounded-2xl border p-6 ${
                   error
-                    ? 'border-[#E8442B]/30 bg-[#E8442B]/[0.06]'
-                    : 'border-[#FDB913]/30 bg-[#FDB913]/[0.06]'
+                    ? 'border-shu/30 bg-shu/[0.06]'
+                    : 'border-warning-ink/30 bg-[#FDB913]/[0.06]'
                 }`}
               >
                 {error ? (
-                  <div className="flex items-center gap-4 text-[#E8442B]">
+                  <div className="flex items-center gap-4 text-accent-ink">
                     <AlertCircle className="h-8 w-8" aria-hidden="true" />
                     <div>
                       <h3 className="font-bold">Échec de la synthèse</h3>
-                      <p className="text-sm text-[#8F94A5]">
+                      <p className="text-sm text-surface-muted">
                         Consulte les journaux du serveur pour le détail.
                       </p>
                     </div>
                   </div>
                 ) : (
                   <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-4 text-[#FDB913]">
+                    <div className="flex items-center gap-4 text-warning-ink">
                       <CheckCircle className="h-8 w-8" aria-hidden="true" />
                       <div>
                         <h3 className="font-bold">Synthèse prête</h3>
-                        <p className="text-sm text-[#8F94A5]">Écoute le résultat ci-contre</p>
+                        <p className="text-sm text-surface-muted">Écoute le résultat ci-contre</p>
                       </div>
                     </div>
                     <audio

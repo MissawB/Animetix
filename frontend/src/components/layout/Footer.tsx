@@ -67,7 +67,7 @@ const Footer: React.FC = () => {
   ];
 
   return (
-    <footer className="relative mt-auto overflow-hidden border-t border-[#F4F1E8]/10 bg-[#0B0C10] text-[#F4F1E8]">
+    <footer className="relative mt-auto overflow-hidden border-t border-surface-text/10 bg-surface-bg text-surface-text">
       {/* Filet éditorial shu — la signature de l'édition de nuit */}
       <div className="h-px w-full bg-gradient-to-r from-[#E8442B] via-[#E8442B]/30 to-transparent" />
       {/* Trame halftone en tête de colophon */}
@@ -77,7 +77,7 @@ const Footer: React.FC = () => {
       />
       {/* Sceau « okuzuke » (colophon), en filigrane */}
       <span
-        className="font-manga pointer-events-none absolute -bottom-16 right-2 select-none text-[13rem] font-black italic leading-none text-[#F4F1E8]/[0.03]"
+        className="font-manga pointer-events-none absolute -bottom-16 right-2 select-none text-[13rem] font-black italic leading-none text-surface-text/[0.03]"
         aria-hidden
       >
         奥付
@@ -93,11 +93,11 @@ const Footer: React.FC = () => {
                 alt="Animetix"
                 className="w-9 h-9 object-contain transition-transform group-hover:rotate-6"
               />
-              <span className="font-manga text-2xl font-black italic uppercase tracking-tighter text-[#F4F1E8]">
-                ANIME<span className="text-[#E8442B]">TIX</span>
+              <span className="font-manga text-2xl font-black italic uppercase tracking-tighter text-surface-text">
+                ANIME<span className="text-accent-ink">TIX</span>
               </span>
             </Link>
-            <p className="mt-4 max-w-xs text-sm leading-relaxed text-[#8F94A5]">
+            <p className="mt-4 max-w-xs text-sm leading-relaxed text-surface-muted">
               {t(
                 'footer.tagline',
                 "Le terrain de jeu ultime pour fans d'anime & manga — quiz, déduction et création propulsés par l'IA.",
@@ -108,7 +108,7 @@ const Footer: React.FC = () => {
               target="_blank"
               rel="noopener noreferrer"
               aria-label={t('footer.github_aria', 'Code source sur GitHub')}
-              className="mt-5 inline-flex items-center gap-2 rounded-full border border-[#F4F1E8]/15 px-4 py-2 text-xs font-black uppercase tracking-widest text-[#8F94A5] no-underline transition-colors hover:border-[#FDB913] hover:text-[#F4F1E8]"
+              className="mt-5 inline-flex items-center gap-2 rounded-full border border-surface-text/15 px-4 py-2 text-xs font-black uppercase tracking-widest text-surface-muted no-underline transition-colors hover:border-warning-ink hover:text-surface-text"
             >
               <GithubIcon className="w-4 h-4" /> {t('footer.github', 'Code source')}
             </a>
@@ -117,9 +117,9 @@ const Footer: React.FC = () => {
           {/* Colonnes de liens */}
           {columns.map((col) => (
             <nav key={col.title} aria-label={col.title} className="min-w-0">
-              <h3 className="mb-4 flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.18em] text-[#8F94A5]">
+              <h3 className="mb-4 flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.18em] text-surface-muted">
                 <span
-                  className="text-base font-black not-italic leading-none text-[#E8442B]"
+                  className="text-base font-black not-italic leading-none text-accent-ink"
                   aria-hidden
                 >
                   {col.glyph}
@@ -131,9 +131,9 @@ const Footer: React.FC = () => {
                   <li key={link.to}>
                     <Link
                       to={link.to}
-                      className="group inline-flex items-center gap-2 text-sm font-medium text-[#8F94A5] no-underline transition-colors hover:text-[#F4F1E8]"
+                      className="group inline-flex items-center gap-2 text-sm font-medium text-surface-muted no-underline transition-colors hover:text-surface-text"
                     >
-                      <span className="h-1 w-1 rounded-[1px] bg-[#E8442B] opacity-0 transition-opacity group-hover:opacity-100" />
+                      <span className="h-1 w-1 rounded-[1px] bg-shu opacity-0 transition-opacity group-hover:opacity-100" />
                       {link.label}
                     </Link>
                   </li>
@@ -144,26 +144,26 @@ const Footer: React.FC = () => {
         </div>
 
         {/* Barre de pied */}
-        <div className="mt-14 flex flex-col items-center justify-between gap-4 border-t border-[#F4F1E8]/10 pt-6 sm:flex-row">
-          <p className="order-3 text-xs font-medium text-[#8F94A5] sm:order-1">
+        <div className="mt-14 flex flex-col items-center justify-between gap-4 border-t border-surface-text/10 pt-6 sm:flex-row">
+          <p className="order-3 text-xs font-medium text-surface-muted sm:order-1">
             &copy; {year} Animetix Team. {t('footer.rights', 'Tous droits réservés.')}
           </p>
           <nav className="order-2 flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
             <Link
               to="/about/"
-              className="text-xs font-medium text-[#8F94A5] no-underline transition-colors hover:text-[#F4F1E8]"
+              className="text-xs font-medium text-surface-muted no-underline transition-colors hover:text-surface-text"
             >
               {t('nav.about', 'À propos')}
             </Link>
             <Link
               to="/privacy/"
-              className="text-xs font-medium text-[#8F94A5] no-underline transition-colors hover:text-[#F4F1E8]"
+              className="text-xs font-medium text-surface-muted no-underline transition-colors hover:text-surface-text"
             >
               {t('nav.privacy', 'Politique de confidentialité')}
             </Link>
             <Link
               to="/contact/"
-              className="text-xs font-medium text-[#8F94A5] no-underline transition-colors hover:text-[#F4F1E8]"
+              className="text-xs font-medium text-surface-muted no-underline transition-colors hover:text-surface-text"
             >
               {t('nav.contact', 'Contact')}
             </Link>
@@ -173,7 +173,7 @@ const Footer: React.FC = () => {
               <span className="absolute inline-flex h-full w-full rounded-full bg-[#FDB913] opacity-60 animate-ping" />
               <span className="relative inline-flex h-2 w-2 rounded-full bg-[#FDB913]" />
             </span>
-            <p className="font-manga text-[10px] font-black uppercase tracking-[0.28em] text-[#8F94A5]">
+            <p className="font-manga text-[10px] font-black uppercase tracking-[0.28em] text-surface-muted">
               {t('footer.powered_by', 'Powered by Animetix IA & React 19')}
             </p>
           </div>

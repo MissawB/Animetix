@@ -54,15 +54,15 @@ export const ThemeCombobox: React.FC<{
       >
         <span className="truncate">{selected?.label ?? 'Choisir un thème'}</span>
         <ChevronDown
-          className={`h-4 w-4 shrink-0 text-[#8F94A5] transition-transform ${open ? 'rotate-180' : ''}`}
+          className={`h-4 w-4 shrink-0 text-surface-muted transition-transform ${open ? 'rotate-180' : ''}`}
           aria-hidden="true"
         />
       </button>
 
       {open && (
-        <div className="absolute z-30 mt-2 w-full overflow-hidden rounded-xl border border-[#F4F1E8]/10 bg-[#0F1016] shadow-2xl animate-in fade-in slide-in-from-top-1 duration-150">
-          <div className="flex items-center gap-2 border-b border-[#F4F1E8]/10 px-3">
-            <Search className="h-3.5 w-3.5 shrink-0 text-[#8F94A5]" aria-hidden="true" />
+        <div className="absolute z-30 mt-2 w-full overflow-hidden rounded-xl border border-surface-text/10 bg-surface-card shadow-2xl animate-in fade-in slide-in-from-top-1 duration-150">
+          <div className="flex items-center gap-2 border-b border-surface-text/10 px-3">
+            <Search className="h-3.5 w-3.5 shrink-0 text-surface-muted" aria-hidden="true" />
             <input
               autoFocus
               value={query}
@@ -76,7 +76,7 @@ export const ThemeCombobox: React.FC<{
               }}
               placeholder="Rechercher un thème…"
               aria-label="Rechercher un thème"
-              className="w-full bg-transparent py-2.5 text-sm text-[#F4F1E8] outline-none placeholder:text-[#8F94A5]/60"
+              className="w-full bg-transparent py-2.5 text-sm text-surface-text outline-none placeholder:text-surface-muted/60"
             />
           </div>
           <ul role="listbox" className="custom-scrollbar max-h-60 overflow-y-auto p-1">
@@ -89,8 +89,8 @@ export const ThemeCombobox: React.FC<{
                   onClick={() => select(o.value)}
                   className={`w-full rounded-lg px-3 py-2 text-left text-sm transition-colors ${
                     o.value === value
-                      ? 'bg-[#FDB913]/10 font-bold text-[#FDB913]'
-                      : 'text-[#F4F1E8] hover:bg-[#F4F1E8]/[0.06]'
+                      ? 'bg-[#FDB913]/10 font-bold text-warning-ink'
+                      : 'text-surface-text hover:bg-surface-text/[0.06]'
                   }`}
                 >
                   {o.label}
@@ -98,7 +98,9 @@ export const ThemeCombobox: React.FC<{
               </li>
             ))}
             {filtered.length === 0 && (
-              <li className="px-3 py-3 text-center text-sm text-[#8F94A5]">Aucun thème trouvé</li>
+              <li className="px-3 py-3 text-center text-sm text-surface-muted">
+                Aucun thème trouvé
+              </li>
             )}
           </ul>
         </div>

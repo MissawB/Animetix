@@ -19,10 +19,10 @@ import { CardSkeleton } from '../../components/ui/Skeleton';
 
 import { EmojiState } from '../../types';
 
-const ACTIVE_SEL = 'border-[#FDB913] bg-[#FDB913]/10';
-const IDLE_SEL = 'border-[#F4F1E8]/10 hover:border-[#FDB913]/50';
+const ACTIVE_SEL = 'border-warning-ink bg-[#FDB913]/10';
+const IDLE_SEL = 'border-surface-text/10 hover:border-warning-ink/50';
 const SHU_CTA =
-  'inline-flex items-center justify-center gap-2 rounded-xl bg-[#E8442B] px-8 py-4 font-manga text-base font-black uppercase italic text-[#F4F1E8] transition-colors hover:bg-[#c93a24] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FDB913] cursor-pointer';
+  'inline-flex items-center justify-center gap-2 rounded-xl bg-shu px-8 py-4 font-manga text-base font-black uppercase italic text-on-accent transition-colors hover:bg-shu-bright disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-warning-ink cursor-pointer';
 
 const EmojiPage: React.FC = () => {
   const { t } = useTranslation();
@@ -114,7 +114,7 @@ const EmojiPage: React.FC = () => {
   // ── Écran de chargement (partie en cours de création) ──────────────────
   if (starting && !gameState)
     return (
-      <div className="min-h-screen bg-[#0B0C10] flex justify-center items-center py-12 px-6">
+      <div className="min-h-screen bg-surface-bg flex justify-center items-center py-12 px-6">
         <CardSkeleton />
       </div>
     );
@@ -122,21 +122,21 @@ const EmojiPage: React.FC = () => {
   // ── Écran de choix : type d'œuvre + difficulté ─────────────────────────
   if (!gameState) {
     return (
-      <div className="min-h-screen bg-[#0B0C10] text-[#F4F1E8]">
+      <div className="min-h-screen bg-surface-bg text-surface-text">
         <div className="max-w-3xl mx-auto p-6 py-16 text-center">
           <div className="relative inline-flex items-center gap-3 mb-6">
             <span className="explore-stamp -rotate-2" aria-hidden>
               符
             </span>
-            <span className="text-[10px] font-black uppercase tracking-[0.3em] text-[#E8442B]">
+            <span className="text-[10px] font-black uppercase tracking-[0.3em] text-accent-ink">
               Emoji Decode
             </span>
           </div>
-          <h2 className="font-manga text-5xl font-black italic uppercase mb-3 tracking-tighter text-[#F4F1E8]">
+          <h2 className="font-manga text-5xl font-black italic uppercase mb-3 tracking-tighter text-surface-text">
             {t('games.emoji.title_part1', 'EMOJI')}{' '}
-            <span className="text-[#E8442B]">{t('games.emoji.title_part2', 'DECODE')}</span>
+            <span className="text-accent-ink">{t('games.emoji.title_part2', 'DECODE')}</span>
           </h2>
-          <p className="text-sm font-bold text-[#8F94A5] mb-12">
+          <p className="text-sm font-bold text-surface-muted mb-12">
             {t(
               'games.emoji.subtitle',
               "Devine l'œuvre cachée derrière une suite d'emojis, du plus vague au plus évident.",
@@ -144,7 +144,7 @@ const EmojiPage: React.FC = () => {
           </p>
 
           <div className="text-left mb-10">
-            <div className="flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.3em] text-[#8F94A5] mb-4">
+            <div className="flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.3em] text-surface-muted mb-4">
               <Sparkles className="w-3.5 h-3.5" />{' '}
               {t('games.emoji.section_media', "1 · Type d'œuvre")}
             </div>
@@ -157,7 +157,7 @@ const EmojiPage: React.FC = () => {
                     type="button"
                     onClick={() => setMediaType(key)}
                     className={`flex flex-col items-center gap-2 rounded-2xl border-2 p-5 font-manga font-black uppercase italic transition-colors ${
-                      active ? `${ACTIVE_SEL} text-[#FDB913]` : `${IDLE_SEL} text-[#F4F1E8]`
+                      active ? `${ACTIVE_SEL} text-warning-ink` : `${IDLE_SEL} text-surface-text`
                     }`}
                   >
                     <Icon className="w-7 h-7" />
@@ -169,7 +169,7 @@ const EmojiPage: React.FC = () => {
           </div>
 
           <div className="text-left mb-12">
-            <div className="flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.3em] text-[#8F94A5] mb-4">
+            <div className="flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.3em] text-surface-muted mb-4">
               <Gauge className="w-3.5 h-3.5" />{' '}
               {t('games.emoji.section_difficulty', '2 · Difficulté')}
             </div>
@@ -186,11 +186,11 @@ const EmojiPage: React.FC = () => {
                     }`}
                   >
                     <div
-                      className={`font-manga font-black uppercase italic ${active ? 'text-[#FDB913]' : 'text-[#F4F1E8]'}`}
+                      className={`font-manga font-black uppercase italic ${active ? 'text-warning-ink' : 'text-surface-text'}`}
                     >
                       {label}
                     </div>
-                    <div className="text-[10px] font-bold text-[#8F94A5] mt-1 leading-tight">
+                    <div className="text-[10px] font-bold text-surface-muted mt-1 leading-tight">
                       {hint}
                     </div>
                   </button>
@@ -222,17 +222,17 @@ const EmojiPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#0B0C10] text-[#F4F1E8]">
+    <div className="min-h-screen bg-surface-bg text-surface-text">
       <div className="max-w-4xl mx-auto p-6 text-center py-16">
-        <h2 className="font-manga text-5xl font-black italic uppercase mb-12 tracking-tighter text-[#F4F1E8] flex items-center justify-center gap-3">
+        <h2 className="font-manga text-5xl font-black italic uppercase mb-12 tracking-tighter text-surface-text flex items-center justify-center gap-3">
           <span className="explore-stamp -rotate-2" aria-hidden>
             符
           </span>
           {t('games.emoji.title_part1', 'EMOJI')}{' '}
-          <span className="text-[#E8442B]">{t('games.emoji.title_part2', 'DECODE')}</span>
+          <span className="text-accent-ink">{t('games.emoji.title_part2', 'DECODE')}</span>
         </h2>
 
-        <div className="rounded-2xl border border-[#F4F1E8]/10 bg-[#0F1016] p-8 md:p-10 mb-12 relative overflow-hidden">
+        <div className="rounded-2xl border border-surface-text/10 bg-surface-card p-8 md:p-10 mb-12 relative overflow-hidden">
           <div className="text-6xl md:text-8xl tracking-[0.3em] mb-6 flex flex-wrap justify-center items-center gap-2 min-h-[6rem]">
             {revealed.map((e, i) => (
               <span key={i} className="animate-in fade-in zoom-in duration-500">
@@ -245,15 +245,15 @@ const EmojiPage: React.FC = () => {
               </span>
             ))}
           </div>
-          <p className="font-black italic text-sm uppercase tracking-widest text-[#8F94A5] flex items-center justify-center gap-2">
-            <Sparkles className="w-4 h-4 text-[#FDB913]" />{' '}
+          <p className="font-black italic text-sm uppercase tracking-widest text-surface-muted flex items-center justify-center gap-2">
+            <Sparkles className="w-4 h-4 text-warning-ink" />{' '}
             {t(
               'games.emoji.hint_progression',
               'Du plus vague au plus évident — un nouvel indice à chaque essai raté.',
             )}
           </p>
           {totalEmojis > 0 && (
-            <p className="text-[10px] font-black uppercase tracking-[0.3em] text-[#FDB913] mt-3">
+            <p className="text-[10px] font-black uppercase tracking-[0.3em] text-warning-ink mt-3">
               {t('games.emoji.hint_counter', {
                 defaultValue: 'Indice {{current}} / {{total}}',
                 current: Math.min(revealed.length, totalEmojis),
@@ -266,7 +266,7 @@ const EmojiPage: React.FC = () => {
         {!gameState.game_over ? (
           <div className="max-w-md mx-auto space-y-4">
             <div className="relative">
-              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[#8F94A5]/50 pointer-events-none" />
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-surface-muted/50 pointer-events-none" />
               <input
                 ref={inputRef}
                 type="text"
@@ -286,14 +286,14 @@ const EmojiPage: React.FC = () => {
                 placeholder={t('games.emoji.input_placeholder', 'Cherchez un titre…')}
                 aria-label={t('games.emoji.input_aria', 'Rechercher un titre')}
                 autoComplete="off"
-                className="w-full rounded-xl border border-[#F4F1E8]/15 bg-[#0F1016] py-3.5 pl-12 pr-4 text-center font-bold text-[#F4F1E8] outline-none focus:border-[#FDB913] transition-colors placeholder:text-[#8F94A5]/60"
+                className="w-full rounded-xl border border-surface-text/15 bg-surface-card py-3.5 pl-12 pr-4 text-center font-bold text-surface-text outline-none focus:border-warning-ink transition-colors placeholder:text-surface-muted/60"
               />
             </div>
 
             {/* Liste en flux normal : elle repousse le bouton vers le bas au lieu
                 de le recouvrir (plus de chevauchement avec DEVINER). */}
             {showSug && suggestions.length > 0 && (
-              <ul className="max-h-80 overflow-y-auto rounded-xl border border-[#F4F1E8]/10 bg-[#0F1016] shadow-xl text-left divide-y divide-[#F4F1E8]/5">
+              <ul className="max-h-80 overflow-y-auto rounded-xl border border-surface-text/10 bg-surface-card shadow-xl text-left divide-y divide-surface-text/5">
                 {suggestions.map((s, i) => (
                   <li key={`${s.title}-${i}`}>
                     <button
@@ -313,14 +313,16 @@ const EmojiPage: React.FC = () => {
                           className="h-14 w-10 flex-shrink-0 rounded-lg object-cover shadow-sm"
                         />
                       ) : (
-                        <div className="h-14 w-10 flex-shrink-0 rounded-lg bg-[#F4F1E8]/5" />
+                        <div className="h-14 w-10 flex-shrink-0 rounded-lg bg-surface-text/5" />
                       )}
                       <div className="min-w-0 flex-grow">
-                        <div className="truncate font-manga font-black italic uppercase leading-tight text-[#F4F1E8]">
+                        <div className="truncate font-manga font-black italic uppercase leading-tight text-surface-text">
                           {s.title_english || s.title}
                         </div>
                         {s.title_native && (
-                          <div className="truncate text-xs text-[#8F94A5]/70">{s.title_native}</div>
+                          <div className="truncate text-xs text-surface-muted/70">
+                            {s.title_native}
+                          </div>
                         )}
                       </div>
                     </button>
@@ -336,7 +338,7 @@ const EmojiPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => giveUp()}
-                className="flex items-center justify-center gap-2 rounded-xl px-6 py-3 font-black uppercase tracking-wide text-sm text-[#E8442B] border border-[#E8442B]/30 bg-[#E8442B]/5 hover:bg-[#E8442B]/15 hover:border-[#E8442B]/60 transition-colors whitespace-nowrap"
+                className="flex items-center justify-center gap-2 rounded-xl px-6 py-3 font-black uppercase tracking-wide text-sm text-accent-ink border border-shu/30 bg-shu/5 hover:bg-shu/15 hover:border-shu/60 transition-colors whitespace-nowrap"
               >
                 <Flag className="w-4 h-4" /> {t('games.emoji.give_up', 'Abandonner')}
               </button>
@@ -344,31 +346,31 @@ const EmojiPage: React.FC = () => {
           </div>
         ) : (
           <div
-            className={`mb-12 rounded-2xl p-8 md:p-10 relative overflow-hidden border-2 bg-[#0F1016] ${won ? 'border-[#FDB913]/40' : 'border-[#E8442B]/40'}`}
+            className={`mb-12 rounded-2xl p-8 md:p-10 relative overflow-hidden border-2 bg-surface-card ${won ? 'border-warning-ink/40' : 'border-shu/40'}`}
           >
             <div className="absolute -top-8 -right-8 opacity-[0.06]">
               {won ? (
-                <Trophy className="w-40 h-40 text-[#FDB913]" />
+                <Trophy className="w-40 h-40 text-warning-ink" />
               ) : (
-                <Flag className="w-40 h-40 text-[#E8442B]" />
+                <Flag className="w-40 h-40 text-accent-ink" />
               )}
             </div>
             <div className="relative">
               {won ? (
-                <Trophy className="w-14 h-14 mx-auto mb-3 text-[#FDB913]" />
+                <Trophy className="w-14 h-14 mx-auto mb-3 text-warning-ink" />
               ) : (
-                <Flag className="w-14 h-14 mx-auto mb-3 text-[#E8442B]" />
+                <Flag className="w-14 h-14 mx-auto mb-3 text-accent-ink" />
               )}
               <h3
-                className={`font-manga text-4xl md:text-5xl font-black italic uppercase mb-3 tracking-tighter ${won ? 'text-[#FDB913]' : 'text-[#E8442B]'}`}
+                className={`font-manga text-4xl md:text-5xl font-black italic uppercase mb-3 tracking-tighter ${won ? 'text-warning-ink' : 'text-accent-ink'}`}
               >
                 {won
                   ? t('games.emoji.victory', 'VICTOIRE !')
                   : t('games.emoji.abandoned', 'Partie abandonnée')}
               </h3>
-              <p className="text-lg md:text-xl font-bold text-[#F4F1E8]/85">
+              <p className="text-lg md:text-xl font-bold text-surface-text/85">
                 {t('games.emoji.answer_was', 'La réponse était')}{' '}
-                <span className="text-[#FDB913]">{gameState.secret_title}</span>
+                <span className="text-warning-ink">{gameState.secret_title}</span>
               </p>
               <div className="mt-8 flex flex-col sm:flex-row gap-3 justify-center">
                 <button type="button" onClick={replay} className={SHU_CTA}>
@@ -380,7 +382,7 @@ const EmojiPage: React.FC = () => {
                     reset();
                     setGuess('');
                   }}
-                  className="rounded-xl px-8 py-3 font-black uppercase tracking-wide text-sm text-[#8F94A5] border border-[#F4F1E8]/15 hover:border-[#FDB913] hover:text-[#F4F1E8] transition-colors"
+                  className="rounded-xl px-8 py-3 font-black uppercase tracking-wide text-sm text-surface-muted border border-surface-text/15 hover:border-warning-ink hover:text-surface-text transition-colors"
                 >
                   {t('games.emoji.change_mode', 'Changer de mode')}
                 </button>
@@ -391,7 +393,7 @@ const EmojiPage: React.FC = () => {
 
         <div className="max-w-2xl mx-auto space-y-3 mt-12">
           {gameState.guesses.length > 0 && (
-            <h4 className="text-[10px] font-black uppercase text-[#8F94A5]/60 tracking-[0.3em] mb-6">
+            <h4 className="text-[10px] font-black uppercase text-surface-muted/60 tracking-[0.3em] mb-6">
               {t('games.emoji.your_attempts', 'Tes tentatives')}
             </h4>
           )}
@@ -402,8 +404,8 @@ const EmojiPage: React.FC = () => {
             ) => (
               <div
                 key={i}
-                className={`flex items-center gap-4 rounded-2xl p-3 border-l-4 bg-[#0F1016] transition-all hover:translate-x-1 ${
-                  g.is_correct ? 'border-[#FDB913]' : 'border-[#E8442B]/70'
+                className={`flex items-center gap-4 rounded-2xl p-3 border-l-4 bg-surface-card transition-all hover:translate-x-1 ${
+                  g.is_correct ? 'border-warning-ink' : 'border-shu/70'
                 }`}
               >
                 <img
@@ -414,11 +416,11 @@ const EmojiPage: React.FC = () => {
                   decoding="async"
                 />
                 <div className="flex-grow text-left min-w-0">
-                  <div className="font-manga font-black text-base truncate uppercase italic leading-tight mb-1.5 text-[#F4F1E8]">
+                  <div className="font-manga font-black text-base truncate uppercase italic leading-tight mb-1.5 text-surface-text">
                     {g.title_en || g.title}
                   </div>
                   <span
-                    className={`px-3 py-1 rounded-full text-[10px] font-black tracking-wider uppercase inline-flex items-center gap-1 border ${g.is_correct ? 'bg-[#FDB913]/10 text-[#FDB913] border-[#FDB913]/20' : 'bg-[#E8442B]/10 text-[#E8442B] border-[#E8442B]/20'}`}
+                    className={`px-3 py-1 rounded-full text-[10px] font-black tracking-wider uppercase inline-flex items-center gap-1 border ${g.is_correct ? 'bg-[#FDB913]/10 text-warning-ink border-warning-ink/20' : 'bg-shu/10 text-accent-ink border-shu/20'}`}
                   >
                     {g.is_correct
                       ? t('games.emoji.result_found', 'TROUVÉ')

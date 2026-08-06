@@ -133,47 +133,47 @@ const ClubEventPage: React.FC = () => {
 
   if (!event) {
     return (
-      <div className="min-h-screen animate-pulse bg-[#0B0C10] p-20 text-center font-black uppercase tracking-[0.3em] text-[#F4F1E8]">
+      <div className="min-h-screen animate-pulse bg-surface-bg p-20 text-center font-black uppercase tracking-[0.3em] text-surface-text">
         {t('social.club_event.details_loading', "Chargement des détails de l'événement...")}
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#0B0C10] px-6 py-12 pt-20 text-[#F4F1E8]">
+    <div className="min-h-screen bg-surface-bg px-6 py-12 pt-20 text-surface-text">
       <div className="mx-auto max-w-5xl space-y-8">
         {/* Back Link */}
         <Link
           to={`/clubs/${id}/`}
-          className="inline-flex items-center gap-2 text-xs font-black uppercase tracking-widest text-[#8F94A5] no-underline transition-colors hover:text-[#E8442B]"
+          className="inline-flex items-center gap-2 text-xs font-black uppercase tracking-widest text-surface-muted no-underline transition-colors hover:text-accent-ink"
         >
           <ChevronLeft className="w-4 h-4" />{' '}
           {t('social.club_event.back_to_club', 'Retour au club : {{name}}', { name: clubName })}
         </Link>
 
         {/* Hero Section */}
-        <section className="relative flex flex-col items-start justify-between gap-8 overflow-hidden rounded-2xl border border-[#F4F1E8]/10 bg-[#0F1016] p-8 md:flex-row md:items-center md:p-12">
+        <section className="relative flex flex-col items-start justify-between gap-8 overflow-hidden rounded-2xl border border-surface-text/10 bg-surface-card p-8 md:flex-row md:items-center md:p-12">
           <span
-            className="font-manga pointer-events-none absolute -bottom-14 -right-4 text-[11rem] font-black italic leading-none text-[#E8442B]/[0.05]"
+            className="font-manga pointer-events-none absolute -bottom-14 -right-4 text-[11rem] font-black italic leading-none text-accent-ink/[0.05]"
             aria-hidden
           >
             部
           </span>
           <div className="relative max-w-xl space-y-6">
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#E8442B]/25 bg-[#E8442B]/10 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-[#E8442B]">
+            <div className="inline-flex items-center gap-2 rounded-full border border-shu/25 bg-shu/10 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-accent-ink">
               <Calendar className="w-3.5 h-3.5" />{' '}
               {t('social.club_event.event_badge', 'Événement du Club')}
             </div>
-            <h1 className="font-manga text-4xl font-black uppercase italic leading-none tracking-tighter text-[#F4F1E8] md:text-5xl">
+            <h1 className="font-manga text-4xl font-black uppercase italic leading-none tracking-tighter text-surface-text md:text-5xl">
               {event.title}
             </h1>
-            <p className="text-sm font-medium leading-relaxed text-[#8F94A5]">
+            <p className="text-sm font-medium leading-relaxed text-surface-muted">
               {event.description}
             </p>
 
-            <div className="flex flex-wrap gap-4 text-xs font-bold uppercase tracking-wider text-[#8F94A5]">
+            <div className="flex flex-wrap gap-4 text-xs font-bold uppercase tracking-wider text-surface-muted">
               <span className="flex items-center gap-1.5">
-                <Clock className="w-4 h-4 text-[#FDB913]" />
+                <Clock className="w-4 h-4 text-warning-ink" />
                 {new Date(event.event_date).toLocaleDateString('fr-FR', {
                   day: 'numeric',
                   month: 'long',
@@ -183,11 +183,11 @@ const ClubEventPage: React.FC = () => {
                 })}
               </span>
               <span className="flex items-center gap-1.5">
-                <MapPin className="w-4 h-4 text-[#E8442B]" />{' '}
+                <MapPin className="w-4 h-4 text-accent-ink" />{' '}
                 {t('social.club_event.voice_salon', "Salon Vocal de l'App")}
               </span>
               <span className="flex items-center gap-1.5">
-                <Users className="w-4 h-4 text-[#FDB913]" />{' '}
+                <Users className="w-4 h-4 text-warning-ink" />{' '}
                 {t('social.club_event.registered_count', '{{count}} inscrits', {
                   count: participantsCount,
                 })}
@@ -196,53 +196,53 @@ const ClubEventPage: React.FC = () => {
           </div>
 
           {/* Countdown / Status Box */}
-          <div className="relative w-full space-y-4 rounded-2xl border border-[#F4F1E8]/10 bg-[#0B0C10] p-6 text-center md:w-80">
+          <div className="relative w-full space-y-4 rounded-2xl border border-surface-text/10 bg-surface-bg p-6 text-center md:w-80">
             {isEventPast ? (
               <div className="space-y-2">
-                <span className="inline-flex items-center gap-1 rounded-full bg-[#E8442B]/10 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-[#E8442B]">
+                <span className="inline-flex items-center gap-1 rounded-full bg-shu/10 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-accent-ink">
                   {t('social.club_event.past', 'Terminé')}
                 </span>
-                <p className="text-sm font-bold text-[#8F94A5]">
+                <p className="text-sm font-bold text-surface-muted">
                   {t('social.club_event.past_desc', 'Cet événement est passé.')}
                 </p>
               </div>
             ) : (
               <div className="space-y-4">
-                <span className="inline-flex items-center gap-1 rounded-full bg-[#FDB913]/10 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-[#FDB913]">
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#FDB913]/10 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-warning-ink">
                   {t('social.club_event.upcoming', 'À venir')}
                 </span>
 
                 {/* Timer Grid */}
                 <div className="grid grid-cols-4 gap-2">
-                  <div className="rounded-xl border border-[#F4F1E8]/10 bg-[#0F1016] p-2.5">
-                    <span className="font-manga block text-xl font-black italic text-[#FDB913]">
+                  <div className="rounded-xl border border-surface-text/10 bg-surface-card p-2.5">
+                    <span className="font-manga block text-xl font-black italic text-warning-ink">
                       {timeLeft.days}
                     </span>
-                    <span className="text-[8px] font-black uppercase text-[#8F94A5]">
+                    <span className="text-[8px] font-black uppercase text-surface-muted">
                       {t('social.club_event.days', 'Jours')}
                     </span>
                   </div>
-                  <div className="rounded-xl border border-[#F4F1E8]/10 bg-[#0F1016] p-2.5">
-                    <span className="font-manga block text-xl font-black italic text-[#FDB913]">
+                  <div className="rounded-xl border border-surface-text/10 bg-surface-card p-2.5">
+                    <span className="font-manga block text-xl font-black italic text-warning-ink">
                       {timeLeft.hours}
                     </span>
-                    <span className="text-[8px] font-black uppercase text-[#8F94A5]">
+                    <span className="text-[8px] font-black uppercase text-surface-muted">
                       {t('social.club_event.hours', 'Heures')}
                     </span>
                   </div>
-                  <div className="rounded-xl border border-[#F4F1E8]/10 bg-[#0F1016] p-2.5">
-                    <span className="font-manga block text-xl font-black italic text-[#FDB913]">
+                  <div className="rounded-xl border border-surface-text/10 bg-surface-card p-2.5">
+                    <span className="font-manga block text-xl font-black italic text-warning-ink">
                       {timeLeft.minutes}
                     </span>
-                    <span className="text-[8px] font-black uppercase text-[#8F94A5]">
+                    <span className="text-[8px] font-black uppercase text-surface-muted">
                       {t('social.club_event.min', 'Min')}
                     </span>
                   </div>
-                  <div className="rounded-xl border border-[#F4F1E8]/10 bg-[#0F1016] p-2.5">
-                    <span className="font-manga block text-xl font-black italic text-[#FDB913]">
+                  <div className="rounded-xl border border-surface-text/10 bg-surface-card p-2.5">
+                    <span className="font-manga block text-xl font-black italic text-warning-ink">
                       {timeLeft.seconds}
                     </span>
-                    <span className="text-[8px] font-black uppercase text-[#8F94A5]">
+                    <span className="text-[8px] font-black uppercase text-surface-muted">
                       {t('social.club_event.sec', 'Sec')}
                     </span>
                   </div>
@@ -252,8 +252,8 @@ const ClubEventPage: React.FC = () => {
                   onClick={handleToggleParticipation}
                   className={`flex w-full items-center justify-center gap-2 rounded-xl border-none py-4 font-manga font-black uppercase italic tracking-widest transition-colors cursor-pointer ${
                     isParticipating
-                      ? '!bg-[#FDB913] !text-[#0B0C10] hover:!bg-[#e0a50f]'
-                      : '!bg-[#E8442B] !text-[#F4F1E8] hover:!bg-[#c93a24]'
+                      ? '!bg-[#FDB913] !text-on-accent hover:!bg-[#e0a50f]'
+                      : '!bg-shu !text-on-accent hover:!bg-[#c93a24]'
                   }`}
                 >
                   {isParticipating ? (
@@ -273,8 +273,8 @@ const ClubEventPage: React.FC = () => {
         {/* Dual Panel - Info & Discussion */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
           {/* Left / Center Column: Chat & Discussion */}
-          <div className="flex h-[500px] flex-col space-y-6 overflow-hidden rounded-2xl border border-[#F4F1E8]/10 bg-[#0F1016] p-6 md:col-span-2">
-            <h3 className="flex items-center gap-2 border-b border-[#F4F1E8]/10 pb-4 text-sm font-black uppercase tracking-wider text-[#8F94A5]">
+          <div className="flex h-[500px] flex-col space-y-6 overflow-hidden rounded-2xl border border-surface-text/10 bg-surface-card p-6 md:col-span-2">
+            <h3 className="flex items-center gap-2 border-b border-surface-text/10 pb-4 text-sm font-black uppercase tracking-wider text-surface-muted">
               {t('social.club_event.chat_title', "Fil de discussion de l'événement")}
             </h3>
 
@@ -290,14 +290,14 @@ const ClubEventPage: React.FC = () => {
                   }`}
                 >
                   <div className="flex items-center gap-2">
-                    <span className="text-[10px] font-bold text-[#8F94A5]">{msg.sender}</span>
-                    <span className="text-[9px] text-[#8F94A5]/70">{msg.time}</span>
+                    <span className="text-[10px] font-bold text-surface-muted">{msg.sender}</span>
+                    <span className="text-[9px] text-surface-muted/70">{msg.time}</span>
                   </div>
                   <div
                     className={`rounded-2xl p-3.5 text-xs font-bold ${
                       msg.sender === t('social.club_event.me', 'Moi')
-                        ? 'rounded-tr-none bg-[#E8442B] text-[#F4F1E8]'
-                        : 'rounded-tl-none bg-[#0B0C10] text-[#F4F1E8]'
+                        ? 'rounded-tr-none bg-shu text-on-accent'
+                        : 'rounded-tl-none bg-surface-bg text-surface-text'
                     }`}
                   >
                     {msg.text}
@@ -309,7 +309,7 @@ const ClubEventPage: React.FC = () => {
             {/* Input Form */}
             <form
               onSubmit={handleSendMessage}
-              className="flex gap-2 border-t border-[#F4F1E8]/10 pt-4"
+              className="flex gap-2 border-t border-surface-text/10 pt-4"
             >
               <input
                 type="text"
@@ -320,11 +320,11 @@ const ClubEventPage: React.FC = () => {
                 )}
                 value={newMessage}
                 onChange={(e) => setNewMessage(e.target.value)}
-                className="flex-1 rounded-xl border border-[#F4F1E8]/15 bg-[#0B0C10] p-4 text-xs font-medium text-[#F4F1E8] outline-none transition-colors placeholder:text-[#8F94A5]/60 focus:border-[#FDB913]"
+                className="flex-1 rounded-xl border border-surface-text/15 bg-surface-bg p-4 text-xs font-medium text-surface-text outline-none transition-colors placeholder:text-surface-muted/60 focus:border-warning-ink"
               />
               <button
                 type="submit"
-                className="flex items-center justify-center rounded-xl border-none bg-[#E8442B] p-4 text-[#F4F1E8] transition-colors hover:bg-[#c93a24] cursor-pointer"
+                className="flex items-center justify-center rounded-xl border-none bg-shu p-4 text-on-accent transition-colors hover:bg-shu-bright cursor-pointer"
               >
                 <Send className="w-4 h-4" />
               </button>
@@ -332,23 +332,23 @@ const ClubEventPage: React.FC = () => {
           </div>
 
           {/* Right Column: Info & Status */}
-          <div className="space-y-6 rounded-2xl border border-[#F4F1E8]/10 bg-[#0F1016] p-6">
-            <h3 className="flex items-center gap-2 border-b border-[#F4F1E8]/10 pb-4 text-sm font-black uppercase tracking-wider text-[#8F94A5]">
+          <div className="space-y-6 rounded-2xl border border-surface-text/10 bg-surface-card p-6">
+            <h3 className="flex items-center gap-2 border-b border-surface-text/10 pb-4 text-sm font-black uppercase tracking-wider text-surface-muted">
               {t('social.club_event.ai_stats', "Statistiques de l'IA")}
             </h3>
 
             <div className="space-y-4">
-              <div className="rounded-2xl border border-[#F4F1E8]/10 bg-[#0B0C10] p-4">
-                <p className="mb-1 text-[10px] font-black uppercase tracking-widest text-[#8F94A5]">
+              <div className="rounded-2xl border border-surface-text/10 bg-surface-bg p-4">
+                <p className="mb-1 text-[10px] font-black uppercase tracking-widest text-surface-muted">
                   {t('social.club_event.expected_impact', 'Impact prévu')}
                 </p>
-                <p className="font-manga text-lg font-black italic text-[#FDB913]">+250 XP</p>
+                <p className="font-manga text-lg font-black italic text-warning-ink">+250 XP</p>
               </div>
-              <div className="rounded-2xl border border-[#F4F1E8]/10 bg-[#0B0C10] p-4">
-                <p className="mb-1 text-[10px] font-black uppercase tracking-widest text-[#8F94A5]">
+              <div className="rounded-2xl border border-surface-text/10 bg-surface-bg p-4">
+                <p className="mb-1 text-[10px] font-black uppercase tracking-widest text-surface-muted">
                   {t('social.club_event.vibe_detected', 'Vibe détectée')}
                 </p>
-                <p className="font-manga text-lg font-black italic text-[#E8442B]">
+                <p className="font-manga text-lg font-black italic text-accent-ink">
                   {t('social.club_event.vibe_value', 'Social / Débat')}
                 </p>
               </div>

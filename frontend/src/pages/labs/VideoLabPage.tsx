@@ -132,8 +132,8 @@ const VideoLabPage: React.FC = () => {
                       onClick={() => setStudioStyle(s.id)}
                       className={`cursor-pointer rounded-xl border px-4 py-3 text-left text-xs font-bold transition-colors ${
                         studioStyle === s.id
-                          ? 'border-[#FDB913] bg-[#FDB913]/10 text-[#F4F1E8]'
-                          : 'border-[#F4F1E8]/10 bg-transparent text-[#8F94A5] hover:border-[#F4F1E8]/30 hover:text-[#F4F1E8]'
+                          ? 'border-warning-ink bg-[#FDB913]/10 text-surface-text'
+                          : 'border-surface-text/10 bg-transparent text-surface-muted hover:border-surface-text/30 hover:text-surface-text'
                       }`}
                     >
                       {s.name}
@@ -165,18 +165,18 @@ const VideoLabPage: React.FC = () => {
           <LabPanel title="Visionneuse" corner={result ? 'Rendu prêt' : studioStyle}>
             <div className="relative min-h-[480px]">
               {mutation.isPending && (
-                <div className="absolute inset-0 z-10 flex flex-col items-center justify-center rounded-xl bg-[#0B0C10]/90 px-8 text-center">
+                <div className="absolute inset-0 z-10 flex flex-col items-center justify-center rounded-xl bg-surface-bg/90 px-8 text-center">
                   <Loader2
-                    className="mb-6 h-12 w-12 animate-spin text-[#E8442B]"
+                    className="mb-6 h-12 w-12 animate-spin text-accent-ink"
                     aria-hidden="true"
                   />
-                  <h2 className="font-manga text-2xl font-black uppercase italic text-[#F4F1E8]">
+                  <h2 className="font-manga text-2xl font-black uppercase italic text-surface-text">
                     Traitement FateZero en cours
                   </h2>
-                  <p className="mt-3 text-xs font-black uppercase tracking-widest text-[#FDB913]">
+                  <p className="mt-3 text-xs font-black uppercase tracking-widest text-warning-ink">
                     Reconstruction temporelle des vecteurs de mouvement…
                   </p>
-                  <p className="mt-8 text-[10px] font-bold uppercase text-[#8F94A5]">
+                  <p className="mt-8 text-[10px] font-bold uppercase text-surface-muted">
                     Cette opération est très coûteuse en VRAM. Merci de patienter.
                   </p>
                 </div>
@@ -191,10 +191,10 @@ const VideoLabPage: React.FC = () => {
               ) : (
                 <div className="grid h-full grid-cols-1 gap-6 md:grid-cols-2">
                   <div className="flex flex-col space-y-3">
-                    <span className="w-fit text-[10px] font-black uppercase tracking-widest text-[#8F94A5]">
+                    <span className="w-fit text-[10px] font-black uppercase tracking-widest text-surface-muted">
                       Source originale
                     </span>
-                    <div className="flex-grow overflow-hidden rounded-xl border border-[#F4F1E8]/10 bg-[#0B0C10]">
+                    <div className="flex-grow overflow-hidden rounded-xl border border-surface-text/10 bg-surface-bg">
                       <video
                         src={videoPreview}
                         controls
@@ -207,16 +207,16 @@ const VideoLabPage: React.FC = () => {
                   </div>
                   <div className="flex flex-col space-y-3">
                     <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-black uppercase tracking-widest text-[#E8442B]">
+                      <span className="text-[10px] font-black uppercase tracking-widest text-accent-ink">
                         Résultat anime ({studioStyle})
                       </span>
                       {result && (
-                        <span className="text-[10px] font-black uppercase text-[#FDB913]">
+                        <span className="text-[10px] font-black uppercase text-warning-ink">
                           Généré avec succès
                         </span>
                       )}
                     </div>
-                    <div className="relative flex flex-grow items-center justify-center overflow-hidden rounded-xl border border-[#E8442B]/25 bg-[#0B0C10]">
+                    <div className="relative flex flex-grow items-center justify-center overflow-hidden rounded-xl border border-shu/25 bg-surface-bg">
                       {result ? (
                         <video
                           src={result.video_url}
@@ -231,10 +231,10 @@ const VideoLabPage: React.FC = () => {
                       ) : (
                         <div className="p-12 text-center">
                           <Play
-                            className="mx-auto mb-4 h-16 w-16 text-[#8F94A5]/40"
+                            className="mx-auto mb-4 h-16 w-16 text-surface-muted/40"
                             aria-hidden="true"
                           />
-                          <p className="text-[10px] font-black uppercase tracking-[0.3em] text-[#8F94A5]">
+                          <p className="text-[10px] font-black uppercase tracking-[0.3em] text-surface-muted">
                             En attente de génération
                           </p>
                         </div>
@@ -268,12 +268,12 @@ const VideoLabPage: React.FC = () => {
               </button>
             </div>
             {searchAuthError && (
-              <div className="mt-6 rounded-xl border border-[#E8442B]/25 bg-[#E8442B]/[0.05] p-6 text-center">
-                <Lock className="mx-auto mb-4 h-8 w-8 text-[#E8442B]" aria-hidden="true" />
-                <h4 className="font-manga text-sm font-black uppercase italic text-[#F4F1E8]">
+              <div className="mt-6 rounded-xl border border-shu/25 bg-shu/[0.05] p-6 text-center">
+                <Lock className="mx-auto mb-4 h-8 w-8 text-accent-ink" aria-hidden="true" />
+                <h4 className="font-manga text-sm font-black uppercase italic text-surface-text">
                   Connexion requise
                 </h4>
-                <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-[#8F94A5]">
+                <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-surface-muted">
                   Ce mode utilise l'IA (GPU) et coûte des Berrix. Connecte-toi pour rechercher une
                   scène.
                 </p>
@@ -287,17 +287,17 @@ const VideoLabPage: React.FC = () => {
                 {searchMutation.data.results.map((res: VideoSegment, i: number) => (
                   <div
                     key={i}
-                    className="cursor-pointer rounded-xl border border-[#F4F1E8]/10 bg-[#0B0C10] p-4 transition-colors hover:border-[#FDB913]"
+                    className="cursor-pointer rounded-xl border border-surface-text/10 bg-surface-bg p-4 transition-colors hover:border-warning-ink"
                   >
                     <div className="mb-1 flex items-center justify-between">
-                      <span className="text-[10px] font-black text-[#FDB913]">
+                      <span className="text-[10px] font-black text-warning-ink">
                         [{res.start}s - {res.end}s]
                       </span>
-                      <span className="text-[9px] font-black uppercase tracking-widest text-[#8F94A5]">
+                      <span className="text-[9px] font-black uppercase tracking-widest text-surface-muted">
                         {res.video_id}
                       </span>
                     </div>
-                    <p className="line-clamp-2 text-xs leading-relaxed text-[#8F94A5]">
+                    <p className="line-clamp-2 text-xs leading-relaxed text-surface-muted">
                       {res.summary}
                     </p>
                   </div>

@@ -15,7 +15,7 @@ import { SeiyuuGuideProtocolSection } from './components/SeiyuuGuideProtocolSect
 
 /** Action principale compacte (même voix que LAB_CTA, sans w-full). */
 const CTA_COMPACT =
-  'inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl border-none bg-[#E8442B] px-8 py-3.5 font-manga text-sm font-black uppercase italic text-[#F4F1E8] transition-colors hover:bg-[#c93a24] disabled:cursor-not-allowed disabled:opacity-50';
+  'inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl border-none bg-shu px-8 py-3.5 font-manga text-sm font-black uppercase italic text-on-accent transition-colors hover:bg-shu-bright disabled:cursor-not-allowed disabled:opacity-50';
 
 const SeiyuuDiscoveryPage: React.FC = () => {
   const { t } = useTranslation();

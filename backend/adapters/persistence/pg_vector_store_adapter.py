@@ -63,7 +63,9 @@ class PgVectorStoreAdapter(VectorStorePort):
 
         results: List[Dict] = []
         if res and res.get("metadatas") and res["metadatas"][0]:
-            for meta, doc_id in zip(res["metadatas"][0], res["ids"][0]):
+            # Métadonnées et ids viennent de la MÊME ligne de résultat : un
+            # désalignement est une réponse corrompue, pas un motif de troncature.
+            for meta, doc_id in zip(res["metadatas"][0], res["ids"][0], strict=True):
                 doc = dict(meta)
                 doc["id"] = doc_id
                 results.append(doc)

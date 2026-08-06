@@ -19,7 +19,7 @@ export const TraditionalMode = () => {
 
   if (pages.length === 0) {
     return (
-      <div className="flex items-center justify-center h-64 text-gray-500 italic">
+      <div className="flex items-center justify-center h-64 text-surface-muted italic">
         Aucune page chargée
       </div>
     );
@@ -122,7 +122,7 @@ export const TraditionalMode = () => {
           className="absolute left-0 top-0 bottom-0 w-1/5 flex items-center justify-start pl-4 opacity-0 group-hover:opacity-100 transition-opacity bg-gradient-to-r from-black/50 to-transparent cursor-pointer z-20 rounded-l-2xl border-none outline-none focus:opacity-100"
           title={isRtl ? 'Page suivante' : 'Page précédente'}
         >
-          <ChevronLeft className="w-12 h-12 text-white filter drop-shadow-[0_2px_8px_rgba(0,0,0,0.5)]" />
+          <ChevronLeft className="w-12 h-12 text-surface-text filter drop-shadow-[0_2px_8px_rgba(0,0,0,0.5)]" />
         </button>
 
         {/* Right Click Area */}
@@ -131,7 +131,7 @@ export const TraditionalMode = () => {
           className="absolute right-0 top-0 bottom-0 w-1/5 flex items-center justify-end pr-4 opacity-0 group-hover:opacity-100 transition-opacity bg-gradient-to-l from-black/50 to-transparent cursor-pointer z-20 rounded-r-2xl border-none outline-none focus:opacity-100"
           title={isRtl ? 'Page précédente' : 'Page suivante'}
         >
-          <ChevronRight className="w-12 h-12 text-white filter drop-shadow-[0_2px_8px_rgba(0,0,0,0.5)]" />
+          <ChevronRight className="w-12 h-12 text-surface-text filter drop-shadow-[0_2px_8px_rgba(0,0,0,0.5)]" />
         </button>
 
         {/* Reader Display Area */}
@@ -153,7 +153,7 @@ export const TraditionalMode = () => {
                         e.currentTarget.naturalHeight,
                       )
                     }
-                    className="max-h-[80vh] w-auto object-contain rounded-xl shadow-2xl border border-white/10 hover:border-white/20 transition-colors"
+                    className="max-h-[80vh] w-auto object-contain rounded-xl shadow-2xl border border-surface-text/10 hover:border-surface-text/20 transition-colors"
                     loading="lazy"
                     decoding="async"
                   />
@@ -170,7 +170,7 @@ export const TraditionalMode = () => {
                         e.currentTarget.naturalHeight,
                       )
                     }
-                    className="max-h-[80vh] w-auto object-contain rounded-xl shadow-2xl border border-white/10 hover:border-white/20 transition-colors"
+                    className="max-h-[80vh] w-auto object-contain rounded-xl shadow-2xl border border-surface-text/10 hover:border-surface-text/20 transition-colors"
                     loading="lazy"
                     decoding="async"
                   />
@@ -191,7 +191,7 @@ export const TraditionalMode = () => {
                         e.currentTarget.naturalHeight,
                       )
                     }
-                    className="max-h-[80vh] w-auto object-contain rounded-xl shadow-2xl border border-white/10 hover:border-white/20 transition-colors"
+                    className="max-h-[80vh] w-auto object-contain rounded-xl shadow-2xl border border-surface-text/10 hover:border-surface-text/20 transition-colors"
                     loading="lazy"
                     decoding="async"
                   />
@@ -208,7 +208,7 @@ export const TraditionalMode = () => {
                         e.currentTarget.naturalHeight,
                       )
                     }
-                    className="max-h-[80vh] w-auto object-contain rounded-xl shadow-2xl border border-white/10 hover:border-white/20 transition-colors"
+                    className="max-h-[80vh] w-auto object-contain rounded-xl shadow-2xl border border-surface-text/10 hover:border-surface-text/20 transition-colors"
                     loading="lazy"
                     decoding="async"
                   />
@@ -238,7 +238,7 @@ export const TraditionalMode = () => {
 
             return (
               <div
-                className="w-full overflow-hidden relative rounded-xl shadow-2xl border border-white/10"
+                className="w-full overflow-hidden relative rounded-xl shadow-2xl border border-surface-text/10"
                 style={{ aspectRatio: containerAspect }}
               >
                 {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
@@ -274,7 +274,7 @@ export const TraditionalMode = () => {
                   e.currentTarget.naturalHeight,
                 )
               }
-              className="w-full h-auto max-h-[85vh] object-contain rounded-xl shadow-2xl border border-white/10"
+              className="w-full h-auto max-h-[85vh] object-contain rounded-xl shadow-2xl border border-surface-text/10"
               loading="lazy"
               decoding="async"
             />
@@ -283,7 +283,7 @@ export const TraditionalMode = () => {
       </div>
 
       {/* Info and Progress Pill */}
-      <div className="mt-8 flex items-center gap-4 text-xs font-bold text-gray-400 bg-navy-900/40 backdrop-blur-md px-6 py-2.5 rounded-full border border-white/5">
+      <div className="mt-8 flex items-center gap-4 text-xs font-bold text-surface-muted bg-navy-900/40 backdrop-blur-md px-6 py-2.5 rounded-full border border-surface-text/5">
         <span className="uppercase tracking-widest text-[10px]">
           {isDoubleActive && nextPage ? (
             <>

@@ -12,16 +12,16 @@ export type FeedRowData = {
 
 export const RowHeader: React.FC<{ title: string; reason?: string }> = ({ title, reason }) => (
   <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-    <span className="h-6 w-1.5 flex-none bg-[#E8442B]" aria-hidden />
-    <h2 className="font-manga text-xl font-black italic uppercase tracking-wide text-[#F4F1E8] md:text-2xl">
+    <span className="h-6 w-1.5 flex-none bg-shu" aria-hidden />
+    <h2 className="font-manga text-xl font-black italic uppercase tracking-wide text-surface-text md:text-2xl">
       {title}
     </h2>
     {reason && (
-      <span className="text-xs font-semibold uppercase italic tracking-widest text-[#E8442B]">
+      <span className="text-xs font-semibold uppercase italic tracking-widest text-accent-ink">
         {reason}
       </span>
     )}
-    <span className="h-px flex-1 bg-[#F4F1E8]/10" aria-hidden />
+    <span className="h-px flex-1 bg-surface-text/10" aria-hidden />
   </div>
 );
 
@@ -41,7 +41,7 @@ export const FeedRow: React.FC<{ row: FeedRowData; rowId: string }> = ({ row, ro
           type="button"
           onClick={() => scrollBy(-400)}
           aria-label="Défiler à gauche"
-          className="absolute left-0 top-0 bottom-0 w-12 z-30 bg-gradient-to-r from-[#0B0C10] to-transparent text-[#F4F1E8] opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100 transition-opacity flex items-center justify-center"
+          className="absolute left-0 top-0 bottom-0 w-12 z-30 bg-gradient-to-r from-[#0B0C10] to-transparent text-surface-text opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100 transition-opacity flex items-center justify-center"
         >
           <ChevronLeft size={32} />
         </button>
@@ -54,7 +54,7 @@ export const FeedRow: React.FC<{ row: FeedRowData; rowId: string }> = ({ row, ro
           type="button"
           onClick={() => scrollBy(400)}
           aria-label="Défiler à droite"
-          className="absolute right-0 top-0 bottom-0 w-12 z-30 bg-gradient-to-l from-[#0B0C10] to-transparent text-[#F4F1E8] opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100 transition-opacity flex items-center justify-center"
+          className="absolute right-0 top-0 bottom-0 w-12 z-30 bg-gradient-to-l from-[#0B0C10] to-transparent text-surface-text opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100 transition-opacity flex items-center justify-center"
         >
           <ChevronRight size={32} />
         </button>

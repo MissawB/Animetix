@@ -27,10 +27,10 @@ const Colophon: React.FC<{ item: MediaDetail }> = ({ item }) => {
     cells.push({
       label: t('media.detail.rating', 'Note'),
       value: (
-        <span className="flex items-center gap-1.5 font-manga text-lg font-black italic text-[#FDB913]">
+        <span className="flex items-center gap-1.5 font-manga text-lg font-black italic text-warning-ink">
           <Star className="h-4 w-4" fill="currentColor" aria-hidden="true" />
           {item.rating.toFixed(1)}
-          <span className="text-[10px] font-bold not-italic tracking-widest text-[#8F94A5]">
+          <span className="text-[10px] font-bold not-italic tracking-widest text-surface-muted">
             / 100
           </span>
         </span>
@@ -57,15 +57,15 @@ const Colophon: React.FC<{ item: MediaDetail }> = ({ item }) => {
 
   return (
     <dl
-      className="grid gap-px overflow-hidden rounded-xl border border-[#F4F1E8]/10 bg-[#F4F1E8]/10"
+      className="grid gap-px overflow-hidden rounded-xl border border-surface-text/10 bg-surface-text/10"
       style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))' }}
     >
       {cells.map(({ label, value }) => (
-        <div key={label} className="bg-[#0F1016] px-5 py-4">
-          <dt className="text-[9px] font-black uppercase tracking-[0.25em] text-[#8F94A5]">
+        <div key={label} className="bg-surface-card px-5 py-4">
+          <dt className="text-[9px] font-black uppercase tracking-[0.25em] text-surface-muted">
             {label}
           </dt>
-          <dd className="mt-1 text-sm font-bold text-[#F4F1E8]">{value}</dd>
+          <dd className="mt-1 text-sm font-bold text-surface-text">{value}</dd>
         </div>
       ))}
     </dl>
@@ -110,7 +110,7 @@ const CharactersSection: React.FC<{ mediaType?: string; itemId?: string }> = ({
   };
 
   const pagerButton =
-    'rounded-full border border-[#F4F1E8]/15 px-4 py-2 text-xs font-black uppercase tracking-widest text-[#8F94A5] transition-colors hover:border-[#F4F1E8]/40 hover:text-[#F4F1E8] disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:border-[#F4F1E8]/15 disabled:hover:text-[#8F94A5] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FDB913]';
+    'rounded-full border border-surface-text/15 px-4 py-2 text-xs font-black uppercase tracking-widest text-surface-muted transition-colors hover:border-surface-text/40 hover:text-surface-text disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:border-surface-text/15 disabled:hover:text-surface-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-warning-ink';
 
   return (
     <section>
@@ -120,7 +120,7 @@ const CharactersSection: React.FC<{ mediaType?: string; itemId?: string }> = ({
           <div
             role="group"
             aria-label={t('media.detail.characters_view', 'Affichage des personnages')}
-            className="flex overflow-hidden rounded-full border border-[#F4F1E8]/15"
+            className="flex overflow-hidden rounded-full border border-surface-text/15"
           >
             {(
               [
@@ -133,10 +133,10 @@ const CharactersSection: React.FC<{ mediaType?: string; itemId?: string }> = ({
                 type="button"
                 onClick={() => setView(key)}
                 aria-pressed={view === key}
-                className={`px-5 py-2 text-xs font-black uppercase tracking-widest transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#FDB913] ${
+                className={`px-5 py-2 text-xs font-black uppercase tracking-widest transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-warning-ink ${
                   view === key
-                    ? 'bg-[#E8442B] text-[#F4F1E8]'
-                    : 'text-[#8F94A5] hover:text-[#F4F1E8]'
+                    ? 'bg-shu text-on-accent'
+                    : 'text-surface-muted hover:text-surface-text'
                 }`}
               >
                 {label}
@@ -144,15 +144,15 @@ const CharactersSection: React.FC<{ mediaType?: string; itemId?: string }> = ({
             ))}
           </div>
           {view === 'grid' && (
-            <div className="flex items-center gap-2 border-b border-[#F4F1E8]/20 px-1 py-2 transition-colors focus-within:border-[#FDB913]">
-              <Search className="h-4 w-4 text-[#8F94A5]" aria-hidden="true" />
+            <div className="flex items-center gap-2 border-b border-surface-text/20 px-1 py-2 transition-colors focus-within:border-warning-ink">
+              <Search className="h-4 w-4 text-surface-muted" aria-hidden="true" />
               <input
                 type="search"
                 value={query}
                 onChange={(e) => onQueryChange(e.target.value)}
                 placeholder={t('media.detail.search_character', 'Rechercher un personnage…')}
                 aria-label={t('media.detail.search_character_label', 'Rechercher un personnage')}
-                className="w-52 bg-transparent text-sm text-[#F4F1E8] outline-none placeholder:text-[#8F94A5]/70"
+                className="w-52 bg-transparent text-sm text-surface-text outline-none placeholder:text-surface-muted/70"
               />
             </div>
           )}
@@ -161,7 +161,7 @@ const CharactersSection: React.FC<{ mediaType?: string; itemId?: string }> = ({
           <button
             type="button"
             onClick={() => setShowAll(true)}
-            className="rounded-full border border-[#F4F1E8]/15 px-6 py-2.5 text-xs font-black uppercase tracking-widest text-[#8F94A5] transition-colors hover:border-[#FDB913] hover:text-[#F4F1E8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FDB913]"
+            className="rounded-full border border-surface-text/15 px-6 py-2.5 text-xs font-black uppercase tracking-widest text-surface-muted transition-colors hover:border-warning-ink hover:text-surface-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-warning-ink"
           >
             {t('media.detail.show_all_characters', 'Voir les {{count}} personnages', {
               count: total,
@@ -175,7 +175,7 @@ const CharactersSection: React.FC<{ mediaType?: string; itemId?: string }> = ({
       ) : visible.length > 0 ? (
         <CharacterGrid characters={visible} />
       ) : (
-        <p className="py-12 text-center text-sm text-[#8F94A5]">
+        <p className="py-12 text-center text-sm text-surface-muted">
           {t(
             'media.detail.no_character_match',
             'Aucun personnage ne correspond. Modifie ta recherche.',
@@ -197,8 +197,8 @@ const CharactersSection: React.FC<{ mediaType?: string; itemId?: string }> = ({
           >
             ←
           </button>
-          <span className="text-xs font-black uppercase tracking-widest text-[#8F94A5]">
-            {safePage + 1} <span className="text-[#F4F1E8]/40">/ {pageCount}</span>
+          <span className="text-xs font-black uppercase tracking-widest text-surface-muted">
+            {safePage + 1} <span className="text-surface-muted">/ {pageCount}</span>
           </span>
           <button
             type="button"
@@ -238,10 +238,10 @@ const MediaDetailPage: React.FC = () => {
   if (isError || !item)
     return (
       <div className="mx-auto max-w-7xl px-6 py-32 text-center">
-        <h2 className="mb-6 font-manga text-4xl font-black uppercase italic text-[#E8442B]">
+        <h2 className="mb-6 font-manga text-4xl font-black uppercase italic text-accent-ink">
           {t('media.detail.not_found', 'Œuvre introuvable')}
         </h2>
-        <p className="mb-12 font-bold uppercase tracking-widest text-[#8F94A5]">
+        <p className="mb-12 font-bold uppercase tracking-widest text-surface-muted">
           {t('media.detail.not_found_desc', 'Le Nexus s’est peut-être effondré…')}
         </p>
         <Button as={Link} to="/explore/" variant="outline">
@@ -290,7 +290,7 @@ const MediaDetailPage: React.FC = () => {
               {item.micro_tags.slice(0, 10).map((tag: string) => (
                 <span
                   key={tag}
-                  className="rounded-sm border border-[#E8442B]/40 px-2.5 py-1 text-[9px] font-bold uppercase tracking-widest text-[#E8442B]"
+                  className="rounded-sm border border-shu/40 px-2.5 py-1 text-[9px] font-bold uppercase tracking-widest text-accent-ink"
                 >
                   {tag}
                 </span>

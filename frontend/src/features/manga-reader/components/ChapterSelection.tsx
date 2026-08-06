@@ -28,11 +28,11 @@ export interface ChapterSelectionProps {
 }
 
 const BTN =
-  'rounded-xl border border-[#F4F1E8]/15 px-3 py-2 text-[10px] font-black uppercase tracking-[0.2em] text-[#8F94A5] transition-colors hover:border-[#FDB913] hover:text-[#F4F1E8] disabled:cursor-not-allowed disabled:opacity-40';
+  'rounded-xl border border-surface-text/15 px-3 py-2 text-[10px] font-black uppercase tracking-[0.2em] text-surface-muted transition-colors hover:border-warning-ink hover:text-surface-text disabled:cursor-not-allowed disabled:opacity-40';
 const ACTION =
-  'rounded-xl bg-[#E8442B] px-5 py-2.5 font-manga text-sm font-black uppercase italic text-[#F4F1E8] transition-colors hover:bg-[#c93a24] disabled:cursor-not-allowed disabled:opacity-40';
+  'rounded-xl bg-shu px-5 py-2.5 font-manga text-sm font-black uppercase italic text-on-accent transition-colors hover:bg-shu-bright disabled:cursor-not-allowed disabled:opacity-40';
 const SECONDARY =
-  'rounded-xl border border-[#F4F1E8]/25 px-5 py-2.5 font-manga text-sm font-black uppercase italic text-[#8F94A5] transition-colors hover:border-[#FDB913] hover:text-[#F4F1E8] disabled:cursor-not-allowed disabled:opacity-40';
+  'rounded-xl border border-surface-text/25 px-5 py-2.5 font-manga text-sm font-black uppercase italic text-surface-muted transition-colors hover:border-warning-ink hover:text-surface-text disabled:cursor-not-allowed disabled:opacity-40';
 
 /** Rend le mode sélection d'une liste de chapitres, et laisse l'appelant rendre
  *  la liste elle-même (render prop). Ce composant ne connaît PAS la file : il
@@ -143,7 +143,7 @@ export const ChapterSelection: React.FC<ChapterSelectionProps> = ({
       {children({ isSelecting, isSelected, toggle })}
 
       {isSelecting && (
-        <div className="sticky bottom-0 mt-4 flex flex-wrap items-center justify-end gap-2 border-t border-[#F4F1E8]/10 bg-[#0B0C10]/95 py-3 backdrop-blur">
+        <div className="sticky bottom-0 mt-4 flex flex-wrap items-center justify-end gap-2 border-t border-surface-text/10 bg-surface-bg/95 py-3 backdrop-blur">
           {/* Le motif d'indisponibilité doit être LISIBLE, pas seulement dans
               `title` : Chromium ne déclenche pas le tooltip natif sur un
               contrôle désactivé, et un `<button disabled>` n'est ni focusable
@@ -156,7 +156,7 @@ export const ChapterSelection: React.FC<ChapterSelectionProps> = ({
           {secondaryAction?.disabled && secondaryAction.title && (
             <p
               role="status"
-              className="mr-auto max-w-prose text-[11px] font-bold italic text-[#FDB913]"
+              className="mr-auto max-w-prose text-[11px] font-bold italic text-warning-ink"
             >
               {secondaryAction.title}
             </p>

@@ -20,10 +20,10 @@ interface NexusLink {
  *  (kanji encré à la couleur du module, filigrane discret, survol en or). */
 const NexusLinkCard: React.FC<NexusLink> = ({ title, desc, glyph, ink, to }) => (
   <Link to={to} className="group block h-full no-underline">
-    <article className="relative h-full overflow-hidden rounded-2xl border border-[#F4F1E8]/10 bg-[#0F1016] p-6 transition-all duration-300 group-hover:-translate-y-1 group-hover:border-[#FDB913]/60">
+    <article className="relative h-full overflow-hidden rounded-2xl border border-surface-text/10 bg-surface-card p-6 transition-all duration-300 group-hover:-translate-y-1 group-hover:border-warning-ink/60">
       <span
         aria-hidden
-        className="pointer-events-none absolute -bottom-5 -right-2 select-none text-[5.5rem] font-black leading-none text-[#F4F1E8]/[0.045] transition-colors duration-500 group-hover:text-[#FDB913]/[0.08]"
+        className="pointer-events-none absolute -bottom-5 -right-2 select-none text-[5.5rem] font-black leading-none text-surface-text/[0.045] transition-colors duration-500 group-hover:text-warning-ink/[0.08]"
       >
         {glyph}
       </span>
@@ -34,10 +34,10 @@ const NexusLinkCard: React.FC<NexusLink> = ({ title, desc, glyph, ink, to }) => 
       >
         {glyph}
       </span>
-      <h4 className="font-manga mt-6 text-lg font-black uppercase italic tracking-tight text-[#F4F1E8]">
+      <h4 className="font-manga mt-6 text-lg font-black uppercase italic tracking-tight text-surface-text">
         {title}
       </h4>
-      <p className="mt-2 text-xs leading-relaxed text-[#8F94A5]">{desc}</p>
+      <p className="mt-2 text-xs leading-relaxed text-surface-muted">{desc}</p>
     </article>
   </Link>
 );
@@ -48,7 +48,7 @@ const SocialDashboard: React.FC = () => {
 
   if (isLoading)
     return (
-      <div className="min-h-screen w-full bg-[#0B0C10] pt-20">
+      <div className="min-h-screen w-full bg-surface-bg pt-20">
         <div className="mx-auto max-w-7xl space-y-12 px-4 py-12 sm:px-6">
           <div className="grid grid-cols-1 gap-8 md:grid-cols-4">
             <CardSkeleton />
@@ -66,8 +66,8 @@ const SocialDashboard: React.FC = () => {
 
   if (isError || !data)
     return (
-      <div className="flex min-h-screen w-full items-center justify-center bg-[#0B0C10] text-center">
-        <p className="font-manga text-2xl font-black uppercase italic text-[#E8442B]">
+      <div className="flex min-h-screen w-full items-center justify-center bg-surface-bg text-center">
+        <p className="font-manga text-2xl font-black uppercase italic text-accent-ink">
           {t('common.error')}
         </p>
       </div>
@@ -86,11 +86,11 @@ const SocialDashboard: React.FC = () => {
       {/* Nexus Cognitive Suite */}
       <section className="mb-12">
         <div className="mb-8 flex items-center gap-3">
-          <span className="h-4 w-1 flex-none bg-[#E8442B]" aria-hidden />
-          <h3 className="font-manga text-sm font-black uppercase italic tracking-wide text-[#F4F1E8]">
+          <span className="h-4 w-1 flex-none bg-shu" aria-hidden />
+          <h3 className="font-manga text-sm font-black uppercase italic tracking-wide text-surface-text">
             Nexus Cognitive Suite
           </h3>
-          <span className="h-px flex-1 bg-[#F4F1E8]/10" aria-hidden />
+          <span className="h-px flex-1 bg-surface-text/10" aria-hidden />
         </div>
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
           <NexusLinkCard
@@ -138,27 +138,27 @@ const SocialDashboard: React.FC = () => {
             {data.following.map((f: Friendship) => (
               <div
                 key={f.id}
-                className="flex items-center justify-between gap-4 rounded-2xl border border-[#F4F1E8]/10 bg-[#0B0C10] p-4 transition-colors hover:border-[#FDB913]/40"
+                className="flex items-center justify-between gap-4 rounded-2xl border border-surface-text/10 bg-surface-bg p-4 transition-colors hover:border-warning-ink/40"
               >
                 <Link
                   to={`/profile/${f.username}/`}
                   className="flex min-w-0 items-center gap-4 no-underline"
                 >
-                  <span className="flex h-11 w-11 flex-none items-center justify-center rounded-full bg-[#FDB913] font-black italic text-[#0B0C10]">
+                  <span className="flex h-11 w-11 flex-none items-center justify-center rounded-full bg-[#FDB913] font-black italic text-on-accent">
                     {f.username[0].toUpperCase()}
                   </span>
                   <span className="min-w-0">
-                    <span className="block truncate text-sm font-bold text-[#F4F1E8]">
+                    <span className="block truncate text-sm font-bold text-surface-text">
                       {f.username}
                     </span>
-                    <span className="block text-[10px] font-black uppercase tracking-widest text-[#8F94A5]">
+                    <span className="block text-[10px] font-black uppercase tracking-widest text-surface-muted">
                       {t('social.profile.level', { level: f.level })}
                     </span>
                   </span>
                 </Link>
                 <button
                   onClick={() => toggleFollow(f.to_user)}
-                  className="inline-flex flex-none cursor-pointer items-center gap-2 rounded-full border border-[#F4F1E8]/15 bg-transparent px-4 py-2 text-[10px] font-black uppercase tracking-widest text-[#8F94A5] transition-colors hover:border-[#E8442B] hover:text-[#E8442B] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FDB913]"
+                  className="inline-flex flex-none cursor-pointer items-center gap-2 rounded-full border border-surface-text/15 bg-transparent px-4 py-2 text-[10px] font-black uppercase tracking-widest text-surface-muted transition-colors hover:border-shu hover:text-accent-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-warning-ink"
                 >
                   <UserMinus className="h-3.5 w-3.5" aria-hidden="true" />{' '}
                   {t('social.dashboard.unfollow')}
@@ -166,7 +166,7 @@ const SocialDashboard: React.FC = () => {
               </div>
             ))}
             {data.following.length === 0 && (
-              <p className="py-8 text-center text-sm italic text-[#8F94A5]">
+              <p className="py-8 text-center text-sm italic text-surface-muted">
                 {t('social.dashboard.no_following')}
               </p>
             )}
@@ -179,23 +179,23 @@ const SocialDashboard: React.FC = () => {
             {data.followers.map((f: Friendship) => (
               <div
                 key={f.id}
-                className="flex items-center gap-4 rounded-2xl border border-[#F4F1E8]/10 bg-[#0B0C10] p-4"
+                className="flex items-center gap-4 rounded-2xl border border-surface-text/10 bg-surface-bg p-4"
               >
-                <span className="flex h-11 w-11 flex-none items-center justify-center rounded-full bg-[#F4F1E8] font-black italic text-[#0B0C10]">
+                <span className="flex h-11 w-11 flex-none items-center justify-center rounded-full bg-surface-text font-black italic text-on-accent">
                   {f.username[0].toUpperCase()}
                 </span>
                 <span className="min-w-0">
-                  <span className="block truncate text-sm font-bold text-[#F4F1E8]">
+                  <span className="block truncate text-sm font-bold text-surface-text">
                     {f.username}
                   </span>
-                  <span className="block text-[10px] font-black uppercase tracking-widest text-[#8F94A5]">
+                  <span className="block text-[10px] font-black uppercase tracking-widest text-surface-muted">
                     {t('social.profile.level', { level: f.level })}
                   </span>
                 </span>
               </div>
             ))}
             {data.followers.length === 0 && (
-              <p className="py-8 text-center text-sm italic text-[#8F94A5]">
+              <p className="py-8 text-center text-sm italic text-surface-muted">
                 {t('social.dashboard.no_followers')}
               </p>
             )}

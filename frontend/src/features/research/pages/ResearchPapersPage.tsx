@@ -217,7 +217,7 @@ const ResearchPapersPage: React.FC = () => {
             Bibliographie · {researchPapers.length} références
           </p>
           <h1 className="manga-font mt-3 text-4xl font-black uppercase italic tracking-tighter md:text-6xl">
-            Papiers de <span className="text-[#E8442B]">recherche</span>
+            Papiers de <span className="text-accent-ink">recherche</span>
           </h1>
           <p className="mt-5 max-w-2xl text-base leading-relaxed text-[#6B7280] dark:text-[#767C8C]">
             Les publications sur lesquelles le moteur d&apos;Animetix est construit. Pour chacune :
@@ -237,7 +237,7 @@ const ResearchPapersPage: React.FC = () => {
               {/* Légende : l'état de sélection ne se lit jamais à la couleur seule. */}
               <p className="flex items-center gap-4 font-mono text-[11px] text-[#6B7280] dark:text-[#767C8C]">
                 <span className="flex items-center gap-1.5">
-                  <span className="h-2 w-2 rounded-full bg-[#E8442B]" aria-hidden />
+                  <span className="h-2 w-2 rounded-full bg-shu" aria-hidden />
                   {filtered.length} affichée{filtered.length > 1 ? 's' : ''}
                 </span>
                 {filtered.length < researchPapers.length && (
@@ -282,7 +282,7 @@ const ResearchPapersPage: React.FC = () => {
               onChange={(event) => setSearchQuery(event.target.value)}
               /* Filet permanent de 2px : le champ se lit comme un champ, et le
                  focus se voit sans décaler la mise en page. */
-              className="w-full border-0 border-b-2 border-surface-text/15 bg-transparent py-2 pl-7 pr-4 text-base outline-none transition-colors placeholder:text-[#6B7280] focus:border-[#E8442B] dark:placeholder:text-[#767C8C]"
+              className="w-full border-0 border-b-2 border-surface-text/15 bg-transparent py-2 pl-7 pr-4 text-base outline-none transition-colors placeholder:text-[#6B7280] focus:border-shu dark:placeholder:text-[#767C8C]"
             />
           </div>
           <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2">
@@ -294,9 +294,9 @@ const ResearchPapersPage: React.FC = () => {
                   type="button"
                   onClick={() => setActiveTab(category.id)}
                   aria-pressed={isActive}
-                  className={`group flex items-baseline gap-1.5 rounded-sm text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#E8442B] ${
+                  className={`group flex items-baseline gap-1.5 rounded-sm text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-shu ${
                     isActive
-                      ? 'font-semibold text-[#E8442B]'
+                      ? 'font-semibold text-accent-ink'
                       : 'text-[#6B7280] hover:text-surface-text dark:text-[#767C8C]'
                   }`}
                 >
@@ -317,7 +317,7 @@ const ResearchPapersPage: React.FC = () => {
                 className="grid gap-x-10 border-t border-surface-text/10 py-8 first:border-t-0 lg:grid-cols-[7rem_1fr]"
               >
                 <div className="mb-4 self-start lg:sticky lg:top-56 lg:mb-0">
-                  <p className="manga-font text-3xl font-black italic leading-none tracking-tighter text-surface-text/30">
+                  <p className="manga-font text-3xl font-black italic leading-none tracking-tighter text-surface-muted">
                     {year === 'undated' ? '—' : year}
                   </p>
                   <p className="mt-1 font-mono text-[11px] text-[#6B7280] dark:text-[#767C8C]">
@@ -337,7 +337,7 @@ const ResearchPapersPage: React.FC = () => {
                           href={paper.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="group inline-flex items-baseline gap-1 font-mono text-xs text-[#6B7280] transition-colors hover:text-[#E8442B] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8442B] dark:text-[#767C8C]"
+                          className="group inline-flex items-baseline gap-1 font-mono text-xs text-[#6B7280] transition-colors hover:text-accent-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-shu dark:text-[#767C8C]"
                         >
                           {paper.source.replace('arXiv:', '')}
                           <ArrowUpRight
@@ -372,7 +372,7 @@ const ResearchPapersPage: React.FC = () => {
                           plutôt qu'un glyphe — il tient à toutes les tailles et rythme
                           la colonne du registre. Quand une mesure existe, elle vit sous
                           le même filet : l'affirmation et sa preuve ne se séparent pas. */}
-                      <div className="mt-3 max-w-2xl border-l-2 border-[#E8442B] pl-3.5">
+                      <div className="mt-3 max-w-2xl border-l-2 border-shu pl-3.5">
                         <p className="text-sm leading-relaxed">
                           <span className="sr-only">Dans le produit : </span>
                           {paper.implementation}
@@ -420,7 +420,7 @@ const ResearchPapersPage: React.FC = () => {
             <button
               type="button"
               onClick={resetFilters}
-              className="mt-6 inline-flex items-center gap-2 border-b border-[#E8442B] pb-0.5 text-sm font-semibold text-[#E8442B] transition-opacity hover:opacity-70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#E8442B]"
+              className="mt-6 inline-flex items-center gap-2 border-b border-shu pb-0.5 text-sm font-semibold text-accent-ink transition-opacity hover:opacity-70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-shu"
             >
               <X className="h-4 w-4" aria-hidden />
               Afficher les {researchPapers.length} références
@@ -433,7 +433,7 @@ const ResearchPapersPage: React.FC = () => {
             <button
               type="button"
               onClick={resetFilters}
-              className="font-mono text-xs text-[#6B7280] underline-offset-4 transition-colors hover:text-[#E8442B] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#E8442B] dark:text-[#767C8C]"
+              className="font-mono text-xs text-[#6B7280] underline-offset-4 transition-colors hover:text-accent-ink hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-shu dark:text-[#767C8C]"
             >
               Réinitialiser les filtres
             </button>

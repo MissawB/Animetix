@@ -7,7 +7,11 @@ import { GenreIcon } from './GenreIcon';
 import type { Universe } from '../types';
 
 // ─── Universe Row (List) ─────────────────────────────────────────────
-const UniverseListRow: React.FC<{ universe: Universe; index: number; onSelect: (u: Universe) => void }> = ({ universe, index, onSelect }) => {
+const UniverseListRow: React.FC<{
+  universe: Universe;
+  index: number;
+  onSelect: (u: Universe) => void;
+}> = ({ universe, index, onSelect }) => {
   const accent = getGenreAccent(universe.genre);
 
   return (
@@ -16,17 +20,19 @@ const UniverseListRow: React.FC<{ universe: Universe; index: number; onSelect: (
       animate={{ opacity: 1, x: 0 }}
       transition={{ delay: index * 0.03, duration: 0.3 }}
       onClick={() => onSelect(universe)}
-      className="flex items-center gap-6 p-5 bg-white/[0.02] hover:bg-white/[0.05] border border-white/5 hover:border-white/10 rounded-2xl cursor-pointer transition-all duration-300 group"
+      className="flex items-center gap-6 p-5 bg-white/[0.02] hover:bg-white/[0.05] border border-surface-text/5 hover:border-surface-text/10 rounded-2xl cursor-pointer transition-all duration-300 group"
     >
       {/* Icon */}
-      <div className={`shrink-0 p-4 rounded-xl bg-white/5 group-hover:bg-white/10 transition-colors`}>
+      <div
+        className={`shrink-0 p-4 rounded-xl bg-surface-text/5 group-hover:bg-surface-text/10 transition-colors`}
+      >
         <GenreIcon genre={universe.genre} className={`w-7 h-7 ${accent}`} />
       </div>
 
       {/* Info */}
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-3 mb-1">
-          <h3 className="text-sm font-black italic manga-font uppercase truncate group-hover:text-white transition-colors">
+          <h3 className="text-sm font-black italic manga-font uppercase truncate group-hover:text-surface-text transition-colors">
             {universe.name}
           </h3>
           <Badge variant="neutral" className={`text-[8px] uppercase font-black ${accent} shrink-0`}>
@@ -38,7 +44,9 @@ const UniverseListRow: React.FC<{ universe: Universe; index: number; onSelect: (
           </div>
         </div>
         <p className="text-[10px] font-bold opacity-30 uppercase tracking-wider truncate">
-          {universe.description || universe.cosmology || 'Univers généré par intelligence artificielle'}
+          {universe.description ||
+            universe.cosmology ||
+            'Univers généré par intelligence artificielle'}
         </p>
       </div>
 
@@ -46,13 +54,15 @@ const UniverseListRow: React.FC<{ universe: Universe; index: number; onSelect: (
       <div className="shrink-0 flex items-center gap-6">
         <div className="text-right">
           <p className="text-[8px] font-black uppercase opacity-20 mb-0.5">Entités</p>
-          <p className={`text-lg font-black italic manga-font ${accent}`}>{universe.character_count}</p>
+          <p className={`text-lg font-black italic manga-font ${accent}`}>
+            {universe.character_count}
+          </p>
         </div>
         <div className="shrink-0 flex -space-x-1.5">
           {universe.characters.slice(0, 4).map((c, i) => (
             <div
               key={i}
-              className="w-7 h-7 rounded-full bg-white/10 border border-white/20 flex items-center justify-center text-[9px] font-black opacity-60"
+              className="w-7 h-7 rounded-full bg-surface-text/10 border border-surface-text/20 flex items-center justify-center text-[9px] font-black opacity-60"
               title={c.name}
             >
               {c.name.charAt(0)}

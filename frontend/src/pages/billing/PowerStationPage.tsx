@@ -133,9 +133,9 @@ const PowerStationPage: React.FC = () => {
   return (
     <AnimatedPage>
       <PassiveAdMiner />
-      <div className="min-h-screen bg-[#050505] text-white pt-24 pb-32 px-6 bg-manga-overlay">
+      <div className="min-h-screen bg-surface-bg text-surface-text pt-24 pb-32 px-6 bg-manga-overlay">
         <div className="max-w-7xl mx-auto space-y-12">
-          <header className="flex flex-col md:flex-row justify-between items-end gap-6 mb-16 border-b border-white/5 pb-8">
+          <header className="flex flex-col md:flex-row justify-between items-end gap-6 mb-16 border-b border-surface-text/5 pb-8">
             <div className="space-y-4">
               <div className="flex items-center gap-3">
                 <div className="p-3 bg-cyan-500/20 rounded-2xl border border-cyan-500/30">
@@ -145,7 +145,7 @@ const PowerStationPage: React.FC = () => {
                   BERRIX <span className="text-cyan-400 text-glow">WALLET</span>
                 </h1>
               </div>
-              <p className="text-gray-400 font-bold uppercase tracking-[0.2em] text-xs">
+              <p className="text-surface-muted font-bold uppercase tracking-[0.2em] text-xs">
                 {t(
                   'billing.power_station.subtitle',
                   'Gérez vos jetons Berrix (Bx) et suivez vos gains.',
@@ -160,7 +160,7 @@ const PowerStationPage: React.FC = () => {
 
             {/* Right Column: Mining Node & Active Recharge */}
             <div className="lg:col-span-2 space-y-8">
-              <h3 className="text-sm font-black uppercase tracking-[0.3em] text-gray-400 border-l-4 border-cyan-400 pl-4">
+              <h3 className="text-sm font-black uppercase tracking-[0.3em] text-surface-muted border-l-4 border-cyan-400 pl-4">
                 Énergie & Récompenses
               </h3>
 

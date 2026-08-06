@@ -468,7 +468,9 @@ class PGVectorRepositoryAdapter(RepositoryPort):
 
             results = []
             if res and res.get("metadatas") and res["metadatas"][0]:
-                for meta, doc_id in zip(res["metadatas"][0], res["ids"][0]):
+                for meta, doc_id in zip(
+                    res["metadatas"][0], res["ids"][0], strict=True
+                ):
                     doc = dict(meta)
                     doc["id"] = doc_id
                     results.append(doc)

@@ -48,28 +48,28 @@ const TTCMonitoringPage: React.FC = () => {
 
   return (
     <AnimatedPage>
-      <div className="min-h-[calc(100vh-64px)] bg-[#fffcf0] dark:bg-[#1a1a2e] transition-colors duration-500 bg-manga-overlay">
+      <div className="min-h-[calc(100vh-64px)] bg-surface-bg dark:bg-[#1a1a2e] transition-colors duration-500 bg-manga-overlay">
         <div className="max-w-7xl mx-auto px-6 py-16">
           <Link
             to="/admin/dashboard/"
-            className="inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-gray-500 hover:text-black dark:hover:text-white mb-8 no-underline"
+            className="inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-surface-muted hover:text-black dark:hover:text-surface-text mb-8 no-underline"
           >
             <ArrowLeft className="w-4 h-4" />{' '}
             {t('admin.common.back_admin', 'Retour Administration')}
           </Link>
-          <h1 className="text-4xl font-black italic manga-font uppercase mb-12 text-black dark:text-white">
+          <h1 className="text-4xl font-black italic manga-font uppercase mb-12 text-surface-text">
             DYNAMIC <span className="text-blue-500">BUDGET</span> TTC
           </h1>
 
           {/* KPI Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-12 text-black dark:text-white">
-            <Card padding="lg" className="bg-white dark:bg-[#0f0f1a] border-none shadow-xl">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-12 text-surface-text">
+            <Card padding="lg" className="bg-surface-card dark:bg-[#0f0f1a] border-none shadow-xl">
               <p className="text-[10px] font-black uppercase opacity-40 mb-2">
                 {t('admin.ttc.budget_allocated', 'Budget Alloué (24h)')}
               </p>
               <p className="text-4xl font-black italic">{summary.total_allocated}</p>
             </Card>
-            <Card padding="lg" className="bg-white dark:bg-[#0f0f1a] border-none shadow-xl">
+            <Card padding="lg" className="bg-surface-card dark:bg-[#0f0f1a] border-none shadow-xl">
               <p className="text-[10px] font-black uppercase opacity-40 mb-2">
                 {t('admin.ttc.actual_consumed', 'Consommation Réelle')}
               </p>
@@ -77,9 +77,9 @@ const TTCMonitoringPage: React.FC = () => {
             </Card>
             <Card
               padding="lg"
-              className={`bg-white dark:bg-[#0f0f1a] border-none shadow-xl ${summary.efficiency > 100 ? 'text-red-500' : 'text-emerald-500'}`}
+              className={`bg-surface-card dark:bg-[#0f0f1a] border-none shadow-xl ${summary.efficiency > 100 ? 'text-red-500' : 'text-emerald-500'}`}
             >
-              <p className="text-[10px] font-black uppercase opacity-40 mb-2 text-black dark:text-white">
+              <p className="text-[10px] font-black uppercase opacity-40 mb-2 text-surface-text">
                 {t('admin.ttc.cognitive_efficiency', 'Efficacité Cognitive')}
               </p>
               <p className="text-4xl font-black italic">{summary.efficiency}%</p>
@@ -89,11 +89,11 @@ const TTCMonitoringPage: React.FC = () => {
           {/* Table */}
           <Card
             padding="none"
-            className="bg-white dark:bg-[#0f0f1a] border-none shadow-2xl overflow-hidden"
+            className="bg-surface-card dark:bg-[#0f0f1a] border-none shadow-2xl overflow-hidden"
           >
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-black dark:text-white">
-                <thead className="bg-gray-50 dark:bg-black/40 text-[10px] uppercase font-black text-gray-400 border-b border-black/5 dark:border-white/5">
+              <table className="w-full text-left text-surface-text">
+                <thead className="bg-gray-50 dark:bg-black/40 text-[10px] uppercase font-black text-surface-muted border-b border-surface-text/5">
                   <tr>
                     <th className="p-6">Inference Engine</th>
                     <th className="p-6">{t('admin.ttc.allocated', 'Alloué')}</th>
@@ -101,13 +101,13 @@ const TTCMonitoringPage: React.FC = () => {
                     <th className="p-6 text-right">{t('common.status', 'Statut')}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-black/5 dark:divide-white/5">
+                <tbody className="divide-y divide-black/5 dark:divide-surface-text/5">
                   {logs.map((log: TTCLog) => {
                     const overBudget = log.consumed > log.allocated;
                     return (
                       <tr
                         key={log.id}
-                        className="hover:bg-gray-50/50 dark:hover:bg-white/5 transition-colors"
+                        className="hover:bg-gray-50/50 dark:hover:bg-surface-text/5 transition-colors"
                       >
                         <td className="p-6 font-mono text-[10px] font-black uppercase text-blue-500">
                           {log.engine}

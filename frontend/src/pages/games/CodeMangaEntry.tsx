@@ -6,7 +6,7 @@ import { KeyRound, Plus, LogIn, ArrowRight, Users, Eye, Shield } from 'lucide-re
 const CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const newCode = () =>
   Array.from({ length: 5 }, () => CHARS[Math.floor(Math.random() * CHARS.length)]).join('');
-const panel = 'rounded-2xl border border-[#F4F1E8]/10 bg-[#0F1016]';
+const panel = 'rounded-2xl border border-surface-text/10 bg-surface-card';
 
 const CodeMangaEntry: React.FC = () => {
   const { t } = useTranslation();
@@ -28,30 +28,30 @@ const CodeMangaEntry: React.FC = () => {
           <span className="explore-stamp -rotate-2" aria-hidden>
             暗
           </span>
-          <span className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.3em] text-[#E8442B]">
+          <span className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.3em] text-accent-ink">
             <KeyRound className="w-4 h-4" />{' '}
             {t('games.codemanga.entry.badge', 'Code Manga · Décryptage en équipe')}
           </span>
         </div>
-        <h1 className="font-manga relative mt-4 text-5xl sm:text-6xl font-black italic uppercase tracking-tighter text-[#F4F1E8] leading-none">
+        <h1 className="font-manga relative mt-4 text-5xl sm:text-6xl font-black italic uppercase tracking-tighter text-surface-text leading-none">
           Code Manga
         </h1>
-        <p className="relative mt-3 max-w-2xl text-sm font-bold uppercase tracking-widest text-[#8F94A5]">
+        <p className="relative mt-3 max-w-2xl text-sm font-bold uppercase tracking-widest text-surface-muted">
           {t(
             'games.codemanga.entry.subtitle',
             "Deux équipes, deux espions, une grille d'œuvres à décrypter",
           )}
         </p>
-        <span className="relative mt-8 block h-px bg-[#F4F1E8]/10" aria-hidden />
+        <span className="relative mt-8 block h-px bg-surface-text/10" aria-hidden />
       </header>
 
       <div className="grid md:grid-cols-2 gap-6">
         <div className={`${panel} p-6 space-y-5`}>
-          <h3 className="text-[11px] font-black uppercase tracking-[0.25em] text-[#8F94A5] flex items-center gap-2">
+          <h3 className="text-[11px] font-black uppercase tracking-[0.25em] text-surface-muted flex items-center gap-2">
             <Plus className="w-4 h-4" />{' '}
             {t('games.codemanga.entry.create_title', 'Créer une partie')}
           </h3>
-          <p className="text-[11px] text-[#8F94A5]/80 italic">
+          <p className="text-[11px] text-surface-muted/80 italic">
             {t(
               'games.codemanga.entry.create_hint',
               'Génère un salon et partage le code avec tes amis (2 équipes recommandées).',
@@ -59,7 +59,7 @@ const CodeMangaEntry: React.FC = () => {
           </p>
           <button
             onClick={() => enter(newCode())}
-            className="w-full py-4 rounded-xl bg-[#E8442B] hover:bg-[#c93a24] text-[#F4F1E8] font-manga font-black italic uppercase tracking-widest text-lg transition-colors flex items-center justify-center gap-2 border-none cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FDB913]"
+            className="w-full py-4 rounded-xl bg-shu hover:bg-shu-bright text-on-accent font-manga font-black italic uppercase tracking-widest text-lg transition-colors flex items-center justify-center gap-2 border-none cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-warning-ink"
           >
             <Plus className="w-5 h-5" />{' '}
             {t('games.codemanga.entry.create_button', 'Créer le salon')}
@@ -67,11 +67,11 @@ const CodeMangaEntry: React.FC = () => {
         </div>
 
         <div className={`${panel} p-6 space-y-5`}>
-          <h3 className="text-[11px] font-black uppercase tracking-[0.25em] text-[#8F94A5] flex items-center gap-2">
+          <h3 className="text-[11px] font-black uppercase tracking-[0.25em] text-surface-muted flex items-center gap-2">
             <LogIn className="w-4 h-4" />{' '}
             {t('games.codemanga.entry.join_title', 'Rejoindre une partie')}
           </h3>
-          <p className="text-[11px] text-[#8F94A5]/80 italic">
+          <p className="text-[11px] text-surface-muted/80 italic">
             {t('games.codemanga.entry.join_hint', 'Saisis le code du salon partagé.')}
           </p>
           <input
@@ -82,12 +82,12 @@ const CodeMangaEntry: React.FC = () => {
             }}
             placeholder={t('games.codemanga.entry.code_placeholder', 'CODE…')}
             aria-label={t('games.codemanga.entry.code_aria', 'Code du salon')}
-            className="w-full p-3.5 rounded-xl bg-[#0B0C10] border border-[#F4F1E8]/15 focus:border-[#FDB913] outline-none transition-colors font-black tracking-[0.3em] text-2xl text-center text-[#F4F1E8] placeholder:text-[#8F94A5]/40 font-mono uppercase"
+            className="w-full p-3.5 rounded-xl bg-surface-bg border border-surface-text/15 focus:border-warning-ink outline-none transition-colors font-black tracking-[0.3em] text-2xl text-center text-surface-text placeholder:text-surface-muted/40 font-mono uppercase"
           />
           <button
             onClick={() => enter(joinCode)}
             disabled={!joinCode.trim()}
-            className="w-full py-4 rounded-xl border border-[#F4F1E8]/15 enabled:hover:border-[#FDB913] enabled:hover:text-[#F4F1E8] text-[#8F94A5] font-manga font-black italic uppercase tracking-widest text-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2 bg-transparent cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FDB913]"
+            className="w-full py-4 rounded-xl border border-surface-text/15 enabled:hover:border-warning-ink enabled:hover:text-surface-text text-surface-muted font-manga font-black italic uppercase tracking-widest text-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2 bg-transparent cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-warning-ink"
           >
             <ArrowRight className="w-5 h-5" /> {t('games.codemanga.entry.join_button', 'Rejoindre')}
           </button>
@@ -96,14 +96,14 @@ const CodeMangaEntry: React.FC = () => {
 
       {/* How to play */}
       <div className={`${panel} p-6 mt-6`}>
-        <h3 className="text-[11px] font-black uppercase tracking-[0.25em] text-[#8F94A5] mb-4 flex items-center gap-2">
+        <h3 className="text-[11px] font-black uppercase tracking-[0.25em] text-surface-muted mb-4 flex items-center gap-2">
           <Users className="w-4 h-4" /> {t('games.codemanga.entry.how_to_title', 'Comment jouer')}
         </h3>
         <div className="grid sm:grid-cols-3 gap-4 text-sm">
           <div className="flex items-start gap-3">
-            <Eye className="w-5 h-5 text-[#E8442B] shrink-0 mt-0.5" />
-            <p className="text-[#F4F1E8]/80">
-              <b className="text-[#F4F1E8]">
+            <Eye className="w-5 h-5 text-accent-ink shrink-0 mt-0.5" />
+            <p className="text-surface-text/80">
+              <b className="text-surface-text">
                 {t('games.codemanga.entry.how_spy_bold', "L'espion")}
               </b>{' '}
               {t(
@@ -113,9 +113,9 @@ const CodeMangaEntry: React.FC = () => {
             </p>
           </div>
           <div className="flex items-start gap-3">
-            <Shield className="w-5 h-5 text-[#E8442B] shrink-0 mt-0.5" />
-            <p className="text-[#F4F1E8]/80">
-              <b className="text-[#F4F1E8]">
+            <Shield className="w-5 h-5 text-accent-ink shrink-0 mt-0.5" />
+            <p className="text-surface-text/80">
+              <b className="text-surface-text">
                 {t('games.codemanga.entry.how_agents_bold', 'Les agents')}
               </b>{' '}
               {t(
@@ -125,13 +125,13 @@ const CodeMangaEntry: React.FC = () => {
             </p>
           </div>
           <div className="flex items-start gap-3">
-            <KeyRound className="w-5 h-5 text-[#E8442B] shrink-0 mt-0.5" />
-            <p className="text-[#F4F1E8]/80">
+            <KeyRound className="w-5 h-5 text-accent-ink shrink-0 mt-0.5" />
+            <p className="text-surface-text/80">
               {t(
                 'games.codemanga.entry.how_win',
                 "Trouvez toutes vos cartes avant l'adversaire — évitez",
               )}{' '}
-              <b className="text-[#F4F1E8]">
+              <b className="text-surface-text">
                 {t('games.codemanga.entry.how_assassin_bold', "l'assassin")}
               </b>{' '}
               !

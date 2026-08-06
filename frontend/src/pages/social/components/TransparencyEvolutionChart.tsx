@@ -61,12 +61,12 @@ export const TransparencyEvolutionChart: React.FC<{
             useResizeHandler
           />
         ) : (
-          <div className="flex h-full flex-col items-center justify-center text-center text-[#8F94A5]">
+          <div className="flex h-full flex-col items-center justify-center text-center text-surface-muted">
             <TrendingUp className="mb-4 h-12 w-12 opacity-40" aria-hidden="true" />
             <p className="text-xs font-black uppercase tracking-widest">
               {t('social.transparency.not_enough_data', "Pas encore assez de données d'évaluation")}
             </p>
-            <p className="mt-1 text-[10px] font-bold uppercase tracking-widest text-[#8F94A5]/70">
+            <p className="mt-1 text-[10px] font-bold uppercase tracking-widest text-surface-muted/70">
               {t(
                 'social.transparency.chart_hint',
                 "La courbe apparaîtra dès plusieurs cycles d'évaluation enregistrés.",

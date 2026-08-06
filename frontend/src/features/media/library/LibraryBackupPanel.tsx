@@ -9,7 +9,7 @@ import { mangaFavoritesKey } from '../../manga-reader/progress/useMangaProgress'
 import { categoriesKey, mangaCategoriesRootKey } from '../categories/useCategories';
 
 const BTN =
-  'inline-flex items-center gap-2 rounded-xl border border-white/10 px-4 py-2 text-[10px] font-black uppercase tracking-[0.2em] text-white/60 transition-colors hover:border-white/30 hover:text-white/90 disabled:cursor-not-allowed disabled:opacity-40';
+  'inline-flex items-center gap-2 rounded-xl border border-surface-text/10 px-4 py-2 text-[10px] font-black uppercase tracking-[0.2em] text-surface-muted transition-colors hover:border-surface-text/30 hover:text-surface-text/90 disabled:cursor-not-allowed disabled:opacity-40';
 
 // Reflet exact de `DATA_UPLOAD_MAX_MEMORY_SIZE` (backend/api/animetix_project/
 // settings.py) : un fichier au-delà sera de toute façon rejeté côté serveur,
@@ -180,15 +180,15 @@ export const LibraryBackupPanel: React.FC = () => {
   return (
     <section
       aria-labelledby="library-backup-title"
-      className="mb-8 rounded-3xl border border-white/5 bg-white/5 p-6 backdrop-blur-xl"
+      className="mb-8 rounded-3xl border border-surface-text/5 bg-surface-text/5 p-6 backdrop-blur-xl"
     >
       <h2
         id="library-backup-title"
-        className="mb-1 text-[10px] font-black uppercase tracking-wider text-white/40"
+        className="mb-1 text-[10px] font-black uppercase tracking-wider text-surface-muted"
       >
         {t('library.backup_title', 'Sauvegarde de la bibliothèque')}
       </h2>
-      <p className="mb-4 text-xs text-white/40">
+      <p className="mb-4 text-xs text-surface-muted">
         {t(
           'library.backup_subtitle',
           'Favoris, catégories et progression de lecture — pas le contenu des chapitres.',
@@ -245,7 +245,7 @@ export const LibraryBackupPanel: React.FC = () => {
           injoignable » serait faux la plupart du temps, sur une
           fonctionnalité dont tout le principe est de ne pas mentir. */}
       {notPortable && (
-        <p className="mt-3 text-xs text-[#FDB913]">
+        <p className="mt-3 text-xs text-warning-ink">
           {t(
             'library.backup_not_portable',
             "Certaines œuvres n'ont pas d'identité portable : ce fichier restaure parfaitement cette installation, mais il peut être incomplet sur une autre.",
@@ -254,14 +254,14 @@ export const LibraryBackupPanel: React.FC = () => {
       )}
 
       {report && (
-        <div className="mt-3 text-xs text-white/60">
+        <div className="mt-3 text-xs text-surface-muted">
           <p>
             {t('library.backup_applied', '{{count}} œuvre(s) restaurée(s).', {
               count: report.applied,
             })}
           </p>
           {report.skipped.length > 0 && (
-            <div className="mt-1 text-[#E8442B]">
+            <div className="mt-1 text-accent-ink">
               <p>
                 {t(
                   'library.backup_skipped_intro',
@@ -288,7 +288,7 @@ export const LibraryBackupPanel: React.FC = () => {
               la liste de l'œuvre — et l'import est rejouable, d'où la consigne
               plutôt qu'un simple constat. */}
           {report.partial && report.partial.length > 0 && (
-            <div className="mt-2 text-[#FDB913]">
+            <div className="mt-2 text-warning-ink">
               <p>
                 {t(
                   'library.backup_partial_intro',

@@ -11,8 +11,8 @@ export const QualitySelector: React.FC = () => {
   const setQuality = useDownloadQualityStore((state) => state.setQuality);
 
   return (
-    <section className="bg-white/5 border border-white/5 backdrop-blur-xl p-6 rounded-3xl mb-8">
-      <p className="text-[10px] font-black uppercase tracking-wider text-white/40 mb-3">
+    <section className="bg-surface-text/5 border border-surface-text/5 backdrop-blur-xl p-6 rounded-3xl mb-8">
+      <p className="text-[10px] font-black uppercase tracking-wider text-surface-muted mb-3">
         Qualité des téléchargements
       </p>
 
@@ -28,7 +28,7 @@ export const QualitySelector: React.FC = () => {
               className={`rounded-xl px-4 py-2 text-sm font-black uppercase italic transition-colors ${
                 isCurrent
                   ? 'border border-cyan-400/50 bg-cyan-500/20 text-cyan-300'
-                  : 'border border-white/10 text-white/50 hover:border-white/30 hover:text-white/80'
+                  : 'border border-surface-text/10 text-surface-muted hover:border-surface-text/30 hover:text-surface-text/80'
               }`}
             >
               {QUALITY_PRESETS[preset].label}
@@ -37,11 +37,11 @@ export const QualitySelector: React.FC = () => {
         })}
       </div>
 
-      <p className="mt-3 text-xs text-white/50">{QUALITY_PRESETS[quality].hint}</p>
+      <p className="mt-3 text-xs text-surface-muted">{QUALITY_PRESETS[quality].hint}</p>
       {/* Même opacité que la ligne au-dessus : c'est la seule phrase qui
           empêche d'attendre que la bibliothèque rétrécisse toute seule, elle
           doit rester lisible et pas se lire comme une mention légale. */}
-      <p className="mt-1 text-xs italic text-white/50">
+      <p className="mt-1 text-xs italic text-surface-muted">
         S&apos;applique aux prochains téléchargements. Les chapitres déjà stockés ne changent pas.
       </p>
     </section>
