@@ -57,11 +57,13 @@ def test_avocat_du_diable_n_est_jamais_compte_comme_minorite():
 def test_le_meilleur_dissident_est_le_plus_pertinent():
     from core.domain.services.swarm.debate import extract_fingerprint
 
+    # revised=True : ces deux agents ont RÉELLEMENT répondu au tour 2 (et tenu
+    # leur position à l'identique), donc éligibles au statut de dissident tenu.
     fp = extract_fingerprint(
         _trace(
             [
-                ("Expert Visuel", 0.3, 0.3, 0.35),
-                ("Expert Lore", 0.1, 0.1, 0.95),
+                ("Expert Visuel", 0.3, 0.3, 0.35, True),
+                ("Expert Lore", 0.1, 0.1, 0.95, True),
             ]
         )
     )
@@ -73,8 +75,23 @@ def test_le_meilleur_dissident_est_le_plus_pertinent():
 def test_dissident_qui_s_erode_a_un_drift_positif():
     from core.domain.services.swarm.debate import extract_fingerprint
 
-    fp = extract_fingerprint(_trace([("Expert Lore", 0.10, 0.35, 0.9)]))
+    fp = extract_fingerprint(_trace([("Expert Lore", 0.10, 0.35, 0.9, True)]))
     assert fp.top_dissent_drift == pytest.approx(0.25)
+
+
+def test_un_dissident_absent_du_tour_2_ne_compte_jamais_comme_tenu():
+    """Bug corrigé le 2026-08-06 (spec §5) : un agent absent de la réponse du
+    tour 2 retombe sur son vote du tour 1 (`revised=False`, le défaut), donc un
+    drift nul -- mais un drift nul par SILENCE n'est pas un drift nul par
+    CONVICTION. Sans ce garde-fou, un timeout du brain transformerait
+    silencieusement une acceptation en rejet."""
+    from core.domain.services.swarm.debate import extract_fingerprint
+
+    fp = extract_fingerprint(_trace([("Expert Lore", 0.2, 0.2, 0.9)]))  # revised=False
+    assert fp.minority_size == 1  # reste compté comme opposant...
+    assert fp.top_dissent_relevance == 0.0  # ...mais jamais comme "tenu"
+    assert fp.top_dissent_confidence == 0.0
+    assert fp.top_dissent_drift == 0.0
 
 
 def test_dissident_qui_se_rallie_ne_tient_plus_donc_disparait():

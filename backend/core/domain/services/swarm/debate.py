@@ -21,6 +21,13 @@ class AgentVote:
     round1: float
     round2: float
     weight: float
+    # Vrai UNIQUEMENT si l'agent figure dans la réponse du tour 2. En dernière
+    # position avec une valeur par défaut pour ne pas casser les appels
+    # positionnels existants (Tâches 1 et 4). Corrige un bug de sûreté : sans ce
+    # champ, un agent absent de la réponse (panne, timeout) retombe sur son vote
+    # du tour 1, affiche un drift de zéro, et serait compté comme ayant « tenu »
+    # sa position — alors qu'il n'a rien dit (cf. spec §5, corrigé 2026-08-06).
+    revised: bool = False
 
 
 @dataclass(frozen=True)
@@ -76,7 +83,10 @@ def extract_fingerprint(trace: DebateTrace) -> DebateFingerprint:
 
     # Le « meilleur » dissident : le plus pertinent parmi ceux qui ont tenu aux
     # DEUX tours. Un agent qui n'était pas opposé au tour 1 n'a rien « tenu ».
-    held = [v for v in minority if _opposes(v.round1, trace.threshold)]
+    # `revised` est une troisième condition, pas une formalité : sans elle, un
+    # agent absent de la réponse du tour 2 (round2 replié sur round1, drift nul)
+    # serait compté comme ayant tenu alors qu'il n'a jamais reparlé.
+    held = [v for v in minority if v.revised and _opposes(v.round1, trace.threshold)]
     top = max(held, key=lambda v: (v.weight, 1.0 - v.round2), default=None)
 
     return DebateFingerprint(

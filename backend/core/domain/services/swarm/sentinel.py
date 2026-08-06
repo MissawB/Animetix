@@ -41,18 +41,27 @@ class SentinelOutcome:
 
 
 def _mode_from_env() -> SentinelMode:
-    """Lit `SWARM_SENTINEL_MODE`, par défaut actif.
+    """Lit `SWARM_SENTINEL_MODE`, par défaut `shadow`.
+
+    Défaut révisé le 2026-08-06 (spec §8) : il valait `active`, mais le journal
+    censé accumuler les données qui justifient les seuils (§7) écrit dans un
+    chemin relatif au CWD — il n'écrit donc RIEN sur le système de fichiers en
+    lecture seule de Cloud Run, l'exception étant avalée par conception. Mettre
+    en production un composant qui renverse des verdicts facturés sans que les
+    données censées valider sa règle s'accumulent était intenable. `shadow`
+    calcule et trace sans jamais renverser ; le passage à `active` devient une
+    décision prise sur des données.
 
     Une valeur inconnue ne doit PAS désactiver silencieusement le sentinel
-    (une faute de frappe dans une config d'env ne doit pas couper une
-    protection sans qu'on s'en aperçoive) : on journalise et on reste actif.
+    (une faute de frappe dans une config d'env ne doit pas couper l'observation
+    sans qu'on s'en aperçoive) : on journalise et on retombe sur `shadow`.
     """
-    raw = os.getenv("SWARM_SENTINEL_MODE", SentinelMode.ACTIVE.value).strip().lower()
+    raw = os.getenv("SWARM_SENTINEL_MODE", SentinelMode.SHADOW.value).strip().lower()
     try:
         return SentinelMode(raw)
     except ValueError:
-        logger.warning("SWARM_SENTINEL_MODE='%s' inconnu : mode actif conservé.", raw)
-        return SentinelMode.ACTIVE
+        logger.warning("SWARM_SENTINEL_MODE='%s' inconnu : mode shadow conservé.", raw)
+        return SentinelMode.SHADOW
 
 
 class MinoritySentinel:
@@ -104,6 +113,17 @@ class MinoritySentinel:
                 round1_votes=votes,
                 consensus_score=consensus_score,
             )
+            if revised is None:
+                # Aucun signal de révision OBSERVÉ (moteur absent, en échec, ou
+                # réponse inexploitable) : l'absence de signal n'est jamais un
+                # signal. Renverser ici reviendrait à interpréter un timeout
+                # comme « le dissident a tenu », exactement le bug corrigé le
+                # 2026-08-06 (spec §5).
+                logger.warning(
+                    "Tour de révision sans signal exploitable : aucun "
+                    "renversement possible, verdict d'origine conservé."
+                )
+                return SentinelOutcome(triggered=False, flipped=False)
             trace = DebateTrace(
                 fact=fact,
                 media=media,
@@ -115,6 +135,10 @@ class MinoritySentinel:
                         # vote du tour 1 : silence n'est pas révision.
                         round2=revised.get(agent, vote),
                         weight=weights.get(agent, 0.0),
+                        # Vrai seulement si l'agent figure RÉELLEMENT dans la
+                        # réponse du tour 2 -- sinon `extract_fingerprint` ne
+                        # doit jamais le compter comme un dissident constant.
+                        revised=agent in revised,
                     )
                     for agent, vote in votes.items()
                 ),

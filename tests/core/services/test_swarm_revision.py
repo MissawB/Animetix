@@ -51,7 +51,10 @@ def test_le_prompt_expose_le_decompte_et_le_vote_de_chacun():
     assert "0.2" in prompt
 
 
-def test_un_moteur_en_echec_rend_un_dict_vide():
+def test_un_moteur_en_echec_rend_none():
+    """Corrigé le 2026-08-06 : `{}` laissait croire à l'appelant qu'aucun agent
+    ne s'opposait, alors qu'aucun agent n'a simplement répondu. `None` porte
+    l'information « aucun signal observé », que seul ce cas doit produire."""
     from core.domain.services.swarm.revision import run_revision_round
 
     engine = MagicMock()
@@ -66,11 +69,11 @@ def test_un_moteur_en_echec_rend_un_dict_vide():
             round1_votes=R1,
             consensus_score=0.74,
         )
-        == {}
+        is None
     )
 
 
-def test_une_reponse_illisible_rend_un_dict_vide():
+def test_une_reponse_illisible_rend_none():
     from core.domain.services.swarm.revision import run_revision_round
 
     engine = MagicMock()
@@ -85,7 +88,33 @@ def test_une_reponse_illisible_rend_un_dict_vide():
             round1_votes=R1,
             consensus_score=0.74,
         )
-        == {}
+        is None
+    )
+
+
+def test_un_dict_vide_apres_filtrage_des_hors_bornes_rend_none():
+    """Tous les votes rendus sont hors [0,1] : après filtrage il ne reste rien
+    d'exploitable, exactement le même cas qu'une absence totale de réponse."""
+    from core.domain.services.swarm.revision import (
+        SwarmRevisionVotes,
+        run_revision_round,
+    )
+
+    engine = MagicMock()
+    engine.generate_structured.return_value = SwarmRevisionVotes(
+        votes={"Expert Lore": 1.8, "Expert Visuel": -0.2}
+    )
+
+    assert (
+        run_revision_round(
+            engine,
+            fact="f",
+            media="m",
+            roles=ROLES,
+            round1_votes=R1,
+            consensus_score=0.74,
+        )
+        is None
     )
 
 
@@ -128,7 +157,7 @@ def test_les_votes_hors_bornes_sont_ignores():
     assert result == {"Expert Visuel": 0.5}
 
 
-def test_sans_moteur_rend_un_dict_vide():
+def test_sans_moteur_rend_none():
     from core.domain.services.swarm.revision import run_revision_round
 
     assert (
@@ -140,5 +169,5 @@ def test_sans_moteur_rend_un_dict_vide():
             round1_votes=R1,
             consensus_score=0.74,
         )
-        == {}
+        is None
     )

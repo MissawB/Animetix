@@ -127,6 +127,54 @@ def test_le_bloc_sentinel_est_toujours_present():
     assert result["phases"]["learn"]["paxos_state"] in ("DECIDED", "REJECTED")
 
 
+def test_une_panne_du_tour_2_ne_renverse_jamais():
+    """Bug corrigé le 2026-08-06 (spec §5) : c'est CE scénario, indiscernable
+    de `test_le_faux_fait_accepte_de_justesse_est_renverse` avant la correction,
+    qui aurait dû attraper le bug en conditions réelles. Le tour 1 produit une
+    acceptation à marge fine (même RAW_WEIGHTS/VOTES que le scénario nominal),
+    mais le tour 2 échoue (timeout du brain) : aucun renversement ne doit se
+    produire, et le verdict d'origine (accepté) tient."""
+    from core.domain.services.swarm.sentinel import SentinelMode
+    from core.domain.services.swarm_consensus import SwarmConsensusEvaluation
+
+    engine = MagicMock()
+    engine.generate_structured.side_effect = [
+        SwarmConsensusEvaluation(weights=RAW_WEIGHTS, votes=VOTES),
+        RuntimeError("brain injoignable au tour 2"),
+    ]
+    result = _orchestrator(engine, SentinelMode.ACTIVE).get_paxos_diagnostics(
+        fact="Un fait douteux", media_title="One Piece"
+    )
+
+    assert result["sentinel"]["triggered"] is False
+    assert result["sentinel"]["flipped"] is False
+    assert result["is_recorded"] is True
+    assert result["phases"]["learn"]["paxos_state"] == "DECIDED"
+
+
+def test_une_reponse_partielle_qui_omet_le_dissident_ne_renverse_pas():
+    """Le tour 2 a bien lieu, mais l'Expert Lore (le seul dissident) est absent
+    de la réponse : son vote retombe sur celui du tour 1 par repli, mais faute
+    d'avoir réellement répondu, il ne compte pas comme ayant tenu."""
+    from core.domain.services.swarm.revision import SwarmRevisionVotes
+    from core.domain.services.swarm.sentinel import SentinelMode
+    from core.domain.services.swarm_consensus import SwarmConsensusEvaluation
+
+    partial_round2 = {a: VOTES[a] for a in SUPPORTERS}  # Expert Lore absent
+    engine = MagicMock()
+    engine.generate_structured.side_effect = [
+        SwarmConsensusEvaluation(weights=RAW_WEIGHTS, votes=VOTES),
+        SwarmRevisionVotes(votes=partial_round2),
+    ]
+    result = _orchestrator(engine, SentinelMode.ACTIVE).get_paxos_diagnostics(
+        fact="Un fait douteux", media_title="One Piece"
+    )
+
+    assert result["sentinel"]["triggered"] is True
+    assert result["sentinel"]["flipped"] is False
+    assert result["is_recorded"] is True
+
+
 def test_le_mode_off_laisse_le_verdict_d_origine():
     from core.domain.services.swarm.sentinel import SentinelMode
 

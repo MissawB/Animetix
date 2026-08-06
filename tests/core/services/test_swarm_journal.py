@@ -11,7 +11,9 @@ def _trace_and_fp():
     trace = DebateTrace(
         fact="Luffy possède le Gomu Gomu no Mi.",
         media="One Piece",
-        votes=(AgentVote("Expert Lore", 0.2, 0.2, 0.9),),
+        # revised=True : cet agent a réellement répondu au tour 2 (et tenu),
+        # sinon il ne serait plus compté comme dissident (cf. spec §5).
+        votes=(AgentVote("Expert Lore", 0.2, 0.2, 0.9, True),),
         consensus_score=0.74,
         threshold=0.70,
         accepted=True,

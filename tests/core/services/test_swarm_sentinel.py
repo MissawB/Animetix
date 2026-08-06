@@ -132,8 +132,46 @@ def test_le_mode_est_lu_dans_l_environnement(monkeypatch):
     monkeypatch.setenv("SWARM_SENTINEL_MODE", "shadow")
     assert MinoritySentinel(MagicMock()).mode is SentinelMode.SHADOW
 
-    monkeypatch.setenv("SWARM_SENTINEL_MODE", "n_importe_quoi")
+    monkeypatch.setenv("SWARM_SENTINEL_MODE", "active")
     assert MinoritySentinel(MagicMock()).mode is SentinelMode.ACTIVE
 
+    # Valeur inconnue -> shadow (défaut révisé le 2026-08-06, spec §8) : le
+    # journal qui justifie les seuils n'écrit rien sur Cloud Run tant qu'on n'a
+    # pas réparé son chemin, donc `active` ne doit jamais être le filet de secours.
+    monkeypatch.setenv("SWARM_SENTINEL_MODE", "n_importe_quoi")
+    assert MinoritySentinel(MagicMock()).mode is SentinelMode.SHADOW
+
     monkeypatch.delenv("SWARM_SENTINEL_MODE", raising=False)
-    assert MinoritySentinel(MagicMock()).mode is SentinelMode.ACTIVE
+    assert MinoritySentinel(MagicMock()).mode is SentinelMode.SHADOW
+
+
+def test_un_tour_2_en_echec_ne_renverse_jamais():
+    """Bug corrigé le 2026-08-06 (spec §5) : un moteur en échec au tour 2 ne
+    doit jamais renverser une acceptation en bande fine. Avant le fix, `{}`
+    faisait retomber tous les votes sur le tour 1 (drift=0 partout), ce qui se
+    lisait comme « tout le monde a tenu » et déclenchait un renversement -- un
+    simple timeout du brain transformait silencieusement une acceptation en
+    rejet, sur un endpoint facturé."""
+    from core.domain.services.swarm.sentinel import MinoritySentinel, SentinelMode
+
+    engine = MagicMock()
+    engine.generate_structured.side_effect = RuntimeError("brain HS au tour 2")
+    outcome = _review(MinoritySentinel(engine, mode=SentinelMode.ACTIVE))
+
+    assert outcome.triggered is False
+    assert outcome.flipped is False
+
+
+def test_une_reponse_partielle_qui_omet_le_dissident_ne_renverse_pas():
+    """Le dissident pertinent (Expert Lore) est absent de la réponse du tour 2 :
+    son vote retombe sur celui du tour 1 (drift nul par repli), mais faute
+    d'avoir RÉELLEMENT répondu (`revised=False`), il ne doit jamais compter
+    comme ayant « tenu »."""
+    from core.domain.services.swarm.sentinel import MinoritySentinel, SentinelMode
+
+    # Seul Expert Visuel répond au tour 2 ; Expert Lore (le dissident) est absent.
+    engine = _engine_returning({"Expert Visuel": 0.95})
+    outcome = _review(MinoritySentinel(engine, mode=SentinelMode.ACTIVE))
+
+    assert outcome.triggered is True
+    assert outcome.flipped is False
