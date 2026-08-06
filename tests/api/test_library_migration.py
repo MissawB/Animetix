@@ -106,29 +106,6 @@ def test_orphans_says_unknown_when_no_sources_are_installed(library):
 
 
 @pytest.mark.django_db
-def test_orphans_reports_a_work_whose_manga_id_is_not_numeric(library):
-    """`suwayomi:999:abc` passe le filtre SQL (`startswith="suwayomi:"`),
-    mais `_split_external_id` refuse le mangaId non numérique et rend
-    `(None, None)`. Sans traitement dédié, cette œuvre serait avalée en
-    silence par le `continue` de la boucle — une orpheline réelle jamais
-    listée. Le `source_id` ("999") doit rester extractible à la main."""
-    client, user, *_ = library
-    from animetix.models import FavoriteManga, MediaItem
-
-    malformed = MediaItem.objects.create(
-        external_id="suwayomi:999:abc", media_type="Manga", title="Malformé"
-    )
-    FavoriteManga.objects.create(user=user, manga=malformed, status="reading")
-
-    with patch("animetix.api.core.library_migration._sources", return_value=SOURCES):
-        payload = client.get(reverse("api_library_orphans")).json()
-
-    matches = [o for o in payload["orphans"] if o["external_id"] == "suwayomi:999:abc"]
-    assert len(matches) == 1
-    assert matches[0]["source_id"] == "999"
-
-
-@pytest.mark.django_db
 def test_orphans_ignores_works_that_have_no_source_to_leave(library):
     """Une œuvre non-Suwayomi n'a pas de source : elle ne peut pas être
     orpheline, et l'annoncer enverrait migrer ce qui n'a nulle part où aller."""

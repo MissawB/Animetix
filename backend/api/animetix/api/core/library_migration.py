@@ -118,23 +118,19 @@ class LibraryOrphansView(APIView):
         for favorite in favorites:
             external_id = favorite["manga__external_id"]
             source_id, _manga_id = _split_external_id(external_id)
-            if source_id is None:
+            if source_id is None or source_id in installed:
                 # Le filtre SQL ne garantit QUE le préfixe `suwayomi:`, pas un
                 # mangaId numérique : un id malformé (`suwayomi:999:abc`) fait
                 # échouer le parsing STRICT de `_split_external_id`, qui rend
-                # `(None, None)`. Ce n'est pas une œuvre à écarter — c'est une
-                # orpheline réelle (rien ne peut plus la joindre avec un id
-                # pareil), et « ce qui ne peut pas être traité est signalé,
-                # jamais avalé ». Le `source_id` reste extractible à la main,
-                # sans repasser par le parsing qui a refusé le mangaId.
-                parts = external_id.split(":")
-                source_id = (
-                    parts[1] if len(parts) == 3 and parts[0] == "suwayomi" else None
-                )
-                if source_id is None:
-                    continue
-            elif source_id in installed:
-                # Source encore installée -> toujours servie.
+                # `(None, None)`. Écarté plutôt que listé : `_split_external_id`
+                # est le MÊME contrat strict que consulte `LibraryMigrateView`
+                # (voir `library_coercion.py`), donc une telle œuvre serait
+                # STRUCTURELLEMENT immigrable — la lister enverrait
+                # l'utilisateur chercher un candidat, importer une œuvre au
+                # catalogue pour rien, puis échouer à `not_suwayomi` à chaque
+                # tentative. Signaler une action qu'on ne peut pas mener au
+                # bout est pire que le silence. Source encore installée ->
+                # toujours servie.
                 continue
             orphans.append(
                 {
