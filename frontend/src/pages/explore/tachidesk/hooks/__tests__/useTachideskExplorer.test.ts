@@ -323,6 +323,40 @@ describe('useTachideskExplorer', () => {
     );
   });
 
+  // Le seul test qui mentionnait cette route assertait qu'elle n'est PAS
+  // appelée ; le corps d'un import réussi n'était vérifié nulle part. C'est par
+  // là qu'un renommage de clés (`07a0ff37`, 2026-07-25) a fait rendre 400 à la
+  // route pendant treize jours, sans qu'aucune suite ne bouge. On assert donc
+  // les NOMS DE CHAMPS envoyés sur le fil, pas seulement l'URL.
+  it('sends the field names the backend actually reads when importing a chapter', async () => {
+    const { result } = renderHook(() => useTachideskExplorer(), { wrapper });
+    await waitFor(() => expect(result.current.sources).toEqual(mockSources));
+
+    await act(async () => {
+      await result.current.selectManga(mockMangas[0]);
+    });
+
+    mockApiClient.mockClear();
+    mockApiClient.mockResolvedValue({});
+
+    await act(async () => {
+      await result.current.handleReadChapter({
+        id: 'ch-1',
+        name: 'Chapitre 1',
+        chapterNumber: 1,
+      });
+    });
+
+    const importCall = mockApiClient.mock.calls.find(
+      ([url]) => url === '/api/v1/explore/suwayomi/import/',
+    );
+    expect(importCall).toBeDefined();
+    expect(JSON.parse(importCall![1]!.body as string)).toEqual({
+      source_id: 'src-1',
+      suwayomi_manga_id: 'manga-1',
+    });
+  });
+
   it('toggles favorite status successfully', async () => {
     const { result } = renderHook(() => useTachideskExplorer(), { wrapper });
     await waitFor(() => expect(result.current.sources).toEqual(mockSources));

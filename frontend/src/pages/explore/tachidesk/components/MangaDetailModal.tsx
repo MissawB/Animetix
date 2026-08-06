@@ -121,7 +121,7 @@ const MangaDetailModalComponent: React.FC<MangaDetailModalProps> = ({
       try {
         await exploreService.importSuwayomiManga({
           sourceId: mangaSource,
-          mangaUrl: selectedManga.id,
+          suwayomiMangaId: selectedManga.id,
         });
       } catch {
         // `apiClient` (pas de `skipToast` sur cet appel) affiche déjà l'échec :
