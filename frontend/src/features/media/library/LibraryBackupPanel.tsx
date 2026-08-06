@@ -10,6 +10,11 @@ import { categoriesKey, mangaCategoriesRootKey } from '../categories/useCategori
 const BTN =
   'inline-flex items-center gap-2 rounded-xl border border-white/10 px-4 py-2 text-[10px] font-black uppercase tracking-[0.2em] text-white/60 transition-colors hover:border-white/30 hover:text-white/90 disabled:cursor-not-allowed disabled:opacity-40';
 
+// Reflet exact de `DATA_UPLOAD_MAX_MEMORY_SIZE` (backend/api/animetix_project/
+// settings.py) : un fichier au-delà sera de toute façon rejeté côté serveur,
+// inutile de le lire puis le parser en entier côté client avant de le savoir.
+const MAX_IMPORT_FILE_BYTES = 52_428_800;
+
 interface ExportPayload {
   portable?: boolean;
 }
@@ -38,11 +43,24 @@ export const LibraryBackupPanel: React.FC = () => {
 
   const handleExport = async () => {
     setIsExporting(true);
+    // Remis à `false` à CHAQUE tentative, pas seulement à la réussite :
+    // sinon la bannière d'un export antérieur survivrait à un export suivant
+    // qui échoue, et l'utilisateur la lirait comme le résultat du second.
+    setNotPortable(false);
+
+    let payload: ExportPayload;
     try {
-      const payload = (await exportLibrary()) as ExportPayload;
-      // Pas un échec : Suwayomi injoignable ne rend le fichier que non
-      // portable, il reste utilisable pour restaurer CETTE instance.
-      setNotPortable(payload?.portable === false);
+      payload = (await exportLibrary()) as ExportPayload;
+    } catch {
+      // apiClient a déjà notifié l'échec réseau par toast.
+      setIsExporting(false);
+      return;
+    }
+
+    // Pas un échec : Suwayomi injoignable ne rend le fichier que non
+    // portable, il reste utilisable pour restaurer CETTE instance.
+    setNotPortable(payload?.portable === false);
+    try {
       const url = URL.createObjectURL(
         new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }),
       );
@@ -52,7 +70,20 @@ export const LibraryBackupPanel: React.FC = () => {
       link.click();
       URL.revokeObjectURL(url);
     } catch {
-      // apiClient a déjà notifié l'échec par toast.
+      // Le réseau a réussi : ce qui casse ici (Blob, ancre, révocation) est
+      // un échec LOCAL qu'apiClient n'a jamais vu et ne pouvait donc pas
+      // toaster — sans ce bloc, l'utilisateur voit la bannière de
+      // portabilité s'afficher et ne récupère jamais aucun fichier, sans le
+      // moindre signal.
+      useToastStore
+        .getState()
+        .addToast(
+          t(
+            'library.backup_download_failed',
+            "Le fichier a été généré mais n'a pas pu être téléchargé.",
+          ),
+          'error',
+        );
     } finally {
       setIsExporting(false);
     }
@@ -64,7 +95,25 @@ export const LibraryBackupPanel: React.FC = () => {
     if (!chosen) return;
 
     setIsImporting(true);
+    // Remis à `null` à CHAQUE tentative : sinon le rapport d'un import
+    // réussi précédent reste affiché sous les boutons après un import
+    // suivant qui échoue, et se lit comme le résultat de CE dernier.
+    setReport(null);
     try {
+      if (chosen.size > MAX_IMPORT_FILE_BYTES) {
+        // Garde-fou avant même de lire le fichier : sans lui, un fichier de
+        // plusieurs centaines de Mo serait entièrement lu puis parsé côté
+        // client avant que le backend n'applique ses propres plafonds
+        // (`too_many_works`/`too_many_categories`/`too_many_chapters`).
+        useToastStore
+          .getState()
+          .addToast(
+            t('library.backup_import_too_large', 'Ce fichier est trop volumineux.'),
+            'error',
+          );
+        return;
+      }
+
       let payload: unknown;
       try {
         payload = JSON.parse(await chosen.text());
@@ -101,10 +150,16 @@ export const LibraryBackupPanel: React.FC = () => {
   };
 
   return (
-    <section className="mb-8 rounded-3xl border border-white/5 bg-white/5 p-6 backdrop-blur-xl">
-      <p className="mb-1 text-[10px] font-black uppercase tracking-wider text-white/40">
+    <section
+      aria-labelledby="library-backup-title"
+      className="mb-8 rounded-3xl border border-white/5 bg-white/5 p-6 backdrop-blur-xl"
+    >
+      <h2
+        id="library-backup-title"
+        className="mb-1 text-[10px] font-black uppercase tracking-wider text-white/40"
+      >
         {t('library.backup_title', 'Sauvegarde de la bibliothèque')}
-      </p>
+      </h2>
       <p className="mb-4 text-xs text-white/40">
         {t(
           'library.backup_subtitle',
@@ -127,21 +182,30 @@ export const LibraryBackupPanel: React.FC = () => {
           {t('library.backup_export', 'Exporter')}
         </button>
 
-        <label className={`${BTN} cursor-pointer`}>
-          {isImporting ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
-          ) : (
-            <Upload className="h-3.5 w-3.5" />
-          )}
-          {t('library.backup_import', 'Importer')}
+        {/* `peer` sur l'input (invisible, `sr-only`) placé AVANT le span
+            visible : c'est ce qui permet à `peer-focus-visible:` de cibler ce
+            span, un focus clavier restant sinon totalement invisible sur un
+            input hors-écran. `opacity-40` sur le span pendant l'import,
+            faute de pouvoir désactiver visuellement un <label> lui-même. */}
+        <label className="cursor-pointer">
           <input
             type="file"
             accept="application/json"
-            className="sr-only"
+            className="peer sr-only"
             aria-label={t('library.backup_import_label', 'Importer une bibliothèque')}
             disabled={isImporting}
             onChange={(e) => void handleImport(e)}
           />
+          <span
+            className={`${BTN} rounded-xl peer-focus-visible:ring-2 peer-focus-visible:ring-yellow-400/60 peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-[#05050a] ${isImporting ? 'opacity-40' : ''}`}
+          >
+            {isImporting ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <Upload className="h-3.5 w-3.5" />
+            )}
+            {t('library.backup_import', 'Importer')}
+          </span>
         </label>
       </div>
 

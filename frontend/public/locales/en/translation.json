@@ -2504,9 +2504,11 @@
   },
   "library": {
     "backup_applied": "{{count}} title(s) restored.",
+    "backup_download_failed": "The file was generated but couldn't be downloaded.",
     "backup_export": "Export",
     "backup_import": "Import",
     "backup_import_label": "Import a library",
+    "backup_import_too_large": "This file is too large.",
     "backup_import_unreadable": "This file isn't valid JSON.",
     "backup_not_portable": "Suwayomi was unreachable at export time: this file isn't portable to another install. It restores this one perfectly.",
     "backup_reason_unresolved": "not found in the local catalog",

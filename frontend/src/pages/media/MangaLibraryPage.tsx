@@ -186,7 +186,10 @@ export const MangaLibraryPage: React.FC = () => {
         </header>
 
         <main className="container mx-auto px-6 py-8">
-          <LibraryBackupPanel />
+          {/* Les deux routes sont IsAuthenticated côté backend : un anonyme
+              ne verrait que des boutons qui échouent en 401. Même garde que
+              la surface catégories juste en dessous. */}
+          {isAuthenticated && <LibraryBackupPanel />}
 
           {/* Tabs and Controls */}
           <div className="flex flex-col md:flex-row gap-6 justify-between items-center mb-8 border-b border-white/5 pb-6">

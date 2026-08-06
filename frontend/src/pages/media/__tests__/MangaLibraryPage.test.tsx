@@ -360,6 +360,9 @@ describe('MangaLibraryPage', () => {
   // anonymous visitor has no card to click — a transitive guard, held by
   // nothing. This test is the net: a visitor must trigger no
   // /library/categories/ call at all, and see no category surface.
+  // Also covers the backup panel (I1 review follow-up): its two routes are
+  // IsAuthenticated server-side, so an anonymous visitor must not see it
+  // either — a visible "Exporter" button would only ever end in a 401 toast.
   it('never queries categories nor renders any category surface for an anonymous visitor', async () => {
     mockIsAuthenticated = false;
     // Un anonyme n'a normalement pas de favori ; on lui en sert un quand même
@@ -378,5 +381,6 @@ describe('MangaLibraryPage', () => {
     expect(screen.queryByRole('button', { name: 'Toutes' })).not.toBeInTheDocument();
     expect(screen.queryByText(/créer une catégorie/i)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Catégories de/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /exporter/i })).not.toBeInTheDocument();
   });
 });
