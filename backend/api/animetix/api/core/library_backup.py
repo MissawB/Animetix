@@ -15,7 +15,12 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from ...containers import Container
-from .library_coercion import _to_chapter_number, _to_float, _to_int
+from .library_coercion import (
+    _split_external_id,
+    _to_chapter_number,
+    _to_float,
+    _to_int,
+)
 from .library_progress import apply_chapter_progress
 
 FORMAT = "animetix-manga-library"
@@ -37,19 +42,6 @@ def _suwayomi_identities(suwayomi_ids):
     """Indirection volontaire : les tests la remplacent sans toucher au
     conteneur d'injection, qui est global au processus."""
     return Container.persistence.suwayomi_adapter().get_manga_identities(suwayomi_ids)
-
-
-def _split_external_id(external_id):
-    """`suwayomi:<sourceId>:<mangaId>` -> `(sourceId, mangaId)`, sinon
-    `(None, None)`. Une œuvre venue d'ailleurs n'a pas d'identité portable ;
-    elle reste exportable, mais ne se restaurera que sur cette instance."""
-    parts = (external_id or "").split(":")
-    if len(parts) != 3 or parts[0] != "suwayomi":
-        return None, None
-    try:
-        return parts[1], int(parts[2])
-    except (TypeError, ValueError):
-        return None, None
 
 
 def _as_str(value):

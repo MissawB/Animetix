@@ -83,6 +83,26 @@ def _to_int(value):
     return as_int if 0 <= as_int <= _MAX_INT32 else None
 
 
+def _split_external_id(external_id):
+    """`suwayomi:<sourceId>:<mangaId>` -> `(sourceId, mangaId)`, sinon
+    `(None, None)`. Une œuvre venue d'ailleurs n'a pas d'identité portable ;
+    elle reste exportable, mais ne se restaurera que sur cette instance.
+
+    Contrat STRICT et partagé (export/import, détection d'orphelines, sonde
+    de source) : exactement 3 segments, `mangaId` numérique rendu en `int`.
+    C'est ce qui ferme la porte à un id malformé (`suwayomi:1:abc`) qui,
+    sans ce garde, remonterait un `ValueError` brut jusqu'à l'appelant — la
+    sonde de source fait `int(suwayomi_manga_id)` sans le protéger elle-même.
+    """
+    parts = (external_id or "").split(":")
+    if len(parts) != 3 or parts[0] != "suwayomi":
+        return None, None
+    try:
+        return parts[1], int(parts[2])
+    except (TypeError, ValueError):
+        return None, None
+
+
 def _to_chapter_number(value):
     """Comme `_to_int`, mais pour `last_read_chapter` : hors bornes = absent,
     jamais fabriqué. `_to_float` seule n'exclut que le non-fini — un

@@ -5,7 +5,8 @@ Une œuvre manga importée depuis Suwayomi porte son origine dans son
 désinstallée côté Suwayomi, l'œuvre reste en bibliothèque mais n'a plus rien
 qui la serve : c'est une œuvre « orpheline ». Ce module ne fait QUE détecter
 cet état — la migration proprement dite (Task 4) s'appuie sur
-`_split_external_id`, réutilisée ici.
+`_split_external_id`, réutilisée ici (et par `library_backup.py`, voir
+`library_coercion.py` pour le contrat partagé).
 """
 
 import logging
@@ -19,26 +20,25 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from ...containers import Container
+from .library_coercion import _split_external_id
 
 logger = logging.getLogger(__name__)
-
-
-def _split_external_id(external_id):
-    """`suwayomi:<sourceId>:<mangaId>` -> `(sourceId, mangaId)`, sinon
-    `(None, None)`. Une œuvre sans ce préfixe n'a pas de source à quitter."""
-    if not isinstance(external_id, str) or not external_id.startswith("suwayomi:"):
-        return None, None
-    parts = external_id.split(":")
-    if len(parts) < 3 or not parts[1] or not parts[2]:
-        return None, None
-    return parts[1], parts[2]
 
 
 def _sources():
     """Indirection remplacée par les tests : ne pas inliner l'appel à
     l'adaptateur, exactement comme `_suwayomi_identities` dans
-    `library_backup.py` (le conteneur d'injection est global au processus)."""
-    return Container.persistence.suwayomi_adapter().get_sources()
+    `library_backup.py` (le conteneur d'injection est global au processus).
+
+    `get_sources_or_raise`, PAS `get_sources` : ce dernier avale
+    `SuwayomiQueryFailed` en liste vide (contrat historique, pour ses autres
+    appelants), ce qui ferait ici lire un Suwayomi joignable mais EN ERREUR
+    (401, 502, schéma dérivé) comme « zéro source installée » — et donc toute
+    la bibliothèque comme orpheline, sous un `status: "ok"` trompeur. C'est
+    exactement la distinction que la Task 2 a construit `_query_or_raise`
+    pour rendre possible.
+    """
+    return Container.persistence.suwayomi_adapter().get_sources_or_raise()
 
 
 def _probe(suwayomi_manga_id):
@@ -58,31 +58,45 @@ class LibraryOrphansView(APIView):
 
         try:
             installed = {str(s.get("id")) for s in _sources()}
-        except SuwayomiUnavailableError:
-            # Serveur éteint : `get_sources` rendrait une liste vide, et TOUTE
-            # la bibliothèque paraîtrait orpheline. C'est le mensonge le plus
-            # coûteux que cette fonctionnalité puisse produire — il pousserait
-            # l'utilisateur à migrer des œuvres qui vont parfaitement bien, et
-            # une migration inutile disperse sa progression sur une source
-            # qu'il n'avait pas choisie. « Injoignable » rend donc « impossible
-            # de vérifier », jamais une liste d'orphelines : un état de
-            # première classe, distinct de « zéro orpheline ».
+        except (SuwayomiUnavailableError, SuwayomiQueryFailed) as exc:
+            # Serveur injoignable OU joignable mais EN ERREUR (401 après
+            # rotation du mot de passe, 502/503 en cours de démarrage, schéma
+            # dérivé sur les deux variantes de la requête) : dans les deux
+            # cas, on N'A PAS vérifié quelles sources sont installées. Le
+            # confondre avec « aucune source » ferait passer TOUTE la
+            # bibliothèque pour orpheline — le mensonge le plus coûteux que
+            # cette fonctionnalité puisse produire, puisqu'il pousserait à
+            # migrer des œuvres qui vont parfaitement bien, et une migration
+            # inutile disperse la progression sur une source non choisie.
+            # « Impossible de vérifier » est un état de première classe,
+            # distinct de « zéro orpheline ».
+            logger.warning(
+                "Détection des orphelines impossible (Suwayomi injoignable "
+                f"ou en erreur), bibliothèque déclarée `unknown`: {exc}"
+            )
             return Response({"status": "unknown", "orphans": []})
 
         orphans = []
-        favorites = FavoriteManga.objects.filter(user=request.user).select_related(
-            "manga"
-        )
+        # Filtré et projeté en base : seules les œuvres Suwayomi peuvent être
+        # orphelines (une œuvre `tmdb:*` n'a pas de source à quitter), et la
+        # vue n'a besoin que de `external_id`/`title` — hydrater le
+        # `MediaItem` complet (synopsis, métadonnées...) pour chaque favori
+        # serait payé pour rien. `external_id` est indexé (`db_index=True`),
+        # le filtre est donc bon marché.
+        favorites = FavoriteManga.objects.filter(
+            user=request.user, manga__external_id__startswith="suwayomi:"
+        ).values("manga__external_id", "manga__title")
         for favorite in favorites:
-            source_id, _manga_id = _split_external_id(favorite.manga.external_id)
+            external_id = favorite["manga__external_id"]
+            source_id, _manga_id = _split_external_id(external_id)
             if source_id is None or source_id in installed:
                 # Pas de préfixe `suwayomi:` -> pas de source à quitter, donc
                 # jamais orpheline. Source encore installée -> toujours servie.
                 continue
             orphans.append(
                 {
-                    "external_id": favorite.manga.external_id,
-                    "title": favorite.manga.title,
+                    "external_id": external_id,
+                    "title": favorite["manga__title"],
                     "source_id": source_id,
                 }
             )
@@ -94,12 +108,15 @@ class MangaSourceHealthView(APIView):
 
     Coûteuse (elle force une récupération à la source), donc jamais en
     balayage : appelée seulement quand l'utilisateur ouvre une œuvre dont la
-    liste de chapitres est vide.
+    liste de chapitres est vide — et bornée aux œuvres DE SA bibliothèque
+    (voir plus bas) : rien d'autre ne justifie de forcer cet aller-retour.
     """
 
     permission_classes = [permissions.IsAuthenticated]
 
     def get(self, request):
+        from animetix.models import FavoriteManga
+
         external_id = request.query_params.get("external_id")
         _source_id, manga_id = _split_external_id(external_id)
         if manga_id is None:
@@ -110,10 +127,29 @@ class MangaSourceHealthView(APIView):
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )
+        # La sonde force un vrai aller-retour vers la source (son propre
+        # docstring le dit : « jamais en balayage »). Sans ce garde, elle
+        # serait ouverte à n'importe quel id Suwayomi arbitraire, y compris
+        # hors bibliothèque — ce dépôt a déjà vu toute son API passer en 429
+        # à cause d'une route sondée sans garde-fou. Le seul usage prévu est
+        # la fiche d'une œuvre déjà favorite : c'est ce périmètre qu'on
+        # impose ici, plutôt qu'un throttle générique.
+        in_library = FavoriteManga.objects.filter(
+            user=request.user, manga__external_id=external_id
+        ).exists()
+        if not in_library:
+            return Response(
+                {
+                    "error": "not_in_library",
+                    "message": "Cette œuvre n'est pas dans votre bibliothèque.",
+                },
+                status=status.HTTP_404_NOT_FOUND,
+            )
         try:
             return Response({"state": _probe(manga_id)})
-        except (SuwayomiQueryFailed, SuwayomiUnavailableError):
+        except (SuwayomiQueryFailed, SuwayomiUnavailableError) as exc:
             # Une requête en échec n'est PAS une œuvre vide. Les confondre
             # enverrait migrer une œuvre à cause d'un hoquet réseau — l'état
             # « je ne sais pas » doit rester distinct de « vide ».
+            logger.warning(f"Sonde de {external_id} indéterminée: {exc}")
             return Response({"state": "unknown"})

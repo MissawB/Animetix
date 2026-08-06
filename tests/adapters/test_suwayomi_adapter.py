@@ -296,3 +296,53 @@ def test_probe_raises_rather_than_calling_a_failed_query_empty():
     ):
         with pytest.raises(SuwayomiQueryFailed):
             adapter.probe_manga_chapters("50")
+
+
+def test_get_sources_or_raise_still_falls_back_when_extension_field_is_unsupported():
+    """Schéma dérivé (`extension` absent) : le PREMIER essai échoue en erreur
+    GraphQL, le second (sans le champ enrichi) réussit. Le repli existant de
+    `get_sources` doit survivre à l'ajout de la variante `_or_raise` — elle ne
+    change QUE le traitement d'un échec qui persiste au second essai."""
+    adapter = SuwayomiAdapter()
+    responses = [
+        _post({"errors": [{"message": "Cannot query field 'extension'"}]}),
+        _post(
+            {
+                "data": {
+                    "sources": {
+                        "nodes": [{"id": "1", "name": "MangaDex", "lang": "en"}]
+                    }
+                }
+            }
+        ),
+    ]
+    with patch("httpx.Client.post", side_effect=responses) as mock_post:
+        sources = adapter.get_sources_or_raise()
+        assert sources == [{"id": "1", "name": "MangaDex", "lang": "en", "pkg": None}]
+        assert mock_post.call_count == 2
+
+
+def test_get_sources_or_raise_propagates_a_failure_that_persists():
+    """401 après rotation du mot de passe, 502 pendant un démarrage : un
+    échec qui persiste au DEUXIÈME essai n'est plus une question de schéma,
+    l'exception doit sortir plutôt que de se muer en liste vide muette —
+    c'est ce que consomme la détection d'œuvres orphelines."""
+    adapter = SuwayomiAdapter()
+    with patch(
+        "httpx.Client.post",
+        return_value=_post({"errors": [{"message": "unauthorized"}]}),
+    ):
+        with pytest.raises(SuwayomiQueryFailed):
+            adapter.get_sources_or_raise()
+
+
+def test_get_sources_still_returns_an_empty_list_on_query_failure():
+    """Contrat INCHANGÉ de `get_sources` (existant, largement appelé) :
+    liste vide sur échec de requête persistant, jamais une exception —
+    seule `get_sources_or_raise` distingue échec et absence."""
+    adapter = SuwayomiAdapter()
+    with patch(
+        "httpx.Client.post",
+        return_value=_post({"errors": [{"message": "boom"}]}),
+    ):
+        assert adapter.get_sources() == []

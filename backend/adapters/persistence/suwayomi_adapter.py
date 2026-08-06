@@ -167,21 +167,48 @@ class SuwayomiAdapter(SuwayomiPort):
         """
 
     def get_sources(self) -> List[Dict[str, Any]]:
-        data = self._query(self._sources_query(with_extension=True))
-        # Le schéma Suwayomi a déjà dérivé sous nos pieds une fois (cf.
-        # `get_pages`). Si `SourceType` n'expose pas `extension`, la requête
-        # ENTIÈRE est invalide et `_query` rend `{}` : la vue répondrait 200
-        # avec une liste vide, et l'explorateur afficherait « Aucune source
-        # installée » — y compris en mono-source, où le champ enrichi ne sert
-        # à rien. On rejoue donc sans lui : les sources reviennent avec
-        # `pkg: None` (chacune sa propre extension côté client, recherche
-        # multi-source dégradée) plutôt que de disparaître.
-        if not data.get("sources"):
-            logger.warning(
-                "Suwayomi: `extension` absent du schéma des sources, "
-                "repli sur la requête sans regroupement d'extension"
-            )
-            data = self._query(self._sources_query(with_extension=False))
+        """Contrat inchangé : liste vide sur tout échec de REQUÊTE (jamais
+        d'exception pour ça), `SuwayomiUnavailableError` propagée telle
+        quelle sur panne de transport — c'était déjà le comportement avant
+        l'extraction de `get_sources_or_raise` ci-dessous, `_query` ne
+        rattrapant jamais cette dernière."""
+        try:
+            return self.get_sources_or_raise()
+        except SuwayomiQueryFailed:
+            return []
+
+    def get_sources_or_raise(self) -> List[Dict[str, Any]]:
+        """Comme `get_sources`, mais laisse `SuwayomiQueryFailed` sortir au
+        lieu de la confondre avec « aucune source installée ».
+
+        Nécessaire à la détection d'œuvres orphelines : un Suwayomi joignable
+        mais EN ERREUR (mot de passe tourné -> 401 sur chaque requête, 502/503
+        pendant un démarrage, dérive de schéma sur les DEUX variantes de la
+        requête ci-dessous) ne doit jamais se lire comme « zéro source
+        installée » — ce serait annoncer toute la bibliothèque orpheline.
+
+        Le repli sans `extension` (schéma dérivé, cf. commentaire plus bas)
+        est conservé À L'IDENTIQUE : cette variante ne change QUE le
+        traitement d'un échec qui persiste au second essai, pas la tolérance
+        au premier.
+        """
+        try:
+            data = self._query_or_raise(self._sources_query(with_extension=True))
+        except SuwayomiQueryFailed:
+            # Le schéma Suwayomi a déjà dérivé sous nos pieds une fois (cf.
+            # `get_pages`). Si `SourceType` n'expose pas `extension`, la
+            # requête ENTIÈRE est invalide et cet appel lève : on ne sait pas
+            # encore si c'est ce cas précis ou une panne réelle, donc on
+            # rejoue sans le champ enrichi. Si CE second essai échoue aussi,
+            # ce n'est plus une question de schéma — l'exception sort.
+            data = self._query_or_raise(self._sources_query(with_extension=False))
+        else:
+            if not data.get("sources"):
+                logger.warning(
+                    "Suwayomi: `extension` absent du schéma des sources, "
+                    "repli sur la requête sans regroupement d'extension"
+                )
+                data = self._query_or_raise(self._sources_query(with_extension=False))
         nodes = data.get("sources", {}).get("nodes", [])
         # `pkg` est aplati ici plutôt que rendu imbriqué : c'est l'identité
         # d'extension dont le client a besoin pour regrouper les 61 variantes de
