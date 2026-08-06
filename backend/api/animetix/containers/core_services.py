@@ -169,7 +169,6 @@ class CoreServicesContainer(containers.DeclarativeContainer):
     akinetix_engine = providers.Singleton(
         LazyClass("core.domain.services.akinetix_engine", "AkinetixEngine"),
         catalog_service=catalog_service,
-        cfr_solver=cfr_game_solver,
     )
 
     akinetix_service = providers.Singleton(
