@@ -48,9 +48,10 @@ const Footer: React.FC = () => {
       title: t('footer.col_create', 'Créer'),
       glyph: '創',
       links: [
-        { to: '/lab/forge-hub/', label: t('nav.forge', 'Forge Créative') },
-        { to: '/lab/', label: t('nav.labs_hub', 'Labs') },
-        { to: '/research/papers/', label: t('nav.research', 'Recherche IA') },
+        { to: '/lab/forge-hub/', label: t('nav.forge', 'Creative Labs') },
+        { to: '/lab/', label: t('nav.labs_hub', 'Research Labs') },
+        { to: '/lab/cognition-hub/', label: t('nav.cognition', 'Insight Labs') },
+        { to: '/research/papers/', label: t('nav.research', 'Papiers de recherche') },
       ],
     },
     {

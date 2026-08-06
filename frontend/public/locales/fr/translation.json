@@ -652,6 +652,14 @@
         "desc": "Clonage vocal et synthèse.",
         "title": "Audio Lab"
       },
+      "cinematic": {
+        "desc": "3D de scènes animées.",
+        "title": "Cinematic Reconstruction"
+      },
+      "cognition": {
+        "desc": "Introspection cognitive et espaces latents.",
+        "title": "Insight Labs"
+      },
       "forge": {
         "desc": "Fusionnez univers et scénarios.",
         "title": "Forge de Réalité"
@@ -660,23 +668,27 @@
         "desc": "Rendu Manga par IA.",
         "title": "Manga Lab"
       },
-      "nexus": {
-        "desc": "Exploration d'embeddings visuels.",
-        "title": "Visual Nexus"
+      "manga-voice": {
+        "desc": "Doublage IA et clonage vocal.",
+        "title": "Manga Voice"
       },
-      "reconstruction": {
-        "desc": "3D de scènes animées.",
-        "title": "Cinematic Reconstruction"
+      "seiyuu": {
+        "desc": "Catalogue des doubleurs japonais.",
+        "title": "Seiyuu Discovery"
       },
       "singularity": {
         "desc": "Accès aux modules de recherche Omega.",
-        "title": "Singularity Hub"
+        "title": "Research Labs"
       },
       "soundscape": {
         "desc": "Génération d'ambiances sonores.",
         "title": "Soundscape Lab"
       },
-      "speech": {
+      "spatial": {
+        "desc": "Reconstruction 3D et Gaussian Splatting.",
+        "title": "Spatial Lab"
+      },
+      "speech-to-speech": {
         "desc": "Transformation vocale temps-réel.",
         "title": "Speech-to-Speech"
       },
@@ -684,12 +696,24 @@
         "desc": "Analyse et indexation vidéo.",
         "title": "Video Lab"
       },
+      "video-rag": {
+        "desc": "Recherche augmentée sur flux vidéo.",
+        "title": "Video RAG"
+      },
+      "visual-nexus": {
+        "desc": "Exploration d'embeddings visuels.",
+        "title": "Visual Nexus"
+      },
+      "voice-lab": {
+        "desc": "Synthèse vocale et prosodie fine.",
+        "title": "Voice Lab"
+      },
       "vsbattle": {
         "desc": "Duels trans-dimensionnels arbitrés par l'IA.",
         "title": "Arena Ultimatum"
       }
     },
-    "title": "Forge Créative"
+    "title": "Creative Labs"
   },
   "errors": {
     "back": "Retour",
@@ -1793,17 +1817,14 @@
     "hero_tagline": "L'intelligence artificielle au service de votre passion.",
     "live_event": "Event en cours",
     "play_classic": "Jouer au Classique",
-    "singularity_desc": "Explorez la frontière entre l'IA générative et la cognition pure.",
     "solo_challenges": "Défis Solo",
     "sub_description": "Fusions d'univers • RAG 2.0 • Challenges Quotidiens",
     "welcome": "BIENVENUE SUR",
     "world_boss_desc": "Rejoignez la communauté mondiale pour terrasser le Titan légendaire."
   },
   "lab_hub": {
-    "btn_cognition_hub": "ACCÉDER AU HUB COMPLET",
-    "btn_creative_hub": "ACCÉDER AU HUB COMPLET",
     "catalog_link": "Catalogue →",
-    "footer_1": "Les Singularity Labs regroupent les fonctionnalités expérimentales d'Animetix : des outils d'IA générative et cognitive appliqués à l'univers anime & manga.",
+    "footer_1": "Les Research Labs regroupent les fonctionnalités expérimentales d'Animetix : des outils d'IA générative et cognitive appliqués à l'univers anime & manga.",
     "footer_2": "Génération de lore, doublage et synthèse vocale, analyse vidéo, reconstruction 3D, moteurs de raisonnement — chaque module est un prototype de recherche en évolution constante.",
     "labs": {
       "archetype": {
@@ -1919,8 +1940,6 @@
         "title": "Voice Lab"
       }
     },
-    "section_cognition": "COGNITION CORE",
-    "section_creative": "FORGE CRÉATIVE",
     "subtitle": "Explorez la frontière entre l'IA générative et la cognition pure."
   },
   "labs": {
@@ -2025,7 +2044,7 @@
       "graph-map_desc": "Une carte des univers d'anime, regroupés par thèmes et connexions.",
       "guide_footer_1": "Le Cognition Hub unifie les vecteurs d'identité et de décision.",
       "guide_footer_2": "Les données traitées ici servent à affiner les modèles de recommandation neuro-symboliques sans compromettre l'étanchéité de la vie privée numérique.",
-      "hero_title": "Les sept synapses du noyau cognitif. Cliquez sur l'une d'elles pour l'ouvrir.",
+      "hero_title": "Les sept synapses de votre profil IA. Cliquez sur l'une d'elles pour l'ouvrir.",
       "high_dim_projection": "High-Dim Projection",
       "imprint_desc": "Gérez l'empreinte sémantique que vous laissez sur l'IA et auditez vos vecteurs de préférence en temps réel.",
       "latent_desc": "Une carte où les œuvres proches se ressemblent : promenez-vous pour en découvrir de nouvelles.",
@@ -2635,25 +2654,25 @@
     "admin": "ADMINISTRATION",
     "admin_tools": "Admin",
     "appearance": "Apparence",
-    "betalab": "Singularity Labs",
     "close": "Fermer",
     "close_menu": "Fermer le menu",
     "close_overlays": "Fermer les menus",
     "close_panel": "Fermer le panneau",
+    "cognition": "Insight Labs",
     "community": "Communauté",
     "community_section": "Communauté",
     "contact": "Contact",
     "daily": "Défi Quotidien",
     "exploration": "Exploration",
     "explore": "Explorer",
-    "forge": "Forge Créative",
+    "forge": "Creative Labs",
     "friends": "Amis",
     "games": "Jeux",
     "grimoire": "Grimoire",
     "home": "Accueil",
     "hyper_perso": "Hyper-personnalisation",
     "labs": "Labs & Création",
-    "labs_hub": "Labs",
+    "labs_hub": "Research Labs",
     "lang": "Langue",
     "leaderboard": "Classement",
     "level_abbrev": "Niv. {{level}}",
@@ -2668,7 +2687,7 @@
     "open_data": "Portail Open Data",
     "perso_settings": "Personnalisation avancée",
     "privacy": "Politique de confidentialité",
-    "research": "Labo de Recherche",
+    "research": "Papiers de recherche",
     "search": "Recherche",
     "settings": "Paramètres",
     "support": "Support technique",
@@ -2683,7 +2702,6 @@
   },
   "navbar": {
     "forge": "LA FORGE",
-    "lab": "BETA LAB",
     "latent": "LATENT SPACE",
     "transparency": "Transparence"
   },

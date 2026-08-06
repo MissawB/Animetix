@@ -26,9 +26,9 @@ const FEATURED_INDICES = new Set([0, 3, 7]);
 /** Encres de sceau alternées pour rythmer la grille sur le vide. */
 const INK_CYCLE: SealInk[] = ['shu', 'ai', 'kin'];
 
-/** Signature de la page : la singularité — un noyau gravitationnel entouré d'un
- *  disque d'accrétion rotatif (les trois encres d'imprimeur en orbite). */
-const SingularityCore: React.FC = () => (
+/** Signature de la page : le noyau de recherche — un cœur gravitationnel entouré
+ *  d'un disque d'accrétion rotatif (les trois encres d'imprimeur en orbite). */
+const ResearchCore: React.FC = () => (
   <div className="relative mx-auto grid h-52 w-52 place-items-center" aria-hidden>
     {/* Disque d'accrétion : dégradé conique en rotation lente. */}
     <div
@@ -42,10 +42,10 @@ const SingularityCore: React.FC = () => (
     <div className="absolute inset-[13%] rounded-full bg-[#020202]" />
     {/* Halo pulsé du cœur. */}
     <div className="absolute inset-[24%] rounded-full bg-[#E8442B]/25 blur-2xl motion-safe:animate-pulse" />
-    {/* Cœur : le sceau de la singularité. */}
+    {/* Cœur : le sceau de la recherche. */}
     <div className="relative grid h-24 w-24 place-items-center rounded-full border border-[#F4F1E8]/10 bg-[#020202] shadow-[0_0_60px_rgba(232,68,43,0.45)]">
       <span className="font-manga text-2xl font-black italic tracking-tighter text-[#F4F1E8]">
-        特異
+        研究
       </span>
     </div>
   </div>
@@ -93,12 +93,12 @@ const LabHubPage: React.FC = () => {
         <div className="relative z-10 mx-auto max-w-7xl">
           {/* Hero : la singularité, puis le titre. */}
           <header className="mb-20 flex flex-col items-center text-center">
-            <SingularityCore />
+            <ResearchCore />
             <p className="mt-8 text-[10px] font-black uppercase tracking-[0.4em] text-[#FDB913]">
               {t('lab_hub.eyebrow', 'Annuaire · Protocoles')}
             </p>
             <h1 className="manga-font mt-3 text-6xl font-black uppercase italic tracking-tighter text-white md:text-7xl">
-              Singularity{' '}
+              Research{' '}
               <span className="text-[#E8442B] drop-shadow-[0_0_18px_rgba(232,68,43,0.5)]">
                 Labs
               </span>
@@ -128,7 +128,7 @@ const LabHubPage: React.FC = () => {
             <p className="mx-auto max-w-3xl text-sm leading-relaxed text-white/55">
               {t(
                 'lab_hub.footer_1',
-                "Les Singularity Labs regroupent les fonctionnalités expérimentales d'Animetix : des outils d'IA générative et cognitive appliqués à l'univers anime & manga.",
+                "Les Research Labs regroupent les fonctionnalités expérimentales d'Animetix : des outils d'IA générative et cognitive appliqués à l'univers anime & manga.",
               )}{' '}
               <br />
               {t(

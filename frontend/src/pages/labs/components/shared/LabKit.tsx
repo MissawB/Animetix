@@ -13,7 +13,6 @@ export const PANEL = '#0F1016';
 export const PAPER = '#F4F1E8';
 export const SHU = '#E8442B';
 export const GOLD = '#FDB913';
-export const GRAPHITE = '#8F94A5';
 /** Quatrième encre d'imprimeur (ai/gunjō, l'indigo des estampes) — réservée
  *  aux familles de labs, jamais aux actions. */
 export const AI_INDIGO = '#5D7FD3';

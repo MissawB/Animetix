@@ -152,13 +152,13 @@ const CognitionHubPage: React.FC = () => {
 
         <header className="z-10 mb-10 text-center">
           <h1 className="manga-font text-6xl font-black uppercase italic tracking-tighter text-white md:text-7xl">
-            COGNITION{' '}
-            <span className="text-[#5D7FD3] drop-shadow-[0_0_15px_rgba(93,127,211,0.5)]">CORE</span>
+            INSIGHT{' '}
+            <span className="text-[#5D7FD3] drop-shadow-[0_0_15px_rgba(93,127,211,0.5)]">LABS</span>
           </h1>
           <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-white/40">
             {t(
               'labs.cognition.hero_title',
-              "Les sept synapses du noyau cognitif. Cliquez sur l'une d'elles pour l'ouvrir.",
+              "Les sept synapses de votre profil IA. Cliquez sur l'une d'elles pour l'ouvrir.",
             )}
           </p>
           {/* Légende unique (desktop) : la description du nœud survolé s'affiche

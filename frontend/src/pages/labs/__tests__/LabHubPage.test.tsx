@@ -19,13 +19,13 @@ const renderPage = () => {
 describe('LabHubPage', () => {
   it('renders the header', () => {
     renderPage();
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/SINGULARITY/i);
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/RESEARCH/i);
   });
 
   it('renders the main lab cards', () => {
     renderPage();
     expect(screen.getByText('Quantum Cognition')).toBeInTheDocument();
-    // The Forge Créative and Cognition Core sections have been removed, so their
+    // The Creative Labs and Insight Labs sections have been removed, so their
     // cards (e.g. Manga Lab, Archetype Nexus) are intentionally no longer shown.
     expect(screen.queryByText('Manga Lab')).not.toBeInTheDocument();
     expect(screen.queryByText('Archetype Nexus')).not.toBeInTheDocument();

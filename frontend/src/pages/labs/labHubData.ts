@@ -26,10 +26,13 @@ import {
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
-// Static catalogue for the Singularity Labs hub. Titles/descriptions are the
+// Static catalogue for the Research Labs hub. Titles/descriptions are the
 // French fallbacks; the hub page overrides them at render time via
 // `t('lab_hub.labs.<id>.title|desc', <fallback>)`. Icons are stored as lucide
 // component references and rendered as `<lab.icon />`.
+/** Rayon des Creative Labs sous lequel un lab créatif est rangé. */
+export type ForgeCategory = 'narrative' | 'visual' | 'audio' | 'experimental';
+
 export interface LabEntry {
   id: string;
   title: string;
@@ -42,6 +45,8 @@ export interface LabEntry {
   badge: string;
   status?: string;
   catalogUrl?: string;
+  /** Renseigné sur `creativeLabs` : range l'entrée dans un rayon du hub. */
+  category?: ForgeCategory;
 }
 
 export const labs: LabEntry[] = [
@@ -157,6 +162,7 @@ export const creativeLabs: LabEntry[] = [
     url: '/lab/manga/',
     bg: 'from-blue-500/20 to-transparent',
     badge: 'Visual AI',
+    category: 'visual',
   },
   {
     id: 'manga-voice',
@@ -167,6 +173,7 @@ export const creativeLabs: LabEntry[] = [
     url: '/lab/manga-voice/',
     bg: 'from-orange-500/20 to-transparent',
     badge: 'Neural Dubbing',
+    category: 'audio',
   },
   {
     id: 'audio',
@@ -177,6 +184,7 @@ export const creativeLabs: LabEntry[] = [
     url: '/lab/audio/',
     bg: 'from-emerald-500/20 to-transparent',
     badge: 'Neural Audio',
+    category: 'audio',
   },
   {
     id: 'seiyuu',
@@ -187,6 +195,7 @@ export const creativeLabs: LabEntry[] = [
     url: '/lab/audio/seiyuu/',
     bg: 'from-emerald-400/20 to-transparent',
     badge: 'VA Catalog',
+    category: 'audio',
   },
   {
     id: 'video',
@@ -197,6 +206,7 @@ export const creativeLabs: LabEntry[] = [
     url: '/lab/video/',
     bg: 'from-orange-500/20 to-transparent',
     badge: 'Computer Vision',
+    category: 'visual',
   },
   {
     id: 'video-rag',
@@ -207,6 +217,7 @@ export const creativeLabs: LabEntry[] = [
     url: '/lab/video-rag/',
     bg: 'from-red-500/20 to-transparent',
     badge: 'Video Retrieval',
+    category: 'visual',
   },
   {
     id: 'spatial',
@@ -217,6 +228,7 @@ export const creativeLabs: LabEntry[] = [
     url: '/lab/spatial/',
     bg: 'from-purple-500/20 to-transparent',
     badge: '3D/Spatial',
+    category: 'visual',
   },
   {
     id: 'soundscape',
@@ -227,6 +239,7 @@ export const creativeLabs: LabEntry[] = [
     url: '/lab/soundscape/',
     bg: 'from-emerald-400/20 to-transparent',
     badge: 'Generative Audio',
+    category: 'audio',
   },
   {
     id: 'speech-to-speech',
@@ -237,6 +250,7 @@ export const creativeLabs: LabEntry[] = [
     url: '/lab/speech-to-speech/',
     bg: 'from-blue-400/20 to-transparent',
     badge: 'Voice Conversion',
+    category: 'audio',
   },
   {
     id: 'voice-lab',
@@ -247,6 +261,7 @@ export const creativeLabs: LabEntry[] = [
     url: '/lab/voice/',
     bg: 'from-orange-400/20 to-transparent',
     badge: 'TTS SOTA',
+    category: 'audio',
   },
   {
     id: 'visual-nexus',
@@ -257,6 +272,7 @@ export const creativeLabs: LabEntry[] = [
     url: '/lab/visual-nexus/',
     bg: 'from-purple-400/20 to-transparent',
     badge: 'Vision-Language',
+    category: 'visual',
   },
   {
     id: 'cinematic',
@@ -267,6 +283,7 @@ export const creativeLabs: LabEntry[] = [
     url: '/lab/cinematic/',
     bg: 'from-red-400/20 to-transparent',
     badge: 'Generative Video',
+    category: 'visual',
   },
 ];
 

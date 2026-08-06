@@ -4,7 +4,6 @@ import { SoloChallenges } from './features/home/components/SoloChallenges';
 import { WorldBossBanner } from './features/home/components/WorldBossBanner';
 import { MultiplayerModes } from './features/home/components/MultiplayerModes';
 import { CreativeForge } from './features/home/components/CreativeForge';
-import { SingularityLab } from './features/home/components/SingularityLab';
 import './App.css';
 
 const App: React.FC = () => {
@@ -25,7 +24,6 @@ const App: React.FC = () => {
         <WorldBossBanner />
         <MultiplayerModes />
         <CreativeForge />
-        <SingularityLab />
       </div>
     </div>
   );

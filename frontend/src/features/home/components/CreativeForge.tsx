@@ -10,7 +10,7 @@ export const CreativeForge: React.FC = () => {
   return (
     <section className="py-16 text-left">
       <h2 className="text-3xl font-black mb-12 flex items-baseline text-[#F4F1E8] uppercase italic font-manga">
-        {isEn ? 'Creative Forge' : t('home.creative_title', 'Créative')}
+        {isEn ? 'Creative' : t('home.creative_title', 'Créative')}
         <span className="text-[#E8442B] text-4xl leading-none ml-1">.</span>
       </h2>
 

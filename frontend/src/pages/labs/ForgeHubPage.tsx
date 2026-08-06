@@ -5,11 +5,21 @@ import { AnimatedPage } from '../../components/ui/AnimatedPage';
 import { RelicItem } from '../../features/labs/components/RelicItem';
 import { LabListOverlay } from '../../features/labs/components/LabListOverlay';
 import { Book, Frame, Headphones, FlaskConical as Flask } from 'lucide-react';
+import { creativeLabs, type ForgeCategory } from './labHubData';
 
-const categoryLabs: Record<
-  string,
-  { id: string; title: string; url: string; desc: string; glyph: string }[]
-> = {
+interface ForgeLab {
+  id: string;
+  title: string;
+  url: string;
+  desc: string;
+  glyph: string;
+}
+
+const CATEGORY_IDS: ForgeCategory[] = ['narrative', 'visual', 'audio', 'experimental'];
+
+/** Destinations qui ne sont pas des labs du catalogue (jeux, autres hubs) et que
+ *  les Creative Labs exposent en plus de `creativeLabs`. */
+const extraLabs: Partial<Record<ForgeCategory, ForgeLab[]>> = {
   narrative: [
     {
       id: 'forge',
@@ -26,69 +36,37 @@ const categoryLabs: Record<
       glyph: '闘',
     },
   ],
-  visual: [
-    {
-      id: 'manga',
-      title: 'Manga Lab',
-      url: '/lab/manga/',
-      desc: 'Rendu Manga par IA.',
-      glyph: '漫',
-    },
-    {
-      id: 'video',
-      title: 'Video Lab',
-      url: '/lab/video/',
-      desc: 'Analyse et indexation vidéo.',
-      glyph: '映',
-    },
-    {
-      id: 'nexus',
-      title: 'Visual Nexus',
-      url: '/lab/visual-nexus/',
-      desc: "Exploration d'embeddings visuels.",
-      glyph: '目',
-    },
-    {
-      id: 'reconstruction',
-      title: 'Cinematic Reconstruction',
-      url: '/lab/cinematic/',
-      desc: '3D de scènes animées.',
-      glyph: '幕',
-    },
-  ],
-  audio: [
-    {
-      id: 'audio',
-      title: 'Audio Lab',
-      url: '/lab/audio/',
-      desc: 'Clonage vocal et synthèse.',
-      glyph: '音',
-    },
-    {
-      id: 'soundscape',
-      title: 'Soundscape Lab',
-      url: '/lab/soundscape/',
-      desc: "Génération d'ambiances sonores.",
-      glyph: '響',
-    },
-    {
-      id: 'speech',
-      title: 'Speech-to-Speech',
-      url: '/lab/speech-to-speech/',
-      desc: 'Transformation vocale temps-réel.',
-      glyph: '訳',
-    },
-  ],
   experimental: [
     {
       id: 'singularity',
-      title: 'Singularity Hub',
+      title: 'Research Labs',
       url: '/lab/',
       desc: 'Accès aux modules de recherche Omega.',
       glyph: '特異',
     },
+    {
+      id: 'cognition',
+      title: 'Insight Labs',
+      url: '/lab/cognition-hub/',
+      desc: 'Introspection cognitive et espaces latents.',
+      glyph: '知',
+    },
   ],
 };
+
+// Les rayons dérivent de `creativeLabs` : ajouter un lab créatif au catalogue
+// suffit à le rendre accessible ici, le hub ne peut plus en oublier un.
+const categoryLabs: Record<string, ForgeLab[]> = Object.fromEntries(
+  CATEGORY_IDS.map((category) => [
+    category,
+    [
+      ...creativeLabs
+        .filter((lab) => lab.category === category)
+        .map(({ id, title, url, desc, glyph }) => ({ id, title, url, desc, glyph })),
+      ...(extraLabs[category] ?? []),
+    ],
+  ]),
+);
 
 const ForgeHubPage: React.FC = () => {
   const { t } = useTranslation();

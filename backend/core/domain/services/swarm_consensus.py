@@ -4,6 +4,7 @@ Swarm Consensus Orchestrator for Animetix Multi-Agent Swarms.
 Applies a Paxos-style semantic voting consensus protocol to validate sémantiques facts.
 """
 
+import dataclasses  # noqa: E402
 import hashlib  # noqa: E402
 import logging  # noqa: E402
 import time  # noqa: E402
@@ -11,6 +12,8 @@ from typing import Any, Dict, List, Optional, Tuple  # noqa: E402
 
 import numpy as np  # noqa: E402
 from pydantic import BaseModel, Field  # noqa: E402
+
+from .swarm.sentinel import MinoritySentinel  # noqa: E402
 
 logger = logging.getLogger("animetix.swarm.consensus")
 
@@ -37,6 +40,13 @@ class SwarmConsensusEvaluation(BaseModel):
 
 
 class SwarmConsensusOrchestrator:
+    # Seuil d'acceptation du consensus PONDÉRÉ, utilisé à la fois pour décider
+    # `consensus_achieved` et pour indiquer au sentinel où se situe sa marge
+    # (`threshold=`). Une seule constante : les désynchroniser découplerait
+    # `accepted` de `margin` et déplacerait la bande de déclenchement du
+    # sentinel en silence.
+    CONSENSUS_THRESHOLD = 0.70
+
     # Panel d'experts de l'essaim : chacun juge un fait sous un angle propre.
     # `keywords` déclenche un vote favorable (hit), sinon on retombe sur `miss`.
     # L'« Avocat du Diable » est volontairement sceptique (base basse) pour forcer
@@ -150,6 +160,9 @@ class SwarmConsensusOrchestrator:
         self.agents = agent_names or list(self.AGENT_PROFILES.keys())
         self.consensus_log: List[Dict[str, Any]] = []
         self.inference_engine = inference_engine
+        # Couche de garde par-dessus le consensus : elle n'agit que sur les
+        # acceptations à marge fine et ne peut jamais casser un verdict.
+        self.sentinel = MinoritySentinel(inference_engine)
 
     def _get_swarm_votes_via_llm(self, fact: str, media: str) -> Dict[str, float]:
         """
@@ -346,18 +359,47 @@ class SwarmConsensusOrchestrator:
 
         # Phase 3: Learn (Outcome) — consensus PONDÉRÉ par le routeur (MoE).
         consensus_score = self._weighted_consensus(votes, weights)
-        consensus_achieved = consensus_score >= 0.70
+        consensus_achieved = consensus_score >= self.CONSENSUS_THRESHOLD
+
+        review = self.sentinel.review(
+            fact=fact,
+            media=media_title,
+            roles=self.AGENT_ROLES,
+            votes=votes,
+            weights=weights,
+            consensus_score=consensus_score,
+            threshold=self.CONSENSUS_THRESHOLD,
+            accepted=consensus_achieved,
+        )
+        if review.flipped:
+            consensus_achieved = False
 
         outcome = {
             "consensus_achieved": consensus_achieved,
             "consensus_score": consensus_score,
-            "paxos_state": "DECIDED" if consensus_achieved else "REJECTED",
+            "paxos_state": (
+                "OVERTURNED"
+                if review.flipped
+                else ("DECIDED" if consensus_achieved else "REJECTED")
+            ),
             "message": (
                 "Fact integrated to Knowledge Graph"
                 if consensus_achieved
-                else "Consensus not reached"
+                else (
+                    "Consensus overturned: a domain expert held its dissent"
+                    if review.flipped
+                    else "Consensus not reached"
+                )
             ),
         }
+
+        sentinel_block: Dict[str, Any] = {
+            "triggered": review.triggered,
+            "flipped": review.flipped,
+            "mode": self.sentinel.mode.value,
+        }
+        if review.fingerprint is not None:
+            sentinel_block["fingerprint"] = dataclasses.asdict(review.fingerprint)
 
         return {
             "fact": fact,
@@ -371,6 +413,7 @@ class SwarmConsensusOrchestrator:
             "consensus_score": consensus_score,
             "votes": votes,
             "weights": weights,
+            "sentinel": sentinel_block,
         }
 
     def propose_fact(

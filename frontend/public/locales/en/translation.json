@@ -652,6 +652,14 @@
         "desc": "Voice cloning and synthesis.",
         "title": "Audio Lab"
       },
+      "cinematic": {
+        "desc": "3D of animated scenes.",
+        "title": "Cinematic Reconstruction"
+      },
+      "cognition": {
+        "desc": "Cognitive introspection and latent spaces.",
+        "title": "Insight Labs"
+      },
       "forge": {
         "desc": "Merge universes and scenarios.",
         "title": "Reality Forge"
@@ -660,23 +668,27 @@
         "desc": "AI Manga rendering.",
         "title": "Manga Lab"
       },
-      "nexus": {
-        "desc": "Visual embedding exploration.",
-        "title": "Visual Nexus"
+      "manga-voice": {
+        "desc": "AI dubbing and voice cloning.",
+        "title": "Manga Voice"
       },
-      "reconstruction": {
-        "desc": "3D of animated scenes.",
-        "title": "Cinematic Reconstruction"
+      "seiyuu": {
+        "desc": "Japanese voice actor catalogue.",
+        "title": "Seiyuu Discovery"
       },
       "singularity": {
         "desc": "Access to Omega research modules.",
-        "title": "Singularity Hub"
+        "title": "Research Labs"
       },
       "soundscape": {
         "desc": "Soundscape generation.",
         "title": "Soundscape Lab"
       },
-      "speech": {
+      "spatial": {
+        "desc": "3D reconstruction and Gaussian Splatting.",
+        "title": "Spatial Lab"
+      },
+      "speech-to-speech": {
         "desc": "Real-time voice transformation.",
         "title": "Speech-to-Speech"
       },
@@ -684,12 +696,24 @@
         "desc": "Video analysis and indexing.",
         "title": "Video Lab"
       },
+      "video-rag": {
+        "desc": "Retrieval-augmented search over video.",
+        "title": "Video RAG"
+      },
+      "visual-nexus": {
+        "desc": "Visual embedding exploration.",
+        "title": "Visual Nexus"
+      },
+      "voice-lab": {
+        "desc": "Speech synthesis and fine prosody.",
+        "title": "Voice Lab"
+      },
       "vsbattle": {
         "desc": "Trans-dimensional duels refereed by AI.",
         "title": "Arena Ultimatum"
       }
     },
-    "title": "Creative Forge"
+    "title": "Creative Labs"
   },
   "errors": {
     "back": "Back",
@@ -1772,7 +1796,7 @@
   "home": {
     "akinetix_expert": "Akinetix Expert (RL)",
     "community_title": "Community",
-    "creative_title": "Creative Forge",
+    "creative_title": "Creative",
     "description": "Explore the nexus between imagination and algorithm.",
     "engine_badge": "Next-Gen Archetype Engine",
     "enter_forge": "Enter the Forge",
@@ -1793,17 +1817,14 @@
     "hero_tagline": "Artificial intelligence in service of your passion.",
     "live_event": "Live Event",
     "play_classic": "Play Classic",
-    "singularity_desc": "Explore the boundaries of generative AI and pure cognition.",
     "solo_challenges": "Solo Challenges",
     "sub_description": "Universe Fusions • RAG 2.0 • Daily Challenges",
     "welcome": "WELCOME TO",
     "world_boss_desc": "Join the global community to take down the legendary Titan."
   },
   "lab_hub": {
-    "btn_cognition_hub": "ACCESS FULL HUB",
-    "btn_creative_hub": "ACCESS FULL HUB",
     "catalog_link": "Catalog →",
-    "footer_1": "Singularity Labs bundle experimental features of Animetix: generative and cognitive AI tools applied to the anime & manga universe.",
+    "footer_1": "Research Labs bundle experimental features of Animetix: generative and cognitive AI tools applied to the anime & manga universe.",
     "footer_2": "Lore generation, dubbing and voice synthesis, video analysis, 3D reconstruction, reasoning engines — each module is an actively evolving research prototype.",
     "labs": {
       "archetype": {
@@ -1919,8 +1940,6 @@
         "title": "Voice Lab"
       }
     },
-    "section_cognition": "COGNITION CORE",
-    "section_creative": "CREATIVE FORGE",
     "subtitle": "Explore the border between generative AI and pure cognition."
   },
   "labs": {
@@ -2025,7 +2044,7 @@
       "graph-map_desc": "A map of anime universes, grouped by themes and connections.",
       "guide_footer_1": "The Cognition Hub unifies identity and decision vectors.",
       "guide_footer_2": "Data processed here helps refine neuro-symbolic recommendation models without compromising digital privacy boundaries.",
-      "hero_title": "The seven synapses of the cognitive core. Click one to open it.",
+      "hero_title": "The seven synapses of your AI profile. Click one to open it.",
       "high_dim_projection": "High-Dim Projection",
       "imprint_desc": "Manage the semantic footprint you leave on the AI and audit your preference vectors in real time.",
       "latent_desc": "A map where similar works sit close together — wander it to discover new ones.",
@@ -2635,25 +2654,25 @@
     "admin": "ADMINISTRATION",
     "admin_tools": "Admin",
     "appearance": "Appearance",
-    "betalab": "Beta Lab",
     "close": "Close",
     "close_menu": "Close menu",
     "close_overlays": "Close menus",
     "close_panel": "Close panel",
+    "cognition": "Insight Labs",
     "community": "Community",
     "community_section": "Community",
     "contact": "Contact",
     "daily": "Daily Challenge",
     "exploration": "Exploration",
     "explore": "Explore",
-    "forge": "Creative Forge",
+    "forge": "Creative Labs",
     "friends": "Friends",
     "games": "Games",
     "grimoire": "Grimoire",
     "home": "Home",
     "hyper_perso": "Hyper-personalization",
     "labs": "Labs & Creation",
-    "labs_hub": "Labs",
+    "labs_hub": "Research Labs",
     "lang": "Language",
     "leaderboard": "Leaderboard",
     "level_abbrev": "Lvl {{level}}",
@@ -2668,7 +2687,7 @@
     "open_data": "Open Data Portal",
     "perso_settings": "Advanced personalization",
     "privacy": "Privacy Policy",
-    "research": "Research Lab",
+    "research": "Research Papers",
     "search": "Search",
     "settings": "Settings",
     "support": "Technical support",
@@ -2683,7 +2702,6 @@
   },
   "navbar": {
     "forge": "THE FORGE",
-    "lab": "SINGULARITY LABS",
     "latent": "LATENT SPACE",
     "transparency": "Transparency"
   },
