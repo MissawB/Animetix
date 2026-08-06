@@ -186,10 +186,13 @@ export const MangaLibraryPage: React.FC = () => {
         </header>
 
         <main className="container mx-auto px-6 py-8">
-          {/* Les deux routes sont IsAuthenticated côté backend : un anonyme
-              ne verrait que des boutons qui échouent en 401. Même garde que
-              la surface catégories juste en dessous. */}
-          {isAuthenticated && <LibraryBackupPanel />}
+          {/* La garde d'authentification vit DANS le panneau, pas ici : un
+              `isAuthenticated` seul posé à ce niveau le ferait apparaître
+              APRÈS Firebase, une fois la grille déjà peinte depuis le cache
+              persisté 24h — le même décalage que documenté plus bas sur le
+              bouton catégories des cartes, en pire (un bloc entier qui
+              pousse tout le contenu). */}
+          <LibraryBackupPanel />
 
           {/* Tabs and Controls */}
           <div className="flex flex-col md:flex-row gap-6 justify-between items-center mb-8 border-b border-white/5 pb-6">

@@ -13,6 +13,25 @@ vi.mock('../libraryBackupService', () => ({
   importLibrary: vi.fn(),
 }));
 
+// Le panneau lit désormais `useAuthStore` lui-même (N1, revue) : mock
+// contrôlable identique à celui de MangaLibraryPage.test.tsx, réinitialisé
+// par défaut à « authentifié, résolu » pour ne pas affecter les tests
+// existants — seuls les deux tests de garde à la fin le font varier.
+let mockIsAuthenticated = true;
+let mockIsAuthLoading = false;
+vi.mock('../../../../store/authStore', () => {
+  const state = () => ({
+    isAuthenticated: mockIsAuthenticated,
+    isLoading: mockIsAuthLoading,
+  });
+  const useAuthStore = Object.assign(
+    (selector: (s: { isAuthenticated: boolean; isLoading: boolean }) => unknown) =>
+      selector(state()),
+    { getState: state },
+  );
+  return { useAuthStore };
+});
+
 const file = (content: unknown) =>
   new File([JSON.stringify(content)], 'bibliotheque.json', { type: 'application/json' });
 
@@ -29,6 +48,8 @@ const renderPanel = () => {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mockIsAuthenticated = true;
+  mockIsAuthLoading = false;
   // jsdom n'implémente ni `URL.createObjectURL` ni `.revokeObjectURL` (à la
   // différence de `useChapterPages.test.ts`, qui les stubbe pour la même
   // raison) : sans ce stub, le chemin de téléchargement de `handleExport`
@@ -80,6 +101,24 @@ describe('LibraryBackupPanel', () => {
     await waitFor(() => expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:fake'));
     expect(URL.createObjectURL).toHaveBeenCalledWith(expect.any(Blob));
     expect(HTMLAnchorElement.prototype.click).toHaveBeenCalledTimes(1);
+
+    // N2 (revue) : `expect.any(Blob)` ne prouve que le TYPE, pas le contenu —
+    // `new Blob([])` l'aurait aussi satisfait. Le fichier téléchargé EST le
+    // livrable de cette fonctionnalité (le dépôt a déjà eu un bug de
+    // recompression produisant du vide, 252c73de) : on vérifie ici qu'il
+    // porte réellement la donnée servie par le mock.
+    const blob = vi.mocked(URL.createObjectURL).mock.calls[0][0] as Blob;
+    await expect(blob.text()).resolves.toContain('Naruto');
+
+    // N2 (revue) : sans `download`, un clic sur un `href="blob:"` NAVIGUE au
+    // lieu de télécharger — l'utilisateur verrait son JSON affiché dans
+    // l'onglet plutôt qu'un fichier récupéré. Le spy sur le prototype capture
+    // le `this` de l'appel via `mock.contexts`, pas besoin d'intercepter
+    // `document.createElement`.
+    const anchor = vi.mocked(HTMLAnchorElement.prototype.click).mock
+      .contexts[0] as HTMLAnchorElement;
+    expect(anchor.download).toBe('bibliotheque-animetix.json');
+    expect(anchor.href).toBe('blob:fake');
   });
 
   // I4 (revue) : `notPortable` n'était jamais remis à `false`, donc la
@@ -173,5 +212,26 @@ describe('LibraryBackupPanel', () => {
 
     await user.upload(input, validFile);
     await waitFor(() => expect(screen.queryByText(/3/)).not.toBeInTheDocument());
+  });
+
+  // N1 (revue) : la garde vit désormais DANS le panneau plutôt que sur la
+  // page mère, précisément pour distinguer « anonyme confirmé » de « pas
+  // encore su » — copier le motif `isAuthenticated` seul aurait fait
+  // apparaître le panneau APRÈS Firebase, sur une page déjà affichée.
+  it('renders nothing for a confirmed anonymous visitor', () => {
+    mockIsAuthenticated = false;
+    mockIsAuthLoading = false;
+    renderPanel();
+
+    expect(screen.queryByRole('button', { name: /exporter/i })).not.toBeInTheDocument();
+  });
+
+  it('renders but keeps both controls disabled while auth is still resolving', () => {
+    mockIsAuthenticated = false;
+    mockIsAuthLoading = true;
+    renderPanel();
+
+    expect(screen.getByRole('button', { name: /exporter/i })).toBeDisabled();
+    expect(screen.getByLabelText(/importer/i)).toBeDisabled();
   });
 });

@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Download, Upload, Loader2 } from 'lucide-react';
 import { exportLibrary, importLibrary, type ImportReport } from './libraryBackupService';
 import { useToastStore } from '../../../store/toastStore';
+import { useAuthStore } from '../../../store/authStore';
 import { mangaFavoritesKey } from '../../manga-reader/progress/useMangaProgress';
 import { categoriesKey, mangaCategoriesRootKey } from '../categories/useCategories';
 
@@ -26,6 +27,17 @@ interface ExportPayload {
 export const LibraryBackupPanel: React.FC = () => {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  // Le store démarre à `{ isAuthenticated: false, isLoading: true }` et
+  // Firebase tranche en asynchrone, alors que la page mère peint déjà son
+  // contenu depuis le cache React Query persisté 24h — la garde vit ICI
+  // (plutôt que dans MangaLibraryPage, qui monte ce panneau sans condition)
+  // précisément pour ne dépendre que d'`isAuthenticated` seul le ferait
+  // apparaître APRÈS Firebase, une fois la page déjà affichée : même piège
+  // que celui déjà documenté sur le bouton catégories des cartes, en pire
+  // ici puisque ce panneau est un bloc entier qui pousse le reste du
+  // contenu au lieu d'une icône.
+  const isAuthLoading = useAuthStore((s) => s.isLoading);
 
   const [isExporting, setIsExporting] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
@@ -129,17 +141,25 @@ export const LibraryBackupPanel: React.FC = () => {
         return;
       }
 
-      setReport(await importLibrary(payload));
-      // La bibliothèque affichée doit refléter le nouvel état : sans ces
-      // invalidations, l'utilisateur resterait devant les compteurs et
-      // catégories d'avant l'import.
+      let result: ImportReport;
+      try {
+        result = await importLibrary(payload);
+      } catch {
+        // apiClient a déjà notifié l'échec par toast — `message` du contrat
+        // d'erreur (unknown_format, invalid_payload, unsupported_version,
+        // too_many_*), jamais `error` seul.
+        return;
+      }
+
+      setReport(result);
+      // La bibliothèque affichée doit refléter le nouvel état. Hors du try
+      // ci-dessus : le réseau a déjà réussi, une défaillance ICI (jamais vue
+      // par apiClient) ne doit pas se confondre avec un échec d'import déjà
+      // toasté — même défaut que celui corrigé sur `handleExport`, symétrie
+      // volontaire.
       queryClient.invalidateQueries({ queryKey: mangaFavoritesKey });
       queryClient.invalidateQueries({ queryKey: categoriesKey });
       queryClient.invalidateQueries({ queryKey: mangaCategoriesRootKey });
-    } catch {
-      // apiClient a déjà notifié l'échec par toast — `message` du contrat
-      // d'erreur (unknown_format, invalid_payload, unsupported_version,
-      // too_many_*), jamais `error` seul.
     } finally {
       setIsImporting(false);
       // Permet de resélectionner le MÊME fichier (ex. après l'avoir corrigé) :
@@ -148,6 +168,14 @@ export const LibraryBackupPanel: React.FC = () => {
       input.value = '';
     }
   };
+
+  // Anonyme CONFIRMÉ (ni connecté, ni en cours de résolution) : les deux
+  // routes sont IsAuthenticated côté backend, un visiteur qui ne le sera
+  // jamais n'a rien à faire de ce panneau. Pendant la résolution, en
+  // revanche, il reste monté (mais inerte, voir `disabled` ci-dessous) :
+  // sans quoi il apparaîtrait APRÈS Firebase et pousserait tout le reste du
+  // contenu déjà affiché.
+  if (!isAuthenticated && !isAuthLoading) return null;
 
   return (
     <section
@@ -172,7 +200,7 @@ export const LibraryBackupPanel: React.FC = () => {
           type="button"
           className={BTN}
           onClick={() => void handleExport()}
-          disabled={isExporting}
+          disabled={isExporting || isAuthLoading}
         >
           {isExporting ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -193,11 +221,11 @@ export const LibraryBackupPanel: React.FC = () => {
             accept="application/json"
             className="peer sr-only"
             aria-label={t('library.backup_import_label', 'Importer une bibliothèque')}
-            disabled={isImporting}
+            disabled={isImporting || isAuthLoading}
             onChange={(e) => void handleImport(e)}
           />
           <span
-            className={`${BTN} rounded-xl peer-focus-visible:ring-2 peer-focus-visible:ring-yellow-400/60 peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-[#05050a] ${isImporting ? 'opacity-40' : ''}`}
+            className={`${BTN} rounded-xl peer-focus-visible:ring-2 peer-focus-visible:ring-yellow-400/60 peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-[#05050a] ${isImporting || isAuthLoading ? 'opacity-40' : ''}`}
           >
             {isImporting ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
