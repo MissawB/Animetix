@@ -11,6 +11,9 @@
 # Setup unique :
 #   pip install pre-commit
 #   pre-commit install            # installe pre-commit ET pre-push
+#   python -m venv .venv-tools    # outillage lint/types, hors .venv — le hook
+#   .venv-tools/Scripts/python.exe -m pip install ruff==0.15.17 black==26.5.1 mypy==2.3.0
+#                                 # mypy du pre-push en dépend (docs/COMMANDS.md)
 #
 # Lancer à la demande :
 #   pre-commit run --all-files                     # hooks pre-commit
@@ -42,7 +45,11 @@ repos:
         stages: [pre-commit]
       - id: mypy
         name: mypy (backend, type-debt baseline — miroir CI)
-        entry: python scripts/run_in_venv.py --cwd backend -m mypy . --config-file ../pyproject.toml --no-site-packages
+        # --venv .venv-tools, PAS .venv : mypy exige pathspec>=1.0 alors que les
+        # locks du projet épinglent 0.12.1, il ne démarre donc pas dans .venv.
+        # Ce hook a passé du temps mort pour cette raison — garde :
+        # tests/deploy/test_lint_toolchain_lockstep.py.
+        entry: python scripts/run_in_venv.py --venv .venv-tools --cwd backend -m mypy . --config-file ../pyproject.toml --no-site-packages
         language: system
         types: [python]
         pass_filenames: false
