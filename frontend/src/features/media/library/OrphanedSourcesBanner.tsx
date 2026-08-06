@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { AlertTriangle } from 'lucide-react';
 import { fetchOrphans, type Orphan } from './libraryMigrationService';
 import { useAuthStore } from '../../../store/authStore';
+import { MigrationDialog } from './MigrationDialog';
 
 /** Signale les œuvres de la bibliothèque dont la source Suwayomi n'est plus
  *  installée. Se monte comme `LibraryBackupPanel` : lit son propre état, la
@@ -10,6 +11,9 @@ import { useAuthStore } from '../../../store/authStore';
 export const OrphanedSourcesBanner: React.FC = () => {
   const { t } = useTranslation();
   const [orphans, setOrphans] = useState<Orphan[]>([]);
+  // L'orpheline sur laquelle le dialogue de migration (Task 6) est ouvert.
+  // `null` = fermé : évite un second booléen à garder synchrone avec elle.
+  const [target, setTarget] = useState<Orphan | null>(null);
 
   // `/library/orphans/` est `IsAuthenticated` côté backend, et — contrairement
   // aux routes de `LibraryBackupPanel`, qui ne partent que sur clic —
@@ -81,11 +85,24 @@ export const OrphanedSourcesBanner: React.FC = () => {
           "La source de ces œuvres n'est plus installée. Vous pouvez les rattacher à une autre source sans perdre votre progression.",
         )}
       </p>
-      <ul className="list-disc pl-4 text-xs text-white/70">
+      <ul className="space-y-1 text-xs text-white/70">
         {visibleOrphans.map((orphan) => (
-          <li key={orphan.external_id}>{orphan.title}</li>
+          <li key={orphan.external_id}>
+            {/* `orphan` capturé par la fermeture de CE bouton : c'est cette
+                œuvre précise, pas une quelconque « orpheline sélectionnée »,
+                que `MigrationDialog` reçoit ci-dessous. */}
+            <button
+              type="button"
+              onClick={() => setTarget(orphan)}
+              className="underline decoration-dotted underline-offset-2 hover:text-[#FDB913]"
+            >
+              {orphan.title}
+            </button>
+          </li>
         ))}
       </ul>
+
+      {target && <MigrationDialog work={target} onClose={() => setTarget(null)} />}
     </section>
   );
 };

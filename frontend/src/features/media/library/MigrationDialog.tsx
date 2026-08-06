@@ -1,0 +1,156 @@
+import React, { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Loader2 } from 'lucide-react';
+import { Modal } from '../../../components/ui/Modal';
+import { Button } from '../../../components/ui/Button';
+import { apiClient } from '../../../utils/apiClient';
+import { exploreService } from '../../explore/services/exploreService';
+import { useGlobalSearch } from '../../../pages/explore/tachidesk/globalSearch/useGlobalSearch';
+import type { Source } from '../../../pages/explore/tachidesk/types';
+import { migrateWork, type MigrationReport, type Orphan } from './libraryMigrationService';
+import { MigrationCandidateList, type PickedCandidate } from './MigrationCandidateList';
+
+export interface MigrationDialogProps {
+  work: Orphan;
+  onClose: () => void;
+}
+
+/** Dialogue de migration d'une œuvre orpheline (Task 6). Deux règles tiennent
+ *  tout le fichier :
+ *
+ *  1. Un candidat cliqué porte l'id de SA section (voir `MigrationCandidateList`),
+ *     jamais celui d'un sélecteur global — c'est le défaut qui, ailleurs,
+ *     aurait enregistré une œuvre AnimeSama comme venant de MangaDex.
+ *  2. Cliquer un candidat le SÉLECTIONNE seulement ; un second bouton migre.
+ *     Aucune migration sur la seule foi du titre.
+ *
+ *  La cible doit exister au catalogue AVANT que `/library/migrate/` ne
+ *  l'accepte : `confirm()` importe donc d'abord (même route que
+ *  l'explorateur), et ne migre qu'ensuite — jamais l'inverse. */
+export const MigrationDialog: React.FC<MigrationDialogProps> = ({ work, onClose }) => {
+  const { t, i18n } = useTranslation();
+  const [sources, setSources] = useState<Source[]>([]);
+  const { sections, run } = useGlobalSearch(sources, i18n.language);
+  const [picked, setPicked] = useState<PickedCandidate | null>(null);
+  const [report, setReport] = useState<MigrationReport | null>(null);
+  const [migrating, setMigrating] = useState(false);
+  const [migrateError, setMigrateError] = useState<string | null>(null);
+
+  // Les sources installées ne sont connues qu'ici : `useGlobalSearch` les
+  // reçoit en argument, il ne les charge pas lui-même (voir TachideskExplorerPage,
+  // qui les tient déjà pour l'explorateur — mais ce dialogue n'a pas accès à
+  // ce hook géant, et n'a besoin que de la liste).
+  useEffect(() => {
+    let cancelled = false;
+    exploreService
+      .getSuwayomiSources()
+      .then((data) => {
+        if (!cancelled) setSources(Array.isArray(data) ? (data as unknown as Source[]) : []);
+      })
+      .catch(() => {
+        if (!cancelled) setSources([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+    // Montage unique : `exploreService` est un import stable, pas une valeur
+    // de rendu — rien d'autre à mettre dans ce tableau de dépendances.
+  }, []);
+
+  // Lance la recherche multi-source sur le titre de l'orpheline dès que les
+  // sources sont connues : l'utilisateur n'a rien à taper, le titre est déjà
+  // connu de la bibliothèque.
+  useEffect(() => {
+    if (sources.length > 0) run(work.title);
+  }, [sources, run, work.title]);
+
+  const confirm = async () => {
+    if (!picked) return;
+    setMigrating(true);
+    setMigrateError(null);
+    try {
+      // La route de migration exige que la cible existe déjà au catalogue :
+      // on emprunte le MÊME chemin d'import que l'explorateur (voir
+      // MangaDetailModal / useTachideskExplorer) plutôt que d'en maintenir un
+      // second qui dupliquerait la création du MediaItem.
+      await apiClient('/api/v1/explore/suwayomi/import/', {
+        method: 'POST',
+        body: JSON.stringify({
+          source_id: picked.sourceId,
+          suwayomi_manga_id: picked.manga.id,
+        }),
+      });
+      const result = await migrateWork(
+        work.external_id,
+        `suwayomi:${picked.sourceId}:${picked.manga.id}`,
+      );
+      setReport(result);
+    } catch {
+      // apiClient a déjà notifié l'échec réseau (import ou migration) par
+      // toast — ce message local explique seulement qu'aucun rapport n'est
+      // arrivé, sans dupliquer ce que le toast vient de dire.
+      setMigrateError(t('library.migration_failed', 'La migration a échoué.'));
+    } finally {
+      setMigrating(false);
+    }
+  };
+
+  return (
+    <Modal isOpen onClose={onClose} title={work.title} size="lg">
+      <div className="space-y-5">
+        {report ? (
+          <div className="space-y-3 text-xs text-white/70">
+            <p>
+              {t('library.migration_matched', '{{count}} chapitre(s) rattaché(s).', {
+                count: report.matched,
+              })}
+            </p>
+
+            {report.unmatched.length > 0 && (
+              <div>
+                <p className="text-[#FDB913]">
+                  {t('library.migration_unmatched', 'Sans équivalent chez la nouvelle source :')}
+                </p>
+                <ul className="mt-1 list-disc pl-4">
+                  {report.unmatched.map((number) => (
+                    <li key={number}>{number}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {/* Toujours affichée : c'est le SEUL endroit où l'utilisateur
+                apprend que ses chapitres hors-ligne restent sous l'ancienne
+                clé (indexés sur un identifiant qui contient la source), donc
+                lisibles mais plus rattachés à l'œuvre migrée. */}
+            <p className="text-white/40">
+              {t(
+                'library.migration_offline_note',
+                "Vos chapitres déjà téléchargés restent lisibles depuis la page Hors-ligne, sous l'ancien titre.",
+              )}
+            </p>
+          </div>
+        ) : (
+          <>
+            <MigrationCandidateList sections={sections} picked={picked} onPick={setPicked} />
+
+            {migrateError && <p className="text-xs text-red-400">{migrateError}</p>}
+
+            <div className="flex justify-end gap-2">
+              <Button variant="outline" onClick={onClose}>
+                {t('common.cancel', 'Annuler')}
+              </Button>
+              <Button onClick={() => void confirm()} disabled={!picked || migrating}>
+                {migrating ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  t('library.migration_confirm', 'Migrer vers cette œuvre')
+                )}
+              </Button>
+            </div>
+          </>
+        )}
+      </div>
+    </Modal>
+  );
+};
