@@ -4,14 +4,17 @@ import { Play, MessageSquare, Heart, Sparkles } from 'lucide-react';
 
 export const Timeline: React.FC = () => {
   const { segments, selectedSegmentId, selectSegment } = useVideoRagStore();
-  
+
   if (!segments || segments.length === 0) {
     return (
-      <div className="h-32 bg-black/30 border border-dashed border-white/10 rounded-2xl flex flex-col items-center justify-center p-6 text-center animate-pulse">
-        <Sparkles className="w-6 h-6 text-white/20 mb-2" />
-        <p className="text-xs font-bold text-white/50 uppercase tracking-widest">Aucun segment chargé</p>
-        <p className="text-[10px] text-white/30 mt-1 max-w-md">
-          Saisissez des mots-clés dans l'explorateur sémantique ou utilisez les suggestions pour localiser les scènes.
+      <div className="h-32 bg-black/30 border border-dashed border-surface-text/10 rounded-2xl flex flex-col items-center justify-center p-6 text-center animate-pulse">
+        <Sparkles className="w-6 h-6 text-surface-muted mb-2" />
+        <p className="text-xs font-bold text-surface-muted uppercase tracking-widest">
+          Aucun segment chargé
+        </p>
+        <p className="text-[10px] text-surface-muted mt-1 max-w-md">
+          Saisissez des mots-clés dans l'explorateur sémantique ou utilisez les suggestions pour
+          localiser les scènes.
         </p>
       </div>
     );
@@ -46,27 +49,32 @@ export const Timeline: React.FC = () => {
 
   return (
     <div className="space-y-3">
-      <div className="flex justify-between items-center text-[10px] font-black text-white/40 uppercase tracking-widest px-1">
+      <div className="flex justify-between items-center text-[10px] font-black text-surface-muted uppercase tracking-widest px-1">
         <span>Séquence Chronologique</span>
-        <span>{segments.length} segment{segments.length > 1 ? 's' : ''} trouvé{segments.length > 1 ? 's' : ''}</span>
+        <span>
+          {segments.length} segment{segments.length > 1 ? 's' : ''} trouvé
+          {segments.length > 1 ? 's' : ''}
+        </span>
       </div>
-      <div className="h-32 bg-black/60 border border-white/5 rounded-2xl flex items-center px-4 overflow-x-auto gap-4 scrollbar-thin scrollbar-thumb-white/10 scrollbar-track-transparent py-2">
+      <div className="h-32 bg-black/60 border border-surface-text/5 rounded-2xl flex items-center px-4 overflow-x-auto gap-4 scrollbar-thin scrollbar-thumb-white/10 scrollbar-track-transparent py-2">
         {segments.map((seg, index) => {
           const isSelected = seg.id === selectedSegmentId;
           return (
-            <button 
+            <button
               key={seg.id}
               className={`h-24 w-44 flex-shrink-0 border rounded-xl p-3 text-xs flex flex-col justify-between text-left transition-all duration-300 hover:scale-102 cursor-pointer ${getTypeColors(seg.type, isSelected)}`}
               onClick={() => selectSegment(seg.id)}
             >
               <div className="flex justify-between items-center w-full">
-                <span className="text-[10px] font-bold text-white/50 tracking-wider">#{index + 1}</span>
-                <span className="text-[10px] font-black tracking-widest bg-black/40 px-2 py-0.5 rounded border border-white/5">
+                <span className="text-[10px] font-bold text-surface-muted tracking-wider">
+                  #{index + 1}
+                </span>
+                <span className="text-[10px] font-black tracking-widest bg-black/40 px-2 py-0.5 rounded border border-surface-text/5">
                   {seg.start}s - {seg.end === -1 ? 'Fin' : `${seg.end}s`}
                 </span>
               </div>
-              
-              <p className="text-[11px] font-semibold text-white/80 line-clamp-2 leading-relaxed my-1.5 flex-grow">
+
+              <p className="text-[11px] font-semibold text-surface-text/80 line-clamp-2 leading-relaxed my-1.5 flex-grow">
                 {seg.description}
               </p>
 

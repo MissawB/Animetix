@@ -102,7 +102,7 @@ const VsBattlePage: React.FC = () => {
 
   return (
     <AnimatedPage>
-      <div className="min-h-screen bg-[#0B0C10] text-[#F4F1E8]">
+      <div className="min-h-screen bg-surface-bg text-surface-text">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 py-16">
           <header className="relative mb-16">
             <div
@@ -113,13 +113,13 @@ const VsBattlePage: React.FC = () => {
               <span className="explore-stamp -rotate-2" aria-hidden>
                 闘
               </span>
-              <span className="text-[10px] font-black uppercase tracking-[0.3em] text-[#E8442B]">
+              <span className="text-[10px] font-black uppercase tracking-[0.3em] text-accent-ink">
                 {t('games.vs_battle.tagline', "Défis Trans-Dimensionnels arbitrés par l'IA")}
               </span>
               <button
                 type="button"
                 onClick={() => setShowHelp(true)}
-                className="ml-auto inline-flex items-center gap-2 rounded-full border border-[#F4F1E8]/15 px-4 py-2 text-[10px] font-black uppercase tracking-widest text-[#8F94A5] transition-colors hover:border-[#FDB913] hover:text-[#F4F1E8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FDB913] bg-transparent cursor-pointer"
+                className="ml-auto inline-flex items-center gap-2 rounded-full border border-surface-text/15 px-4 py-2 text-[10px] font-black uppercase tracking-widest text-surface-muted transition-colors hover:border-warning-ink hover:text-surface-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-warning-ink bg-transparent cursor-pointer"
               >
                 <CircleHelp className="h-4 w-4" aria-hidden="true" />
                 {t('games.vs_battle.help_button', 'Comment ça marche')}
@@ -131,7 +131,7 @@ const VsBattlePage: React.FC = () => {
                 ULTIMATUM
               </span>
             </h1>
-            <span className="relative mt-8 block h-px bg-[#F4F1E8]/10" aria-hidden />
+            <span className="relative mt-8 block h-px bg-surface-text/10" aria-hidden />
           </header>
 
           <div className="space-y-16">
@@ -143,10 +143,10 @@ const VsBattlePage: React.FC = () => {
                   <div className="max-w-xl mx-auto">
                     <div className="grid grid-cols-2 gap-5 sm:gap-8 relative">
                       <div
-                        className={`hidden sm:flex absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-20 h-14 w-14 -rotate-3 items-center justify-center rounded-[4px] border-2 bg-[#0B0C10] shadow-[0_0_30px_rgba(232,68,43,0.35)] ${
+                        className={`hidden sm:flex absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-20 h-14 w-14 -rotate-3 items-center justify-center rounded-[4px] border-2 bg-surface-bg shadow-[0_0_30px_rgba(232,68,43,0.35)] ${
                           isMirror
-                            ? 'border-[#FDB913] text-[#FDB913]'
-                            : 'border-[#E8442B] text-[#E8442B]'
+                            ? 'border-warning-ink text-warning-ink'
+                            : 'border-shu text-accent-ink'
                         }`}
                       >
                         <span className="text-xl font-black italic">VS</span>
@@ -174,7 +174,7 @@ const VsBattlePage: React.FC = () => {
                     </div>
                     {isMirror && (
                       <div className="mt-4 flex justify-center">
-                        <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#FDB913]/10 border border-[#FDB913]/40 text-[#FDB913] text-[10px] font-black uppercase tracking-[0.25em]">
+                        <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#FDB913]/10 border border-warning-ink/40 text-warning-ink text-[10px] font-black uppercase tracking-[0.25em]">
                           <Swords className="w-3.5 h-3.5" />{' '}
                           {t('games.vs_battle.mirror_match', 'Match miroir')}
                         </span>
@@ -193,7 +193,7 @@ const VsBattlePage: React.FC = () => {
                   />
 
                   {error && (
-                    <div className="bg-[#E8442B]/10 text-[#E8442B] p-6 rounded-xl flex items-center justify-center gap-3 font-black uppercase italic border border-[#E8442B]/25">
+                    <div className="bg-shu/10 text-accent-ink p-6 rounded-xl flex items-center justify-center gap-3 font-black uppercase italic border border-shu/25">
                       <AlertCircle className="w-6 h-6" />
                       {error}
                     </div>
@@ -204,7 +204,7 @@ const VsBattlePage: React.FC = () => {
                       type="submit"
                       size="lg"
                       disabled={isLoading || !selectedA || !selectedB}
-                      className="!bg-gradient-to-br !from-[#FDB913] !to-[#E8442B] text-[#0B0C10] font-black text-2xl md:text-3xl italic uppercase px-12 md:px-16 py-8 md:py-10 rounded-2xl shadow-2xl shadow-[#E8442B]/20 hover:scale-105 transition-all border-none disabled:opacity-40 disabled:hover:scale-100"
+                      className="!bg-gradient-to-br !from-[#FDB913] !to-[#E8442B] text-on-accent font-black text-2xl md:text-3xl italic uppercase px-12 md:px-16 py-8 md:py-10 rounded-2xl shadow-2xl shadow-[#E8442B]/20 hover:scale-105 transition-all border-none disabled:opacity-40 disabled:hover:scale-100"
                     >
                       {isLoading ? (
                         <span className="flex items-center gap-4">
@@ -246,7 +246,7 @@ const VsBattlePage: React.FC = () => {
                 type="button"
                 onClick={() => setShowHelp(false)}
                 aria-label={t('games.vs_battle.close_help', "Fermer l'aide")}
-                className="absolute right-4 top-4 z-10 rounded-full p-2 text-white transition-colors hover:bg-white/10 bg-transparent border-none cursor-pointer"
+                className="absolute right-4 top-4 z-10 rounded-full p-2 text-surface-text transition-colors hover:bg-surface-text/10 bg-transparent border-none cursor-pointer"
               >
                 <X className="h-6 w-6" />
               </button>

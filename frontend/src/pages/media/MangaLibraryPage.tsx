@@ -138,12 +138,12 @@ export const MangaLibraryPage: React.FC = () => {
 
   return (
     <AnimatedPage>
-      <div className="min-h-screen bg-[#05050a] text-white">
-        <header className="sticky top-0 z-50 bg-[#05050a]/80 backdrop-blur-xl border-b border-white/5 px-6 py-4 flex items-center justify-between">
+      <div className="min-h-screen bg-surface-bg text-surface-text">
+        <header className="sticky top-0 z-50 bg-surface-bg/80 backdrop-blur-xl border-b border-surface-text/5 px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-6">
             <button
               onClick={() => navigate(-1)}
-              className="p-2 hover:bg-white/5 rounded-full transition-colors animate-hover"
+              className="p-2 hover:bg-surface-text/5 rounded-full transition-colors animate-hover"
             >
               <ArrowLeft className="w-6 h-6" />
             </button>
@@ -169,9 +169,9 @@ export const MangaLibraryPage: React.FC = () => {
           <LibraryBackupPanel />
 
           {/* Tabs and Controls */}
-          <div className="flex flex-col md:flex-row gap-6 justify-between items-center mb-8 border-b border-white/5 pb-6">
+          <div className="flex flex-col md:flex-row gap-6 justify-between items-center mb-8 border-b border-surface-text/5 pb-6">
             {/* Tabs */}
-            <div className="flex bg-white/5 p-1.5 rounded-2xl gap-1 w-full md:w-auto">
+            <div className="flex bg-surface-text/5 p-1.5 rounded-2xl gap-1 w-full md:w-auto">
               {(['all', 'reading', 'plan_to_read', 'completed'] as const).map((tab) => (
                 <button
                   key={tab}
@@ -179,7 +179,7 @@ export const MangaLibraryPage: React.FC = () => {
                   className={`flex-grow md:flex-grow-0 px-5 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all duration-300 ${
                     activeTab === tab
                       ? 'bg-gradient-to-r from-yellow-400 to-orange-500 text-black shadow-lg font-black scale-105'
-                      : 'text-white/60 hover:text-white hover:bg-white/5'
+                      : 'text-surface-muted hover:text-surface-text hover:bg-surface-text/5'
                   }`}
                 >
                   {tab === 'all' && t('library.tab_all', 'Tous')}
@@ -187,7 +187,7 @@ export const MangaLibraryPage: React.FC = () => {
                   {tab === 'plan_to_read' && t('library.tab_plan', 'À lire')}
                   {tab === 'completed' && t('library.tab_completed', 'Terminés')}
                   <span
-                    className={`ml-2 px-1.5 py-0.5 rounded-md text-[9px] ${activeTab === tab ? 'bg-black/20 text-black' : 'bg-white/10 text-white/60'}`}
+                    className={`ml-2 px-1.5 py-0.5 rounded-md text-[9px] ${activeTab === tab ? 'bg-black/20 text-black' : 'bg-surface-text/10 text-surface-muted'}`}
                   >
                     {getCount(tab)}
                   </span>
@@ -199,33 +199,33 @@ export const MangaLibraryPage: React.FC = () => {
             <div className="flex flex-col sm:flex-row gap-4 w-full md:w-auto items-center">
               {/* Search */}
               <div className="relative w-full sm:w-64">
-                <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-white/40" />
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-surface-muted" />
                 <input
                   type="text"
                   aria-label={t('library.search_placeholder', 'Rechercher un manga...')}
                   placeholder={t('library.search_placeholder', 'Rechercher un manga...')}
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full pl-11 pr-4 py-2.5 bg-white/5 border border-white/5 hover:border-white/10 focus:border-yellow-400/50 outline-none rounded-2xl text-xs transition-all text-white placeholder-white/40"
+                  className="w-full pl-11 pr-4 py-2.5 bg-surface-text/5 border border-surface-text/5 hover:border-surface-text/10 focus:border-yellow-400/50 outline-none rounded-2xl text-xs transition-all text-surface-text placeholder-white/40"
                 />
               </div>
 
               {/* Sort Dropdown */}
-              <div className="flex items-center gap-2 bg-white/5 border border-white/5 rounded-2xl px-4 py-2.5 w-full sm:w-auto justify-between">
-                <SlidersHorizontal className="w-4 h-4 text-white/40" />
+              <div className="flex items-center gap-2 bg-surface-text/5 border border-surface-text/5 rounded-2xl px-4 py-2.5 w-full sm:w-auto justify-between">
+                <SlidersHorizontal className="w-4 h-4 text-surface-muted" />
                 <select
                   aria-label={t('library.sort_label', 'Trier par')}
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value as 'title' | 'unread' | 'date_added')}
-                  className="bg-transparent text-xs font-black uppercase tracking-wider text-white border-none outline-none cursor-pointer"
+                  className="bg-transparent text-xs font-black uppercase tracking-wider text-surface-text border-none outline-none cursor-pointer"
                 >
-                  <option value="title" className="bg-[#05050a]">
+                  <option value="title" className="bg-surface-bg">
                     {t('library.sort_title', 'Titre')}
                   </option>
-                  <option value="unread" className="bg-[#05050a]">
+                  <option value="unread" className="bg-surface-bg">
                     {t('library.sort_unread', 'Non lus')}
                   </option>
-                  <option value="date_added" className="bg-[#05050a]">
+                  <option value="date_added" className="bg-surface-bg">
                     {t('library.sort_date', 'Ajoutés')}
                   </option>
                 </select>
@@ -274,7 +274,7 @@ export const MangaLibraryPage: React.FC = () => {
           {loading ? (
             <div className="flex flex-col items-center justify-center py-32 gap-4">
               <Loader2 className="w-8 h-8 animate-spin text-yellow-400" />
-              <p className="text-xs font-black uppercase tracking-widest text-white/40">
+              <p className="text-xs font-black uppercase tracking-widest text-surface-muted">
                 {t('library.loading', 'Synchronisation de la bibliothèque...')}
               </p>
             </div>
@@ -285,7 +285,7 @@ export const MangaLibraryPage: React.FC = () => {
                 <h2 className="text-xl font-black uppercase tracking-widest text-red-400 mb-2">
                   {t('library.error_title', 'Bibliothèque indisponible')}
                 </h2>
-                <p className="text-sm text-white/40 max-w-md mx-auto">
+                <p className="text-sm text-surface-muted max-w-md mx-auto">
                   {t(
                     'library.error_subtitle',
                     'Impossible de charger vos mangas. Vérifiez votre connexion ou reconnectez-vous, puis réessayez.',
@@ -300,13 +300,13 @@ export const MangaLibraryPage: React.FC = () => {
               </button>
             </div>
           ) : filteredFavorites.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-24 text-center gap-6 bg-white/5 border border-white/5 backdrop-blur-xl rounded-3xl p-8">
-              <Folder className="w-16 h-16 text-white/20 animate-pulse" />
+            <div className="flex flex-col items-center justify-center py-24 text-center gap-6 bg-surface-text/5 border border-surface-text/5 backdrop-blur-xl rounded-3xl p-8">
+              <Folder className="w-16 h-16 text-surface-muted animate-pulse" />
               <div>
-                <h2 className="text-xl font-black uppercase tracking-widest text-white mb-2">
+                <h2 className="text-xl font-black uppercase tracking-widest text-surface-text mb-2">
                   {t('library.empty_title', 'Bibliothèque vide')}
                 </h2>
-                <p className="text-sm text-white/40 max-w-md mx-auto">
+                <p className="text-sm text-surface-muted max-w-md mx-auto">
                   {t(
                     'library.empty_subtitle',
                     "Ajoutez des mangas à votre bibliothèque depuis l'explorateur pour les organiser et suivre votre lecture.",

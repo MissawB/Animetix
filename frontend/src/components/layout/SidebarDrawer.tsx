@@ -24,11 +24,11 @@ interface NavDef {
 
 const SectionLabel: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <div className="mt-6 mb-2 flex items-center gap-2 px-1 first:mt-0">
-    <span className="h-3 w-0.5 flex-none bg-[#E8442B]" aria-hidden />
-    <span className="whitespace-nowrap text-[10px] font-black uppercase tracking-[0.22em] text-[#8F94A5]">
+    <span className="h-3 w-0.5 flex-none bg-shu" aria-hidden />
+    <span className="whitespace-nowrap text-[10px] font-black uppercase tracking-[0.22em] text-surface-muted">
       {children}
     </span>
-    <span className="h-px flex-1 bg-[#F4F1E8]/10" aria-hidden />
+    <span className="h-px flex-1 bg-surface-text/10" aria-hidden />
   </div>
 );
 
@@ -45,16 +45,16 @@ const NavItem: React.FC<{ item: NavDef; active: boolean; onClick: () => void }> 
       aria-current={active ? 'page' : undefined}
       className={`group relative flex items-center gap-3 rounded-xl py-2.5 pl-3 pr-2.5 no-underline transition-all duration-200 ${
         active
-          ? 'bg-[#E8442B] text-[#F4F1E8]'
-          : 'text-[#8F94A5] hover:translate-x-0.5 hover:bg-[#F4F1E8]/[0.05] hover:text-[#F4F1E8]'
+          ? 'bg-shu text-on-accent'
+          : 'text-surface-muted hover:translate-x-0.5 hover:bg-surface-text/[0.05] hover:text-surface-text'
       }`}
     >
       {active && (
-        <span className="absolute left-0 top-1/2 h-7 w-1 -translate-y-1/2 rounded-r-full bg-[#F4F1E8]" />
+        <span className="absolute left-0 top-1/2 h-7 w-1 -translate-y-1/2 rounded-r-full bg-surface-text" />
       )}
       <span
         className={`grid h-8 w-8 shrink-0 place-items-center text-xl font-black leading-none ${
-          active ? 'text-[#F4F1E8]' : 'text-[#8F94A5] group-hover:text-[#F4F1E8]'
+          active ? 'text-surface-text' : 'text-surface-muted group-hover:text-surface-text'
         }`}
         aria-hidden
       >
@@ -126,7 +126,7 @@ const SidebarDrawer: React.FC<SidebarDrawerProps> = ({
   return (
     <aside
       id="manga-sidebar"
-      className={`fixed left-0 top-0 z-[2000] flex h-screen w-[310px] flex-col overflow-y-auto border-r border-[#F4F1E8]/10 bg-[#0B0C10] text-[#F4F1E8] shadow-[20px_0_60px_rgba(0,0,0,0.5)] transition-transform duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] ${
+      className={`fixed left-0 top-0 z-[2000] flex h-screen w-[310px] flex-col overflow-y-auto border-r border-surface-text/10 bg-surface-bg text-surface-text shadow-[20px_0_60px_rgba(0,0,0,0.5)] transition-transform duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] ${
         isSidebarOpen ? 'translate-x-0' : '-translate-x-full'
       }`}
     >
@@ -138,12 +138,12 @@ const SidebarDrawer: React.FC<SidebarDrawerProps> = ({
             alt="Animetix"
             className="h-8 w-8 object-contain transition-transform group-hover:rotate-6"
           />
-          <span className="font-manga text-xl font-black uppercase italic tracking-tighter text-[#F4F1E8]">
-            ANIME<span className="text-[#E8442B]">TIX</span>
+          <span className="font-manga text-xl font-black uppercase italic tracking-tighter text-surface-text">
+            ANIME<span className="text-accent-ink">TIX</span>
           </span>
         </Link>
         <button
-          className="grid h-9 w-9 place-items-center rounded-xl text-[#8F94A5] transition-all duration-300 hover:rotate-90 hover:bg-[#F4F1E8]/10 hover:text-[#F4F1E8]"
+          className="grid h-9 w-9 place-items-center rounded-xl text-surface-muted transition-all duration-300 hover:rotate-90 hover:bg-surface-text/10 hover:text-surface-text"
           onClick={close}
           aria-label={t('nav.close_menu', 'Fermer le menu')}
         >
@@ -157,20 +157,20 @@ const SidebarDrawer: React.FC<SidebarDrawerProps> = ({
           <Link
             to={`/profile/${user.username}/`}
             onClick={close}
-            className="group mb-5 block rounded-2xl border border-[#FDB913]/25 bg-[#0F1016] p-4 no-underline transition-all hover:border-[#FDB913]/60"
+            className="group mb-5 block rounded-2xl border border-warning-ink/25 bg-surface-card p-4 no-underline transition-all hover:border-warning-ink/60"
           >
             <div className="mb-3.5 flex items-center gap-3">
               <Avatar
                 src={user.avatar}
                 name={user.username ?? '?'}
-                className="h-12 w-12 shrink-0 rotate-3 rounded-2xl border-2 border-[#0B0C10] text-xl font-black italic shadow-md transition-transform group-hover:rotate-0"
-                fallbackClassName="bg-[#FDB913] text-[#0B0C10]"
+                className="h-12 w-12 shrink-0 rotate-3 rounded-2xl border-2 border-surface-bg text-xl font-black italic shadow-md transition-transform group-hover:rotate-0"
+                fallbackClassName="bg-[#FDB913] text-on-accent"
               />
               <div className="min-w-0">
-                <p className="font-manga m-0 truncate text-base font-black uppercase italic text-[#F4F1E8]">
+                <p className="font-manga m-0 truncate text-base font-black uppercase italic text-surface-text">
                   {user.username}
                 </p>
-                <p className="m-0 text-[10px] font-black uppercase tracking-widest text-[#FDB913]">
+                <p className="m-0 text-[10px] font-black uppercase tracking-widest text-warning-ink">
                   {user.tier === 'premium'
                     ? t('nav.tier_boosted', 'Boosté')
                     : t('nav.tier_standard', 'Standard')}{' '}
@@ -178,13 +178,13 @@ const SidebarDrawer: React.FC<SidebarDrawerProps> = ({
                 </p>
               </div>
             </div>
-            <div className="h-2 w-full overflow-hidden rounded-full bg-[#F4F1E8]/10">
+            <div className="h-2 w-full overflow-hidden rounded-full bg-surface-text/10">
               <div
                 className="h-full rounded-full bg-[#FDB913] transition-all"
                 style={{ width: `${xpProgress}%` }}
               ></div>
             </div>
-            <div className="mt-2 flex justify-between text-[10px] font-black text-[#8F94A5]">
+            <div className="mt-2 flex justify-between text-[10px] font-black text-surface-muted">
               <span>{t('nav.xp_amount', { defaultValue: '{{xp}} XP', xp })}</span>
               <span>
                 {t('nav.xp_to_next', {
@@ -253,12 +253,12 @@ const SidebarDrawer: React.FC<SidebarDrawerProps> = ({
 
         {/* Admin — the dashboard hub gives access to every admin tool */}
         {user?.is_staff && (
-          <div className="mt-8 border-t border-[#F4F1E8]/10 pt-6">
+          <div className="mt-8 border-t border-surface-text/10 pt-6">
             <SectionLabel>{t('nav.admin_tools', 'Admin')}</SectionLabel>
             <Link
               to="/admin/dashboard/"
               onClick={close}
-              className="flex w-full items-center justify-center gap-2.5 rounded-2xl bg-[#E8442B] py-3 text-xs font-black italic uppercase text-[#F4F1E8] no-underline transition-all hover:bg-[#c93a24]"
+              className="flex w-full items-center justify-center gap-2.5 rounded-2xl bg-shu py-3 text-xs font-black italic uppercase text-on-accent no-underline transition-all hover:bg-shu-bright"
             >
               <span className="text-base font-black leading-none" aria-hidden>
                 管

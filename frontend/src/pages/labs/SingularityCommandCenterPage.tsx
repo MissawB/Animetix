@@ -40,8 +40,8 @@ const SingularityCommandCenterPage: React.FC = () => {
     return (
       <LabPage>
         <div className="flex min-h-[60vh] flex-col items-center justify-center gap-6">
-          <Loader2 className="h-14 w-14 animate-spin text-[#FDB913]" aria-hidden="true" />
-          <span className="text-[10px] font-black uppercase tracking-[0.3em] text-[#8F94A5]">
+          <Loader2 className="h-14 w-14 animate-spin text-warning-ink" aria-hidden="true" />
+          <span className="text-[10px] font-black uppercase tracking-[0.3em] text-surface-muted">
             Connexion au cluster…
           </span>
         </div>
@@ -90,17 +90,17 @@ const SingularityCommandCenterPage: React.FC = () => {
                 <LabPanel title={svc.name} corner={`node · ${svc.id}`} className="h-full">
                   <div className="space-y-6">
                     <div className="flex items-center gap-3">
-                      <span className="rounded-xl border border-[#F4F1E8]/10 bg-[#0B0C10] p-3 text-[#FDB913]">
+                      <span className="rounded-xl border border-surface-text/10 bg-surface-bg p-3 text-warning-ink">
                         {SERVICE_ICONS[svc.id]}
                       </span>
                       <span className="flex items-center gap-2">
                         <span
                           className={`h-1.5 w-1.5 rounded-full ${
-                            svc.status === 'online' ? 'bg-[#FDB913]' : 'bg-[#E8442B]'
+                            svc.status === 'online' ? 'bg-[#FDB913]' : 'bg-shu'
                           }`}
                           aria-hidden
                         />
-                        <span className="text-[10px] font-black uppercase tracking-widest text-[#8F94A5]">
+                        <span className="text-[10px] font-black uppercase tracking-widest text-surface-muted">
                           {svc.status}
                         </span>
                       </span>
@@ -108,15 +108,15 @@ const SingularityCommandCenterPage: React.FC = () => {
 
                     {/* Charge */}
                     <div className="space-y-2">
-                      <div className="flex justify-between text-[9px] font-black uppercase tracking-widest text-[#8F94A5]">
+                      <div className="flex justify-between text-[9px] font-black uppercase tracking-widest text-surface-muted">
                         <span>Charge de calcul</span>
                         <span>{svc.load}%</span>
                       </div>
-                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#F4F1E8]/10">
+                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-text/10">
                         <motion.div
                           initial={{ width: 0 }}
                           animate={{ width: `${svc.load}%` }}
-                          className={`h-full ${svc.load > 70 ? 'bg-[#E8442B]' : 'bg-[#FDB913]'}`}
+                          className={`h-full ${svc.load > 70 ? 'bg-shu' : 'bg-[#FDB913]'}`}
                         />
                       </div>
                     </div>
@@ -126,12 +126,12 @@ const SingularityCommandCenterPage: React.FC = () => {
                       {Object.entries(svc.metrics).map(([key, val]) => (
                         <div
                           key={key}
-                          className="rounded-xl border border-[#F4F1E8]/10 bg-[#0B0C10] p-3"
+                          className="rounded-xl border border-surface-text/10 bg-surface-bg p-3"
                         >
-                          <span className="mb-1 block text-[8px] font-black uppercase tracking-widest text-[#8F94A5]">
+                          <span className="mb-1 block text-[8px] font-black uppercase tracking-widest text-surface-muted">
                             {key.replace('_', ' ')}
                           </span>
-                          <span className="font-manga text-xs font-black italic text-[#F4F1E8]">
+                          <span className="font-manga text-xs font-black italic text-surface-text">
                             {String(val)}
                           </span>
                         </div>
@@ -153,10 +153,10 @@ const SingularityCommandCenterPage: React.FC = () => {
                 { label: 'Synchro', value: '1.2ms' },
               ].map((spec) => (
                 <div key={spec.label} className="space-y-1">
-                  <span className="block text-[9px] font-black uppercase tracking-widest text-[#8F94A5]">
+                  <span className="block text-[9px] font-black uppercase tracking-widest text-surface-muted">
                     {spec.label}
                   </span>
-                  <span className="font-manga text-sm font-black italic text-[#F4F1E8]">
+                  <span className="font-manga text-sm font-black italic text-surface-text">
                     {spec.value}
                   </span>
                 </div>
@@ -180,24 +180,24 @@ const SingularityCommandCenterPage: React.FC = () => {
               {data?.events?.map((event, i) => (
                 <div
                   key={i}
-                  className="flex gap-4 border-l-2 border-[#F4F1E8]/10 py-1 pl-4 transition-colors hover:border-[#FDB913]/50"
+                  className="flex gap-4 border-l-2 border-surface-text/10 py-1 pl-4 transition-colors hover:border-warning-ink/50"
                 >
                   <span
                     className={`mt-1.5 h-2 w-2 flex-none rounded-full ${
-                      i === 0 ? 'bg-[#FDB913]' : 'bg-[#F4F1E8]/20'
+                      i === 0 ? 'bg-[#FDB913]' : 'bg-surface-text/20'
                     }`}
                     aria-hidden
                   />
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
-                      <span className="text-[9px] font-black uppercase tracking-widest text-[#FDB913]">
+                      <span className="text-[9px] font-black uppercase tracking-widest text-warning-ink">
                         {new Date(event.time).toLocaleTimeString()}
                       </span>
-                      <span className="text-[9px] font-black uppercase tracking-widest text-[#8F94A5]">
+                      <span className="text-[9px] font-black uppercase tracking-widest text-surface-muted">
                         {event.type}
                       </span>
                     </div>
-                    <p className="text-xs font-bold leading-relaxed text-[#F4F1E8]/80">
+                    <p className="text-xs font-bold leading-relaxed text-surface-text/80">
                       {event.msg}
                     </p>
                   </div>
@@ -205,9 +205,9 @@ const SingularityCommandCenterPage: React.FC = () => {
               ))}
             </div>
 
-            <div className="mt-6 flex items-center gap-4 rounded-xl border border-[#E8442B]/25 bg-[#E8442B]/[0.05] p-4">
-              <AlertTriangle className="h-5 w-5 flex-none text-[#E8442B]" aria-hidden="true" />
-              <span className="text-[10px] font-black uppercase tracking-widest text-[#8F94A5]">
+            <div className="mt-6 flex items-center gap-4 rounded-xl border border-shu/25 bg-shu/[0.05] p-4">
+              <AlertTriangle className="h-5 w-5 flex-none text-accent-ink" aria-hidden="true" />
+              <span className="text-[10px] font-black uppercase tracking-widest text-surface-muted">
                 Aucune anomalie critique détectée sur les dernières 24 h.
               </span>
             </div>
@@ -215,10 +215,10 @@ const SingularityCommandCenterPage: React.FC = () => {
 
           {/* Infrastructure */}
           <LabPanel title="Carte d'infrastructure">
-            <div className="flex aspect-square items-center justify-center rounded-xl border border-[#F4F1E8]/10 bg-[#0B0C10]">
-              <Cpu className="h-20 w-20 text-[#8F94A5]/40" aria-hidden="true" />
+            <div className="flex aspect-square items-center justify-center rounded-xl border border-surface-text/10 bg-surface-bg">
+              <Cpu className="h-20 w-20 text-surface-muted/40" aria-hidden="true" />
             </div>
-            <div className="mt-4 flex items-center justify-between text-[9px] font-black uppercase tracking-widest text-[#8F94A5]">
+            <div className="mt-4 flex items-center justify-between text-[9px] font-black uppercase tracking-widest text-surface-muted">
               <span>Région : europe-west9</span>
               <span>Multi-tenant : oui</span>
             </div>

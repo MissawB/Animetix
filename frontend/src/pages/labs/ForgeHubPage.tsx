@@ -130,13 +130,13 @@ const ForgeHubPage: React.FC = () => {
 
   return (
     <AnimatedPage>
-      <div className="min-h-screen flex flex-col items-center justify-center px-6 py-20 relative overflow-hidden bg-[#020202]">
+      <div className="min-h-screen flex flex-col items-center justify-center px-6 py-20 relative overflow-hidden bg-surface-bg">
         {/* Particles */}
         <div className="fixed inset-0 pointer-events-none z-0">
           {particleConfig.map((p, i) => (
             <div
               key={i}
-              className="absolute w-1 h-1 bg-white rounded-full particle"
+              className="absolute w-1 h-1 bg-surface-card rounded-full particle"
               style={{
                 left: `${p.left}%`,
                 top: `${p.top}%`,
@@ -153,7 +153,7 @@ const ForgeHubPage: React.FC = () => {
         </div>
 
         <header className="text-center mb-24 z-10">
-          <h1 className="text-7xl font-black italic manga-font uppercase tracking-tighter text-white">
+          <h1 className="text-7xl font-black italic manga-font uppercase tracking-tighter text-surface-text">
             {t('forge_hub.title').split(' ')[0]}{' '}
             <span className="text-red-600 drop-shadow-[0_0_15px_rgba(220,38,38,0.5)]">
               {t('forge_hub.title').split(' ').slice(1).join(' ')}
@@ -185,7 +185,7 @@ const ForgeHubPage: React.FC = () => {
         </div>
 
         <footer className="mt-24 opacity-20 text-center z-10">
-          <p className="text-xs uppercase tracking-[0.4em] text-white">
+          <p className="text-xs uppercase tracking-[0.4em] text-surface-text">
             {t('forge_hub.description')}
           </p>
         </footer>

@@ -122,7 +122,7 @@ export const CategoryPicker: React.FC<CategoryPickerProps> = ({
         )}
 
         {allCategories.length === 0 ? (
-          <p className="text-xs text-white/40">
+          <p className="text-xs text-surface-muted">
             {t('library.category_picker_empty', 'Aucune catégorie pour le moment.')}
           </p>
         ) : (
@@ -134,9 +134,9 @@ export const CategoryPicker: React.FC<CategoryPickerProps> = ({
                   aria-label={category.name}
                   checked={selectedIds.includes(category.id)}
                   onChange={() => toggle(category.id)}
-                  className="h-4 w-4 rounded border-white/20"
+                  className="h-4 w-4 rounded border-surface-text/20"
                 />
-                <span className="text-sm text-white">{category.name}</span>
+                <span className="text-sm text-surface-text">{category.name}</span>
               </li>
             ))}
           </ul>
@@ -159,7 +159,7 @@ export const CategoryPicker: React.FC<CategoryPickerProps> = ({
               onKeyDown={(e) => {
                 if (e.key === 'Enter') void handleCreate();
               }}
-              className="flex-1 rounded-xl border border-white/10 bg-black/20 px-3 py-2 text-sm text-white"
+              className="flex-1 rounded-xl border border-surface-text/10 bg-black/20 px-3 py-2 text-sm text-surface-text"
             />
             <Button
               size="sm"

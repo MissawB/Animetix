@@ -147,20 +147,20 @@ const MangaLabPage: React.FC = () => {
                 type="button"
                 disabled={!previewUrl || loading}
                 onClick={handleClean}
-                className="flex w-full cursor-pointer items-center gap-4 rounded-xl border border-[#F4F1E8]/10 bg-[#0B0C10] p-4 text-left transition-colors hover:border-[#FDB913] disabled:cursor-not-allowed disabled:opacity-50"
+                className="flex w-full cursor-pointer items-center gap-4 rounded-xl border border-surface-text/10 bg-surface-bg p-4 text-left transition-colors hover:border-warning-ink disabled:cursor-not-allowed disabled:opacity-50"
               >
-                <Wand2 className="h-5 w-5 flex-none text-[#FDB913]" aria-hidden="true" />
+                <Wand2 className="h-5 w-5 flex-none text-warning-ink" aria-hidden="true" />
                 <span>
-                  <span className="block text-sm font-bold text-[#F4F1E8]">
+                  <span className="block text-sm font-bold text-surface-text">
                     {t('labs.manga.cleaner_title', 'Bubble Cleaner')}
                   </span>
-                  <span className="mt-0.5 block text-[10px] text-[#8F94A5]">
+                  <span className="mt-0.5 block text-[10px] text-surface-muted">
                     {t('labs.manga.cleaner_desc', 'Effacer les bulles de texte')}
                   </span>
                 </span>
               </button>
 
-              <div className="space-y-4 border-t border-[#F4F1E8]/10 pt-6">
+              <div className="space-y-4 border-t border-surface-text/10 pt-6">
                 <div className="space-y-2">
                   <label htmlFor="target-lang" className={LAB_LABEL}>
                     {t('labs.manga.target_language', 'Langue de Traduction')}
@@ -183,14 +183,14 @@ const MangaLabPage: React.FC = () => {
                   type="button"
                   disabled={!previewUrl || loading}
                   onClick={handleTranslate}
-                  className="flex w-full cursor-pointer items-center gap-4 rounded-xl border border-[#F4F1E8]/10 bg-[#0B0C10] p-4 text-left transition-colors hover:border-[#FDB913] disabled:cursor-not-allowed disabled:opacity-50"
+                  className="flex w-full cursor-pointer items-center gap-4 rounded-xl border border-surface-text/10 bg-surface-bg p-4 text-left transition-colors hover:border-warning-ink disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  <Languages className="h-5 w-5 flex-none text-[#FDB913]" aria-hidden="true" />
+                  <Languages className="h-5 w-5 flex-none text-warning-ink" aria-hidden="true" />
                   <span>
-                    <span className="block text-sm font-bold text-[#F4F1E8]">
+                    <span className="block text-sm font-bold text-surface-text">
                       {t('labs.manga.translator_title', 'Auto-Translator')}
                     </span>
-                    <span className="mt-0.5 block text-[10px] text-[#8F94A5]">
+                    <span className="mt-0.5 block text-[10px] text-surface-muted">
                       {t('labs.manga.translator_desc', 'Traduire la planche')}
                     </span>
                   </span>
@@ -209,14 +209,14 @@ const MangaLabPage: React.FC = () => {
               hint="Importe une planche depuis le panneau d'outils : les versions propre et traduite s'afficheront ici."
             />
           ) : (
-            <section className="relative flex min-h-[600px] flex-col justify-center overflow-hidden rounded-2xl border border-[#F4F1E8]/10 bg-[#0F1016] p-6 sm:p-8">
+            <section className="relative flex min-h-[600px] flex-col justify-center overflow-hidden rounded-2xl border border-surface-text/10 bg-surface-card p-6 sm:p-8">
               {loading && (
-                <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-[#0B0C10]/90">
+                <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-surface-bg/90">
                   <Loader2
-                    className="mb-6 h-12 w-12 animate-spin text-[#FDB913]"
+                    className="mb-6 h-12 w-12 animate-spin text-warning-ink"
                     aria-hidden="true"
                   />
-                  <span className="text-xs font-black uppercase tracking-[0.3em] text-[#8F94A5]">
+                  <span className="text-xs font-black uppercase tracking-[0.3em] text-surface-muted">
                     {t('common.loading')}
                   </span>
                 </div>
@@ -232,8 +232,8 @@ const MangaLabPage: React.FC = () => {
                         disabled={!v.enabled}
                         className={`cursor-pointer rounded-full border px-5 py-2.5 text-xs font-black uppercase tracking-widest transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
                           view === v.id
-                            ? 'border-[#FDB913] bg-[#FDB913]/10 text-[#F4F1E8]'
-                            : 'border-[#F4F1E8]/15 bg-transparent text-[#8F94A5] hover:border-[#F4F1E8]/30 hover:text-[#F4F1E8]'
+                            ? 'border-warning-ink bg-[#FDB913]/10 text-surface-text'
+                            : 'border-surface-text/15 bg-transparent text-surface-muted hover:border-surface-text/30 hover:text-surface-text'
                         }`}
                       >
                         {v.label}

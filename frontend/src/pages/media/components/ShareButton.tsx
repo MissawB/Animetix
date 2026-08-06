@@ -30,7 +30,7 @@ export const ShareButton: React.FC<{ title: string }> = ({ title }) => {
     <button
       onClick={share}
       aria-label={t('media.detail.share', 'Partager')}
-      className="inline-flex items-center gap-2 px-3.5 py-2.5 bg-white/5 border border-white/10 text-white rounded-lg cursor-pointer"
+      className="inline-flex items-center gap-2 px-3.5 py-2.5 bg-surface-text/5 border border-surface-text/10 text-surface-text rounded-lg cursor-pointer"
     >
       {copied ? <Check className="w-4 h-4 text-emerald-400" /> : <Share2 className="w-4 h-4" />}
       {copied && (

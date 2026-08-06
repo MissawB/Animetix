@@ -9,7 +9,7 @@ export const SoloChallenges: React.FC = () => {
 
   return (
     <section className="py-16 text-left">
-      <h2 className="text-3xl font-black mb-12 flex items-baseline text-black dark:text-white uppercase italic manga-font">
+      <h2 className="text-3xl font-black mb-12 flex items-baseline text-surface-text uppercase italic manga-font">
         {isEn ? 'Solo Challenges' : t('home.solo_challenges', 'Défis Solo')}
         <span className="text-yellow-400 text-4xl leading-none ml-1">.</span>
       </h2>
@@ -35,7 +35,7 @@ export const SoloChallenges: React.FC = () => {
 
               <div className="absolute top-[5%] -left-4 z-30 transition-transform duration-500 char-card-text pointer-events-none">
                 <h2
-                  className="manga-font text-white text-4xl leading-[0.7] -rotate-12 tracking-tighter uppercase whitespace-nowrap"
+                  className="manga-font text-surface-text text-4xl leading-[0.7] -rotate-12 tracking-tighter uppercase whitespace-nowrap"
                   style={{
                     textShadow:
                       '-1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000, 0 4px 10px rgba(0,0,0,0.5)',
@@ -48,7 +48,7 @@ export const SoloChallenges: React.FC = () => {
                   </span>
                 </h2>
                 <p
-                  className="manga-font text-white text-xs italic mt-16 ml-10 opacity-90 tracking-wider leading-relaxed max-w-[60%] line-clamp-3"
+                  className="manga-font text-surface-text text-xs italic mt-16 ml-10 opacity-90 tracking-wider leading-relaxed max-w-[60%] line-clamp-3"
                   style={{ textShadow: '1px 1px 2px rgba(0,0,0,0.8)' }}
                 >
                   {mode.description}

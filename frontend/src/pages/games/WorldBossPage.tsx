@@ -58,12 +58,12 @@ const WorldBossPage: React.FC = () => {
   if (error || !boss)
     return (
       <AnimatedPage>
-        <div className="flex min-h-screen flex-col items-center justify-center bg-[#0B0C10] p-6 text-center text-[#F4F1E8]">
-          <Skull size={80} className="mb-6 text-[#8F94A5]/40" />
+        <div className="flex min-h-screen flex-col items-center justify-center bg-surface-bg p-6 text-center text-surface-text">
+          <Skull size={80} className="mb-6 text-surface-muted/40" />
           <h2 className="font-manga mb-4 text-4xl font-black uppercase italic">
             {t('games.world_boss.no_boss_title', 'Aucun boss actif')}
           </h2>
-          <p className="max-w-md text-[#8F94A5]">
+          <p className="max-w-md text-surface-muted">
             {t(
               'games.world_boss.no_boss_desc',
               'Le monde est en sécurité pour le moment... Reviens plus tard pour le prochain raid mondial !',
@@ -85,8 +85,8 @@ const WorldBossPage: React.FC = () => {
   return (
     <AnimatedPage>
       <div
-        className={`min-h-screen bg-[#0B0C10] text-[#F4F1E8] transition-colors ${
-          limiterBreak ? 'bg-[#E8442B]/10' : ''
+        className={`min-h-screen bg-surface-bg text-surface-text transition-colors ${
+          limiterBreak ? 'bg-shu/10' : ''
         }`}
       >
         <div className="mx-auto max-w-7xl px-6 py-12">
@@ -97,9 +97,9 @@ const WorldBossPage: React.FC = () => {
             <h1 className="font-manga text-6xl font-black uppercase italic md:text-7xl">
               {boss.title}
             </h1>
-            <div className="mt-4 flex items-center justify-center gap-6 text-xs font-bold uppercase tracking-widest text-[#8F94A5]">
+            <div className="mt-4 flex items-center justify-center gap-6 text-xs font-bold uppercase tracking-widest text-surface-muted">
               <span className="flex items-center gap-2">
-                <Trophy size={14} className="text-[#FDB913]" />
+                <Trophy size={14} className="text-warning-ink" />
                 {t('games.world_boss.xp_reward', 'RÉCOMPENSE : {{xp}} XP', { xp: boss.reward_xp })}
               </span>
               {question && (
@@ -118,18 +118,18 @@ const WorldBossPage: React.FC = () => {
               <div className="mb-2 flex items-end justify-between font-mono">
                 <span className="text-3xl font-black italic">
                   {(boss.current_hp ?? 0).toLocaleString('fr-FR')}
-                  <span className="text-lg font-normal text-[#8F94A5]">
+                  <span className="text-lg font-normal text-surface-muted">
                     {' '}
                     / {(boss.total_hp ?? 0).toLocaleString('fr-FR')}
                   </span>
                 </span>
-                <span className="text-xl font-black text-[#E8442B]">{Math.round(hpPercent)}%</span>
+                <span className="text-xl font-black text-accent-ink">{Math.round(hpPercent)}%</span>
               </div>
-              <div className="h-4 overflow-hidden rounded-full border border-[#F4F1E8]/10 bg-[#0F1016] p-1">
+              <div className="h-4 overflow-hidden rounded-full border border-surface-text/10 bg-surface-card p-1">
                 <motion.div
                   animate={{ width: `${hpPercent}%` }}
                   transition={{ duration: 1, ease: 'circOut' }}
-                  className="h-full rounded-full bg-[#E8442B]"
+                  className="h-full rounded-full bg-shu"
                 />
               </div>
             </div>
@@ -139,7 +139,7 @@ const WorldBossPage: React.FC = () => {
             <aside className={limiterBreak ? 'lg:-mx-4' : ''}>
               <TierLadder tier={tier} limiterBreak={limiterBreak} />
               {question && tier >= 12 && !limiterBreak && question.streak > 0 && (
-                <p className="mt-3 text-center font-mono text-xs font-bold uppercase tracking-widest text-[#FDB913]">
+                <p className="mt-3 text-center font-mono text-xs font-bold uppercase tracking-widest text-warning-ink">
                   {t('games.world_boss.limiter_progress', '{{n}}/5 au palier 12', {
                     n: question.streak,
                   })}
@@ -148,10 +148,10 @@ const WorldBossPage: React.FC = () => {
             </aside>
 
             <main className="lg:col-span-2">
-              <div className="rounded-2xl border border-[#F4F1E8]/10 bg-[#0F1016] p-8">
+              <div className="rounded-2xl border border-surface-text/10 bg-surface-card p-8">
                 {!question ? (
                   <div className="space-y-6 text-center">
-                    <p className="leading-relaxed text-[#8F94A5]">
+                    <p className="leading-relaxed text-surface-muted">
                       {t(
                         'games.world_boss.protocol_desc',
                         "Chaque bonne réponse double les dégâts du palier suivant : 1, 2, 4… jusqu'à 2 048. Une seule erreur et tu repars du palier 1 — mais les dégâts déjà infligés restent acquis à la communauté. Cinq bonnes réponses au palier 12 déclenchent le Brisage de Limiteur.",
@@ -165,12 +165,12 @@ const WorldBossPage: React.FC = () => {
                       type="button"
                       onClick={start}
                       disabled={phase === 'answering' || !isAuthenticated}
-                      className="font-manga rounded-xl bg-[#E8442B] px-10 py-4 font-black uppercase italic tracking-widest text-[#F4F1E8] transition hover:bg-[#c93a24] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FDB913] disabled:cursor-not-allowed disabled:opacity-50"
+                      className="font-manga rounded-xl bg-shu px-10 py-4 font-black uppercase italic tracking-widest text-on-accent transition hover:bg-shu-bright focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-warning-ink disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       {t('games.world_boss.start', 'Commencer la montée')}
                     </button>
                     {!isAuthenticated && (
-                      <p className="text-xs font-bold uppercase tracking-widest text-[#8F94A5]">
+                      <p className="text-xs font-bold uppercase tracking-widest text-surface-muted">
                         {t('games.world_boss.login_required', 'Connecte-toi pour frapper le boss.')}
                       </p>
                     )}
@@ -179,10 +179,10 @@ const WorldBossPage: React.FC = () => {
                   <div className="space-y-8">
                     <div className="flex items-center justify-between">
                       <div>
-                        <div className="text-xs font-black uppercase tracking-widest text-[#8F94A5]">
+                        <div className="text-xs font-black uppercase tracking-widest text-surface-muted">
                           {t('games.world_boss.tier', 'Palier {{n}}', { n: question.tier })}
                         </div>
-                        <div className="font-mono text-3xl font-black text-[#FDB913]">
+                        <div className="font-mono text-3xl font-black text-warning-ink">
                           {t('games.world_boss.damage_at_tier', '{{dmg}} dégâts', {
                             dmg: question.damage,
                           })}
@@ -212,7 +212,7 @@ const WorldBossPage: React.FC = () => {
                         >
                           <p
                             className={`text-2xl font-black italic ${
-                              verdict.correct ? 'text-[#FDB913]' : 'text-[#E8442B]'
+                              verdict.correct ? 'text-warning-ink' : 'text-accent-ink'
                             }`}
                           >
                             {verdict.correct
@@ -227,19 +227,19 @@ const WorldBossPage: React.FC = () => {
                                 : t('games.world_boss.wrong', 'Raté — retour au palier 1')}
                           </p>
                           {!verdict.correct && (
-                            <p className="text-[#8F94A5]">
+                            <p className="text-surface-muted">
                               {t('games.world_boss.answer_was', 'La réponse était : {{answer}}', {
                                 answer: verdict.correct_label,
                               })}
                             </p>
                           )}
-                          <p className="text-sm text-[#8F94A5]/70">
+                          <p className="text-sm text-surface-muted/70">
                             {t('games.world_boss.subject_was', "Il s'agissait de « {{title}} »", {
                               title: verdict.subject,
                             })}
                           </p>
                           {verdict.limiter_break && (
-                            <p className="font-black uppercase italic tracking-widest text-[#E8442B]">
+                            <p className="font-black uppercase italic tracking-widest text-accent-ink">
                               {t(
                                 'games.world_boss.limiter_break_on',
                                 'BRISAGE DE LIMITEUR — dégâts doublés, plus aucune limite',
@@ -247,7 +247,7 @@ const WorldBossPage: React.FC = () => {
                             </p>
                           )}
                           {bossDefeated ? (
-                            <p className="font-black uppercase italic tracking-widest text-[#FDB913]">
+                            <p className="font-black uppercase italic tracking-widest text-warning-ink">
                               {t(
                                 'games.world_boss.defeated',
                                 'Le boss est vaincu. Rendez-vous la semaine prochaine.',
@@ -258,7 +258,7 @@ const WorldBossPage: React.FC = () => {
                               type="button"
                               onClick={next}
                               disabled={phase === 'answering'}
-                              className="font-manga rounded-xl border border-[#F4F1E8]/20 bg-transparent px-8 py-3 font-black uppercase italic tracking-widest text-[#F4F1E8] transition hover:border-[#FDB913] hover:text-[#FDB913] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FDB913] disabled:cursor-not-allowed disabled:opacity-50"
+                              className="font-manga rounded-xl border border-surface-text/20 bg-transparent px-8 py-3 font-black uppercase italic tracking-widest text-surface-text transition hover:border-warning-ink hover:text-warning-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-warning-ink disabled:cursor-not-allowed disabled:opacity-50"
                             >
                               {t('games.world_boss.next', 'Question suivante')}
                             </button>
@@ -271,9 +271,9 @@ const WorldBossPage: React.FC = () => {
               </div>
             </main>
 
-            <aside className="rounded-2xl border border-[#F4F1E8]/10 bg-[#0F1016] p-6">
+            <aside className="rounded-2xl border border-surface-text/10 bg-surface-card p-6">
               <h3 className="font-manga mb-6 flex items-center gap-3 text-lg font-black uppercase italic">
-                <Zap size={18} className="text-[#FDB913]" fill="currentColor" />
+                <Zap size={18} className="text-warning-ink" fill="currentColor" />
                 {t('games.world_boss.top_raiders', 'Meilleurs raiders')}
               </h3>
               <div className="space-y-2">
@@ -281,21 +281,21 @@ const WorldBossPage: React.FC = () => {
                   leaderboard.map((row: LeaderboardRow, i: number) => (
                     <div
                       key={row.id}
-                      className="flex items-center gap-3 rounded-xl border border-[#F4F1E8]/10 bg-[#0B0C10] p-3"
+                      className="flex items-center gap-3 rounded-xl border border-surface-text/10 bg-surface-bg p-3"
                     >
-                      <span className="w-6 text-center font-black italic text-[#8F94A5]">
+                      <span className="w-6 text-center font-black italic text-surface-muted">
                         {i + 1}
                       </span>
-                      <span className="flex-1 truncate font-bold text-[#F4F1E8]">
+                      <span className="flex-1 truncate font-bold text-surface-text">
                         {row.username}
                       </span>
-                      <span className="font-mono text-sm font-black text-[#FDB913]">
+                      <span className="font-mono text-sm font-black text-warning-ink">
                         {t('games.world_boss.tier', 'Palier {{n}}', { n: row.best_tier })}
                       </span>
                     </div>
                   ))
                 ) : (
-                  <p className="py-10 text-center font-black uppercase italic tracking-widest text-[#8F94A5]/60">
+                  <p className="py-10 text-center font-black uppercase italic tracking-widest text-surface-muted/60">
                     {t(
                       'games.world_boss.no_raiders',
                       'Aucun raider pour le moment. Sois le premier !',

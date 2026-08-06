@@ -15,12 +15,12 @@ export const NodeCard: React.FC<{ node: ClusterNode }> = ({ node }) => {
   const { t } = useTranslation();
   const config = statusConfig[node.status as keyof typeof statusConfig] || statusConfig.offline;
   const IconComponent = nodeTypeIcon[node.type] || Server;
-  const accentColor = nodeTypeAccent[node.type] || 'text-white';
+  const accentColor = nodeTypeAccent[node.type] || 'text-surface-text';
 
   return (
     <Card
       padding="lg"
-      className={`bg-black/40 border-white/5 hover:${config.border} transition-all duration-500 group relative overflow-hidden`}
+      className={`bg-black/40 border-surface-text/5 hover:${config.border} transition-all duration-500 group relative overflow-hidden`}
     >
       {/* Ambient glow */}
       <div
@@ -117,7 +117,7 @@ export const NodeCard: React.FC<{ node: ClusterNode }> = ({ node }) => {
               </p>
             </div>
           </div>
-          <div className="pt-3 border-t border-white/5 flex justify-between">
+          <div className="pt-3 border-t border-surface-text/5 flex justify-between">
             <span className="text-[9px] font-bold opacity-25 uppercase">
               CUDA {node.details.cuda_version}
             </span>
@@ -183,7 +183,7 @@ export const NodeCard: React.FC<{ node: ClusterNode }> = ({ node }) => {
               </p>
             </div>
           </div>
-          <div className="pt-3 border-t border-white/5">
+          <div className="pt-3 border-t border-surface-text/5">
             <span className="text-[9px] font-bold opacity-25 uppercase">
               {node.details.database} • {node.details.bolt_uri}
             </span>
@@ -226,12 +226,12 @@ export const NodeCard: React.FC<{ node: ClusterNode }> = ({ node }) => {
           {node.details.active_task && (
             <div>
               <p className="text-[9px] font-black uppercase opacity-25 mb-1">Tâche Active</p>
-              <p className="text-[10px] font-bold opacity-85 break-all line-clamp-2 bg-white/[0.02] p-1.5 rounded border border-white/5">
+              <p className="text-[10px] font-bold opacity-85 break-all line-clamp-2 bg-white/[0.02] p-1.5 rounded border border-surface-text/5">
                 {node.details.active_task}
               </p>
             </div>
           )}
-          <div className="pt-3 border-t border-white/5 flex justify-between items-center">
+          <div className="pt-3 border-t border-surface-text/5 flex justify-between items-center">
             <span className="text-[9px] font-bold opacity-25 uppercase">
               {t('admin.cluster.api_fallback', 'Repli API')}
             </span>

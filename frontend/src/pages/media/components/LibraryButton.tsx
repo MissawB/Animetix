@@ -9,7 +9,7 @@ import { mangaCategoriesKey } from '../../../features/media/categories/useCatego
 import { mangaFavoriteKey } from '../../../features/manga-reader/progress/useMangaProgress';
 
 const BTN_CLASS =
-  'inline-flex items-center gap-2 px-5 py-2.5 bg-white/10 text-white rounded-lg font-black uppercase italic text-sm border-none cursor-pointer';
+  'inline-flex items-center gap-2 px-5 py-2.5 bg-surface-text/10 text-surface-text rounded-lg font-black uppercase italic text-sm border-none cursor-pointer';
 
 export const LibraryButton: React.FC<{ mediaId: string }> = ({ mediaId }) => {
   const { t } = useTranslation();

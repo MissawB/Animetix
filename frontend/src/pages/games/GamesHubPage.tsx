@@ -159,7 +159,7 @@ const GamesHubPage: React.FC = () => {
 
   return (
     <AnimatedPage>
-      <div className="min-h-screen bg-[#0B0C10] text-[#F4F1E8]">
+      <div className="min-h-screen bg-surface-bg text-surface-text">
         <div className="max-w-7xl mx-auto px-6 py-16">
           <header className="relative mb-16 flex flex-col md:flex-row justify-between items-end gap-8">
             <div
@@ -171,14 +171,14 @@ const GamesHubPage: React.FC = () => {
                 <span className="explore-stamp -rotate-2" aria-hidden>
                   遊
                 </span>
-                <span className="text-[10px] font-black uppercase tracking-[0.3em] text-[#E8442B]">
+                <span className="text-[10px] font-black uppercase tracking-[0.3em] text-accent-ink">
                   Entertainment Sector
                 </span>
               </div>
-              <h1 className="font-manga text-6xl md:text-7xl font-black italic tracking-tighter uppercase mb-4 leading-none text-[#F4F1E8]">
-                GAMES <span className="text-[#E8442B]">NEXUS</span>
+              <h1 className="font-manga text-6xl md:text-7xl font-black italic tracking-tighter uppercase mb-4 leading-none text-surface-text">
+                GAMES <span className="text-accent-ink">NEXUS</span>
               </h1>
-              <p className="text-base leading-relaxed text-[#8F94A5] max-w-2xl">
+              <p className="text-base leading-relaxed text-surface-muted max-w-2xl">
                 {t(
                   'games.hub.tagline',
                   "Défiez les algorithmes et gagnez des points de rang dans le multivers d'Animetix.",
@@ -188,10 +188,10 @@ const GamesHubPage: React.FC = () => {
 
             <div className="relative flex gap-4">
               <div className="text-right">
-                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[#8F94A5] mb-2">
+                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-surface-muted mb-2">
                   Ranked Season
                 </p>
-                <span className="inline-block rounded-[2px] border-2 border-[#E8442B] px-3 py-1 text-[10px] font-black uppercase tracking-widest text-[#E8442B]">
+                <span className="inline-block rounded-[2px] border-2 border-shu px-3 py-1 text-[10px] font-black uppercase tracking-widest text-accent-ink">
                   PHASE 2 : EVOLUTION
                 </span>
               </div>
@@ -201,33 +201,33 @@ const GamesHubPage: React.FC = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
             {games.map((game) => (
               <Link key={game.title} to={game.path} className="no-underline group">
-                <section className="relative h-full overflow-hidden rounded-2xl border border-[#F4F1E8]/10 bg-[#0F1016] p-8 transition-all duration-500 hover:-translate-y-2 hover:border-[#E8442B]/40">
+                <section className="relative h-full overflow-hidden rounded-2xl border border-surface-text/10 bg-surface-card p-8 transition-all duration-500 hover:-translate-y-2 hover:border-shu/40">
                   {/* Décor de fond */}
-                  <game.icon className="absolute -right-8 -bottom-8 w-48 h-48 text-[#F4F1E8] opacity-[0.03] transition-opacity group-hover:opacity-[0.06]" />
+                  <game.icon className="absolute -right-8 -bottom-8 w-48 h-48 text-surface-text opacity-[0.03] transition-opacity group-hover:opacity-[0.06]" />
 
                   <div className="relative z-10 space-y-6">
                     <div className="flex justify-between items-start">
-                      <div className="p-4 rounded-xl border border-[#F4F1E8]/10 bg-[#0B0C10]">
-                        <game.icon className="w-8 h-8 text-[#F4F1E8] transition-colors group-hover:text-[#E8442B]" />
+                      <div className="p-4 rounded-xl border border-surface-text/10 bg-surface-bg">
+                        <game.icon className="w-8 h-8 text-surface-text transition-colors group-hover:text-accent-ink" />
                       </div>
                       <div className="flex flex-col items-end gap-1.5">
-                        <span className="rounded-full border border-[#F4F1E8]/15 px-3 py-1 text-[9px] font-black uppercase tracking-widest text-[#8F94A5]">
+                        <span className="rounded-full border border-surface-text/15 px-3 py-1 text-[9px] font-black uppercase tracking-widest text-surface-muted">
                           {game.difficulty}
                         </span>
-                        <span className="text-[9px] font-black text-[#FDB913] uppercase tracking-widest">
+                        <span className="text-[9px] font-black text-warning-ink uppercase tracking-widest">
                           {game.reward}
                         </span>
                       </div>
                     </div>
 
                     <div>
-                      <h3 className="font-manga text-3xl font-black italic uppercase mb-2 text-[#F4F1E8] transition-colors group-hover:text-[#E8442B]">
+                      <h3 className="font-manga text-3xl font-black italic uppercase mb-2 text-surface-text transition-colors group-hover:text-accent-ink">
                         {game.title}
                       </h3>
-                      <p className="text-sm leading-relaxed text-[#8F94A5]">{game.desc}</p>
+                      <p className="text-sm leading-relaxed text-surface-muted">{game.desc}</p>
                     </div>
 
-                    <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-[#E8442B] opacity-0 group-hover:opacity-100 translate-x-[-10px] group-hover:translate-x-0 transition-all">
+                    <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-accent-ink opacity-0 group-hover:opacity-100 translate-x-[-10px] group-hover:translate-x-0 transition-all">
                       {t('games.hub.launch_session', 'Lancer la session')}{' '}
                       <ArrowRight className="w-3 h-3" />
                     </div>
@@ -238,16 +238,16 @@ const GamesHubPage: React.FC = () => {
           </div>
 
           {/* Classement mondial */}
-          <div className="mt-24 p-10 md:p-12 rounded-2xl border border-[#F4F1E8]/10 bg-[#0F1016] flex flex-col md:flex-row items-center justify-between gap-8">
+          <div className="mt-24 p-10 md:p-12 rounded-2xl border border-surface-text/10 bg-surface-card flex flex-col md:flex-row items-center justify-between gap-8">
             <div className="flex items-center gap-8">
-              <div className="p-6 rounded-xl border border-[#E8442B]/30 bg-[#E8442B]/10">
-                <Trophy className="w-12 h-12 text-[#E8442B]" />
+              <div className="p-6 rounded-xl border border-shu/30 bg-shu/10">
+                <Trophy className="w-12 h-12 text-accent-ink" />
               </div>
               <div>
-                <h4 className="font-manga text-3xl font-black italic uppercase mb-2 text-[#F4F1E8]">
+                <h4 className="font-manga text-3xl font-black italic uppercase mb-2 text-surface-text">
                   {t('games.hub.leaderboard_title', 'Classement Mondial')}
                 </h4>
-                <p className="text-sm leading-relaxed text-[#8F94A5]">
+                <p className="text-sm leading-relaxed text-surface-muted">
                   {t(
                     'games.hub.leaderboard_desc',
                     'Comparez vos scores avec les meilleurs joueurs de la communauté.',
@@ -259,7 +259,7 @@ const GamesHubPage: React.FC = () => {
               as={Link}
               to="/leaderboard/"
               variant="outline"
-              className="px-10 py-4 rounded-xl border-[#F4F1E8]/15 text-[#F4F1E8] hover:border-[#FDB913] hover:bg-transparent"
+              className="px-10 py-4 rounded-xl border-surface-text/15 text-surface-text hover:border-warning-ink hover:bg-transparent"
             >
               {t('games.hub.view_leaderboard', 'VOIR LE LEADERBOARD')}
             </Button>

@@ -24,11 +24,14 @@ const Section: React.FC<{
 }> = ({ step, title, hint, children }) => (
   <div>
     <div className="flex items-baseline gap-3 mb-4">
-      <span className="shrink-0 w-6 h-6 rounded-md bg-[#E8442B]/12 text-[#E8442B] grid place-items-center font-black text-xs">
+      <span className="shrink-0 w-6 h-6 rounded-md bg-shu/12 text-accent-ink grid place-items-center font-black text-xs">
         {step}
       </span>
-      <h2 className="text-[11px] font-black uppercase tracking-[0.2em] text-[#8F94A5]">{title}</h2>
-      {hint && <span className="text-[11px] font-bold text-[#8F94A5]/80">{hint}</span>}
+      <h2 className="text-[11px] font-black uppercase tracking-[0.2em] text-surface-muted">
+        {title}
+      </h2>
+      {/* Sans `/80` : le voile faisait tomber ce libellé à 4.42:1. */}
+      {hint && <span className="text-[11px] font-bold text-surface-muted">{hint}</span>}
     </div>
     {children}
   </div>
@@ -45,25 +48,25 @@ const ClassicLobbyPage: React.FC = () => {
       key: 'Easy',
       label: t('games.classic.lobby.difficulties.easy.label', 'Facile'),
       sub: t('games.classic.lobby.difficulties.easy.sub', 'Titres très connus'),
-      active: 'border-[#FDB913] bg-[#FDB913]/10 text-[#FDB913]',
+      active: 'border-warning-ink bg-[#FDB913]/10 text-warning-ink',
     },
     {
       key: 'Normal',
       label: t('games.classic.lobby.difficulties.normal.label', 'Normal'),
       sub: t('games.classic.lobby.difficulties.normal.sub', 'Grand public'),
-      active: 'border-[#FDB913] bg-[#FDB913]/10 text-[#FDB913]',
+      active: 'border-warning-ink bg-[#FDB913]/10 text-warning-ink',
     },
     {
       key: 'Hard',
       label: t('games.classic.lobby.difficulties.hard.label', 'Difficile'),
       sub: t('games.classic.lobby.difficulties.hard.sub', 'Pour connaisseurs'),
-      active: 'border-[#E8442B] bg-[#E8442B]/10 text-[#E8442B]',
+      active: 'border-shu bg-shu/10 text-accent-ink',
     },
     {
       key: 'Impossible',
       label: t('games.classic.lobby.difficulties.impossible.label', 'Impossible'),
       sub: t('games.classic.lobby.difficulties.impossible.sub', 'Pépites obscures'),
-      active: 'border-[#E8442B] bg-[#E8442B]/10 text-[#E8442B]',
+      active: 'border-shu bg-shu/10 text-accent-ink',
     },
   ];
 
@@ -139,7 +142,7 @@ const ClassicLobbyPage: React.FC = () => {
     universe === 'Anime' ? 'Anime' : universe === 'Manga' ? 'Manga' : 'Personnages';
 
   return (
-    <div className="min-h-screen bg-[#0B0C10] text-[#F4F1E8]">
+    <div className="min-h-screen bg-surface-bg text-surface-text">
       <div className="max-w-3xl mx-auto px-6 py-14">
         {/* Header — plaque de protocole */}
         <header className="relative mb-12">
@@ -151,26 +154,26 @@ const ClassicLobbyPage: React.FC = () => {
             <span className="explore-stamp -rotate-2" aria-hidden>
               推
             </span>
-            <span className="text-[10px] font-black uppercase tracking-[0.3em] text-[#E8442B]">
+            <span className="text-[10px] font-black uppercase tracking-[0.3em] text-accent-ink">
               {t('games.classic.lobby.badge', 'Déduction')}
             </span>
           </div>
-          <h1 className="font-manga relative mt-4 text-5xl md:text-6xl font-black uppercase italic leading-none tracking-tighter text-[#F4F1E8]">
+          <h1 className="font-manga relative mt-4 text-5xl md:text-6xl font-black uppercase italic leading-none tracking-tighter text-surface-text">
             ANIMETIX{' '}
-            <span className="text-[#E8442B]">
+            <span className="text-accent-ink">
               {t('games.classic.lobby.title_highlight', 'CLASSIQUE')}
             </span>
           </h1>
-          <p className="relative mt-4 max-w-2xl text-base leading-relaxed text-[#8F94A5]">
+          <p className="relative mt-4 max-w-2xl text-base leading-relaxed text-surface-muted">
             {t(
               'games.classic.lobby.subtitle',
               "Configure ta traque, puis pars démasquer l'œuvre mystère.",
             )}
           </p>
-          <span className="relative mt-8 block h-px bg-[#F4F1E8]/10" aria-hidden />
+          <span className="relative mt-8 block h-px bg-surface-text/10" aria-hidden />
         </header>
 
-        <div className="rounded-2xl border border-[#F4F1E8]/10 bg-[#0F1016] p-6 sm:p-8 md:p-9 space-y-10">
+        <div className="rounded-2xl border border-surface-text/10 bg-surface-card p-6 sm:p-8 md:p-9 space-y-10">
           {/* Univers */}
           <Section step={1} title={t('games.classic.lobby.section_universe', 'Univers')}>
             <ClassicUniverseSelector universe={universe} setUniverse={setUniverse} />
@@ -186,7 +189,7 @@ const ClassicLobbyPage: React.FC = () => {
               options={DIFFICULTIES}
               value={difficulty}
               onChange={setDifficulty}
-              hoverClassName="hover:border-[#FDB913]/40"
+              hoverClassName="hover:border-warning-ink/40"
             />
           </Section>
 
@@ -213,7 +216,7 @@ const ClassicLobbyPage: React.FC = () => {
           <button
             onClick={launch}
             disabled={launching}
-            className="w-full flex items-center justify-center gap-3 bg-[#E8442B] hover:bg-[#c93a24] text-[#F4F1E8] font-manga font-black italic uppercase tracking-widest text-lg py-5 rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FDB913]"
+            className="w-full flex items-center justify-center gap-3 bg-shu hover:bg-shu-bright text-on-accent font-manga font-black italic uppercase tracking-widest text-lg py-5 rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-warning-ink"
           >
             {launching ? (
               <>
@@ -227,8 +230,8 @@ const ClassicLobbyPage: React.FC = () => {
               </>
             )}
           </button>
-          <p className="-mt-4 text-center text-[11px] font-bold uppercase tracking-widest text-[#8F94A5] flex items-center justify-center gap-1.5">
-            <Sparkles className="w-3.5 h-3.5 text-[#FDB913]" />
+          <p className="-mt-4 text-center text-[11px] font-bold uppercase tracking-widest text-surface-muted flex items-center justify-center gap-1.5">
+            <Sparkles className="w-3.5 h-3.5 text-warning-ink" />
             {universeLabel} · {DIFFICULTIES.find((d) => d.key === difficulty)?.label} ·{' '}
             {hintMode === 'classic'
               ? t('games.classic.lobby.modes.classic.label', 'Classique')

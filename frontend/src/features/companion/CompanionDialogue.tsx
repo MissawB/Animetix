@@ -5,7 +5,8 @@ import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 
 const CompanionDialogue: React.FC = () => {
-  const { history, isLoading, sendMessage, clearHistory, activeMentor, setMentor, toggleOpen } = useCompanionStore();
+  const { history, isLoading, sendMessage, clearHistory, activeMentor, setMentor, toggleOpen } =
+    useCompanionStore();
   const [input, setInput] = useState('');
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
@@ -33,7 +34,7 @@ const CompanionDialogue: React.FC = () => {
   };
 
   return (
-    <div className="flex flex-col h-full bg-slate-900 text-white rounded-lg overflow-hidden border border-slate-700 shadow-2xl">
+    <div className="flex flex-col h-full bg-slate-900 text-surface-text rounded-lg overflow-hidden border border-slate-700 shadow-2xl">
       {/* Header */}
       <div className="p-4 bg-slate-800 border-b border-slate-700 flex justify-between items-center">
         <div className="flex items-center gap-2">
@@ -46,14 +47,14 @@ const CompanionDialogue: React.FC = () => {
           </div>
         </div>
         <div className="flex gap-2">
-          <button 
+          <button
             onClick={handleMaximize}
             className="p-1 hover:bg-slate-700 rounded transition-colors text-slate-400 hover:text-blue-400"
             title="Open Full Hub"
           >
             <Maximize2 size={16} />
           </button>
-          <button 
+          <button
             onClick={clearHistory}
             className="p-1 hover:bg-slate-700 rounded transition-colors text-slate-400 hover:text-red-400"
             title="Clear history"
@@ -70,7 +71,7 @@ const CompanionDialogue: React.FC = () => {
             Ask your mentor anything about this page...
           </div>
         )}
-        
+
         {history.map((msg, i) => (
           <motion.div
             key={i}
@@ -78,16 +79,18 @@ const CompanionDialogue: React.FC = () => {
             animate={{ opacity: 1, y: 0 }}
             className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
           >
-            <div className={`max-w-[85%] p-3 rounded-2xl text-sm ${
-              msg.role === 'user' 
-                ? 'bg-indigo-600 text-white rounded-tr-none' 
-                : 'bg-slate-800 text-slate-200 rounded-tl-none border border-slate-700'
-            }`}>
+            <div
+              className={`max-w-[85%] p-3 rounded-2xl text-sm ${
+                msg.role === 'user'
+                  ? 'bg-indigo-600 text-white rounded-tr-none'
+                  : 'bg-slate-800 text-slate-200 rounded-tl-none border border-slate-700'
+              }`}
+            >
               {msg.content}
             </div>
           </motion.div>
         ))}
-        
+
         {isLoading && (
           <div className="flex justify-start">
             <div className="bg-slate-800 p-3 rounded-2xl rounded-tl-none border border-slate-700">
@@ -105,8 +108,8 @@ const CompanionDialogue: React.FC = () => {
             key={m}
             onClick={() => setMentor(m)}
             className={`px-2 py-1 rounded-md text-[10px] uppercase font-bold transition-all ${
-              activeMentor === m 
-                ? 'bg-indigo-600 text-white' 
+              activeMentor === m
+                ? 'bg-indigo-600 text-white'
                 : 'bg-slate-700 text-slate-400 hover:bg-slate-600'
             }`}
           >

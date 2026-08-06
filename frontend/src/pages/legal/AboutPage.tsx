@@ -39,21 +39,24 @@ const AboutPage: React.FC = () => {
 
   return (
     <AnimatedPage>
-      <div className="min-h-[calc(100vh-64px)] bg-[#0B0C10] text-[#F4F1E8]">
+      {/* Page convertie aux tokens sémantiques : elle rend l'édition de nuit à
+          l'identique et gagne l'édition du matin. Aucune couleur en dur ici —
+          c'est la condition pour que les deux thèmes soient tenus par la garde. */}
+      <div className="min-h-[calc(100vh-64px)] bg-surface-bg text-surface-text">
         <div className="max-w-3xl mx-auto px-6 py-16">
           <header className="mb-10 text-center">
             <div className="mb-5 flex items-center justify-center gap-3">
               <span className="explore-stamp -rotate-2" aria-hidden>
                 誌
               </span>
-              <span className="text-[10px] font-black uppercase tracking-[0.3em] text-[#E8442B]">
+              <span className="text-[10px] font-black uppercase tracking-[0.3em] text-accent-ink">
                 À propos
               </span>
             </div>
-            <h1 className="text-4xl md:text-6xl font-black italic font-manga tracking-tighter uppercase mb-4 text-[#F4F1E8]">
+            <h1 className="text-4xl md:text-6xl font-black italic font-manga tracking-tighter uppercase mb-4 text-surface-text">
               {t('legal.about.title', 'À propos d’Animetix')}
             </h1>
-            <p className="text-base text-[#8F94A5] font-bold max-w-2xl mx-auto leading-relaxed">
+            <p className="text-base text-surface-muted font-bold max-w-2xl mx-auto leading-relaxed">
               {t(
                 'legal.about.intro',
                 "Animetix (Anime Archetype Engine) est une plateforme interactive où l'IA rencontre la culture anime : jeux, laboratoires créatifs et exploration de connaissances.",
@@ -65,16 +68,16 @@ const AboutPage: React.FC = () => {
             {blocks.map((block) => (
               <section
                 key={block.title}
-                className="flex gap-4 rounded-2xl border border-[#F4F1E8]/10 bg-[#0F1016] p-6 sm:p-8"
+                className="flex gap-4 rounded-2xl border border-surface-text/10 bg-surface-card p-6 sm:p-8"
               >
-                <div className="shrink-0 w-11 h-11 rounded-xl bg-[#E8442B]/10 text-[#E8442B] flex items-center justify-center">
+                <div className="shrink-0 w-11 h-11 rounded-xl bg-shu/10 text-accent-ink flex items-center justify-center">
                   {block.icon}
                 </div>
                 <div className="space-y-2">
-                  <h2 className="text-lg font-black uppercase tracking-wide font-manga italic text-[#F4F1E8]">
+                  <h2 className="text-lg font-black uppercase tracking-wide font-manga italic text-surface-text">
                     {block.title}
                   </h2>
-                  <p className="text-sm leading-relaxed text-[#8F94A5]">{block.body}</p>
+                  <p className="text-sm leading-relaxed text-surface-muted">{block.body}</p>
                 </div>
               </section>
             ))}

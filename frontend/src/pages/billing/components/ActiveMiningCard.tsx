@@ -24,7 +24,7 @@ export const ActiveMiningCard: React.FC<ActiveMiningCardProps> = ({
   const { t } = useTranslation();
 
   return (
-    <Card className="bg-gradient-to-br from-cyan-950/20 to-black border-white/10 p-8 flex flex-col justify-between h-96 relative overflow-hidden">
+    <Card className="bg-gradient-to-br from-cyan-950/20 to-black border-surface-text/10 p-8 flex flex-col justify-between h-96 relative overflow-hidden">
       <div className="space-y-2">
         <div className="flex justify-between items-center">
           <h4 className="text-xl font-black italic uppercase manga-font">Active Mining</h4>
@@ -32,7 +32,7 @@ export const ActiveMiningCard: React.FC<ActiveMiningCardProps> = ({
             +250 Bx
           </span>
         </div>
-        <p className="text-xs text-gray-400 font-bold uppercase tracking-wide">
+        <p className="text-xs text-surface-muted font-bold uppercase tracking-wide">
           {t(
             'billing.power_station.active_desc',
             "Lancez une recharge d'énergie pour créditer votre portefeuille.",
@@ -40,7 +40,7 @@ export const ActiveMiningCard: React.FC<ActiveMiningCardProps> = ({
         </p>
       </div>
 
-      <div className="h-44 bg-black/60 rounded-xl border border-white/5 flex flex-col items-center justify-center relative overflow-hidden group">
+      <div className="h-44 bg-black/60 rounded-xl border border-surface-text/5 flex flex-col items-center justify-center relative overflow-hidden group">
         {isWatching ? (
           <div className="w-full h-full flex flex-col items-center justify-center p-6 space-y-4">
             <div className="flex items-center gap-3">
@@ -49,19 +49,19 @@ export const ActiveMiningCard: React.FC<ActiveMiningCardProps> = ({
               </span>
               <button
                 onClick={() => setIsMuted(!isMuted)}
-                className="text-gray-400 hover:text-cyan-400 transition-colors"
+                className="text-surface-muted hover:text-cyan-400 transition-colors"
                 aria-label={isMuted ? 'Activer le son' : 'Couper le son'}
               >
                 {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
               </button>
             </div>
-            <div className="w-full max-w-xs h-2 bg-white/10 rounded-full overflow-hidden">
+            <div className="w-full max-w-xs h-2 bg-surface-text/10 rounded-full overflow-hidden">
               <div
                 className="h-full bg-cyan-400 shadow-[0_0_10px_rgba(6,182,212,1)]"
                 style={{ width: `${watchProgress}%` }}
               />
             </div>
-            <p className="text-[8px] text-gray-500 uppercase tracking-widest">
+            <p className="text-[8px] text-surface-muted uppercase tracking-widest">
               {t('billing.power_station.dont_close_console', 'Ne fermez pas la console')}
             </p>
           </div>
@@ -82,7 +82,7 @@ export const ActiveMiningCard: React.FC<ActiveMiningCardProps> = ({
         )}
       </div>
 
-      <div className="flex items-center gap-2 text-[9px] text-gray-500 font-black uppercase tracking-widest">
+      <div className="flex items-center gap-2 text-[9px] text-surface-muted font-black uppercase tracking-widest">
         <ShieldCheck className="w-4 h-4 text-green-500" /> NeuralGuard Sec-V2
       </div>
     </Card>

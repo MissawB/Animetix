@@ -91,7 +91,7 @@ export const UndercoverLobbySettings: React.FC<UndercoverLobbySettingsProps> = (
   if (!isHost) {
     return (
       <div className="text-center py-8">
-        <Globe className="w-8 h-8 text-white/20 mx-auto mb-3 animate-pulse" />
+        <Globe className="w-8 h-8 text-surface-muted mx-auto mb-3 animate-pulse" />
         <p className="opacity-40 italic">
           {t('games.undercover.room.waiting_host', "En attente du briefing par le chef d'unité…")}
         </p>
@@ -102,7 +102,7 @@ export const UndercoverLobbySettings: React.FC<UndercoverLobbySettingsProps> = (
   return (
     <>
       <div>
-        <p className="text-[11px] font-black uppercase tracking-[0.25em] text-white/40 mb-2">
+        <p className="text-[11px] font-black uppercase tracking-[0.25em] text-surface-muted mb-2">
           {t('games.undercover.room.visibility_label', 'Visibilité du salon')}
         </p>
         <div className="grid grid-cols-2 gap-2">
@@ -111,7 +111,7 @@ export const UndercoverLobbySettings: React.FC<UndercoverLobbySettingsProps> = (
             className={`flex items-center justify-center gap-2 py-2.5 rounded-xl border-2 text-xs font-black uppercase transition-all ${
               isPublic
                 ? 'border-green-500 bg-green-500/15 text-green-400'
-                : 'border-white/10 text-white/40 hover:border-green-500/40'
+                : 'border-surface-text/10 text-surface-muted hover:border-green-500/40'
             }`}
           >
             <Globe className="w-3.5 h-3.5" /> {t('games.undercover.visibility.public', 'Public')}
@@ -121,13 +121,13 @@ export const UndercoverLobbySettings: React.FC<UndercoverLobbySettingsProps> = (
             className={`flex items-center justify-center gap-2 py-2.5 rounded-xl border-2 text-xs font-black uppercase transition-all ${
               !isPublic
                 ? 'border-red-500 bg-red-500/15 text-red-400'
-                : 'border-white/10 text-white/40 hover:border-red-500/40'
+                : 'border-surface-text/10 text-surface-muted hover:border-red-500/40'
             }`}
           >
             <EyeOff className="w-3.5 h-3.5" /> {t('games.undercover.visibility.private', 'Privé')}
           </button>
         </div>
-        <p className="mt-2 text-[11px] text-white/35 italic">
+        <p className="mt-2 text-[11px] text-surface-muted italic">
           {isPublic
             ? t(
                 'games.undercover.room.public_hint',
@@ -141,7 +141,7 @@ export const UndercoverLobbySettings: React.FC<UndercoverLobbySettingsProps> = (
       </div>
 
       <div>
-        <p className="text-[11px] font-black uppercase tracking-[0.25em] text-white/40 mb-2">
+        <p className="text-[11px] font-black uppercase tracking-[0.25em] text-surface-muted mb-2">
           {t('games.undercover.room.categories_label', 'Catégories à inclure')}
         </p>
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
@@ -154,15 +154,15 @@ export const UndercoverLobbySettings: React.FC<UndercoverLobbySettingsProps> = (
                 className={`flex items-center gap-2 py-2.5 px-3 rounded-xl border-2 text-xs font-black uppercase transition-all ${
                   on
                     ? 'border-red-500 bg-red-500/15 text-red-400'
-                    : 'border-white/10 text-white/40 hover:border-red-500/40'
+                    : 'border-surface-text/10 text-surface-muted hover:border-red-500/40'
                 }`}
               >
                 <span
                   className={`w-4 h-4 rounded grid place-items-center border-2 shrink-0 ${
-                    on ? 'bg-red-500 border-red-500' : 'border-white/25'
+                    on ? 'bg-red-500 border-red-500' : 'border-surface-text/25'
                   }`}
                 >
-                  {on && <Check className="w-3 h-3 text-white" />}
+                  {on && <Check className="w-3 h-3 text-surface-text" />}
                 </span>
                 <span className="truncate">
                   {c.label}
@@ -172,7 +172,9 @@ export const UndercoverLobbySettings: React.FC<UndercoverLobbySettingsProps> = (
             );
           })}
         </div>
-        <p className={`mt-2 text-[11px] italic ${hasAnchor ? 'text-white/35' : 'text-red-400'}`}>
+        <p
+          className={`mt-2 text-[11px] italic ${hasAnchor ? 'text-surface-muted' : 'text-red-400'}`}
+        >
           {t(
             'games.undercover.room.anchor_hint',
             '⚓ Au moins une catégorie ancre (anime/manga/perso) doit être cochée — chaque paire en garde un mot.',
@@ -181,7 +183,7 @@ export const UndercoverLobbySettings: React.FC<UndercoverLobbySettingsProps> = (
       </div>
 
       <div>
-        <p className="text-[11px] font-black uppercase tracking-[0.25em] text-white/40 mb-2">
+        <p className="text-[11px] font-black uppercase tracking-[0.25em] text-surface-muted mb-2">
           {t('games.undercover.room.difficulty_label', 'Difficulté · popularité')}
         </p>
         <div className="grid grid-cols-3 gap-2">
@@ -192,14 +194,14 @@ export const UndercoverLobbySettings: React.FC<UndercoverLobbySettingsProps> = (
               className={`py-2.5 rounded-xl border-2 text-xs font-black uppercase transition-all ${
                 difficulty === d
                   ? 'border-red-500 bg-red-500/15 text-red-400'
-                  : 'border-white/10 text-white/40 hover:border-red-500/40'
+                  : 'border-surface-text/10 text-surface-muted hover:border-red-500/40'
               }`}
             >
               {DIFF_LABEL[d]}
             </button>
           ))}
         </div>
-        <p className="mt-2 text-[11px] text-white/35 italic">
+        <p className="mt-2 text-[11px] text-surface-muted italic">
           {DIFF_HINT[difficulty]}{' '}
           {t(
             'games.undercover.room.difficulty_hint_suffix',
@@ -229,7 +231,7 @@ export const UndercoverLobbySettings: React.FC<UndercoverLobbySettingsProps> = (
             style={sliderStyle(under, 1, maxUnderSlider, '#ef4444')}
             aria-label={t('games.undercover.room.intruders_aria', "Nombre d'intrus")}
           />
-          <div className="flex justify-between mt-1.5 text-[10px] font-bold text-white/25 tabular-nums">
+          <div className="flex justify-between mt-1.5 text-[10px] font-bold text-surface-muted tabular-nums">
             <span>1</span>
             <span>
               {t('games.undercover.room.max_value', {
@@ -258,7 +260,7 @@ export const UndercoverLobbySettings: React.FC<UndercoverLobbySettingsProps> = (
             style={sliderStyle(white, 0, maxWhiteSlider, '#c084fc')}
             aria-label={t('games.undercover.room.mrwhite_aria', 'Nombre de Mr. White')}
           />
-          <div className="flex justify-between mt-1.5 text-[10px] font-bold text-white/25 tabular-nums">
+          <div className="flex justify-between mt-1.5 text-[10px] font-bold text-surface-muted tabular-nums">
             <span>0</span>
             <span>
               {t('games.undercover.room.max_value', {
@@ -267,7 +269,7 @@ export const UndercoverLobbySettings: React.FC<UndercoverLobbySettingsProps> = (
               })}
             </span>
           </div>
-          <p className="mt-2 text-[11px] text-white/35 italic">
+          <p className="mt-2 text-[11px] text-surface-muted italic">
             {t(
               'games.undercover.room.mrwhite_hint',
               "Le Mr. White n'a pas de mot : éliminé, il doit deviner celui des civils pour gagner.",
@@ -275,7 +277,7 @@ export const UndercoverLobbySettings: React.FC<UndercoverLobbySettingsProps> = (
           </p>
         </div>
         <div>
-          <div className="flex h-2.5 rounded-full overflow-hidden bg-white/5">
+          <div className="flex h-2.5 rounded-full overflow-hidden bg-surface-text/5">
             {civilsCount > 0 && (
               <div
                 className="bg-green-500/70"
@@ -333,7 +335,7 @@ export const UndercoverLobbySettings: React.FC<UndercoverLobbySettingsProps> = (
           {t('games.undercover.room.start_button', 'Lancer la mission')}
         </button>
         {players.length < MIN_PLAYERS && (
-          <p className="mt-3 text-center text-[11px] font-bold uppercase tracking-widest text-white/35 flex items-center justify-center gap-1.5">
+          <p className="mt-3 text-center text-[11px] font-bold uppercase tracking-widest text-surface-muted flex items-center justify-center gap-1.5">
             <Lock className="w-3.5 h-3.5" />{' '}
             {t('games.undercover.room.min_players_hint', {
               defaultValue: 'Min. {{count}} agents — partage le code ci-dessus',

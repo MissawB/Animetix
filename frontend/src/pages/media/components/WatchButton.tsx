@@ -63,15 +63,15 @@ export const WatchButton: React.FC<{ title: string; platforms: StreamingPlatform
       {open &&
         createPortal(
           <div
-            className="fixed w-64 bg-gray-900 border border-white/10 rounded-xl shadow-2xl p-3 space-y-2 z-50"
+            className="fixed w-64 bg-gray-900 border border-surface-text/10 rounded-xl shadow-2xl p-3 space-y-2 z-50"
             style={{ top: pos.top, left: pos.left }}
           >
             {platforms.map((p) => (
               <div
                 key={p.platform}
-                className="flex items-center justify-between px-2 py-1.5 rounded-lg bg-white/5"
+                className="flex items-center justify-between px-2 py-1.5 rounded-lg bg-surface-text/5"
               >
-                <span className="text-xs font-bold text-white">{p.platform}</span>
+                <span className="text-xs font-bold text-surface-text">{p.platform}</span>
                 <span className="flex gap-1">
                   {p.has_vostfr && (
                     <span className="text-[9px] font-black px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-400">
@@ -86,7 +86,7 @@ export const WatchButton: React.FC<{ title: string; platforms: StreamingPlatform
                 </span>
               </div>
             ))}
-            <p className="text-[9px] text-gray-500 uppercase tracking-widest px-2">
+            <p className="text-[9px] text-surface-muted uppercase tracking-widest px-2">
               {t('media.detail.watch_source', 'Données du catalogue')}
             </p>
           </div>,

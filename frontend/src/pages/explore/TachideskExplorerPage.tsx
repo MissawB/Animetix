@@ -190,7 +190,7 @@ const TachideskExplorerPage: React.FC = () => {
 
   return (
     <AnimatedPage>
-      <div className="flex min-h-screen flex-col bg-[#0B0C10] text-[#F4F1E8]">
+      <div className="flex min-h-screen flex-col bg-surface-bg text-surface-text">
         {/* Header navigation bar */}
         <ExplorerHeader
           activeTab={activeTab}

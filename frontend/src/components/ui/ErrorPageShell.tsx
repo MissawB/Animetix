@@ -75,7 +75,7 @@ export const ErrorPageShell: React.FC<ErrorPageShellProps> = ({
             <h2 className="text-3xl font-black italic manga-font uppercase tracking-tight">
               {title} <span className={`${colors.accentText} text-glow`}>{titleAccent}</span>
             </h2>
-            <p className="text-sm font-bold text-gray-600 dark:text-gray-400 uppercase tracking-[0.2em] max-w-md mx-auto">
+            <p className="text-sm font-bold text-surface-muted uppercase tracking-[0.2em] max-w-md mx-auto">
               {description}
             </p>
           </div>

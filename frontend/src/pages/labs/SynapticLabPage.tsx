@@ -37,9 +37,9 @@ const SynapticLabPage: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div className="flex min-h-screen w-full flex-col items-center justify-center bg-[#0B0C10] text-[#F4F1E8]">
-        <Loader2 className="mb-4 h-12 w-12 animate-spin text-[#FDB913]" />
-        <p className="text-sm font-black uppercase tracking-[0.2em] text-[#8F94A5]">
+      <div className="flex min-h-screen w-full flex-col items-center justify-center bg-surface-bg text-surface-text">
+        <Loader2 className="mb-4 h-12 w-12 animate-spin text-warning-ink" />
+        <p className="text-sm font-black uppercase tracking-[0.2em] text-surface-muted">
           Chargement de la matrice synaptique…
         </p>
       </div>
@@ -48,12 +48,12 @@ const SynapticLabPage: React.FC = () => {
 
   if (isError || !state) {
     return (
-      <div className="flex min-h-screen w-full flex-col items-center justify-center bg-[#0B0C10] px-6 text-center text-[#F4F1E8]">
-        <Brain className="mb-6 h-16 w-16 text-[#E8442B]" aria-hidden="true" />
+      <div className="flex min-h-screen w-full flex-col items-center justify-center bg-surface-bg px-6 text-center text-surface-text">
+        <Brain className="mb-6 h-16 w-16 text-accent-ink" aria-hidden="true" />
         <h2 className="font-manga mb-2 text-3xl font-black uppercase italic">
           Désynchronisation cognitive
         </h2>
-        <p className="mb-6 text-sm leading-relaxed text-[#8F94A5]">
+        <p className="mb-6 text-sm leading-relaxed text-surface-muted">
           Impossible de se connecter au lab de plasticité.
         </p>
         <button type="button" onClick={() => refetch()} className={LAB_BTN_GHOST}>
@@ -127,20 +127,20 @@ const SynapticLabPage: React.FC = () => {
           <LabPanel title="Persona actif" corner={state.current_archetype.aura_type}>
             <div className="flex items-center gap-4">
               <span
-                className="h-12 w-12 flex-none rounded-full border border-[#F4F1E8]/15"
+                className="h-12 w-12 flex-none rounded-full border border-surface-text/15"
                 style={{ backgroundColor: state.current_archetype.accent }}
                 aria-hidden
               />
               <div className="min-w-0">
-                <p className="font-manga truncate text-xl font-black uppercase italic leading-tight text-[#F4F1E8]">
+                <p className="font-manga truncate text-xl font-black uppercase italic leading-tight text-surface-text">
                   {state.current_archetype.id.replace('_', ' ')}
                 </p>
-                <p className="mt-1 text-[10px] font-black uppercase tracking-widest text-[#8F94A5]">
+                <p className="mt-1 text-[10px] font-black uppercase tracking-widest text-surface-muted">
                   Intensité {Math.round(state.current_archetype.intensity * 100)} %
                 </p>
               </div>
             </div>
-            <p className="mt-4 text-xs leading-relaxed text-[#8F94A5]">
+            <p className="mt-4 text-xs leading-relaxed text-surface-muted">
               L'archétype dominant colore le thème visuel appliqué à ton profil ; son accent est la
               pastille ci-dessus.
             </p>

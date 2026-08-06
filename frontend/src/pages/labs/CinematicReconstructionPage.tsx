@@ -92,8 +92,8 @@ const CinematicReconstructionPage: React.FC = () => {
                 <div
                   className={`flex aspect-video w-full flex-col items-center justify-center rounded-2xl border-2 border-dashed p-6 transition-colors ${
                     videoFile
-                      ? 'border-[#FDB913]/50 bg-[#FDB913]/5'
-                      : 'border-[#F4F1E8]/15 bg-[#0B0C10] group-hover:border-[#F4F1E8]/30'
+                      ? 'border-warning-ink/50 bg-[#FDB913]/5'
+                      : 'border-surface-text/15 bg-surface-bg group-hover:border-surface-text/30'
                   }`}
                 >
                   {videoPreview ? (
@@ -108,10 +108,10 @@ const CinematicReconstructionPage: React.FC = () => {
                     />
                   ) : (
                     <>
-                      <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border border-[#F4F1E8]/10 bg-[#0F1016]">
-                        <Video className="h-6 w-6 text-[#8F94A5]" aria-hidden="true" />
+                      <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border border-surface-text/10 bg-surface-card">
+                        <Video className="h-6 w-6 text-surface-muted" aria-hidden="true" />
                       </div>
-                      <p className="text-center text-[10px] font-black uppercase tracking-widest text-[#8F94A5]">
+                      <p className="text-center text-[10px] font-black uppercase tracking-widest text-surface-muted">
                         Glisse une vidéo ou clique pour parcourir
                       </p>
                     </>
@@ -120,12 +120,12 @@ const CinematicReconstructionPage: React.FC = () => {
               </div>
 
               {videoFile && (
-                <div className="rounded-xl border border-[#F4F1E8]/10 bg-[#0B0C10] p-4">
+                <div className="rounded-xl border border-surface-text/10 bg-surface-bg p-4">
                   <p className={`${LAB_LABEL} mb-1`}>
                     {t('labs.cinematic.selected_file', 'Fichier sélectionné')}
                   </p>
-                  <p className="truncate text-sm font-bold text-[#F4F1E8]">{videoFile.name}</p>
-                  <p className="text-[10px] font-bold text-[#8F94A5]">
+                  <p className="truncate text-sm font-bold text-surface-text">{videoFile.name}</p>
+                  <p className="text-[10px] font-bold text-surface-muted">
                     {(videoFile.size / (1024 * 1024)).toFixed(2)} MB
                   </p>
                 </div>
@@ -143,16 +143,16 @@ const CinematicReconstructionPage: React.FC = () => {
 
           <LabPanel title="Pipeline DCS">
             <ul className="space-y-4">
-              <li className="flex gap-3 text-xs leading-relaxed text-[#8F94A5]">
-                <Target className="h-4 w-4 shrink-0 text-[#FDB913]" aria-hidden="true" />{' '}
+              <li className="flex gap-3 text-xs leading-relaxed text-surface-muted">
+                <Target className="h-4 w-4 shrink-0 text-warning-ink" aria-hidden="true" />{' '}
                 {t('labs.cinematic.temporal_sampling', 'Échantillonnage temporel à 2 FPS.')}
               </li>
-              <li className="flex gap-3 text-xs leading-relaxed text-[#8F94A5]">
-                <Target className="h-4 w-4 shrink-0 text-[#FDB913]" aria-hidden="true" />{' '}
+              <li className="flex gap-3 text-xs leading-relaxed text-surface-muted">
+                <Target className="h-4 w-4 shrink-0 text-warning-ink" aria-hidden="true" />{' '}
                 {t('labs.cinematic.depth_inference', 'Inférence de profondeur via MiDaS SOTA.')}
               </li>
-              <li className="flex gap-3 text-xs leading-relaxed text-[#8F94A5]">
-                <Target className="h-4 w-4 shrink-0 text-[#FDB913]" aria-hidden="true" />{' '}
+              <li className="flex gap-3 text-xs leading-relaxed text-surface-muted">
+                <Target className="h-4 w-4 shrink-0 text-warning-ink" aria-hidden="true" />{' '}
                 Reconstruction par Gaussian Splatting.
               </li>
             </ul>
@@ -174,17 +174,17 @@ const CinematicReconstructionPage: React.FC = () => {
                   <motion.div
                     animate={{ rotate: 360 }}
                     transition={{ duration: 4, repeat: Infinity, ease: 'linear' }}
-                    className="absolute inset-0 rounded-full border-t-4 border-[#FDB913]"
+                    className="absolute inset-0 rounded-full border-t-4 border-warning-ink"
                   />
                   <Box
-                    className="absolute left-1/2 top-1/2 h-16 w-16 -translate-x-1/2 -translate-y-1/2 animate-pulse text-[#F4F1E8]"
+                    className="absolute left-1/2 top-1/2 h-16 w-16 -translate-x-1/2 -translate-y-1/2 animate-pulse text-surface-text"
                     aria-hidden="true"
                   />
                 </div>
-                <h3 className="font-manga mb-2 text-2xl font-black uppercase italic text-[#F4F1E8]">
+                <h3 className="font-manga mb-2 text-2xl font-black uppercase italic text-surface-text">
                   {t('labs.cinematic.reconstruction_title', 'Reconstruction Sémantique')}
                 </h3>
-                <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#8F94A5]">
+                <p className="text-xs font-bold uppercase tracking-[0.2em] text-surface-muted">
                   {t(
                     'labs.cinematic.reconstruction_progress',
                     'Génération de la volumétrie temporelle...',
@@ -207,18 +207,18 @@ const CinematicReconstructionPage: React.FC = () => {
                     </span>
                   }
                 >
-                  <div className="relative aspect-video overflow-hidden rounded-xl border border-[#F4F1E8]/10 bg-[#0B0C10]">
+                  <div className="relative aspect-video overflow-hidden rounded-xl border border-surface-text/10 bg-surface-bg">
                     {/* Virtual Viewer Placeholder */}
                     <div className="flex h-full items-center justify-center p-12 text-center">
                       <div>
                         <Zap
-                          className="mx-auto mb-6 h-16 w-16 animate-pulse text-[#FDB913]"
+                          className="mx-auto mb-6 h-16 w-16 animate-pulse text-warning-ink"
                           aria-hidden="true"
                         />
-                        <h4 className="font-manga mb-2 text-3xl font-black uppercase italic text-[#F4F1E8]">
+                        <h4 className="font-manga mb-2 text-3xl font-black uppercase italic text-surface-text">
                           {t('labs.cinematic.scene_ready', 'Scene Ready')}
                         </h4>
-                        <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-[#8F94A5]">
+                        <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-surface-muted">
                           {t(
                             'labs.cinematic.scene_ready_desc',
                             'Utilisez le moteur DCS pour naviguer dans la scène',
@@ -229,13 +229,13 @@ const CinematicReconstructionPage: React.FC = () => {
 
                     {/* Timeline Controls Overlay */}
                     <div className="absolute bottom-0 left-0 flex w-full items-center gap-6 bg-gradient-to-t from-[#0B0C10]/90 to-transparent p-8">
-                      <div className="rounded-xl border border-[#F4F1E8]/10 bg-[#0F1016] p-3">
-                        <Play className="h-5 w-5 text-[#F4F1E8]" aria-hidden="true" />
+                      <div className="rounded-xl border border-surface-text/10 bg-surface-card p-3">
+                        <Play className="h-5 w-5 text-surface-text" aria-hidden="true" />
                       </div>
-                      <div className="h-1 flex-grow overflow-hidden rounded-full bg-[#F4F1E8]/10">
+                      <div className="h-1 flex-grow overflow-hidden rounded-full bg-surface-text/10">
                         <div className="h-full w-1/3 bg-[#FDB913]" />
                       </div>
-                      <span className="font-mono text-[10px] font-black text-[#F4F1E8]">
+                      <span className="font-mono text-[10px] font-black text-surface-text">
                         00:01.5 / 00:04.2
                       </span>
                     </div>
@@ -247,9 +247,9 @@ const CinematicReconstructionPage: React.FC = () => {
                   {reconstructionResult.frames.map((frame: DCSFrame, i: number) => (
                     <div
                       key={i}
-                      className="group rounded-2xl border border-[#F4F1E8]/10 bg-[#0F1016] p-4 transition-colors hover:border-[#FDB913]/40"
+                      className="group rounded-2xl border border-surface-text/10 bg-surface-card p-4 transition-colors hover:border-warning-ink/40"
                     >
-                      <div className="relative mb-4 aspect-square overflow-hidden rounded-xl bg-[#0B0C10]">
+                      <div className="relative mb-4 aspect-square overflow-hidden rounded-xl bg-surface-bg">
                         <img
                           src={frame.model_url}
                           alt={`Frame ${i}`}
@@ -257,15 +257,15 @@ const CinematicReconstructionPage: React.FC = () => {
                           loading="lazy"
                           decoding="async"
                         />
-                        <span className="absolute left-3 top-3 rounded-full border border-[#FDB913]/40 bg-[#0B0C10]/80 px-2.5 py-1 text-[9px] font-black uppercase tracking-widest text-[#FDB913]">
+                        <span className="absolute left-3 top-3 rounded-full border border-warning-ink/40 bg-surface-bg/80 px-2.5 py-1 text-[9px] font-black uppercase tracking-widest text-warning-ink">
                           T+{frame.timestamp.toFixed(1)}s
                         </span>
                       </div>
                       <div className="flex items-center justify-between px-2">
-                        <span className="text-[10px] font-black uppercase tracking-widest text-[#8F94A5]">
+                        <span className="text-[10px] font-black uppercase tracking-widest text-surface-muted">
                           Points: {frame.point_count}
                         </span>
-                        <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#FDB913]/10 text-[#FDB913]">
+                        <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#FDB913]/10 text-warning-ink">
                           <ChevronRight className="h-4 w-4" aria-hidden="true" />
                         </div>
                       </div>

@@ -8,9 +8,9 @@ export const CharacterGrid: React.FC<{ characters: MediaCharacter[] }> = ({ char
       <Link
         key={c.id}
         to={`/media/Character/${c.id}/`}
-        className="group block no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FDB913]"
+        className="group block no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-warning-ink"
       >
-        <div className="mb-2 aspect-[3/4] overflow-hidden rounded-[4px] bg-[#F4F1E8]/5 ring-1 ring-[#F4F1E8]/10 transition-all group-hover:-translate-y-1 group-hover:ring-[#FDB913]/60">
+        <div className="mb-2 aspect-[3/4] overflow-hidden rounded-[4px] bg-surface-text/5 ring-1 ring-surface-text/10 transition-all group-hover:-translate-y-1 group-hover:ring-warning-ink/60">
           {c.image ? (
             <img
               src={c.image}
@@ -20,12 +20,12 @@ export const CharacterGrid: React.FC<{ characters: MediaCharacter[] }> = ({ char
               decoding="async"
             />
           ) : (
-            <span className="flex h-full w-full items-center justify-center text-2xl font-black text-[#F4F1E8]/30">
+            <span className="flex h-full w-full items-center justify-center text-2xl font-black text-surface-muted">
               {c.name.charAt(0)}
             </span>
           )}
         </div>
-        <p className="line-clamp-1 text-[10px] font-black uppercase tracking-widest text-[#8F94A5] transition-colors group-hover:text-[#F4F1E8]">
+        <p className="line-clamp-1 text-[10px] font-black uppercase tracking-widest text-surface-muted transition-colors group-hover:text-surface-text">
           {c.name}
         </p>
       </Link>

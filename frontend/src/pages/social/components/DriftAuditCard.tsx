@@ -10,14 +10,14 @@ export const DriftAuditCard: React.FC<{
   const { t } = useTranslation();
   const statusClass =
     info.status === 'healthy'
-      ? 'border-[#FDB913]/40 text-[#FDB913]'
+      ? 'border-warning-ink/40 text-warning-ink'
       : info.status === 'alert'
-        ? 'border-[#E8442B]/40 text-[#E8442B]'
-        : 'border-[#F4F1E8]/15 text-[#8F94A5]';
+        ? 'border-shu/40 text-accent-ink'
+        : 'border-surface-text/15 text-surface-muted';
   return (
-    <div className="flex flex-col gap-4 rounded-2xl border border-[#F4F1E8]/10 bg-[#0F1016] p-6 transition-colors hover:border-[#5D7FD3]/40">
+    <div className="flex flex-col gap-4 rounded-2xl border border-surface-text/10 bg-surface-card p-6 transition-colors hover:border-[#5D7FD3]/40">
       <div className="flex items-center justify-between">
-        <span className="text-xs font-black uppercase italic tracking-widest text-[#F4F1E8]">
+        <span className="text-xs font-black uppercase italic tracking-widest text-surface-text">
           {name}
         </span>
         <span
@@ -28,24 +28,26 @@ export const DriftAuditCard: React.FC<{
       </div>
       <div className="flex items-end justify-between">
         <div>
-          <p className="mb-1 text-[8px] font-black uppercase text-[#8F94A5]">P-Value (KS Test)</p>
+          <p className="mb-1 text-[8px] font-black uppercase text-surface-muted">
+            P-Value (KS Test)
+          </p>
           <p
             className={`font-manga text-2xl font-black italic ${
               info.p_value == null
-                ? 'text-[#8F94A5]'
+                ? 'text-surface-muted'
                 : info.p_value < 0.05
-                  ? 'text-[#E8442B]'
-                  : 'text-[#FDB913]'
+                  ? 'text-accent-ink'
+                  : 'text-warning-ink'
             }`}
           >
             {info.p_value != null ? info.p_value.toFixed(4) : 'N/A'}
           </p>
         </div>
         <div className="text-right">
-          <p className="mb-1 text-[8px] font-black uppercase text-[#8F94A5]">
+          <p className="mb-1 text-[8px] font-black uppercase text-surface-muted">
             {t('social.transparency.sample', 'Échantillon')}
           </p>
-          <p className="text-sm font-bold uppercase tracking-tighter text-[#F4F1E8]">
+          <p className="text-sm font-bold uppercase tracking-tighter text-surface-text">
             {info.sample_size != null ? `${info.sample_size} items` : '—'}
           </p>
         </div>

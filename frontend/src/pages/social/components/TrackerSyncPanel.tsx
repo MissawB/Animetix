@@ -27,11 +27,11 @@ const TrackerLinkedWorks: React.FC<{
   if (filtered.length === 0) return null;
 
   return (
-    <ul className="mt-4 space-y-1.5 border-t border-black/5 dark:border-white/5 pt-3">
+    <ul className="mt-4 space-y-1.5 border-t border-surface-text/5 pt-3">
       {filtered.map((link) => (
         <li
           key={link.manga_id}
-          className="flex items-center justify-between gap-2 rounded-lg bg-black/5 dark:bg-white/5 px-2.5 py-1.5"
+          className="flex items-center justify-between gap-2 rounded-lg bg-black/5 dark:bg-surface-text/5 px-2.5 py-1.5"
         >
           <div className="text-[11px] leading-snug min-w-0">
             <span className="font-bold truncate">{link.manga_title}</span>
@@ -127,7 +127,7 @@ export const TrackerSyncPanel: React.FC<TrackerSyncPanelProps> = ({ connections 
   return (
     <Card
       padding="lg"
-      className="mt-12 bg-gray-50 dark:bg-black/20 border-none shadow-xl text-black dark:text-white"
+      className="mt-12 bg-gray-50 dark:bg-black/20 border-none shadow-xl text-surface-text"
     >
       <h3 className="text-xs font-black uppercase opacity-40 mb-8 tracking-widest flex items-center gap-2">
         <Link2 className="w-4 h-4 text-blue-500" />{' '}
@@ -142,7 +142,7 @@ export const TrackerSyncPanel: React.FC<TrackerSyncPanelProps> = ({ connections 
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* MyAnimeList */}
-        <div className="p-6 bg-white dark:bg-white/5 rounded-2xl border border-black/5 dark:border-white/5 flex flex-col justify-between min-h-[160px]">
+        <div className="p-6 bg-surface-text rounded-2xl border border-surface-text/5 flex flex-col justify-between min-h-[160px]">
           <div>
             <div className="flex items-center justify-between mb-2">
               <span className="font-black italic uppercase text-sm">MyAnimeList</span>
@@ -151,7 +151,7 @@ export const TrackerSyncPanel: React.FC<TrackerSyncPanelProps> = ({ connections 
                   {t('social.profile.connected', 'Connecté')}
                 </span>
               ) : (
-                <span className="text-[10px] bg-gray-500/10 text-gray-400 px-2.5 py-1 rounded-full font-bold uppercase tracking-wider">
+                <span className="text-[10px] bg-gray-500/10 text-surface-muted px-2.5 py-1 rounded-full font-bold uppercase tracking-wider">
                   {t('social.profile.not_connected', 'Non connecté')}
                 </span>
               )}
@@ -200,7 +200,7 @@ export const TrackerSyncPanel: React.FC<TrackerSyncPanelProps> = ({ connections 
         </div>
 
         {/* AniList */}
-        <div className="p-6 bg-white dark:bg-white/5 rounded-2xl border border-black/5 dark:border-white/5 flex flex-col justify-between min-h-[160px]">
+        <div className="p-6 bg-surface-text rounded-2xl border border-surface-text/5 flex flex-col justify-between min-h-[160px]">
           <div>
             <div className="flex items-center justify-between mb-2">
               <span className="font-black italic uppercase text-sm">AniList</span>
@@ -209,7 +209,7 @@ export const TrackerSyncPanel: React.FC<TrackerSyncPanelProps> = ({ connections 
                   {t('social.profile.connected', 'Connecté')}
                 </span>
               ) : (
-                <span className="text-[10px] bg-gray-500/10 text-gray-400 px-2.5 py-1 rounded-full font-bold uppercase tracking-wider">
+                <span className="text-[10px] bg-gray-500/10 text-surface-muted px-2.5 py-1 rounded-full font-bold uppercase tracking-wider">
                   {t('social.profile.not_connected', 'Non connecté')}
                 </span>
               )}
@@ -270,14 +270,14 @@ export const TrackerSyncPanel: React.FC<TrackerSyncPanelProps> = ({ connections 
           </span>
         }
         size="md"
-        contentClassName="bg-[#0d0f17] border border-blue-500/30 rounded-2xl shadow-2xl"
+        contentClassName="bg-surface-card border border-blue-500/30 rounded-2xl shadow-2xl"
       >
         <form onSubmit={handleLinkSubmit} className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="flex flex-col gap-1.5">
               <label
                 htmlFor="tracker-username"
-                className="text-[9px] font-black uppercase tracking-widest opacity-60 text-white"
+                className="text-[9px] font-black uppercase tracking-widest opacity-60 text-surface-text"
               >
                 {t('social.profile.username_label', "Nom d'utilisateur")}
               </label>
@@ -289,13 +289,13 @@ export const TrackerSyncPanel: React.FC<TrackerSyncPanelProps> = ({ connections 
                 onChange={(e) => setTrackerUsername(e.target.value)}
                 required
                 placeholder="Ex: OtakuMaster"
-                className="bg-[#05050a]/50 border border-white/10 rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-blue-500 font-semibold"
+                className="bg-surface-bg/50 border border-surface-text/10 rounded-xl px-4 py-2.5 text-xs text-surface-text focus:outline-none focus:border-blue-500 font-semibold"
               />
             </div>
             <div className="flex flex-col gap-1.5">
               <label
                 htmlFor="tracker-token"
-                className="text-[9px] font-black uppercase tracking-widest opacity-60 text-white"
+                className="text-[9px] font-black uppercase tracking-widest opacity-60 text-surface-text"
               >
                 {t('social.profile.token_label', "Jeton d'accès (Access Token)")}
               </label>
@@ -307,7 +307,7 @@ export const TrackerSyncPanel: React.FC<TrackerSyncPanelProps> = ({ connections 
                 onChange={(e) => setTrackerToken(e.target.value)}
                 required
                 placeholder={t('social.profile.token_placeholder', 'Entrez votre jeton API')}
-                className="bg-[#05050a]/50 border border-white/10 rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-blue-500 font-semibold"
+                className="bg-surface-bg/50 border border-surface-text/10 rounded-xl px-4 py-2.5 text-xs text-surface-text focus:outline-none focus:border-blue-500 font-semibold"
               />
             </div>
           </div>

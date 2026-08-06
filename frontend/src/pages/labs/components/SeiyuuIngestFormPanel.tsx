@@ -6,7 +6,7 @@ import { LabPanel, LAB_INPUT, LAB_LABEL, LAB_BTN_GHOST } from './shared/LabKit';
 
 /** Action principale compacte (même voix que LAB_CTA, sans w-full). */
 const CTA_COMPACT =
-  'inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl border-none bg-[#E8442B] px-8 py-3 font-manga text-sm font-black uppercase italic text-[#F4F1E8] transition-colors hover:bg-[#c93a24] disabled:cursor-not-allowed disabled:opacity-50';
+  'inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl border-none bg-shu px-8 py-3 font-manga text-sm font-black uppercase italic text-on-accent transition-colors hover:bg-shu-bright disabled:cursor-not-allowed disabled:opacity-50';
 
 interface SeiyuuIngestFormPanelProps {
   ingestName: string;
@@ -56,9 +56,9 @@ export const SeiyuuIngestFormPanel: React.FC<SeiyuuIngestFormPanelProps> = ({
         title={t('labs.seiyuu.ingest_title', 'Ingestion et extraction vocale')}
         corner="30 Bx"
       >
-        <p className="mb-6 text-xs leading-relaxed text-[#8F94A5]">
+        <p className="mb-6 text-xs leading-relaxed text-surface-muted">
           {t('labs.seiyuu.ingest_cost_label', 'Coût :')}{' '}
-          <span className="font-black text-[#FDB913]">30 Bx</span>{' '}
+          <span className="font-black text-warning-ink">30 Bx</span>{' '}
           {t(
             'labs.seiyuu.ingest_cost_desc',
             "— L'IA télécharge l'audio, isole les fréquences vocales (80Hz - 8000Hz) et découpe un échantillon de 10s sans silence.",
@@ -150,13 +150,13 @@ export const SeiyuuIngestFormPanel: React.FC<SeiyuuIngestFormPanelProps> = ({
           </div>
 
           {ingestError && (
-            <div className="rounded-xl border border-[#E8442B]/30 bg-[#E8442B]/10 p-4 text-xs font-bold text-[#E8442B]">
+            <div className="rounded-xl border border-shu/30 bg-shu/10 p-4 text-xs font-bold text-accent-ink">
               {ingestError}
             </div>
           )}
 
           {ingestSuccess && (
-            <div className="flex items-center gap-2 rounded-xl border border-[#FDB913]/30 bg-[#FDB913]/10 p-4 text-xs font-black text-[#FDB913]">
+            <div className="flex items-center gap-2 rounded-xl border border-warning-ink/30 bg-[#FDB913]/10 p-4 text-xs font-black text-warning-ink">
               <Sparkles className="h-4 w-4 flex-none" aria-hidden="true" /> {ingestSuccess}
             </div>
           )}

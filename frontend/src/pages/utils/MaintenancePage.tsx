@@ -31,7 +31,7 @@ const MaintenancePage: React.FC<MaintenancePageProps> = ({ message, until, onRet
   return (
     <div
       data-bs-theme="dark"
-      className="min-h-screen bg-[#05050a] text-white flex items-center justify-center px-6 relative overflow-hidden"
+      className="min-h-screen bg-surface-bg text-surface-text flex items-center justify-center px-6 relative overflow-hidden"
     >
       {/* Aura d'ambiance */}
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[700px] bg-yellow-400/5 blur-[120px] rounded-full animate-pulse pointer-events-none" />
@@ -58,7 +58,7 @@ const MaintenancePage: React.FC<MaintenancePageProps> = ({ message, until, onRet
               {t('maintenance.title_2', 'en cours')}
             </span>
           </h2>
-          <p className="text-sm font-bold text-gray-400 uppercase tracking-[0.2em] max-w-md mx-auto leading-relaxed">
+          <p className="text-sm font-bold text-surface-muted uppercase tracking-[0.2em] max-w-md mx-auto leading-relaxed">
             {message?.trim()
               ? message
               : t(

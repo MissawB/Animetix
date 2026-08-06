@@ -43,8 +43,8 @@ const WorkRow: React.FC<{ entity: LoreEntity }> = ({ entity }) => {
     .filter(Boolean)
     .join(' · ');
   return (
-    <li className="flex items-center gap-3 rounded-xl border border-[#FDB913]/15 bg-[#FDB913]/[0.04] p-2">
-      <div className="h-14 w-10 shrink-0 overflow-hidden rounded-md border border-[#F4F1E8]/10 bg-[#0B0C10]">
+    <li className="flex items-center gap-3 rounded-xl border border-warning-ink/15 bg-[#FDB913]/[0.04] p-2">
+      <div className="h-14 w-10 shrink-0 overflow-hidden rounded-md border border-surface-text/10 bg-surface-bg">
         {image ? (
           <img
             src={image}
@@ -54,14 +54,16 @@ const WorkRow: React.FC<{ entity: LoreEntity }> = ({ entity }) => {
             className="h-full w-full object-cover"
           />
         ) : (
-          <span className="grid h-full w-full place-items-center text-[#8F94A5]/40" aria-hidden>
+          <span className="grid h-full w-full place-items-center text-surface-muted/40" aria-hidden>
             <ImageOff className="h-4 w-4" />
           </span>
         )}
       </div>
       <div className="min-w-0">
-        <p className="truncate text-[13px] font-bold leading-tight text-[#F4F1E8]">{title}</p>
-        {alt && <p className="mt-0.5 truncate text-[11px] leading-tight text-[#8F94A5]">{alt}</p>}
+        <p className="truncate text-[13px] font-bold leading-tight text-surface-text">{title}</p>
+        {alt && (
+          <p className="mt-0.5 truncate text-[11px] leading-tight text-surface-muted">{alt}</p>
+        )}
       </div>
     </li>
   );
@@ -95,7 +97,7 @@ const LoreWorldMapPage: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-[#0B0C10]">
+      <div className="min-h-screen bg-surface-bg">
         <div className="mx-auto max-w-7xl px-6 py-16">
           <Plate className="h-[520px] animate-pulse">
             <svg viewBox={`0 0 ${VIEW.w} ${VIEW.h}`} className="h-full w-full">
@@ -109,13 +111,13 @@ const LoreWorldMapPage: React.FC = () => {
 
   if (isError) {
     return (
-      <div className="min-h-screen bg-[#0B0C10]">
+      <div className="min-h-screen bg-surface-bg">
         <div className="mx-auto max-w-7xl px-6 py-24">
           <Plate className="p-12 text-center">
-            <h2 className="font-manga text-3xl font-black uppercase italic text-[#E8442B]">
+            <h2 className="font-manga text-3xl font-black uppercase italic text-accent-ink">
               Carte indisponible
             </h2>
-            <p className="mt-4 text-sm leading-relaxed text-[#8F94A5]">
+            <p className="mt-4 text-sm leading-relaxed text-surface-muted">
               Le service de cartographie ne répond pas pour le moment. Réessayez dans un instant.
             </p>
           </Plate>
@@ -126,7 +128,7 @@ const LoreWorldMapPage: React.FC = () => {
 
   return (
     <AnimatedPage>
-      <div className="min-h-screen bg-[#0B0C10] bg-manga-overlay text-[#F4F1E8]">
+      <div className="min-h-screen bg-surface-bg bg-manga-overlay text-surface-text">
         <div className="mx-auto max-w-7xl px-6 py-12">
           {/* En-tête de page, en clair, avant la planche. */}
           <header className="mb-8">
@@ -134,18 +136,18 @@ const LoreWorldMapPage: React.FC = () => {
               <span className="explore-stamp -rotate-2" aria-hidden>
                 図
               </span>
-              <span className="text-[10px] font-black uppercase tracking-[0.3em] text-[#E8442B]">
+              <span className="text-[10px] font-black uppercase tracking-[0.3em] text-accent-ink">
                 Atlas du lore
               </span>
             </div>
-            <h1 className="font-manga text-4xl font-black uppercase italic leading-none tracking-tighter text-[#F4F1E8] md:text-6xl">
-              Lore World <span className="text-[#E8442B]">Map</span>
+            <h1 className="font-manga text-4xl font-black uppercase italic leading-none tracking-tighter text-surface-text md:text-6xl">
+              Lore World <span className="text-accent-ink">Map</span>
             </h1>
-            <p className="mt-4 max-w-2xl text-base leading-relaxed text-[#8F94A5]">
+            <p className="mt-4 max-w-2xl text-base leading-relaxed text-surface-muted">
               Une carte des univers d&apos;anime : les œuvres qui se ressemblent sont regroupées en
               territoires. Cliquez sur l&apos;un d&apos;eux pour découvrir ce qu&apos;il contient.
             </p>
-            <span className="mt-6 block h-px bg-[#F4F1E8]/10" aria-hidden />
+            <span className="mt-6 block h-px bg-surface-text/10" aria-hidden />
           </header>
 
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
@@ -287,15 +289,15 @@ const LoreWorldMapPage: React.FC = () => {
 
                 {/* Cartouche discret sur la planche (le titre principal est au-dessus). */}
                 <div className="pointer-events-none absolute left-6 top-6 flex items-center gap-2 lg:left-8 lg:top-8">
-                  <span className="font-mono text-[9px] uppercase tracking-[0.35em] text-[#FDB913]/80">
+                  <span className="font-mono text-[9px] uppercase tracking-[0.35em] text-warning-ink/80">
                     {communities.length} territoires · {entityCount} œuvres
                   </span>
                 </div>
 
                 {generating && (
-                  <div className="pointer-events-none absolute right-8 top-8 flex items-center gap-2 rounded-full border border-[#FDB913]/30 bg-[#FDB913]/10 px-4 py-2">
-                    <Radar className="h-3.5 w-3.5 animate-spin text-[#FDB913] [animation-duration:3s]" />
-                    <span className="font-mono text-[9px] uppercase tracking-[0.2em] text-[#FDB913]">
+                  <div className="pointer-events-none absolute right-8 top-8 flex items-center gap-2 rounded-full border border-warning-ink/30 bg-[#FDB913]/10 px-4 py-2">
+                    <Radar className="h-3.5 w-3.5 animate-spin text-warning-ink [animation-duration:3s]" />
+                    <span className="font-mono text-[9px] uppercase tracking-[0.2em] text-warning-ink">
                       Relevé en cours
                     </span>
                   </div>
@@ -311,14 +313,14 @@ const LoreWorldMapPage: React.FC = () => {
                 ].map(({ icon: Icon, label, value }) => (
                   <div
                     key={label}
-                    className="flex items-center gap-3 rounded-2xl border border-[#F4F1E8]/10 bg-[#0F1016] px-4 py-3"
+                    className="flex items-center gap-3 rounded-2xl border border-surface-text/10 bg-surface-card px-4 py-3"
                   >
-                    <Icon className="h-4 w-4 shrink-0 text-[#FDB913]/70" />
+                    <Icon className="h-4 w-4 shrink-0 text-warning-ink/70" />
                     <div className="min-w-0">
-                      <p className="text-[9px] font-black uppercase tracking-[0.2em] text-[#8F94A5]">
+                      <p className="text-[9px] font-black uppercase tracking-[0.2em] text-surface-muted">
                         {label}
                       </p>
-                      <p className="font-manga truncate text-lg font-black uppercase italic text-[#F4F1E8]">
+                      <p className="font-manga truncate text-lg font-black uppercase italic text-surface-text">
                         {value}
                       </p>
                     </div>
@@ -329,7 +331,7 @@ const LoreWorldMapPage: React.FC = () => {
 
             {/* ── Dossier : ce que contient le territoire sélectionné ── */}
             <div className="lg:col-span-4">
-              <div className="sticky top-24 overflow-hidden rounded-[2rem] border border-[#F4F1E8]/10 bg-[#0F1016]">
+              <div className="sticky top-24 overflow-hidden rounded-[2rem] border border-surface-text/10 bg-surface-card">
                 {/* Habillage « fiche de relevé » : filet shu, trame, sceau or. */}
                 <span
                   className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-[#E8442B] via-[#E8442B]/20 to-transparent"
@@ -356,37 +358,37 @@ const LoreWorldMapPage: React.FC = () => {
                       <div className="mb-5 flex items-start justify-between gap-3">
                         <div className="flex items-center gap-3">
                           <span
-                            className="font-manga grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-[#FDB913]/30 bg-[#0B0C10] text-xl font-black text-[#FDB913]"
+                            className="font-manga grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-warning-ink/30 bg-surface-bg text-xl font-black text-warning-ink"
                             aria-hidden
                           >
                             領
                           </span>
                           <div>
-                            <p className="text-[10px] font-black uppercase tracking-[0.3em] text-[#E8442B]">
+                            <p className="text-[10px] font-black uppercase tracking-[0.3em] text-accent-ink">
                               Territoire
                             </p>
-                            <p className="font-mono text-[9px] uppercase tracking-[0.2em] text-[#8F94A5]">
+                            <p className="font-mono text-[9px] uppercase tracking-[0.2em] text-surface-muted">
                               Dossier · {communities.length} au total
                             </p>
                           </div>
                         </div>
                         {selectedIndex >= 0 && (
-                          <span className="font-mono text-[10px] font-black tracking-widest text-[#8F94A5]">
+                          <span className="font-mono text-[10px] font-black tracking-widest text-surface-muted">
                             N° {String(selectedIndex + 1).padStart(2, '0')}
                           </span>
                         )}
                       </div>
 
-                      <h2 className="font-manga text-2xl font-black uppercase italic leading-tight text-[#F4F1E8]">
+                      <h2 className="font-manga text-2xl font-black uppercase italic leading-tight text-surface-text">
                         {selected.community.name}
                       </h2>
 
                       {/* Chiffre-clé : le poids du territoire, voix données (or). */}
                       <div className="mt-5 flex items-baseline gap-2">
-                        <span className="font-manga text-4xl font-black italic tabular-nums leading-none text-[#FDB913]">
+                        <span className="font-manga text-4xl font-black italic tabular-nums leading-none text-warning-ink">
                           {selected.community.entities?.length ?? 0}
                         </span>
-                        <span className="text-[10px] font-black uppercase tracking-widest text-[#8F94A5]">
+                        <span className="text-[10px] font-black uppercase tracking-widest text-surface-muted">
                           œuvres regroupées
                         </span>
                       </div>
@@ -394,15 +396,14 @@ const LoreWorldMapPage: React.FC = () => {
                       {/* Tags/genres qui définissent le cluster — mis en avant (encre shu). */}
                       {(selected.community.themes?.length ?? 0) > 0 && (
                         <div className="mt-7">
-                          <p className="mb-3 flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.25em] text-[#8F94A5]">
-                            <span className="h-3 w-0.5 bg-[#E8442B]" aria-hidden /> Thèmes du
-                            regroupement
+                          <p className="mb-3 flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.25em] text-surface-muted">
+                            <span className="h-3 w-0.5 bg-shu" aria-hidden /> Thèmes du regroupement
                           </p>
                           <ul className="flex flex-wrap gap-2">
                             {(selected.community.themes ?? []).slice(0, 8).map((theme) => (
                               <li
                                 key={theme}
-                                className="rounded-md border border-[#E8442B]/30 bg-[#E8442B]/10 px-2.5 py-1 text-[10px] font-black uppercase tracking-wide text-[#E8442B]"
+                                className="rounded-md border border-shu/30 bg-shu/10 px-2.5 py-1 text-[10px] font-black uppercase tracking-wide text-accent-ink"
                               >
                                 {theme}
                               </li>
@@ -412,7 +413,7 @@ const LoreWorldMapPage: React.FC = () => {
                       )}
 
                       <div className="mt-7">
-                        <p className="mb-3 flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.25em] text-[#8F94A5]">
+                        <p className="mb-3 flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.25em] text-surface-muted">
                           <span className="h-3 w-0.5 bg-[#FDB913]" aria-hidden /> Œuvres clés
                         </p>
                         <ul className="space-y-2">
@@ -426,7 +427,7 @@ const LoreWorldMapPage: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => setWorksOpen(true)}
-                            className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-[#FDB913]/25 bg-[#FDB913]/[0.06] px-4 py-2 text-[11px] font-black uppercase tracking-widest text-[#FDB913] transition-colors hover:border-[#FDB913]/60 hover:bg-[#FDB913]/10"
+                            className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-warning-ink/25 bg-[#FDB913]/[0.06] px-4 py-2 text-[11px] font-black uppercase tracking-widest text-warning-ink transition-colors hover:border-warning-ink/60 hover:bg-[#FDB913]/10"
                           >
                             + {(selected.community.entities?.length ?? 0) - DOSSIER_WORKS} autres
                             œuvres
@@ -434,7 +435,7 @@ const LoreWorldMapPage: React.FC = () => {
                         )}
                       </div>
 
-                      <p className="mt-8 border-t border-[#F4F1E8]/10 pt-5 text-xs leading-relaxed text-[#8F94A5]/70">
+                      <p className="mt-8 border-t border-surface-text/10 pt-5 text-xs leading-relaxed text-surface-muted/70">
                         Cliquez un autre territoire sur la carte pour ouvrir son dossier.
                       </p>
 
@@ -444,10 +445,10 @@ const LoreWorldMapPage: React.FC = () => {
                         onClose={() => setWorksOpen(false)}
                         title={selected.community.name}
                         size="lg"
-                        contentClassName="!bg-[#0F1016] !border-[#F4F1E8]/10"
+                        contentClassName="!bg-surface-card !border-surface-text/10"
                         closeButtonAriaLabel="Fermer la liste des œuvres"
                       >
-                        <p className="mb-4 text-[10px] font-black uppercase tracking-[0.25em] text-[#8F94A5]">
+                        <p className="mb-4 text-[10px] font-black uppercase tracking-[0.25em] text-surface-muted">
                           {selected.community.entities?.length ?? 0} œuvres · triées par popularité
                         </p>
                         <ul className="grid max-h-[60vh] grid-cols-1 gap-2 overflow-y-auto pr-1 sm:grid-cols-2">
@@ -459,13 +460,13 @@ const LoreWorldMapPage: React.FC = () => {
                     </motion.div>
                   ) : (
                     <div>
-                      <p className="text-[10px] font-black uppercase tracking-[0.3em] text-[#E8442B]">
+                      <p className="text-[10px] font-black uppercase tracking-[0.3em] text-accent-ink">
                         {generating ? 'Relevé en cours' : 'Carte vierge'}
                       </p>
-                      <h2 className="font-manga mt-2 text-2xl font-black uppercase italic leading-tight text-[#F4F1E8]">
+                      <h2 className="font-manga mt-2 text-2xl font-black uppercase italic leading-tight text-surface-text">
                         {generating ? 'La carte se prépare' : 'Aucun territoire relevé'}
                       </h2>
-                      <p className="mt-5 text-sm leading-relaxed text-[#8F94A5]">
+                      <p className="mt-5 text-sm leading-relaxed text-surface-muted">
                         {generating
                           ? "Les territoires s'afficheront ici dès que la carte est prête. Cette page se met à jour toute seule."
                           : 'La carte est reconstruite chaque nuit : les œuvres sont regroupées et chaque territoire reçoit un résumé.'}

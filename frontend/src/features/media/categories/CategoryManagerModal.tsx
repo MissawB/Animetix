@@ -105,7 +105,7 @@ export const CategoryManagerModal: React.FC<CategoryManagerModalProps> = ({ isOp
               onKeyDown={(e) => {
                 if (e.key === 'Enter') void handleCreate();
               }}
-              className="flex-1 rounded-xl border border-white/10 bg-black/20 px-3 py-2 text-sm text-white"
+              className="flex-1 rounded-xl border border-surface-text/10 bg-black/20 px-3 py-2 text-sm text-surface-text"
             />
             <Button
               size="sm"
@@ -119,13 +119,16 @@ export const CategoryManagerModal: React.FC<CategoryManagerModalProps> = ({ isOp
         </div>
 
         {sorted.length === 0 ? (
-          <p className="text-xs text-white/40">
+          <p className="text-xs text-surface-muted">
             {t('library.category_picker_empty', 'Aucune catégorie pour le moment.')}
           </p>
         ) : (
           <ul className="space-y-2">
             {sorted.map((category, index) => (
-              <li key={category.id} className="rounded-xl border border-white/5 bg-white/5 p-3">
+              <li
+                key={category.id}
+                className="rounded-xl border border-surface-text/5 bg-surface-text/5 p-3"
+              >
                 {renamingId === category.id ? (
                   <div className="space-y-2">
                     <input
@@ -137,7 +140,7 @@ export const CategoryManagerModal: React.FC<CategoryManagerModalProps> = ({ isOp
                       onKeyDown={(e) => {
                         if (e.key === 'Enter') void submitRename(category.id);
                       }}
-                      className="w-full rounded-xl border border-white/10 bg-black/20 px-3 py-2 text-sm text-white"
+                      className="w-full rounded-xl border border-surface-text/10 bg-black/20 px-3 py-2 text-sm text-surface-text"
                     />
                     {renameError && <p className="text-xs text-red-400">{renameError}</p>}
                     <div className="flex gap-2">
@@ -160,8 +163,8 @@ export const CategoryManagerModal: React.FC<CategoryManagerModalProps> = ({ isOp
                 ) : (
                   <div className="flex items-center justify-between gap-3">
                     <div className="min-w-0">
-                      <span className="text-sm font-bold text-white">{category.name}</span>
-                      <span className="ml-2 text-xs text-white/40">
+                      <span className="text-sm font-bold text-surface-text">{category.name}</span>
+                      <span className="ml-2 text-xs text-surface-muted">
                         {category.manga_count ?? 0}
                       </span>
                     </div>
@@ -173,7 +176,7 @@ export const CategoryManagerModal: React.FC<CategoryManagerModalProps> = ({ isOp
                             name: category.name,
                           })}
                           onClick={() => handleMove(index, -1)}
-                          className="rounded-lg border border-white/10 p-1.5 text-white/60 hover:text-white"
+                          className="rounded-lg border border-surface-text/10 p-1.5 text-surface-muted hover:text-surface-text"
                         >
                           ↑
                         </button>
@@ -185,7 +188,7 @@ export const CategoryManagerModal: React.FC<CategoryManagerModalProps> = ({ isOp
                             name: category.name,
                           })}
                           onClick={() => handleMove(index, 1)}
-                          className="rounded-lg border border-white/10 p-1.5 text-white/60 hover:text-white"
+                          className="rounded-lg border border-surface-text/10 p-1.5 text-surface-muted hover:text-surface-text"
                         >
                           ↓
                         </button>
@@ -196,7 +199,7 @@ export const CategoryManagerModal: React.FC<CategoryManagerModalProps> = ({ isOp
                           name: category.name,
                         })}
                         onClick={() => startRename(category)}
-                        className="rounded-lg border border-white/10 px-2 py-1.5 text-xs font-bold uppercase text-white/60 hover:text-white"
+                        className="rounded-lg border border-surface-text/10 px-2 py-1.5 text-xs font-bold uppercase text-surface-muted hover:text-surface-text"
                       >
                         {t('library.category_rename', 'Renommer')}
                       </button>
@@ -222,7 +225,7 @@ export const CategoryManagerModal: React.FC<CategoryManagerModalProps> = ({ isOp
                               { name: category.name },
                             )}
                             onClick={() => setConfirmingDeleteId(null)}
-                            className="rounded-lg border border-white/10 px-2 py-1.5 text-xs font-bold uppercase text-white/60 hover:text-white"
+                            className="rounded-lg border border-surface-text/10 px-2 py-1.5 text-xs font-bold uppercase text-surface-muted hover:text-surface-text"
                           >
                             {t('common.cancel', 'Annuler')}
                           </button>

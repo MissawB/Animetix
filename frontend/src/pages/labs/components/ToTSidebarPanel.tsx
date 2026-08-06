@@ -32,15 +32,15 @@ export const ToTSidebarPanel: React.FC<ToTSidebarPanelProps> = ({
   errorKind,
 }) => {
   return (
-    <div className="custom-scrollbar z-20 flex w-96 flex-shrink-0 flex-col overflow-y-auto border-r border-[#F4F1E8]/10 bg-[#0F1016] p-8">
+    <div className="custom-scrollbar z-20 flex w-96 flex-shrink-0 flex-col overflow-y-auto border-r border-surface-text/10 bg-surface-card p-8">
       <header className="mb-10">
-        <span className="text-[10px] font-black uppercase tracking-[0.3em] text-[#E8442B]">
+        <span className="text-[10px] font-black uppercase tracking-[0.3em] text-accent-ink">
           Protocole · ToT
         </span>
-        <h1 className="font-manga mt-3 text-4xl font-black uppercase italic leading-none tracking-tighter text-[#F4F1E8]">
-          TREE OF <span className="text-[#E8442B]">THOUGHTS</span>
+        <h1 className="font-manga mt-3 text-4xl font-black uppercase italic leading-none tracking-tighter text-surface-text">
+          TREE OF <span className="text-accent-ink">THOUGHTS</span>
         </h1>
-        <p className="mt-3 text-sm leading-relaxed text-[#8F94A5]">
+        <p className="mt-3 text-sm leading-relaxed text-surface-muted">
           L'IA explore plusieurs branches de raisonnement en parallèle ; le graphe se dessine sous
           tes yeux.
         </p>
@@ -80,15 +80,15 @@ export const ToTSidebarPanel: React.FC<ToTSidebarPanelProps> = ({
         </button>
 
         {error && (
-          <div className="rounded-2xl border border-[#E8442B]/25 bg-[#E8442B]/[0.06] p-4">
-            <h4 className="text-[11px] font-black uppercase tracking-widest text-[#E8442B]">
+          <div className="rounded-2xl border border-shu/25 bg-shu/[0.06] p-4">
+            <h4 className="text-[11px] font-black uppercase tracking-widest text-accent-ink">
               {errorKind === 'auth'
                 ? 'Connexion requise'
                 : errorKind === 'payment'
                   ? 'Berrix insuffisants'
                   : 'Erreur'}
             </h4>
-            <p className="mb-3 mt-1 text-[11px] leading-relaxed text-[#F4F1E8]/80">{error}</p>
+            <p className="mb-3 mt-1 text-[11px] leading-relaxed text-surface-text/80">{error}</p>
             {errorKind === 'auth' && (
               <Link to="/auth/login/" className="block">
                 <span className={`${LAB_CTA} py-3 text-xs`}>Se connecter</span>
@@ -104,15 +104,15 @@ export const ToTSidebarPanel: React.FC<ToTSidebarPanelProps> = ({
       </div>
 
       <div className="mt-10 space-y-6">
-        <section className="rounded-2xl border border-[#F4F1E8]/10 bg-[#0B0C10] p-5">
-          <h4 className="mb-4 text-[10px] font-black uppercase tracking-widest text-[#FDB913]">
+        <section className="rounded-2xl border border-surface-text/10 bg-surface-bg p-5">
+          <h4 className="mb-4 text-[10px] font-black uppercase tracking-widest text-warning-ink">
             Légende des nœuds
           </h4>
           <div className="space-y-3">
             {LEGEND.map((item) => (
               <div
                 key={item.label}
-                className="flex items-center gap-3 text-[10px] font-black uppercase tracking-widest text-[#8F94A5]"
+                className="flex items-center gap-3 text-[10px] font-black uppercase tracking-widest text-surface-muted"
               >
                 <span
                   className="h-2 w-2 flex-none rounded-full"
@@ -125,19 +125,20 @@ export const ToTSidebarPanel: React.FC<ToTSidebarPanelProps> = ({
           </div>
         </section>
 
-        <section className="rounded-2xl border border-[#F4F1E8]/10 bg-[#0B0C10] p-5">
-          <h4 className="mb-3 text-[10px] font-black uppercase tracking-widest text-[#FDB913]">
+        <section className="rounded-2xl border border-surface-text/10 bg-surface-bg p-5">
+          <h4 className="mb-3 text-[10px] font-black uppercase tracking-widest text-warning-ink">
             Guide du raisonnement
           </h4>
           <div className="space-y-3">
-            <p className="text-xs leading-relaxed text-[#8F94A5]">
-              <span className="font-black text-[#F4F1E8]">Multi-pensée :</span> l'IA n'écrit pas
+            <p className="text-xs leading-relaxed text-surface-muted">
+              <span className="font-black text-surface-text">Multi-pensée :</span> l'IA n'écrit pas
               d'un seul trait, elle explore plusieurs branches de réflexion en parallèle pour
               trouver la meilleure solution.
             </p>
-            <p className="text-xs leading-relaxed text-[#8F94A5]">
-              <span className="font-black text-[#F4F1E8]">Élagage :</span> quand une branche mène à
-              une impasse logique, l'IA l'abandonne pour se concentrer sur les chemins prometteurs.
+            <p className="text-xs leading-relaxed text-surface-muted">
+              <span className="font-black text-surface-text">Élagage :</span> quand une branche mène
+              à une impasse logique, l'IA l'abandonne pour se concentrer sur les chemins
+              prometteurs.
             </p>
           </div>
         </section>

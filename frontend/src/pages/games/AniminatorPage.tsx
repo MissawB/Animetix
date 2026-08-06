@@ -127,29 +127,29 @@ const AniminatorPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#0B0C10] text-[#F4F1E8]">
+    <div className="min-h-screen bg-surface-bg text-surface-text">
       <div className="max-w-4xl mx-auto px-6 py-12 flex flex-col h-[calc(100vh-160px)]">
         <div className="mb-8">
           <div className="flex items-center gap-3 mb-3">
             <span className="explore-stamp -rotate-2" aria-hidden>
               命
             </span>
-            <span className="text-[10px] font-black uppercase tracking-[0.3em] text-[#E8442B]">
+            <span className="text-[10px] font-black uppercase tracking-[0.3em] text-accent-ink">
               {t('games.animinator.subtitle', 'Génie Omni-Media IA')}
             </span>
           </div>
-          <h1 className="text-5xl font-black italic font-manga tracking-tighter uppercase text-[#F4F1E8]">
-            THE <span className="text-[#E8442B]">ANIMINATOR</span>
+          <h1 className="text-5xl font-black italic font-manga tracking-tighter uppercase text-surface-text">
+            THE <span className="text-accent-ink">ANIMINATOR</span>
           </h1>
         </div>
 
         {/* Chat Area */}
-        <div className="flex-grow overflow-hidden flex flex-col relative rounded-2xl border border-[#F4F1E8]/10 bg-[#0F1016]">
+        <div className="flex-grow overflow-hidden flex flex-col relative rounded-2xl border border-surface-text/10 bg-surface-card">
           {/* Thought Overlay */}
           {isThinking && (
-            <div className="absolute top-6 left-1/2 -translate-x-1/2 z-20 bg-[#0B0C10]/90 px-6 py-3 rounded-xl border border-[#FDB913]/30 flex items-center gap-3 animate-slide-down">
-              <Brain className="w-4 h-4 text-[#FDB913] animate-pulse" />
-              <span className="text-[#F4F1E8] text-[10px] font-black uppercase tracking-widest">
+            <div className="absolute top-6 left-1/2 -translate-x-1/2 z-20 bg-surface-bg/90 px-6 py-3 rounded-xl border border-warning-ink/30 flex items-center gap-3 animate-slide-down">
+              <Brain className="w-4 h-4 text-warning-ink animate-pulse" />
+              <span className="text-surface-text text-[10px] font-black uppercase tracking-widest">
                 {thoughtProcess}
               </span>
             </div>
@@ -165,12 +165,12 @@ const AniminatorPage: React.FC = () => {
                   className={`max-w-[80%] flex items-start gap-4 ${msg.role === 'user' ? 'flex-row-reverse' : ''}`}
                 >
                   <div
-                    className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${msg.role === 'ai' ? 'bg-[#FDB913] text-[#0B0C10]' : 'bg-[#E8442B] text-[#F4F1E8]'}`}
+                    className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${msg.role === 'ai' ? 'bg-[#FDB913] text-on-accent' : 'bg-shu text-on-accent'}`}
                   >
                     {msg.role === 'ai' ? <Bot className="w-5 h-5" /> : <User className="w-5 h-5" />}
                   </div>
                   <div
-                    className={`p-5 rounded-2xl font-medium text-lg ${msg.role === 'ai' ? 'bg-[#0B0C10] text-[#F4F1E8] rounded-tl-none border border-[#F4F1E8]/10' : 'bg-[#E8442B] text-[#F4F1E8] rounded-tr-none'}`}
+                    className={`p-5 rounded-2xl font-medium text-lg ${msg.role === 'ai' ? 'bg-surface-bg text-surface-text rounded-tl-none border border-surface-text/10' : 'bg-shu text-on-accent rounded-tr-none'}`}
                   >
                     {msg.text}
                   </div>
@@ -181,11 +181,11 @@ const AniminatorPage: React.FC = () => {
           </div>
 
           {/* Input Bar */}
-          <div className="p-8 bg-[#0B0C10]/50 border-t border-[#F4F1E8]/10 space-y-3">
+          <div className="p-8 bg-surface-bg/50 border-t border-surface-text/10 space-y-3">
             {won ? (
               <button
                 onClick={handleReplay}
-                className="w-full flex items-center justify-center gap-2 bg-[#E8442B] hover:bg-[#c93a24] text-[#F4F1E8] font-manga font-black italic uppercase tracking-widest py-5 rounded-xl transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FDB913]"
+                className="w-full flex items-center justify-center gap-2 bg-shu hover:bg-shu-bright text-on-accent font-manga font-black italic uppercase tracking-widest py-5 rounded-xl transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-warning-ink"
               >
                 <Sparkles className="w-5 h-5" />{' '}
                 {t('games.animinator.replay', 'Rejouer une nouvelle œuvre')}
@@ -194,12 +194,12 @@ const AniminatorPage: React.FC = () => {
               <>
                 <form onSubmit={handleSend} className="relative flex gap-4">
                   <div className="relative flex-grow">
-                    <Sparkles className="absolute left-6 top-1/2 -translate-y-1/2 z-10 w-5 h-5 text-[#FDB913]" />
+                    <Sparkles className="absolute left-6 top-1/2 -translate-y-1/2 z-10 w-5 h-5 text-warning-ink" />
                     <Input
                       value={input}
                       onChange={(e) => setInput(e.target.value)}
                       disabled={isThinking}
-                      className="pl-16 !bg-[#0F1016] !border-[#F4F1E8]/15 focus:!border-[#FDB913] text-[#F4F1E8]"
+                      className="pl-16 !bg-surface-card !border-surface-text/15 focus:!border-warning-ink text-surface-text"
                       placeholder={t(
                         'games.animinator.ask_placeholder',
                         'Posez votre question au génie...',
@@ -209,7 +209,7 @@ const AniminatorPage: React.FC = () => {
                   <Button
                     type="submit"
                     disabled={isThinking || !input.trim()}
-                    className="!bg-[#E8442B] hover:!bg-[#c93a24] !text-[#F4F1E8] p-6 rounded-xl"
+                    className="!bg-shu hover:!bg-[#c93a24] !text-on-accent p-6 rounded-xl"
                   >
                     <Send className="w-6 h-6" />
                   </Button>
@@ -217,19 +217,19 @@ const AniminatorPage: React.FC = () => {
                 {/* Guess bar */}
                 <form onSubmit={handleGuess} className="relative flex gap-4">
                   <div className="relative flex-grow">
-                    <Target className="absolute left-6 top-1/2 -translate-y-1/2 z-10 w-5 h-5 text-[#FDB913]" />
+                    <Target className="absolute left-6 top-1/2 -translate-y-1/2 z-10 w-5 h-5 text-warning-ink" />
                     <Input
                       value={guessInput}
                       onChange={(e) => setGuessInput(e.target.value)}
                       disabled={isThinking}
-                      className="pl-16 !bg-[#0F1016] !border-[#F4F1E8]/15 focus:!border-[#FDB913] text-[#F4F1E8]"
+                      className="pl-16 !bg-surface-card !border-surface-text/15 focus:!border-warning-ink text-surface-text"
                       placeholder={t('games.animinator.guess_placeholder', "Je pense que c'est…")}
                     />
                   </div>
                   <Button
                     type="submit"
                     disabled={isThinking || !guessInput.trim()}
-                    className="!bg-[#FDB913] hover:!bg-[#e0a50f] !text-[#0B0C10] px-6 rounded-xl font-black uppercase tracking-widest text-sm"
+                    className="!bg-[#FDB913] hover:!bg-[#e0a50f] !text-on-accent px-6 rounded-xl font-black uppercase tracking-widest text-sm"
                   >
                     {t('games.animinator.guess_btn', 'Deviner')}
                   </Button>

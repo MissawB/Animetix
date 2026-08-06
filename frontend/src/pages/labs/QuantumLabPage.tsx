@@ -89,7 +89,7 @@ const LevelSlider: React.FC<{
         <label htmlFor={id} className={LAB_LABEL}>
           {label}
         </label>
-        <span className="text-sm font-black text-[#FDB913]">{options[idx].label}</span>
+        <span className="text-sm font-black text-warning-ink">{options[idx].label}</span>
       </div>
       <input
         id={id}
@@ -100,14 +100,14 @@ const LevelSlider: React.FC<{
         value={idx}
         aria-label={label}
         onChange={(e) => onChange(options[Number(e.target.value)].value)}
-        className="h-1 w-full appearance-none rounded-full bg-[#F4F1E8]/10 accent-[#E8442B]"
+        className="h-1 w-full appearance-none rounded-full bg-surface-text/10 accent-[#E8442B]"
       />
-      <div className="flex justify-between text-[8px] font-black uppercase tracking-widest text-[#8F94A5]/60">
+      <div className="flex justify-between text-[8px] font-black uppercase tracking-widest text-surface-muted/60">
         {options.map((o) => (
           <span key={o.value}>{o.label}</span>
         ))}
       </div>
-      <p className="text-[11px] leading-relaxed text-[#8F94A5]/70">{hint}</p>
+      <p className="text-[11px] leading-relaxed text-surface-muted/70">{hint}</p>
     </div>
   );
 };
@@ -222,11 +222,11 @@ const QuantumLabPage: React.FC = () => {
 
                 {/* Jauge de probabilité : la même info, en un coup d'œil. */}
                 <div>
-                  <div className="mb-2 flex items-center justify-between text-[9px] font-black uppercase tracking-widest text-[#8F94A5]">
+                  <div className="mb-2 flex items-center justify-between text-[9px] font-black uppercase tracking-widest text-surface-muted">
                     <span>Peu probable</span>
                     <span>Très probable</span>
                   </div>
-                  <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#F4F1E8]/10">
+                  <div className="h-2.5 w-full overflow-hidden rounded-full bg-surface-text/10">
                     <div
                       className="h-full rounded-full bg-[#FDB913] transition-all duration-500"
                       style={{ width: `${Math.round(quantumResult.probability * 100)}%` }}
@@ -235,14 +235,14 @@ const QuantumLabPage: React.FC = () => {
                 </div>
 
                 <LabPanel title="Ce que ça veut dire">
-                  <p className="text-sm leading-relaxed text-[#8F94A5]">
+                  <p className="text-sm leading-relaxed text-surface-muted">
                     L&apos;IA estime{' '}
-                    <span className="font-black text-[#F4F1E8]">
+                    <span className="font-black text-surface-text">
                       {Math.round(quantumResult.probability * 100)}%
                     </span>{' '}
                     de chances que le thème «{' '}
-                    <span className="font-black uppercase text-[#F4F1E8]">{themeLabel}</span> » te
-                    plaise. Plutôt que de trancher tout de suite, elle traite tes goûts comme
+                    <span className="font-black uppercase text-surface-text">{themeLabel}</span> »
+                    te plaise. Plutôt que de trancher tout de suite, elle traite tes goûts comme
                     incertains — comme une pièce encore en l&apos;air — jusqu&apos;à ce que la «
                     mesure » les fixe sur un oui ou un non. Les thèmes proches peuvent aussi être
                     influencés par ce choix.
@@ -258,7 +258,7 @@ const QuantumLabPage: React.FC = () => {
                     </span>
                   }
                 >
-                  <p className="mb-5 text-xs leading-relaxed text-[#8F94A5]/70">
+                  <p className="mb-5 text-xs leading-relaxed text-surface-muted/70">
                     Le détail mathématique de la mesure (le « vecteur d&apos;état »). Tu peux
                     l&apos;ignorer sans souci : c&apos;est la mécanique interne qui produit le
                     pourcentage ci-dessus.
@@ -267,12 +267,12 @@ const QuantumLabPage: React.FC = () => {
                     {quantumResult.state_vector.map((val: string, i: number) => (
                       <div
                         key={i}
-                        className="flex items-center justify-between rounded-xl border border-[#F4F1E8]/10 bg-[#0B0C10] p-4"
+                        className="flex items-center justify-between rounded-xl border border-surface-text/10 bg-surface-bg p-4"
                       >
-                        <span className="text-[10px] font-black uppercase tracking-widest text-[#8F94A5]">
+                        <span className="text-[10px] font-black uppercase tracking-widest text-surface-muted">
                           Amplitude {i}
                         </span>
-                        <code className="max-w-[220px] truncate font-mono text-sm text-[#FDB913]">
+                        <code className="max-w-[220px] truncate font-mono text-sm text-warning-ink">
                           {val}
                         </code>
                       </div>

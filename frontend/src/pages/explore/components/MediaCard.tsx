@@ -47,7 +47,7 @@ export const MediaCard: React.FC<{ item: FeedItem }> = ({ item }) => {
   return (
     <motion.div
       whileHover={{ scale: 1.04, zIndex: 10 }}
-      className="group relative aspect-[2/3] w-48 flex-none cursor-pointer overflow-hidden rounded-[4px] ring-1 ring-[#F4F1E8]/10 md:w-56"
+      className="group relative aspect-[2/3] w-48 flex-none cursor-pointer overflow-hidden rounded-[4px] ring-1 ring-surface-text/10 md:w-56"
     >
       <img
         src={item.image || 'https://via.placeholder.com/300x450'}
@@ -61,12 +61,12 @@ export const MediaCard: React.FC<{ item: FeedItem }> = ({ item }) => {
       <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 to-transparent p-3 transition-opacity duration-300 group-hover:opacity-0 group-focus-within:opacity-0">
         <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest">
           {item.rating != null && (
-            <span className="flex items-center gap-1 text-[#FDB913]">
+            <span className="flex items-center gap-1 text-warning-ink">
               <Star size={10} fill="currentColor" /> {item.rating.toFixed(1)}
             </span>
           )}
-          {item.year != null && <span className="text-[#F4F1E8]/80">{item.year}</span>}
-          <span className="ml-auto rounded-[2px] border border-[#F4F1E8]/25 px-1.5 py-0.5 text-[#F4F1E8]/75">
+          {item.year != null && <span className="text-surface-text/80">{item.year}</span>}
+          <span className="ml-auto rounded-[2px] border border-surface-text/25 px-1.5 py-0.5 text-surface-text/75">
             {item.media_type.toUpperCase()}
           </span>
         </div>
@@ -74,35 +74,37 @@ export const MediaCard: React.FC<{ item: FeedItem }> = ({ item }) => {
 
       {/* Hover overlay */}
       <div className="absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-[#0B0C10] via-[#0B0C10]/40 to-transparent p-4 opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-within:opacity-100">
-        <h4 className="font-manga text-sm font-black uppercase italic leading-tight text-[#F4F1E8]">
+        <h4 className="font-manga text-sm font-black uppercase italic leading-tight text-surface-text">
           {item.title}
         </h4>
         {nativeTitle && (
-          <p className="mt-0.5 text-[11px] leading-snug text-[#F4F1E8]/70">{nativeTitle}</p>
+          <p className="mt-0.5 text-[11px] leading-snug text-surface-text/70">{nativeTitle}</p>
         )}
         {englishTitle && (
-          <p className="mt-0.5 text-[10px] italic leading-snug text-[#8F94A5]">{englishTitle}</p>
+          <p className="mt-0.5 text-[10px] italic leading-snug text-surface-muted">
+            {englishTitle}
+          </p>
         )}
         <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] font-black uppercase tracking-widest">
           {item.rating != null && (
-            <span className="flex items-center gap-1 text-[#FDB913]">
+            <span className="flex items-center gap-1 text-warning-ink">
               <Star size={10} fill="currentColor" /> {item.rating.toFixed(1)}
             </span>
           )}
-          {item.year != null && <span className="text-[#F4F1E8]/80">{item.year}</span>}
+          {item.year != null && <span className="text-surface-text/80">{item.year}</span>}
           {(item.genres ?? []).slice(0, 2).map((genre) => (
-            <span key={genre} className="font-bold text-[#8F94A5]">
+            <span key={genre} className="font-bold text-surface-muted">
               {genre}
             </span>
           ))}
         </div>
         {studio && (
-          <p className="mt-1 text-[9px] uppercase tracking-[0.2em] text-[#8F94A5]">
-            Studio <span className="text-[#F4F1E8]/75">{studio}</span>
+          <p className="mt-1 text-[9px] uppercase tracking-[0.2em] text-surface-muted">
+            Studio <span className="text-surface-text/75">{studio}</span>
           </p>
         )}
         {item.synopsis_fr && (
-          <p className="mt-1.5 line-clamp-2 text-[10px] leading-snug text-[#8F94A5]">
+          <p className="mt-1.5 line-clamp-2 text-[10px] leading-snug text-surface-muted">
             {item.synopsis_fr}
           </p>
         )}
@@ -110,7 +112,7 @@ export const MediaCard: React.FC<{ item: FeedItem }> = ({ item }) => {
           <Link
             to={`/media/${item.media_type}/${item.id}/`}
             aria-label="Voir la fiche"
-            className="rounded-full bg-[#F4F1E8] p-2 text-[#0B0C10] transition-colors hover:bg-[#FDB913] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FDB913]"
+            className="rounded-full bg-surface-text p-2 text-on-accent transition-colors hover:bg-[#FDB913] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-warning-ink"
           >
             <Info size={14} />
           </Link>
@@ -119,10 +121,10 @@ export const MediaCard: React.FC<{ item: FeedItem }> = ({ item }) => {
               type="button"
               onClick={toggleFavorite}
               aria-label="Ajouter aux favoris"
-              className={`rounded-full p-2 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FDB913] ${
+              className={`rounded-full p-2 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-warning-ink ${
                 saved
-                  ? 'bg-[#FDB913]/20 text-[#FDB913]'
-                  : 'bg-[#0B0C10]/80 text-[#F4F1E8] hover:bg-[#0B0C10]'
+                  ? 'bg-[#FDB913]/20 text-warning-ink'
+                  : 'bg-surface-bg/80 text-surface-text hover:bg-surface-bg'
               }`}
             >
               <Star size={14} fill={saved ? 'currentColor' : 'none'} />

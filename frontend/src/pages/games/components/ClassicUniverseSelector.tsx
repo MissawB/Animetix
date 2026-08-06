@@ -45,17 +45,17 @@ export const ClassicUniverseSelector: React.FC<ClassicUniverseSelectorProps> = (
           aria-pressed={universe === key}
           className={`flex flex-col items-center gap-3 p-5 sm:p-6 rounded-2xl border-2 transition-colors ${
             universe === key
-              ? 'border-[#FDB913] bg-[#FDB913]/10'
-              : 'border-[#F4F1E8]/10 hover:border-[#FDB913]/50'
+              ? 'border-warning-ink bg-[#FDB913]/10'
+              : 'border-surface-text/10 hover:border-warning-ink/50'
           }`}
         >
           <Icon
-            className={`w-8 h-8 sm:w-9 sm:h-9 ${universe === key ? 'text-[#FDB913]' : 'text-[#8F94A5]'}`}
+            className={`w-8 h-8 sm:w-9 sm:h-9 ${universe === key ? 'text-warning-ink' : 'text-surface-muted'}`}
           />
-          <span className="font-manga text-base sm:text-lg text-[#F4F1E8] text-center leading-none">
+          <span className="font-manga text-base sm:text-lg text-surface-text text-center leading-none">
             {label}
           </span>
-          <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-widest text-[#8F94A5] text-center">
+          <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-widest text-surface-muted text-center">
             {sub}
           </span>
         </button>

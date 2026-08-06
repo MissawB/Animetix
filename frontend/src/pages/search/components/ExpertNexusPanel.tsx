@@ -225,23 +225,23 @@ const ExpertNexusPanel: React.FC<ExpertNexusPanelProps> = ({ query, onStreamingC
       {/* Arbre de pensée (graphe) */}
       <div className="flex h-full min-h-[500px] flex-col lg:col-span-5">
         <div className="mb-6 flex items-center justify-between px-1">
-          <h3 className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.25em] text-[#8F94A5]">
+          <h3 className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.25em] text-surface-muted">
             <Network className="h-4 w-4" />{' '}
             {t('search.expert.thought_tree', 'Arbre de Pensée (MCTS)')}
           </h3>
           {isStreaming && (
-            <span className="animate-pulse rounded-full border border-[#FDB913]/40 px-3 py-1 text-[8px] font-black uppercase tracking-widest text-[#FDB913]">
+            <span className="animate-pulse rounded-full border border-warning-ink/40 px-3 py-1 text-[8px] font-black uppercase tracking-widest text-warning-ink">
               Raisonnement actif
             </span>
           )}
         </div>
 
-        <div className="relative flex-grow overflow-hidden rounded-2xl border border-[#F4F1E8]/10 bg-black">
+        <div className="relative flex-grow overflow-hidden rounded-2xl border border-surface-text/10 bg-black">
           {graphData.nodes.length > 0 ? (
             <div className="absolute inset-0">
               <React.Suspense
                 fallback={
-                  <div className="flex h-full items-center justify-center text-[#FDB913]">
+                  <div className="flex h-full items-center justify-center text-warning-ink">
                     Chargement du graphe...
                   </div>
                 }
@@ -276,8 +276,8 @@ const ExpertNexusPanel: React.FC<ExpertNexusPanelProps> = ({ query, onStreamingC
               </React.Suspense>
             </div>
           ) : (
-            <div className="flex h-full flex-col items-center justify-center py-24 text-center text-[#8F94A5]">
-              <Network className="mb-4 h-16 w-16 text-[#8F94A5]/40" />
+            <div className="flex h-full flex-col items-center justify-center py-24 text-center text-surface-muted">
+              <Network className="mb-4 h-16 w-16 text-surface-muted/40" />
               <p className="text-[10px] font-black uppercase tracking-widest">
                 {t('search.expert.waiting', "En attente d'une requête complexe")}
               </p>
@@ -289,18 +289,18 @@ const ExpertNexusPanel: React.FC<ExpertNexusPanelProps> = ({ query, onStreamingC
       {/* Synthèse */}
       <div className="flex h-full flex-col lg:col-span-7">
         <div className="mb-6 flex items-center gap-4 px-1">
-          <h3 className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.25em] text-[#8F94A5]">
-            <Sparkles className="h-4 w-4 text-[#FDB913]" />{' '}
+          <h3 className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.25em] text-surface-muted">
+            <Sparkles className="h-4 w-4 text-warning-ink" />{' '}
             {t('search.expert.synthesis', 'Synthèse Expert')}
           </h3>
         </div>
 
-        <div className="relative flex flex-grow flex-col overflow-hidden rounded-2xl border border-[#F4F1E8]/10 bg-[#0F1016]">
+        <div className="relative flex flex-grow flex-col overflow-hidden rounded-2xl border border-surface-text/10 bg-surface-card">
           <div className="absolute left-0 top-0 h-1 w-full bg-gradient-to-r from-transparent via-[#E8442B] to-transparent opacity-60" />
 
           <div className="prose prose-invert max-w-none flex-grow overflow-y-auto p-10">
             {showError && (
-              <div className="flex items-center gap-6 rounded-2xl border border-[#E8442B]/25 bg-[#E8442B]/[0.08] p-8 text-[#E8442B]">
+              <div className="flex items-center gap-6 rounded-2xl border border-shu/25 bg-shu/[0.08] p-8 text-accent-ink">
                 <AlertCircle className="h-12 w-12 flex-shrink-0" />
                 <div className="flex-grow">
                   <h4 className="mb-1 text-xl font-black uppercase italic">
@@ -308,14 +308,14 @@ const ExpertNexusPanel: React.FC<ExpertNexusPanelProps> = ({ query, onStreamingC
                       ? t('search.expert.auth_required', 'Connexion requise')
                       : t('search.expert.insufficient_bx', 'Berrix insuffisants')}
                   </h4>
-                  <p className="text-sm font-bold uppercase tracking-wide text-[#F4F1E8]/80">
+                  <p className="text-sm font-bold uppercase tracking-wide text-surface-text/80">
                     {isAuthError ? error : paymentMsg}
                   </p>
                   {isAuthError ? (
                     <Link to="/auth/login/">
                       <Button
                         variant="primary"
-                        className="mt-4 !bg-[#E8442B] hover:!bg-[#c93a24] !text-[#F4F1E8] border-none"
+                        className="mt-4 !bg-shu hover:!bg-[#c93a24] !text-on-accent border-none"
                       >
                         {t('search.expert.login_btn', 'Se connecter')}
                       </Button>
@@ -324,7 +324,7 @@ const ExpertNexusPanel: React.FC<ExpertNexusPanelProps> = ({ query, onStreamingC
                     <Link to="/power-station/">
                       <Button
                         variant="primary"
-                        className="mt-4 !bg-[#E8442B] hover:!bg-[#c93a24] !text-[#F4F1E8] border-none"
+                        className="mt-4 !bg-shu hover:!bg-[#c93a24] !text-on-accent border-none"
                       >
                         {t('search.expert.recharge_btn', 'Recharger des Berrix')}
                       </Button>
@@ -335,9 +335,9 @@ const ExpertNexusPanel: React.FC<ExpertNexusPanelProps> = ({ query, onStreamingC
             )}
 
             {!showError && !finalAnswer && !isStreaming && (
-              <div className="flex h-full flex-col items-center justify-center py-32 text-center text-[#8F94A5]">
-                <Sparkles className="mb-8 h-24 w-24 text-[#8F94A5]/40" />
-                <h3 className="font-manga mb-4 text-3xl font-black uppercase italic text-[#F4F1E8]/60">
+              <div className="flex h-full flex-col items-center justify-center py-32 text-center text-surface-muted">
+                <Sparkles className="mb-8 h-24 w-24 text-surface-muted/40" />
+                <h3 className="font-manga mb-4 text-3xl font-black uppercase italic text-surface-muted">
                   {t('search.expert.idle_title', 'Nexus en veille')}
                 </h3>
                 <p className="text-sm font-bold uppercase tracking-[0.3em]">
@@ -348,13 +348,13 @@ const ExpertNexusPanel: React.FC<ExpertNexusPanelProps> = ({ query, onStreamingC
 
             {!showError && (finalAnswer || isStreaming) && (
               <div className="animate-fade-in space-y-8">
-                <p className="whitespace-pre-wrap text-2xl font-bold leading-relaxed text-[#F4F1E8]/90">
+                <p className="whitespace-pre-wrap text-2xl font-bold leading-relaxed text-surface-text/90">
                   {finalAnswer}
                   {isStreaming && (
                     <motion.span
                       animate={{ opacity: [0, 1, 0] }}
                       transition={{ repeat: Infinity, duration: 1 }}
-                      className="ml-2 inline-block h-8 w-2 align-middle bg-[#E8442B]"
+                      className="ml-2 inline-block h-8 w-2 align-middle bg-shu"
                     />
                   )}
                 </p>
@@ -364,24 +364,24 @@ const ExpertNexusPanel: React.FC<ExpertNexusPanelProps> = ({ query, onStreamingC
 
           {xaiReport && <XaiReportDisplay xaiReport={xaiReport} />}
 
-          <div className="flex flex-wrap items-center justify-between gap-6 border-t border-[#F4F1E8]/10 px-10 py-6">
+          <div className="flex flex-wrap items-center justify-between gap-6 border-t border-surface-text/10 px-10 py-6">
             <div className="flex gap-8">
               <div className="flex items-center gap-2">
-                <Clock className="h-4 w-4 text-[#FDB913]" />
-                <span className="text-[10px] font-black uppercase tracking-widest text-[#8F94A5]">
+                <Clock className="h-4 w-4 text-warning-ink" />
+                <span className="text-[10px] font-black uppercase tracking-widest text-surface-muted">
                   Latence : 1.2s
                 </span>
               </div>
               <div className="flex items-center gap-2">
-                <ShieldCheck className="h-4 w-4 text-[#FDB913]" />
-                <span className="text-[10px] font-black uppercase tracking-widest text-[#8F94A5]">
+                <ShieldCheck className="h-4 w-4 text-warning-ink" />
+                <span className="text-[10px] font-black uppercase tracking-widest text-surface-muted">
                   Fidélité : 98%
                 </span>
               </div>
             </div>
-            <div className="flex items-center gap-2 rounded-full border border-[#F4F1E8]/10 px-3 py-1">
-              <CheckCircle2 className="h-3 w-3 text-[#FDB913]" />
-              <span className="text-[8px] font-black uppercase tracking-widest text-[#8F94A5]">
+            <div className="flex items-center gap-2 rounded-full border border-surface-text/10 px-3 py-1">
+              <CheckCircle2 className="h-3 w-3 text-warning-ink" />
+              <span className="text-[8px] font-black uppercase tracking-widest text-surface-muted">
                 Ancrage vérifié
               </span>
             </div>

@@ -34,7 +34,7 @@ export class ErrorBoundary extends Component<Props, State> {
       // partagés : ils peuvent être la cause du crash) — mais aligné sur
       // l'univers visuel des pages d'erreur (ErrorPageShell).
       return (
-        <div className="min-h-screen flex items-center justify-center bg-[#05050a] text-white p-6">
+        <div className="min-h-screen flex items-center justify-center bg-surface-bg text-surface-text p-6">
           <div className="text-center space-y-8 max-w-xl">
             <div className="relative inline-block">
               <div className="absolute -inset-8 bg-red-500/10 rounded-full blur-3xl animate-pulse" />
@@ -51,12 +51,12 @@ export class ErrorBoundary extends Component<Props, State> {
               <h2 className="text-3xl font-black italic manga-font uppercase tracking-tight">
                 Erreur <span className="text-red-500 text-glow">critique</span>
               </h2>
-              <p className="text-sm font-bold text-gray-400 uppercase tracking-[0.2em] max-w-md mx-auto">
+              <p className="text-sm font-bold text-surface-muted uppercase tracking-[0.2em] max-w-md mx-auto">
                 Une erreur inattendue s'est produite lors du rendu de l'interface.
               </p>
             </div>
 
-            <div className="bg-white/5 border border-red-500/20 p-4 rounded-2xl text-left overflow-auto max-h-40 font-mono text-sm text-red-300">
+            <div className="bg-surface-text/5 border border-red-500/20 p-4 rounded-2xl text-left overflow-auto max-h-40 font-mono text-sm text-red-300">
               {this.state.error?.message}
             </div>
 

@@ -16,7 +16,7 @@ export const VNPlayer: React.FC<VNPlayerProps> = ({ scenes }) => {
 
   useEffect(() => {
     if (!currentScene) return;
-    
+
     // Check if dialogue has actually changed to avoid restart on same content
     if (dialogueRef.current === currentScene.dialogue && displayedText !== '') {
       return;
@@ -27,7 +27,7 @@ export const VNPlayer: React.FC<VNPlayerProps> = ({ scenes }) => {
     setDisplayedText('');
     let i = 0;
     const text = currentScene.dialogue;
-    
+
     const interval = setInterval(() => {
       setDisplayedText((prev) => prev + text.charAt(i));
       i++;
@@ -58,20 +58,20 @@ export const VNPlayer: React.FC<VNPlayerProps> = ({ scenes }) => {
   if (!currentScene) return null;
 
   return (
-    <div className="relative w-full aspect-video bg-black rounded-3xl overflow-hidden shadow-2xl border-4 border-white/10">
+    <div className="relative w-full aspect-video bg-black rounded-3xl overflow-hidden shadow-2xl border-4 border-surface-text/10">
       {/* Background */}
-      <img 
-        src={currentScene.background_url} 
+      <img
+        src={currentScene.background_url}
         className="absolute inset-0 w-full h-full object-cover transition-opacity duration-1000"
         alt="Background"
         loading="lazy"
         decoding="async"
       />
-      
+
       {/* Character Sprite */}
       {currentScene.character_sprite_url && (
-        <img 
-          src={currentScene.character_sprite_url} 
+        <img
+          src={currentScene.character_sprite_url}
           className="absolute bottom-0 left-1/2 -translate-x-1/2 h-4/5 object-contain transition-all duration-500 animate-in slide-in-from-bottom-10"
           alt={currentScene.character_name}
           loading="lazy"
@@ -83,8 +83,8 @@ export const VNPlayer: React.FC<VNPlayerProps> = ({ scenes }) => {
       <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent pointer-events-none" />
 
       {/* Dialogue Box */}
-      <div 
-        className="absolute bottom-6 left-6 right-6 bg-black/60 backdrop-blur-md border border-white/20 p-8 rounded-3xl cursor-pointer pointer-events-auto"
+      <div
+        className="absolute bottom-6 left-6 right-6 bg-black/60 backdrop-blur-md border border-surface-text/20 p-8 rounded-3xl cursor-pointer pointer-events-auto"
         onClick={nextScene}
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {
@@ -100,19 +100,35 @@ export const VNPlayer: React.FC<VNPlayerProps> = ({ scenes }) => {
             {currentScene.character_name}
           </span>
           <div className="flex gap-2">
-            <button onClick={(e) => { e.stopPropagation(); prevScene(); }} className="p-1 hover:text-anime-accent"><ChevronLeft className="w-4 h-4" /></button>
-            <button onClick={(e) => { e.stopPropagation(); nextScene(); }} className="p-1 hover:text-anime-accent"><ChevronRight className="w-4 h-4" /></button>
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                prevScene();
+              }}
+              className="p-1 hover:text-anime-accent"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                nextScene();
+              }}
+              className="p-1 hover:text-anime-accent"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
           </div>
         </div>
-        <p className="text-xl font-medium text-white leading-relaxed min-h-[3rem]">
+        <p className="text-xl font-medium text-surface-text leading-relaxed min-h-[3rem]">
           {displayedText}
           {isTyping && <span className="inline-block w-2 h-5 bg-anime-accent ml-1 animate-pulse" />}
         </p>
       </div>
 
       {/* Progress Bar */}
-      <div className="absolute top-0 left-0 w-full h-1 bg-white/10">
-        <div 
+      <div className="absolute top-0 left-0 w-full h-1 bg-surface-text/10">
+        <div
           className="h-full bg-anime-accent transition-all duration-300"
           style={{ width: `${((currentIndex + 1) / scenes.length) * 100}%` }}
         />

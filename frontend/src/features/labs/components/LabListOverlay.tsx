@@ -58,20 +58,20 @@ export const LabListOverlay: React.FC<LabListOverlayProps> = ({
             >
               {active.glyph}
             </span>
-            <span className="font-manga text-4xl font-black uppercase italic tracking-tighter text-white">
+            <span className="font-manga text-4xl font-black uppercase italic tracking-tighter text-surface-text">
               {active.title}
             </span>
           </span>
         ) : undefined
       }
-      contentClassName="bg-black/90 backdrop-blur-xl border border-white/10 rounded-2xl"
+      contentClassName="bg-black/90 backdrop-blur-xl border border-surface-text/10 rounded-2xl"
     >
       {active && (
         <div style={{ '--cat': active.hex } as React.CSSProperties}>
           {/* Onglets : naviguer entre les catégories sans fermer le menu */}
           <nav
             aria-label="Catégories d'ateliers"
-            className="mb-10 flex flex-wrap gap-2 border-b border-white/10 pb-4"
+            className="mb-10 flex flex-wrap gap-2 border-b border-surface-text/10 pb-4"
           >
             {categories.map((cat) => {
               const isActive = cat.id === selected;
@@ -84,7 +84,7 @@ export const LabListOverlay: React.FC<LabListOverlayProps> = ({
                   className={`flex items-center gap-2 rounded-full border px-4 py-2 text-[10px] font-black uppercase tracking-widest transition-colors ${
                     isActive
                       ? 'text-black'
-                      : 'border-white/15 text-white/50 hover:border-white/40 hover:text-white'
+                      : 'border-surface-text/15 text-surface-muted hover:border-surface-text/40 hover:text-surface-text'
                   }`}
                   style={isActive ? { backgroundColor: cat.hex, borderColor: cat.hex } : undefined}
                 >
@@ -106,7 +106,7 @@ export const LabListOverlay: React.FC<LabListOverlayProps> = ({
                 transition={{ duration: 0.25, delay: i * 0.05 }}
               >
                 <Link to={lab.url} className="group block no-underline">
-                  <article className="flex items-center gap-5 rounded-2xl border border-white/10 bg-white/5 p-6 transition-all duration-300 group-hover:-translate-y-0.5 group-hover:border-[color:var(--cat)]">
+                  <article className="flex items-center gap-5 rounded-2xl border border-surface-text/10 bg-surface-text/5 p-6 transition-all duration-300 group-hover:-translate-y-0.5 group-hover:border-[color:var(--cat)]">
                     {lab.glyph && (
                       <span
                         aria-hidden
@@ -117,13 +117,15 @@ export const LabListOverlay: React.FC<LabListOverlayProps> = ({
                       </span>
                     )}
                     <div className="min-w-0 flex-1">
-                      <h3 className="font-manga text-xl font-black uppercase italic text-white transition-colors group-hover:text-[color:var(--cat)]">
+                      <h3 className="font-manga text-xl font-black uppercase italic text-surface-text transition-colors group-hover:text-[color:var(--cat)]">
                         {lab.title}
                       </h3>
-                      <p className="mt-1.5 text-xs leading-relaxed text-white/50">{lab.desc}</p>
+                      <p className="mt-1.5 text-xs leading-relaxed text-surface-muted">
+                        {lab.desc}
+                      </p>
                     </div>
                     <ArrowRight
-                      className="h-6 w-6 -translate-x-2 text-white/0 transition-all group-hover:translate-x-0 group-hover:text-[color:var(--cat)]"
+                      className="h-6 w-6 -translate-x-2 text-surface-muted transition-all group-hover:translate-x-0 group-hover:text-[color:var(--cat)]"
                       aria-hidden="true"
                     />
                   </article>
@@ -132,7 +134,7 @@ export const LabListOverlay: React.FC<LabListOverlayProps> = ({
             ))}
           </div>
 
-          <p className="mt-8 text-center text-[10px] font-bold uppercase tracking-[0.3em] text-white/25">
+          <p className="mt-8 text-center text-[10px] font-bold uppercase tracking-[0.3em] text-surface-muted">
             Échap pour fermer · clique un onglet pour changer de catégorie
           </p>
         </div>

@@ -73,13 +73,13 @@ export const AdSlot: React.FC<AdSlotProps> = ({
   if (!hasRealAds) {
     return (
       <div
-        className={`relative overflow-hidden rounded-2xl border border-dashed border-white/15 bg-black/40 ${className}`}
+        className={`relative overflow-hidden rounded-2xl border border-dashed border-surface-text/15 bg-black/40 ${className}`}
         aria-label={label}
       >
-        <span className="absolute top-2 right-2 text-[8px] font-black uppercase tracking-widest text-gray-500 border border-white/10 rounded px-2 py-0.5">
+        <span className="absolute top-2 right-2 text-[8px] font-black uppercase tracking-widest text-surface-muted border border-surface-text/10 rounded px-2 py-0.5">
           {label}
         </span>
-        <div className="flex items-center justify-center min-h-[90px] text-[10px] font-mono uppercase tracking-widest text-gray-600">
+        <div className="flex items-center justify-center min-h-[90px] text-[10px] font-mono uppercase tracking-widest text-surface-muted">
           Espace publicitaire
         </div>
       </div>
@@ -88,7 +88,7 @@ export const AdSlot: React.FC<AdSlotProps> = ({
 
   return (
     <div className={`relative ${className}`} aria-label={label}>
-      <span className="absolute top-1 right-2 z-10 text-[8px] font-black uppercase tracking-widest text-gray-500">
+      <span className="absolute top-1 right-2 z-10 text-[8px] font-black uppercase tracking-widest text-surface-muted">
         {label}
       </span>
       <ins

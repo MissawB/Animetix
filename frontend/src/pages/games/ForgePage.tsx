@@ -21,11 +21,11 @@ const PanelTitle: React.FC<{ icon: React.ReactNode; children: React.ReactNode }>
   icon,
   children,
 }) => (
-  <h3 className="font-manga mb-6 flex items-center gap-3 text-lg font-black uppercase italic tracking-wide text-[#F4F1E8]">
+  <h3 className="font-manga mb-6 flex items-center gap-3 text-lg font-black uppercase italic tracking-wide text-surface-text">
     <span className="h-4 w-1 flex-none bg-[#FDB913]" aria-hidden />
     {icon}
     {children}
-    <span className="h-px flex-1 bg-[#F4F1E8]/10" aria-hidden />
+    <span className="h-px flex-1 bg-surface-text/10" aria-hidden />
   </h3>
 );
 
@@ -142,12 +142,12 @@ const ForgePage: React.FC = () => {
   // --- LA COULÉE (génération en cours) ---
   if (isGenerating || (fusionData && !status?.completed)) {
     return (
-      <div className="flex min-h-[80vh] items-center justify-center bg-[#0B0C10] px-6 text-[#F4F1E8]">
+      <div className="flex min-h-[80vh] items-center justify-center bg-surface-bg px-6 text-surface-text">
         <div className="relative w-full max-w-3xl">
-          <div className="absolute left-1/2 top-1/2 h-96 w-96 -translate-x-1/2 -translate-y-1/2 animate-pulse rounded-full bg-[#E8442B]/15 blur-[120px]" />
+          <div className="absolute left-1/2 top-1/2 h-96 w-96 -translate-x-1/2 -translate-y-1/2 animate-pulse rounded-full bg-shu/15 blur-[120px]" />
 
-          <div className="relative z-10 overflow-hidden rounded-2xl border border-[#F4F1E8]/10 bg-[#0F1016] p-12 text-center">
-            <div className="absolute left-0 top-0 h-1.5 w-full bg-[#F4F1E8]/5">
+          <div className="relative z-10 overflow-hidden rounded-2xl border border-surface-text/10 bg-surface-card p-12 text-center">
+            <div className="absolute left-0 top-0 h-1.5 w-full bg-surface-text/5">
               <div
                 className="h-full animate-[loading_2s_ease-in-out_infinite] bg-gradient-to-r from-[#FDB913] to-[#E8442B]"
                 style={{ width: '30%' }}
@@ -164,7 +164,7 @@ const ForgePage: React.FC = () => {
             <h2 className="font-manga mb-2 text-4xl font-black uppercase italic tracking-tight md:text-5xl">
               {t('games.forge.loading_title', 'ALCHIMIE EN COURS')}
             </h2>
-            <p className="mb-12 text-sm text-[#8F94A5]">
+            <p className="mb-12 text-sm text-surface-muted">
               {t('games.forge.tagline', 'Fusionnez deux univers en une œuvre inédite')}
             </p>
 
@@ -173,23 +173,23 @@ const ForgePage: React.FC = () => {
                 {itemA?.image_url ? (
                   <img
                     src={itemA.image_url}
-                    className="aspect-[7/10] w-28 rounded-[4px] object-cover brightness-50 grayscale ring-1 ring-[#FDB913]/40"
+                    className="aspect-[7/10] w-28 rounded-[4px] object-cover brightness-50 grayscale ring-1 ring-warning-ink/40"
                     alt=""
                     loading="lazy"
                     decoding="async"
                   />
                 ) : (
-                  <div className="flex aspect-[7/10] w-28 items-center justify-center rounded-[4px] bg-[#0B0C10] ring-1 ring-[#F4F1E8]/10">
-                    <ImageIcon className="h-8 w-8 text-[#F4F1E8]/20" />
+                  <div className="flex aspect-[7/10] w-28 items-center justify-center rounded-[4px] bg-surface-bg ring-1 ring-surface-text/10">
+                    <ImageIcon className="h-8 w-8 text-surface-muted" />
                   </div>
                 )}
-                <p className="mt-3 max-w-[112px] truncate text-[10px] font-black uppercase text-[#8F94A5]">
+                <p className="mt-3 max-w-[112px] truncate text-[10px] font-black uppercase text-surface-muted">
                   {itemA?.title || itemA?.name}
                 </p>
               </div>
 
               <div className="flex flex-col items-center">
-                <Loader2 className="mb-2 h-9 w-9 animate-spin text-[#FDB913]" />
+                <Loader2 className="mb-2 h-9 w-9 animate-spin text-warning-ink" />
                 <div className="h-0.5 w-14 bg-gradient-to-r from-transparent via-[#E8442B] to-transparent" />
               </div>
 
@@ -197,27 +197,27 @@ const ForgePage: React.FC = () => {
                 {itemB?.image_url ? (
                   <img
                     src={itemB.image_url}
-                    className="aspect-[7/10] w-28 rounded-[4px] object-cover brightness-50 grayscale ring-1 ring-[#FDB913]/40"
+                    className="aspect-[7/10] w-28 rounded-[4px] object-cover brightness-50 grayscale ring-1 ring-warning-ink/40"
                     alt=""
                     loading="lazy"
                     decoding="async"
                   />
                 ) : (
-                  <div className="flex aspect-[7/10] w-28 items-center justify-center rounded-[4px] bg-[#0B0C10] ring-1 ring-[#F4F1E8]/10">
-                    <ImageIcon className="h-8 w-8 text-[#F4F1E8]/20" />
+                  <div className="flex aspect-[7/10] w-28 items-center justify-center rounded-[4px] bg-surface-bg ring-1 ring-surface-text/10">
+                    <ImageIcon className="h-8 w-8 text-surface-muted" />
                   </div>
                 )}
-                <p className="mt-3 max-w-[112px] truncate text-[10px] font-black uppercase text-[#8F94A5]">
+                <p className="mt-3 max-w-[112px] truncate text-[10px] font-black uppercase text-surface-muted">
                   {itemB?.title || itemB?.name}
                 </p>
               </div>
             </div>
 
-            <div className="mx-auto max-w-md rounded-xl border border-[#F4F1E8]/10 bg-[#0B0C10] p-6 text-left">
-              <p className="h-6 overflow-hidden font-mono text-xs text-[#8F94A5]">
+            <div className="mx-auto max-w-md rounded-xl border border-surface-text/10 bg-surface-bg p-6 text-left">
+              <p className="h-6 overflow-hidden font-mono text-xs text-surface-muted">
                 {`> SEQ: INITIALIZING MULTIVERSAL BRIDGE...`}
               </p>
-              <p className="mt-1 font-mono text-xs text-[#FDB913]">
+              <p className="mt-1 font-mono text-xs text-warning-ink">
                 {`> STATUS: ${status?.status || 'COLLECTING CONCEPTUAL DATA'}`}
               </p>
             </div>
@@ -244,7 +244,7 @@ const ForgePage: React.FC = () => {
 
   // --- L'ATELIER (configuration) ---
   return (
-    <div className="min-h-screen bg-[#0B0C10] text-[#F4F1E8]">
+    <div className="min-h-screen bg-surface-bg text-surface-text">
       <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
         <header className="relative mb-16">
           <div
@@ -255,7 +255,7 @@ const ForgePage: React.FC = () => {
             <span className="explore-stamp -rotate-2" aria-hidden>
               鍛
             </span>
-            <span className="text-[10px] font-black uppercase tracking-[0.3em] text-[#E8442B]">
+            <span className="text-[10px] font-black uppercase tracking-[0.3em] text-accent-ink">
               {t('games.forge.tagline', 'Fusionnez deux univers en une œuvre inédite')}
             </span>
           </div>
@@ -275,13 +275,13 @@ const ForgePage: React.FC = () => {
                 ),
               )}
           </h1>
-          <span className="relative mt-8 block h-px bg-[#F4F1E8]/10" aria-hidden />
+          <span className="relative mt-8 block h-px bg-surface-text/10" aria-hidden />
         </header>
 
         <div className="mb-16 grid grid-cols-1 gap-8 lg:grid-cols-12">
           <div className="space-y-8 lg:col-span-7">
             <CyberTerminalPanel>
-              <PanelTitle icon={<Zap className="h-5 w-5 text-[#FDB913]" aria-hidden="true" />}>
+              <PanelTitle icon={<Zap className="h-5 w-5 text-warning-ink" aria-hidden="true" />}>
                 {t('games.forge.universe_selector', "Sélecteur d'Univers")}
               </PanelTitle>
               <ForgeItemSelector
@@ -294,7 +294,7 @@ const ForgePage: React.FC = () => {
 
             <CyberTerminalPanel>
               <PanelTitle
-                icon={<ImageIcon className="h-5 w-5 text-[#FDB913]" aria-hidden="true" />}
+                icon={<ImageIcon className="h-5 w-5 text-warning-ink" aria-hidden="true" />}
               >
                 {t('games.forge.visual_aesthetic', 'Esthétique Visuelle')}
               </PanelTitle>
@@ -318,7 +318,7 @@ const ForgePage: React.FC = () => {
                     />
                   ) : (
                     <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-[#0F1016] to-[#0B0C10]">
-                      <ImageOff className="h-12 w-12 text-[#F4F1E8]/25" />
+                      <ImageOff className="h-12 w-12 text-surface-muted" />
                     </div>
                   );
                 const slide = {
@@ -381,7 +381,7 @@ const ForgePage: React.FC = () => {
                             if (info.offset.x < -60) cycleStyle(1);
                             else if (info.offset.x > 60) cycleStyle(-1);
                           }}
-                          className="relative z-10 aspect-[3/4] w-[210px] cursor-grab touch-pan-y overflow-hidden rounded-xl border-2 border-[#FDB913] shadow-2xl ring-4 ring-[#FDB913]/15 active:cursor-grabbing"
+                          className="relative z-10 aspect-[3/4] w-[210px] cursor-grab touch-pan-y overflow-hidden rounded-xl border-2 border-warning-ink shadow-2xl ring-4 ring-warning-ink/15 active:cursor-grabbing"
                         >
                           {visual(current)}
                           <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/95 via-black/30 to-transparent" />
@@ -389,10 +389,10 @@ const ForgePage: React.FC = () => {
                             {idx + 1}/{len}
                           </span>
                           <div className="pointer-events-none absolute inset-x-0 bottom-0 p-4 text-left">
-                            <div className="mb-1 text-xl font-black uppercase italic leading-none text-white drop-shadow-md">
+                            <div className="mb-1 text-xl font-black uppercase italic leading-none text-surface-text drop-shadow-md">
                               {current.name}
                             </div>
-                            <div className="text-[11px] font-bold leading-tight text-white/70">
+                            <div className="text-[11px] font-bold leading-tight text-surface-text/70">
                               {current.desc}
                             </div>
                           </div>
@@ -403,14 +403,14 @@ const ForgePage: React.FC = () => {
                       <button
                         onClick={() => cycleStyle(-1)}
                         aria-label={t('games.forge.aria_prev_style', 'Style précédent')}
-                        className="absolute left-1 top-1/2 z-30 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/60 text-white shadow-lg backdrop-blur transition-all hover:bg-[#FDB913] hover:text-black active:scale-90"
+                        className="absolute left-1 top-1/2 z-30 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/60 text-surface-text shadow-lg backdrop-blur transition-all hover:bg-[#FDB913] hover:text-black active:scale-90"
                       >
                         <ChevronLeft className="h-6 w-6" />
                       </button>
                       <button
                         onClick={() => cycleStyle(1)}
                         aria-label={t('games.forge.aria_next_style', 'Style suivant')}
-                        className="absolute right-1 top-1/2 z-30 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/60 text-white shadow-lg backdrop-blur transition-all hover:bg-[#FDB913] hover:text-black active:scale-90"
+                        className="absolute right-1 top-1/2 z-30 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/60 text-surface-text shadow-lg backdrop-blur transition-all hover:bg-[#FDB913] hover:text-black active:scale-90"
                       >
                         <ChevronRight className="h-6 w-6" />
                       </button>
@@ -429,7 +429,7 @@ const ForgePage: React.FC = () => {
                           className={`h-2 rounded-full transition-all ${
                             s.id === artStyle
                               ? 'w-6 bg-[#FDB913]'
-                              : 'w-2 bg-[#F4F1E8]/20 hover:bg-[#FDB913]/50'
+                              : 'w-2 bg-surface-text/20 hover:bg-[#FDB913]/50'
                           }`}
                         />
                       ))}
@@ -442,7 +442,7 @@ const ForgePage: React.FC = () => {
 
           <div className="space-y-8 lg:col-span-5">
             <CyberTerminalPanel className="sticky top-24">
-              <PanelTitle icon={<Flame className="h-5 w-5 text-[#E8442B]" aria-hidden="true" />}>
+              <PanelTitle icon={<Flame className="h-5 w-5 text-accent-ink" aria-hidden="true" />}>
                 {t('games.forge.reactor_settings', 'Paramètres du Réacteur')}
               </PanelTitle>
               <ForgeReactorPanel
@@ -464,7 +464,7 @@ const ForgePage: React.FC = () => {
         </div>
 
         <footer className="mb-8 mt-12 text-center">
-          <p className="text-[10px] font-black uppercase tracking-[0.3em] text-[#8F94A5]">
+          <p className="text-[10px] font-black uppercase tracking-[0.3em] text-surface-muted">
             {t('games.forge.powered_by', "Propulsé par le moteur génératif d'Animetix")}
           </p>
         </footer>

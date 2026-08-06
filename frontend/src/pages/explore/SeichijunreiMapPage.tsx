@@ -68,16 +68,16 @@ const SeichijunreiMapPage: React.FC = () => {
 
   return (
     <AnimatedPage>
-      <div className="w-full h-[calc(100vh-64px)] bg-[#fdfdfd] dark:bg-black overflow-hidden flex flex-col lg:flex-row">
+      <div className="w-full h-[calc(100vh-64px)] bg-surface-card dark:bg-black overflow-hidden flex flex-col lg:flex-row">
         {/* Sidebar / Info */}
-        <div className="lg:w-[450px] h-full flex flex-col border-r border-gray-100 dark:border-white/5 bg-white dark:bg-[#0a0a0a] z-20 shadow-2xl relative">
+        <div className="lg:w-[450px] h-full flex flex-col border-r border-gray-100 dark:border-surface-text/5 bg-surface-card dark:bg-[#0a0a0a] z-20 shadow-2xl relative">
           {/* Decorative Elements */}
           <div className="absolute top-0 right-0 w-32 h-32 bg-yellow-400/5 blur-[60px] -mr-16 -mt-16 pointer-events-none" />
 
-          <div className="p-8 border-b border-gray-100 dark:border-white/5 relative bg-white/50 dark:bg-black/50 backdrop-blur-md">
+          <div className="p-8 border-b border-gray-100 dark:border-surface-text/5 relative bg-surface-text/50 dark:bg-black/50 backdrop-blur-md">
             <Link
               to="/explore/"
-              className="inline-flex items-center gap-2 text-[10px] font-black uppercase text-gray-400 hover:text-yellow-500 transition-colors mb-8 no-underline tracking-widest"
+              className="inline-flex items-center gap-2 text-[10px] font-black uppercase text-surface-muted hover:text-yellow-500 transition-colors mb-8 no-underline tracking-widest"
             >
               <ArrowLeft className="w-3 h-3" /> Retour à l'exploration
             </Link>
@@ -120,11 +120,11 @@ const SeichijunreiMapPage: React.FC = () => {
                         <span className="px-3 py-1 bg-yellow-400 text-black text-[9px] font-black uppercase rounded-full shadow-lg">
                           {selectedLoc.media_type}
                         </span>
-                        <span className="px-3 py-1 bg-white/10 text-white text-[9px] font-black uppercase rounded-full backdrop-blur-md">
+                        <span className="px-3 py-1 bg-surface-text/10 text-surface-text text-[9px] font-black uppercase rounded-full backdrop-blur-md">
                           ID_{selectedLoc.media_id}
                         </span>
                       </div>
-                      <h2 className="text-2xl font-black italic manga-font text-white uppercase leading-tight tracking-tighter">
+                      <h2 className="text-2xl font-black italic manga-font text-surface-text uppercase leading-tight tracking-tighter">
                         {selectedLoc.media_title}
                       </h2>
                     </div>
@@ -147,7 +147,7 @@ const SeichijunreiMapPage: React.FC = () => {
 
                     <Card
                       padding="lg"
-                      className="bg-gray-50 dark:bg-white/5 border-none rounded-[2rem] relative overflow-hidden group"
+                      className="bg-gray-50 dark:bg-surface-text/5 border-none rounded-[2rem] relative overflow-hidden group"
                     >
                       <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-100 transition-opacity">
                         <Camera className="w-5 h-5 text-yellow-400" />
@@ -171,13 +171,13 @@ const SeichijunreiMapPage: React.FC = () => {
                             '_blank',
                           )
                         }
-                        className="w-full bg-black dark:bg-white text-white dark:text-black py-5 rounded-2xl font-black uppercase text-[10px] tracking-[0.3em] flex items-center justify-center gap-3 hover:scale-[1.02] active:scale-95 transition-all shadow-xl"
+                        className="w-full bg-black dark:bg-surface-card text-surface-text dark:text-black py-5 rounded-2xl font-black uppercase text-[10px] tracking-[0.3em] flex items-center justify-center gap-3 hover:scale-[1.02] active:scale-95 transition-all shadow-xl"
                       >
                         <Navigation className="w-4 h-4 fill-current" /> LANCER L'ITINÉRAIRE
                       </button>
                       <Link
                         to={`/media/${selectedLoc.media_type}/${selectedLoc.media_id}`}
-                        className="w-full border-2 border-black/10 dark:border-white/10 text-center py-4 rounded-2xl font-black uppercase text-[10px] tracking-[0.2em] block no-underline hover:bg-gray-50 dark:hover:bg-white/5 transition-colors"
+                        className="w-full border-2 border-surface-text/10 text-center py-4 rounded-2xl font-black uppercase text-[10px] tracking-[0.2em] block no-underline hover:bg-gray-50 dark:hover:bg-surface-text/5 transition-colors"
                       >
                         VOIR L'ŒUVRE COMPLÈTE
                       </Link>
@@ -186,13 +186,13 @@ const SeichijunreiMapPage: React.FC = () => {
                 </motion.div>
               ) : (
                 <div className="h-full flex flex-col items-center justify-center text-center py-20">
-                  <div className="w-24 h-24 bg-gray-50 dark:bg-white/5 rounded-[2.5rem] flex items-center justify-center mb-8 animate-bounce-slow border-2 border-dashed border-gray-200 dark:border-white/10">
+                  <div className="w-24 h-24 bg-gray-50 dark:bg-surface-text/5 rounded-[2.5rem] flex items-center justify-center mb-8 animate-bounce-slow border-2 border-dashed border-gray-200 dark:border-surface-text/10">
                     <MapPin className="w-10 h-10 text-yellow-400 opacity-40" />
                   </div>
                   <h3 className="text-xl font-black italic manga-font uppercase mb-3 tracking-tighter opacity-40">
                     Atlas Seichijunrei
                   </h3>
-                  <p className="text-[10px] text-gray-400 font-black uppercase tracking-[0.2em] max-w-[200px] leading-relaxed">
+                  <p className="text-[10px] text-surface-muted font-black uppercase tracking-[0.2em] max-w-[200px] leading-relaxed">
                     Cliquez sur un marqueur pour explorer l'origine réelle du décor
                   </p>
                 </div>
@@ -201,7 +201,7 @@ const SeichijunreiMapPage: React.FC = () => {
           </div>
 
           {/* Stats Bar */}
-          <div className="p-6 border-t border-gray-100 dark:border-white/5 bg-gray-50/50 dark:bg-black/40 flex justify-between items-center shrink-0">
+          <div className="p-6 border-t border-gray-100 dark:border-surface-text/5 bg-gray-50/50 dark:bg-black/40 flex justify-between items-center shrink-0">
             <div className="flex items-center gap-4">
               <div className="flex flex-col">
                 <span className="text-[8px] font-black uppercase opacity-30 leading-none">
@@ -211,7 +211,7 @@ const SeichijunreiMapPage: React.FC = () => {
                   {validLocations.length}
                 </span>
               </div>
-              <div className="h-6 w-px bg-black/5 dark:bg-white/5" />
+              <div className="h-6 w-px bg-black/5 dark:bg-surface-text/5" />
               <div className="flex flex-col">
                 <span className="text-[8px] font-black uppercase opacity-30 leading-none">
                   Précision
@@ -226,9 +226,9 @@ const SeichijunreiMapPage: React.FC = () => {
         </div>
 
         {/* Map Area */}
-        <div className="flex-grow h-full bg-[#f0f2f5] dark:bg-[#050505] relative overflow-hidden">
+        <div className="flex-grow h-full bg-surface-card dark:bg-surface-bg relative overflow-hidden">
           {isLoading && (
-            <div className="absolute inset-0 z-30 flex flex-col items-center justify-center bg-white/80 dark:bg-black/80 backdrop-blur-md">
+            <div className="absolute inset-0 z-30 flex flex-col items-center justify-center bg-surface-text/80 dark:bg-black/80 backdrop-blur-md">
               <div className="w-16 h-16 border-4 border-yellow-400 border-t-transparent rounded-full animate-spin mb-6 shadow-[0_0_40px_rgba(251,191,36,0.2)]"></div>
               <span className="text-xs font-black italic uppercase tracking-[0.5em] text-yellow-500 animate-pulse">
                 Synchronisation Atlas...
@@ -286,7 +286,7 @@ const SeichijunreiMapPage: React.FC = () => {
           </div>
 
           {/* Map Legend (Floating) */}
-          <div className="absolute bottom-8 right-8 bg-white/80 dark:bg-black/80 backdrop-blur-xl border border-black/10 dark:border-white/10 p-5 rounded-[2rem] shadow-2xl z-20 hidden md:block">
+          <div className="absolute bottom-8 right-8 bg-surface-text/80 dark:bg-black/80 backdrop-blur-xl border border-surface-text/10 p-5 rounded-[2rem] shadow-2xl z-20 hidden md:block">
             <div className="space-y-4">
               <div className="flex items-center gap-3">
                 <div className="w-3 h-3 rounded-full bg-yellow-400 shadow-[0_0_10px_rgba(251,191,36,0.5)]" />

@@ -66,12 +66,12 @@ const GraphDebuggerPage: React.FC = () => {
 
   return (
     <AnimatedPage>
-      <div className="min-h-[calc(100vh-64px)] bg-[#fffcf0] dark:bg-[#1a1a2e] transition-colors duration-500 bg-manga-overlay">
+      <div className="min-h-[calc(100vh-64px)] bg-surface-bg dark:bg-[#1a1a2e] transition-colors duration-500 bg-manga-overlay">
         <div className="max-w-7xl mx-auto px-6 py-12">
           {/* Header */}
-          <header className="mb-16 relative text-black dark:text-white">
+          <header className="mb-16 relative text-surface-text">
             <div className="absolute -top-24 -left-24 w-96 h-96 bg-purple-500/10 blur-[120px] rounded-full -z-10" />
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/5 border border-black/5 dark:border-white/10 text-[10px] font-black uppercase tracking-widest text-purple-500 mb-4">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface-text/5 border border-surface-text/5 text-[10px] font-black uppercase tracking-widest text-purple-500 mb-4">
               <Network className="w-3 h-3" />{' '}
               {t('admin.graph.protocol', 'Lore Consistency Protocol')}
             </div>
@@ -87,10 +87,10 @@ const GraphDebuggerPage: React.FC = () => {
           </header>
 
           {/* Top Stats Dashboard */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-8 mb-16 text-black dark:text-white">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-8 mb-16 text-surface-text">
             <Card
               padding="lg"
-              className="bg-white dark:bg-[#0f0f1a] border-none shadow-xl relative overflow-hidden group"
+              className="bg-surface-card dark:bg-[#0f0f1a] border-none shadow-xl relative overflow-hidden group"
             >
               <div className="absolute -right-4 -bottom-4 opacity-5 group-hover:scale-110 transition-transform">
                 <AlertTriangle className="w-32 h-32" />
@@ -116,7 +116,7 @@ const GraphDebuggerPage: React.FC = () => {
 
             <Card
               padding="lg"
-              className="bg-white dark:bg-[#0f0f1a] border-none shadow-xl relative overflow-hidden group"
+              className="bg-surface-card dark:bg-[#0f0f1a] border-none shadow-xl relative overflow-hidden group"
             >
               <div className="absolute -right-4 -bottom-4 opacity-5 group-hover:scale-110 transition-transform text-red-500">
                 <Zap className="w-32 h-32" />
@@ -142,7 +142,7 @@ const GraphDebuggerPage: React.FC = () => {
 
             <Card
               padding="lg"
-              className="bg-white dark:bg-[#0f0f1a] border-none shadow-xl relative overflow-hidden group"
+              className="bg-surface-card dark:bg-[#0f0f1a] border-none shadow-xl relative overflow-hidden group"
             >
               <div className="absolute -right-4 -bottom-4 opacity-5 group-hover:scale-110 transition-transform text-blue-500">
                 <Layers className="w-32 h-32" />
@@ -168,7 +168,7 @@ const GraphDebuggerPage: React.FC = () => {
 
             <Card
               padding="lg"
-              className="bg-white dark:bg-[#0f0f1a] border-none shadow-xl relative overflow-hidden group"
+              className="bg-surface-card dark:bg-[#0f0f1a] border-none shadow-xl relative overflow-hidden group"
             >
               <div className="absolute -right-4 -bottom-4 opacity-5 group-hover:scale-110 transition-transform text-purple-500">
                 <GitMerge className="w-32 h-32" />
@@ -190,7 +190,7 @@ const GraphDebuggerPage: React.FC = () => {
             </Card>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 text-black dark:text-white">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 text-surface-text">
             {/* Actions & Healing */}
             <div className="lg:col-span-4 space-y-8">
               <Card padding="lg" className="bg-purple-600 text-white border-none shadow-2xl">
@@ -207,7 +207,7 @@ const GraphDebuggerPage: React.FC = () => {
                   onClick={() => cleanupMutation.mutate()}
                   disabled={cleanupMutation.isPending}
                   fullWidth
-                  className="bg-black text-white hover:bg-navy-900 py-6 rounded-2xl font-black italic text-lg uppercase shadow-xl hover:scale-105 active:scale-95 transition-all border-none"
+                  className="bg-black text-surface-text hover:bg-navy-900 py-6 rounded-2xl font-black italic text-lg uppercase shadow-xl hover:scale-105 active:scale-95 transition-all border-none"
                 >
                   {cleanupMutation.isPending ? (
                     <Loader2 className="w-6 h-6 animate-spin" />
@@ -231,7 +231,7 @@ const GraphDebuggerPage: React.FC = () => {
                   onClick={() => mergeDuplicatesMutation.mutate()}
                   disabled={mergeDuplicatesMutation.isPending}
                   fullWidth
-                  className="bg-black text-white hover:bg-navy-900 py-6 rounded-2xl font-black italic text-lg uppercase shadow-xl hover:scale-105 active:scale-95 transition-all border-none"
+                  className="bg-black text-surface-text hover:bg-navy-900 py-6 rounded-2xl font-black italic text-lg uppercase shadow-xl hover:scale-105 active:scale-95 transition-all border-none"
                 >
                   {mergeDuplicatesMutation.isPending ? (
                     <Loader2 className="w-6 h-6 animate-spin" />
@@ -241,7 +241,10 @@ const GraphDebuggerPage: React.FC = () => {
                 </Button>
               </Card>
 
-              <Card padding="lg" className="bg-white dark:bg-[#0f0f1a] border-none shadow-xl">
+              <Card
+                padding="lg"
+                className="bg-surface-card dark:bg-[#0f0f1a] border-none shadow-xl"
+              >
                 <h3 className="text-xs font-black uppercase opacity-40 mb-8 tracking-widest flex items-center gap-2">
                   <Search className="w-4 h-4 text-purple-500" /> Manual Healing
                 </h3>
@@ -253,14 +256,14 @@ const GraphDebuggerPage: React.FC = () => {
                       onChange={(e) => setHealingId(e.target.value)}
                       aria-label="Identifiant du média à réparer"
                       placeholder="Media ID (ex: anime-123)"
-                      className="w-full bg-gray-50 dark:bg-black/20 border-2 border-black/5 dark:border-white/5 rounded-2xl px-6 py-4 text-sm font-bold focus:border-purple-500 outline-none transition-all"
+                      className="w-full bg-gray-50 dark:bg-black/20 border-2 border-surface-text/5 rounded-2xl px-6 py-4 text-sm font-bold focus:border-purple-500 outline-none transition-all"
                     />
                   </div>
                   <Button
                     onClick={() => healMutation.mutate(healingId)}
                     disabled={!healingId || healMutation.isPending}
                     fullWidth
-                    className="bg-black dark:bg-white text-white dark:text-black hover:scale-105 py-4 rounded-xl font-black italic uppercase tracking-wider transition-all"
+                    className="bg-black dark:bg-surface-card text-surface-text dark:text-black hover:scale-105 py-4 rounded-xl font-black italic uppercase tracking-wider transition-all"
                   >
                     {healMutation.isPending ? (
                       <Loader2 className="w-5 h-5 animate-spin" />
@@ -276,9 +279,9 @@ const GraphDebuggerPage: React.FC = () => {
             <div className="lg:col-span-8">
               <Card
                 padding="none"
-                className="bg-white dark:bg-[#0f0f1a] border-none rounded-[3rem] overflow-hidden shadow-2xl"
+                className="bg-surface-card dark:bg-[#0f0f1a] border-none rounded-[3rem] overflow-hidden shadow-2xl"
               >
-                <header className="px-12 py-8 border-b border-black/5 dark:border-white/5 flex justify-between items-center text-black dark:text-white">
+                <header className="px-12 py-8 border-b border-surface-text/5 flex justify-between items-center text-surface-text">
                   <h3 className="text-2xl font-black italic manga-font uppercase flex items-center gap-3">
                     <Zap className="w-6 h-6 text-red-500" /> Critical Conflicts
                   </h3>
@@ -300,7 +303,7 @@ const GraphDebuggerPage: React.FC = () => {
                         ) => (
                           <div
                             key={i}
-                            className="group p-6 bg-gray-50 dark:bg-black/20 rounded-[2rem] border border-black/5 dark:border-white/5 hover:border-red-500/30 transition-all text-black dark:text-white"
+                            className="group p-6 bg-gray-50 dark:bg-black/20 rounded-[2rem] border border-surface-text/5 hover:border-red-500/30 transition-all text-surface-text"
                           >
                             <div className="flex items-center justify-between gap-6">
                               <div className="flex-1">
@@ -310,17 +313,17 @@ const GraphDebuggerPage: React.FC = () => {
                                   </span>
                                   <Badge
                                     variant="neutral"
-                                    className="bg-black/5 dark:bg-white/5 border-none text-[8px] text-black dark:text-white"
+                                    className="bg-black/5 dark:bg-surface-text/5 border-none text-[8px] text-surface-text"
                                   >
                                     {conflict.y1}
                                   </Badge>
                                 </div>
                                 <div className="flex items-center gap-4 py-1">
-                                  <div className="h-px flex-grow bg-black/5 dark:bg-white/5" />
+                                  <div className="h-px flex-grow bg-black/5 dark:bg-surface-text/5" />
                                   <span className="text-[8px] font-black opacity-20 uppercase tracking-[0.3em]">
                                     CONTRA-SEQUEL
                                   </span>
-                                  <div className="h-px flex-grow bg-black/5 dark:bg-white/5" />
+                                  <div className="h-px flex-grow bg-black/5 dark:bg-surface-text/5" />
                                 </div>
                                 <div className="flex items-center gap-3 mt-2">
                                   <span className="text-sm font-black italic uppercase">
@@ -328,7 +331,7 @@ const GraphDebuggerPage: React.FC = () => {
                                   </span>
                                   <Badge
                                     variant="neutral"
-                                    className="bg-black/5 dark:bg-white/5 border-none text-[8px] text-black dark:text-white"
+                                    className="bg-black/5 dark:bg-surface-text/5 border-none text-[8px] text-surface-text"
                                   >
                                     {conflict.y2}
                                   </Badge>
@@ -343,7 +346,7 @@ const GraphDebuggerPage: React.FC = () => {
                       )}
                     </div>
                   ) : (
-                    <div className="py-24 text-center text-black dark:text-white">
+                    <div className="py-24 text-center text-surface-text">
                       <CheckCircle2 className="w-20 h-20 text-emerald-500 mx-auto mb-6 opacity-20" />
                       <h4 className="text-2xl font-black italic manga-font uppercase opacity-20">
                         No critical conflicts

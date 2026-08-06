@@ -21,7 +21,7 @@ export const PassiveMiningCard: React.FC<PassiveMiningCardProps> = ({
   const { t } = useTranslation();
 
   return (
-    <Card className="bg-gradient-to-br from-purple-950/20 to-black border-white/10 p-8 flex flex-col justify-between h-96 relative overflow-hidden">
+    <Card className="bg-gradient-to-br from-purple-950/20 to-black border-surface-text/10 p-8 flex flex-col justify-between h-96 relative overflow-hidden">
       <div className="space-y-2">
         <div className="flex justify-between items-center">
           <h4 className="text-xl font-black italic uppercase manga-font">Passive Mining</h4>
@@ -33,11 +33,11 @@ export const PassiveMiningCard: React.FC<PassiveMiningCardProps> = ({
             {isEnabled ? (
               <ToggleRight className="w-10 h-10 text-cyan-400" />
             ) : (
-              <ToggleLeft className="w-10 h-10 text-gray-600" />
+              <ToggleLeft className="w-10 h-10 text-surface-muted" />
             )}
           </button>
         </div>
-        <p className="text-xs text-gray-400 font-bold uppercase tracking-wide">
+        <p className="text-xs text-surface-muted font-bold uppercase tracking-wide">
           {t(
             'billing.power_station.passive_desc',
             'Mine des Berrix en arrière-plan pendant que vous naviguez ou jouez.',
@@ -75,7 +75,7 @@ export const PassiveMiningCard: React.FC<PassiveMiningCardProps> = ({
                 ? `${Math.floor(timeLeft / 60)}:${String(timeLeft % 60).padStart(2, '0')}`
                 : '--:--'}
             </span>
-            <span className="text-[8px] font-black uppercase tracking-widest text-gray-500 block mt-0.5">
+            <span className="text-[8px] font-black uppercase tracking-widest text-surface-muted block mt-0.5">
               Cycle Timer
             </span>
           </div>
@@ -86,14 +86,14 @@ export const PassiveMiningCard: React.FC<PassiveMiningCardProps> = ({
               ? 'bg-cyan-500/10 border-cyan-500/30 text-cyan-400 animate-pulse'
               : passiveStatus === 'COOLDOWN'
                 ? 'bg-yellow-500/10 border-yellow-500/30 text-yellow-400'
-                : 'bg-white/5 border-white/10 text-gray-500'
+                : 'bg-surface-text/5 border-surface-text/10 text-surface-muted'
           }`}
         >
           STATUS: {passiveStatus}
         </span>
       </div>
 
-      <div className="flex justify-between items-center text-[9px] text-gray-500 font-black uppercase tracking-widest">
+      <div className="flex justify-between items-center text-[9px] text-surface-muted font-black uppercase tracking-widest">
         <span>
           Total passive: <span className="text-cyan-400">{totalMined} Bx</span>
         </span>

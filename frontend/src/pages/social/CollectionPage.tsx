@@ -19,7 +19,7 @@ const CollectionPage: React.FC = () => {
 
   if (isLoading)
     return (
-      <div className="min-h-screen bg-[#0B0C10] max-w-7xl mx-auto px-6 py-16">
+      <div className="min-h-screen bg-surface-bg max-w-7xl mx-auto px-6 py-16">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
           <CardSkeleton />
           <CardSkeleton />
@@ -30,29 +30,29 @@ const CollectionPage: React.FC = () => {
     );
 
   return (
-    <div className="min-h-screen w-full bg-[#0B0C10] pt-20 text-[#F4F1E8]">
+    <div className="min-h-screen w-full bg-surface-bg pt-20 text-surface-text">
       <div className="max-w-7xl mx-auto px-6 py-16">
         <header className="relative mb-12 text-center">
           <div className="flex items-center justify-center gap-3">
             <span className="explore-stamp -rotate-2" aria-hidden>
               集
             </span>
-            <span className="text-[10px] font-black uppercase tracking-[0.3em] text-[#E8442B]">
+            <span className="text-[10px] font-black uppercase tracking-[0.3em] text-accent-ink">
               Nexus social · Galerie
             </span>
           </div>
-          <h1 className="font-manga mt-4 text-5xl font-black italic uppercase tracking-tighter text-[#F4F1E8]">
+          <h1 className="font-manga mt-4 text-5xl font-black italic uppercase tracking-tighter text-surface-text">
             {t('social.collection.title_my', 'MA')}{' '}
-            <span className="text-[#E8442B]">
+            <span className="text-accent-ink">
               {t('social.collection.title_collection', 'COLLECTION')}
             </span>
           </h1>
         </header>
 
         {!fusions || fusions.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-[#F4F1E8]/15 bg-[#0F1016] py-20 text-center">
-            <Bookmark className="mx-auto mb-6 h-20 w-20 text-[#8F94A5]/25" />
-            <p className="text-xl font-bold italic uppercase tracking-widest text-[#8F94A5]">
+          <div className="rounded-2xl border border-dashed border-surface-text/15 bg-surface-card py-20 text-center">
+            <Bookmark className="mx-auto mb-6 h-20 w-20 text-surface-muted/25" />
+            <p className="text-xl font-bold italic uppercase tracking-widest text-surface-muted">
               {t(
                 'social.collection.empty_gallery',
                 "Votre galerie est vide. Explorez l'Archetypist !",
@@ -63,7 +63,7 @@ const CollectionPage: React.FC = () => {
               to="/forge/"
               variant="primary"
               size="lg"
-              className="mt-8 border-none !bg-[#E8442B] px-12 font-manga italic !text-[#F4F1E8] hover:!bg-[#c93a24]"
+              className="mt-8 border-none !bg-shu px-12 font-manga italic !text-on-accent hover:!bg-[#c93a24]"
             >
               {t('social.collection.create_fusion', 'CRÉER UNE FUSION')}
             </Button>
@@ -73,9 +73,9 @@ const CollectionPage: React.FC = () => {
             {fusions.map((fusion: CreativeFusion) => (
               <div
                 key={fusion.id}
-                className="group overflow-hidden rounded-2xl border border-[#F4F1E8]/10 bg-[#0F1016] transition-colors hover:border-[#F4F1E8]/20"
+                className="group overflow-hidden rounded-2xl border border-surface-text/10 bg-surface-card transition-colors hover:border-surface-text/20"
               >
-                <div className="aspect-[3/4] relative overflow-hidden bg-[#0B0C10]">
+                <div className="aspect-[3/4] relative overflow-hidden bg-surface-bg">
                   {fusion.image_url ? (
                     <img
                       src={fusion.image_url}
@@ -85,7 +85,7 @@ const CollectionPage: React.FC = () => {
                       decoding="async"
                     />
                   ) : (
-                    <div className="flex h-full w-full items-center justify-center text-[#8F94A5]/25">
+                    <div className="flex h-full w-full items-center justify-center text-surface-muted/25">
                       <ImageIcon className="w-16 h-16" />
                     </div>
                   )}
@@ -93,26 +93,26 @@ const CollectionPage: React.FC = () => {
                 </div>
 
                 <div className="p-6">
-                  <h3 className="font-manga mb-4 truncate text-lg font-black italic uppercase leading-none text-[#F4F1E8]">
-                    {fusion.title_a} <span className="text-[#FDB913]">×</span> {fusion.title_b}
+                  <h3 className="font-manga mb-4 truncate text-lg font-black italic uppercase leading-none text-surface-text">
+                    {fusion.title_a} <span className="text-warning-ink">×</span> {fusion.title_b}
                   </h3>
                   <div className="flex items-center justify-between">
                     <Badge
                       variant="neutral"
-                      className="!bg-[#F4F1E8]/5 !border-[#F4F1E8]/10 text-[8px] !text-[#8F94A5]"
+                      className="!bg-surface-text/5 !border-surface-text/10 text-[8px] !text-surface-muted"
                     >
                       {fusion.media_type_a}
                     </Badge>
                     <div className="flex gap-2">
                       <Button
                         variant="outline"
-                        className="rounded-xl border-none p-2 text-[#E8442B] hover:bg-[#E8442B]/10"
+                        className="rounded-xl border-none p-2 text-accent-ink hover:bg-shu/10"
                       >
                         <Trash2 className="w-4 h-4" />
                       </Button>
                       <Button
                         variant="outline"
-                        className="rounded-xl border-none p-2 text-[#FDB913] hover:bg-[#FDB913]/10"
+                        className="rounded-xl border-none p-2 text-warning-ink hover:bg-[#FDB913]/10"
                       >
                         <Sparkles className="w-4 h-4" />
                       </Button>

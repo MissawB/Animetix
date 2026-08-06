@@ -10,12 +10,13 @@ import { AnimatedPage } from '../../components/ui/AnimatedPage';
 import { Avatar } from '../../components/ui/Avatar';
 import { LAB_CTA } from '../labs/components/shared/LabKit';
 
-const PANEL = 'rounded-2xl border border-[#F4F1E8]/10 bg-[#0F1016] p-6 sm:p-8';
-const FIELD_LABEL = 'text-[10px] font-black uppercase tracking-[0.2em] text-[#8F94A5] block mb-1';
+const PANEL = 'rounded-2xl border border-surface-text/10 bg-surface-card p-6 sm:p-8';
+const FIELD_LABEL =
+  'text-[10px] font-black uppercase tracking-[0.2em] text-surface-muted block mb-1';
 const FIELD_BOX =
-  'font-bold text-lg bg-[#0B0C10] px-4 py-2 rounded-xl border border-[#F4F1E8]/10 text-[#F4F1E8]';
+  'font-bold text-lg bg-surface-bg px-4 py-2 rounded-xl border border-surface-text/10 text-surface-text';
 const H2 =
-  'text-sm font-black uppercase tracking-widest border-b border-[#F4F1E8]/10 pb-4 mb-4 flex items-center gap-2 font-manga italic text-[#F4F1E8]';
+  'text-sm font-black uppercase tracking-widest border-b border-surface-text/10 pb-4 mb-4 flex items-center gap-2 font-manga italic text-surface-text';
 
 const AccountSettingsPage: React.FC = () => {
   const { t } = useTranslation();
@@ -36,7 +37,7 @@ const AccountSettingsPage: React.FC = () => {
 
   if (!user) {
     return (
-      <div className="min-h-[calc(100vh-64px)] bg-[#0B0C10] p-20 text-center text-[#F4F1E8]">
+      <div className="min-h-[calc(100vh-64px)] bg-surface-bg p-20 text-center text-surface-text">
         {t('auth.settings.must_be_logged_in', 'Vous devez être connecté.')}
       </div>
     );
@@ -88,20 +89,20 @@ const AccountSettingsPage: React.FC = () => {
 
   return (
     <AnimatedPage>
-      <div className="min-h-[calc(100vh-64px)] bg-[#0B0C10] text-[#F4F1E8]">
+      <div className="min-h-[calc(100vh-64px)] bg-surface-bg text-surface-text">
         <div className="max-w-4xl mx-auto px-6 py-16">
           <div className="relative mb-10 flex items-center gap-3">
             <span className="explore-stamp -rotate-2" aria-hidden>
               設
             </span>
-            <span className="text-[10px] font-black uppercase tracking-[0.3em] text-[#E8442B]">
+            <span className="text-[10px] font-black uppercase tracking-[0.3em] text-accent-ink">
               Compte · Réglages
             </span>
           </div>
-          <h1 className="text-4xl md:text-5xl font-black italic font-manga mb-12 tracking-tighter uppercase flex items-center gap-3 text-[#F4F1E8]">
-            <Settings className="w-10 h-10 text-[#E8442B]" />{' '}
+          <h1 className="text-4xl md:text-5xl font-black italic font-manga mb-12 tracking-tighter uppercase flex items-center gap-3 text-surface-text">
+            <Settings className="w-10 h-10 text-accent-ink" />{' '}
             {t('auth.settings.title_part1', 'GESTION DU')}{' '}
-            <span className="text-[#E8442B]">{t('auth.settings.title_part2', 'COMPTE')}</span>
+            <span className="text-accent-ink">{t('auth.settings.title_part2', 'COMPTE')}</span>
           </h1>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
@@ -112,15 +113,15 @@ const AccountSettingsPage: React.FC = () => {
                 <Avatar
                   src={user.avatar}
                   name={user.username}
-                  className="h-20 w-20 rounded-2xl border border-[#F4F1E8]/10 text-2xl font-black italic"
-                  fallbackClassName="bg-[#FDB913] text-[#0B0C10]"
+                  className="h-20 w-20 rounded-2xl border border-surface-text/10 text-2xl font-black italic"
+                  fallbackClassName="bg-[#FDB913] text-on-accent"
                 />
                 <div className="space-y-2">
                   <span className={FIELD_LABEL}>
                     {t('auth.settings.avatar_label', 'Photo de profil')}
                   </span>
                   <label
-                    className={`inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[#E8442B] px-4 py-2 text-xs font-black uppercase italic text-[#F4F1E8] transition-colors hover:bg-[#c93a24] ${
+                    className={`inline-flex cursor-pointer items-center gap-2 rounded-xl bg-shu px-4 py-2 text-xs font-black uppercase italic text-on-accent transition-colors hover:bg-shu-bright ${
                       isUploadingAvatar ? 'pointer-events-none opacity-50' : ''
                     }`}
                   >
@@ -136,7 +137,7 @@ const AccountSettingsPage: React.FC = () => {
                       aria-label={t('auth.settings.avatar_label', 'Photo de profil')}
                     />
                   </label>
-                  <p className="text-[10px] text-[#8F94A5]">JPG · PNG · max 5 Mo</p>
+                  <p className="text-[10px] text-surface-muted">JPG · PNG · max 5 Mo</p>
                 </div>
               </div>
               <div>
@@ -156,21 +157,21 @@ const AccountSettingsPage: React.FC = () => {
             {/* Statut & Sponsors */}
             <section className={`${PANEL} space-y-6`}>
               <h2 className={H2}>
-                <Star className="w-5 h-5 text-[#FDB913]" />{' '}
+                <Star className="w-5 h-5 text-warning-ink" />{' '}
                 {t('auth.settings.account_status', 'Statut du Compte')}
               </h2>
               <div className="space-y-4">
-                <div className="p-4 rounded-xl bg-[#0B0C10] border border-[#F4F1E8]/10 space-y-2">
+                <div className="p-4 rounded-xl bg-surface-bg border border-surface-text/10 space-y-2">
                   <span className={FIELD_LABEL}>
                     {t('auth.settings.current_status', 'Votre Statut Actuel')}
                   </span>
-                  <span className="font-bold text-lg uppercase text-[#FDB913]">
+                  <span className="font-bold text-lg uppercase text-warning-ink">
                     {user.tier === 'premium'
                       ? t('auth.settings.status_boosted', 'Boosté (Sponsorisé)')
                       : t('auth.settings.status_standard', 'Standard (Financé par Pubs)')}
                   </span>
                 </div>
-                <p className="text-xs text-[#8F94A5] leading-relaxed">
+                <p className="text-xs text-surface-muted leading-relaxed">
                   {user.tier === 'premium'
                     ? t(
                         'auth.settings.boost_active_desc',
@@ -193,13 +194,13 @@ const AccountSettingsPage: React.FC = () => {
             >
               <div>
                 <h2 className={H2}>
-                  <Sparkles className="w-5 h-5 text-[#FDB913]" />{' '}
+                  <Sparkles className="w-5 h-5 text-warning-ink" />{' '}
                   {t('auth.settings.username_color', 'Couleur du Pseudo')}
                 </h2>
 
                 {user.unlocked_badges?.includes('Sponsor Or') ? (
                   <div className="space-y-6">
-                    <p className="text-xs text-[#8F94A5]">
+                    <p className="text-xs text-surface-muted">
                       {t(
                         'auth.settings.color_desc',
                         "Personnalisez l'affichage de votre pseudo sur votre profil public.",
@@ -207,7 +208,7 @@ const AccountSettingsPage: React.FC = () => {
                     </p>
 
                     {/* Preview */}
-                    <div className="p-4 rounded-2xl bg-[#0B0C10] border border-[#F4F1E8]/10 text-center">
+                    <div className="p-4 rounded-2xl bg-surface-bg border border-surface-text/10 text-center">
                       <span className={FIELD_LABEL}>
                         {t('auth.settings.profile_preview', 'Aperçu du Profil')}
                       </span>
@@ -236,7 +237,7 @@ const AccountSettingsPage: React.FC = () => {
                             })}
                             className={`w-8 h-8 rounded-full border-2 transition-all ${
                               customColor === preset.hex
-                                ? 'border-[#F4F1E8] scale-110'
+                                ? 'border-surface-text scale-110'
                                 : 'border-transparent hover:scale-105'
                             }`}
                             style={{ backgroundColor: preset.hex }}
@@ -256,7 +257,7 @@ const AccountSettingsPage: React.FC = () => {
                           aria-label={t('auth.settings.custom_color_aria', 'Couleur personnalisée')}
                           value={customColor || '#FFD700'}
                           onChange={(e) => setCustomColor(e.target.value)}
-                          className="w-12 h-10 rounded-xl border border-[#F4F1E8]/15 cursor-pointer bg-transparent"
+                          className="w-12 h-10 rounded-xl border border-surface-text/15 cursor-pointer bg-transparent"
                         />
                       </div>
                       <div className="flex-1 space-y-1">
@@ -274,21 +275,21 @@ const AccountSettingsPage: React.FC = () => {
                             }
                           }}
                           placeholder="#FFD700"
-                          className="w-full bg-[#0B0C10] px-3 py-2 rounded-xl border border-[#F4F1E8]/10 text-sm font-mono text-[#F4F1E8] outline-none focus:border-[#FDB913] transition-colors"
+                          className="w-full bg-surface-bg px-3 py-2 rounded-xl border border-surface-text/10 text-sm font-mono text-surface-text outline-none focus:border-warning-ink transition-colors"
                         />
                       </div>
                     </div>
                   </div>
                 ) : (
                   <div className="relative py-12 text-center space-y-4">
-                    <div className="mx-auto w-12 h-12 bg-[#0B0C10] border border-[#F4F1E8]/10 rounded-2xl flex items-center justify-center text-[#8F94A5]">
+                    <div className="mx-auto w-12 h-12 bg-surface-bg border border-surface-text/10 rounded-2xl flex items-center justify-center text-surface-muted">
                       🔒
                     </div>
                     <div className="space-y-1">
-                      <p className="font-bold text-sm text-[#F4F1E8]">
+                      <p className="font-bold text-sm text-surface-text">
                         {t('auth.settings.locked_feature', 'Fonctionnalité Verrouillée')}
                       </p>
-                      <p className="text-xs text-[#8F94A5] max-w-xs mx-auto">
+                      <p className="text-xs text-surface-muted max-w-xs mx-auto">
                         {t(
                           'auth.settings.locked_desc',
                           "Soutenez Animetix dans l'Espace Sponsors pour débloquer le badge exclusif et la couleur de pseudo personnalisée !",
@@ -297,7 +298,7 @@ const AccountSettingsPage: React.FC = () => {
                     </div>
                     <Link
                       to="/power-station/"
-                      className="inline-block text-xs font-black uppercase tracking-wider text-[#E8442B] hover:underline no-underline"
+                      className="inline-block text-xs font-black uppercase tracking-wider text-accent-ink hover:underline no-underline"
                     >
                       {t('auth.settings.become_sponsor', 'Devenir Sponsor →')}
                     </Link>
@@ -306,10 +307,10 @@ const AccountSettingsPage: React.FC = () => {
               </div>
 
               {user.unlocked_badges?.includes('Sponsor Or') && (
-                <div className="flex gap-3 pt-4 border-t border-[#F4F1E8]/10">
+                <div className="flex gap-3 pt-4 border-t border-surface-text/10">
                   <button
                     type="button"
-                    className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-[#E8442B] px-6 py-2.5 font-manga text-xs font-black uppercase italic text-[#F4F1E8] transition-colors hover:bg-[#c93a24] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FDB913]"
+                    className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-shu px-6 py-2.5 font-manga text-xs font-black uppercase italic text-on-accent transition-colors hover:bg-shu-bright disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-warning-ink"
                     onClick={() => handleSaveColor(customColor)}
                     disabled={isSavingColor}
                   >
@@ -319,7 +320,7 @@ const AccountSettingsPage: React.FC = () => {
                   </button>
                   <button
                     type="button"
-                    className="inline-flex items-center justify-center rounded-xl border border-[#E8442B]/40 px-5 py-2.5 text-xs font-black uppercase tracking-widest text-[#E8442B] transition-colors hover:bg-[#E8442B] hover:text-[#F4F1E8] disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="inline-flex items-center justify-center rounded-xl border border-shu/40 px-5 py-2.5 text-xs font-black uppercase tracking-widest text-accent-ink transition-colors hover:bg-shu hover:text-on-accent disabled:opacity-50 disabled:cursor-not-allowed"
                     onClick={() => {
                       setCustomColor('');
                       handleSaveColor('').then();
@@ -335,10 +336,10 @@ const AccountSettingsPage: React.FC = () => {
             {/* Historique IA */}
             <section className={`${PANEL} space-y-6`}>
               <h2 className={H2}>
-                <BarChart3 className="w-5 h-5 text-[#FDB913]" />{' '}
+                <BarChart3 className="w-5 h-5 text-warning-ink" />{' '}
                 {t('auth.settings.quotas_title', 'Quotas & Consommation')}
               </h2>
-              <p className="text-sm text-[#8F94A5]">
+              <p className="text-sm text-surface-muted">
                 {t(
                   'auth.settings.quotas_desc',
                   'Suivez votre utilisation des Berrix et vérifiez votre limite quotidienne.',
@@ -347,21 +348,21 @@ const AccountSettingsPage: React.FC = () => {
               <div className="space-y-3">
                 <Link
                   to="/auth/usage/"
-                  className="flex items-center justify-between bg-[#0B0C10] p-4 rounded-xl border border-[#F4F1E8]/10 hover:border-[#FDB913] transition-colors no-underline group"
+                  className="flex items-center justify-between bg-surface-bg p-4 rounded-xl border border-surface-text/10 hover:border-warning-ink transition-colors no-underline group"
                 >
-                  <span className="font-black uppercase tracking-widest text-xs text-[#FDB913]">
+                  <span className="font-black uppercase tracking-widest text-xs text-warning-ink">
                     {t('auth.settings.view_stats', 'Voir mes statistiques')}
                   </span>
-                  <ChevronRight className="w-5 h-5 text-[#FDB913] group-hover:translate-x-1 transition-transform" />
+                  <ChevronRight className="w-5 h-5 text-warning-ink group-hover:translate-x-1 transition-transform" />
                 </Link>
                 <Link
                   to="/social/ai-feedback-history/"
-                  className="flex items-center justify-between bg-[#0B0C10] p-4 rounded-xl border border-[#F4F1E8]/10 hover:border-[#E8442B] transition-colors no-underline group"
+                  className="flex items-center justify-between bg-surface-bg p-4 rounded-xl border border-surface-text/10 hover:border-shu transition-colors no-underline group"
                 >
-                  <span className="font-black uppercase tracking-widest text-xs text-[#E8442B]">
+                  <span className="font-black uppercase tracking-widest text-xs text-accent-ink">
                     {t('auth.settings.ai_feedback_history', 'Historique des Feedbacks IA')}
                   </span>
-                  <ChevronRight className="w-5 h-5 text-[#E8442B] group-hover:translate-x-1 transition-transform" />
+                  <ChevronRight className="w-5 h-5 text-accent-ink group-hover:translate-x-1 transition-transform" />
                 </Link>
               </div>
             </section>
@@ -370,14 +371,14 @@ const AccountSettingsPage: React.FC = () => {
             <section className={`${PANEL} md:col-span-2 space-y-6`}>
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
                 <div className="flex items-center gap-6">
-                  <div className="p-4 bg-[#0B0C10] border border-[#F4F1E8]/10 rounded-2xl text-[#E8442B]">
+                  <div className="p-4 bg-surface-bg border border-surface-text/10 rounded-2xl text-accent-ink">
                     <Terminal className="w-8 h-8" />
                   </div>
                   <div>
-                    <h2 className="text-lg font-bold uppercase tracking-widest text-[#F4F1E8] mb-1">
+                    <h2 className="text-lg font-bold uppercase tracking-widest text-surface-text mb-1">
                       {t('auth.settings.dev_access', 'Accès Développeur (API)')}
                     </h2>
-                    <p className="text-sm text-[#8F94A5] font-bold uppercase tracking-widest">
+                    <p className="text-sm text-surface-muted font-bold uppercase tracking-widest">
                       {t(
                         'auth.settings.dev_desc',
                         'Gérez vos clés API et accédez à la documentation technique.',
@@ -387,7 +388,7 @@ const AccountSettingsPage: React.FC = () => {
                 </div>
                 <Link
                   to="/developer/"
-                  className="inline-flex items-center gap-2 rounded-xl border border-[#F4F1E8]/15 px-8 py-3 font-manga text-xs font-black uppercase italic text-[#F4F1E8] transition-colors hover:border-[#FDB913] no-underline whitespace-nowrap"
+                  className="inline-flex items-center gap-2 rounded-xl border border-surface-text/15 px-8 py-3 font-manga text-xs font-black uppercase italic text-surface-text transition-colors hover:border-warning-ink no-underline whitespace-nowrap"
                 >
                   {t('auth.settings.dev_terminal', 'TERMINAL DÉVELOPPEUR')}{' '}
                   <ChevronRight className="w-4 h-4" />

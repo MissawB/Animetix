@@ -25,8 +25,8 @@ export const QueueBadge: React.FC = () => {
       title={label}
       className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-black no-underline transition-colors ${
         stuck
-          ? 'border-[#FDB913]/50 bg-[#FDB913]/10 text-[#FDB913]'
-          : 'border-[#F4F1E8]/15 text-[#8F94A5] hover:border-[#FDB913] hover:text-[#F4F1E8]'
+          ? 'border-warning-ink/50 bg-[#FDB913]/10 text-warning-ink'
+          : 'border-surface-text/15 text-surface-muted hover:border-warning-ink hover:text-surface-text'
       }`}
     >
       {stuck ? (

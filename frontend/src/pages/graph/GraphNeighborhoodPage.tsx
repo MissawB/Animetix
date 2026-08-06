@@ -19,7 +19,7 @@ const GraphNeighborhoodPage: React.FC = () => {
 
   return (
     <AnimatedPage>
-      <div className="flex h-[calc(100vh-80px)] w-full flex-col bg-[#0B0C10] text-[#F4F1E8]">
+      <div className="flex h-[calc(100vh-80px)] w-full flex-col bg-surface-bg text-surface-text">
         {!id || !type ? (
           <div className="relative flex flex-grow flex-col items-center justify-center overflow-hidden p-8">
             {/* Trame de fond */}
@@ -33,14 +33,14 @@ const GraphNeighborhoodPage: React.FC = () => {
                 <span className="explore-stamp -rotate-2" aria-hidden>
                   隣
                 </span>
-                <span className="text-[10px] font-black uppercase italic tracking-[0.3em] text-[#E8442B]">
+                <span className="text-[10px] font-black uppercase italic tracking-[0.3em] text-accent-ink">
                   Visualiseur neuronal
                 </span>
               </div>
-              <h1 className="font-manga mb-6 text-5xl font-black uppercase italic leading-none tracking-tighter text-[#F4F1E8] md:text-7xl">
-                VOISINAGE <span className="text-[#E8442B]">PROFOND</span>
+              <h1 className="font-manga mb-6 text-5xl font-black uppercase italic leading-none tracking-tighter text-surface-text md:text-7xl">
+                VOISINAGE <span className="text-accent-ink">PROFOND</span>
               </h1>
-              <p className="mx-auto mb-12 max-w-xl text-sm font-medium leading-relaxed text-[#8F94A5]">
+              <p className="mx-auto mb-12 max-w-xl text-sm font-medium leading-relaxed text-surface-muted">
                 Explorez librement les relations complexes, les influences cachées et les connexions
                 sémantiques profondes au sein du Knowledge Graph.
               </p>
@@ -55,17 +55,17 @@ const GraphNeighborhoodPage: React.FC = () => {
         ) : (
           <div className="flex h-full flex-col">
             {/* Panneau de contrôle */}
-            <div className="z-10 flex items-center justify-between border-b border-[#F4F1E8]/10 bg-[#0F1016] p-4">
+            <div className="z-10 flex items-center justify-between border-b border-surface-text/10 bg-surface-card p-4">
               <div className="flex items-center gap-6">
                 <button
                   onClick={() => setSearchParams({})}
-                  className="group rounded-full p-2 transition-colors hover:bg-[#F4F1E8]/5"
+                  className="group rounded-full p-2 transition-colors hover:bg-surface-text/5"
                 >
-                  <ArrowLeft className="h-5 w-5 text-[#8F94A5] group-hover:text-[#F4F1E8]" />
+                  <ArrowLeft className="h-5 w-5 text-surface-muted group-hover:text-surface-text" />
                 </button>
-                <div className="hidden h-8 w-px bg-[#F4F1E8]/10 md:block" />
+                <div className="hidden h-8 w-px bg-surface-text/10 md:block" />
                 <div className="flex flex-col">
-                  <span className="mb-1 text-[9px] font-black uppercase leading-none tracking-widest text-[#FDB913]">
+                  <span className="mb-1 text-[9px] font-black uppercase leading-none tracking-widest text-warning-ink">
                     Origine : {type}
                   </span>
                   <span className="max-w-[200px] truncate text-sm font-bold leading-none">
@@ -75,16 +75,16 @@ const GraphNeighborhoodPage: React.FC = () => {
               </div>
 
               <div className="flex items-center gap-3">
-                <div className="hidden items-center gap-2 rounded-xl border border-[#F4F1E8]/10 px-4 py-2 lg:flex">
-                  <Info className="h-4 w-4 text-[#FDB913]" />
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#8F94A5]">
+                <div className="hidden items-center gap-2 rounded-xl border border-surface-text/10 px-4 py-2 lg:flex">
+                  <Info className="h-4 w-4 text-warning-ink" />
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-surface-muted">
                     Exploration neuronale illimitée
                   </span>
                 </div>
-                <button className="rounded-xl p-2 text-[#8F94A5] transition-colors hover:bg-[#F4F1E8]/5 hover:text-[#F4F1E8]">
+                <button className="rounded-xl p-2 text-surface-muted transition-colors hover:bg-surface-text/5 hover:text-surface-text">
                   <Share2 className="h-4 w-4" />
                 </button>
-                <button className="rounded-xl p-2 text-[#8F94A5] transition-colors hover:bg-[#F4F1E8]/5 hover:text-[#F4F1E8]">
+                <button className="rounded-xl p-2 text-surface-muted transition-colors hover:bg-surface-text/5 hover:text-surface-text">
                   <Download className="h-4 w-4" />
                 </button>
               </div>

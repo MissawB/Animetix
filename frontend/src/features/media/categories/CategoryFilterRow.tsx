@@ -23,11 +23,11 @@ const pillClass = (active: boolean) =>
   `px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all ${
     active
       ? 'bg-yellow-400 text-black'
-      : 'bg-white/5 text-white/60 hover:text-white hover:bg-white/10'
+      : 'bg-surface-text/5 text-surface-muted hover:text-surface-text hover:bg-surface-text/10'
   }`;
 
 const badgeClass = (active: boolean) =>
-  `ml-2 px-1.5 py-0.5 rounded-md text-[9px] ${active ? 'bg-black/20 text-black' : 'bg-white/10 text-white/60'}`;
+  `ml-2 px-1.5 py-0.5 rounded-md text-[9px] ${active ? 'bg-black/20 text-black' : 'bg-surface-text/10 text-surface-muted'}`;
 
 /** Rangée de filtres par catégorie de bibliothèque, sous les onglets de
  *  statut. Le parent ne la monte que derrière `isAuthenticated` : un visiteur
@@ -49,7 +49,7 @@ export const CategoryFilterRow: React.FC<CategoryFilterRowProps> = ({
       <div className="flex flex-wrap items-center gap-2 mb-8 -mt-2">
         <button
           onClick={onManage}
-          className="flex items-center gap-2 px-4 py-2 bg-white/5 hover:bg-white/10 border border-white/5 hover:border-white/10 text-white/60 hover:text-white text-[10px] font-black uppercase tracking-wider rounded-xl transition-all"
+          className="flex items-center gap-2 px-4 py-2 bg-surface-text/5 hover:bg-surface-text/10 border border-surface-text/5 hover:border-surface-text/10 text-surface-muted hover:text-surface-text text-[10px] font-black uppercase tracking-wider rounded-xl transition-all"
         >
           <Tags className="w-3.5 h-3.5" />
           {t(
@@ -98,7 +98,7 @@ export const CategoryFilterRow: React.FC<CategoryFilterRowProps> = ({
       <button
         onClick={onManage}
         aria-label={t('library.category_manage', 'Gérer les catégories')}
-        className="flex items-center gap-1.5 px-4 py-2 bg-white/5 hover:bg-white/10 border border-white/5 hover:border-white/10 text-white/60 hover:text-white text-[10px] font-black uppercase tracking-wider rounded-xl transition-all ml-auto"
+        className="flex items-center gap-1.5 px-4 py-2 bg-surface-text/5 hover:bg-surface-text/10 border border-surface-text/5 hover:border-surface-text/10 text-surface-muted hover:text-surface-text text-[10px] font-black uppercase tracking-wider rounded-xl transition-all ml-auto"
       >
         <Settings2 className="w-3.5 h-3.5" />
         {t('library.category_manage', 'Gérer')}

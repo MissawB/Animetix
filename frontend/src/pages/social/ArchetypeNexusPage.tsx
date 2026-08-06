@@ -28,12 +28,14 @@ interface StatBarProps {
 const StatBar: React.FC<StatBarProps> = ({ label, value, color }) => (
   <div className="space-y-2">
     <div className="flex items-end justify-between">
-      <span className="text-[9px] font-black uppercase tracking-widest text-[#8F94A5]">
+      <span className="text-[9px] font-black uppercase tracking-widest text-surface-muted">
         {label}
       </span>
-      <span className="text-xs font-black italic text-[#F4F1E8]">{Math.round(value * 100)}%</span>
+      <span className="text-xs font-black italic text-surface-text">
+        {Math.round(value * 100)}%
+      </span>
     </div>
-    <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#F4F1E8]/10">
+    <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-text/10">
       <motion.div
         initial={{ width: 0 }}
         animate={{ width: `${value * 100}%` }}
@@ -86,7 +88,7 @@ const ArchetypeNexusPage: React.FC = () => {
 
   if (isLoading)
     return (
-      <div className="flex min-h-screen w-full flex-col items-center justify-center bg-[#0B0C10]">
+      <div className="flex min-h-screen w-full flex-col items-center justify-center bg-surface-bg">
         <CardSkeleton />
         <div className="mt-12 grid w-full max-w-7xl grid-cols-1 gap-8 px-6 md:grid-cols-3">
           <CardSkeleton />
@@ -98,11 +100,11 @@ const ArchetypeNexusPage: React.FC = () => {
 
   if (isError || !data)
     return (
-      <div className="flex min-h-screen w-full flex-col items-center justify-center bg-[#0B0C10] text-center">
-        <h2 className="font-manga text-3xl font-black uppercase italic text-[#E8442B]">
+      <div className="flex min-h-screen w-full flex-col items-center justify-center bg-surface-bg text-center">
+        <h2 className="font-manga text-3xl font-black uppercase italic text-accent-ink">
           {t('social.nexus.cognitive_failure', 'Défaillance Cognitive')}
         </h2>
-        <p className="mt-4 text-sm leading-relaxed text-[#8F94A5]">
+        <p className="mt-4 text-sm leading-relaxed text-surface-muted">
           {t('social.nexus.sync_error', 'Impossible de synchroniser le profil neuronal.')}
         </p>
       </div>
@@ -153,7 +155,7 @@ const ArchetypeNexusPage: React.FC = () => {
         {/* Colonne Gauche: Archétype Dominant & Aura */}
         <div className="space-y-8 lg:col-span-4">
           <LabPanel title={t('social.nexus.master_archetype', 'Votre profil dominant')}>
-            <p className="mb-6 text-xs leading-relaxed text-[#8F94A5]">
+            <p className="mb-6 text-xs leading-relaxed text-surface-muted">
               {t(
                 'social.nexus.master_archetype_desc',
                 'Le style qui vous décrit le mieux en ce moment.',
@@ -161,25 +163,25 @@ const ArchetypeNexusPage: React.FC = () => {
             </p>
             <div className="text-center">
               <div
-                className="mx-auto mb-6 flex h-28 w-28 items-center justify-center rounded-full border-2 bg-[#0B0C10] text-5xl font-bold leading-none"
+                className="mx-auto mb-6 flex h-28 w-28 items-center justify-center rounded-full border-2 bg-surface-bg text-5xl font-bold leading-none"
                 style={{ borderColor: `${NEXUS_INK}66`, color: NEXUS_INK }}
                 aria-hidden
               >
                 型
               </div>
-              <p className="font-manga text-2xl font-black uppercase italic tracking-tighter text-[#F4F1E8]">
+              <p className="font-manga text-2xl font-black uppercase italic tracking-tighter text-surface-text">
                 {archetype.id.replace('_', ' ')}
               </p>
-              <p className="mt-2 text-[10px] font-black uppercase tracking-widest text-[#8F94A5]">
+              <p className="mt-2 text-[10px] font-black uppercase tracking-widest text-surface-muted">
                 {t('social.nexus.aura_intensity', "Aura: {{type}} ({{percent}}% d'intensité)", {
                   type: archetype.aura_type,
                   percent: Math.round(archetype.intensity * 100),
                 })}
               </p>
             </div>
-            <div className="mt-8 grid grid-cols-2 gap-4 border-t border-[#F4F1E8]/10 pt-6">
+            <div className="mt-8 grid grid-cols-2 gap-4 border-t border-surface-text/10 pt-6">
               <div className="text-center">
-                <p className="text-[9px] font-black uppercase tracking-[0.25em] text-[#8F94A5]">
+                <p className="text-[9px] font-black uppercase tracking-[0.25em] text-surface-muted">
                   {t('social.nexus.stability', 'Stabilité')}
                 </p>
                 <p
@@ -188,18 +190,18 @@ const ArchetypeNexusPage: React.FC = () => {
                 >
                   92%
                 </p>
-                <p className="mt-1 text-[9px] leading-tight text-[#8F94A5]/70">
+                <p className="mt-1 text-[9px] leading-tight text-surface-muted/70">
                   {t('social.nexus.stability_hint', 'À quel point vos goûts restent constants.')}
                 </p>
               </div>
-              <div className="border-l border-[#F4F1E8]/10 text-center">
-                <p className="text-[9px] font-black uppercase tracking-[0.25em] text-[#8F94A5]">
+              <div className="border-l border-surface-text/10 text-center">
+                <p className="text-[9px] font-black uppercase tracking-[0.25em] text-surface-muted">
                   {t('social.nexus.convergence', 'Fiabilité')}
                 </p>
-                <p className="font-manga mt-1 text-xl font-black italic text-[#F4F1E8]">
+                <p className="font-manga mt-1 text-xl font-black italic text-surface-text">
                   {t('social.nexus.convergence_high', 'HAUTE')}
                 </p>
-                <p className="mt-1 text-[9px] leading-tight text-[#8F94A5]/70">
+                <p className="mt-1 text-[9px] leading-tight text-surface-muted/70">
                   {t('social.nexus.convergence_hint', 'À quel point ce portrait est sûr de lui.')}
                 </p>
               </div>
@@ -214,7 +216,7 @@ const ArchetypeNexusPage: React.FC = () => {
               </span>
             }
           >
-            <p className="mb-6 text-xs leading-relaxed text-[#8F94A5]">
+            <p className="mb-6 text-xs leading-relaxed text-surface-muted">
               {t(
                 'social.nexus.neural_profile_desc',
                 'À quel point chaque trait vous correspond, de 0 à 100 %.',
@@ -258,7 +260,7 @@ const ArchetypeNexusPage: React.FC = () => {
             }
             className="flex flex-grow flex-col"
           >
-            <p className="mb-6 text-xs leading-relaxed text-[#8F94A5]">
+            <p className="mb-6 text-xs leading-relaxed text-surface-muted">
               {t(
                 'social.nexus.drift_desc',
                 'Comment votre attrait pour le Shonen (action, héros qui progressent) et le Seinen (récits plus adultes et nuancés) a évolué au fil du temps.',
@@ -304,7 +306,7 @@ const ArchetypeNexusPage: React.FC = () => {
                   style={{ width: '100%' }}
                 />
               ) : (
-                <div className="absolute inset-0 flex flex-col items-center justify-center rounded-2xl border border-dashed border-[#F4F1E8]/15 text-center text-[#8F94A5]">
+                <div className="absolute inset-0 flex flex-col items-center justify-center rounded-2xl border border-dashed border-surface-text/15 text-center text-surface-muted">
                   <TrendingUp className="mb-4 h-12 w-12 opacity-40" aria-hidden="true" />
                   <p className="text-[10px] font-black uppercase tracking-widest">
                     {t(
@@ -328,7 +330,7 @@ const ArchetypeNexusPage: React.FC = () => {
             }
           >
             <div className="mb-6 flex items-center justify-between gap-4">
-              <p className="text-xs leading-relaxed text-[#8F94A5]">
+              <p className="text-xs leading-relaxed text-surface-muted">
                 {t('social.nexus.z3_desc', 'Contraintes formelles déduites de vos interactions.')}
               </p>
               <Link to="/social/neuro-memory/" className={`${LAB_BTN_GHOST} flex-none`}>
@@ -343,7 +345,7 @@ const ArchetypeNexusPage: React.FC = () => {
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: i * 0.1 }}
-                  className="flex items-center gap-4 rounded-xl border border-[#F4F1E8]/10 bg-[#0B0C10] p-4 transition-colors hover:border-[#5D7FD3]/40"
+                  className="flex items-center gap-4 rounded-xl border border-surface-text/10 bg-surface-bg p-4 transition-colors hover:border-[#5D7FD3]/40"
                 >
                   <div
                     className="flex h-8 w-8 flex-none items-center justify-center rounded-lg font-mono text-[10px] font-black"
@@ -351,7 +353,7 @@ const ArchetypeNexusPage: React.FC = () => {
                   >
                     {i + 1}
                   </div>
-                  <code className="text-xs font-bold uppercase tracking-wider text-[#F4F1E8]/80">
+                  <code className="text-xs font-bold uppercase tracking-wider text-surface-text/80">
                     {rule}
                   </code>
                 </motion.div>
@@ -370,22 +372,20 @@ const ArchetypeNexusPage: React.FC = () => {
           </span>
         }
       >
-        <p className="mb-6 text-xs leading-relaxed text-[#8F94A5]">
+        <p className="mb-6 text-xs leading-relaxed text-surface-muted">
           {t(
             'social.nexus.episodic_desc',
             'Vos actions récentes qui ont fait bouger ce portrait, de la plus récente à la plus ancienne.',
           )}
         </p>
         <div className="relative space-y-6">
-          <div className="absolute bottom-0 left-5 top-0 w-0.5 bg-[#F4F1E8]/10" aria-hidden />
+          <div className="absolute bottom-0 left-5 top-0 w-0.5 bg-surface-text/10" aria-hidden />
 
           {recent_signals.map((sig, i) => (
             <div key={i} className="relative flex gap-6">
               <div
                 className={`relative z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
-                  sig.is_positive
-                    ? 'bg-[#FDB913]/15 text-[#FDB913]'
-                    : 'bg-[#E8442B]/15 text-[#E8442B]'
+                  sig.is_positive ? 'bg-[#FDB913]/15 text-warning-ink' : 'bg-shu/15 text-accent-ink'
                 }`}
               >
                 {sig.is_positive ? (
@@ -398,24 +398,24 @@ const ArchetypeNexusPage: React.FC = () => {
                 <div className="mb-1 flex items-center justify-between">
                   <p
                     className={`text-[10px] font-black uppercase tracking-widest ${
-                      sig.is_positive ? 'text-[#FDB913]' : 'text-[#E8442B]'
+                      sig.is_positive ? 'text-warning-ink' : 'text-accent-ink'
                     }`}
                   >
                     {sig.is_positive
                       ? t('social.nexus.positive_signal', 'A RENFORCÉ VOS GOÛTS')
                       : t('social.nexus.negative_signal', 'A NUANCÉ VOS GOÛTS')}
                   </p>
-                  <span className="font-mono text-[8px] text-[#8F94A5]">
+                  <span className="font-mono text-[8px] text-surface-muted">
                     STEP_0{recent_signals.length - i}
                   </span>
                 </div>
-                <p className="text-sm font-bold italic text-[#F4F1E8]/80">"{sig.context}"</p>
+                <p className="text-sm font-bold italic text-surface-text/80">"{sig.context}"</p>
               </div>
             </div>
           ))}
 
           {recent_signals.length === 0 && (
-            <div className="py-12 text-center text-xs font-black uppercase tracking-widest text-[#8F94A5]">
+            <div className="py-12 text-center text-xs font-black uppercase tracking-widest text-surface-muted">
               {t('social.nexus.no_signal', 'Aucun signal indexé')}
             </div>
           )}

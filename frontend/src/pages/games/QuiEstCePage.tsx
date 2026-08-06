@@ -109,29 +109,29 @@ const QuiEstCePage: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#0B0C10] text-center py-24 text-[#F4F1E8] font-black uppercase tracking-[0.3em] animate-pulse">
+      <div className="min-h-screen bg-surface-bg text-center py-24 text-surface-text font-black uppercase tracking-[0.3em] animate-pulse">
         {t('games.qui_est_ce.loading_board', 'Mise en place du plateau…')}
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#0B0C10] text-[#F4F1E8]">
+    <div className="min-h-screen bg-surface-bg text-surface-text">
       <div className="max-w-6xl mx-auto px-6 py-12">
         <header className="mb-10">
           <div className="flex items-center gap-3 mb-4">
             <span className="explore-stamp -rotate-2" aria-hidden>
               顔
             </span>
-            <span className="text-[10px] font-black uppercase tracking-[0.3em] text-[#E8442B]">
+            <span className="text-[10px] font-black uppercase tracking-[0.3em] text-accent-ink">
               {t('games.qui_est_ce.badge', 'Qui est-ce ?')}
             </span>
           </div>
-          <h1 className="text-5xl md:text-6xl font-black italic font-manga tracking-tighter uppercase text-[#F4F1E8] leading-none">
+          <h1 className="text-5xl md:text-6xl font-black italic font-manga tracking-tighter uppercase text-surface-text leading-none">
             {t('games.qui_est_ce.title_part1', 'QUI')}{' '}
-            <span className="text-[#E8442B]">{t('games.qui_est_ce.title_part2', 'EST-CE ?')}</span>
+            <span className="text-accent-ink">{t('games.qui_est_ce.title_part2', 'EST-CE ?')}</span>
           </h1>
-          <p className="mt-3 text-sm font-medium text-[#8F94A5]">
+          <p className="mt-3 text-sm font-medium text-surface-muted">
             {t(
               'games.qui_est_ce.subtitle',
               'Pose des questions pour éliminer les portraits, puis clique sur le bon.',
@@ -140,16 +140,16 @@ const QuiEstCePage: React.FC = () => {
         </header>
 
         {won ? (
-          <div className="max-w-xl mx-auto text-center rounded-2xl border border-[#FDB913]/40 bg-[#FDB913]/5 p-10">
-            <Trophy className="w-16 h-16 text-[#FDB913] mx-auto mb-5 animate-bounce" />
-            <h2 className="text-3xl font-black italic font-manga uppercase mb-2 text-[#F4F1E8]">
+          <div className="max-w-xl mx-auto text-center rounded-2xl border border-warning-ink/40 bg-[#FDB913]/5 p-10">
+            <Trophy className="w-16 h-16 text-warning-ink mx-auto mb-5 animate-bounce" />
+            <h2 className="text-3xl font-black italic font-manga uppercase mb-2 text-surface-text">
               {t('games.qui_est_ce.win_title', 'Trouvé !')}
             </h2>
-            <p className="text-lg mb-1 text-[#8F94A5]">
+            <p className="text-lg mb-1 text-surface-muted">
               {t('games.qui_est_ce.win_it_was', "C'était bien")}{' '}
-              <span className="font-black text-[#FDB913]">{secretTitle}</span>.
+              <span className="font-black text-warning-ink">{secretTitle}</span>.
             </p>
-            <p className="text-xs font-bold uppercase tracking-widest text-[#8F94A5] mb-8">
+            <p className="text-xs font-bold uppercase tracking-widest text-surface-muted mb-8">
               {t('games.qui_est_ce.questions_asked', {
                 defaultValue: '{{count}} question{{plural}} posée{{plural}}',
                 count: askedCount,
@@ -158,7 +158,7 @@ const QuiEstCePage: React.FC = () => {
             </p>
             <button
               onClick={start}
-              className="inline-flex items-center gap-2 bg-[#E8442B] hover:bg-[#c93a24] text-[#F4F1E8] font-manga font-black italic uppercase tracking-widest px-8 py-4 rounded-xl transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FDB913]"
+              className="inline-flex items-center gap-2 bg-shu hover:bg-shu-bright text-on-accent font-manga font-black italic uppercase tracking-widest px-8 py-4 rounded-xl transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-warning-ink"
             >
               <RotateCcw className="w-5 h-5" /> {t('games.qui_est_ce.replay', 'Rejouer')}
             </button>
@@ -186,7 +186,7 @@ const QuiEstCePage: React.FC = () => {
                       className={`group relative aspect-[3/4] rounded-2xl overflow-hidden border-2 transition-all ${
                         out
                           ? 'border-transparent opacity-30 grayscale'
-                          : 'border-[#F4F1E8]/10 hover:border-[#FDB913] hover:scale-[1.03] cursor-pointer'
+                          : 'border-surface-text/10 hover:border-warning-ink hover:scale-[1.03] cursor-pointer'
                       }`}
                     >
                       {c.image ? (
@@ -197,17 +197,17 @@ const QuiEstCePage: React.FC = () => {
                           className="w-full h-full object-cover"
                         />
                       ) : (
-                        <div className="w-full h-full grid place-items-center bg-[#0F1016] text-[#8F94A5] text-xs">
+                        <div className="w-full h-full grid place-items-center bg-surface-card text-surface-muted text-xs">
                           {c.title}
                         </div>
                       )}
                       {out && (
-                        <span className="absolute inset-0 grid place-items-center bg-[#0B0C10]/60">
-                          <X className="w-10 h-10 text-[#E8442B]" strokeWidth={3} />
+                        <span className="absolute inset-0 grid place-items-center bg-surface-bg/60">
+                          <X className="w-10 h-10 text-accent-ink" strokeWidth={3} />
                         </span>
                       )}
                       <span className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/90 to-transparent p-2 pt-6">
-                        <span className="block text-[10px] font-black uppercase tracking-wide text-white truncate text-left">
+                        <span className="block text-[10px] font-black uppercase tracking-wide text-surface-text truncate text-left">
                           {c.title}
                         </span>
                       </span>
@@ -219,11 +219,11 @@ const QuiEstCePage: React.FC = () => {
 
             {/* Question panel */}
             <div className="lg:col-span-4 space-y-5 lg:sticky lg:top-24">
-              <div className="rounded-2xl border border-[#F4F1E8]/10 bg-[#0F1016] p-4 flex items-center justify-between">
-                <span className="text-xs font-black uppercase tracking-widest text-[#8F94A5]">
+              <div className="rounded-2xl border border-surface-text/10 bg-surface-card p-4 flex items-center justify-between">
+                <span className="text-xs font-black uppercase tracking-widest text-surface-muted">
                   {t('games.qui_est_ce.remaining', 'Restants')}
                 </span>
-                <span className="text-2xl font-black tabular-nums text-[#FDB913]">
+                <span className="text-2xl font-black tabular-nums text-warning-ink">
                   {remaining.length}
                 </span>
               </div>
@@ -232,13 +232,15 @@ const QuiEstCePage: React.FC = () => {
                 <div
                   className={`rounded-2xl border p-4 ${
                     lastAnswer.answer === 'OUI'
-                      ? 'border-[#FDB913]/40 bg-[#FDB913]/10'
-                      : 'border-[#E8442B]/40 bg-[#E8442B]/10'
+                      ? 'border-warning-ink/40 bg-[#FDB913]/10'
+                      : 'border-shu/40 bg-shu/10'
                   }`}
                 >
-                  <p className="text-[11px] font-bold text-[#8F94A5] mb-1">{lastAnswer.label}</p>
+                  <p className="text-[11px] font-bold text-surface-muted mb-1">
+                    {lastAnswer.label}
+                  </p>
                   <p
-                    className={`flex items-center gap-2 font-black italic uppercase ${lastAnswer.answer === 'OUI' ? 'text-[#FDB913]' : 'text-[#E8442B]'}`}
+                    className={`flex items-center gap-2 font-black italic uppercase ${lastAnswer.answer === 'OUI' ? 'text-warning-ink' : 'text-accent-ink'}`}
                   >
                     {lastAnswer.answer === 'OUI' ? (
                       <Check className="w-5 h-5" />
@@ -251,13 +253,13 @@ const QuiEstCePage: React.FC = () => {
               )}
 
               <div>
-                <h3 className="text-[11px] font-black uppercase tracking-[0.2em] text-[#8F94A5] mb-3 flex items-center gap-2">
+                <h3 className="text-[11px] font-black uppercase tracking-[0.2em] text-surface-muted mb-3 flex items-center gap-2">
                   <HelpCircle className="w-4 h-4" />{' '}
                   {t('games.qui_est_ce.ask_question', 'Pose une question')}
                 </h3>
                 <div className="space-y-2 max-h-[55vh] overflow-y-auto pr-1 custom-scrollbar">
                   {questions.length === 0 ? (
-                    <p className="text-xs font-bold text-[#8F94A5] py-6 text-center">
+                    <p className="text-xs font-bold text-surface-muted py-6 text-center">
                       {t(
                         'games.qui_est_ce.no_more_questions',
                         'Plus de questions — clique sur un portrait pour deviner !',
@@ -269,7 +271,7 @@ const QuiEstCePage: React.FC = () => {
                         key={q.attr}
                         onClick={() => ask(q)}
                         disabled={busy}
-                        className="w-full text-left rounded-xl border border-[#F4F1E8]/10 hover:border-[#FDB913] hover:bg-[#FDB913]/5 px-4 py-3 text-sm font-bold text-[#F4F1E8] transition-colors disabled:opacity-50"
+                        className="w-full text-left rounded-xl border border-surface-text/10 hover:border-warning-ink hover:bg-[#FDB913]/5 px-4 py-3 text-sm font-bold text-surface-text transition-colors disabled:opacity-50"
                       >
                         {q.label}
                       </button>
@@ -281,7 +283,7 @@ const QuiEstCePage: React.FC = () => {
               <button
                 onClick={start}
                 disabled={busy}
-                className="w-full flex items-center justify-center gap-2 text-xs font-black uppercase tracking-widest border border-[#F4F1E8]/10 text-[#8F94A5] hover:text-[#F4F1E8] hover:border-[#FDB913] py-3 rounded-xl transition-colors"
+                className="w-full flex items-center justify-center gap-2 text-xs font-black uppercase tracking-widest border border-surface-text/10 text-surface-muted hover:text-surface-text hover:border-warning-ink py-3 rounded-xl transition-colors"
               >
                 {busy ? (
                   <Loader2 className="w-4 h-4 animate-spin" />

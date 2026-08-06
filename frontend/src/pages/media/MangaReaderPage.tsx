@@ -72,13 +72,13 @@ const MangaReaderPage: React.FC = () => {
 
   return (
     <AnimatedPage>
-      <div className="min-h-screen bg-[#05050a] text-white">
+      <div className="min-h-screen bg-surface-bg text-surface-text">
         {/* Top Navigation Bar */}
-        <header className="sticky top-0 z-50 bg-[#05050a]/80 backdrop-blur-xl border-b border-white/5 px-6 py-4 flex items-center justify-between">
+        <header className="sticky top-0 z-50 bg-surface-bg/80 backdrop-blur-xl border-b border-surface-text/5 px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-6">
             <button
               onClick={() => navigate(-1)}
-              className="p-2 hover:bg-white/5 rounded-full transition-colors"
+              className="p-2 hover:bg-surface-text/5 rounded-full transition-colors"
             >
               <ArrowLeft className="w-6 h-6" />
             </button>
@@ -108,7 +108,7 @@ const MangaReaderPage: React.FC = () => {
                 <WifiOff className="w-3 h-3" /> {t('common.offline', 'Hors-ligne')}
               </span>
             )}
-            <button className="p-3 bg-white/5 hover:bg-white/10 rounded-2xl transition-all border border-white/5">
+            <button className="p-3 bg-surface-text/5 hover:bg-surface-text/10 rounded-2xl transition-all border border-surface-text/5">
               <Settings className="w-5 h-5 opacity-60" />
             </button>
           </div>
@@ -148,7 +148,7 @@ const MangaReaderPage: React.FC = () => {
 
         {/* Bottom Navigation (Quick Chapter Switch) */}
         <footer className="fixed bottom-8 left-1/2 -translate-x-1/2 z-50">
-          <div className="bg-navy-900/90 backdrop-blur-2xl border border-white/10 px-8 py-4 rounded-full shadow-2xl flex items-center gap-8">
+          <div className="bg-navy-900/90 backdrop-blur-2xl border border-surface-text/10 px-8 py-4 rounded-full shadow-2xl flex items-center gap-8">
             <button
               onClick={() => navigate(`/media/manga/${mediaId}/${parseFloat(chapterId!) - 1}/`)}
               disabled={parseFloat(chapterId!) <= 1}
@@ -156,7 +156,7 @@ const MangaReaderPage: React.FC = () => {
             >
               {t('media.reader.prev_chapter', 'Chapitre Précédent')}
             </button>
-            <div className="w-px h-4 bg-white/10"></div>
+            <div className="w-px h-4 bg-surface-text/10"></div>
             <button
               onClick={handleNextChapter}
               className="text-xs font-black uppercase tracking-tighter opacity-40 hover:opacity-100 transition-opacity"

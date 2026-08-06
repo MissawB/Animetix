@@ -138,7 +138,7 @@ const SpatialLabPage: React.FC = () => {
                 type="button"
                 onClick={() => model3dMutation.mutate()}
                 disabled={!image || isLoading}
-                className={`${LAB_CTA} bg-transparent text-[#FDB913] hover:bg-[#FDB913]/10 border border-solid border-[#FDB913]/40`}
+                className={`${LAB_CTA} bg-transparent text-warning-ink hover:bg-[#FDB913]/10 border border-solid border-warning-ink/40`}
               >
                 <Cuboid className="h-5 w-5" aria-hidden="true" />{' '}
                 {t('labs.spatial.generate_3d_btn', 'GÉNÉRER MODÈLE 3D')}
@@ -147,13 +147,13 @@ const SpatialLabPage: React.FC = () => {
           </LabPanel>
 
           <LabPanel title="Notes de terrain">
-            <p className="text-sm leading-relaxed text-[#8F94A5]">
+            <p className="text-sm leading-relaxed text-surface-muted">
               {t(
                 'labs.spatial.desc1',
                 "Reconstruisez la géométrie 3D à partir d'une image 2D grâce aux modèles monoculaires.",
               )}
             </p>
-            <p className="mt-4 text-sm leading-relaxed text-[#FDB913]">
+            <p className="mt-4 text-sm leading-relaxed text-warning-ink">
               {t(
                 'labs.spatial.desc2',
                 'NEW: La "Génération Modèle 3D" utilise l\'IA Gaussian Splatting pour créer un objet complet manipulable.',
@@ -178,11 +178,11 @@ const SpatialLabPage: React.FC = () => {
 
         {/* Viewport */}
         <div className="lg:col-span-3">
-          <div className="relative flex min-h-[600px] items-center justify-center overflow-hidden rounded-2xl border border-[#F4F1E8]/10 bg-[#0F1016] p-8">
+          <div className="relative flex min-h-[600px] items-center justify-center overflow-hidden rounded-2xl border border-surface-text/10 bg-surface-card p-8">
             {isLoading && (
-              <div className="absolute inset-0 z-50 flex flex-col items-center justify-center bg-[#0B0C10]/85 backdrop-blur-sm">
-                <div className="mb-6 h-16 w-16 animate-spin rounded-full border-4 border-[#FDB913]/20 border-t-[#FDB913]" />
-                <span className="text-xs font-black uppercase tracking-[0.3em] text-[#F4F1E8]">
+              <div className="absolute inset-0 z-50 flex flex-col items-center justify-center bg-surface-bg/85 backdrop-blur-sm">
+                <div className="mb-6 h-16 w-16 animate-spin rounded-full border-4 border-warning-ink/20 border-t-[#FDB913]" />
+                <span className="text-xs font-black uppercase tracking-[0.3em] text-surface-text">
                   {model3dMutation.isPending
                     ? t(
                         'labs.spatial.generating_3d',
@@ -196,13 +196,13 @@ const SpatialLabPage: React.FC = () => {
             {!image ? (
               <div className="text-center">
                 <ImageIcon
-                  className="mx-auto mb-6 h-32 w-32 text-[#8F94A5]/25"
+                  className="mx-auto mb-6 h-32 w-32 text-surface-muted/25"
                   aria-hidden="true"
                 />
-                <span className="font-manga text-2xl font-black uppercase italic text-[#F4F1E8]/60">
+                <span className="font-manga text-2xl font-black uppercase italic text-surface-muted">
                   {t('labs.spatial.no_source', 'Aucune source chargée')}
                 </span>
-                <p className="mt-3 text-sm text-[#8F94A5]">
+                <p className="mt-3 text-sm text-surface-muted">
                   Choisis une image dans le panneau de gauche pour démarrer l'analyse.
                 </p>
               </div>
@@ -212,12 +212,12 @@ const SpatialLabPage: React.FC = () => {
               >
                 {!modelResult && (
                   <div className="space-y-4">
-                    <span className="text-[10px] font-black uppercase tracking-widest text-[#8F94A5]">
+                    <span className="text-[10px] font-black uppercase tracking-widest text-surface-muted">
                       Original
                     </span>
                     <img
                       src={image}
-                      className="w-full rounded-xl border border-[#F4F1E8]/10"
+                      className="w-full rounded-xl border border-surface-text/10"
                       alt="Original"
                       loading="lazy"
                       decoding="async"
@@ -227,16 +227,16 @@ const SpatialLabPage: React.FC = () => {
 
                 {modelResult ? (
                   <div className="flex h-[600px] w-full flex-col items-center space-y-4">
-                    <span className="text-[10px] font-black uppercase tracking-widest text-[#FDB913]">
+                    <span className="text-[10px] font-black uppercase tracking-widest text-warning-ink">
                       {t('labs.spatial.interactive_model', 'Modèle 3D Interactif ({{format}})', {
                         format: modelResult.format,
                       })}
                     </span>
-                    <div className="relative h-full w-full overflow-hidden rounded-xl border border-[#F4F1E8]/10 bg-[#0B0C10]">
+                    <div className="relative h-full w-full overflow-hidden rounded-xl border border-surface-text/10 bg-surface-bg">
                       <Suspense
                         fallback={
                           <div className="flex h-full w-full items-center justify-center">
-                            <div className="h-10 w-10 animate-spin rounded-full border-4 border-[#FDB913]/20 border-t-[#FDB913]" />
+                            <div className="h-10 w-10 animate-spin rounded-full border-4 border-warning-ink/20 border-t-[#FDB913]" />
                           </div>
                         }
                       >
@@ -250,20 +250,23 @@ const SpatialLabPage: React.FC = () => {
                   </div>
                 ) : (
                   <div className="space-y-4">
-                    <span className="text-[10px] font-black uppercase tracking-widest text-[#FDB913]">
+                    <span className="text-[10px] font-black uppercase tracking-widest text-warning-ink">
                       Profondeur (IA)
                     </span>
                     {depthResult ? (
                       <img
                         src={depthResult.depth_map}
-                        className="w-full rounded-xl border border-[#F4F1E8]/10"
+                        className="w-full rounded-xl border border-surface-text/10"
                         alt="Depth Map"
                         loading="lazy"
                         decoding="async"
                       />
                     ) : (
-                      <div className="flex aspect-square w-full items-center justify-center rounded-xl border border-dashed border-[#F4F1E8]/15 bg-[#0B0C10]">
-                        <ArrowRight className="h-12 w-12 text-[#8F94A5]/40" aria-hidden="true" />
+                      <div className="flex aspect-square w-full items-center justify-center rounded-xl border border-dashed border-surface-text/15 bg-surface-bg">
+                        <ArrowRight
+                          className="h-12 w-12 text-surface-muted/40"
+                          aria-hidden="true"
+                        />
                       </div>
                     )}
                   </div>

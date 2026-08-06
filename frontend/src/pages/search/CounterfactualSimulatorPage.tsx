@@ -69,10 +69,10 @@ const CounterfactualSimulatorPage: React.FC = () => {
         <div className="space-y-8 lg:col-span-4">
           <LabPanel title={t('labs.counterfactual_simulator.current_reality')}>
             <div className="space-y-4">
-              <p className="rounded-xl border border-[#F4F1E8]/10 bg-[#0B0C10] p-4 text-xs italic leading-relaxed text-[#F4F1E8]/80">
+              <p className="rounded-xl border border-surface-text/10 bg-surface-bg p-4 text-xs italic leading-relaxed text-surface-text/80">
                 "{actualContext}"
               </p>
-              <p className="text-[10px] font-black uppercase tracking-widest text-[#8F94A5]">
+              <p className="text-[10px] font-black uppercase tracking-widest text-surface-muted">
                 {t('labs.counterfactual_simulator.timeline_analysis')}
               </p>
             </div>
@@ -125,7 +125,7 @@ const CounterfactualSimulatorPage: React.FC = () => {
                     <div className="flex items-end gap-4">
                       <span
                         className={`font-manga text-6xl font-black italic leading-none ${
-                          result.counterfactual_regret > 0 ? 'text-[#E8442B]' : 'text-[#FDB913]'
+                          result.counterfactual_regret > 0 ? 'text-accent-ink' : 'text-warning-ink'
                         }`}
                       >
                         {result.counterfactual_regret > 0 ? '+' : ''}
@@ -134,8 +134,8 @@ const CounterfactualSimulatorPage: React.FC = () => {
                       <span
                         className={`mb-1 rounded-full border px-3 py-1 text-[9px] font-black uppercase tracking-widest ${
                           result.counterfactual_regret > 0
-                            ? 'border-[#E8442B]/40 text-[#E8442B]'
-                            : 'border-[#FDB913]/40 text-[#FDB913]'
+                            ? 'border-shu/40 text-accent-ink'
+                            : 'border-warning-ink/40 text-warning-ink'
                         }`}
                       >
                         {result.counterfactual_regret > 0
@@ -144,10 +144,10 @@ const CounterfactualSimulatorPage: React.FC = () => {
                       </span>
                     </div>
                     <div className="text-right">
-                      <p className="mb-3 text-[10px] font-black uppercase tracking-widest text-[#8F94A5]">
+                      <p className="mb-3 text-[10px] font-black uppercase tracking-widest text-surface-muted">
                         {t('labs.counterfactual_simulator.alternative_utility')}
                       </p>
-                      <div className="h-2 w-32 overflow-hidden rounded-full bg-[#F4F1E8]/10">
+                      <div className="h-2 w-32 overflow-hidden rounded-full bg-surface-text/10">
                         <motion.div
                           initial={{ width: 0 }}
                           animate={{ width: `${result.alternative_utility * 100}%` }}
@@ -161,7 +161,7 @@ const CounterfactualSimulatorPage: React.FC = () => {
                 {/* Comparaison des timelines */}
                 <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
                   <LabPanel title={t('labs.counterfactual_simulator.current_reality_title')}>
-                    <p className="text-sm italic leading-relaxed text-[#8F94A5]">
+                    <p className="text-sm italic leading-relaxed text-surface-muted">
                       {t('labs.counterfactual_simulator.current_reality_desc', {
                         actualUtility: (result.actual_utility * 100).toFixed(0),
                       })}
@@ -169,9 +169,9 @@ const CounterfactualSimulatorPage: React.FC = () => {
                   </LabPanel>
                   <LabPanel
                     title={t('labs.counterfactual_simulator.alternative_timeline_title')}
-                    className="border-[#FDB913]/30"
+                    className="border-warning-ink/30"
                   >
-                    <p className="text-sm italic leading-relaxed text-[#F4F1E8]/80">
+                    <p className="text-sm italic leading-relaxed text-surface-text/80">
                       "{result.alternative_response}"
                     </p>
                   </LabPanel>
@@ -179,7 +179,7 @@ const CounterfactualSimulatorPage: React.FC = () => {
 
                 {/* Analyse de l'inférence */}
                 <LabPanel title={t('labs.counterfactual_simulator.inference_analysis_title')}>
-                  <p className="mb-8 text-sm leading-relaxed text-[#F4F1E8]/80">
+                  <p className="mb-8 text-sm leading-relaxed text-surface-text/80">
                     {t('labs.counterfactual_simulator.inference_analysis_desc', {
                       whatIfQuery: result.what_if_query,
                       regretCondition:
@@ -189,19 +189,19 @@ const CounterfactualSimulatorPage: React.FC = () => {
                     })}
                   </p>
                   <div className="flex flex-wrap items-center gap-4">
-                    <div className="flex items-center gap-3 rounded-xl border border-[#F4F1E8]/10 bg-[#0B0C10] p-4">
-                      <span className="rounded-full border border-[#E8442B]/40 px-2.5 py-0.5 text-[9px] font-black uppercase tracking-widest text-[#E8442B]">
+                    <div className="flex items-center gap-3 rounded-xl border border-surface-text/10 bg-surface-bg p-4">
+                      <span className="rounded-full border border-shu/40 px-2.5 py-0.5 text-[9px] font-black uppercase tracking-widest text-accent-ink">
                         Z3 SOLVER
                       </span>
-                      <span className="text-[9px] font-black uppercase tracking-widest text-[#8F94A5]">
+                      <span className="text-[9px] font-black uppercase tracking-widest text-surface-muted">
                         {t('labs.counterfactual_simulator.decision_logic_resolved')}
                       </span>
                     </div>
-                    <div className="flex items-center gap-3 rounded-xl border border-[#F4F1E8]/10 bg-[#0B0C10] p-4">
-                      <span className="rounded-full border border-[#FDB913]/40 px-2.5 py-0.5 text-[9px] font-black uppercase tracking-widest text-[#FDB913]">
+                    <div className="flex items-center gap-3 rounded-xl border border-surface-text/10 bg-surface-bg p-4">
+                      <span className="rounded-full border border-warning-ink/40 px-2.5 py-0.5 text-[9px] font-black uppercase tracking-widest text-warning-ink">
                         RAG TRAJECTORY
                       </span>
-                      <span className="text-[9px] font-black uppercase tracking-widest text-[#8F94A5]">
+                      <span className="text-[9px] font-black uppercase tracking-widest text-surface-muted">
                         {t('labs.counterfactual_simulator.path_distance', { pathDistance: 0.42 })}
                       </span>
                     </div>

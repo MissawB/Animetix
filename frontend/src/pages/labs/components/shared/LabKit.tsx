@@ -27,25 +27,25 @@ export const SEAL_INKS: Record<SealInk, string> = {
 
 /** Champ de saisie standard (input / textarea / select). */
 export const LAB_INPUT =
-  'w-full rounded-xl border border-[#F4F1E8]/15 bg-[#0F1016] px-5 py-3.5 text-sm font-medium text-[#F4F1E8] outline-none transition-colors placeholder:text-[#8F94A5]/60 focus:border-[#FDB913]';
+  'w-full rounded-xl border border-surface-text/15 bg-surface-card px-5 py-3.5 text-sm font-medium text-surface-text outline-none transition-colors placeholder:text-surface-muted/60 focus:border-warning-ink';
 
 /** Libellé de champ. */
-export const LAB_LABEL = 'text-[10px] font-black uppercase tracking-[0.2em] text-[#8F94A5]';
+export const LAB_LABEL = 'text-[10px] font-black uppercase tracking-[0.2em] text-surface-muted';
 
 /** Action principale (lance le protocole). */
 export const LAB_CTA =
-  'inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#E8442B] px-6 py-4 font-manga text-base font-black uppercase italic text-[#F4F1E8] transition-colors hover:bg-[#c93a24] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FDB913] border-none cursor-pointer';
+  'inline-flex w-full items-center justify-center gap-2 rounded-xl bg-shu px-6 py-4 font-manga text-base font-black uppercase italic text-on-accent transition-colors hover:bg-shu-bright disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-warning-ink border-none cursor-pointer';
 
 /** Action secondaire (pill discrète). */
 export const LAB_BTN_GHOST =
-  'inline-flex items-center gap-2 rounded-full border border-[#F4F1E8]/15 px-5 py-2.5 text-xs font-black uppercase tracking-widest text-[#8F94A5] transition-colors hover:border-[#FDB913] hover:text-[#F4F1E8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FDB913] bg-transparent cursor-pointer';
+  'inline-flex items-center gap-2 rounded-full border border-surface-text/15 px-5 py-2.5 text-xs font-black uppercase tracking-widest text-surface-muted transition-colors hover:border-warning-ink hover:text-surface-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-warning-ink bg-transparent cursor-pointer';
 
 /** Coquille de page : fond encre, conteneur, animation d'entrée. */
 export const LabPage: React.FC<{ children: React.ReactNode; wide?: boolean }> = ({
   children,
   wide = false,
 }) => (
-  <div className="min-h-screen w-full bg-[#0B0C10] pt-20 text-[#F4F1E8]">
+  <div className="min-h-screen w-full bg-surface-bg pt-20 text-surface-text">
     <AnimatedPage>
       <div
         className={`relative mx-auto px-4 py-12 sm:px-6 ${wide ? 'max-w-[110rem]' : 'max-w-7xl'}`}
@@ -85,15 +85,15 @@ export const LabHeader: React.FC<LabHeaderProps> = ({
       <span className="explore-stamp -rotate-2" aria-hidden>
         {glyph}
       </span>
-      <span className="text-[10px] font-black uppercase tracking-[0.3em] text-[#E8442B]">
+      <span className="text-[10px] font-black uppercase tracking-[0.3em] text-accent-ink">
         {code}
       </span>
     </div>
-    <h1 className="font-manga relative mt-4 text-4xl font-black uppercase italic leading-none tracking-tighter text-[#F4F1E8] md:text-6xl">
-      {title} {accent && <span className="text-[#E8442B]">{accent}</span>}
+    <h1 className="font-manga relative mt-4 text-4xl font-black uppercase italic leading-none tracking-tighter text-surface-text md:text-6xl">
+      {title} {accent && <span className="text-accent-ink">{accent}</span>}
     </h1>
-    <p className="relative mt-4 max-w-2xl text-base leading-relaxed text-[#8F94A5]">{lede}</p>
-    <span className="relative mt-8 block h-px bg-[#F4F1E8]/10" aria-hidden />
+    <p className="relative mt-4 max-w-2xl text-base leading-relaxed text-surface-muted">{lede}</p>
+    <span className="relative mt-8 block h-px bg-surface-text/10" aria-hidden />
   </header>
 );
 
@@ -108,21 +108,21 @@ interface LabPanelProps {
 /** Panneau papier : le conteneur standard des instruments d'un lab. */
 export const LabPanel: React.FC<LabPanelProps> = ({ title, children, className = '', corner }) => (
   <section
-    className={`rounded-2xl border border-[#F4F1E8]/10 bg-[#0F1016] p-6 sm:p-8 ${className}`}
+    className={`rounded-2xl border border-surface-text/10 bg-surface-card p-6 sm:p-8 ${className}`}
   >
     {(title || corner) && (
       <div className="mb-6 flex items-center gap-3">
         {title && (
           <>
-            <span className="h-4 w-1 flex-none bg-[#E8442B]" aria-hidden />
-            <h3 className="font-manga text-sm font-black uppercase italic tracking-wide text-[#F4F1E8]">
+            <span className="h-4 w-1 flex-none bg-shu" aria-hidden />
+            <h3 className="font-manga text-sm font-black uppercase italic tracking-wide text-surface-text">
               {title}
             </h3>
           </>
         )}
-        <span className="h-px flex-1 bg-[#F4F1E8]/10" aria-hidden />
+        <span className="h-px flex-1 bg-surface-text/10" aria-hidden />
         {corner && (
-          <span className="text-[10px] font-black uppercase tracking-widest text-[#FDB913]">
+          <span className="text-[10px] font-black uppercase tracking-widest text-warning-ink">
             {corner}
           </span>
         )}
@@ -148,10 +148,14 @@ export const LabStat: React.FC<LabStatProps> = ({
   className = '',
 }) => {
   const toneClass =
-    tone === 'gold' ? 'text-[#FDB913]' : tone === 'shu' ? 'text-[#E8442B]' : 'text-[#F4F1E8]';
+    tone === 'gold' ? 'text-warning-ink' : tone === 'shu' ? 'text-accent-ink' : 'text-surface-text';
   return (
-    <div className={`rounded-2xl border border-[#F4F1E8]/10 bg-[#0F1016] px-6 py-5 ${className}`}>
-      <p className="text-[9px] font-black uppercase tracking-[0.25em] text-[#8F94A5]">{label}</p>
+    <div
+      className={`rounded-2xl border border-surface-text/10 bg-surface-card px-6 py-5 ${className}`}
+    >
+      <p className="text-[9px] font-black uppercase tracking-[0.25em] text-surface-muted">
+        {label}
+      </p>
       <p className={`font-manga mt-2 text-3xl font-black italic leading-none ${toneClass}`}>
         {value}
       </p>
@@ -168,10 +172,10 @@ interface LabEmptyProps {
 
 /** État vide : sobre, directif. */
 export const LabEmpty: React.FC<LabEmptyProps> = ({ icon, title, hint }) => (
-  <div className="flex h-full min-h-[320px] flex-col items-center justify-center rounded-2xl border border-dashed border-[#F4F1E8]/15 px-8 py-16 text-center">
-    {icon && <div className="mb-6 text-[#8F94A5]/40">{icon}</div>}
-    <h3 className="font-manga text-2xl font-black uppercase italic text-[#F4F1E8]/60">{title}</h3>
-    <p className="mt-3 max-w-md text-sm leading-relaxed text-[#8F94A5]">{hint}</p>
+  <div className="flex h-full min-h-[320px] flex-col items-center justify-center rounded-2xl border border-dashed border-surface-text/15 px-8 py-16 text-center">
+    {icon && <div className="mb-6 text-surface-muted/40">{icon}</div>}
+    <h3 className="font-manga text-2xl font-black uppercase italic text-surface-muted">{title}</h3>
+    <p className="mt-3 max-w-md text-sm leading-relaxed text-surface-muted">{hint}</p>
   </div>
 );
 
@@ -195,40 +199,40 @@ interface LabGuideProps {
 export const LabGuide: React.FC<LabGuideProps> = ({ steps, note }) => (
   <div className="mt-24">
     <div className="mb-8 flex items-center gap-4">
-      <span className="h-6 w-1.5 flex-none bg-[#E8442B]" aria-hidden />
-      <h2 className="font-manga text-xl font-black uppercase italic tracking-wide text-[#F4F1E8] md:text-2xl">
+      <span className="h-6 w-1.5 flex-none bg-shu" aria-hidden />
+      <h2 className="font-manga text-xl font-black uppercase italic tracking-wide text-surface-text md:text-2xl">
         Guide &amp; Protocole
       </h2>
       <span
-        className="text-[10px] font-black uppercase tracking-[0.3em] text-[#E8442B]/60"
+        className="text-[10px] font-black uppercase tracking-[0.3em] text-accent-ink/60"
         aria-hidden
       >
         手順
       </span>
-      <span className="h-px flex-1 bg-[#F4F1E8]/10" aria-hidden />
+      <span className="h-px flex-1 bg-surface-text/10" aria-hidden />
     </div>
     <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
       <ol className="space-y-6">
         {steps.map((step, i) => (
           <li key={step.title} className="flex gap-5">
             <span
-              className="font-manga flex-none text-2xl font-black italic leading-none text-[#E8442B]"
+              className="font-manga flex-none text-2xl font-black italic leading-none text-accent-ink"
               aria-hidden
             >
               {String(i + 1).padStart(2, '0')}
             </span>
             <div>
-              <h3 className="text-xs font-black uppercase tracking-widest text-[#F4F1E8]">
+              <h3 className="text-xs font-black uppercase tracking-widest text-surface-text">
                 {step.title}
               </h3>
-              <p className="mt-1.5 text-sm leading-relaxed text-[#8F94A5]">{step.body}</p>
+              <p className="mt-1.5 text-sm leading-relaxed text-surface-muted">{step.body}</p>
             </div>
           </li>
         ))}
       </ol>
       {note && (
-        <div className="flex items-center rounded-2xl border border-[#E8442B]/25 bg-[#E8442B]/[0.05] p-8">
-          <p className="text-sm leading-relaxed text-[#F4F1E8]/80">{note}</p>
+        <div className="flex items-center rounded-2xl border border-shu/25 bg-shu/[0.05] p-8">
+          <p className="text-sm leading-relaxed text-surface-text/80">{note}</p>
         </div>
       )}
     </div>

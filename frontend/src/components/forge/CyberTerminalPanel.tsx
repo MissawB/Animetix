@@ -7,7 +7,7 @@ export const CyberTerminalPanel: React.FC<{ children: React.ReactNode; className
   className,
 }) => (
   <div
-    className={`rounded-2xl border border-[#F4F1E8]/10 bg-[#0F1016] p-7 shadow-xl shadow-black/30 md:p-8 ${className ?? ''}`}
+    className={`rounded-2xl border border-surface-text/10 bg-surface-card p-7 shadow-xl shadow-black/30 md:p-8 ${className ?? ''}`}
   >
     {children}
   </div>

@@ -121,12 +121,12 @@ const VisualNexusPage: React.FC = () => {
           </div>
 
           {authError && (
-            <div className="rounded-2xl border border-[#E8442B]/30 bg-[#E8442B]/5 p-8 text-center">
-              <Lock className="mx-auto mb-4 h-8 w-8 text-[#E8442B]" aria-hidden="true" />
-              <h4 className="font-manga text-sm font-black uppercase italic text-[#F4F1E8]">
+            <div className="rounded-2xl border border-shu/30 bg-shu/5 p-8 text-center">
+              <Lock className="mx-auto mb-4 h-8 w-8 text-accent-ink" aria-hidden="true" />
+              <h4 className="font-manga text-sm font-black uppercase italic text-surface-text">
                 Connexion requise
               </h4>
-              <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-[#8F94A5]">
+              <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-surface-muted">
                 Ce mode utilise l'IA (GPU) et coûte des Berrix. Connecte-toi pour scanner le
                 multivers.
               </p>
@@ -152,7 +152,7 @@ const VisualNexusPage: React.FC = () => {
               {[1, 2, 3].map((i) => (
                 <div
                   key={i}
-                  className="aspect-video animate-pulse rounded-2xl border border-[#F4F1E8]/10 bg-[#0F1016]"
+                  className="aspect-video animate-pulse rounded-2xl border border-surface-text/10 bg-surface-card"
                 />
               ))}
             </motion.div>
@@ -171,42 +171,42 @@ const VisualNexusPage: React.FC = () => {
                       animate={{ opacity: 1, scale: 1 }}
                       transition={{ delay: idx * 0.1 }}
                     >
-                      <article className="group overflow-hidden rounded-2xl border border-[#F4F1E8]/10 bg-[#0B0C10] transition-colors hover:border-[#FDB913]/40">
-                        <div className="relative aspect-video border-b border-[#F4F1E8]/10 bg-[#0B0C10]">
+                      <article className="group overflow-hidden rounded-2xl border border-surface-text/10 bg-surface-bg transition-colors hover:border-warning-ink/40">
+                        <div className="relative aspect-video border-b border-surface-text/10 bg-surface-bg">
                           <div className="absolute inset-0 flex items-center justify-center">
-                            <Film className="h-12 w-12 text-[#8F94A5]/50" aria-hidden="true" />
+                            <Film className="h-12 w-12 text-surface-muted/50" aria-hidden="true" />
                           </div>
 
-                          <div className="absolute inset-0 flex items-center justify-center bg-[#0B0C10]/60 opacity-0 transition-opacity group-hover:opacity-100">
-                            <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[#E8442B]">
+                          <div className="absolute inset-0 flex items-center justify-center bg-surface-bg/60 opacity-0 transition-opacity group-hover:opacity-100">
+                            <div className="flex h-14 w-14 items-center justify-center rounded-full bg-shu">
                               <Play
-                                className="h-7 w-7 fill-current text-[#F4F1E8]"
+                                className="h-7 w-7 fill-current text-surface-text"
                                 aria-hidden="true"
                               />
                             </div>
                           </div>
 
-                          <div className="absolute bottom-3 right-3 flex items-center gap-2 rounded-lg border border-[#F4F1E8]/10 bg-[#0B0C10]/80 px-3 py-1 font-mono text-[10px] font-bold text-[#F4F1E8]">
-                            <Clock className="h-3 w-3 text-[#FDB913]" aria-hidden="true" />
+                          <div className="absolute bottom-3 right-3 flex items-center gap-2 rounded-lg border border-surface-text/10 bg-surface-bg/80 px-3 py-1 font-mono text-[10px] font-bold text-surface-text">
+                            <Clock className="h-3 w-3 text-warning-ink" aria-hidden="true" />
                             {Math.floor(segment.start_time / 60)}:
                             {(segment.start_time % 60).toString().padStart(2, '0')} -{' '}
                             {Math.floor(segment.end_time / 60)}:
                             {(segment.end_time % 60).toString().padStart(2, '0')}
                           </div>
 
-                          <span className="absolute left-3 top-3 rounded-full border border-[#FDB913]/40 bg-[#0B0C10]/80 px-3 py-1 text-[9px] font-black uppercase tracking-widest text-[#FDB913]">
+                          <span className="absolute left-3 top-3 rounded-full border border-warning-ink/40 bg-surface-bg/80 px-3 py-1 text-[9px] font-black uppercase tracking-widest text-warning-ink">
                             Match {Math.round(segment.score * 100)} %
                           </span>
                         </div>
 
                         <div className="p-6">
-                          <h4 className="font-manga truncate text-lg font-black uppercase italic text-[#F4F1E8] transition-colors group-hover:text-[#FDB913]">
+                          <h4 className="font-manga truncate text-lg font-black uppercase italic text-surface-text transition-colors group-hover:text-warning-ink">
                             {segment.media_title || `Vidéo #${segment.video_id}`}
                           </h4>
-                          <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-[#8F94A5]">
+                          <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-surface-muted">
                             «&nbsp;{segment.description}&nbsp;»
                           </p>
-                          <div className="mt-4 flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-[#FDB913] opacity-0 transition-opacity group-hover:opacity-100">
+                          <div className="mt-4 flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-warning-ink opacity-0 transition-opacity group-hover:opacity-100">
                             Extraire ce segment{' '}
                             <ChevronRight className="h-3 w-3" aria-hidden="true" />
                           </div>

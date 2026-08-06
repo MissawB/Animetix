@@ -112,7 +112,7 @@ export const ChapterDownloadButton: React.FC<{
       type="button"
       onClick={handleEnqueue}
       aria-label="Mettre en file de téléchargement"
-      className="p-2 rounded-full opacity-50 hover:opacity-100 hover:bg-white/10 transition-colors"
+      className="p-2 rounded-full opacity-50 hover:opacity-100 hover:bg-surface-text/10 transition-colors"
     >
       <Download className="w-4 h-4" />
     </button>

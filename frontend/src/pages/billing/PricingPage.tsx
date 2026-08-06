@@ -95,7 +95,7 @@ export const PricingPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#050505] text-white pt-24 pb-32 px-6">
+    <div className="min-h-screen bg-surface-bg text-surface-text pt-24 pb-32 px-6">
       <div className="max-w-6xl mx-auto space-y-12">
         <header className="text-center mb-16 space-y-4">
           <h1 className="text-5xl md:text-7xl font-black italic uppercase tracking-tighter manga-font">
@@ -104,14 +104,14 @@ export const PricingPage: React.FC = () => {
               {t('billing.pricing.title_part2', 'Sponsoring & Boost')}
             </span>
           </h1>
-          <p className="text-gray-500 font-bold uppercase tracking-[0.2em] text-xs">
+          <p className="text-surface-muted font-bold uppercase tracking-[0.2em] text-xs">
             {t('billing.pricing.subtitle', 'Soutenez le moteur IA et accédez au niveau supérieur')}
           </p>
         </header>
 
         {user && (
-          <div className="max-w-md mx-auto bg-white/5 border border-white/5 p-6 rounded-3xl text-center space-y-4">
-            <h3 className="text-xs font-black uppercase tracking-widest text-gray-400">
+          <div className="max-w-md mx-auto bg-surface-text/5 border border-surface-text/5 p-6 rounded-3xl text-center space-y-4">
+            <h3 className="text-xs font-black uppercase tracking-widest text-surface-muted">
               {t('billing.pricing.current_status', 'Votre Statut Actuel')}
             </h3>
             <div className="flex justify-center items-center gap-3">
@@ -119,7 +119,7 @@ export const PricingPage: React.FC = () => {
                 className={`px-4 py-1.5 rounded-full text-xs font-black uppercase tracking-wider ${
                   user.tier === 'premium'
                     ? 'bg-yellow-500/20 text-yellow-400 border border-yellow-500/30'
-                    : 'bg-gray-500/20 text-gray-400 border border-white/5'
+                    : 'bg-gray-500/20 text-surface-muted border border-surface-text/5'
                 }`}
               >
                 {user.tier === 'premium'
@@ -127,7 +127,7 @@ export const PricingPage: React.FC = () => {
                   : t('billing.pricing.status_standard', 'Statut Standard')}
               </span>
             </div>
-            <p className="text-xs text-gray-500">
+            <p className="text-xs text-surface-muted">
               {user.tier === 'premium'
                 ? t(
                     'billing.pricing.boosted_desc',
@@ -145,7 +145,7 @@ export const PricingPage: React.FC = () => {
           {/* Option Standard / Quota Refill */}
           <motion.div
             whileHover={{ y: -5 }}
-            className="bg-white/5 border border-white/5 p-8 rounded-3xl space-y-6 flex flex-col justify-between"
+            className="bg-surface-text/5 border border-surface-text/5 p-8 rounded-3xl space-y-6 flex flex-col justify-between"
           >
             <div className="space-y-4">
               <div>
@@ -156,21 +156,21 @@ export const PricingPage: React.FC = () => {
                   {t('billing.pricing.refill_title', 'Recharge Quota')}
                 </h2>
               </div>
-              <p className="text-3xl font-black text-white">
+              <p className="text-3xl font-black text-surface-text">
                 {t('billing.pricing.free', 'GRATUIT')}
               </p>
-              <p className="text-xs text-gray-400 leading-relaxed">
+              <p className="text-xs text-surface-muted leading-relaxed">
                 {t(
                   'billing.pricing.refill_desc',
                   "Réinitialisez immédiatement votre compteur de requêtes IA pour la journée. Idéal si vous êtes bloqué au milieu d'une session d'exploration intense.",
                 )}
               </p>
               <ul className="space-y-3 pt-2">
-                <li className="flex items-center gap-2.5 text-xs text-gray-300">
+                <li className="flex items-center gap-2.5 text-xs text-surface-muted">
                   <Check className="w-4 h-4 text-green-500" />{' '}
                   {t('billing.pricing.refill_feature_1', 'Remise à zéro instantanée')}
                 </li>
-                <li className="flex items-center gap-2.5 text-xs text-gray-300">
+                <li className="flex items-center gap-2.5 text-xs text-surface-muted">
                   <Check className="w-4 h-4 text-green-500" />{' '}
                   {t('billing.pricing.refill_feature_2', 'Recharge en un clic')}
                 </li>
@@ -206,9 +206,9 @@ export const PricingPage: React.FC = () => {
               </div>
               <p className="text-3xl font-black text-yellow-500">
                 {t('billing.pricing.free', 'GRATUIT')}{' '}
-                <span className="text-xs font-mono text-gray-400">/ 24H</span>
+                <span className="text-xs font-mono text-surface-muted">/ 24H</span>
               </p>
-              <p className="text-xs text-gray-300 leading-relaxed">
+              <p className="text-xs text-surface-muted leading-relaxed">
                 {t(
                   'billing.pricing.boost_desc',
                   'Débloquez toutes les fonctionnalités premium : quota IA boosté (x5), création illimitée de clubs de fans et accès au visualiseur de graphe.',
@@ -254,10 +254,10 @@ export const PricingPage: React.FC = () => {
                 <Sparkles className="w-3.5 h-3.5" />{' '}
                 {t('billing.pricing.support_badge', 'Soutenir Animetix')}
               </span>
-              <h3 className="text-2xl font-black italic uppercase tracking-tight manga-font text-white">
+              <h3 className="text-2xl font-black italic uppercase tracking-tight manga-font text-surface-text">
                 {t('billing.pricing.donation_title', 'Financement Participatif (Dons)')}
               </h3>
-              <p className="text-xs text-gray-400 leading-relaxed">
+              <p className="text-xs text-surface-muted leading-relaxed">
                 {t(
                   'billing.pricing.donation_desc_1',
                   "Aidez-nous à payer les serveurs et les APIs de modèles d'IA ! En guise de remerciement, vous débloquerez un badge exclusif ",
@@ -281,7 +281,7 @@ export const PricingPage: React.FC = () => {
                 href="https://ko-fi.com/animetix"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center justify-center gap-2.5 bg-[#FF5E5B] hover:bg-[#ff4c48] text-white font-black uppercase tracking-wider text-xs py-3.5 px-6 rounded-2xl shadow-lg shadow-[#FF5E5B]/15 transition-all text-center no-underline hover:scale-[1.02]"
+                className="flex items-center justify-center gap-2.5 bg-[#FF5E5B] hover:bg-[#ff4c48] text-surface-text font-black uppercase tracking-wider text-xs py-3.5 px-6 rounded-2xl shadow-lg shadow-[#FF5E5B]/15 transition-all text-center no-underline hover:scale-[1.02]"
               >
                 {t('billing.pricing.kofi_cta', '☕ Soutenir sur Ko-fi')}
               </a>
@@ -289,19 +289,19 @@ export const PricingPage: React.FC = () => {
                 href="https://patreon.com/animetix"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center justify-center gap-2.5 bg-[#FF424D] hover:bg-[#e03a44] text-white font-black uppercase tracking-wider text-xs py-3.5 px-6 rounded-2xl shadow-lg shadow-[#FF424D]/15 transition-all text-center no-underline hover:scale-[1.02]"
+                className="flex items-center justify-center gap-2.5 bg-[#FF424D] hover:bg-[#e03a44] text-surface-text font-black uppercase tracking-wider text-xs py-3.5 px-6 rounded-2xl shadow-lg shadow-[#FF424D]/15 transition-all text-center no-underline hover:scale-[1.02]"
               >
                 {t('billing.pricing.patreon_cta', '🎁 Devenir Patron (Patreon)')}
               </a>
             </div>
           </div>
 
-          <div className="border-t border-white/5 pt-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="border-t border-surface-text/5 pt-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="space-y-1">
-              <p className="text-[10px] font-black uppercase text-gray-400">
+              <p className="text-[10px] font-black uppercase text-surface-muted">
                 {t('billing.pricing.already_donor', 'Déjà donateur ?')}
               </p>
-              <p className="text-xs text-gray-500">
+              <p className="text-xs text-surface-muted">
                 {t(
                   'billing.pricing.claim_desc',
                   'Récupérez et appliquez instantanément vos cosmétiques en simulant la validation ci-contre.',
@@ -329,7 +329,7 @@ export const PricingPage: React.FC = () => {
             <h3 className="text-sm font-black uppercase text-red-500">
               {t('billing.pricing.dev_api_title', 'Accès API Développeur')}
             </h3>
-            <p className="text-xs text-gray-400">
+            <p className="text-xs text-surface-muted">
               {t(
                 'billing.pricing.dev_api_desc',
                 "Pour intégrer le moteur RAG d'Animetix à vos projets. Aucun abonnement requis.",
@@ -338,7 +338,7 @@ export const PricingPage: React.FC = () => {
           </div>
           <Button
             variant="outline"
-            className="border-red-500/30 text-red-500 hover:bg-red-500 hover:text-white"
+            className="border-red-500/30 text-red-500 hover:bg-red-500 hover:text-surface-text"
             onClick={() => navigate('/auth/settings/')}
           >
             {t('billing.pricing.dev_api_cta', 'GÉRER MA CLÉ API')}

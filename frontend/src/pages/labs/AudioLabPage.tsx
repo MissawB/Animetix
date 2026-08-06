@@ -212,7 +212,7 @@ const AudioLabPage: React.FC = () => {
 
   if (loading)
     return (
-      <div className="min-h-screen w-full bg-[#0B0C10] pt-20">
+      <div className="min-h-screen w-full bg-surface-bg pt-20">
         <div className="mx-auto max-w-6xl px-6 py-16">
           <CardSkeleton />
         </div>
@@ -275,16 +275,16 @@ const AudioLabPage: React.FC = () => {
           <div className="space-y-4">
             <div className="flex justify-between items-end gap-4">
               <div className="space-y-1">
-                <h2 className="font-manga text-2xl font-black italic uppercase tracking-tight text-[#F4F1E8] flex items-center gap-2">
-                  Voice <span className="text-[#E8442B]">Database</span>
+                <h2 className="font-manga text-2xl font-black italic uppercase tracking-tight text-surface-text flex items-center gap-2">
+                  Voice <span className="text-accent-ink">Database</span>
                 </h2>
-                <p className="text-[10px] font-black uppercase tracking-widest text-[#8F94A5]">
+                <p className="text-[10px] font-black uppercase tracking-widest text-surface-muted">
                   {t('labs.audio.sidebar_subtitle', 'Catalogue Seiyuu & VF.')}
                 </p>
               </div>
               <button
                 type="button"
-                className="group mb-1 inline-flex items-center gap-1 border-none bg-transparent p-0 text-[9px] font-black uppercase tracking-widest text-[#FDB913] transition-colors hover:text-[#F4F1E8] cursor-pointer"
+                className="group mb-1 inline-flex items-center gap-1 border-none bg-transparent p-0 text-[9px] font-black uppercase tracking-widest text-warning-ink transition-colors hover:text-surface-text cursor-pointer"
                 onClick={() => navigate('/lab/audio/seiyuu/')}
               >
                 {t('labs.audio.sidebar_fullscreen', 'Plein écran')}{' '}
@@ -309,7 +309,7 @@ const AudioLabPage: React.FC = () => {
             />
 
             {/* Language filter tab */}
-            <div className="flex gap-1.5 rounded-xl border border-[#F4F1E8]/10 bg-[#0F1016] p-1">
+            <div className="flex gap-1.5 rounded-xl border border-surface-text/10 bg-surface-card p-1">
               {[
                 { label: t('labs.audio.filter_all', 'Tous'), value: '' },
                 { label: t('labs.audio.filter_japanese', 'Seiyuu (JP)'), value: 'japanese' },
@@ -320,8 +320,8 @@ const AudioLabPage: React.FC = () => {
                   onClick={() => setLangFilter(opt.value)}
                   className={`flex-1 cursor-pointer py-1.5 rounded-lg text-[9px] font-black uppercase tracking-wider transition-colors ${
                     langFilter === opt.value
-                      ? 'bg-[#FDB913]/10 text-[#FDB913] border border-[#FDB913]/25'
-                      : 'bg-transparent text-[#8F94A5] hover:text-[#F4F1E8] border border-transparent'
+                      ? 'bg-[#FDB913]/10 text-warning-ink border border-warning-ink/25'
+                      : 'bg-transparent text-surface-muted hover:text-surface-text border border-transparent'
                   }`}
                 >
                   {opt.label}
@@ -330,7 +330,7 @@ const AudioLabPage: React.FC = () => {
             </div>
 
             <div className="relative">
-              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[#8F94A5]" />
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-surface-muted" />
               <input
                 type="text"
                 placeholder={t('labs.audio.search_placeholder', 'Seiyuu ou personnage...')}
@@ -343,7 +343,7 @@ const AudioLabPage: React.FC = () => {
                 className={`${LAB_INPUT} pl-12`}
               />
               {isSearchingSeiyuu && (
-                <div className="absolute right-4 top-1/2 -translate-y-1/2 w-3 h-3 border-2 border-[#FDB913] border-t-transparent rounded-full animate-spin" />
+                <div className="absolute right-4 top-1/2 -translate-y-1/2 w-3 h-3 border-2 border-warning-ink border-t-transparent rounded-full animate-spin" />
               )}
             </div>
           </div>
@@ -361,7 +361,7 @@ const AudioLabPage: React.FC = () => {
             ))}
 
             {seiyuuResults.length === 0 && !isSearchingSeiyuu && (
-              <div className="py-20 text-center text-[#8F94A5]">
+              <div className="py-20 text-center text-surface-muted">
                 <Search className="w-8 h-8 mx-auto mb-4" />
                 <p className="text-[10px] font-black uppercase tracking-widest">
                   {t('labs.audio.search_no_results', 'Aucun résultat')}

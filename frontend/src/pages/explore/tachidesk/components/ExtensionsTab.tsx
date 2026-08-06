@@ -36,27 +36,27 @@ const ExtensionsTabComponent: React.FC<ExtensionsTabProps> = ({
   return (
     <main className="flex-1 space-y-6 overflow-y-auto px-6 py-8 sm:px-8">
       {/* Barre de recherche des extensions */}
-      <div className="flex flex-col items-stretch justify-between gap-4 rounded-2xl border border-[#F4F1E8]/10 bg-[#0F1016] p-6 sm:flex-row sm:items-center">
+      <div className="flex flex-col items-stretch justify-between gap-4 rounded-2xl border border-surface-text/10 bg-surface-card p-6 sm:flex-row sm:items-center">
         <div className="relative w-full max-w-md">
-          <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8F94A5]/60" />
+          <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-surface-muted/60" />
           <input
             type="text"
             value={extensionSearchQuery}
             onChange={(e) => onSearchQueryChange(e.target.value)}
             aria-label="Rechercher une extension"
             placeholder="Rechercher une extension par nom ou langue (ex : en, fr)…"
-            className="w-full rounded-xl border border-[#F4F1E8]/15 bg-[#0B0C10] py-3 pl-11 pr-4 text-sm font-medium text-[#F4F1E8] outline-none transition-colors placeholder:text-[#8F94A5]/60 focus:border-[#FDB913]"
+            className="w-full rounded-xl border border-surface-text/15 bg-surface-bg py-3 pl-11 pr-4 text-sm font-medium text-surface-text outline-none transition-colors placeholder:text-surface-muted/60 focus:border-warning-ink"
           />
         </div>
-        <div className="text-xs font-black uppercase tracking-wider tabular-nums text-[#8F94A5]">
+        <div className="text-xs font-black uppercase tracking-wider tabular-nums text-surface-muted">
           Total : {filteredExtensions.length} / {extensions.length} extensions
         </div>
       </div>
 
       {loadingExtensions ? (
         <div className="flex flex-col items-center justify-center gap-4 py-32">
-          <Loader2 className="h-8 w-8 animate-spin text-[#FDB913]" />
-          <p className="text-sm font-semibold text-[#8F94A5]">
+          <Loader2 className="h-8 w-8 animate-spin text-warning-ink" />
+          <p className="text-sm font-semibold text-surface-muted">
             Récupération de la liste des extensions…
           </p>
         </div>
@@ -83,12 +83,12 @@ const ExtensionsTabComponent: React.FC<ExtensionsTabProps> = ({
           )}
 
           <div className="space-y-4">
-            <h3 className={`${SECTION} text-[#8F94A5]`}>
-              <CheckCircle className="h-4 w-4 text-[#FDB913]" /> Extensions installées (
+            <h3 className={`${SECTION} text-surface-muted`}>
+              <CheckCircle className="h-4 w-4 text-warning-ink" /> Extensions installées (
               {installedExtensions.length})
             </h3>
             {installedExtensions.length === 0 ? (
-              <p className="text-xs italic text-[#8F94A5]/70">
+              <p className="text-xs italic text-surface-muted/70">
                 Aucune extension installée actuellement.
               </p>
             ) : (
@@ -107,12 +107,12 @@ const ExtensionsTabComponent: React.FC<ExtensionsTabProps> = ({
           </div>
 
           <div className="space-y-4">
-            <h3 className={`${SECTION} text-[#8F94A5]`}>
+            <h3 className={`${SECTION} text-surface-muted`}>
               <Globe className="h-4 w-4 text-[#5D7FD3]" /> Extensions disponibles (
               {availableExtensions.length})
             </h3>
             {availableExtensions.length === 0 ? (
-              <p className="text-xs italic text-[#8F94A5]/70">
+              <p className="text-xs italic text-surface-muted/70">
                 Aucune extension disponible correspondante.
               </p>
             ) : (

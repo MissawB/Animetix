@@ -24,7 +24,7 @@ export const SynapticWeightMatrix: React.FC<SynapticWeightMatrixProps> = ({
   return (
     <Card
       padding="lg"
-      className="bg-navy-950/40 border-white/10 rounded-[2rem] shadow-2xl flex flex-col min-h-[380px]"
+      className="bg-navy-950/40 border-surface-text/10 rounded-[2rem] shadow-2xl flex flex-col min-h-[380px]"
     >
       <span className="text-[10px] font-black uppercase opacity-30 block mb-6 tracking-widest flex items-center gap-2">
         <Layers className="w-4 h-4" /> Synaptic Weight Matrix (W)
@@ -37,8 +37,8 @@ export const SynapticWeightMatrix: React.FC<SynapticWeightMatrixProps> = ({
               style={{
                 backgroundColor: `rgba(${Math.floor(val * 255)}, 100, 239, ${0.08 + val * 0.92})`,
               }}
-              className={`aspect-square w-7 rounded-md border border-white/5 flex items-center justify-center text-[7px] font-black font-mono transition-all duration-300 ${
-                val > 0.5 ? 'text-white' : 'text-white/20'
+              className={`aspect-square w-7 rounded-md border border-surface-text/5 flex items-center justify-center text-[7px] font-black font-mono transition-all duration-300 ${
+                val > 0.5 ? 'text-surface-text' : 'text-surface-muted'
               }`}
               title={`${concepts[rIdx] || `C${rIdx}`} -> ${concepts[cIdx] || `C${cIdx}`} : ${val.toFixed(2)}`}
             >
@@ -69,7 +69,7 @@ export const SynapticWeightMatrix: React.FC<SynapticWeightMatrixProps> = ({
             step="0.01"
             value={lr}
             onChange={(e) => setLr(parseFloat(e.target.value))}
-            className="w-full accent-red-600 h-1 bg-white/10 rounded-full appearance-none cursor-pointer"
+            className="w-full accent-red-600 h-1 bg-surface-text/10 rounded-full appearance-none cursor-pointer"
           />
         </div>
         <Button

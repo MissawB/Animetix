@@ -58,7 +58,7 @@ interface ArgumentPanelProps {
 /** Plaidoirie d'un agent : panneau papier signé de son cachet. */
 const ArgumentPanel: React.FC<ArgumentPanelProps> = ({ seal, ink, label, text }) => (
   <section
-    className="relative overflow-hidden rounded-2xl border bg-[#0F1016] p-6 sm:p-8"
+    className="relative overflow-hidden rounded-2xl border bg-surface-card p-6 sm:p-8"
     style={{ borderColor: `${ink}40` }}
   >
     <span
@@ -74,7 +74,7 @@ const ArgumentPanel: React.FC<ArgumentPanelProps> = ({ seal, ink, label, text })
         {label}
       </span>
     </div>
-    <p className="relative text-sm leading-relaxed text-[#F4F1E8]/85">{text}</p>
+    <p className="relative text-sm leading-relaxed text-surface-text/85">{text}</p>
   </section>
 );
 
@@ -169,13 +169,13 @@ const AIDebateArenaPage: React.FC = () => {
             <ul className="space-y-5">
               <li className="flex items-start gap-4">
                 <AgentSeal seal={AGENTS.pro.seal} ink={AGENTS.pro.ink} />
-                <p className="pt-1 text-sm leading-relaxed text-[#8F94A5]">
+                <p className="pt-1 text-sm leading-relaxed text-surface-muted">
                   {t('social.debate.agent_pro_desc', 'Agent PRO : Défend une thèse favorable.')}
                 </p>
               </li>
               <li className="flex items-start gap-4">
                 <AgentSeal seal={AGENTS.anti.seal} ink={AGENTS.anti.ink} />
-                <p className="pt-1 text-sm leading-relaxed text-[#8F94A5]">
+                <p className="pt-1 text-sm leading-relaxed text-surface-muted">
                   {t(
                     'social.debate.agent_anti_desc',
                     'Agent ANTI : Apporte une contradiction argumentée.',
@@ -184,7 +184,7 @@ const AIDebateArenaPage: React.FC = () => {
               </li>
               <li className="flex items-start gap-4">
                 <AgentSeal seal={AGENTS.judge.seal} ink={AGENTS.judge.ink} />
-                <p className="pt-1 text-sm leading-relaxed text-[#8F94A5]">
+                <p className="pt-1 text-sm leading-relaxed text-surface-muted">
                   {t(
                     'social.debate.agent_judge_desc',
                     'Agent JUGE : Synthétise et rend le verdict final.',
@@ -210,19 +210,19 @@ const AIDebateArenaPage: React.FC = () => {
                   <motion.div
                     animate={{ rotate: 360 }}
                     transition={{ duration: 4, repeat: Infinity, ease: 'linear' }}
-                    className="absolute inset-0 rounded-full border-2 border-[#F4F1E8]/10 border-t-[#E8442B]"
+                    className="absolute inset-0 rounded-full border-2 border-surface-text/10 border-t-[#E8442B]"
                   />
                   <span
-                    className="font-manga absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 animate-pulse text-4xl font-black italic text-[#F4F1E8]"
+                    className="font-manga absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 animate-pulse text-4xl font-black italic text-surface-text"
                     aria-hidden
                   >
                     論
                   </span>
                 </div>
-                <h3 className="font-manga text-2xl font-black uppercase italic text-[#F4F1E8]">
+                <h3 className="font-manga text-2xl font-black uppercase italic text-surface-text">
                   {t('social.debate.inference_running', 'Inférence en cours')}
                 </h3>
-                <p className="mt-3 text-sm leading-relaxed text-[#8F94A5]">
+                <p className="mt-3 text-sm leading-relaxed text-surface-muted">
                   {t(
                     'social.debate.agents_consulting',
                     'Les agents consultent le Knowledge Graph...',
@@ -252,9 +252,9 @@ const AIDebateArenaPage: React.FC = () => {
                 </div>
 
                 {/* Verdict du juge */}
-                <section className="overflow-hidden rounded-2xl border border-[#5D7FD3]/30 bg-[#0F1016]">
+                <section className="overflow-hidden rounded-2xl border border-[#5D7FD3]/30 bg-surface-card">
                   <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#5D7FD3]/30 bg-[#5D7FD3]/10 px-6 py-5 sm:px-8">
-                    <h3 className="font-manga flex items-center gap-3 text-xl font-black uppercase italic text-[#F4F1E8]">
+                    <h3 className="font-manga flex items-center gap-3 text-xl font-black uppercase italic text-surface-text">
                       <Gavel className="h-6 w-6 text-[#5D7FD3]" />
                       {t('social.debate.judge_verdict', 'VERDICT DU JUGE')}
                     </h3>
@@ -263,22 +263,22 @@ const AIDebateArenaPage: React.FC = () => {
                     </span>
                   </div>
                   <div className="p-6 sm:p-8">
-                    <p className="whitespace-pre-wrap text-base leading-relaxed text-[#F4F1E8]/90">
+                    <p className="whitespace-pre-wrap text-base leading-relaxed text-surface-text/90">
                       {debateResult.judge_conclusion}
                     </p>
-                    <div className="mt-8 flex flex-wrap items-center justify-between gap-6 border-t border-[#F4F1E8]/10 pt-6">
+                    <div className="mt-8 flex flex-wrap items-center justify-between gap-6 border-t border-surface-text/10 pt-6">
                       <div className="flex flex-wrap gap-6">
                         <div className="flex items-center gap-2">
                           <Scale className="h-4 w-4 text-[#5D7FD3]" />
-                          <span className="text-[10px] font-black uppercase tracking-widest text-[#8F94A5]">
+                          <span className="text-[10px] font-black uppercase tracking-widest text-surface-muted">
                             {t('social.debate.objectivity', 'Objectivité: {{percent}}%', {
                               percent: 98,
                             })}
                           </span>
                         </div>
                         <div className="flex items-center gap-2">
-                          <Target className="h-4 w-4 text-[#FDB913]" />
-                          <span className="text-[10px] font-black uppercase tracking-widest text-[#8F94A5]">
+                          <Target className="h-4 w-4 text-warning-ink" />
+                          <span className="text-[10px] font-black uppercase tracking-widest text-surface-muted">
                             {t('social.debate.based_on_facts', 'Basé sur {{count}} faits', {
                               count: 12,
                             })}
@@ -313,36 +313,36 @@ const AIDebateArenaPage: React.FC = () => {
 
       {/* Coulisses MLOps */}
       <div className="mt-16 grid grid-cols-1 gap-8 md:grid-cols-3">
-        <div className="rounded-2xl border border-[#F4F1E8]/10 bg-[#0F1016] p-6">
-          <History className="mb-4 h-6 w-6 text-[#8F94A5]" />
-          <h4 className="text-xs font-black uppercase tracking-widest text-[#F4F1E8]">
+        <div className="rounded-2xl border border-surface-text/10 bg-surface-card p-6">
+          <History className="mb-4 h-6 w-6 text-surface-muted" />
+          <h4 className="text-xs font-black uppercase tracking-widest text-surface-text">
             {t('social.debate.dpo_generation', 'Génération DPO')}
           </h4>
-          <p className="mt-2 text-sm leading-relaxed text-[#8F94A5]">
+          <p className="mt-2 text-sm leading-relaxed text-surface-muted">
             {t(
               'social.debate.dpo_generation_desc',
               "Chaque débat génère une paire d'entraînement (Chosen/Rejected) pour affiner la neutralité des modèles futurs.",
             )}
           </p>
         </div>
-        <div className="rounded-2xl border border-[#F4F1E8]/10 bg-[#0F1016] p-6">
+        <div className="rounded-2xl border border-surface-text/10 bg-surface-card p-6">
           <Sparkles className="mb-4 h-6 w-6 text-[#5D7FD3]" />
-          <h4 className="text-xs font-black uppercase tracking-widest text-[#F4F1E8]">
+          <h4 className="text-xs font-black uppercase tracking-widest text-surface-text">
             {t('social.debate.knowledge_grounding', 'Knowledge Grounding')}
           </h4>
-          <p className="mt-2 text-sm leading-relaxed text-[#8F94A5]">
+          <p className="mt-2 text-sm leading-relaxed text-surface-muted">
             {t(
               'social.debate.knowledge_grounding_desc',
               'Les agents utilisent le RAG Agentique pour sourcer leurs arguments directement dans la base de lore sémantique.',
             )}
           </p>
         </div>
-        <div className="rounded-2xl border border-[#F4F1E8]/10 bg-[#0F1016] p-6">
-          <Scale className="mb-4 h-6 w-6 text-[#E8442B]" />
-          <h4 className="text-xs font-black uppercase tracking-widest text-[#F4F1E8]">
+        <div className="rounded-2xl border border-surface-text/10 bg-surface-card p-6">
+          <Scale className="mb-4 h-6 w-6 text-accent-ink" />
+          <h4 className="text-xs font-black uppercase tracking-widest text-surface-text">
             {t('social.debate.game_theory', 'Théorie des Jeux')}
           </h4>
-          <p className="mt-2 text-sm leading-relaxed text-[#8F94A5]">
+          <p className="mt-2 text-sm leading-relaxed text-surface-muted">
             {t(
               'social.debate.game_theory_desc',
               "L'équilibre de Nash est recherché entre les arguments pour garantir une synthèse finale la plus juste possible.",
@@ -352,29 +352,29 @@ const AIDebateArenaPage: React.FC = () => {
       </div>
 
       {/* Notice de l'arène */}
-      <section className="relative mt-8 overflow-hidden rounded-2xl border border-[#E8442B]/25 bg-[#0F1016] p-6 sm:p-8">
+      <section className="relative mt-8 overflow-hidden rounded-2xl border border-shu/25 bg-surface-card p-6 sm:p-8">
         <span
-          className="font-manga pointer-events-none absolute -bottom-14 -right-4 text-[11rem] font-black italic leading-none text-[#E8442B]/[0.05]"
+          className="font-manga pointer-events-none absolute -bottom-14 -right-4 text-[11rem] font-black italic leading-none text-accent-ink/[0.05]"
           aria-hidden
         >
           論
         </span>
         <div className="relative mb-5 flex items-center gap-3">
-          <Swords className="h-4 w-4 text-[#E8442B]" />
-          <h3 className="font-manga text-sm font-black uppercase italic tracking-wide text-[#F4F1E8]">
+          <Swords className="h-4 w-4 text-accent-ink" />
+          <h3 className="font-manga text-sm font-black uppercase italic tracking-wide text-surface-text">
             {t('labs.ai_debate_arena.explainer_title')}
           </h3>
-          <span className="h-px flex-1 bg-[#F4F1E8]/10" aria-hidden />
+          <span className="h-px flex-1 bg-surface-text/10" aria-hidden />
         </div>
         <div className="relative grid gap-6 md:grid-cols-2">
-          <p className="text-sm leading-relaxed text-[#8F94A5]">
+          <p className="text-sm leading-relaxed text-surface-muted">
             {t('labs.ai_debate_arena.explainer_text_card1')}
           </p>
-          <p className="text-sm leading-relaxed text-[#8F94A5]">
+          <p className="text-sm leading-relaxed text-surface-muted">
             {t('labs.ai_debate_arena.explainer_text_card2')}
           </p>
         </div>
-        <p className="relative mt-6 border-t border-[#F4F1E8]/10 pt-4 text-xs italic leading-relaxed text-[#8F94A5]/70">
+        <p className="relative mt-6 border-t border-surface-text/10 pt-4 text-xs italic leading-relaxed text-surface-muted/70">
           {t('labs.ai_debate_arena.subtitle')}
         </p>
       </section>

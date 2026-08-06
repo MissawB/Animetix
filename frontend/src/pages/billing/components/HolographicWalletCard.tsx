@@ -13,7 +13,7 @@ export const HolographicWalletCard: React.FC<HolographicWalletCardProps> = ({ us
 
   return (
     <div className="space-y-8">
-      <h3 className="text-sm font-black uppercase tracking-[0.3em] text-gray-400 border-l-4 border-cyan-400 pl-4">
+      <h3 className="text-sm font-black uppercase tracking-[0.3em] text-surface-muted border-l-4 border-cyan-400 pl-4">
         Holographic Wallet
       </h3>
 
@@ -32,7 +32,7 @@ export const HolographicWalletCard: React.FC<HolographicWalletCardProps> = ({ us
             <span className="text-[10px] font-black uppercase tracking-[0.25em] text-cyan-400/80 block">
               {t('billing.power_station.berrix_system', 'Système Berrix')}
             </span>
-            <span className="text-xs text-gray-500 font-bold">
+            <span className="text-xs text-surface-muted font-bold">
               Node ID: {user?.id || 'GUEST-00'}
             </span>
           </div>
@@ -40,16 +40,16 @@ export const HolographicWalletCard: React.FC<HolographicWalletCardProps> = ({ us
         </div>
 
         <div>
-          <span className="text-[9px] font-black uppercase text-gray-500 tracking-widest block mb-1">
+          <span className="text-[9px] font-black uppercase text-surface-muted tracking-widest block mb-1">
             Total Balance
           </span>
-          <span className="text-4xl font-black italic manga-font text-white">
+          <span className="text-4xl font-black italic manga-font text-surface-text">
             {user?.wallet_balance?.toLocaleString('fr-FR') || 0}{' '}
             <span className="text-cyan-400">Bx</span>
           </span>
         </div>
 
-        <div className="flex justify-between items-center text-[10px] text-gray-400 uppercase font-black tracking-widest">
+        <div className="flex justify-between items-center text-[10px] text-surface-muted uppercase font-black tracking-widest">
           <span>{user?.username || 'ANONYMOUS'}</span>
           <span className="px-3 py-1 bg-cyan-500/20 border border-cyan-500/30 rounded-lg text-cyan-400">
             {user?.is_staff ? 'ADMIN NODE' : 'USER NODE'}

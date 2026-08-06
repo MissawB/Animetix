@@ -24,9 +24,9 @@ interface CatalogToolbarProps {
   onToggleGlobalSearch: (next: boolean) => void;
 }
 
-const LABEL = 'text-[10px] font-black uppercase tracking-[0.2em] text-[#8F94A5]';
+const LABEL = 'text-[10px] font-black uppercase tracking-[0.2em] text-surface-muted';
 const FIELD =
-  'w-full rounded-xl border border-[#F4F1E8]/15 bg-[#0B0C10] px-4 py-3 text-sm font-medium text-[#F4F1E8] outline-none transition-colors placeholder:text-[#8F94A5]/60 focus:border-[#FDB913]';
+  'w-full rounded-xl border border-surface-text/15 bg-surface-bg px-4 py-3 text-sm font-medium text-surface-text outline-none transition-colors placeholder:text-surface-muted/60 focus:border-warning-ink';
 
 const CatalogToolbarComponent: React.FC<CatalogToolbarProps> = ({
   sources,
@@ -44,7 +44,7 @@ const CatalogToolbarComponent: React.FC<CatalogToolbarProps> = ({
   onToggleGlobalSearch,
 }) => {
   return (
-    <div className="flex flex-col items-stretch gap-4 rounded-2xl border border-[#F4F1E8]/10 bg-[#0F1016] p-6 md:flex-row md:items-end">
+    <div className="flex flex-col items-stretch gap-4 rounded-2xl border border-surface-text/10 bg-surface-card p-6 md:flex-row md:items-end">
       <div className="flex w-full flex-col gap-1.5 md:w-1/3">
         <label htmlFor="tachidesk-source-select" className={LABEL}>
           Source Suwayomi
@@ -60,7 +60,7 @@ const CatalogToolbarComponent: React.FC<CatalogToolbarProps> = ({
             <option value="">Aucune source installée</option>
           ) : (
             sources.map((src) => (
-              <option key={src.id} value={src.id} className="bg-[#0F1016] text-[#F4F1E8]">
+              <option key={src.id} value={src.id} className="bg-surface-card text-surface-text">
                 {src.name} ({src.lang.toUpperCase()})
               </option>
             ))
@@ -71,7 +71,7 @@ const CatalogToolbarComponent: React.FC<CatalogToolbarProps> = ({
       {/* Bascule mono-source / multi-source : le sélecteur ci-dessus et le
           bouton Filtres n'ont pas de sens une fois qu'on interroge toutes les
           extensions distinctes à la fois, donc ils se désactivent avec elle. */}
-      <label className="flex shrink-0 items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-[#8F94A5]">
+      <label className="flex shrink-0 items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-surface-muted">
         <input
           type="checkbox"
           aria-label="Toutes les sources"
@@ -87,7 +87,7 @@ const CatalogToolbarComponent: React.FC<CatalogToolbarProps> = ({
           Rechercher
         </label>
         <div className="relative">
-          <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8F94A5]/60" />
+          <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-surface-muted/60" />
           <input
             id="tachidesk-search-input"
             type="text"
@@ -113,7 +113,7 @@ const CatalogToolbarComponent: React.FC<CatalogToolbarProps> = ({
           sourceCount: sources.length,
           loadingMangas,
         })}
-        className="inline-flex w-full items-center justify-center gap-2 rounded-xl border-none bg-[#E8442B] px-8 py-3 font-manga text-base font-black uppercase italic text-[#F4F1E8] transition-colors hover:bg-[#c93a24] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FDB913] disabled:cursor-not-allowed disabled:opacity-50 md:w-auto"
+        className="inline-flex w-full items-center justify-center gap-2 rounded-xl border-none bg-shu px-8 py-3 font-manga text-base font-black uppercase italic text-on-accent transition-colors hover:bg-shu-bright focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-warning-ink disabled:cursor-not-allowed disabled:opacity-50 md:w-auto"
       >
         {/* Le spinner ne parle que du catalogue mono-source : l'afficher en
             multi-source annoncerait une recherche en cours pendant que la zone
@@ -126,7 +126,7 @@ const CatalogToolbarComponent: React.FC<CatalogToolbarProps> = ({
         onClick={onOpenFilters}
         disabled={filtersUnavailable || globalSearch}
         title={filtersUnavailable ? 'Source injoignable : filtres indisponibles' : undefined}
-        className="rounded-xl border border-[#F4F1E8]/15 px-4 py-3 text-xs font-black uppercase tracking-wider text-[#8F94A5] transition-colors hover:border-[#FDB913] hover:text-[#F4F1E8] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-[#F4F1E8]/15 disabled:hover:text-[#8F94A5]"
+        className="rounded-xl border border-surface-text/15 px-4 py-3 text-xs font-black uppercase tracking-wider text-surface-muted transition-colors hover:border-warning-ink hover:text-surface-text disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-surface-text/15 disabled:hover:text-surface-muted"
       >
         {activeFilterCount > 0 ? `Filtres (${activeFilterCount})` : 'Filtres'}
       </button>

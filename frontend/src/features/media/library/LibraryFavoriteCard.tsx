@@ -50,7 +50,7 @@ export const LibraryFavoriteCard: React.FC<LibraryFavoriteCardProps> = ({
   };
 
   return (
-    <div className="bg-white/5 border border-white/5 hover:border-white/10 backdrop-blur-xl rounded-3xl overflow-hidden flex flex-col justify-between transition-all duration-300 group hover:scale-[1.02] hover:bg-white/[0.07]">
+    <div className="bg-surface-text/5 border border-surface-text/5 hover:border-surface-text/10 backdrop-blur-xl rounded-3xl overflow-hidden flex flex-col justify-between transition-all duration-300 group hover:scale-[1.02] hover:bg-white/[0.07]">
       <div className="relative aspect-[3/4] overflow-hidden bg-gray-900">
         <img
           src={fav.manga.image || '/assets/manga-placeholder.png'}
@@ -76,7 +76,7 @@ export const LibraryFavoriteCard: React.FC<LibraryFavoriteCardProps> = ({
             aria-label={t('library.card_categories', 'Catégories de {{title}}', {
               title: fav.manga.title,
             })}
-            className="absolute top-4 left-4 p-1.5 bg-black/60 hover:bg-black/80 backdrop-blur-md text-white/80 hover:text-yellow-400 rounded-full border border-white/10 transition-colors disabled:cursor-default disabled:opacity-40 disabled:hover:bg-black/60 disabled:hover:text-white/80"
+            className="absolute top-4 left-4 p-1.5 bg-black/60 hover:bg-black/80 backdrop-blur-md text-surface-text/80 hover:text-yellow-400 rounded-full border border-surface-text/10 transition-colors disabled:cursor-default disabled:opacity-40 disabled:hover:bg-black/60 disabled:hover:text-surface-text/80"
           >
             <Tag className="w-3.5 h-3.5" />
           </button>
@@ -90,7 +90,7 @@ export const LibraryFavoriteCard: React.FC<LibraryFavoriteCardProps> = ({
         )}
 
         {/* Status badge */}
-        <div className="absolute bottom-4 left-4 bg-black/60 backdrop-blur-md text-[9px] font-bold tracking-wider text-white px-2.5 py-1 rounded-full border border-white/10 flex items-center gap-1.5 uppercase">
+        <div className="absolute bottom-4 left-4 bg-black/60 backdrop-blur-md text-[9px] font-bold tracking-wider text-surface-text px-2.5 py-1 rounded-full border border-surface-text/10 flex items-center gap-1.5 uppercase">
           {getStatusIcon(fav.status)}
           {getStatusLabel(fav.status)}
         </div>
@@ -98,22 +98,22 @@ export const LibraryFavoriteCard: React.FC<LibraryFavoriteCardProps> = ({
 
       <div className="p-5 flex-grow flex flex-col justify-between">
         <div>
-          <h4 className="text-sm font-black italic manga-font uppercase tracking-tight text-white line-clamp-1 group-hover:text-yellow-400 transition-colors">
+          <h4 className="text-sm font-black italic manga-font uppercase tracking-tight text-surface-text line-clamp-1 group-hover:text-yellow-400 transition-colors">
             {fav.manga.title}
           </h4>
           {fav.manga.author && (
-            <p className="text-[10px] font-bold text-white/40 uppercase tracking-widest mt-1">
+            <p className="text-[10px] font-bold text-surface-muted uppercase tracking-widest mt-1">
               {fav.manga.author}
             </p>
           )}
 
-          <div className="mt-3 text-[10px] font-bold text-white/50 bg-white/5 p-2.5 rounded-xl border border-white/5">
+          <div className="mt-3 text-[10px] font-bold text-surface-muted bg-surface-text/5 p-2.5 rounded-xl border border-surface-text/5">
             <div className="flex justify-between items-center">
               <span>{t('library.last_read', 'Lu')}</span>
-              <span className="text-white font-black">Ch. {fav.last_read_chapter}</span>
+              <span className="text-surface-text font-black">Ch. {fav.last_read_chapter}</span>
             </div>
-            <div className="mt-2 flex items-center justify-between gap-2 pt-2 border-t border-white/5">
-              <span className="tabular-nums text-white/40">
+            <div className="mt-2 flex items-center justify-between gap-2 pt-2 border-t border-surface-text/5">
+              <span className="tabular-nums text-surface-muted">
                 {fav.read_count}/{fav.total_chapters} {t('library.chapters_read', 'lus')}
               </span>
               {/* « Lecture commencée mais pas finie » — et non « au moins un
@@ -147,15 +147,15 @@ export const LibraryFavoriteCard: React.FC<LibraryFavoriteCardProps> = ({
               <select
                 value={fav.status}
                 onChange={(e) => onUpdateStatus(fav.manga.id, e.target.value)}
-                className="w-full text-center py-2 bg-white/5 hover:bg-white/10 text-white/80 text-[9px] font-black uppercase tracking-wider rounded-xl border border-white/5 outline-none cursor-pointer appearance-none"
+                className="w-full text-center py-2 bg-surface-text/5 hover:bg-surface-text/10 text-surface-text/80 text-[9px] font-black uppercase tracking-wider rounded-xl border border-surface-text/5 outline-none cursor-pointer appearance-none"
               >
-                <option value="reading" className="bg-[#05050a] text-white">
+                <option value="reading" className="bg-surface-bg text-surface-text">
                   {t('library.status_reading', 'En cours')}
                 </option>
-                <option value="plan_to_read" className="bg-[#05050a] text-white">
+                <option value="plan_to_read" className="bg-surface-bg text-surface-text">
                   {t('library.status_plan', 'À lire')}
                 </option>
-                <option value="completed" className="bg-[#05050a] text-white">
+                <option value="completed" className="bg-surface-bg text-surface-text">
                   {t('library.status_completed', 'Terminé')}
                 </option>
               </select>

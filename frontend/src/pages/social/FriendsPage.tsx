@@ -15,17 +15,17 @@ const FriendCard: React.FC<{
 }> = ({ friend, type, onUnfollow }) => {
   const { t } = useTranslation();
   return (
-    <div className="group flex items-center justify-between rounded-2xl border border-[#F4F1E8]/10 bg-[#0F1016] p-5 transition-colors hover:border-[#F4F1E8]/20">
+    <div className="group flex items-center justify-between rounded-2xl border border-surface-text/10 bg-surface-card p-5 transition-colors hover:border-surface-text/20">
       <Link
         to={`/profile/${friend.username}/`}
         className="flex min-w-0 flex-1 items-center gap-4 text-current no-underline"
       >
-        <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#E8442B]/15 text-xl font-black italic text-[#E8442B] transition-transform group-hover:scale-110">
+        <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-shu/15 text-xl font-black italic text-accent-ink transition-transform group-hover:scale-110">
           {friend.username[0].toUpperCase()}
         </div>
         <div className="min-w-0">
-          <div className="truncate text-lg font-black text-[#F4F1E8]">{friend.username}</div>
-          <div className="text-[10px] font-black uppercase tracking-widest text-[#8F94A5]">
+          <div className="truncate text-lg font-black text-surface-text">{friend.username}</div>
+          <div className="text-[10px] font-black uppercase tracking-widest text-surface-muted">
             {t('social.friends.level_since', 'Niveau {{level}} • Depuis {{date}}', {
               level: friend.level,
               date: new Date(friend.created_at).toLocaleDateString('fr-FR', {
@@ -40,7 +40,7 @@ const FriendCard: React.FC<{
         <Button
           variant="danger"
           size="sm"
-          className="ml-4 shrink-0 rounded-full px-4 opacity-0 transition-opacity group-hover:opacity-100 !bg-[#E8442B] hover:!bg-[#c93a24] !text-[#F4F1E8]"
+          className="ml-4 shrink-0 rounded-full px-4 opacity-0 transition-opacity group-hover:opacity-100 !bg-shu hover:!bg-[#c93a24] !text-on-accent"
           onClick={() => onUnfollow(friend.to_user)}
         >
           <UserMinus className="w-4 h-4" /> Unfollow
@@ -56,7 +56,7 @@ const FriendsPage: React.FC = () => {
 
   if (isLoading)
     return (
-      <div className="min-h-screen bg-[#0B0C10] max-w-5xl mx-auto px-6 py-16 space-y-12">
+      <div className="min-h-screen bg-surface-bg max-w-5xl mx-auto px-6 py-16 space-y-12">
         <div className="space-y-4">
           <CardSkeleton />
           <CardSkeleton />
@@ -67,14 +67,14 @@ const FriendsPage: React.FC = () => {
 
   if (isError || !data)
     return (
-      <div className="min-h-screen bg-[#0B0C10] text-center py-20 text-[#E8442B] font-bold">
+      <div className="min-h-screen bg-surface-bg text-center py-20 text-accent-ink font-bold">
         {t('common.error')}
       </div>
     );
 
   return (
     <AnimatedPage>
-      <div className="min-h-screen w-full bg-[#0B0C10] pt-20 text-[#F4F1E8]">
+      <div className="min-h-screen w-full bg-surface-bg pt-20 text-surface-text">
         <div className="max-w-5xl mx-auto px-6 py-16">
           {/* Header */}
           <header className="relative mb-16">
@@ -84,7 +84,7 @@ const FriendsPage: React.FC = () => {
             />
             <Link
               to="/social/dashboard/"
-              className="relative inline-flex items-center gap-2 text-xs font-black uppercase tracking-widest text-[#8F94A5] hover:text-[#F4F1E8] transition-colors mb-8 no-underline"
+              className="relative inline-flex items-center gap-2 text-xs font-black uppercase tracking-widest text-surface-muted hover:text-surface-text transition-colors mb-8 no-underline"
             >
               <ArrowLeft className="w-4 h-4" />{' '}
               {t('social.friends.back_to_dashboard', 'Retour au Dashboard')}
@@ -93,36 +93,36 @@ const FriendsPage: React.FC = () => {
               <span className="explore-stamp -rotate-2" aria-hidden>
                 友
               </span>
-              <span className="text-[10px] font-black uppercase tracking-[0.3em] text-[#E8442B]">
+              <span className="text-[10px] font-black uppercase tracking-[0.3em] text-accent-ink">
                 Nexus social · Réseau
               </span>
             </div>
-            <h1 className="font-manga relative mt-4 text-5xl md:text-7xl font-black italic tracking-tighter uppercase text-[#F4F1E8]">
+            <h1 className="font-manga relative mt-4 text-5xl md:text-7xl font-black italic tracking-tighter uppercase text-surface-text">
               {t('social.friends.title_my', 'MON')}{' '}
-              <span className="text-[#E8442B]">{t('social.friends.title_network', 'RÉSEAU')}</span>
+              <span className="text-accent-ink">{t('social.friends.title_network', 'RÉSEAU')}</span>
             </h1>
-            <p className="relative mt-4 text-base font-medium text-[#8F94A5] uppercase tracking-[0.2em]">
+            <p className="relative mt-4 text-base font-medium text-surface-muted uppercase tracking-[0.2em]">
               {t('social.friends.subtitle', 'Gérez vos abonnements et vos abonnés.')}
             </p>
           </header>
 
           {/* Stats */}
           <div className="grid grid-cols-2 gap-6 mb-16">
-            <div className="rounded-2xl border border-[#F4F1E8]/10 bg-[#0F1016] px-6 py-8 text-center">
-              <Users className="mx-auto mb-4 h-10 w-10 text-[#FDB913]" />
-              <div className="font-manga text-4xl font-black italic text-[#FDB913]">
+            <div className="rounded-2xl border border-surface-text/10 bg-surface-card px-6 py-8 text-center">
+              <Users className="mx-auto mb-4 h-10 w-10 text-warning-ink" />
+              <div className="font-manga text-4xl font-black italic text-warning-ink">
                 {data.following.length}
               </div>
-              <div className="mt-2 text-[10px] font-black uppercase tracking-widest text-[#8F94A5]">
+              <div className="mt-2 text-[10px] font-black uppercase tracking-widest text-surface-muted">
                 {t('social.friends.following', 'Abonnements')}
               </div>
             </div>
-            <div className="rounded-2xl border border-[#F4F1E8]/10 bg-[#0F1016] px-6 py-8 text-center">
-              <Heart className="mx-auto mb-4 h-10 w-10 text-[#E8442B]" />
-              <div className="font-manga text-4xl font-black italic text-[#E8442B]">
+            <div className="rounded-2xl border border-surface-text/10 bg-surface-card px-6 py-8 text-center">
+              <Heart className="mx-auto mb-4 h-10 w-10 text-accent-ink" />
+              <div className="font-manga text-4xl font-black italic text-accent-ink">
                 {data.followers.length}
               </div>
-              <div className="mt-2 text-[10px] font-black uppercase tracking-widest text-[#8F94A5]">
+              <div className="mt-2 text-[10px] font-black uppercase tracking-widest text-surface-muted">
                 {t('social.friends.followers', 'Abonnés')}
               </div>
             </div>
@@ -130,8 +130,8 @@ const FriendsPage: React.FC = () => {
 
           {/* Following */}
           <section className="mb-16">
-            <h2 className="mb-8 flex items-center gap-2 px-4 text-xs font-black uppercase tracking-[0.3em] text-[#8F94A5]">
-              <UserPlus className="w-4 h-4 text-[#FDB913]" />{' '}
+            <h2 className="mb-8 flex items-center gap-2 px-4 text-xs font-black uppercase tracking-[0.3em] text-surface-muted">
+              <UserPlus className="w-4 h-4 text-warning-ink" />{' '}
               {t('social.friends.following_count', 'Abonnements ({{count}})', {
                 count: data.following.length,
               })}
@@ -141,12 +141,12 @@ const FriendsPage: React.FC = () => {
                 <FriendCard key={f.id} friend={f} type="following" onUnfollow={toggleFollow} />
               ))}
               {data.following.length === 0 && (
-                <div className="rounded-2xl border border-dashed border-[#F4F1E8]/15 py-16 text-center">
-                  <Search className="mx-auto mb-4 h-16 w-16 text-[#8F94A5]/30" />
-                  <p className="font-manga text-lg font-black italic uppercase text-[#F4F1E8]/50">
+                <div className="rounded-2xl border border-dashed border-surface-text/15 py-16 text-center">
+                  <Search className="mx-auto mb-4 h-16 w-16 text-surface-muted/30" />
+                  <p className="font-manga text-lg font-black italic uppercase text-surface-muted">
                     {t('social.friends.no_following', "Vous ne suivez personne pour l'instant.")}
                   </p>
-                  <p className="mt-2 text-xs text-[#8F94A5]">
+                  <p className="mt-2 text-xs text-surface-muted">
                     {t(
                       'social.friends.no_following_desc',
                       "Explorez les profils et commencez à suivre d'autres joueurs !",
@@ -159,8 +159,8 @@ const FriendsPage: React.FC = () => {
 
           {/* Followers */}
           <section>
-            <h2 className="mb-8 flex items-center gap-2 px-4 text-xs font-black uppercase tracking-[0.3em] text-[#8F94A5]">
-              <Heart className="w-4 h-4 text-[#E8442B]" />{' '}
+            <h2 className="mb-8 flex items-center gap-2 px-4 text-xs font-black uppercase tracking-[0.3em] text-surface-muted">
+              <Heart className="w-4 h-4 text-accent-ink" />{' '}
               {t('social.friends.followers_count', 'Abonnés ({{count}})', {
                 count: data.followers.length,
               })}
@@ -170,12 +170,12 @@ const FriendsPage: React.FC = () => {
                 <FriendCard key={f.id} friend={f} type="follower" />
               ))}
               {data.followers.length === 0 && (
-                <div className="rounded-2xl border border-dashed border-[#F4F1E8]/15 py-16 text-center">
-                  <Users className="mx-auto mb-4 h-16 w-16 text-[#8F94A5]/30" />
-                  <p className="font-manga text-lg font-black italic uppercase text-[#F4F1E8]/50">
+                <div className="rounded-2xl border border-dashed border-surface-text/15 py-16 text-center">
+                  <Users className="mx-auto mb-4 h-16 w-16 text-surface-muted/30" />
+                  <p className="font-manga text-lg font-black italic uppercase text-surface-muted">
                     {t('social.friends.no_followers', "Pas encore d'abonnés.")}
                   </p>
-                  <p className="mt-2 text-xs text-[#8F94A5]">
+                  <p className="mt-2 text-xs text-surface-muted">
                     {t(
                       'social.friends.no_followers_desc',
                       'Jouez, créez des fusions et grimpez le classement pour attirer des abonnés !',

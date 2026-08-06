@@ -26,7 +26,7 @@ export const GpuMiniBar: React.FC<{ gpu: GpuInfo }> = ({ gpu }) => {
       {/* Temperature */}
       <div className="flex items-center gap-1.5 w-20">
         <Thermometer className="w-3 h-3 opacity-30" />
-        <div className="flex-1 h-1 bg-white/5 rounded-full overflow-hidden">
+        <div className="flex-1 h-1 bg-surface-text/5 rounded-full overflow-hidden">
           <div
             className={`h-full ${tempColor} transition-all duration-700`}
             style={{ width: `${Math.min(gpu.temperature_c, 100)}%` }}
@@ -38,7 +38,7 @@ export const GpuMiniBar: React.FC<{ gpu: GpuInfo }> = ({ gpu }) => {
       {/* Utilization */}
       <div className="flex items-center gap-1.5 w-20">
         <Activity className="w-3 h-3 opacity-30" />
-        <div className="flex-1 h-1 bg-white/5 rounded-full overflow-hidden">
+        <div className="flex-1 h-1 bg-surface-text/5 rounded-full overflow-hidden">
           <div
             className={`h-full ${utilColor} transition-all duration-700`}
             style={{ width: `${gpu.utilization_pct}%` }}
@@ -52,7 +52,7 @@ export const GpuMiniBar: React.FC<{ gpu: GpuInfo }> = ({ gpu }) => {
       {/* Memory */}
       <div className="flex items-center gap-1.5 w-24">
         <HardDrive className="w-3 h-3 opacity-30" />
-        <div className="flex-1 h-1 bg-white/5 rounded-full overflow-hidden">
+        <div className="flex-1 h-1 bg-surface-text/5 rounded-full overflow-hidden">
           <div
             className="h-full bg-violet-500 transition-all duration-700"
             style={{ width: `${memPct}%` }}

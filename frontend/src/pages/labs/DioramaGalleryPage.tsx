@@ -80,7 +80,7 @@ const DioramaGalleryPage: React.FC = () => {
     <LabPage>
       <Link
         to="/lab/spatial/"
-        className="group relative z-10 mb-6 inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-[#8F94A5] no-underline transition-colors hover:text-[#F4F1E8]"
+        className="group relative z-10 mb-6 inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-surface-muted no-underline transition-colors hover:text-surface-text"
       >
         <ArrowLeft
           className="h-3 w-3 transition-transform group-hover:-translate-x-1"
@@ -121,7 +121,7 @@ const DioramaGalleryPage: React.FC = () => {
           {filteredDioramas.map((diorama) => (
             <article
               key={diorama.id}
-              className="group overflow-hidden rounded-2xl border border-[#F4F1E8]/10 bg-[#0F1016] transition-all duration-500 hover:-translate-y-1 hover:border-[#FDB913]/40"
+              className="group overflow-hidden rounded-2xl border border-surface-text/10 bg-surface-card transition-all duration-500 hover:-translate-y-1 hover:border-warning-ink/40"
             >
               {/* Aperçu */}
               <div className="relative aspect-video overflow-hidden">
@@ -139,18 +139,16 @@ const DioramaGalleryPage: React.FC = () => {
 
                 <span
                   className={`absolute left-4 top-4 rounded-full px-3 py-1 text-[10px] font-black uppercase tracking-widest ${
-                    diorama.type === 'SGS'
-                      ? 'bg-[#FDB913] text-[#0B0C10]'
-                      : 'bg-[#E8442B] text-[#F4F1E8]'
+                    diorama.type === 'SGS' ? 'bg-[#FDB913] text-on-accent' : 'bg-shu text-on-accent'
                   }`}
                 >
                   {diorama.type === 'SGS' ? 'Static' : 'Dynamic'}
                 </span>
 
-                <div className="absolute inset-0 flex items-center justify-center bg-[#0B0C10]/50 opacity-0 backdrop-blur-[2px] transition-opacity group-hover:opacity-100">
+                <div className="absolute inset-0 flex items-center justify-center bg-surface-bg/50 opacity-0 backdrop-blur-[2px] transition-opacity group-hover:opacity-100">
                   <button
                     type="button"
-                    className="flex h-14 w-14 cursor-pointer items-center justify-center rounded-full border-none bg-[#E8442B] text-[#F4F1E8] transition-colors hover:bg-[#c93a24]"
+                    className="flex h-14 w-14 cursor-pointer items-center justify-center rounded-full border-none bg-shu text-on-accent transition-colors hover:bg-shu-bright"
                     aria-label={`Ouvrir ${diorama.title}`}
                   >
                     <Maximize2 className="h-6 w-6" aria-hidden="true" />
@@ -161,10 +159,10 @@ const DioramaGalleryPage: React.FC = () => {
               {/* Contenu */}
               <div className="p-6">
                 <div className="mb-4 flex items-center justify-between gap-3">
-                  <h3 className="font-manga line-clamp-1 text-xl font-black uppercase italic tracking-tighter text-[#F4F1E8] transition-colors group-hover:text-[#FDB913]">
+                  <h3 className="font-manga line-clamp-1 text-xl font-black uppercase italic tracking-tighter text-surface-text transition-colors group-hover:text-warning-ink">
                     {diorama.title}
                   </h3>
-                  <div className="flex flex-none items-center gap-1 text-[9px] font-black text-[#8F94A5]">
+                  <div className="flex flex-none items-center gap-1 text-[9px] font-black text-surface-muted">
                     <Clock className="h-3 w-3" aria-hidden="true" />
                     {new Date(diorama.created_at).toLocaleDateString()}
                   </div>
@@ -174,32 +172,32 @@ const DioramaGalleryPage: React.FC = () => {
                   {diorama.tags.map((tag) => (
                     <span
                       key={tag}
-                      className="rounded border border-[#F4F1E8]/10 px-2 py-1 text-[9px] font-black uppercase tracking-widest text-[#8F94A5]"
+                      className="rounded border border-surface-text/10 px-2 py-1 text-[9px] font-black uppercase tracking-widest text-surface-muted"
                     >
                       {tag}
                     </span>
                   ))}
                 </div>
 
-                <div className="grid grid-cols-2 gap-3 border-t border-[#F4F1E8]/10 pt-4">
+                <div className="grid grid-cols-2 gap-3 border-t border-surface-text/10 pt-4">
                   <div className="flex flex-col">
-                    <span className="text-[9px] font-black uppercase tracking-widest text-[#8F94A5]">
+                    <span className="text-[9px] font-black uppercase tracking-widest text-surface-muted">
                       {t('labs.diorama.complexity', 'Complexité')}
                     </span>
-                    <span className="flex items-center gap-1 text-[10px] font-bold text-[#FDB913]">
+                    <span className="flex items-center gap-1 text-[10px] font-bold text-warning-ink">
                       <Sparkles className="h-3 w-3" aria-hidden="true" />
                       {(diorama.point_count / 1000000).toFixed(1)}M Points
                     </span>
                   </div>
                   <div className="flex items-center justify-end gap-2">
                     <button
-                      className="cursor-pointer rounded-lg border-none bg-transparent p-2 text-[#8F94A5] transition-colors hover:bg-[#F4F1E8]/5 hover:text-[#F4F1E8]"
+                      className="cursor-pointer rounded-lg border-none bg-transparent p-2 text-surface-muted transition-colors hover:bg-surface-text/5 hover:text-surface-text"
                       aria-label={`Partager ${diorama.title}`}
                     >
                       <Share2 className="h-4 w-4" aria-hidden="true" />
                     </button>
                     <button
-                      className="cursor-pointer rounded-lg border-none bg-transparent p-2 text-[#8F94A5] transition-colors hover:bg-[#E8442B]/10 hover:text-[#E8442B]"
+                      className="cursor-pointer rounded-lg border-none bg-transparent p-2 text-surface-muted transition-colors hover:bg-shu/10 hover:text-accent-ink"
                       aria-label={`Supprimer ${diorama.title}`}
                     >
                       <Trash2 className="h-4 w-4" aria-hidden="true" />
@@ -232,7 +230,7 @@ const DioramaGalleryPage: React.FC = () => {
       <div className="mt-16">
         <LabPanel title={t('labs.diorama.export_vr', 'Exporter en VR')} corner=".PLY / .USDZ">
           <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
-            <p className="max-w-xl text-sm leading-relaxed text-[#8F94A5]">
+            <p className="max-w-xl text-sm leading-relaxed text-surface-muted">
               {t(
                 'labs.diorama.download_format_note',
                 'Téléchargez vos modèles au format .PLY ou .USDZ pour visionnage externe.',

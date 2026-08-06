@@ -19,13 +19,7 @@ import { useTranslation } from 'react-i18next';
 
 interface OfflineGame {
   game_mode:
-    | 'classic'
-    | 'emoji'
-    | 'animinator'
-    | 'paradox'
-    | 'vision_quest'
-    | 'blindtest'
-    | 'covertest';
+    'classic' | 'emoji' | 'animinator' | 'paradox' | 'vision_quest' | 'blindtest' | 'covertest';
   media_type: string;
   score: number;
   attempts: number;
@@ -150,10 +144,10 @@ const OfflineSyncPage: React.FC = () => {
   const activeOnline = isOnline && !simulateOffline;
 
   const ghostBtn =
-    'inline-flex items-center gap-2 rounded-full border border-[#F4F1E8]/15 bg-transparent px-4 py-2 text-[10px] font-black uppercase tracking-widest text-[#8F94A5] transition-colors hover:border-[#FDB913] hover:text-[#F4F1E8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FDB913] cursor-pointer';
+    'inline-flex items-center gap-2 rounded-full border border-surface-text/15 bg-transparent px-4 py-2 text-[10px] font-black uppercase tracking-widest text-surface-muted transition-colors hover:border-warning-ink hover:text-surface-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-warning-ink cursor-pointer';
 
   return (
-    <div className="min-h-screen w-full bg-[#0B0C10] pt-20 text-[#F4F1E8]">
+    <div className="min-h-screen w-full bg-surface-bg pt-20 text-surface-text">
       <AnimatedPage>
         <div className="mx-auto max-w-4xl px-6 py-16">
           {/* Navigation retour */}
@@ -164,7 +158,7 @@ const OfflineSyncPage: React.FC = () => {
             />
             <Link
               to="/social/dashboard/"
-              className="relative mb-8 inline-flex items-center gap-2 text-xs font-black uppercase tracking-widest text-[#8F94A5] no-underline transition-colors hover:text-[#F4F1E8]"
+              className="relative mb-8 inline-flex items-center gap-2 text-xs font-black uppercase tracking-widest text-surface-muted no-underline transition-colors hover:text-surface-text"
             >
               <ArrowLeft className="h-4 w-4" />{' '}
               {t('social.offline.back_dashboard', 'Retour au Dashboard')}
@@ -173,17 +167,17 @@ const OfflineSyncPage: React.FC = () => {
               <span className="explore-stamp -rotate-2" aria-hidden>
                 同
               </span>
-              <span className="text-[10px] font-black uppercase tracking-[0.3em] text-[#E8442B]">
+              <span className="text-[10px] font-black uppercase tracking-[0.3em] text-accent-ink">
                 {t('social.offline.eyebrow', 'Registre · Réconciliation')}
               </span>
             </div>
-            <h1 className="font-manga mt-4 text-4xl font-black uppercase italic leading-none tracking-tighter text-[#F4F1E8] md:text-6xl">
+            <h1 className="font-manga mt-4 text-4xl font-black uppercase italic leading-none tracking-tighter text-surface-text md:text-6xl">
               {t('social.offline.title_prefix', 'SYNCHRONISATION')}{' '}
-              <span className="text-[#E8442B]">
+              <span className="text-accent-ink">
                 {t('social.offline.title_accent', 'HORS-LIGNE')}
               </span>
             </h1>
-            <p className="mt-4 text-sm font-black uppercase tracking-[0.2em] text-[#8F94A5]">
+            <p className="mt-4 text-sm font-black uppercase tracking-[0.2em] text-surface-muted">
               {t(
                 'social.offline.subtitle',
                 'Visualisez et réconciliez vos sessions de jeu locales.',
@@ -193,18 +187,18 @@ const OfflineSyncPage: React.FC = () => {
 
           {/* Network status card */}
           <div className="mb-10 grid grid-cols-1 gap-6 md:grid-cols-3">
-            <div className="flex items-center justify-between rounded-2xl border border-[#F4F1E8]/10 bg-[#0F1016] p-5">
+            <div className="flex items-center justify-between rounded-2xl border border-surface-text/10 bg-surface-card p-5">
               <div className="flex items-center gap-3">
                 {activeOnline ? (
-                  <Wifi className="h-6 w-6 text-[#FDB913]" />
+                  <Wifi className="h-6 w-6 text-warning-ink" />
                 ) : (
-                  <WifiOff className="h-6 w-6 text-[#E8442B]" />
+                  <WifiOff className="h-6 w-6 text-accent-ink" />
                 )}
                 <div>
-                  <p className="m-0 text-[10px] font-black uppercase tracking-widest text-[#8F94A5]">
+                  <p className="m-0 text-[10px] font-black uppercase tracking-widest text-surface-muted">
                     {t('social.offline.network_status', 'Statut Réseau')}
                   </p>
-                  <p className="m-0 text-sm font-bold text-[#F4F1E8]">
+                  <p className="m-0 text-sm font-bold text-surface-text">
                     {activeOnline
                       ? t('social.offline.online', 'En ligne (Connecté)')
                       : t('social.offline.offline_label', 'Hors-ligne')}
@@ -218,13 +212,13 @@ const OfflineSyncPage: React.FC = () => {
               </button>
             </div>
 
-            <div className="flex items-center gap-4 rounded-2xl border border-[#F4F1E8]/10 bg-[#0F1016] p-5">
-              <Database className="h-6 w-6 text-[#FDB913]" />
+            <div className="flex items-center gap-4 rounded-2xl border border-surface-text/10 bg-surface-card p-5">
+              <Database className="h-6 w-6 text-warning-ink" />
               <div>
-                <p className="m-0 text-[10px] font-black uppercase tracking-widest text-[#8F94A5]">
+                <p className="m-0 text-[10px] font-black uppercase tracking-widest text-surface-muted">
                   {t('social.offline.queue', "File d'attente")}
                 </p>
-                <p className="m-0 text-sm font-bold text-[#F4F1E8]">
+                <p className="m-0 text-sm font-bold text-surface-text">
                   {t('social.offline.pending_count', '{{count}} partie(s) en attente', {
                     count: offlineGames.length,
                   })}
@@ -232,13 +226,13 @@ const OfflineSyncPage: React.FC = () => {
               </div>
             </div>
 
-            <div className="flex items-center gap-4 rounded-2xl border border-[#F4F1E8]/10 bg-[#0F1016] p-5">
-              <Award className="h-6 w-6 text-[#FDB913]" />
+            <div className="flex items-center gap-4 rounded-2xl border border-surface-text/10 bg-surface-card p-5">
+              <Award className="h-6 w-6 text-warning-ink" />
               <div>
-                <p className="m-0 text-[10px] font-black uppercase tracking-widest text-[#8F94A5]">
+                <p className="m-0 text-[10px] font-black uppercase tracking-widest text-surface-muted">
                   {t('social.offline.daily_max', 'Gain maximum quotidien')}
                 </p>
-                <p className="m-0 text-sm font-bold text-[#F4F1E8]">
+                <p className="m-0 text-sm font-bold text-surface-text">
                   {t('social.offline.daily_xp', '200 XP par jour')}
                 </p>
               </div>
@@ -246,11 +240,11 @@ const OfflineSyncPage: React.FC = () => {
           </div>
 
           {/* Controls */}
-          <div className="mb-10 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#F4F1E8]/10 bg-[#0F1016] p-6">
+          <div className="mb-10 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-surface-text/10 bg-surface-card p-6">
             <div className="flex flex-wrap gap-4">
               <button
                 onClick={addSimulatedGame}
-                className="font-manga inline-flex items-center gap-2 rounded-xl bg-[#E8442B] px-5 py-3 text-sm font-black uppercase italic text-[#F4F1E8] transition-colors hover:bg-[#c93a24] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FDB913]"
+                className="font-manga inline-flex items-center gap-2 rounded-xl bg-shu px-5 py-3 text-sm font-black uppercase italic text-on-accent transition-colors hover:bg-shu-bright focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-warning-ink"
               >
                 <Plus className="h-4 w-4" />{' '}
                 {t('social.offline.simulate_game', 'Simuler Partie Locale')}
@@ -258,7 +252,7 @@ const OfflineSyncPage: React.FC = () => {
               {offlineGames.length > 0 && (
                 <button
                   onClick={clearQueue}
-                  className="inline-flex items-center gap-2 rounded-xl border border-[#E8442B]/40 bg-transparent px-5 py-3 text-sm font-black uppercase text-[#E8442B] transition-colors hover:bg-[#E8442B]/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FDB913]"
+                  className="inline-flex items-center gap-2 rounded-xl border border-shu/40 bg-transparent px-5 py-3 text-sm font-black uppercase text-accent-ink transition-colors hover:bg-shu/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-warning-ink"
                 >
                   <Trash2 className="h-4 w-4" /> {t('social.offline.clear_queue', 'Vider la file')}
                 </button>
@@ -268,7 +262,7 @@ const OfflineSyncPage: React.FC = () => {
             <button
               onClick={forceSync}
               disabled={!activeOnline || offlineGames.length === 0 || isSyncing}
-              className="font-manga inline-flex items-center gap-2 rounded-xl bg-[#E8442B] px-5 py-3 text-sm font-black uppercase italic text-[#F4F1E8] transition-colors hover:bg-[#c93a24] disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FDB913]"
+              className="font-manga inline-flex items-center gap-2 rounded-xl bg-shu px-5 py-3 text-sm font-black uppercase italic text-on-accent transition-colors hover:bg-shu-bright disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-warning-ink"
             >
               <RefreshCw className={`h-4 w-4 ${isSyncing ? 'animate-spin' : ''}`} />
               {isSyncing
@@ -279,42 +273,42 @@ const OfflineSyncPage: React.FC = () => {
 
           {/* Alerts & Results */}
           {error && (
-            <div className="mb-10 flex items-center gap-4 rounded-2xl border border-[#E8442B]/40 bg-[#E8442B]/10 p-5 text-[#E8442B]">
+            <div className="mb-10 flex items-center gap-4 rounded-2xl border border-shu/40 bg-shu/10 p-5 text-accent-ink">
               <AlertCircle className="h-6 w-6 shrink-0" />
               <p className="m-0 text-sm font-bold">{error}</p>
             </div>
           )}
 
           {syncResult && (
-            <div className="mb-10 rounded-2xl border border-[#FDB913]/40 bg-[#FDB913]/[0.06] p-6">
-              <div className="mb-4 flex items-center gap-3 text-[#FDB913]">
+            <div className="mb-10 rounded-2xl border border-warning-ink/40 bg-[#FDB913]/[0.06] p-6">
+              <div className="mb-4 flex items-center gap-3 text-warning-ink">
                 <Check className="h-6 w-6" />
                 <h3 className="font-manga m-0 text-lg font-black uppercase italic">
                   {t('social.offline.sync_success', 'Synchronisation Réussie !')}
                 </h3>
               </div>
               <div className="mt-2 grid grid-cols-3 gap-4 text-center">
-                <div className="rounded-xl border border-[#F4F1E8]/10 bg-[#0B0C10] p-4">
-                  <p className="m-0 text-[10px] font-bold uppercase tracking-widest text-[#8F94A5]">
+                <div className="rounded-xl border border-surface-text/10 bg-surface-bg p-4">
+                  <p className="m-0 text-[10px] font-bold uppercase tracking-widest text-surface-muted">
                     {t('social.offline.synced_items', 'Parties synchronisées')}
                   </p>
-                  <p className="font-manga m-0 text-2xl font-black italic text-[#FDB913]">
+                  <p className="font-manga m-0 text-2xl font-black italic text-warning-ink">
                     {syncResult.synced_items}
                   </p>
                 </div>
-                <div className="rounded-xl border border-[#F4F1E8]/10 bg-[#0B0C10] p-4">
-                  <p className="m-0 text-[10px] font-bold uppercase tracking-widest text-[#8F94A5]">
+                <div className="rounded-xl border border-surface-text/10 bg-surface-bg p-4">
+                  <p className="m-0 text-[10px] font-bold uppercase tracking-widest text-surface-muted">
                     {t('social.offline.xp_won', 'XP Remportés')}
                   </p>
-                  <p className="font-manga m-0 text-2xl font-black italic text-[#FDB913]">
+                  <p className="font-manga m-0 text-2xl font-black italic text-warning-ink">
                     +{syncResult.xp_gained} XP
                   </p>
                 </div>
-                <div className="rounded-xl border border-[#F4F1E8]/10 bg-[#0B0C10] p-4">
-                  <p className="m-0 text-[10px] font-bold uppercase tracking-widest text-[#8F94A5]">
+                <div className="rounded-xl border border-surface-text/10 bg-surface-bg p-4">
+                  <p className="m-0 text-[10px] font-bold uppercase tracking-widest text-surface-muted">
                     {t('social.offline.daily_total', 'Cumul quotidien')}
                   </p>
-                  <p className="font-manga m-0 text-2xl font-black italic text-[#FDB913]">
+                  <p className="font-manga m-0 text-2xl font-black italic text-warning-ink">
                     {syncResult.daily_total} / 200 XP
                   </p>
                 </div>
@@ -323,9 +317,9 @@ const OfflineSyncPage: React.FC = () => {
           )}
 
           {/* Games Table/List */}
-          <div className="overflow-hidden rounded-2xl border border-[#F4F1E8]/10 bg-[#0F1016]">
-            <div className="border-b border-[#F4F1E8]/10 p-6">
-              <h2 className="font-manga m-0 text-lg font-black uppercase italic text-[#F4F1E8]">
+          <div className="overflow-hidden rounded-2xl border border-surface-text/10 bg-surface-card">
+            <div className="border-b border-surface-text/10 p-6">
+              <h2 className="font-manga m-0 text-lg font-black uppercase italic text-surface-text">
                 {t('social.offline.pending_table_title', 'Parties en attente de synchronisation')}
               </h2>
             </div>
@@ -333,20 +327,20 @@ const OfflineSyncPage: React.FC = () => {
             <div className="overflow-x-auto">
               <table className="w-full border-collapse text-left">
                 <thead>
-                  <tr className="border-b border-[#F4F1E8]/10 bg-[#0B0C10]">
-                    <th className="p-4 text-[10px] font-black uppercase tracking-wider text-[#8F94A5]">
+                  <tr className="border-b border-surface-text/10 bg-surface-bg">
+                    <th className="p-4 text-[10px] font-black uppercase tracking-wider text-surface-muted">
                       {t('social.offline.th_game_mode', 'Mode de Jeu')}
                     </th>
-                    <th className="p-4 text-[10px] font-black uppercase tracking-wider text-[#8F94A5]">
+                    <th className="p-4 text-[10px] font-black uppercase tracking-wider text-surface-muted">
                       {t('social.offline.th_media_type', 'Type Média')}
                     </th>
-                    <th className="p-4 text-[10px] font-black uppercase tracking-wider text-[#8F94A5]">
+                    <th className="p-4 text-[10px] font-black uppercase tracking-wider text-surface-muted">
                       {t('common.score', 'Score')}
                     </th>
-                    <th className="p-4 text-[10px] font-black uppercase tracking-wider text-[#8F94A5]">
+                    <th className="p-4 text-[10px] font-black uppercase tracking-wider text-surface-muted">
                       {t('social.offline.th_attempts', 'Tentatives')}
                     </th>
-                    <th className="p-4 text-[10px] font-black uppercase tracking-wider text-[#8F94A5]">
+                    <th className="p-4 text-[10px] font-black uppercase tracking-wider text-surface-muted">
                       {t('social.offline.th_xp_estimated', 'XP Estimés')}
                     </th>
                   </tr>
@@ -355,21 +349,21 @@ const OfflineSyncPage: React.FC = () => {
                   {offlineGames.map((game, i) => (
                     <tr
                       key={i}
-                      className="border-b border-[#F4F1E8]/10 transition-colors hover:bg-[#F4F1E8]/[0.03]"
+                      className="border-b border-surface-text/10 transition-colors hover:bg-surface-text/[0.03]"
                     >
-                      <td className="p-4 text-xs font-bold capitalize text-[#F4F1E8]">
+                      <td className="p-4 text-xs font-bold capitalize text-surface-text">
                         {game.game_mode}
                       </td>
-                      <td className="p-4 text-xs font-bold text-[#F4F1E8]">{game.media_type}</td>
+                      <td className="p-4 text-xs font-bold text-surface-text">{game.media_type}</td>
                       <td className="p-4 text-xs">
                         <span
-                          className={`font-black italic ${game.score === 100 ? 'text-[#FDB913]' : 'text-[#8F94A5]'}`}
+                          className={`font-black italic ${game.score === 100 ? 'text-warning-ink' : 'text-surface-muted'}`}
                         >
                           {game.score} / 100
                         </span>
                       </td>
-                      <td className="p-4 text-xs font-bold text-[#F4F1E8]">{game.attempts}</td>
-                      <td className="p-4 text-xs font-black text-[#FDB913]">
+                      <td className="p-4 text-xs font-bold text-surface-text">{game.attempts}</td>
+                      <td className="p-4 text-xs font-black text-warning-ink">
                         {game.score === 100 ? '+10 XP' : '0 XP'}
                       </td>
                     </tr>
@@ -378,7 +372,7 @@ const OfflineSyncPage: React.FC = () => {
                     <tr>
                       <td
                         colSpan={5}
-                        className="p-16 text-center text-xs font-bold uppercase tracking-widest text-[#8F94A5]/60"
+                        className="p-16 text-center text-xs font-bold uppercase tracking-widest text-surface-muted/60"
                       >
                         {t(
                           'social.offline.empty_table',

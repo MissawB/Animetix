@@ -53,8 +53,8 @@ const DailyChallengePage: React.FC = () => {
 
   if (isLoading)
     return (
-      <div className="min-h-screen bg-[#0B0C10] pb-20">
-        <div className="h-64 w-full bg-[#0F1016] border-b border-[#F4F1E8]/10 animate-pulse" />
+      <div className="min-h-screen bg-surface-bg pb-20">
+        <div className="h-64 w-full bg-surface-card border-b border-surface-text/10 animate-pulse" />
         <div className="max-w-7xl mx-auto px-6 -mt-12">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
             <Skeleton className="h-80 rounded-2xl" />
@@ -67,7 +67,7 @@ const DailyChallengePage: React.FC = () => {
 
   if (isError || !data)
     return (
-      <div className="min-h-screen bg-[#0B0C10] text-center py-20 text-[#E8442B] font-bold">
+      <div className="min-h-screen bg-surface-bg text-center py-20 text-accent-ink font-bold">
         {t('common.error')}
       </div>
     );
@@ -75,23 +75,23 @@ const DailyChallengePage: React.FC = () => {
   const daily = data as DailyChallenge;
 
   return (
-    <div className="min-h-screen bg-[#0B0C10] text-[#F4F1E8] pb-20">
+    <div className="min-h-screen bg-surface-bg text-surface-text pb-20">
       {/* En-tête */}
-      <div className="relative border-b border-[#F4F1E8]/10 bg-[#0F1016] py-16 px-6 mb-12 overflow-hidden">
+      <div className="relative border-b border-surface-text/10 bg-surface-card py-16 px-6 mb-12 overflow-hidden">
         <div className="explore-halftone pointer-events-none absolute inset-0" aria-hidden />
         <div className="relative max-w-4xl mx-auto text-center">
           <div className="mb-4 flex items-center justify-center gap-3">
             <span className="explore-stamp -rotate-2" aria-hidden>
               日
             </span>
-            <span className="text-[10px] font-black uppercase tracking-[0.3em] text-[#E8442B]">
+            <span className="text-[10px] font-black uppercase tracking-[0.3em] text-accent-ink">
               Défi quotidien
             </span>
           </div>
-          <h1 className="font-manga text-6xl md:text-8xl font-black italic tracking-tighter uppercase text-[#F4F1E8] mb-4">
-            DÉFIS DU JOUR<span className="text-[#E8442B]">.</span>
+          <h1 className="font-manga text-6xl md:text-8xl font-black italic tracking-tighter uppercase text-surface-text mb-4">
+            DÉFIS DU JOUR<span className="text-accent-ink">.</span>
           </h1>
-          <p className="text-base leading-relaxed text-[#8F94A5]">
+          <p className="text-base leading-relaxed text-surface-muted">
             {daily.is_today
               ? 'Une seule cible par univers, à débusquer.'
               : 'Rejoue un défi passé pour battre ton score.'}
@@ -103,18 +103,18 @@ const DailyChallengePage: React.FC = () => {
               onClick={() => daily.prev_date && setDate(daily.prev_date)}
               disabled={!daily.prev_date}
               aria-label="Jour précédent"
-              className="grid place-items-center w-10 h-10 rounded-full border border-[#F4F1E8]/15 text-[#F4F1E8] disabled:opacity-30 hover:border-[#FDB913] transition-colors"
+              className="grid place-items-center w-10 h-10 rounded-full border border-surface-text/15 text-surface-text disabled:opacity-30 hover:border-warning-ink transition-colors"
             >
               <ChevronLeft className="w-5 h-5" />
             </button>
-            <span className="inline-flex items-center gap-2 rounded-full border border-[#F4F1E8]/15 bg-[#0B0C10] text-[#F4F1E8] px-5 py-2 text-xs font-black uppercase tracking-widest">
-              <Calendar className="w-4 h-4 text-[#FDB913]" /> {daily.date}
+            <span className="inline-flex items-center gap-2 rounded-full border border-surface-text/15 bg-surface-bg text-surface-text px-5 py-2 text-xs font-black uppercase tracking-widest">
+              <Calendar className="w-4 h-4 text-warning-ink" /> {daily.date}
             </span>
             <button
               onClick={() => daily.next_date && setDate(daily.next_date)}
               disabled={!daily.next_date}
               aria-label="Jour suivant"
-              className="grid place-items-center w-10 h-10 rounded-full border border-[#F4F1E8]/15 text-[#F4F1E8] disabled:opacity-30 hover:border-[#FDB913] transition-colors"
+              className="grid place-items-center w-10 h-10 rounded-full border border-surface-text/15 text-surface-text disabled:opacity-30 hover:border-warning-ink transition-colors"
             >
               <ChevronRight className="w-5 h-5" />
             </button>
@@ -124,12 +124,12 @@ const DailyChallengePage: React.FC = () => {
             {!daily.is_today && (
               <button
                 onClick={() => setDate(undefined)}
-                className="rounded-full border border-[#F4F1E8]/15 text-[#F4F1E8] px-5 py-2 text-xs font-black uppercase tracking-widest hover:border-[#FDB913] transition-colors"
+                className="rounded-full border border-surface-text/15 text-surface-text px-5 py-2 text-xs font-black uppercase tracking-widest hover:border-warning-ink transition-colors"
               >
                 Aujourd'hui
               </button>
             )}
-            <span className="inline-flex items-center gap-2 rounded-full border border-[#FDB913]/40 bg-[#FDB913]/10 text-[#FDB913] px-5 py-2 text-xs font-black uppercase tracking-widest">
+            <span className="inline-flex items-center gap-2 rounded-full border border-warning-ink/40 bg-[#FDB913]/10 text-warning-ink px-5 py-2 text-xs font-black uppercase tracking-widest">
               <Trophy className="w-4 h-4" /> {daily.total_score ?? 0} pts
             </span>
           </div>
@@ -152,7 +152,7 @@ const DailyChallengePage: React.FC = () => {
               {/* Title Overlay (Brush Style) */}
               <div className="absolute top-8 left-8 z-30 transform -rotate-6 transition-transform group-hover:rotate-0">
                 <h2
-                  className="manga-font text-white text-5xl leading-[0.8] uppercase tracking-tighter"
+                  className="manga-font text-surface-text text-5xl leading-[0.8] uppercase tracking-tighter"
                   style={{
                     textShadow:
                       '2px 2px 0 #000, -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000',
@@ -173,7 +173,7 @@ const DailyChallengePage: React.FC = () => {
 
               {/* Description */}
               <div className="absolute bottom-8 left-8 right-8 z-30 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                <p className="text-white font-bold text-sm italic leading-tight drop-shadow-md">
+                <p className="text-surface-text font-bold text-sm italic leading-tight drop-shadow-md">
                   {mode.completed
                     ? 'Déjà résolu — rejoue pour améliorer ton score.'
                     : mode.description}
@@ -191,7 +191,7 @@ const DailyChallengePage: React.FC = () => {
 
               {launching === mode.id && (
                 <div className="absolute inset-0 z-40 bg-black/50 backdrop-blur-sm flex items-center justify-center">
-                  <Loader2 className="w-10 h-10 text-white animate-spin" />
+                  <Loader2 className="w-10 h-10 text-surface-text animate-spin" />
                 </div>
               )}
 
@@ -210,7 +210,7 @@ const DailyChallengePage: React.FC = () => {
             to="/"
             variant="outline"
             size="lg"
-            className="italic px-12 border-[#F4F1E8]/15 text-[#F4F1E8] hover:border-[#FDB913] hover:bg-transparent"
+            className="italic px-12 border-surface-text/15 text-surface-text hover:border-warning-ink hover:bg-transparent"
           >
             <ArrowLeft className="w-5 h-5" /> RETOUR À L'ACCUEIL
           </Button>

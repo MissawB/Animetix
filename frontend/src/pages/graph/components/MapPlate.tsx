@@ -2,7 +2,7 @@ import React from 'react';
 import type { PlateSize } from '../loreCartography';
 
 export const Graticule: React.FC<{ view: PlateSize }> = ({ view: VIEW }) => (
-  <g className="text-white/[0.05]">
+  <g className="text-surface-text/[0.05]">
     {Array.from({ length: 11 }, (_, i) => (
       <line
         key={`v${i}`}
@@ -33,7 +33,7 @@ export const Plate: React.FC<{ children: React.ReactNode; className?: string }> 
   className = '',
 }) => (
   <div
-    className={`relative overflow-hidden rounded-[2rem] border border-[#F4F1E8]/10 bg-[#0B0C10] ${className}`}
+    className={`relative overflow-hidden rounded-[2rem] border border-surface-text/10 bg-surface-bg ${className}`}
   >
     {/* Filet éditorial shu — signature de l'édition de nuit. */}
     <span

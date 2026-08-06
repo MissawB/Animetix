@@ -39,7 +39,7 @@ const TOOLTIP_STYLE = {
   color: '#F4F1E8',
 } as const;
 
-const PANEL = 'rounded-2xl border border-[#F4F1E8]/10 bg-[#0F1016]';
+const PANEL = 'rounded-2xl border border-surface-text/10 bg-surface-card';
 
 const fmtDate = (val: string) => val.split('-').slice(1).reverse().join('/');
 
@@ -64,16 +64,16 @@ const AIUsagePage: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#0B0C10]">
-        <div className="w-16 h-16 border-4 border-[#F4F1E8]/10 border-t-[#E8442B] rounded-full animate-spin" />
+      <div className="min-h-screen flex items-center justify-center bg-surface-bg">
+        <div className="w-16 h-16 border-4 border-surface-text/10 border-t-[#E8442B] rounded-full animate-spin" />
       </div>
     );
   }
 
   if (!usageData) {
     return (
-      <div className="min-h-screen bg-[#0B0C10] p-20 text-center text-[#F4F1E8]">
-        <AlertCircle className="w-12 h-12 text-[#E8442B] mx-auto mb-4" />
+      <div className="min-h-screen bg-surface-bg p-20 text-center text-surface-text">
+        <AlertCircle className="w-12 h-12 text-accent-ink mx-auto mb-4" />
         <p className="font-bold">
           {t('auth.usage.load_error', "Impossible de charger les données d'utilisation.")}
         </p>
@@ -91,7 +91,7 @@ const AIUsagePage: React.FC = () => {
 
   return (
     <AnimatedPage>
-      <div className="min-h-screen bg-[#0B0C10] text-[#F4F1E8] pb-20">
+      <div className="min-h-screen bg-surface-bg text-surface-text pb-20">
         <div className="max-w-6xl mx-auto px-6 py-16">
           <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-12 gap-6">
             <div>
@@ -99,23 +99,23 @@ const AIUsagePage: React.FC = () => {
                 <span className="explore-stamp -rotate-2" aria-hidden>
                   量
                 </span>
-                <span className="text-[10px] font-black uppercase tracking-[0.3em] text-[#E8442B]">
+                <span className="text-[10px] font-black uppercase tracking-[0.3em] text-accent-ink">
                   Mesure · Consommation
                 </span>
               </div>
-              <h1 className="text-4xl md:text-5xl font-black italic font-manga tracking-tighter uppercase flex items-center gap-3 text-[#F4F1E8]">
-                <LayoutDashboard className="w-10 h-10 text-[#E8442B]" />{' '}
+              <h1 className="text-4xl md:text-5xl font-black italic font-manga tracking-tighter uppercase flex items-center gap-3 text-surface-text">
+                <LayoutDashboard className="w-10 h-10 text-accent-ink" />{' '}
                 {t('auth.usage.title_part1', 'QUOTAS')}{' '}
-                <span className="text-[#E8442B]">{t('auth.usage.title_part2', 'IA')}</span>
+                <span className="text-accent-ink">{t('auth.usage.title_part2', 'IA')}</span>
               </h1>
-              <p className="text-xs text-[#8F94A5] font-bold uppercase tracking-widest mt-2">
+              <p className="text-xs text-surface-muted font-bold uppercase tracking-widest mt-2">
                 {t(
                   'auth.usage.subtitle',
                   'Suivi en temps réel de votre consommation neuronale et budget sémantique.',
                 )}
               </p>
             </div>
-            <span className="rounded-xl border border-[#FDB913]/40 bg-[#FDB913]/10 py-2 px-6 text-sm font-black italic font-manga uppercase text-[#FDB913]">
+            <span className="rounded-xl border border-warning-ink/40 bg-[#FDB913]/10 py-2 px-6 text-sm font-black italic font-manga uppercase text-warning-ink">
               {t('auth.usage.status', { defaultValue: 'Statut: {{tier}}', tier })}
             </span>
           </div>
@@ -124,27 +124,27 @@ const AIUsagePage: React.FC = () => {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-12">
             <div className={`${PANEL} p-6 sm:p-8 relative overflow-hidden group`}>
               <div className="absolute top-0 right-0 p-4 opacity-[0.06]">
-                <Zap className="w-20 h-20 text-[#FDB913]" />
+                <Zap className="w-20 h-20 text-warning-ink" />
               </div>
               <div className="relative z-10">
-                <span className="text-[10px] font-black uppercase text-[#8F94A5] tracking-[0.2em] block mb-4">
+                <span className="text-[10px] font-black uppercase text-surface-muted tracking-[0.2em] block mb-4">
                   {t('auth.usage.berrix_consumption', 'Consommation Berrix (Bx)')}
                 </span>
                 <div className="flex items-baseline gap-2 mb-2">
-                  <span className="text-4xl font-black italic font-manga text-[#FDB913]">
+                  <span className="text-4xl font-black italic font-manga text-warning-ink">
                     {usage_today.tokens.toLocaleString()}
                   </span>
-                  <span className="text-xs font-bold text-[#8F94A5]">
+                  <span className="text-xs font-bold text-surface-muted">
                     / {limits.daily_tokens.toLocaleString()}
                   </span>
                 </div>
-                <div className="w-full h-2 bg-[#0B0C10] rounded-full overflow-hidden mb-4">
+                <div className="w-full h-2 bg-surface-bg rounded-full overflow-hidden mb-4">
                   <div
                     className="h-full bg-[#FDB913] transition-all duration-1000"
                     style={{ width: `${usage_today.tokens_percent}%` }}
                   />
                 </div>
-                <span className="text-[10px] font-bold text-[#FDB913] uppercase">
+                <span className="text-[10px] font-bold text-warning-ink uppercase">
                   {t('auth.usage.percent_used_today', {
                     defaultValue: "{{percent}}% utilisé aujourd'hui",
                     percent: usage_today.tokens_percent,
@@ -155,27 +155,27 @@ const AIUsagePage: React.FC = () => {
 
             <div className={`${PANEL} p-6 sm:p-8 relative overflow-hidden group`}>
               <div className="absolute top-0 right-0 p-4 opacity-[0.06]">
-                <TrendingUp className="w-20 h-20 text-[#F4F1E8]" />
+                <TrendingUp className="w-20 h-20 text-surface-text" />
               </div>
               <div className="relative z-10">
-                <span className="text-[10px] font-black uppercase text-[#8F94A5] tracking-[0.2em] block mb-4">
+                <span className="text-[10px] font-black uppercase text-surface-muted tracking-[0.2em] block mb-4">
                   {t('auth.usage.api_requests', 'Requêtes API')}
                 </span>
                 <div className="flex items-baseline gap-2 mb-2">
-                  <span className="text-4xl font-black italic font-manga text-[#F4F1E8]">
+                  <span className="text-4xl font-black italic font-manga text-surface-text">
                     {usage_today.requests.toLocaleString()}
                   </span>
-                  <span className="text-xs font-bold text-[#8F94A5]">
+                  <span className="text-xs font-bold text-surface-muted">
                     / {limits.daily_requests.toLocaleString()}
                   </span>
                 </div>
-                <div className="w-full h-2 bg-[#0B0C10] rounded-full overflow-hidden mb-4">
+                <div className="w-full h-2 bg-surface-bg rounded-full overflow-hidden mb-4">
                   <div
-                    className="h-full bg-[#8F94A5] transition-all duration-1000"
+                    className="h-full bg-surface-muted transition-all duration-1000"
                     style={{ width: `${usage_today.requests_percent}%` }}
                   />
                 </div>
-                <span className="text-[10px] font-bold text-[#8F94A5] uppercase">
+                <span className="text-[10px] font-bold text-surface-muted uppercase">
                   {t('auth.usage.percent_calls_used', {
                     defaultValue: '{{percent}}% des appels consommés',
                     percent: usage_today.requests_percent,
@@ -186,18 +186,18 @@ const AIUsagePage: React.FC = () => {
 
             <div className={`${PANEL} p-6 sm:p-8 relative overflow-hidden group`}>
               <div className="absolute top-0 right-0 p-4 opacity-[0.06]">
-                <DollarSign className="w-20 h-20 text-[#FDB913]" />
+                <DollarSign className="w-20 h-20 text-warning-ink" />
               </div>
               <div className="relative z-10">
-                <span className="text-[10px] font-black uppercase text-[#8F94A5] tracking-[0.2em] block mb-4">
+                <span className="text-[10px] font-black uppercase text-surface-muted tracking-[0.2em] block mb-4">
                   {t('auth.usage.estimated_cost', 'Coût Estimé (Valeur)')}
                 </span>
                 <div className="flex items-baseline gap-2 mb-2">
-                  <span className="text-4xl font-black italic font-manga text-[#FDB913]">
+                  <span className="text-4xl font-black italic font-manga text-warning-ink">
                     ${usage_today.estimated_cost_usd.toFixed(4)}
                   </span>
                 </div>
-                <p className="text-[10px] font-bold text-[#8F94A5] leading-relaxed uppercase">
+                <p className="text-[10px] font-bold text-surface-muted leading-relaxed uppercase">
                   {t(
                     'auth.usage.cost_note',
                     'Estimation basée sur les tarifs H100 Cluster & VRAM. Entièrement couvert par votre attention publicitaire.',
@@ -210,8 +210,8 @@ const AIUsagePage: React.FC = () => {
           {/* Charts Section */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
             <div className={`${PANEL} p-6 sm:p-8`}>
-              <h3 className="text-sm font-black uppercase tracking-widest mb-8 flex items-center gap-2 text-[#F4F1E8]">
-                <History className="w-4 h-4 text-[#FDB913]" />{' '}
+              <h3 className="text-sm font-black uppercase tracking-widest mb-8 flex items-center gap-2 text-surface-text">
+                <History className="w-4 h-4 text-warning-ink" />{' '}
                 {t('auth.usage.berrix_history', 'Historique des Berrix (7j)')}
               </h3>
               <div className="h-64 w-full">
@@ -239,8 +239,8 @@ const AIUsagePage: React.FC = () => {
             </div>
 
             <div className={`${PANEL} p-6 sm:p-8`}>
-              <h3 className="text-sm font-black uppercase tracking-widest mb-8 flex items-center gap-2 text-[#F4F1E8]">
-                <Database className="w-4 h-4 text-[#8F94A5]" />{' '}
+              <h3 className="text-sm font-black uppercase tracking-widest mb-8 flex items-center gap-2 text-surface-text">
+                <Database className="w-4 h-4 text-surface-muted" />{' '}
                 {t('auth.usage.api_calls_per_day', 'Appels API par Jour')}
               </h3>
               <div className="h-64 w-full">
@@ -265,15 +265,15 @@ const AIUsagePage: React.FC = () => {
           </div>
 
           {/* Footer Info */}
-          <div className="mt-12 p-8 rounded-2xl border border-[#E8442B]/25 bg-[#E8442B]/[0.05] flex flex-col md:flex-row items-center gap-8">
-            <div className="w-16 h-16 bg-[#E8442B]/15 border border-[#E8442B]/25 rounded-2xl flex items-center justify-center shrink-0">
-              <Calendar className="w-8 h-8 text-[#E8442B]" />
+          <div className="mt-12 p-8 rounded-2xl border border-shu/25 bg-shu/[0.05] flex flex-col md:flex-row items-center gap-8">
+            <div className="w-16 h-16 bg-shu/15 border border-shu/25 rounded-2xl flex items-center justify-center shrink-0">
+              <Calendar className="w-8 h-8 text-accent-ink" />
             </div>
             <div>
-              <h4 className="text-lg font-black italic font-manga uppercase mb-1 text-[#F4F1E8]">
+              <h4 className="text-lg font-black italic font-manga uppercase mb-1 text-surface-text">
                 {t('auth.usage.quota_reset_title', 'Réinitialisation des Quotas')}
               </h4>
-              <p className="text-xs text-[#8F94A5] leading-relaxed uppercase font-bold">
+              <p className="text-xs text-surface-muted leading-relaxed uppercase font-bold">
                 {t(
                   'auth.usage.quota_reset_desc',
                   "Vos quotas sont réinitialisés chaque jour à **minuit (UTC)**. En cas de dépassement, l'accès aux fonctionnalités IA (RAG, Génération, Forge) sera restreint jusqu'au prochain cycle ou recharge dans la Power Station.",

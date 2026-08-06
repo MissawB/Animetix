@@ -18,8 +18,8 @@ export const ChapterBookmarkButton: React.FC<Props> = ({ isBookmarked, onToggle,
     onClick={() => onToggle(!isBookmarked)}
     className={`rounded-xl border p-2 transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
       isBookmarked
-        ? 'border-[#FDB913]/50 bg-[#FDB913]/10 text-[#FDB913]'
-        : 'border-white/10 text-white/30 hover:border-white/30 hover:text-white/70'
+        ? 'border-warning-ink/50 bg-[#FDB913]/10 text-warning-ink'
+        : 'border-surface-text/10 text-surface-muted hover:border-surface-text/30 hover:text-surface-text/70'
     }`}
   >
     <Bookmark className="h-4 w-4" fill={isBookmarked ? 'currentColor' : 'none'} />

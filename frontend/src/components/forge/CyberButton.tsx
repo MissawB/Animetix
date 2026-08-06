@@ -29,7 +29,7 @@ export const CyberButton: React.FC<CyberButtonProps> = ({ onClick, children, cla
         },
       }}
       onClick={onClick}
-      className={`font-manga cursor-pointer border-none bg-gradient-to-br from-[#FDB913] to-[#E8442B] uppercase tracking-wide text-[#0B0C10] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FDB913] ${className ?? ''}`}
+      className={`font-manga cursor-pointer border-none bg-gradient-to-br from-[#FDB913] to-[#E8442B] uppercase tracking-wide text-on-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-warning-ink ${className ?? ''}`}
     >
       {children}
     </motion.button>

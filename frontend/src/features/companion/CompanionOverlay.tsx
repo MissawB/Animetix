@@ -28,15 +28,15 @@ const CompanionOverlay: React.FC = () => {
         onClick={toggleOpen}
         className={`pointer-events-auto w-14 h-14 rounded-full flex items-center justify-center shadow-lg transition-colors duration-300 ${
           isOpen ? 'bg-red-500 hover:bg-red-600' : 'bg-indigo-600 hover:bg-indigo-500'
-        } text-white`}
+        } text-surface-text`}
       >
         {isOpen ? <X size={24} /> : <MessageCircle size={24} />}
-        
+
         {!isOpen && (
           <motion.div
             initial={{ opacity: 0, x: 10 }}
             animate={{ opacity: 1, x: 0 }}
-            className="absolute right-16 bg-slate-800 text-white px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap shadow-xl border border-slate-700 hidden sm:block"
+            className="absolute right-16 bg-surface-text text-surface-bg px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap shadow-xl border border-slate-700 hidden sm:block"
           >
             Ask Sensei!
           </motion.div>

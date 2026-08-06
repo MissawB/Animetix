@@ -40,12 +40,12 @@ const SOTABenchmarkPage: React.FC = () => {
 
   return (
     <AnimatedPage>
-      <div className="min-h-[calc(100vh-64px)] bg-[#fffcf0] dark:bg-[#1a1a2e] transition-colors duration-500 bg-manga-overlay">
+      <div className="min-h-[calc(100vh-64px)] bg-surface-bg dark:bg-[#1a1a2e] transition-colors duration-500 bg-manga-overlay">
         <div className="max-w-7xl mx-auto px-6 py-12">
           {/* Header Dashboard */}
-          <header className="mb-16 relative text-black dark:text-white">
+          <header className="mb-16 relative text-surface-text">
             <div className="absolute -top-24 -left-24 w-96 h-96 bg-blue-500/10 blur-[120px] rounded-full -z-10" />
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/5 border border-black/5 dark:border-white/10 text-[10px] font-black uppercase tracking-widest text-blue-500 mb-4">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface-text/5 border border-surface-text/5 text-[10px] font-black uppercase tracking-widest text-blue-500 mb-4">
               <Globe className="w-3 h-3" /> Global Intelligence Metrics
             </div>
             <h1 className="text-7xl font-black italic manga-font tracking-tighter uppercase mb-4">
@@ -60,27 +60,27 @@ const SOTABenchmarkPage: React.FC = () => {
           </header>
 
           {/* Top Model Spotlight */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-16 text-black dark:text-white">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-16 text-surface-text">
             <Card
               padding="none"
-              className="bg-white dark:bg-[#0f0f1a] border-none shadow-2xl rounded-[3.5rem] overflow-hidden relative group"
+              className="bg-surface-card dark:bg-[#0f0f1a] border-none shadow-2xl rounded-[3.5rem] overflow-hidden relative group"
             >
               <div className="absolute top-0 right-0 p-12 opacity-5 group-hover:opacity-10 transition-opacity">
                 <Trophy className="w-48 h-48 -rotate-12" />
               </div>
               <div className="bg-blue-600 px-12 py-6 flex items-center justify-between">
-                <h3 className="text-2xl font-black italic manga-font uppercase text-white flex items-center gap-4">
+                <h3 className="text-2xl font-black italic manga-font uppercase text-surface-text flex items-center gap-4">
                   <Zap className="w-8 h-8 fill-current" /> APEX MODEL
                 </h3>
                 <Badge
                   variant="neutral"
-                  className="bg-black/20 text-white border-none uppercase font-black italic"
+                  className="bg-black/20 text-surface-text border-none uppercase font-black italic"
                 >
                   Leaderboard #1
                 </Badge>
               </div>
               <div className="p-12 relative z-10">
-                <h2 className="text-5xl font-black italic manga-font uppercase mb-2 tracking-tighter text-black dark:text-white">
+                <h2 className="text-5xl font-black italic manga-font uppercase mb-2 tracking-tighter text-surface-text">
                   {top_model.model_id}
                 </h2>
                 <p className="text-[10px] font-black uppercase tracking-widest text-blue-500 mb-8">
@@ -92,11 +92,11 @@ const SOTABenchmarkPage: React.FC = () => {
                     <p className="text-[8px] font-black opacity-30 uppercase mb-2">
                       Arena ELO Score
                     </p>
-                    <p className="text-4xl font-black italic text-black dark:text-white">
+                    <p className="text-4xl font-black italic text-surface-text">
                       {top_model.elo_score}
                     </p>
                   </div>
-                  <div className="border-l border-black/5 dark:border-white/5 pl-8">
+                  <div className="border-l border-surface-text/5 pl-8">
                     <p className="text-[8px] font-black opacity-30 uppercase mb-2">MMLU Accuracy</p>
                     <p className="text-4xl font-black italic text-emerald-500">
                       {top_model.mmlu_score}%
@@ -108,10 +108,10 @@ const SOTABenchmarkPage: React.FC = () => {
 
             <Card
               padding="none"
-              className="bg-white dark:bg-[#0f0f1a] border-none shadow-2xl rounded-[3.5rem] overflow-hidden relative group"
+              className="bg-surface-card dark:bg-[#0f0f1a] border-none shadow-2xl rounded-[3.5rem] overflow-hidden relative group"
             >
-              <div className="bg-gray-50 dark:bg-white/5 px-12 py-6 flex items-center justify-between border-b border-black/5 dark:border-white/5">
-                <h3 className="text-2xl font-black italic manga-font uppercase text-black dark:text-white flex items-center gap-4">
+              <div className="bg-gray-50 dark:bg-surface-text/5 px-12 py-6 flex items-center justify-between border-b border-surface-text/5">
+                <h3 className="text-2xl font-black italic manga-font uppercase text-surface-text flex items-center gap-4">
                   <Code className="w-8 h-8" /> BEST OPEN SOURCE
                 </h3>
                 <Badge
@@ -122,7 +122,7 @@ const SOTABenchmarkPage: React.FC = () => {
                 </Badge>
               </div>
               <div className="p-12 relative z-10">
-                <h2 className="text-5xl font-black italic manga-font uppercase mb-2 tracking-tighter text-black dark:text-white">
+                <h2 className="text-5xl font-black italic manga-font uppercase mb-2 tracking-tighter text-surface-text">
                   {best_open_source.model_id}
                 </h2>
                 <p className="text-[10px] font-black uppercase tracking-widest text-emerald-500 mb-8">
@@ -134,9 +134,9 @@ const SOTABenchmarkPage: React.FC = () => {
                     <p className="text-[8px] font-black opacity-30 uppercase mb-2">
                       Efficiency Rating
                     </p>
-                    <p className="text-4xl font-black italic text-black dark:text-white">S-TIER</p>
+                    <p className="text-4xl font-black italic text-surface-text">S-TIER</p>
                   </div>
-                  <div className="border-l border-black/5 dark:border-white/5 pl-8">
+                  <div className="border-l border-surface-text/5 pl-8">
                     <p className="text-[8px] font-black opacity-30 uppercase mb-2">
                       Context Window
                     </p>
@@ -152,9 +152,9 @@ const SOTABenchmarkPage: React.FC = () => {
           {/* Benchmarks Table */}
           <Card
             padding="none"
-            className="bg-white dark:bg-[#0f0f1a] border-none rounded-[3rem] overflow-hidden mb-16 shadow-2xl"
+            className="bg-surface-card dark:bg-[#0f0f1a] border-none rounded-[3rem] overflow-hidden mb-16 shadow-2xl"
           >
-            <header className="px-12 py-8 border-b border-black/5 dark:border-white/5 flex justify-between items-center text-black dark:text-white">
+            <header className="px-12 py-8 border-b border-surface-text/5 flex justify-between items-center text-surface-text">
               <h3 className="text-2xl font-black italic manga-font uppercase flex items-center gap-3">
                 <BarChart3 className="w-6 h-6 text-blue-500" /> Comparison Matrix
               </h3>
@@ -164,7 +164,7 @@ const SOTABenchmarkPage: React.FC = () => {
             </header>
 
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-black dark:text-white">
+              <table className="w-full text-left text-surface-text">
                 <thead className="bg-gray-50 dark:bg-black/40">
                   <tr>
                     <th className="px-12 py-6 text-[10px] font-black uppercase tracking-[0.2em] opacity-40">
@@ -187,7 +187,7 @@ const SOTABenchmarkPage: React.FC = () => {
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-black/5 dark:divide-white/5">
+                <tbody className="divide-y divide-black/5 dark:divide-surface-text/5">
                   {[...benchmarks]
                     .sort((a: ModelBenchmark, b: ModelBenchmark) => b.elo_score - a.elo_score)
                     .map((m: ModelBenchmark, i: number) => (
@@ -216,7 +216,7 @@ const SOTABenchmarkPage: React.FC = () => {
                         <td className="px-8 py-6 text-center">
                           <Badge
                             variant="neutral"
-                            className="bg-black/5 dark:bg-white/5 border-none font-mono text-xs text-black dark:text-white"
+                            className="bg-black/5 dark:bg-surface-text/5 border-none font-mono text-xs text-surface-text"
                           >
                             {m.elo_score}
                           </Badge>
@@ -247,8 +247,8 @@ const SOTABenchmarkPage: React.FC = () => {
           </Card>
 
           {/* Global Stats Footer */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-black dark:text-white">
-            <Card padding="lg" className="bg-white dark:bg-[#0f0f1a] border-none shadow-xl">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-surface-text">
+            <Card padding="lg" className="bg-surface-card dark:bg-[#0f0f1a] border-none shadow-xl">
               <Activity className="w-8 h-8 text-blue-500 mb-4" />
               <h4 className="text-xs font-black uppercase tracking-widest mb-2">
                 {t('admin.sota.footer_anthropic_title', 'Domination Anthropic')}
@@ -260,7 +260,7 @@ const SOTABenchmarkPage: React.FC = () => {
                 )}
               </p>
             </Card>
-            <Card padding="lg" className="bg-white dark:bg-[#0f0f1a] border-none shadow-xl">
+            <Card padding="lg" className="bg-surface-card dark:bg-[#0f0f1a] border-none shadow-xl">
               <Cpu className="w-8 h-8 text-purple-500 mb-4" />
               <h4 className="text-xs font-black uppercase tracking-widest mb-2">
                 {t('admin.sota.footer_scaling_title', 'Scaling Laws')}
@@ -272,7 +272,7 @@ const SOTABenchmarkPage: React.FC = () => {
                 )}
               </p>
             </Card>
-            <Card padding="lg" className="bg-white dark:bg-[#0f0f1a] border-none shadow-xl">
+            <Card padding="lg" className="bg-surface-card dark:bg-[#0f0f1a] border-none shadow-xl">
               <Sparkles className="w-8 h-8 text-yellow-500 mb-4" />
               <h4 className="text-xs font-black uppercase tracking-widest mb-2">
                 {t('admin.sota.footer_multimodel_title', 'Animetix Multi-Model')}

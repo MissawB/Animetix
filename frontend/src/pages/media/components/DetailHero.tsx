@@ -44,7 +44,7 @@ export const DetailHero: React.FC<DetailHeroProps> = ({ item, mediaType, itemId 
   });
 
   return (
-    <header className="relative w-full overflow-hidden border-b border-[#F4F1E8]/10 bg-[#0B0C10] text-[#F4F1E8]">
+    <header className="relative w-full overflow-hidden border-b border-surface-text/10 bg-surface-bg text-surface-text">
       <div className="pointer-events-none absolute inset-0">
         <img
           src={item.image}
@@ -59,7 +59,7 @@ export const DetailHero: React.FC<DetailHeroProps> = ({ item, mediaType, itemId 
       <div className="relative z-10 mx-auto flex min-h-[55vh] w-full max-w-7xl flex-col px-4 pt-10 sm:px-6">
         <Link
           to="/explore/"
-          className="group inline-flex items-center gap-2 self-start text-[10px] font-black uppercase tracking-widest text-[#8F94A5] no-underline transition-colors hover:text-[#F4F1E8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FDB913]"
+          className="group inline-flex items-center gap-2 self-start text-[10px] font-black uppercase tracking-widest text-surface-muted no-underline transition-colors hover:text-surface-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-warning-ink"
         >
           <ArrowLeft className="h-3 w-3 transition-transform group-hover:-translate-x-1" />{' '}
           {t('media.detail.back_nexus_link', 'Retour au Nexus')}
@@ -67,17 +67,17 @@ export const DetailHero: React.FC<DetailHeroProps> = ({ item, mediaType, itemId 
         <div className="mt-auto flex flex-col items-start gap-8 pb-10 pt-12 md:flex-row md:items-end">
           <div className="relative flex-none">
             <span
-              className="absolute -inset-1.5 translate-x-3 translate-y-3 rounded-sm border-2 border-[#E8442B]/60"
+              className="absolute -inset-1.5 translate-x-3 translate-y-3 rounded-sm border-2 border-shu/60"
               aria-hidden
             />
             <img
               src={item.image}
-              className="relative aspect-[2/3] w-44 rounded-sm object-cover shadow-[0_24px_60px_-12px_rgba(0,0,0,0.8)] ring-1 ring-[#F4F1E8]/15 md:w-52"
+              className="relative aspect-[2/3] w-44 rounded-sm object-cover shadow-[0_24px_60px_-12px_rgba(0,0,0,0.8)] ring-1 ring-surface-text/15 md:w-52"
               alt={item.title}
               fetchPriority="high"
               decoding="async"
             />
-            <span className="explore-stamp absolute -left-2 -top-2 -rotate-3 bg-[#0B0C10]/90">
+            <span className="explore-stamp absolute -left-2 -top-2 -rotate-3 bg-surface-bg/90">
               {mediaType.toUpperCase()}
               {jp && (
                 <span aria-hidden className="ml-1.5 font-normal">
@@ -91,37 +91,37 @@ export const DetailHero: React.FC<DetailHeroProps> = ({ item, mediaType, itemId 
               {item.genres?.map((g: string) => (
                 <span
                   key={g}
-                  className="rounded-sm border border-[#F4F1E8]/15 px-2.5 py-1 text-[9px] font-black uppercase tracking-widest text-[#8F94A5]"
+                  className="rounded-sm border border-surface-text/15 px-2.5 py-1 text-[9px] font-black uppercase tracking-widest text-surface-muted"
                 >
                   {g}
                 </span>
               ))}
             </div>
-            <h1 className="font-manga text-4xl font-black uppercase italic leading-none tracking-tighter text-[#F4F1E8] md:text-6xl">
+            <h1 className="font-manga text-4xl font-black uppercase italic leading-none tracking-tighter text-surface-text md:text-6xl">
               {item.title}
             </h1>
             {subTitles.length > 0 && (
-              <p className="text-sm font-bold uppercase tracking-[0.2em] text-[#F4F1E8]/40 md:text-base">
+              <p className="text-sm font-bold uppercase tracking-[0.2em] text-surface-muted md:text-base">
                 {subTitles.join(' · ')}
               </p>
             )}
             <div className="flex flex-wrap items-center gap-6 text-sm font-bold">
               {item.rating != null && (
-                <span className="flex items-center gap-1.5 text-lg font-black text-[#FDB913]">
+                <span className="flex items-center gap-1.5 text-lg font-black text-warning-ink">
                   <Star className="h-4 w-4" fill="currentColor" aria-hidden="true" />
                   {item.rating.toFixed(1)}
-                  <span className="text-[10px] font-bold uppercase tracking-widest text-[#8F94A5]">
+                  <span className="text-[10px] font-bold uppercase tracking-widest text-surface-muted">
                     / 100
                   </span>
                 </span>
               )}
-              <span className="text-[#F4F1E8]/80">{item.year || 'TBA'}</span>
+              <span className="text-surface-text/80">{item.year || 'TBA'}</span>
               {item.popularity != null && (
                 <span
-                  className="flex items-center gap-2 text-[#8F94A5]"
+                  className="flex items-center gap-2 text-surface-muted"
                   title={t('media.detail.popularity', 'Popularité')}
                 >
-                  <TrendingUp className="h-4 w-4 text-[#E8442B]" aria-hidden="true" />
+                  <TrendingUp className="h-4 w-4 text-accent-ink" aria-hidden="true" />
                   {item.popularity.toLocaleString('fr-FR')}
                 </span>
               )}
@@ -133,7 +133,7 @@ export const DetailHero: React.FC<DetailHeroProps> = ({ item, mediaType, itemId 
                     as={Link}
                     to={`/media/manga/${itemId}/1/`}
                     variant="primary"
-                    className="group border-none !bg-[#E8442B] text-[#F4F1E8] hover:!bg-[#c93a24]"
+                    className="group border-none !bg-shu text-on-accent hover:!bg-[#c93a24]"
                   >
                     <BookOpen className="h-5 w-5" /> {t('media.detail.read_manga', 'LIRE LE MANGA')}
                   </Button>
@@ -145,7 +145,7 @@ export const DetailHero: React.FC<DetailHeroProps> = ({ item, mediaType, itemId 
               <ShareButton title={item.title} />
             </div>
             {categoriesEnabled && categoryData && (
-              <div className="flex flex-wrap items-center gap-2 pt-1 text-[10px] font-bold uppercase tracking-widest text-[#8F94A5]">
+              <div className="flex flex-wrap items-center gap-2 pt-1 text-[10px] font-bold uppercase tracking-widest text-surface-muted">
                 <span>
                   {t('media.detail.categories_label', 'Catégories :')}{' '}
                   {categoryData.categories.length > 0
@@ -160,7 +160,7 @@ export const DetailHero: React.FC<DetailHeroProps> = ({ item, mediaType, itemId 
                     'Modifier les catégories de {{title}}',
                     { title: item.title },
                   )}
-                  className="inline-flex items-center gap-1.5 rounded-sm border border-[#F4F1E8]/15 px-2 py-1 text-[#F4F1E8]/80 transition-colors hover:text-[#F4F1E8]"
+                  className="inline-flex items-center gap-1.5 rounded-sm border border-surface-text/15 px-2 py-1 text-surface-text/80 transition-colors hover:text-surface-text"
                 >
                   <Tags className="h-3 w-3" />
                   {t('media.detail.categories_button', 'Modifier')}

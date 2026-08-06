@@ -62,7 +62,7 @@ const ClubDiscoveryPage: React.FC = () => {
   const themes = ['All', 'Shonen', 'Shojo', 'Seinen', 'Sci-Fi', 'Slice of Life', 'General'];
 
   return (
-    <div className="min-h-screen w-full bg-[#0B0C10] px-4 py-12 pt-20 text-[#F4F1E8] sm:px-6">
+    <div className="min-h-screen w-full bg-surface-bg px-4 py-12 pt-20 text-surface-text sm:px-6">
       <div className="mx-auto max-w-7xl">
         <header className="relative mb-12">
           <div
@@ -75,37 +75,37 @@ const ClubDiscoveryPage: React.FC = () => {
                 <span className="explore-stamp -rotate-2" aria-hidden>
                   部
                 </span>
-                <span className="text-[10px] font-black uppercase tracking-[0.3em] text-[#E8442B]">
+                <span className="text-[10px] font-black uppercase tracking-[0.3em] text-accent-ink">
                   Nexus social · Cercles
                 </span>
               </div>
-              <h1 className="font-manga mt-4 text-4xl font-black uppercase italic leading-none tracking-tighter text-[#F4F1E8] md:text-6xl">
-                Club <span className="text-[#E8442B]">Discovery</span>
+              <h1 className="font-manga mt-4 text-4xl font-black uppercase italic leading-none tracking-tighter text-surface-text md:text-6xl">
+                Club <span className="text-accent-ink">Discovery</span>
               </h1>
-              <p className="mt-4 max-w-2xl text-base leading-relaxed text-[#8F94A5]">
+              <p className="mt-4 max-w-2xl text-base leading-relaxed text-surface-muted">
                 {t('social.discovery.subtitle', 'Rejoignez une communauté ou créez la vôtre.')}
               </p>
             </div>
             <button
               onClick={() => setIsModalOpen(true)}
-              className="inline-flex flex-none items-center justify-center gap-2 rounded-xl border-none bg-[#E8442B] px-8 py-4 font-manga text-base font-black uppercase italic text-[#F4F1E8] transition-colors hover:bg-[#c93a24] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FDB913] cursor-pointer"
+              className="inline-flex flex-none items-center justify-center gap-2 rounded-xl border-none bg-shu px-8 py-4 font-manga text-base font-black uppercase italic text-on-accent transition-colors hover:bg-shu-bright focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-warning-ink cursor-pointer"
             >
               <Plus className="w-5 h-5" /> {t('social.discovery.create_club', 'Créer un Club')}
             </button>
           </div>
-          <span className="relative mt-8 block h-px bg-[#F4F1E8]/10" aria-hidden />
+          <span className="relative mt-8 block h-px bg-surface-text/10" aria-hidden />
         </header>
 
         <Modal
           isOpen={isModalOpen}
           onClose={() => setIsModalOpen(false)}
           title={
-            <span className="text-2xl font-black italic font-manga uppercase text-[#F4F1E8]">
+            <span className="text-2xl font-black italic font-manga uppercase text-surface-text">
               {t('social.discovery.new_nexus', 'Nouveau Nexus Social')}
             </span>
           }
           size="md"
-          contentClassName="bg-[#0F1016] border border-[#F4F1E8]/10 rounded-2xl shadow-2xl"
+          contentClassName="bg-surface-card border border-surface-text/10 rounded-2xl shadow-2xl"
         >
           <form
             className="space-y-8"
@@ -117,7 +117,7 @@ const ClubDiscoveryPage: React.FC = () => {
             <div className="space-y-2">
               <label
                 htmlFor="club-name"
-                className="text-[10px] font-black uppercase tracking-widest text-[#8F94A5] ml-1"
+                className="text-[10px] font-black uppercase tracking-widest text-surface-muted ml-1"
               >
                 {t('social.discovery.club_name', 'Nom du Club')}
               </label>
@@ -126,7 +126,7 @@ const ClubDiscoveryPage: React.FC = () => {
                 required
                 type="text"
                 aria-label={t('social.discovery.club_name', 'Nom du Club')}
-                className="w-full rounded-xl border border-[#F4F1E8]/15 bg-[#0B0C10] px-6 py-4 text-sm font-medium text-[#F4F1E8] outline-none transition-colors placeholder:text-[#8F94A5]/60 focus:border-[#FDB913]"
+                className="w-full rounded-xl border border-surface-text/15 bg-surface-bg px-6 py-4 text-sm font-medium text-surface-text outline-none transition-colors placeholder:text-surface-muted/60 focus:border-warning-ink"
                 placeholder={t(
                   'social.discovery.club_name_placeholder',
                   'ex: Les Héritiers du Lore',
@@ -139,13 +139,13 @@ const ClubDiscoveryPage: React.FC = () => {
               <div className="space-y-2">
                 <label
                   htmlFor="club-theme"
-                  className="text-[10px] font-black uppercase tracking-widest text-[#8F94A5] ml-1"
+                  className="text-[10px] font-black uppercase tracking-widest text-surface-muted ml-1"
                 >
                   {t('social.discovery.main_theme', 'Thème Principal')}
                 </label>
                 <select
                   id="club-theme"
-                  className="w-full appearance-none rounded-xl border border-[#F4F1E8]/15 bg-[#0B0C10] px-6 py-4 text-sm font-medium text-[#F4F1E8] outline-none transition-colors focus:border-[#FDB913]"
+                  className="w-full appearance-none rounded-xl border border-surface-text/15 bg-surface-bg px-6 py-4 text-sm font-medium text-surface-text outline-none transition-colors focus:border-warning-ink"
                   value={newClub.theme}
                   onChange={(e) => setNewClub({ ...newClub, theme: e.target.value })}
                 >
@@ -159,21 +159,21 @@ const ClubDiscoveryPage: React.FC = () => {
                 </select>
               </div>
               <div className="space-y-2">
-                <span className="text-[10px] font-black uppercase tracking-widest text-[#8F94A5] ml-1 block">
+                <span className="text-[10px] font-black uppercase tracking-widest text-surface-muted ml-1 block">
                   {t('social.discovery.confidentiality', 'Confidentialité')}
                 </span>
-                <div className="flex rounded-xl border border-[#F4F1E8]/15 bg-[#0B0C10] p-1">
+                <div className="flex rounded-xl border border-surface-text/15 bg-surface-bg p-1">
                   <button
                     type="button"
                     onClick={() => setNewClub({ ...newClub, is_private: false })}
-                    className={`flex-1 rounded-lg py-3 text-[10px] font-black uppercase transition-colors ${!newClub.is_private ? 'bg-[#F4F1E8] text-[#0B0C10]' : 'text-[#8F94A5]'}`}
+                    className={`flex-1 rounded-lg py-3 text-[10px] font-black uppercase transition-colors ${!newClub.is_private ? 'bg-surface-text text-on-accent' : 'text-surface-muted'}`}
                   >
                     {t('social.discovery.public', 'Public')}
                   </button>
                   <button
                     type="button"
                     onClick={() => setNewClub({ ...newClub, is_private: true })}
-                    className={`flex-1 rounded-lg py-3 text-[10px] font-black uppercase transition-colors ${newClub.is_private ? 'bg-[#E8442B] text-[#F4F1E8]' : 'text-[#8F94A5]'}`}
+                    className={`flex-1 rounded-lg py-3 text-[10px] font-black uppercase transition-colors ${newClub.is_private ? 'bg-shu text-on-accent' : 'text-surface-muted'}`}
                   >
                     {t('social.discovery.private', 'Privé')}
                   </button>
@@ -183,7 +183,7 @@ const ClubDiscoveryPage: React.FC = () => {
             <div className="space-y-2">
               <label
                 htmlFor="club-description"
-                className="text-[10px] font-black uppercase tracking-widest text-[#8F94A5] ml-1"
+                className="text-[10px] font-black uppercase tracking-widest text-surface-muted ml-1"
               >
                 {t('social.discovery.description', 'Description (Lore)')}
               </label>
@@ -192,7 +192,7 @@ const ClubDiscoveryPage: React.FC = () => {
                 required
                 rows={4}
                 aria-label={t('social.discovery.description', 'Description (Lore)')}
-                className="w-full resize-none rounded-xl border border-[#F4F1E8]/15 bg-[#0B0C10] px-6 py-4 text-sm font-medium text-[#F4F1E8] outline-none transition-colors placeholder:text-[#8F94A5]/60 focus:border-[#FDB913]"
+                className="w-full resize-none rounded-xl border border-surface-text/15 bg-surface-bg px-6 py-4 text-sm font-medium text-surface-text outline-none transition-colors placeholder:text-surface-muted/60 focus:border-warning-ink"
                 placeholder={t(
                   'social.discovery.description_placeholder',
                   "Décrivez l'objectif du club...",
@@ -204,7 +204,7 @@ const ClubDiscoveryPage: React.FC = () => {
             <Button
               type="submit"
               disabled={createMutation.isPending}
-              className="w-full rounded-xl !bg-[#E8442B] py-5 font-manga text-xs font-black uppercase italic tracking-widest !text-[#F4F1E8] transition-colors hover:!bg-[#c93a24] disabled:opacity-50"
+              className="w-full rounded-xl !bg-shu py-5 font-manga text-xs font-black uppercase italic tracking-widest !text-on-accent transition-colors hover:!bg-[#c93a24] disabled:opacity-50"
             >
               {createMutation.isPending
                 ? t('social.discovery.creating', 'Création du Nexus...')
@@ -216,8 +216,8 @@ const ClubDiscoveryPage: React.FC = () => {
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-12">
           {/* Filters */}
           <div className="lg:col-span-1 space-y-6">
-            <section className="h-fit rounded-2xl border border-[#F4F1E8]/10 bg-[#0F1016] p-6 sm:p-8">
-              <h3 className="mb-6 flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-[#8F94A5]">
+            <section className="h-fit rounded-2xl border border-surface-text/10 bg-surface-card p-6 sm:p-8">
+              <h3 className="mb-6 flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-surface-muted">
                 <Search className="w-4 h-4" /> Nexus Filter
               </h3>
               <div className="space-y-8">
@@ -233,13 +233,13 @@ const ClubDiscoveryPage: React.FC = () => {
                       'social.discovery.search_club_placeholder',
                       'Rechercher un club...',
                     )}
-                    className="w-full rounded-xl border border-[#F4F1E8]/15 bg-[#0B0C10] px-4 py-4 text-xs font-medium text-[#F4F1E8] outline-none transition-colors placeholder:text-[#8F94A5]/60 focus:border-[#FDB913]"
+                    className="w-full rounded-xl border border-surface-text/15 bg-surface-bg px-4 py-4 text-xs font-medium text-surface-text outline-none transition-colors placeholder:text-surface-muted/60 focus:border-warning-ink"
                     value={filter}
                     onChange={(e) => setFilter(e.target.value)}
                   />
                 </div>
                 <div className="space-y-4">
-                  <span className="block text-[8px] font-black uppercase tracking-[0.2em] text-[#8F94A5]">
+                  <span className="block text-[8px] font-black uppercase tracking-[0.2em] text-surface-muted">
                     {t('social.discovery.thematic_sector', 'Secteur Thématique')}
                   </span>
                   <div className="flex flex-col gap-2">
@@ -249,8 +249,8 @@ const ClubDiscoveryPage: React.FC = () => {
                         onClick={() => setSelectedTheme(theme)}
                         className={`rounded-xl px-4 py-3 text-left text-[10px] font-black uppercase tracking-widest transition-colors ${
                           selectedTheme === theme
-                            ? 'bg-[#E8442B] text-[#F4F1E8]'
-                            : 'bg-[#F4F1E8]/5 text-[#8F94A5] hover:bg-[#F4F1E8]/10'
+                            ? 'bg-shu text-on-accent'
+                            : 'bg-surface-text/5 text-surface-muted hover:bg-surface-text/10'
                         }`}
                       >
                         {theme}
@@ -261,7 +261,7 @@ const ClubDiscoveryPage: React.FC = () => {
               </div>
             </section>
 
-            <section className="rounded-2xl border border-[#E8442B]/25 bg-[#E8442B]/[0.05] p-6 sm:p-8 text-[#E8442B]/70">
+            <section className="rounded-2xl border border-shu/25 bg-shu/[0.05] p-6 sm:p-8 text-accent-ink/70">
               <Shield className="mb-4 h-10 w-10 opacity-40" />
               <p className="text-[10px] font-bold uppercase italic leading-relaxed">
                 {t(
@@ -278,38 +278,38 @@ const ClubDiscoveryPage: React.FC = () => {
               {filteredClubs.map((club) => (
                 <div
                   key={club.id}
-                  className="group relative overflow-hidden rounded-2xl border border-[#F4F1E8]/10 bg-[#0F1016] p-8 transition-colors hover:border-[#F4F1E8]/20"
+                  className="group relative overflow-hidden rounded-2xl border border-surface-text/10 bg-surface-card p-8 transition-colors hover:border-surface-text/20"
                 >
                   {/* Decor */}
-                  <Layout className="absolute -right-8 -bottom-8 h-40 w-40 rotate-12 text-[#F4F1E8] opacity-[0.03] transition-opacity group-hover:opacity-[0.06]" />
+                  <Layout className="absolute -right-8 -bottom-8 h-40 w-40 rotate-12 text-surface-text opacity-[0.03] transition-opacity group-hover:opacity-[0.06]" />
 
                   <div className="mb-6 flex items-start justify-between">
-                    <div className="rounded-xl bg-[#E8442B]/10 p-4 text-[#E8442B] transition-transform group-hover:scale-110">
+                    <div className="rounded-xl bg-shu/10 p-4 text-accent-ink transition-transform group-hover:scale-110">
                       <Users className="w-8 h-8" />
                     </div>
                     <Badge
                       variant="neutral"
-                      className="!bg-[#F4F1E8]/5 !border-[#F4F1E8]/10 text-[8px] font-black uppercase tracking-widest !text-[#8F94A5]"
+                      className="!bg-surface-text/5 !border-surface-text/10 text-[8px] font-black uppercase tracking-widest !text-surface-muted"
                     >
                       {club.theme}
                     </Badge>
                   </div>
-                  <h2 className="font-manga mb-3 text-2xl font-black uppercase italic leading-none tracking-tight text-[#F4F1E8] transition-colors group-hover:text-[#E8442B]">
+                  <h2 className="font-manga mb-3 text-2xl font-black uppercase italic leading-none tracking-tight text-surface-text transition-colors group-hover:text-accent-ink">
                     {club.name}
                   </h2>
-                  <p className="mb-8 line-clamp-2 text-xs font-medium uppercase italic tracking-wide text-[#8F94A5]">
+                  <p className="mb-8 line-clamp-2 text-xs font-medium uppercase italic tracking-wide text-surface-muted">
                     "{club.description}"
                   </p>
-                  <div className="mt-auto flex items-center justify-between border-t border-[#F4F1E8]/10 pt-6">
-                    <span className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-[#8F94A5]">
-                      <Sparkles className="h-3 w-3 text-[#FDB913]" />{' '}
+                  <div className="mt-auto flex items-center justify-between border-t border-surface-text/10 pt-6">
+                    <span className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-surface-muted">
+                      <Sparkles className="h-3 w-3 text-warning-ink" />{' '}
                       {t('social.discovery.member_count', '{{count}} Membres', {
                         count: club.member_count,
                       })}
                     </span>
                     <Link
                       to={`/clubs/${club.id}`}
-                      className="rounded-xl bg-[#F4F1E8] px-8 py-3 text-[10px] font-black uppercase tracking-widest text-[#0B0C10] no-underline transition-colors hover:bg-[#FDB913]"
+                      className="rounded-xl bg-surface-text px-8 py-3 text-[10px] font-black uppercase tracking-widest text-on-accent no-underline transition-colors hover:bg-[#FDB913]"
                     >
                       {t('social.discovery.join', 'Rejoindre')}
                     </Link>
@@ -319,9 +319,9 @@ const ClubDiscoveryPage: React.FC = () => {
             </div>
 
             {filteredClubs.length === 0 && (
-              <div className="rounded-2xl border border-dashed border-[#F4F1E8]/15 py-32 text-center">
-                <Users className="mx-auto mb-6 h-24 w-24 text-[#8F94A5]/30" />
-                <p className="font-manga text-2xl font-black uppercase italic text-[#F4F1E8]/40">
+              <div className="rounded-2xl border border-dashed border-surface-text/15 py-32 text-center">
+                <Users className="mx-auto mb-6 h-24 w-24 text-surface-muted/30" />
+                <p className="font-manga text-2xl font-black uppercase italic text-surface-muted">
                   {t('social.discovery.no_nexus', 'Aucun Nexus actif dans ce secteur')}
                 </p>
               </div>

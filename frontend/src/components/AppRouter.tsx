@@ -26,7 +26,7 @@ import App from '../App';
 const NotFoundPage = lazy(() => import('../pages/utils/NotFoundPage'));
 
 const Loading: React.FC = () => (
-  <div className="p-20 text-center text-white font-black animate-pulse uppercase tracking-[0.3em]">
+  <div className="p-20 text-center text-surface-text font-black animate-pulse uppercase tracking-[0.3em]">
     Initialisation du système...
   </div>
 );

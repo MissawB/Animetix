@@ -34,6 +34,14 @@ export default {
         'surface-bg': 'rgb(var(--color-bg) / <alpha-value>)',
         'surface-text': 'rgb(var(--color-text) / <alpha-value>)',
         'surface-card': 'rgb(var(--color-card) / <alpha-value>)',
+        // Un token par rôle SÉMANTIQUE, chacun avec sa valeur dans les deux
+        // éditions (cf. index.css). Sans eux la conversion d'une page est
+        // impossible : aucune couleur de l'édition de nuit ne tient sur du
+        // papier — le crème tombe à 1.13:1, le jaune à 1.73, le shu à 3.97.
+        'surface-muted': 'rgb(var(--color-muted) / <alpha-value>)',
+        'accent-ink': 'rgb(var(--color-accent-ink) / <alpha-value>)',
+        'warning-ink': 'rgb(var(--color-warning-ink) / <alpha-value>)',
+        'on-accent': 'rgb(var(--color-on-accent) / <alpha-value>)',
         
         // Accent SHU (édition de nuit). Un seul rouge ne peut pas atteindre 4.5:1
         // à la fois en TEXTE sur fond sombre (doit être clair) et en FOND sous

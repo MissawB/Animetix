@@ -15,10 +15,10 @@ export const EthicsCommitmentsCard: React.FC<{ ethicsScore: number | null }> = (
         aria-hidden="true"
       />
       <div className="relative">
-        <h3 className="font-manga mb-8 text-3xl font-black uppercase italic leading-tight tracking-tighter text-[#F4F1E8]">
+        <h3 className="font-manga mb-8 text-3xl font-black uppercase italic leading-tight tracking-tighter text-surface-text">
           {t('social.transparency.ethics_title', 'ENGAGEMENTS ÉTHIQUES')}
         </h3>
-        <div className="space-y-6 text-sm font-bold uppercase italic tracking-wider text-[#F4F1E8]/80">
+        <div className="space-y-6 text-sm font-bold uppercase italic tracking-wider text-surface-text/80">
           <p className="flex items-center gap-4">
             <ShieldCheck className="h-5 w-5 flex-none text-[#5D7FD3]" aria-hidden="true" />{' '}
             {t('social.transparency.ethics_1', "Aucune donnée utilisateur n'est revendue.")}
@@ -33,17 +33,17 @@ export const EthicsCommitmentsCard: React.FC<{ ethicsScore: number | null }> = (
           </p>
         </div>
       </div>
-      <div className="relative mt-12 border-t border-[#F4F1E8]/10 pt-8">
+      <div className="relative mt-12 border-t border-surface-text/10 pt-8">
         <div className="flex items-end justify-between">
-          <span className="text-[10px] font-black uppercase italic tracking-widest text-[#8F94A5]">
+          <span className="text-[10px] font-black uppercase italic tracking-widest text-surface-muted">
             Algorithmic Trust Score
           </span>
           {ethicsScore != null ? (
-            <span className="font-manga text-6xl font-black italic leading-none text-[#FDB913]">
+            <span className="font-manga text-6xl font-black italic leading-none text-warning-ink">
               {ethicsScore}%
             </span>
           ) : (
-            <span className="text-lg font-black uppercase italic tracking-widest text-[#8F94A5]">
+            <span className="text-lg font-black uppercase italic tracking-widest text-surface-muted">
               {t('social.transparency.insufficient_data', 'Données insuffisantes')}
             </span>
           )}

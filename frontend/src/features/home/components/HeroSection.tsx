@@ -30,17 +30,17 @@ export const HeroSection: React.FC = () => {
       <div className="explore-halftone absolute inset-0 pointer-events-none" aria-hidden />
       {/* Sceau volume, très discret */}
       <span
-        className="font-manga pointer-events-none absolute -top-2 right-6 md:right-24 text-[10rem] leading-none font-black italic text-[#F4F1E8]/[0.04] select-none"
+        className="font-manga pointer-events-none absolute -top-2 right-6 md:right-24 text-[10rem] leading-none font-black italic text-surface-text/[0.04] select-none"
         aria-hidden
       >
         巻
       </span>
 
       <div className="z-10 md:w-1/2 text-left">
-        <h1 className="text-6xl md:text-8xl font-black italic tracking-tighter mb-8 uppercase text-[#F4F1E8] font-manga leading-none">
-          ANIME<span className="text-shu-bright">TIX</span>
+        <h1 className="text-6xl md:text-8xl font-black italic tracking-tighter mb-8 uppercase text-surface-text font-manga leading-none">
+          ANIME<span className="text-accent-ink">TIX</span>
         </h1>
-        <p className="text-xl md:text-2xl mb-10 text-[#8F94A5] font-medium leading-relaxed max-w-lg">
+        <p className="text-xl md:text-2xl mb-10 text-surface-muted font-medium leading-relaxed max-w-lg">
           {isEn
             ? 'Artificial intelligence in service of your passion.'
             : t('home.hero_tagline', "L'intelligence artificielle au service de votre passion.")}
@@ -48,13 +48,13 @@ export const HeroSection: React.FC = () => {
         <div className="flex flex-wrap gap-6">
           <Link
             to="/daily-challenge/"
-            className="bg-[#E8442B] hover:bg-[#c9391f] text-[#0B0C10] font-manga font-black italic uppercase text-sm py-4 px-10 rounded-2xl hover:scale-105 active:scale-95 transition-all no-underline inline-block border border-[#E8442B]"
+            className="bg-shu hover:bg-[#c9391f] text-on-accent font-manga font-black italic uppercase text-sm py-4 px-10 rounded-2xl hover:scale-105 active:scale-95 transition-all no-underline inline-block border border-shu"
           >
             {t('nav.daily', 'Défi Quotidien')}
           </Link>
           <Link
             to="/leaderboard/"
-            className="bg-[#0F1016] text-[#F4F1E8] font-manga font-black italic py-4 px-10 rounded-2xl text-sm tracking-wider uppercase transition-all duration-300 border border-[#F4F1E8]/10 hover:border-[#FDB913]/60 hover:text-[#FDB913] hover:scale-105 active:scale-95 no-underline inline-block"
+            className="bg-surface-card text-surface-text font-manga font-black italic py-4 px-10 rounded-2xl text-sm tracking-wider uppercase transition-all duration-300 border border-surface-text/10 hover:border-warning-ink/60 hover:text-warning-ink hover:scale-105 active:scale-95 no-underline inline-block"
           >
             {t('nav.leaderboard', 'Classement')}
           </Link>

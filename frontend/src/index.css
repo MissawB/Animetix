@@ -13,10 +13,21 @@
   --color-accent: 253 185 19; /* #fdb913 */
   --color-accent-drift: #fdb913;
 
-  /* Surface Tokens */
-  --color-bg: 241 243 245;
-  --color-text: 26 26 46;
-  --color-card: 255 255 255;
+  /* ── Surfaces : ÉDITION DU MATIN ─────────────────────────────────────────
+     Le pendant clair de l'édition de nuit. Un magazine de manga ne se tire pas
+     sur du blanc : `bg` est une trame de papier journal légèrement olive, et
+     `card` un feuillet plus clair posé dessus — les cartes se lisent comme des
+     pages collées, pas comme des boîtes blanches flottantes. L'encre est un
+     noir d'impression chaud (#16150F) et non l'ancien bleu-nuit froid.
+     Chaque valeur est choisie par mesure, pas à l'œil — contrastes en regard.
+     Triplets séparés par des ESPACES : `<alpha-value>` en dépend. */
+  --color-bg: 231 231 225; /* #E7E7E1 papier journal */
+  --color-text: 22 21 15; /* #16150F encre — 14.73 sur papier, 16.91 sur feuillet */
+  --color-card: 247 246 242; /* #F7F6F2 feuillet */
+  --color-muted: 99 96 90; /* #63605A gris imprimé — 5.05 / 5.79 */
+  --color-accent-ink: 168 45 26; /* #A82D1A shu qui a bu dans le papier — 5.54 / 6.36 */
+  --color-warning-ink: 122 83 0; /* #7A5300 ambre imprimé — 5.52 / 6.34 */
+  --color-on-accent: 22 21 15; /* encre sur une surface shu pleine — 4.61 */
   --color-card-border: 0 0 0;
   --opacity-card-border: 0.05;
 
@@ -34,9 +45,20 @@
 
 [data-bs-theme='dark'],
 .dark {
-  --color-bg: 15 15 26;
-  --color-text: 241 242 246;
-  --color-card: 26 26 46;
+  /* Réalignés le 2026-08-06 sur la palette « édition de nuit », qui est la
+     véritable identité sombre du produit : 30 pages la codent en dur
+     (#0B0C10 fond, #0F1016 panneau, #F4F1E8 texte) pendant que ces tokens
+     décrivaient encore un bleu-nuit antérieur. Sans cet alignement, convertir
+     une page vers `bg-surface-bg` changerait aussi son rendu SOMBRE — la
+     conversion doit être neutre en sombre pour n'apporter que le mode clair.
+     Triplets séparés par des ESPACES : `<alpha-value>` en dépend. */
+  --color-bg: 11 12 16; /* #0B0C10 */
+  --color-text: 244 241 232; /* #F4F1E8 crème — 17.31 sur le fond, 16.81 sur le panneau */
+  --color-card: 15 16 22; /* #0F1016 */
+  --color-muted: 143 148 165; /* #8F94A5 — 6.47 / 6.28 */
+  --color-accent-ink: 255 106 77; /* #FF6A4D shu-bright — 6.91 / 6.19 */
+  --color-warning-ink: 253 185 19; /* #FDB913 — 11.29 */
+  --color-on-accent: 11 12 16; /* encre sur une surface shu pleine — 4.93 */
   --color-card-border: 255 255 255;
   --opacity-card-border: 0.05;
   --shadow-card: 0 10px 50px -12px rgba(0, 0, 0, 0.5);

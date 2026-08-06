@@ -37,10 +37,10 @@ const SectionTitle: React.FC<{ children: React.ReactNode; className?: string }> 
 }) => (
   <div className={`mb-6 flex items-center gap-3 ${className}`}>
     <span className="h-4 w-1 flex-none bg-[#FDB913]" aria-hidden />
-    <h2 className="font-manga text-sm font-black uppercase italic tracking-wide text-[#F4F1E8]">
+    <h2 className="font-manga text-sm font-black uppercase italic tracking-wide text-surface-text">
       {children}
     </h2>
-    <span className="h-px flex-1 bg-[#F4F1E8]/10" aria-hidden />
+    <span className="h-px flex-1 bg-surface-text/10" aria-hidden />
   </div>
 );
 
@@ -127,9 +127,9 @@ const OpenDataPage: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div className="flex min-h-screen w-full flex-col items-center justify-center gap-4 bg-[#0B0C10] text-center">
-        <Loader2 className="h-10 w-10 animate-spin text-[#FDB913]" aria-hidden="true" />
-        <p className="animate-pulse text-xs font-black uppercase tracking-[0.3em] text-[#8F94A5]">
+      <div className="flex min-h-screen w-full flex-col items-center justify-center gap-4 bg-surface-bg text-center">
+        <Loader2 className="h-10 w-10 animate-spin text-warning-ink" aria-hidden="true" />
+        <p className="animate-pulse text-xs font-black uppercase tracking-[0.3em] text-surface-muted">
           {t('social.opendata.loading', 'Synchronisation avec le dépôt open-source...')}
         </p>
       </div>
@@ -156,11 +156,11 @@ const OpenDataPage: React.FC = () => {
         {datasets.map((dataset) => (
           <article
             key={dataset.id}
-            className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-[#F4F1E8]/10 bg-[#0F1016] p-6 transition-all duration-300 hover:-translate-y-1 hover:border-[#FDB913]/60"
+            className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-surface-text/10 bg-surface-card p-6 transition-all duration-300 hover:-translate-y-1 hover:border-warning-ink/60"
           >
             <span
               aria-hidden
-              className="pointer-events-none absolute -bottom-5 -right-2 select-none text-[5.5rem] font-black leading-none text-[#F4F1E8]/[0.045] transition-colors duration-500 group-hover:text-[#FDB913]/[0.08]"
+              className="pointer-events-none absolute -bottom-5 -right-2 select-none text-[5.5rem] font-black leading-none text-surface-text/[0.045] transition-colors duration-500 group-hover:text-warning-ink/[0.08]"
             >
               開
             </span>
@@ -174,42 +174,42 @@ const OpenDataPage: React.FC = () => {
                 >
                   開
                 </span>
-                <span className="rounded bg-[#F4F1E8]/5 px-2 py-0.5 text-[9px] font-black uppercase tracking-wider text-[#8F94A5]">
+                <span className="rounded bg-surface-text/5 px-2 py-0.5 text-[9px] font-black uppercase tracking-wider text-surface-muted">
                   {t('social.opendata.format', 'Format')} {dataset.format}
                 </span>
               </div>
 
-              <h4 className="font-manga text-lg font-black uppercase italic tracking-tight text-[#F4F1E8]">
+              <h4 className="font-manga text-lg font-black uppercase italic tracking-tight text-surface-text">
                 {dataset.name}
               </h4>
-              <p className="text-xs leading-relaxed text-[#8F94A5]">{dataset.description}</p>
+              <p className="text-xs leading-relaxed text-surface-muted">{dataset.description}</p>
 
               {/* Métadonnées */}
               <div className="grid grid-cols-2 gap-3">
-                <div className="rounded-xl border border-[#F4F1E8]/10 bg-[#0B0C10] px-4 py-3">
-                  <p className="text-[9px] font-black uppercase tracking-[0.2em] text-[#8F94A5]">
+                <div className="rounded-xl border border-surface-text/10 bg-surface-bg px-4 py-3">
+                  <p className="text-[9px] font-black uppercase tracking-[0.2em] text-surface-muted">
                     {t('social.opendata.file_size', 'Taille du fichier')}
                   </p>
-                  <p className="mt-1 text-xs font-black uppercase text-[#F4F1E8]">
+                  <p className="mt-1 text-xs font-black uppercase text-surface-text">
                     {formatBytes(dataset.size_bytes)}
                   </p>
                 </div>
-                <div className="rounded-xl border border-[#F4F1E8]/10 bg-[#0B0C10] px-4 py-3">
-                  <p className="text-[9px] font-black uppercase tracking-[0.2em] text-[#8F94A5]">
+                <div className="rounded-xl border border-surface-text/10 bg-surface-bg px-4 py-3">
+                  <p className="text-[9px] font-black uppercase tracking-[0.2em] text-surface-muted">
                     {t('social.opendata.last_update', 'Dernière mise à jour')}
                   </p>
-                  <p className="mt-1 text-xs font-black uppercase text-[#F4F1E8]">
+                  <p className="mt-1 text-xs font-black uppercase text-surface-text">
                     {formatDate(dataset.updated_at)}
                   </p>
                 </div>
               </div>
             </div>
 
-            <div className="relative mt-6 border-t border-[#F4F1E8]/10 pt-6">
+            <div className="relative mt-6 border-t border-surface-text/10 pt-6">
               <button
                 onClick={() => handleDownload(dataset)}
                 disabled={downloadingId !== null}
-                className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border-none bg-[#FDB913] px-6 py-3.5 text-xs font-black uppercase tracking-widest text-[#0B0C10] transition-colors hover:bg-[#e0a60e] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F4F1E8]"
+                className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border-none bg-[#FDB913] px-6 py-3.5 text-xs font-black uppercase tracking-widest text-on-accent transition-colors hover:bg-[#e0a60e] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F4F1E8]"
               >
                 {downloadingId === dataset.id ? (
                   <>
@@ -228,9 +228,9 @@ const OpenDataPage: React.FC = () => {
         ))}
 
         {datasets.length === 0 && (
-          <div className="col-span-full flex flex-col items-center justify-center rounded-2xl border border-dashed border-[#F4F1E8]/15 px-8 py-20 text-center">
-            <Database className="mb-4 h-12 w-12 text-[#8F94A5]/40" aria-hidden="true" />
-            <p className="text-sm italic text-[#8F94A5]">
+          <div className="col-span-full flex flex-col items-center justify-center rounded-2xl border border-dashed border-surface-text/15 px-8 py-20 text-center">
+            <Database className="mb-4 h-12 w-12 text-surface-muted/40" aria-hidden="true" />
+            <p className="text-sm italic text-surface-muted">
               {t('social.opendata.empty', 'Aucun dataset en téléchargement direct pour le moment.')}
             </p>
           </div>
@@ -253,7 +253,7 @@ const OpenDataPage: React.FC = () => {
             })}
             className="group block h-full no-underline"
           >
-            <article className="flex h-full flex-col justify-between rounded-2xl border border-[#F4F1E8]/15 p-6 transition-colors duration-300 group-hover:border-[#FDB913]">
+            <article className="flex h-full flex-col justify-between rounded-2xl border border-surface-text/15 p-6 transition-colors duration-300 group-hover:border-warning-ink">
               <div className="space-y-4">
                 <div className="flex items-start justify-between gap-3">
                   <span
@@ -263,19 +263,19 @@ const OpenDataPage: React.FC = () => {
                   >
                     開
                   </span>
-                  <span className="rounded bg-[#F4F1E8]/5 px-2 py-0.5 text-[9px] font-black uppercase tracking-wider text-[#8F94A5]">
+                  <span className="rounded bg-surface-text/5 px-2 py-0.5 text-[9px] font-black uppercase tracking-wider text-surface-muted">
                     {ds.tag}
                   </span>
                 </div>
-                <h4 className="font-manga text-lg font-black uppercase italic tracking-tight text-[#F4F1E8] transition-colors group-hover:text-[#FDB913]">
+                <h4 className="font-manga text-lg font-black uppercase italic tracking-tight text-surface-text transition-colors group-hover:text-warning-ink">
                   {ds.name}
                 </h4>
-                <p className="text-xs leading-relaxed text-[#8F94A5]">
+                <p className="text-xs leading-relaxed text-surface-muted">
                   {t(ds.descriptionKey, ds.descriptionDefault)}
                 </p>
               </div>
-              <div className="mt-6 border-t border-[#F4F1E8]/10 pt-6">
-                <span className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-[#F4F1E8]/15 px-5 py-2.5 text-xs font-black uppercase tracking-widest text-[#8F94A5] transition-colors group-hover:border-[#FDB913] group-hover:text-[#F4F1E8]">
+              <div className="mt-6 border-t border-surface-text/10 pt-6">
+                <span className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-surface-text/15 px-5 py-2.5 text-xs font-black uppercase tracking-widest text-surface-muted transition-colors group-hover:border-warning-ink group-hover:text-surface-text">
                   <ExternalLink className="h-4 w-4" aria-hidden="true" />
                   {t('social.opendata.view_hf', 'Voir sur Hugging Face')}
                 </span>

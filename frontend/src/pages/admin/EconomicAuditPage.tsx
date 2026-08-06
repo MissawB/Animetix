@@ -46,7 +46,7 @@ const EconomicAuditPage: React.FC = () => {
   });
 
   return (
-    <div className="min-h-screen w-full bg-[#fafafa] dark:bg-[#0a0a0f] text-black dark:text-white pt-20 pb-32">
+    <div className="min-h-screen w-full bg-surface-bg dark:bg-[#0a0a0f] text-surface-text pt-20 pb-32">
       <AnimatedPage>
         <div className="max-w-7xl mx-auto px-6 relative z-10">
           {/* Header */}
@@ -110,7 +110,7 @@ const EconomicAuditPage: React.FC = () => {
                 <div className="lg:col-span-7 space-y-8">
                   <Card
                     padding="lg"
-                    className="bg-white dark:bg-navy-950/40 border-none shadow-2xl rounded-[3rem] relative overflow-hidden group"
+                    className="bg-surface-card dark:bg-navy-950/40 border-none shadow-2xl rounded-[3rem] relative overflow-hidden group"
                   >
                     <div className="absolute top-0 right-0 p-12 opacity-5 pointer-events-none group-hover:opacity-10 transition-opacity">
                       <BarChart3 className="w-48 h-48 text-amber-500" />
@@ -138,7 +138,7 @@ const EconomicAuditPage: React.FC = () => {
                               {amount.toLocaleString()} Bx
                             </span>
                           </div>
-                          <div className="w-full h-2 bg-black/5 dark:bg-white/5 rounded-full overflow-hidden">
+                          <div className="w-full h-2 bg-black/5 dark:bg-surface-text/5 rounded-full overflow-hidden">
                             <motion.div
                               initial={{ width: 0 }}
                               animate={{
@@ -194,7 +194,7 @@ const EconomicAuditPage: React.FC = () => {
                 <div className="lg:col-span-5 space-y-8">
                   <Card
                     padding="lg"
-                    className="bg-white dark:bg-navy-950 border-none shadow-2xl rounded-[3rem] h-full"
+                    className="bg-surface-card dark:bg-navy-950 border-none shadow-2xl rounded-[3rem] h-full"
                   >
                     <h3 className="text-xs font-black uppercase tracking-widest flex items-center gap-2 opacity-40 mb-10">
                       <Zap className="w-4 h-4 text-amber-500" />{' '}
@@ -230,8 +230,8 @@ const EconomicAuditPage: React.FC = () => {
                         </div>
                       </div>
 
-                      <div className="pt-12 border-t border-black/5 dark:border-white/5">
-                        <div className="p-8 bg-gray-50 dark:bg-white/[0.03] rounded-[2.5rem] border border-black/5 dark:border-white/5">
+                      <div className="pt-12 border-t border-surface-text/5">
+                        <div className="p-8 bg-gray-50 dark:bg-white/[0.03] rounded-[2.5rem] border border-surface-text/5">
                           <div className="flex justify-between items-center mb-4">
                             <span className="text-[10px] font-black uppercase tracking-widest opacity-30">
                               {t('admin.economics.wealth_ceiling', 'Plafond de Richesse')}
@@ -260,7 +260,7 @@ const EconomicAuditPage: React.FC = () => {
               </div>
 
               {/* Warning Footer */}
-              <div className="mt-20 p-12 bg-black text-white rounded-[4rem] border border-white/5 flex flex-col md:flex-row items-center gap-12 text-center md:text-left">
+              <div className="mt-20 p-12 bg-black text-surface-text rounded-[4rem] border border-surface-text/5 flex flex-col md:flex-row items-center gap-12 text-center md:text-left">
                 <div className="w-20 h-20 rounded-full bg-amber-500/10 flex items-center justify-center shrink-0">
                   <Info className="w-10 h-10 text-amber-500" />
                 </div>
@@ -277,7 +277,7 @@ const EconomicAuditPage: React.FC = () => {
                 </div>
                 <Button
                   variant="outline"
-                  className="border-white/10 text-[10px] font-black uppercase tracking-widest whitespace-nowrap px-8 py-4 hover:bg-white/5 transition-all"
+                  className="border-surface-text/10 text-[10px] font-black uppercase tracking-widest whitespace-nowrap px-8 py-4 hover:bg-surface-text/5 transition-all"
                 >
                   {t('admin.economics.adjust_monetary_policy', 'Ajuster Monetary Policy')}
                 </Button>
@@ -311,7 +311,7 @@ const EconomicMetricCard: React.FC<EconomicMetricCardProps> = ({
 }) => (
   <Card
     padding="lg"
-    className="bg-white dark:bg-navy-950 border-none shadow-xl rounded-[2.5rem] relative overflow-hidden group hover:scale-105 transition-all duration-300"
+    className="bg-surface-card dark:bg-navy-950 border-none shadow-xl rounded-[2.5rem] relative overflow-hidden group hover:scale-105 transition-all duration-300"
   >
     <div className={`absolute -right-2 -bottom-2 opacity-5 ${color}`}>
       <Icon size={64} />

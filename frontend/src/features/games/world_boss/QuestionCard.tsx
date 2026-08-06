@@ -52,11 +52,13 @@ export const QuestionCard: React.FC<Props> = ({ question, verdict, onPick, locke
         <img
           src={question.image}
           alt=""
-          className="mx-auto h-56 w-auto rounded-2xl border-2 border-white/10 object-cover"
+          className="mx-auto h-56 w-auto rounded-2xl border-2 border-surface-text/10 object-cover"
         />
       )}
 
-      <p className="text-center text-2xl font-bold leading-snug text-white">{question.prompt}</p>
+      <p className="text-center text-2xl font-bold leading-snug text-surface-text">
+        {question.prompt}
+      </p>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {question.options.map((option, index) => {
@@ -74,7 +76,7 @@ export const QuestionCard: React.FC<Props> = ({ question, verdict, onPick, locke
                   : state === 'wrong-picked'
                     ? 'border-red-500 bg-red-500/15 text-red-300'
                     : state === 'wrong-other'
-                      ? 'border-white/5 text-gray-600'
+                      ? 'border-surface-text/5 text-surface-muted'
                       : 'border-gray-800 bg-black hover:border-amber-400 hover:text-amber-300'
               }`}
             >

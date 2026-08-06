@@ -5,7 +5,7 @@ import { LAB_INPUT } from './shared/LabKit';
 
 /** Bouton de recherche compact, même voix que LAB_CTA. */
 const SEARCH_BTN =
-  'inline-flex cursor-pointer items-center gap-2 rounded-lg border-none bg-[#E8442B] px-6 py-2.5 font-manga text-sm font-black uppercase italic text-[#F4F1E8] transition-colors hover:bg-[#c93a24] disabled:cursor-not-allowed disabled:opacity-50';
+  'inline-flex cursor-pointer items-center gap-2 rounded-lg border-none bg-shu px-6 py-2.5 font-manga text-sm font-black uppercase italic text-on-accent transition-colors hover:bg-shu-bright disabled:cursor-not-allowed disabled:opacity-50';
 
 interface SeiyuuSearchFiltersPanelProps {
   searchQuery: string;
@@ -66,7 +66,7 @@ export const SeiyuuSearchFiltersPanel: React.FC<SeiyuuSearchFiltersPanelProps> =
       {/* Quick Filters */}
       <div className="flex flex-wrap items-center justify-between gap-6">
         <div className="flex flex-wrap items-center gap-4">
-          <span className="flex items-center gap-1 text-[9px] font-black uppercase tracking-widest text-[#8F94A5]">
+          <span className="flex items-center gap-1 text-[9px] font-black uppercase tracking-widest text-surface-muted">
             <Globe className="h-3 w-3" aria-hidden="true" />{' '}
             {t('labs.seiyuu.filter_lang', 'Langue:')}
           </span>
@@ -82,8 +82,8 @@ export const SeiyuuSearchFiltersPanel: React.FC<SeiyuuSearchFiltersPanelProps> =
                 onClick={() => setLangFilter(opt.value)}
                 className={`cursor-pointer rounded-xl border px-4 py-2 text-[10px] font-black uppercase tracking-wider transition-colors ${
                   langFilter === opt.value
-                    ? 'border-[#FDB913] bg-[#FDB913]/10 text-[#FDB913]'
-                    : 'border-[#F4F1E8]/10 bg-transparent text-[#8F94A5] hover:border-[#F4F1E8]/25 hover:text-[#F4F1E8]'
+                    ? 'border-warning-ink bg-[#FDB913]/10 text-warning-ink'
+                    : 'border-surface-text/10 bg-transparent text-surface-muted hover:border-surface-text/25 hover:text-surface-text'
                 }`}
               >
                 {opt.label}
@@ -93,7 +93,7 @@ export const SeiyuuSearchFiltersPanel: React.FC<SeiyuuSearchFiltersPanelProps> =
         </div>
 
         <div className="flex flex-wrap items-center gap-4">
-          <span className="flex items-center gap-1 text-[9px] font-black uppercase tracking-widest text-[#8F94A5]">
+          <span className="flex items-center gap-1 text-[9px] font-black uppercase tracking-widest text-surface-muted">
             <Database className="h-3 w-3" aria-hidden="true" />{' '}
             {t('labs.seiyuu.filter_origin', 'Origine:')}
           </span>
@@ -109,8 +109,8 @@ export const SeiyuuSearchFiltersPanel: React.FC<SeiyuuSearchFiltersPanelProps> =
                 onClick={() => setOriginFilter(opt.value)}
                 className={`cursor-pointer rounded-xl border px-4 py-2 text-[10px] font-black uppercase tracking-wider transition-colors ${
                   originFilter === opt.value
-                    ? 'border-[#FDB913] bg-[#FDB913]/10 text-[#FDB913]'
-                    : 'border-[#F4F1E8]/10 bg-transparent text-[#8F94A5] hover:border-[#F4F1E8]/25 hover:text-[#F4F1E8]'
+                    ? 'border-warning-ink bg-[#FDB913]/10 text-warning-ink'
+                    : 'border-surface-text/10 bg-transparent text-surface-muted hover:border-surface-text/25 hover:text-surface-text'
                 }`}
               >
                 {opt.label}

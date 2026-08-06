@@ -11,9 +11,9 @@ const LENGTHS = [5, 10, 20, 50];
 
 type Origin = '' | 'ja' | 'fr';
 
-const ACTIVE_SEL = 'border-[#FDB913] bg-[#FDB913]/10';
-const IDLE_SEL = 'border-[#F4F1E8]/10 hover:border-[#FDB913]/50';
-const ACTIVE_DIFF = 'border-[#FDB913] bg-[#FDB913]/10 text-[#FDB913]';
+const ACTIVE_SEL = 'border-warning-ink bg-[#FDB913]/10';
+const IDLE_SEL = 'border-surface-text/10 hover:border-warning-ink/50';
+const ACTIVE_DIFF = 'border-warning-ink bg-[#FDB913]/10 text-warning-ink';
 
 const CovertestLobbyPage: React.FC = () => {
   const { t } = useTranslation();
@@ -60,7 +60,7 @@ const CovertestLobbyPage: React.FC = () => {
         label: t('games.covertest.lobby.difficulty_tryhard', 'Tryhard'),
         sub: t('games.covertest.lobby.distortions', 'Distorsions'),
         tries: 3,
-        active: 'border-[#E8442B] bg-[#E8442B]/10 text-[#E8442B]',
+        active: 'border-shu bg-shu/10 text-accent-ink',
       },
     ],
     [t],
@@ -106,7 +106,7 @@ const CovertestLobbyPage: React.FC = () => {
     });
 
   return (
-    <div className="min-h-screen bg-[#0B0C10] text-[#F4F1E8]">
+    <div className="min-h-screen bg-surface-bg text-surface-text">
       <div className="max-w-3xl mx-auto px-6 py-16">
         <header className="relative mb-12 text-center">
           <div
@@ -117,17 +117,17 @@ const CovertestLobbyPage: React.FC = () => {
             <span className="explore-stamp -rotate-2" aria-hidden>
               隠
             </span>
-            <span className="inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.3em] text-[#E8442B]">
+            <span className="inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.3em] text-accent-ink">
               <BookImage className="w-3.5 h-3.5" /> Cover Quest
             </span>
           </div>
-          <h1 className="font-manga relative text-5xl md:text-6xl font-black italic tracking-tighter uppercase text-[#F4F1E8] leading-none">
+          <h1 className="font-manga relative text-5xl md:text-6xl font-black italic tracking-tighter uppercase text-surface-text leading-none">
             {t('games.covertest.lobby.title_part1', 'DEVINE')}{' '}
-            <span className="text-[#E8442B]">
+            <span className="text-accent-ink">
               {t('games.covertest.lobby.title_part2', 'LE MANGA')}
             </span>
           </h1>
-          <p className="relative mt-4 text-base font-medium text-[#8F94A5]">
+          <p className="relative mt-4 text-base font-medium text-surface-muted">
             {t(
               'games.covertest.lobby.subtitle',
               'Une couverture floutée se précise à chaque essai. Reconnais-la avant la fin.',
@@ -135,10 +135,10 @@ const CovertestLobbyPage: React.FC = () => {
           </p>
         </header>
 
-        <section className="rounded-2xl border border-[#F4F1E8]/10 bg-[#0F1016] p-8 md:p-10 space-y-10">
+        <section className="rounded-2xl border border-surface-text/10 bg-surface-card p-8 md:p-10 space-y-10">
           {/* Mode */}
           <div>
-            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[#8F94A5] mb-4">
+            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-surface-muted mb-4">
               {t('games.covertest.lobby.mode_label', 'Mode de jeu')}
             </p>
             <div className="grid grid-cols-2 gap-4">
@@ -168,12 +168,12 @@ const CovertestLobbyPage: React.FC = () => {
                   }`}
                 >
                   <Icon
-                    className={`w-9 h-9 ${mode === key ? 'text-[#FDB913]' : 'text-[#8F94A5]'}`}
+                    className={`w-9 h-9 ${mode === key ? 'text-warning-ink' : 'text-surface-muted'}`}
                   />
-                  <span className="font-manga font-black italic uppercase text-lg text-[#F4F1E8]">
+                  <span className="font-manga font-black italic uppercase text-lg text-surface-text">
                     {title}
                   </span>
-                  <span className="text-[11px] font-bold uppercase tracking-widest text-[#8F94A5] text-center">
+                  <span className="text-[11px] font-bold uppercase tracking-widest text-surface-muted text-center">
                     {sub}
                   </span>
                 </button>
@@ -184,7 +184,7 @@ const CovertestLobbyPage: React.FC = () => {
           {/* Session length */}
           {mode === 'session' && (
             <div>
-              <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[#8F94A5] mb-4">
+              <p className="text-[10px] font-black uppercase tracking-[0.2em] text-surface-muted mb-4">
                 {t('games.covertest.lobby.length_label', 'Durée de la session')}
               </p>
               <div className="grid grid-cols-4 gap-2">
@@ -195,8 +195,8 @@ const CovertestLobbyPage: React.FC = () => {
                     aria-pressed={length === n}
                     className={`py-3 rounded-xl border-2 font-black italic text-sm transition-colors ${
                       length === n
-                        ? 'border-[#FDB913] bg-[#FDB913] text-[#0B0C10]'
-                        : 'border-[#F4F1E8]/10 text-[#8F94A5] hover:border-[#FDB913]/50'
+                        ? 'border-warning-ink bg-[#FDB913] text-on-accent'
+                        : 'border-surface-text/10 text-surface-muted hover:border-warning-ink/50'
                     }`}
                   >
                     {n}
@@ -208,15 +208,15 @@ const CovertestLobbyPage: React.FC = () => {
 
           {/* Difficulté */}
           <div>
-            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[#8F94A5] mb-1">
+            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-surface-muted mb-1">
               {t('games.covertest.lobby.difficulty_label', 'Difficulté')}
             </p>
-            <p className="text-[11px] text-[#8F94A5] mb-4">
+            <p className="text-[11px] text-surface-muted mb-4">
               {t(
                 'games.covertest.lobby.difficulty_hint_part1',
                 "Nombre d'essais et vitesse de révélation.",
               )}{' '}
-              <span className="text-[#E8442B] font-bold">
+              <span className="text-accent-ink font-bold">
                 {t('games.covertest.lobby.difficulty_tryhard', 'Tryhard')}
               </span>{' '}
               {t(
@@ -229,18 +229,18 @@ const CovertestLobbyPage: React.FC = () => {
               value={difficulty}
               onChange={setDifficulty}
               gridClassName="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3"
-              hoverClassName="hover:border-[#FDB913]/50"
+              hoverClassName="hover:border-warning-ink/50"
             />
           </div>
 
           {/* Origine des couvertures */}
           <div>
-            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[#8F94A5] mb-1">
+            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-surface-muted mb-1">
               {t('games.covertest.lobby.origin_label', 'Origine des couvertures')}
             </p>
-            <p className="text-[11px] text-[#8F94A5] mb-4">
+            <p className="text-[11px] text-surface-muted mb-4">
               {t('games.covertest.lobby.origin_hint_part1', "Choisis l'édition à deviner.")}{' '}
-              <span className="font-bold text-[#F4F1E8]">
+              <span className="font-bold text-surface-text">
                 {t('games.covertest.lobby.origin_auto', 'Auto')}
               </span>{' '}
               {t(
@@ -256,8 +256,8 @@ const CovertestLobbyPage: React.FC = () => {
                   aria-pressed={origin === o.key}
                   className={`flex flex-col items-center gap-1 py-4 rounded-2xl border-2 transition-colors ${
                     origin === o.key
-                      ? 'border-[#FDB913] bg-[#FDB913]/10 text-[#FDB913]'
-                      : 'border-[#F4F1E8]/10 text-[#8F94A5] hover:border-[#FDB913]/50'
+                      ? 'border-warning-ink bg-[#FDB913]/10 text-warning-ink'
+                      : 'border-surface-text/10 text-surface-muted hover:border-warning-ink/50'
                   }`}
                 >
                   <span className="font-black italic uppercase tracking-wide text-sm">
@@ -273,10 +273,10 @@ const CovertestLobbyPage: React.FC = () => {
 
           {/* Objectifs bonus */}
           <div>
-            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[#8F94A5] mb-1">
+            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-surface-muted mb-1">
               {t('games.covertest.lobby.bonus_label', 'Objectifs bonus')}
             </p>
-            <p className="text-[11px] text-[#8F94A5] mb-4">
+            <p className="text-[11px] text-surface-muted mb-4">
               {t(
                 'games.covertest.lobby.bonus_hint',
                 'Une fois le manga trouvé, gagne des points en plus.',
@@ -313,19 +313,19 @@ const CovertestLobbyPage: React.FC = () => {
                   }`}
                 >
                   <Icon
-                    className={`w-5 h-5 shrink-0 ${on ? 'text-[#FDB913]' : 'text-[#8F94A5]'}`}
+                    className={`w-5 h-5 shrink-0 ${on ? 'text-warning-ink' : 'text-surface-muted'}`}
                   />
                   <div className="flex-grow">
-                    <p className="font-black text-sm leading-tight text-[#F4F1E8]">{title}</p>
-                    <p className="text-[11px] font-medium text-[#8F94A5]">{sub}</p>
+                    <p className="font-black text-sm leading-tight text-surface-text">{title}</p>
+                    <p className="text-[11px] font-medium text-surface-muted">{sub}</p>
                   </div>
                   <span
-                    className={`shrink-0 w-11 h-6 rounded-full p-0.5 transition-colors ${on ? 'bg-[#FDB913]' : 'bg-[#F4F1E8]/15'}`}
+                    className={`shrink-0 w-11 h-6 rounded-full p-0.5 transition-colors ${on ? 'bg-[#FDB913]' : 'bg-surface-text/15'}`}
                   >
                     <span
-                      className={`grid place-items-center w-5 h-5 rounded-full bg-[#0B0C10] shadow transition-transform ${on ? 'translate-x-5' : 'translate-x-0'}`}
+                      className={`grid place-items-center w-5 h-5 rounded-full bg-surface-bg shadow transition-transform ${on ? 'translate-x-5' : 'translate-x-0'}`}
                     >
-                      {on && <Check className="w-3 h-3 text-[#FDB913]" />}
+                      {on && <Check className="w-3 h-3 text-warning-ink" />}
                     </span>
                   </span>
                 </button>
@@ -336,7 +336,7 @@ const CovertestLobbyPage: React.FC = () => {
           {/* Launch */}
           <button
             onClick={launch}
-            className="w-full flex items-center justify-center gap-3 bg-[#E8442B] hover:bg-[#c93a24] text-[#F4F1E8] font-manga font-black italic uppercase tracking-widest text-lg py-5 rounded-xl transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FDB913]"
+            className="w-full flex items-center justify-center gap-3 bg-shu hover:bg-shu-bright text-on-accent font-manga font-black italic uppercase tracking-widest text-lg py-5 rounded-xl transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-warning-ink"
           >
             <Play className="w-6 h-6 fill-current" />
             {mode === 'session'

@@ -30,19 +30,20 @@ const TRI_LABEL: Record<TriState, string> = {
  *  littéralement ce que fait le filtre, et reste lisible sans distinguer les
  *  teintes — trois glyphes monochromes, eux, ne se distinguaient pas. */
 const TRI_PILL: Record<TriState, string> = {
-  IGNORE: 'border-[#F4F1E8]/15 text-[#8F94A5] hover:border-[#F4F1E8]/40 hover:text-[#F4F1E8]',
-  INCLUDE: 'border-[#FDB913]/60 bg-[#FDB913]/15 text-[#FDB913]',
+  IGNORE:
+    'border-surface-text/15 text-surface-muted hover:border-surface-text/40 hover:text-surface-text',
+  INCLUDE: 'border-warning-ink/60 bg-[#FDB913]/15 text-warning-ink',
   EXCLUDE:
-    'border-[#F4F1E8]/15 bg-[#F4F1E8]/[0.03] text-[#8F94A5] line-through decoration-[#E8442B] decoration-2',
+    'border-surface-text/15 bg-surface-text/[0.03] text-surface-muted line-through decoration-accent-ink decoration-2',
 };
 const TRI_SIGN: Record<TriState, string> = { IGNORE: '', INCLUDE: '+ ', EXCLUDE: '− ' };
 
 const ROW = 'flex items-center gap-2 py-1';
 const PILL =
-  'inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FDB913]';
-const LABEL = 'text-[10px] font-black uppercase tracking-[0.2em] text-[#8F94A5]';
+  'inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-warning-ink';
+const LABEL = 'text-[10px] font-black uppercase tracking-[0.2em] text-surface-muted';
 const INPUT =
-  'rounded-xl border border-[#F4F1E8]/15 bg-[#0B0C10] px-3 py-2 text-sm text-[#F4F1E8] outline-none transition-colors placeholder:text-[#8F94A5]/60 focus:border-[#FDB913]';
+  'rounded-xl border border-surface-text/15 bg-surface-bg px-3 py-2 text-sm text-surface-text outline-none transition-colors placeholder:text-surface-muted/60 focus:border-warning-ink';
 
 interface LeafProps {
   /** Jamais un groupe : `FilterControl` les traite lui-même. L'exclusion est
@@ -66,10 +67,10 @@ const Leaf: React.FC<LeafProps> = ({ node, current, onSet, dense = false }) => {
   if (node.type === 'header') {
     return <p className={`${LABEL} pt-3`}>{node.name}</p>;
   }
-  if (node.type === 'separator') return <hr className="my-2 border-[#F4F1E8]/10" />;
+  if (node.type === 'separator') return <hr className="my-2 border-surface-text/10" />;
   if (node.type === 'unsupported') {
     return (
-      <p className={`${ROW} text-xs italic text-[#8F94A5]/60`}>
+      <p className={`${ROW} text-xs italic text-surface-muted/60`}>
         {node.name} — type de filtre non pris en charge
       </p>
     );
@@ -88,8 +89,8 @@ const Leaf: React.FC<LeafProps> = ({ node, current, onSet, dense = false }) => {
         <label
           className={`${PILL} cursor-pointer ${
             checked
-              ? 'border-[#FDB913]/60 bg-[#FDB913]/15 text-[#FDB913]'
-              : 'border-[#F4F1E8]/15 text-[#8F94A5] hover:border-[#F4F1E8]/40 hover:text-[#F4F1E8]'
+              ? 'border-warning-ink/60 bg-[#FDB913]/15 text-warning-ink'
+              : 'border-surface-text/15 text-surface-muted hover:border-surface-text/40 hover:text-surface-text'
           }`}
         >
           <input
@@ -112,9 +113,9 @@ const Leaf: React.FC<LeafProps> = ({ node, current, onSet, dense = false }) => {
           aria-label={node.name}
           checked={checked}
           onChange={(e) => onChange(e.target.checked)}
-          className="h-4 w-4 rounded border-[#F4F1E8]/25 accent-[#FDB913]"
+          className="h-4 w-4 rounded border-surface-text/25 accent-[#FDB913]"
         />
-        <span className="text-sm text-[#F4F1E8]">{node.name}</span>
+        <span className="text-sm text-surface-text">{node.name}</span>
       </label>
     );
   }
@@ -191,7 +192,7 @@ const Leaf: React.FC<LeafProps> = ({ node, current, onSet, dense = false }) => {
         : { sortState: { index, ascending } },
     );
   return (
-    <div className="rounded-xl border border-[#F4F1E8]/10 bg-[#0B0C10]/60 p-3">
+    <div className="rounded-xl border border-surface-text/10 bg-surface-bg/60 p-3">
       <label htmlFor={id} className={LABEL}>
         {node.name}
       </label>
@@ -213,7 +214,7 @@ const Leaf: React.FC<LeafProps> = ({ node, current, onSet, dense = false }) => {
           type="button"
           aria-label={`Sens du tri : ${sort.ascending ? 'ascendant' : 'descendant'}`}
           onClick={() => emit(sort.index, !sort.ascending)}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-[#F4F1E8]/15 px-3 py-2 text-xs font-black uppercase tracking-wider text-[#8F94A5] transition-colors hover:border-[#FDB913] hover:text-[#F4F1E8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FDB913]"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-surface-text/15 px-3 py-2 text-xs font-black uppercase tracking-wider text-surface-muted transition-colors hover:border-warning-ink hover:text-surface-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-warning-ink"
         >
           <span aria-hidden="true">{sort.ascending ? '↑' : '↓'}</span>
           {sort.ascending ? 'Croissant' : 'Décroissant'}
@@ -270,32 +271,32 @@ export const FilterControl: React.FC<FilterControlProps> = ({ node, changes, onC
     <section
       className={`rounded-xl border transition-colors ${
         activeCount > 0
-          ? 'border-[#FDB913]/30 bg-[#FDB913]/[0.04]'
-          : 'border-[#F4F1E8]/10 bg-[#F4F1E8]/[0.02]'
+          ? 'border-warning-ink/30 bg-[#FDB913]/[0.04]'
+          : 'border-surface-text/10 bg-surface-text/[0.02]'
       }`}
     >
       <button
         type="button"
         onClick={() => setOpen((wasOpen) => !wasOpen)}
         aria-expanded={open}
-        className="flex w-full items-center justify-between gap-3 rounded-xl p-3 text-left focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#FDB913]"
+        className="flex w-full items-center justify-between gap-3 rounded-xl p-3 text-left focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-warning-ink"
       >
         <span className="flex min-w-0 items-center gap-2">
           <span
             aria-hidden="true"
-            className={`text-[#8F94A5] transition-transform ${open ? 'rotate-90' : ''}`}
+            className={`text-surface-muted transition-transform ${open ? 'rotate-90' : ''}`}
           >
             ▸
           </span>
-          <span className="truncate text-sm font-bold text-[#F4F1E8]">{node.name}</span>
+          <span className="truncate text-sm font-bold text-surface-text">{node.name}</span>
         </span>
         <span className="flex shrink-0 items-center gap-2 text-xs">
           {activeCount > 0 && (
-            <span className="rounded-full bg-[#FDB913]/20 px-2 py-0.5 font-semibold text-[#FDB913]">
+            <span className="rounded-full bg-[#FDB913]/20 px-2 py-0.5 font-semibold text-warning-ink">
               {activeCount} actifs
             </span>
           )}
-          <span className="tabular-nums text-[#8F94A5]">{node.filters.length}</span>
+          <span className="tabular-nums text-surface-muted">{node.filters.length}</span>
         </span>
       </button>
 
@@ -324,7 +325,7 @@ export const FilterControl: React.FC<FilterControlProps> = ({ node, changes, onC
                 // `filters: []`) : ce rendu est un filet, pas un chemin nominal.
                 <p
                   key={`${child.position}-${child.name}`}
-                  className="w-full py-1 text-xs italic text-[#8F94A5]/60"
+                  className="w-full py-1 text-xs italic text-surface-muted/60"
                 >
                   {child.name} — groupe imbriqué non pris en charge
                 </p>
@@ -342,7 +343,7 @@ export const FilterControl: React.FC<FilterControlProps> = ({ node, changes, onC
             )}
           </div>
           {visibleChildren.length === 0 && (
-            <p className="text-xs italic text-[#8F94A5]/60">Aucune entrée ne correspond.</p>
+            <p className="text-xs italic text-surface-muted/60">Aucune entrée ne correspond.</p>
           )}
         </div>
       )}

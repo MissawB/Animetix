@@ -11,7 +11,7 @@ interface StatCardProps {
 }
 
 const StatCard: React.FC<StatCardProps> = ({ label, value, icon, accent, glyph }) => (
-  <div className="group relative overflow-hidden rounded-2xl border border-[#F4F1E8]/10 bg-[#0B0C10] p-6 transition-colors hover:border-[#F4F1E8]/25">
+  <div className="group relative overflow-hidden rounded-2xl border border-surface-text/10 bg-surface-bg p-6 transition-colors hover:border-surface-text/25">
     <span
       className="font-manga pointer-events-none absolute -bottom-4 -right-2 text-6xl font-black italic leading-none opacity-[0.06] select-none"
       style={{ color: accent }}
@@ -20,7 +20,7 @@ const StatCard: React.FC<StatCardProps> = ({ label, value, icon, accent, glyph }
       {glyph}
     </span>
     <div
-      className="mb-4 grid h-11 w-11 place-items-center rounded-xl border border-[#F4F1E8]/10 bg-[#0F1016] transition-transform group-hover:scale-110"
+      className="mb-4 grid h-11 w-11 place-items-center rounded-xl border border-surface-text/10 bg-surface-card transition-transform group-hover:scale-110"
       style={{ color: accent }}
     >
       {icon}
@@ -28,7 +28,9 @@ const StatCard: React.FC<StatCardProps> = ({ label, value, icon, accent, glyph }
     <div className="mb-1 text-3xl font-black italic tabular-nums" style={{ color: accent }}>
       {value}
     </div>
-    <div className="text-[10px] font-black uppercase tracking-widest text-[#8F94A5]">{label}</div>
+    <div className="text-[10px] font-black uppercase tracking-widest text-surface-muted">
+      {label}
+    </div>
   </div>
 );
 

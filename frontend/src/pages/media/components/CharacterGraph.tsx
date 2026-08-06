@@ -17,7 +17,7 @@ const GOLD = '#FDB913';
 const SHU = '#E8442B';
 
 const CONTROL_BTN =
-  'flex h-9 w-9 items-center justify-center rounded-full border border-[#F4F1E8]/15 bg-[#0B0C10]/80 text-[#8F94A5] backdrop-blur transition-colors hover:border-[#FDB913] hover:text-[#F4F1E8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FDB913]';
+  'flex h-9 w-9 items-center justify-center rounded-full border border-surface-text/15 bg-surface-bg/80 text-surface-muted backdrop-blur transition-colors hover:border-warning-ink hover:text-surface-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-warning-ink';
 
 interface CharacterGraphProps {
   mediaType?: string;
@@ -243,14 +243,14 @@ export const CharacterGraph: React.FC<CharacterGraphProps> = ({ mediaType, itemI
 
   if (isLoading)
     return (
-      <div className="flex h-[480px] items-center justify-center rounded-xl border border-[#F4F1E8]/10 bg-[#0B0C10] text-sm text-[#8F94A5]">
+      <div className="flex h-[480px] items-center justify-center rounded-xl border border-surface-text/10 bg-surface-bg text-sm text-surface-muted">
         {t('media.detail.graph_loading', 'Construction du graphe…')}
       </div>
     );
 
   if (isError || graphData.nodes.length === 0)
     return (
-      <div className="flex h-[480px] items-center justify-center rounded-xl border border-[#F4F1E8]/10 bg-[#0B0C10] text-sm text-[#8F94A5]">
+      <div className="flex h-[480px] items-center justify-center rounded-xl border border-surface-text/10 bg-surface-bg text-sm text-surface-muted">
         {t('media.detail.graph_empty', 'Pas assez de données de relations pour cette œuvre.')}
       </div>
     );
@@ -258,11 +258,11 @@ export const CharacterGraph: React.FC<CharacterGraphProps> = ({ mediaType, itemI
   return (
     <div
       ref={containerRef}
-      className={`relative overflow-hidden rounded-xl border border-[#F4F1E8]/10 bg-[#0B0C10] ${
+      className={`relative overflow-hidden rounded-xl border border-surface-text/10 bg-surface-bg ${
         expanded ? 'h-[75vh]' : 'h-[480px]'
       } ${hovering ? 'cursor-pointer' : ''}`}
     >
-      <p className="pointer-events-none absolute left-4 top-3 z-10 text-[9px] font-black uppercase tracking-[0.25em] text-[#8F94A5]">
+      <p className="pointer-events-none absolute left-4 top-3 z-10 text-[9px] font-black uppercase tracking-[0.25em] text-surface-muted">
         {t(
           'media.detail.graph_hint',
           'Taille = popularité · trait = relation · clic = ouvrir la fiche',
@@ -314,7 +314,7 @@ export const CharacterGraph: React.FC<CharacterGraphProps> = ({ mediaType, itemI
 
       <Suspense
         fallback={
-          <div className="flex h-full items-center justify-center text-sm text-[#8F94A5]">
+          <div className="flex h-full items-center justify-center text-sm text-surface-muted">
             {t('media.detail.graph_loading', 'Construction du graphe…')}
           </div>
         }
@@ -340,14 +340,14 @@ export const CharacterGraph: React.FC<CharacterGraphProps> = ({ mediaType, itemI
         />
       </Suspense>
       {hiddenCount > 0 && (
-        <p className="pointer-events-none absolute bottom-3 left-4 z-10 text-[9px] font-black uppercase tracking-[0.25em] text-[#8F94A5]">
+        <p className="pointer-events-none absolute bottom-3 left-4 z-10 text-[9px] font-black uppercase tracking-[0.25em] text-surface-muted">
           {t('media.detail.graph_hidden', '{{count}} personnages sans relation connue masqués', {
             count: hiddenCount,
           })}
         </p>
       )}
       <span
-        className="pointer-events-none absolute bottom-3 right-4 z-10 text-[9px] font-black uppercase tracking-[0.25em] text-[#E8442B]/70"
+        className="pointer-events-none absolute bottom-3 right-4 z-10 text-[9px] font-black uppercase tracking-[0.25em] text-accent-ink/70"
         aria-hidden
       >
         相関図
