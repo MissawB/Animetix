@@ -27,10 +27,10 @@ BASE_URL = "https://api.themoviedb.org/3"
 OUTPUT_FILE = os.path.join(BASE_DIR, "data", "raw", "raw_tmdb_db.json")
 
 
-def fetch_tmdb_page(endpoint, page=1, params={}):
+def fetch_tmdb_page(endpoint, page=1, params=None):
     url = f"{BASE_URL}/{endpoint}"
     default_params = {"api_key": TMDB_API_KEY, "language": "fr-FR", "page": page}
-    default_params.update(params)
+    default_params.update(params or {})
     try:
         response = safe_http_request("GET", url, params=default_params, timeout=20)
         if response.status_code == 200:

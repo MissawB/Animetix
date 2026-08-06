@@ -17,7 +17,11 @@ line-length = 88
 target-version = "py312"
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "TID251", "B904"]
+# B006/B023/B025/B905 : micro-bugs latents soldés le 2026-08-06 (audit dette
+# 2026-08-05). Le reste de la famille `B` (B007/B008/B009/B010/B017/B018/B024,
+# 18 occurrences) n'est PAS activé : ce sont d'autres arbitrages, à trancher à
+# part. Ne pas remplacer cette liste par un "B" global sans les traiter.
+select = ["E", "F", "I", "TID251", "B006", "B023", "B025", "B904", "B905"]
 ignore = ["E501"]  # Handled by black; strings/comments intentionally left long
 
 [tool.ruff.lint.flake8-tidy-imports.banned-api]

@@ -23,10 +23,10 @@ if not TMDB_API_KEY:
     logger.error("❌ TMDB_API_KEY not found in .env file.")
 
 
-def fetch_tmdb_page(endpoint, page=1, params={}):
+def fetch_tmdb_page(endpoint, page=1, params=None):
     url = f"{BASE_URL}/{endpoint}"
     default_params = {"api_key": TMDB_API_KEY, "language": "fr-FR", "page": page}
-    default_params.update(params)
+    default_params.update(params or {})
     try:
         response = safe_http_request("GET", url, params=default_params, timeout=20)
         if response.status_code == 200:

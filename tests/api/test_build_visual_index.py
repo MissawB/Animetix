@@ -194,7 +194,7 @@ class _FakeVectorSpace:
 
     def search_by_vector(self, collection_name, query_vector, limit=10, where=None):
         def distance(vector):
-            return sum((a - b) ** 2 for a, b in zip(vector, query_vector))
+            return sum((a - b) ** 2 for a, b in zip(vector, query_vector, strict=True))
 
         def matches(metadata):
             # Comme `metadata @> jsonb` : tous les couples de `where` sont présents.

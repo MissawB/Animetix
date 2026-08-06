@@ -660,9 +660,16 @@ def corrupt_fact_substitution(text: str, language: str = "Français") -> str:
                     choices = [e for e in entities if e.lower() != ent.lower()]
                 if choices:
                     rep = random.choice(choices)
-                    text_mod = re.sub(
-                        pattern, lambda m: rep, text_mod, flags=re.IGNORECASE
-                    )
+
+                    # Fonction (et non chaîne de remplacement) pour que les `\`
+                    # ou `\1` d'une entité ne soient pas réinterprétés ; `rep`
+                    # est figé en défaut plutôt que capturé par la boucle.
+                    # `def` annoté et non `lambda` : mypy n'infère pas le type
+                    # d'un lambda à paramètre par défaut.
+                    def _literal(_m: "re.Match[str]", rep: str = rep) -> str:
+                        return rep
+
+                    text_mod = re.sub(pattern, _literal, text_mod, flags=re.IGNORECASE)
                     found_any = True
                     break
         return text_mod, found_any

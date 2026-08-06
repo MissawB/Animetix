@@ -179,7 +179,7 @@ class ClipVisionMixin:
 
             self._log_usage(engine=f"clip:{model_name}:classify", units=1)
 
-            return {label: p for label, p in zip(candidate_labels, probs)}
+            return {label: p for label, p in zip(candidate_labels, probs, strict=True)}
         except Exception as e:
             logger.error(f"❌ Image Classification failed: {e}")
             return {}

@@ -149,7 +149,7 @@ class GoogleGenAIAdapter(
                 )
 
             # Cosine similarity
-            dot_product = sum(a * b for a, b in zip(q_emb, item_emb))
+            dot_product = sum(a * b for a, b in zip(q_emb, item_emb, strict=True))
             norm_q = math.sqrt(sum(a * a for a in q_emb))
             norm_i = math.sqrt(sum(b * b for b in item_emb))
 

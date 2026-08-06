@@ -233,12 +233,14 @@ class TreeOfThoughtsSearchService:
             scores = await asyncio.gather(
                 *[
                     self._aevaluate_thought_node(query, p["thought_path"], t)
-                    for (p, _), t in zip(grid, thoughts)
+                    for (p, _), t in zip(grid, thoughts, strict=True)
                 ]
             )
 
             new_paths: List[Dict[str, Any]] = []
-            for (path, _branch_idx), next_thought, score in zip(grid, thoughts, scores):
+            for (path, _branch_idx), next_thought, score in zip(
+                grid, thoughts, scores, strict=True
+            ):
                 node_counter += 1
                 node_id = f"node_{step}_{node_counter}"
                 is_pruned = score < 0.5

@@ -249,8 +249,12 @@ class FallbackInferenceAdapter(InferencePort):
 
                 # Validation du premier chunk (InferenceResponse)
                 if first_chunk and not first_chunk.is_error:
-
-                    def success_gen():
+                    # Les deux valeurs sont figées par défaut : ce générateur est
+                    # RENDU au lieu d'être consommé ici, donc il survit à la
+                    # boucle. Le `return` juste dessous garantit aujourd'hui
+                    # qu'aucune itération suivante ne les réécrit — la liaison
+                    # explicite fait que ça reste vrai si ce `return` bouge.
+                    def success_gen(first_chunk=first_chunk, gen=gen):
                         yield first_chunk
                         yield from gen
 
