@@ -40,6 +40,13 @@ class SwarmConsensusEvaluation(BaseModel):
 
 
 class SwarmConsensusOrchestrator:
+    # Seuil d'acceptation du consensus PONDÉRÉ, utilisé à la fois pour décider
+    # `consensus_achieved` et pour indiquer au sentinel où se situe sa marge
+    # (`threshold=`). Une seule constante : les désynchroniser découplerait
+    # `accepted` de `margin` et déplacerait la bande de déclenchement du
+    # sentinel en silence.
+    CONSENSUS_THRESHOLD = 0.70
+
     # Panel d'experts de l'essaim : chacun juge un fait sous un angle propre.
     # `keywords` déclenche un vote favorable (hit), sinon on retombe sur `miss`.
     # L'« Avocat du Diable » est volontairement sceptique (base basse) pour forcer
@@ -352,7 +359,7 @@ class SwarmConsensusOrchestrator:
 
         # Phase 3: Learn (Outcome) — consensus PONDÉRÉ par le routeur (MoE).
         consensus_score = self._weighted_consensus(votes, weights)
-        consensus_achieved = consensus_score >= 0.70
+        consensus_achieved = consensus_score >= self.CONSENSUS_THRESHOLD
 
         review = self.sentinel.review(
             fact=fact,
@@ -361,7 +368,7 @@ class SwarmConsensusOrchestrator:
             votes=votes,
             weights=weights,
             consensus_score=consensus_score,
-            threshold=0.70,
+            threshold=self.CONSENSUS_THRESHOLD,
             accepted=consensus_achieved,
         )
         if review.flipped:

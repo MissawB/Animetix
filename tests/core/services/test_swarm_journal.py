@@ -62,3 +62,25 @@ def test_un_chemin_impossible_ne_leve_pas(tmp_path):
     trace, fp = _trace_and_fp()
 
     journal.record(trace, fp, flipped=False, mode="active")  # ne doit pas lever
+
+
+def test_sans_variable_d_environnement_le_chemin_par_defaut_est_utilise(monkeypatch):
+    from core.domain.services.swarm.journal import (
+        DEFAULT_JOURNAL_PATH,
+        SentinelJournal,
+    )
+
+    monkeypatch.delenv("SWARM_SENTINEL_JOURNAL", raising=False)
+
+    assert SentinelJournal().path == DEFAULT_JOURNAL_PATH
+
+
+def test_la_variable_d_environnement_fournit_le_chemin(monkeypatch, tmp_path):
+    """Résolu à la CONSTRUCTION, pas à l'import : un chemin relatif au CWD est
+    inutilisable sur un système de fichiers en lecture seule (Cloud Run)."""
+    from core.domain.services.swarm.journal import SentinelJournal
+
+    chemin = str(tmp_path / "ailleurs" / "sentinel.jsonl")
+    monkeypatch.setenv("SWARM_SENTINEL_JOURNAL", chemin)
+
+    assert SentinelJournal().path == chemin

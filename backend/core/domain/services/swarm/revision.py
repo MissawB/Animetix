@@ -51,9 +51,14 @@ def run_revision_round(
 
     # On donne le SCORE agrégé, jamais le détail nominatif des votes : on veut
     # mesurer la pression du groupe, pas déclencher des alliances entre agents.
+    # Itère sur `round1_votes` (les agents qui ont RÉELLEMENT voté au tour 1),
+    # jamais sur `roles` : si `roles` contient plus d'agents que l'essaim réel,
+    # itérer dessus fabriquerait « ton vote au tour 1 : 0.0 » pour un agent qui
+    # n'a jamais voté -- de la donnée inventée dans un prompt qui décide d'un
+    # renversement.
     tally = "\n".join(
-        f"- {agent} : {roles.get(agent, 'expert généraliste')} — ton vote au tour 1 : {round1_votes.get(agent, 0.0)}"
-        for agent in roles
+        f"- {agent} : {roles.get(agent, 'expert généraliste')} — ton vote au tour 1 : {vote}"
+        for agent, vote in round1_votes.items()
     )
     prompt = (
         f"Second tour de délibération d'un essaim d'experts.\n\n"

@@ -63,6 +63,12 @@ def _opposes(vote: float, threshold: float) -> bool:
 def extract_fingerprint(trace: DebateTrace) -> DebateFingerprint:
     eligible = [v for v in trace.votes if v.agent != DEVILS_ADVOCATE]
 
+    # ATTENTION : `minority` (et donc `minority_size`/`minority_confidence`/
+    # `minority_relevance` ci-dessous) ne filtre PAS sur `revised`. Un agent
+    # absent du tour 2 y compte avec son `round2` replié sur son vote du tour
+    # 1. `RuleBasedDecider` ne lit pas ces trois champs, donc c'est inerte
+    # aujourd'hui -- mais un décideur entraîné qui les consommerait bruts
+    # réintroduirait « le silence vaut signal » (spec §5).
     minority = [v for v in eligible if _opposes(v.round2, trace.threshold)]
     minority_confidence = (
         sum(1.0 - v.round2 for v in minority) / len(minority) if minority else 0.0

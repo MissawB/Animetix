@@ -11,6 +11,7 @@ import json
 import logging
 import os
 from datetime import datetime, timezone
+from typing import Optional
 
 from .debate import DebateFingerprint, DebateTrace
 
@@ -20,8 +21,13 @@ DEFAULT_JOURNAL_PATH = "data/mlops/datasets/swarm_sentinel.jsonl"
 
 
 class SentinelJournal:
-    def __init__(self, path: str = DEFAULT_JOURNAL_PATH):
-        self.path = path
+    def __init__(self, path: Optional[str] = None):
+        # Résolu à la CONSTRUCTION (pas à l'import) : un chemin relatif au CWD
+        # est inutilisable sur un système de fichiers en lecture seule (Cloud
+        # Run) ; `SWARM_SENTINEL_JOURNAL` permet de le pointer ailleurs sans
+        # toucher au code, et la résolution tardive permet à un test de la
+        # changer via `monkeypatch` avant d'instancier.
+        self.path = path or os.getenv("SWARM_SENTINEL_JOURNAL", DEFAULT_JOURNAL_PATH)
 
     def record(
         self,

@@ -157,6 +157,35 @@ def test_les_votes_hors_bornes_sont_ignores():
     assert result == {"Expert Visuel": 0.5}
 
 
+def test_le_prompt_ne_fabrique_pas_de_vote_pour_un_agent_surnumeraire():
+    """Corrigé le 2026-08-06 : le tally itérait sur `roles`, pas sur
+    `round1_votes`. Si `roles` contient plus d'agents que l'essaim réel, le
+    prompt annonçait « ton vote au tour 1 : 0.0 » à un agent qui n'a jamais
+    voté -- de la donnée inventée dans un prompt qui décide d'un
+    renversement."""
+    from core.domain.services.swarm.revision import (
+        SwarmRevisionVotes,
+        run_revision_round,
+    )
+
+    roles_plus_large = dict(ROLES, **{"Agent Fantome": "n'a jamais voté"})
+    engine = MagicMock()
+    engine.generate_structured.return_value = SwarmRevisionVotes(votes={})
+
+    run_revision_round(
+        engine,
+        fact="Un fait",
+        media="Une œuvre",
+        roles=roles_plus_large,
+        round1_votes=R1,
+        consensus_score=0.74,
+    )
+
+    prompt = engine.generate_structured.call_args.kwargs["prompt"]
+    assert "Agent Fantome" not in prompt
+    assert "Expert Lore" in prompt
+
+
 def test_sans_moteur_rend_none():
     from core.domain.services.swarm.revision import run_revision_round
 

@@ -34,7 +34,9 @@ def test_le_cas_nominal_renverse_en_mode_actif():
     from core.domain.services.swarm.sentinel import MinoritySentinel, SentinelMode
 
     engine = _engine_returning({"Expert Lore": 0.15, "Expert Visuel": 0.95})
-    outcome = _review(MinoritySentinel(engine, mode=SentinelMode.ACTIVE))
+    outcome = _review(
+        MinoritySentinel(engine, journal=MagicMock(), mode=SentinelMode.ACTIVE)
+    )
 
     assert outcome.triggered is True
     assert outcome.flipped is True
@@ -45,7 +47,9 @@ def test_le_mode_shadow_examine_mais_ne_renverse_pas():
     from core.domain.services.swarm.sentinel import MinoritySentinel, SentinelMode
 
     engine = _engine_returning({"Expert Lore": 0.15, "Expert Visuel": 0.95})
-    outcome = _review(MinoritySentinel(engine, mode=SentinelMode.SHADOW))
+    outcome = _review(
+        MinoritySentinel(engine, journal=MagicMock(), mode=SentinelMode.SHADOW)
+    )
 
     assert outcome.triggered is True
     assert outcome.flipped is False
@@ -56,7 +60,9 @@ def test_le_mode_off_n_appelle_pas_le_moteur():
     from core.domain.services.swarm.sentinel import MinoritySentinel, SentinelMode
 
     engine = _engine_returning({})
-    outcome = _review(MinoritySentinel(engine, mode=SentinelMode.OFF))
+    outcome = _review(
+        MinoritySentinel(engine, journal=MagicMock(), mode=SentinelMode.OFF)
+    )
 
     assert outcome.triggered is False
     assert outcome.flipped is False
@@ -68,7 +74,8 @@ def test_un_consensus_franc_n_appelle_pas_le_moteur():
 
     engine = _engine_returning({})
     outcome = _review(
-        MinoritySentinel(engine, mode=SentinelMode.ACTIVE), consensus_score=0.95
+        MinoritySentinel(engine, journal=MagicMock(), mode=SentinelMode.ACTIVE),
+        consensus_score=0.95,
     )
 
     assert outcome.triggered is False
@@ -80,7 +87,7 @@ def test_un_rejet_n_appelle_pas_le_moteur():
 
     engine = _engine_returning({})
     outcome = _review(
-        MinoritySentinel(engine, mode=SentinelMode.ACTIVE),
+        MinoritySentinel(engine, journal=MagicMock(), mode=SentinelMode.ACTIVE),
         consensus_score=0.55,
         accepted=False,
     )
@@ -94,7 +101,9 @@ def test_le_ralliement_du_dissident_annule_le_renversement():
 
     # L'Expert Lore s'opposait, puis se rallie au tour 2 -> plus de dissident tenu.
     engine = _engine_returning({"Expert Lore": 0.92, "Expert Visuel": 0.95})
-    outcome = _review(MinoritySentinel(engine, mode=SentinelMode.ACTIVE))
+    outcome = _review(
+        MinoritySentinel(engine, journal=MagicMock(), mode=SentinelMode.ACTIVE)
+    )
 
     assert outcome.triggered is True
     assert outcome.flipped is False
@@ -105,7 +114,7 @@ def test_l_avocat_du_diable_seul_opposant_ne_renverse_jamais():
 
     engine = _engine_returning({"Expert Lore": 0.95, "Expert Visuel": 0.95})
     outcome = _review(
-        MinoritySentinel(engine, mode=SentinelMode.ACTIVE),
+        MinoritySentinel(engine, journal=MagicMock(), mode=SentinelMode.ACTIVE),
         votes={"Expert Lore": 0.95, "Expert Visuel": 0.95, "Avocat du Diable": 0.02},
     )
 
@@ -113,16 +122,29 @@ def test_l_avocat_du_diable_seul_opposant_ne_renverse_jamais():
 
 
 def test_une_exception_interne_laisse_le_verdict_intact():
+    """Protège la DERNIÈRE ligne de défense : le `except Exception` de
+    `MinoritySentinel.review`. Le tour 2 doit RÉUSSIR (moteur exploitable,
+    `run_revision_round` renvoie un dict) pour que l'exécution atteigne
+    l'appel au décideur -- c'est LUI qui casse ici. Un moteur en échec (comme
+    dans `test_un_tour_2_en_echec_ne_renverse_jamais`) fait sortir `review()`
+    avant même d'appeler le décideur (`revised is None`), donc ne couvre PAS
+    ce `except`. Si ce test recommence à passer sans que `decider.should_flip`
+    ait été appelé, il ne protège plus rien : ne pas le re-vider."""
     from core.domain.services.swarm.sentinel import MinoritySentinel, SentinelMode
 
-    engine = MagicMock()
-    engine.generate_structured.side_effect = RuntimeError("brain HS")
+    engine = _engine_returning({"Expert Lore": 0.15, "Expert Visuel": 0.95})
     decider = MagicMock()
     decider.should_flip.side_effect = RuntimeError("decideur casse")
+    journal = MagicMock()
 
     outcome = _review(
-        MinoritySentinel(engine, decider=decider, mode=SentinelMode.ACTIVE)
+        MinoritySentinel(
+            engine, decider=decider, journal=journal, mode=SentinelMode.ACTIVE
+        )
     )
+
+    assert decider.should_flip.called is True
+    assert outcome.triggered is False
     assert outcome.flipped is False
 
 
@@ -130,19 +152,27 @@ def test_le_mode_est_lu_dans_l_environnement(monkeypatch):
     from core.domain.services.swarm.sentinel import MinoritySentinel, SentinelMode
 
     monkeypatch.setenv("SWARM_SENTINEL_MODE", "shadow")
-    assert MinoritySentinel(MagicMock()).mode is SentinelMode.SHADOW
+    assert (
+        MinoritySentinel(MagicMock(), journal=MagicMock()).mode is SentinelMode.SHADOW
+    )
 
     monkeypatch.setenv("SWARM_SENTINEL_MODE", "active")
-    assert MinoritySentinel(MagicMock()).mode is SentinelMode.ACTIVE
+    assert (
+        MinoritySentinel(MagicMock(), journal=MagicMock()).mode is SentinelMode.ACTIVE
+    )
 
     # Valeur inconnue -> shadow (défaut révisé le 2026-08-06, spec §8) : le
     # journal qui justifie les seuils n'écrit rien sur Cloud Run tant qu'on n'a
     # pas réparé son chemin, donc `active` ne doit jamais être le filet de secours.
     monkeypatch.setenv("SWARM_SENTINEL_MODE", "n_importe_quoi")
-    assert MinoritySentinel(MagicMock()).mode is SentinelMode.SHADOW
+    assert (
+        MinoritySentinel(MagicMock(), journal=MagicMock()).mode is SentinelMode.SHADOW
+    )
 
     monkeypatch.delenv("SWARM_SENTINEL_MODE", raising=False)
-    assert MinoritySentinel(MagicMock()).mode is SentinelMode.SHADOW
+    assert (
+        MinoritySentinel(MagicMock(), journal=MagicMock()).mode is SentinelMode.SHADOW
+    )
 
 
 def test_un_tour_2_en_echec_ne_renverse_jamais():
@@ -156,7 +186,9 @@ def test_un_tour_2_en_echec_ne_renverse_jamais():
 
     engine = MagicMock()
     engine.generate_structured.side_effect = RuntimeError("brain HS au tour 2")
-    outcome = _review(MinoritySentinel(engine, mode=SentinelMode.ACTIVE))
+    outcome = _review(
+        MinoritySentinel(engine, journal=MagicMock(), mode=SentinelMode.ACTIVE)
+    )
 
     assert outcome.triggered is False
     assert outcome.flipped is False
@@ -171,7 +203,9 @@ def test_une_reponse_partielle_qui_omet_le_dissident_ne_renverse_pas():
 
     # Seul Expert Visuel répond au tour 2 ; Expert Lore (le dissident) est absent.
     engine = _engine_returning({"Expert Visuel": 0.95})
-    outcome = _review(MinoritySentinel(engine, mode=SentinelMode.ACTIVE))
+    outcome = _review(
+        MinoritySentinel(engine, journal=MagicMock(), mode=SentinelMode.ACTIVE)
+    )
 
     assert outcome.triggered is True
     assert outcome.flipped is False

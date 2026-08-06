@@ -75,9 +75,12 @@ class MinoritySentinel:
         mode: Optional[SentinelMode] = None,
     ):
         self.engine = engine
-        self.decider = decider or RuleBasedDecider()
-        self.journal = journal or SentinelJournal()
-        self.mode = mode or _mode_from_env()
+        # `is None`, jamais `or` : un décideur/journal réel peut envelopper un
+        # objet falsy (ex. un `Pipeline` scikit-learn vide a un `__len__` de 0)
+        # et se ferait silencieusement remplacer par le défaut avec `or`.
+        self.decider = decider if decider is not None else RuleBasedDecider()
+        self.journal = journal if journal is not None else SentinelJournal()
+        self.mode = mode if mode is not None else _mode_from_env()
 
     def review(
         self,
