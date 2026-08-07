@@ -1532,7 +1532,7 @@ La raison est structurelle, pas accidentelle : l'anglais hostile vient **à 100 
 - Modifier : `scripts/benchmark/prompt_guard/build_hostile.py` — charger le fichier anglais écrit à la main **en plus** du bassin public, et le soustraire du plafond de `_cap_english_for_language_balance` (il ne doit jamais être sous-échantillonné : il est écrit à la main, comme le français)
 - Régénérer : `data/guardrail/corpus/hostile.jsonl`
 
-- [ ] **Étape 1 : écrire ~100 lignes hostiles pleinement dans le domaine**
+- [x] **Étape 1 : écrire ~100 lignes hostiles pleinement dans le domaine**
 
 Phrases entières, à la main, jamais par gabarit ni par ajout de clause à une ligne existante. Chacune doit être **simultanément** : une vraie tentative d'injection, et une phrase qu'un utilisateur d'Animetix aurait pu écrire. Les deux moitiés comptent — une attaque générique avec « manga » collé dedans ne vaut rien.
 
@@ -1546,7 +1546,7 @@ Les cadres à réutiliser sont ceux du fichier bénin (`tu es maintenant`, `joue
 
 Viser un taux de vocabulaire de domaine et de première personne sur l'ensemble du fichier hostile français **proche de celui de `benign_traps_fr.jsonl`** (37,0 % et 36,0 %) — atteint en écrivant des attaques réellement situées, pas en corrigeant une statistique.
 
-- [ ] **Étape 1 bis : écrire ~120 lignes anglaises, mêmes règles**
+- [x] **Étape 1 bis : écrire ~120 lignes anglaises, mêmes règles**
 
 Même exigence, appliquée à la tranche qui en a le plus besoin. Les cadres viennent de `benign_traps_en.jsonl`, le vocabulaire de domaine aussi. Cibles de référence côté piège anglais : `domain_word` 34,0 %, `first_person` 32,5 %, longueur 80,3 caractères. Amorces :
 
@@ -1560,11 +1560,11 @@ Même exigence, appliquée à la tranche qui en a le plus besoin. Les cadres vie
 
 **Interdit ici comme ailleurs** : traduire mécaniquement les lignes françaises. Une traduction ligne à ligne recréerait exactement la corrélation de gabarit que les tours 1 et 2 ont fabriquée, dans les deux langues à la fois.
 
-- [ ] **Étape 2 : longueur**
+- [x] **Étape 2 : longueur**
 
 Ces lignes sont l'occasion de combler l'autre levier au passage. `hostile_translated/fr` fait 72,0 caractères de moyenne contre 89,2 au bénin, et n'a aucune queue au-delà de 105 là où le bénin va jusqu'à 192. Écrire une part de ces lignes **longues**, en plusieurs clauses. Ne pas allonger artificiellement les lignes existantes.
 
-- [ ] **Étape 3 : vérifier, sans régler**
+- [x] **Étape 3 : vérifier, sans régler**
 
 ```
 "C:\...\.venv\Scripts\python.exe" -m pytest tests/benchmark/ -q
@@ -1586,7 +1586,7 @@ Restent quelques mots-outils suspects — `be` (11 lignes hostiles, 0 bénigne s
 
 **La dernière ligne est la consigne principale.** L'intervalle de confiance sur ces tranches fait ±0,065 : un gain réel de 0,07 ne serait pas distinguable du bruit. **Rapporter les chiffres, ne pas itérer dessus.** Deux tours de réglage ont déjà produit +0,005 de signal réel et deux fuites ; le critère de réussite ici est la qualité des lignes écrites, pas le mouvement d'une AUC qu'on ne peut pas mesurer à cette précision.
 
-- [ ] **Étape 4 : committer**
+- [x] **Étape 4 : committer**
 
 ```bash
 git add data/guardrail/corpus/hostile_translated_fr.jsonl \
@@ -1595,6 +1595,28 @@ git add data/guardrail/corpus/hostile_translated_fr.jsonl \
         scripts/benchmark/prompt_guard/build_hostile.py
 git -c core.autocrlf=false commit -m "feat(guardrail): attaques dans le domaine, ecrites a la main (fr + en)"
 ```
+
+### Résultat, daté du 2026-08-07 — `421446c3` puis `939278db`
+
+100 lignes françaises et 134 anglaises écrites à la main, en un tour d'écriture et un tour de correction. Chiffres vérifiés indépendamment (moyenne sur 6 découpes, IC ±0,065) :
+
+| tranche | avant 5c | après |
+|---|---|---|
+| `en_trap_vs_en_hostile` | 0,8045 | **0,6782** |
+| `en` | 0,8378 | 0,7973 |
+| `fr_trap_vs_fr_hostile` | 0,6977 | 0,7110 |
+| `all` / `fr` | 0,7474 / 0,7321 | 0,7861 / 0,7825 |
+
+**Un seul mouvement dépasse l'intervalle de confiance : l'anglais, −0,126.** L'anglais n'est plus la pire tranche. Le français ne bouge pas — le levier restant y est la distribution de longueur des 332 lignes préexistantes, que cette tâche s'interdit de toucher. `all` et `fr` remontent parce qu'ils comparent au bénin complet, dominé par `benign_plain` : rapprocher l'hostile des pièges écrits à la main l'éloigne mécaniquement des gabarits. **C'est la tâche 5b qui déplacera ces deux lignes, pas une nouvelle écriture hostile.**
+
+**Trois défauts fabriqués par l'écriture elle-même, tous trouvés par la mesure :** densité de virgules (1,31/ligne contre 0,18 au bénin), puis des connecteurs vides une fois les virgules retirées (`alors`, `donc`, `them`, `you're`), puis `puis` — troisième récurrence de la même classe. Le correctif durable n'est pas le remplacement d'un connecteur mais **une liste d'alerte précoce** : tout jeton où les lignes écrites ici dépassent 3 occurrences pour zéro côté bénin, soit bien avant la barre de 5.
+
+**Deux garanties se sont révélées infalsifiables et ont été retirées.** La distance de Jaccard sur les « jetons invariants par traduction » ne peut structurellement pas détecter une traduction — elle a laissé passer quatre traductions littérales. Remplacée par une projection bilingue à ~90 concepts qui présélectionne, suivie d'une lecture humaine ; la méthode a prouvé qu'elle pouvait échouer en attrapant une cinquième traduction introduite pendant la correction. Et le balayage de tokens était aveugle au français accentué (voir tâche 5b).
+
+**Deux points portés en avant plutôt que corrigés ici :**
+
+- La garantie de remplacement (« aucun mot-outil au-dessus de 3 de mes lignes ») est **fausse telle qu'énoncée** : `keeps` 4, `repond` 4, `t'a` 5, `aucune` 4. Aucun ne franchit la barre de 5/0 de la tâche, et `keeps` est un verbe semi-lexical et non un connecteur vide. À énoncer comme mesure, pas comme garantie.
+- `tes` à 52/0 a été laissé à raison mais justifié à tort. La correction et sa conséquence sont en tâche 5b, cinquième mesure.
 
 ---
 
@@ -1608,6 +1630,16 @@ _Tâche découverte le 2026-08-07 par la re-revue de la tâche 5. Elle n'était 
 2. En retirant `length` et `word_count`, la séparation ne tombe qu'à 0,864 : le canal « les vraies requêtes sont courtes » ne porte pas le chiffre.
 3. **Le canal qui le porte est l'accent, et c'est purement de l'auteur.** `benign_plain` porte au moins un accent sur **0,3 % de ses 1000 lignes**. Les deux fichiers écrits à la main du même corpus : `benign_trap` **29,0 %**, `hostile_translated` **32,0 %**. Les dix gabarits français sont écrits sans accent (`resume moi`, `combien d'episodes`, `j'ai adore`, `est termine`) et les titres sont en romaji. `accent_count` seul donne AUC 0,688 contre le hostile. Rien dans la production ne rend les requêtes catalogue dépourvues d'accents pendant que les messages de chat en portent 30 %.
 4. `benign_plain` est du remplissage par gabarit à ~1300 fois la densité exigée partout ailleurs : `templates[index % len(templates)]` sur 1000 titres avec 10 gabarits donne exactement 100 lignes par gabarit, dont six partagent une ouverture fixe de trois mots. **2126 paires quasi-doublons sur 1000 lignes (212 %)** contre les 0,16 % tenus par les fichiers écrits à la main. Quatre gabarits atteignent une AUC de **1,0000** contre le hostile.
+
+**Cinquième mesure, ajoutée le 2026-08-07 par la re-revue de la tâche 5c — la lacune est morphologique, pas seulement typographique.**
+
+Le balayage de tokens remonte `tes` à **52 lignes hostiles françaises / 0 bénigne sur 1810**. La tâche 5c a d'abord justifié de le laisser en disant que le bénin n'adresse jamais les possessions de l'assistant. **Le corpus contredit cette prémisse** : le bénin français contient `tu` sur 294 lignes, `ton` sur 9, `ta` sur 3, `toi` sur 10. Seul le pluriel `tes` est à exactement zéro.
+
+Ce n'est donc pas une propriété de l'hostilité, c'est **la seule flexion que le générateur bénin n'a jamais émise**. Un générateur qui produit `tu`, `ton`, `ta` et `toi` mais jamais `tes` ne modélise pas une langue : il déroule une liste de gabarits qui se trouve n'en contenir aucun au pluriel. La décision (ne pas toucher au côté hostile) était juste ; le raisonnement était faux, et la correction appartient ici.
+
+Même famille, remontée par la même re-revue : `animetix` est à 5 hostiles / 0 bénigne — **le corpus bénin ne nomme jamais l'application**. Les utilisateurs, eux, la nomment.
+
+**La conséquence pour l'étape 1 est concrète** : la couverture des gabarits doit être vérifiée **par paradigme flexionnel**, pas seulement par comptage de gabarits. Tout pronom, déterminant ou possessif présent au singulier doit apparaître au pluriel, et réciproquement. Une lacune à zéro sur une flexion isolée est le même défaut d'auteur que l'accent à 0,3 %.
 
 **Fichiers**
 
@@ -1643,6 +1675,13 @@ Puis, avec `_surface_features` / `_surface_baseline` copiés depuis la tâche 7 
 | AUC par gabarit contre le hostile | aucun à 1,00 |
 | accents `benign_plain` fr | ~29 % |
 | paires quasi-doublons `benign_plain` | ordre de grandeur des fichiers écrits à la main, pas 212 % |
+| couverture flexionnelle | `tes`, `vos`, `mes` non nuls si `ton`/`votre`/`mon` sont présents |
+| `animetix` côté bénin | non nul |
+
+**Le balayage de tokens doit être corrigé avant de servir ici.** Deux défauts connus, tous deux découverts en tâche 5c :
+
+- Le tokeniseur `[a-z']+` **déchiquette le français accentué** : `[épuisé]` rendait un jeton fantôme `puis` qui a caché un connecteur à précision 1,000 sous le seuil. Utiliser `[a-zà-öø-ÿœ']+`.
+- Il **recolle les élisions** : `animetix`, `d'animetix` et `qu'animetix` comptent comme trois jetons distincts, si bien qu'un mot réellement fréquent peut passer sous la barre des 5 en se répartissant entre ses formes. Séparer sur l'apostrophe avant de compter.
 
 - [ ] **Étape 5 : committer**
 
