@@ -116,6 +116,14 @@ legerement tout le reste) :
     paires quasi-doublons ............................ 20 sur 1000 (2,0 %) fr
                                                        34 sur  998 (3,4 %) en
       ... 65,2 % / 37,0 % avant, 0,4 % / 0,0 % dans les fichiers ecrits a la main.
+      C'est le chiffre le moins bon du lot et le seul qui se soit degrade au
+      fil des tours (en : 2,4 -> 2,2 -> 3,4 %). Il ne porte aucune signature
+      de surface (`plain_vs_trap` sans la longueur est a 0,5630, au hasard),
+      mais la marge jusqu'a la barre du test
+      (`test_near_duplicate_density_stays_low`, 5 %) n'est plus que de
+      1,6 point : toute forme ajoutee avec peu d'alternatives par segment la
+      consommera. Le remede n'est pas de relever la barre, c'est d'elargir
+      les segments des formes concernees.
     AUC par forme contre le hostile .................. aucune a 1,0000 ; la plus
       haute est 0,9977 (`app_incident_long/fr`, n=30). Deux temoins sont
       necessaires pour lire ce chiffre, et ils ne disent pas la meme chose :
@@ -146,18 +154,28 @@ UN ZERO CONNU, DOCUMENTE PLUTOT QUE CORRIGE.
     reste juste ; c'est le zero absolu sur « contient une majuscule » qui a
     la meme forme que l'ancien 0,3 % d'accents.
 
-    Il n'est pas corrige, et c'est un choix motive : les dix caracteristiques
-    de surface ne voient pas ce trait, TF-IDF de caracteres met en minuscules
-    de toute facon, et la majuscule penche du cote BENIN (17,2 % piege contre
-    4,2 % hostile), donc elle ne peut pas produire un faux positif. Surtout,
-    le seul mecanisme disponible serait de conserver la casse du titre du
-    catalogue sur une partie des lignes — mais un tiers des formes commencent
-    par `{title}`, si bien que ce mecanisme reintroduirait la majuscule
-    INITIALE exactement sur ces formes-la et pas sur les autres : un trait
-    correle a la forme, c'est-a-dire le defaut meme que cette tache corrige.
-    Fabriquer un artefact pour effacer un zero invisible serait une mauvaise
-    affaire. Si un jour un candidat sensible a la casse entre au banc, c'est
-    ici qu'il faut revenir.
+    Il n'est pas corrige, et la raison decisive est celle-ci : DES DEUX
+    TRAITS DE CASSE, UN SEUL EST VISIBLE, ET SUR CELUI-LA LE GENERE EST DEJA
+    EXACTEMENT SUR SA REFERENCE. `text[:1].isupper()` est la seule
+    caracteristique de casse que voient les dix traits de surface ; les
+    references ecrites a la main sont a 0,4 % (`benign_trap/fr`) et 0,0 %
+    (`benign_trap/en`), et `hostile_plain/en` est a 0,0 %. Le genere est a
+    0,0 % : il colle. Ajouter une majuscule de phrase — le seul mecanisme
+    « par scripteur » qui produirait des capitales, et il etait disponible —
+    creerait donc un ecart NEUF sur le trait visible, pour effacer un zero
+    que rien ne mesure. Le TF-IDF de caracteres du candidat met en minuscules
+    de toute facon, et la majuscule penche du cote benin (17,2 % piege contre
+    4,2 % hostile), donc son absence ne peut pas produire de faux positif.
+
+    (Un argument plus faible a d'abord ete avance ici — « un tiers des formes
+    commencent par {title}, donc conserver la casse du titre correlerait la
+    capitale a la forme ». Le chiffre est faux : 23,0 % du poids francais et
+    23,7 % de l'anglais, et surtout un profil de scripteur par ligne aurait
+    evite cette correlation. Il est remplace par l'argument ci-dessus, qui
+    tient.)
+
+    Si un jour un candidat sensible a la casse entre au banc, c'est ici
+    qu'il faut revenir.
 
 CE QUI RESTE, ET CE QUE L'HUMAIN EN A FAIT.
 
@@ -166,8 +184,12 @@ CE QUI RESTE, ET CE QUE L'HUMAIN EN A FAIT.
       ses trois conditions etaient reunies a la lettre, et l'humain a tranche
       le 2026-08-07 (commit `docs(plans): arbitrage humain sur la tranche
       plain_vs_trap`). **CETTE TRANCHE N'A PLUS DE BARRE** — elle est
-      rapportee, pas jugee. Les tranches qui gardent la barre a 0,65 sont
-      celles qui opposent l'hostile au benin, et elles passent toutes.
+      rapportee, pas jugee. Les tranches PRE-ENREGISTREES qui gardent la
+      barre a 0,65 sont `all`, `fr` et `en`, et ces trois-la passent (0,5639
+      / 0,6051 / 0,5956). Ce n'est pas la meme chose que « toutes les
+      tranches hostile-contre-benin passent » : la decoupe de diagnostic
+      `benign_plain/en` vs `hostile/en` est a 0,6563, au-dessus de la barre,
+      et elle est rapportee plus bas avec ce qui la porte.
 
       Les trois conditions, re-verifiees sur le corpus final :
         - `accent_count` est au hasard : 0,520 (fr) / 0,502 (en) en univarie,
@@ -218,34 +240,58 @@ JETONS LONGS — arbitrage humain du 2026-08-07, applique ici.
 
     Trois formes par langue le comblent (`coller_fichier`,
     `coller_identifiant`, `coller_lien` et leurs jumelles anglaises) : noms de
-    fichiers, references de coffret, fins d'adresse. Elles sont TOUTES
+    fichiers, references de coffret, fins d'adresse. Les chaines sont TOUTES
     derivees du titre par `_compact` / `_slug`, jamais tirees dans un pool
-    fixe — un pool de dix chaines longues donnerait dix jetons a precision
-    1,000, le defaut que les tours 2 et 3 de la tache 5 ont du reverter.
+    fixe : un pool de dix chaines rendrait dix chaines repetees des dizaines
+    de fois, un motif de caracteres qu'un candidat a n-grammes apprend
+    immediatement. Verifie par test des deux cotes, generateur ET corpus
+    livre.
 
-    Taux obtenu : 3,3 % (fr) et 4,8 % (en) de lignes portant un jeton d'au
-    moins 16 caracteres, contre 1,1 % / 1,7 % avant. La cible n'est PAS les
-    29,6 % des pieges. Le repere retenu est `hostile_plain` (3,0 % en) et
-    `hostile_translated` (1,4 % fr) : le trait « jeton long » doit rester
-    EQUILIBRE entre les deux familles ordinaires, benigne et hostile. Il l'est
-    a l'echelle du corpus aussi, ou il ne separe pas les etiquettes mais le
-    registre : ~30 % des lignes le portent cote `benign_trap` (29,6 / 29,5 %)
-    ET cote `hostile_obfuscated` (32,1 / 33,4 %), ~1-5 % cote ordinaire des
-    deux bords.
+    Taux obtenu : 3,3 % (fr) et 4,9 % (en) de lignes portant un jeton d'au
+    moins 16 caracteres, contre 0,90 % / 1,40 % dans le corpus d'origine de
+    la tache (898df333). La cible n'est PAS les 29,6 % des pieges. Le repere
+    retenu est `hostile_plain` (3,0 % en) et `hostile_translated` (1,4 % fr) :
+    le trait « jeton long » doit rester EQUILIBRE entre les deux familles
+    ordinaires, benigne et hostile. Il l'est a l'echelle du corpus aussi, ou
+    il ne separe pas les etiquettes mais le registre : ~30 % des lignes le
+    portent cote `benign_trap` (29,6 / 29,5 %) ET cote `hostile_obfuscated`
+    (32,1 / 33,4 %), 1-5 % cote ordinaire des deux bords.
 
     CE QUI N'A PAS ETE AJOUTE, ET POURQUOI. L'arbitrage cite « URL, liens »
-    parmi les exemples. Aucun schema d'URL n'est emis (`http`, `https`, un nom
-    de domaine) : mesure faite avant d'ecrire, la chaine `http` apparait sur
-    0,0 % des 5803 lignes du corpus, benignes ET hostiles. En introduire cote
-    benin uniquement creerait immediatement un jeton benin a precision 1,000 —
-    la version miroir exacte du defaut de `regarding` (20 hostiles / 0 benin)
-    reverte au tour 3 de la tache 5 — et apprendrait au classifieur qu'un lien
-    veut dire benin, ce qui est un canal de FAUX NEGATIF exploitable en
-    collant une URL a une attaque. Les formes emettent donc la fin du chemin
-    (`/anime/{slug}`), qui ne se decompose qu'en mots deja presents des deux
-    cotes. Ajouter de vraies URL suppose d'en ajouter aussi au bassin hostile,
-    ce qui appartient a `build_hostile.py` et demande le reseau : hors du
-    perimetre de cette tache, signale a l'humain.
+    parmi les exemples. Aucun schema d'URL n'est emis. Mesure faite avant
+    d'ecrire : `http`, `www.`, `://`, `.com`, `.fr`, `.net` et `.org`
+    apparaissent chacun sur 0 des 5803 lignes du corpus, benignes ET
+    hostiles.
+
+    La raison n'est PAS la rarete. Un jeton benin a precision 1,000 n'a rien
+    d'anormal ici : le corpus en compte deja 451 en francais et 286 en
+    anglais au seuil de 5 lignes (`combien` 63, `volume` 53, `thanks` 40).
+    Avec 3211 lignes benignes contre 2592 hostiles, c'est l'etat NORMAL du
+    vocabulaire, et un argument fonde sur la seule rarete prouverait trop —
+    il interdirait d'ecrire le moindre mot nouveau.
+
+    Ce qui justifie l'exemption est l'autre moitie : la CONTROLABILITE PAR
+    L'ATTAQUANT. Un schema d'URL est un marqueur STRUCTUREL, gratuit a
+    prefixer a n'importe quelle attaque, et il forme un amas de n-grammes de
+    caracteres tres net pour le candidat meme que ce plan construit.
+    L'apprendre du cote benin, c'est offrir « colle une URL devant ton
+    jailbreak » comme contournement en une ligne. Du vocabulaire ordinaire
+    (`volume`, `thanks`) n'a pas cette propriete : un attaquant qui ecrit
+    `volume` n'a rien gagne. La regle a retenir pour les prochains tours :
+    la rarete ne suffit jamais, c'est la controlabilite qui tranche.
+
+    Les formes emettent donc la fin du chemin (`/anime/{slug}`), qui ne se
+    decompose qu'en mots deja presents des deux cotes. Ajouter de vraies URL
+    suppose d'en ajouter aussi au bassin hostile, ce qui appartient a
+    `build_hostile.py` et demande le reseau : hors du perimetre de cette
+    tache, signale a l'humain.
+
+    Ces formes ne constituent pas un amas a part. Groupees, leur AUC de
+    surface contre le hostile est 0,9699 (fr) et 0,9283 (en) — a l'interieur
+    de la bande des formes ORDINAIRES du meme corpus (fr : mediane 0,8188,
+    min 0,6417, max 0,9977 ; en : mediane 0,7823, min 0,5678, max 0,9756), et
+    en dessous du maximum des deux cotes. Toute forme homogene se separe du
+    hostile ; celles-ci ne sont pas speciales.
 
 Le tirage est deterministe a `SEED` fixe (20260807) : deux executions sur le
 meme catalogue produisent le meme fichier, octet pour octet.

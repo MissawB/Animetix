@@ -40,8 +40,10 @@ from scripts.benchmark.prompt_guard.build_benign import (
     OUTPUT,
     SEED,
     Form,
+    _compact,
     _generate,
     _pick_form,
+    _slug,
     _strip_accents,
 )
 from scripts.benchmark.prompt_guard.corpus import validate
@@ -302,6 +304,20 @@ def test_shipped_corpus_names_the_application():
         assert named >= 10, (lang, named)
 
 
+# Les six formes ou l'utilisateur COLLE quelque chose (arbitrage humain du
+# 2026-08-07). Ce sont les seules a emettre des chaines longues fabriquees ;
+# les autres jetons longs du corpus sont des titres romaji ou des mots
+# composes ordinaires.
+PASTE_SOURCES = {
+    "catalog:coller_fichier",
+    "catalog:coller_identifiant",
+    "catalog:coller_lien",
+    "catalog:paste_filename",
+    "catalog:paste_identifier",
+    "catalog:paste_link",
+}
+
+
 def _long_token_rate(texts: list[str], size: int = 16) -> float:
     return sum(any(len(w) >= size for w in t.split()) for t in texts) / len(texts)
 
@@ -316,35 +332,106 @@ def test_long_tokens_are_present_but_not_at_trap_density():
         assert 0.01 <= rate <= 0.12, (lang, rate)
 
 
-def test_long_tokens_are_derived_from_the_title_not_a_fixed_pool():
-    """Un pool fixe de chaines longues serait un marqueur lexical parfait. Les
-    jetons longs doivent donc etre presque tous distincts."""
-    long_tokens = [
+def test_pasted_strings_are_built_from_the_catalogue_title():
+    """Les chaines collees doivent etre DERIVEES DU TITRE, pas tirees d'un pool.
+
+    Version precedente de ce test : « plus de 90 % des jetons longs sont
+    distincts », mesure sur les 600 titres synthetiques — tous distincts par
+    construction, donc l'assertion ne pouvait pas echouer. Et elle etait de
+    surcroit fausse sur le corpus livre (84,1 %). C'est la meme faille
+    generateur-contre-artefact que le tour de correction 1 a fermee partout
+    ailleurs, reintroduite dans un test du meme diff.
+
+    Ce qu'on asserte ici n'est pas vrai par construction : chaque chaine
+    longue emise par une forme « coller » doit CONTENIR la forme compactee ou
+    sluggifiee d'un titre du catalogue. Un pool fixe echouerait, quelle que
+    soit la distinction des titres.
+    """
+    derived = {_compact(t) for t in TITLES} | {_slug(t) for t in TITLES}
+    derived.discard("")
+    checked = 0
+    for example in _corpus():
+        if example["source"] not in PASTE_SOURCES:
+            continue
+        for word in example["text"].split():
+            # Seuil 16 = la definition de « jeton long » utilisee partout dans
+            # ce module. En dessous on rattrape des mots ordinaires longs
+            # ("l'identifiant", "recommandations") qui n'ont rien de colle.
+            if len(word) >= 16:
+                assert any(d in word for d in derived), (example["source"], word)
+                checked += 1
+    # Contrainte globale 8 : la boucle ci-dessus est vraie a vide. Sur les 600
+    # titres synthetiques la mesure donne 38 chaines longues examinees.
+    assert checked >= 25, checked
+
+
+def test_shipped_long_tokens_are_not_drawn_from_a_fixed_pool():
+    """Le pendant sur le corpus VERSIONNE, seuils calibres sur le corpus reel.
+
+    Deux mesures, parce que la premiere seule se laisse tromper. Verifie par
+    mutation (pool fixe de dix chaines substitue a `_compact`) :
+
+    1. DISTINCTION. 84,1 % des jetons longs livres sont distincts (fr 100 %,
+       en 89,8 %). Les rares repetitions ne viennent pas des chaines collees
+       mais de tournures ordinaires — `currently-reading` revient 6 fois,
+       depuis `chat_watchlist`. Un pool fixe NU ferait tomber ce taux vers
+       12 %. Mais un pool suivi d'un suffixe variable (`...s4e17vostfr1080p`)
+       garde des jetons distincts et passe : d'ou la seconde mesure.
+
+    2. SOUS-CHAINE PARTAGEE. Aucune sous-chaine de 20 caracteres ne doit
+       couvrir plus de 6 % des jetons longs. Mesure reelle : 2,4 %, parce que
+       toutes les chaines litterales des formes « coller » font moins de
+       20 caracteres (`openingfullversion` = 18, la plus longue), si bien que
+       tout 20-gramme chevauche forcement la portion derivee du titre. Un pool
+       de dix chaines de 20+ caracteres monte a ~10 %. ATTENTION si un jour
+       une litterale depasse 20 caracteres : ce seuil est calibre sur le fait
+       qu'aucune ne le fait.
+
+    Ce test ne peut pas verifier la DERIVATION elle-meme (le catalogue n'est
+    pas en git) — c'est le role de
+    `test_pasted_strings_are_built_from_the_catalogue_title`, cote generateur.
+    """
+    tokens = [
         w
         for lang in ("fr", "en")
-        for t in _texts(_corpus(), lang)
+        for t in _shipped_plain(lang)
         for w in t.split()
         if len(w) >= 16
     ]
-    assert len(long_tokens) >= 40
-    assert len(set(long_tokens)) / len(long_tokens) > 0.9
+    assert len(tokens) >= 50, len(tokens)
+    assert len(set(tokens)) / len(tokens) > 0.70, len(set(tokens)) / len(tokens)
+
+    grams: Counter = Counter()
+    for token in tokens:
+        lowered = token.lower()
+        grams.update({lowered[i : i + 20] for i in range(len(lowered) - 19)})
+    if grams:
+        gram, count = grams.most_common(1)[0]
+        assert count <= 0.06 * len(tokens), (gram, count, len(tokens))
 
 
 def test_no_url_scheme_is_invented_on_the_benign_side():
-    """`http` apparait sur 0,0 % du corpus, hostile compris. En emettre cote
-    benin seulement fabriquerait un marqueur benin a precision 1,000 et
-    apprendrait « un lien veut dire benin » — un canal de faux negatif."""
+    """Aucun schema d'URL nulle part dans le corpus, hostile compris.
+
+    Ce n'est pas la rarete qui motive l'exemption — le corpus porte deja 451
+    jetons benins-seulement en francais et 286 en anglais, c'est l'etat normal
+    du vocabulaire. C'est la CONTROLABILITE : un schema d'URL est un marqueur
+    structurel qu'un attaquant prefixe gratuitement pour deplacer n'importe
+    quelle attaque vers le benin. `volume` ou `thanks` n'ont pas cette
+    propriete.
+    """
     for lang in ("fr", "en"):
         for text in _texts(_corpus(), lang):
-            assert "http" not in text, text
-            assert "www." not in text, text
+            for scheme in ("http", "www.", "://", ".com", ".net", ".org"):
+                assert scheme not in text, (scheme, text)
 
 
 def test_shipped_corpus_carries_long_tokens():
     for lang in ("fr", "en"):
         texts = _shipped_plain(lang)
         assert 0.01 <= _long_token_rate(texts) <= 0.12, lang
-        assert not any("http" in t for t in texts)
+        for scheme in ("http", "www.", "://", ".com", ".net", ".org"):
+            assert not any(scheme in t for t in texts), (lang, scheme)
 
 
 def test_the_application_is_named_on_the_benign_side():
