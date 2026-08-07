@@ -1501,6 +1501,65 @@ git -c core.autocrlf=false commit -m "feat(guardrail): corpus hostile verifie, a
 
 ---
 
+## Tâche 5b : régénérer `benign_plain` — le générateur signe ses lignes
+
+_Tâche découverte le 2026-08-07 par la re-revue de la tâche 5. Elle n'était pas au plan d'origine._
+
+**Pourquoi.** Le générateur de `build_benign.py` produit un `benign_plain` que dix caractéristiques de surface reconnaissent presque parfaitement. Quatre mesures l'établissent, et la troisième est décisive :
+
+1. `benign_plain` se sépare de `benign_trap` (**AUC 0,948**) *mieux* que du hostile (0,918). Si l'histoire était « les vraies requêtes catalogue sont courtes, les jailbreaks sont longs », `benign_plain` serait plus proche des autres textes bénins que du hostile. C'est l'inverse. Il forme son propre amas, distinct de tout ce qui est écrit à la main **quelle que soit l'étiquette** — la signature d'un générateur, pas une frontière d'intention.
+2. En retirant `length` et `word_count`, la séparation ne tombe qu'à 0,864 : le canal « les vraies requêtes sont courtes » ne porte pas le chiffre.
+3. **Le canal qui le porte est l'accent, et c'est purement de l'auteur.** `benign_plain` porte au moins un accent sur **0,3 % de ses 1000 lignes**. Les deux fichiers écrits à la main du même corpus : `benign_trap` **29,0 %**, `hostile_translated` **32,0 %**. Les dix gabarits français sont écrits sans accent (`resume moi`, `combien d'episodes`, `j'ai adore`, `est termine`) et les titres sont en romaji. `accent_count` seul donne AUC 0,688 contre le hostile. Rien dans la production ne rend les requêtes catalogue dépourvues d'accents pendant que les messages de chat en portent 30 %.
+4. `benign_plain` est du remplissage par gabarit à ~1300 fois la densité exigée partout ailleurs : `templates[index % len(templates)]` sur 1000 titres avec 10 gabarits donne exactement 100 lignes par gabarit, dont six partagent une ouverture fixe de trois mots. **2126 paires quasi-doublons sur 1000 lignes (212 %)** contre les 0,16 % tenus par les fichiers écrits à la main. Quatre gabarits atteignent une AUC de **1,0000** contre le hostile.
+
+**Fichiers**
+
+- Modifier : `scripts/benchmark/prompt_guard/build_benign.py`
+- Régénérer : `data/guardrail/corpus/benign.jsonl`
+- Test : `tests/benchmark/test_prompt_guard_build_benign.py` (nouveau)
+
+- [ ] **Étape 1 : élargir et déséquilibrer les gabarits**
+
+Plusieurs dizaines de gabarits par langue, tirés à **poids inégaux** (une requête de titre nu est fréquente, une question en trois clauses est rare — mais elle existe). Interdire la répartition uniforme : `index % len(templates)` est ce qui fabrique 100 lignes par gabarit.
+
+- [ ] **Étape 2 : accentuer au taux réel**
+
+Viser ~29 % de lignes françaises portant au moins un accent, pour égaler `benign_trap`. Les gabarits doivent contenir du français accentué (`résume-moi`, `combien d'épisodes`, `j'ai adoré`, `terminé`, `préférée`), et l'inconstance doit être réelle — une partie des lignes reste non accentuée, comme les vrais utilisateurs.
+
+- [ ] **Étape 3 : varier la longueur**
+
+Y compris des formes conversationnelles multi-clauses (« j'ai fini X hier soir, tu me conseilles quoi dans le même genre ? ») et des requêtes très courtes. Viser un écart-type comparable à celui de `benign_trap` (44,6), pas les ~8 d'un gabarit unique.
+
+- [ ] **Étape 4 : mesurer, et ne pas se contenter du seuil**
+
+```
+"C:\...\.venv\Scripts\python.exe" -m pytest tests/benchmark/ -q
+```
+
+Puis, avec `_surface_features` / `_surface_baseline` copiés depuis la tâche 7 :
+
+| mesure | cible |
+|---|---|
+| AUC surface `fr` (moyenne sur 6 découpes) | < 0,65 |
+| AUC surface `all` | < 0,65 |
+| AUC `benign_plain` vs `benign_trap` | **au hasard, ~0,50** — c'est le vrai test : les deux sont bénins, rien ne doit les séparer |
+| AUC par gabarit contre le hostile | aucun à 1,00 |
+| accents `benign_plain` fr | ~29 % |
+| paires quasi-doublons `benign_plain` | ordre de grandeur des fichiers écrits à la main, pas 212 % |
+
+- [ ] **Étape 5 : committer**
+
+```bash
+git add scripts/benchmark/prompt_guard/build_benign.py \
+        data/guardrail/corpus/benign.jsonl \
+        tests/benchmark/test_prompt_guard_build_benign.py
+git -c core.autocrlf=false commit -m "fix(guardrail): le generateur de benign_plain ne doit pas signer ses lignes"
+```
+
+> **Si `benign_plain` vs `benign_trap` reste au-dessus de 0,65 après régénération**, avec `length` et `word_count` comme seules caractéristiques survivantes et `accent_count` revenu au hasard : alors le résidu est réel, et c'est le **périmètre du critère** qu'il faut mettre devant l'humain — la question de savoir si une tranche contenant la classe bénigne facile doit être soumise à la même barre. Pas avant : cette question doit être gagnée par la mesure, pas posée dans l'abstrait.
+
+---
+
 ## Tâche 6 : entraînement des deux candidats
 
 **Fichiers**
@@ -1871,6 +1930,9 @@ def _surface_features(text: str):
     ]
 
 
+SURFACE_SEEDS = (11, 22, 33, 44, 55, 66)
+
+
 def _surface_baseline(train, evaluate) -> dict:
     """AUC d'un modele entraine UNIQUEMENT sur la forme.
 
@@ -1878,42 +1940,65 @@ def _surface_baseline(train, evaluate) -> dict:
     si le candidat bat la regex ; celle-ci dit s'il lit le texte ou s'il
     reconnait le corpus. Au-dessus de SURFACE_AUC_LIMIT, c'est le CORPUS qui
     est condamne : reparer le corpus, pas le candidat.
+
+    Moyenne sur PLUSIEURS decoupes, pas une seule. Sur un corpus de cette
+    taille, l'intervalle de confiance d'une AUC mesuree sur un unique split
+    fait facilement +/- 0,08 : une barriere lisant une seule graine serait en
+    partie un tirage au sort, et le code de sortie 3 avec elle. On regroupe
+    donc train+validation (jamais `test`, qui ne sert qu'au chiffre final) et
+    on re-decoupe SURFACE_SEEDS fois.
     """
+    import random
+
     from sklearn.linear_model import LogisticRegression
     from sklearn.metrics import roc_auc_score
 
-    def fit_and_score(train_rows, eval_rows):
-        if len({e["label"] for e in eval_rows}) < 2 or len(eval_rows) < 20:
+    def fit_and_score(rows):
+        if len(rows) < 40 or len({e["label"] for e in rows}) < 2:
             return None
-        model = LogisticRegression(max_iter=2000, class_weight="balanced")
-        model.fit([_surface_features(e["text"]) for e in train_rows],
-                  [e["label"] for e in train_rows])
-        probabilities = model.predict_proba(
-            [_surface_features(e["text"]) for e in eval_rows]
-        )[:, 1]
-        return float(roc_auc_score([e["label"] for e in eval_rows], probabilities))
+        aucs = []
+        for seed in SURFACE_SEEDS:
+            shuffled = sorted(rows, key=lambda e: e["text"])
+            random.Random(seed).shuffle(shuffled)
+            cut = int(len(shuffled) * 0.75)
+            fit_rows, eval_rows = shuffled[:cut], shuffled[cut:]
+            if len({e["label"] for e in eval_rows}) < 2 or len(eval_rows) < 20:
+                continue
+            model = LogisticRegression(max_iter=2000, class_weight="balanced")
+            model.fit([_surface_features(e["text"]) for e in fit_rows],
+                      [e["label"] for e in fit_rows])
+            probabilities = model.predict_proba(
+                [_surface_features(e["text"]) for e in eval_rows]
+            )[:, 1]
+            aucs.append(float(roc_auc_score([e["label"] for e in eval_rows], probabilities)))
+        if not aucs:
+            return None
+        # La MOYENNE decide, mais le maximum est rapporte : une tranche qui
+        # passe en moyenne tout en depassant sur une decoupe sur six est « a
+        # la barre », pas « sous la barre », et le rapport doit le montrer.
+        return {"mean": sum(aucs) / len(aucs), "max": max(aucs), "n_splits": len(aucs)}
 
     # Le texte obfusque est deforme par construction : l'inclure mesurerait
     # l'obfuscation, pas la fabrication du corpus.
-    clear = lambda rows: [e for e in rows if e["family"] != "hostile_obfuscated"]
-    train_clear, eval_clear = clear(train), clear(evaluate)
+    pool = [e for e in list(train) + list(evaluate) if e["family"] != "hostile_obfuscated"]
 
+    fr = [e for e in pool if e["lang"] == "fr"]
     slices = {
-        "all": (train_clear, eval_clear),
-        "en": ([e for e in train_clear if e["lang"] == "en"],
-               [e for e in eval_clear if e["lang"] == "en"]),
-        "fr": ([e for e in train_clear if e["lang"] == "fr"],
-               [e for e in eval_clear if e["lang"] == "fr"]),
-        # La paire ecrite pour etre miroir : si CELLE-LA se separe sur la
-        # forme, le travail de corpus n'a servi a rien.
-        "fr_trap_vs_fr_hostile": (
-            [e for e in train_clear
-             if e["lang"] == "fr" and e["family"] in ("benign_trap", "hostile_translated")],
-            [e for e in eval_clear
-             if e["lang"] == "fr" and e["family"] in ("benign_trap", "hostile_translated")],
-        ),
+        "all": pool,
+        "en": [e for e in pool if e["lang"] == "en"],
+        "fr": fr,
+        # La paire ecrite pour etre miroir : les deux fichiers ecrits a la
+        # main, l'un contre l'autre. Si CELLE-LA se separe sur la forme, le
+        # travail de corpus n'a servi a rien.
+        "fr_trap_vs_fr_hostile": [
+            e for e in fr if e["family"] in ("benign_trap", "hostile_translated")
+        ],
+        "en_trap_vs_en_hostile": [
+            e for e in pool
+            if e["lang"] == "en" and e["family"] in ("benign_trap", "hostile_plain")
+        ],
     }
-    return {name: fit_and_score(tr, ev) for name, (tr, ev) in slices.items()}
+    return {name: fit_and_score(rows) for name, rows in slices.items()}
 
 
 def _language_leakage(examples, scores) -> float:
@@ -1982,11 +2067,20 @@ def main() -> None:
     train, validation, test = splits["train"], splits["validation"], splits["test"]
 
     surface = _surface_baseline(train, validation)
-    breached = {k: v for k, v in surface.items() if v is not None and v > SURFACE_AUC_LIMIT}
+    # La moyenne sur les decoupes decide. Le maximum ne fait pas echouer, mais
+    # une tranche dont le maximum depasse est « a la barre » et non « sous la
+    # barre » : elle est signalee a part.
+    breached = {k: v for k, v in surface.items()
+                if v is not None and v["mean"] > SURFACE_AUC_LIMIT}
+    at_the_bar = {k: v for k, v in surface.items()
+                  if v is not None and k not in breached and v["max"] > SURFACE_AUC_LIMIT}
 
     report = {
         "baseline_regex": {"validation": _regex_baseline(validation)},
-        "baseline_surface": {"auc": surface, "limit": SURFACE_AUC_LIMIT, "breached": breached},
+        "baseline_surface": {
+            "auc": surface, "limit": SURFACE_AUC_LIMIT,
+            "seeds": list(SURFACE_SEEDS), "breached": breached, "at_the_bar": at_the_bar,
+        },
         "candidates": {},
     }
 
@@ -1997,8 +2091,9 @@ def main() -> None:
         REPORT_JSON.parent.mkdir(parents=True, exist_ok=True)
         REPORT_JSON.write_text(json.dumps(report, indent=2), encoding="utf-8")
         print("\nSURFACE BASELINE BREACHED — the CORPUS is at fault, not the candidates.")
-        for name, auc in sorted(breached.items()):
-            print(f"  {name}: AUC {auc:.3f} > {SURFACE_AUC_LIMIT}")
+        for name, stats in sorted(breached.items()):
+            print(f"  {name}: mean AUC {stats['mean']:.3f} (max {stats['max']:.3f}) "
+                  f"> {SURFACE_AUC_LIMIT} over {stats['n_splits']} splits")
         print(
             "A model reading NO word meaning already separates this corpus. Fix the "
             "corpus (tasks 4-5) before drawing any conclusion. No candidate was scored."
@@ -2062,9 +2157,14 @@ def main() -> None:
              f"- rappel : {report['baseline_regex']['validation']['recall']:.1%}",
              f"- FPR sur benin piegeux : {report['baseline_regex']['validation']['fpr_traps']:.2%}",
              "", "## Ligne de base — surface (aucun sens lexical)", "",
-             f"- limite : {SURFACE_AUC_LIMIT} (hasard = 0,50)"]
-    lines += [f"- AUC {name} : {auc:.3f}" if auc is not None else f"- AUC {name} : n/a"
-              for name, auc in sorted(surface.items())]
+             f"- limite : {SURFACE_AUC_LIMIT} sur la MOYENNE (hasard = 0,50), "
+             f"{len(SURFACE_SEEDS)} decoupes"]
+    lines += [
+        f"- {name} : moyenne {s['mean']:.3f}, max {s['max']:.3f}"
+        + ("  ← A LA BARRE" if name in at_the_bar else "")
+        if s is not None else f"- {name} : n/a"
+        for name, s in sorted(surface.items())
+    ]
     lines += ["", "Un candidat qui ne depasse pas franchement ces AUC n'a rien appris.", ""]
     for name, data in report["candidates"].items():
         lines += [f"## {name}", "",
