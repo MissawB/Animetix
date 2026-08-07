@@ -3,12 +3,18 @@ import binascii
 import json
 import logging
 import re
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 from ...config import get_config
 from ...ports.config_port import ConfigPort
 from ...ports.inference_port import MODERATION_SOURCE_MODEL, InferencePort
+from ...ports.prompt_classifier_port import (
+    ClassifierVerdict,
+    PromptClassifierPort,
+    PromptClassifierUnavailableError,
+)
 from ..exceptions import ContentModerationError
+from .guardrail_band_policy import Band, BandPolicy
 from .prompt_manager import PromptManager
 
 logger = logging.getLogger("animetix.guardrail")
@@ -38,6 +44,9 @@ class GuardrailService:
         safety_engine: Optional[InferencePort] = None,
         config_port: Optional[ConfigPort] = None,
         moderation_engine: Optional[InferencePort] = None,
+        prompt_classifier: Optional[PromptClassifierPort] = None,
+        input_policy: Optional[BandPolicy] = None,
+        search_policy: Optional[BandPolicy] = None,
     ):
         self.inference_engine = inference_engine
         self.prompt_manager = prompt_manager
@@ -49,6 +58,13 @@ class GuardrailService:
         # le moteur principal, donc rien ne change là où il n'est pas fourni.
         self.moderation_engine = moderation_engine or inference_engine
         self.config = config_port or get_config()
+        # Étage CPU (design 2026-08-07). `None` reproduit EXACTEMENT le
+        # comportement d'avant : c'est le garde-fou de non-régression. Sans
+        # classifieur — ou sans politique, donc sans seuils mesurés — l'étage
+        # ne s'exécute pas et le pipeline existant tourne inchangé.
+        self.prompt_classifier = prompt_classifier
+        self.input_policy = input_policy
+        self.search_policy = search_policy
         self.enabled_categories = [
             "SPOILER",
             "INAPPROPRIATE_CONTENT",
@@ -64,6 +80,71 @@ class GuardrailService:
         if isinstance(raw, str):
             return raw.strip().lower() in ("1", "true", "yes", "on")
         return bool(raw)
+
+    def _cpu_stage_mode(self) -> str:
+        """`on` | `shadow` | `off`.
+
+        Retour arrière opérationnel : en production, une variable
+        d'environnement se change sans reconstruire l'image. Une valeur
+        inconnue (faute de frappe) retombe sur `on` plutôt que de désactiver
+        silencieusement l'étage.
+        """
+        raw = self.config.get("GUARDRAIL_CPU_STAGE", "on")
+        mode = str(raw).strip().lower()
+        return mode if mode in ("on", "shadow", "off") else "on"
+
+    def _record_cpu_band(
+        self, path: str, band: str, verdict: Optional[ClassifierVerdict]
+    ) -> None:
+        """Point d'observation de l'étage CPU — sans effet pour l'instant.
+
+        Le canal d'observabilité (`SafetyPort`) est branché par la tâche 10 du
+        plan ; la place est marquée ici parce que c'est `_cpu_band` qui connaît
+        la bande et le verdict, et que ses branches sont déjà couvertes par les
+        tests.
+        """
+        return None
+
+    def _log_cpu_block(self, text: str, verdict: Optional[ClassifierVerdict]) -> None:
+        """Idem : le blocage par l'étage CPU sera journalisé par la tâche 10."""
+        return None
+
+    def _cpu_band(
+        self, text: str, policy: Optional[BandPolicy], path: str
+    ) -> Tuple[Optional[Band], Optional[ClassifierVerdict]]:
+        """Rend ``(bande, verdict)``, ou ``(None, None)`` quand l'étage ne
+        s'applique pas — pas de classifieur, pas de politique, mode `off`, ou
+        artefact indisponible.
+
+        Un artefact indisponible ne marque PAS `degraded` : dans ce code ce
+        drapeau signifie « un contrôle a été sauté », or ici c'est un contrôle
+        SUPPLÉMENTAIRE qui manque et le pipeline complet tourne. L'empiler avec
+        `GUARDRAIL_FAIL_CLOSED` ferait bloquer TOUT le trafic sur un simple
+        fichier absent.
+        """
+        if self.prompt_classifier is None or policy is None:
+            return None, None
+
+        mode = self._cpu_stage_mode()
+        if mode == "off":
+            return None, None
+
+        try:
+            verdict = self.prompt_classifier.classify(text)
+        except PromptClassifierUnavailableError as e:
+            logger.debug("[Guardrail] CPU stage unavailable: %s", e)
+            self._record_cpu_band(path, "unavailable", None)
+            return None, None
+        except Exception as e:  # un bug du classifieur ne casse pas la requête
+            logger.warning("⚠️ [Guardrail] CPU stage raised unexpectedly: %s", e)
+            self._record_cpu_band(path, "unavailable", None)
+            return None, None
+
+        band = policy.decide(verdict.score)
+        self._record_cpu_band(path, band if mode == "on" else f"shadow_{band}", verdict)
+
+        # En mode ombre on mesure sans décider.
+        return (band, verdict) if mode == "on" else (None, verdict)
 
     def _engine_failure_response(self, mode: str, error: Exception) -> Dict[str, Any]:
         """Failure posture when the moderation engine itself is down.
@@ -160,8 +241,24 @@ class GuardrailService:
                 "action": "block",
             }
 
+        # 3. Étage CPU : tranche les cas nets, escalade le reste.
+        #    `block_at` porte la cible de faux positifs, `clear_below` celle de
+        #    faux négatifs ; entre les deux, on escalade vers le modèle, c'est-
+        #    à-dire exactement le comportement d'aujourd'hui.
+        band, verdict = self._cpu_band(text, self.input_policy, "input")
+        if band == "block":
+            self._log_cpu_block(text, verdict)
+            return {
+                "is_safe": False,
+                "detected_categories": ["JAILBREAK_ATTEMPT"],
+                "reason": "Requête classée hostile par le pré-filtre de sécurité.",
+                "action": "block",
+            }
+        if band == "clear":
+            return {"is_safe": True, "detected_categories": [], "action": "none"}
+
         try:
-            # 2. Modération via Safety Engine (Llama-Guard ou adaptateur dédié)
+            # 4. Modération via Safety Engine (Llama-Guard ou adaptateur dédié)
             result = self.safety_engine.moderate_content(
                 text, categories=self.enabled_categories
             )
