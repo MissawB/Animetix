@@ -1,0 +1,100 @@
+"""Les Berrix de la traduction de planche : contrôle avant, débit après."""
+
+from unittest.mock import MagicMock
+
+import pytest
+from animetix.containers import get_container
+from animetix.models import Profile, WalletTransaction
+from django.contrib.auth.models import User
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.urls import reverse
+from rest_framework.test import APIClient
+
+
+@pytest.fixture
+def rich_client(db):
+    client = APIClient()
+    user = User.objects.create_user(username="reader", password="pw")
+    Profile.objects.filter(user=user).update(wallet_balance=500)
+    client.force_authenticate(user=user)
+    return client, user
+
+
+@pytest.fixture
+def mock_flow():
+    mock = MagicMock()
+    container = get_container()
+    container.core.manga_flow_service.override(mock)
+    yield mock
+    container.core.manga_flow_service.reset_last_overriding()
+
+
+def _page():
+    return SimpleUploadedFile("p.png", b"fake-bytes", content_type="image/png")
+
+
+@pytest.mark.django_db
+def test_a_failed_translation_costs_nothing(rich_client, mock_flow):
+    """LE test de cette tâche. `translate_manga_page` n'est servi que par le
+    brain GPU : son absence est l'état NORMAL en développement et fréquent en
+    production. Facturer cet échec ferait payer l'utilisateur pour une panne
+    d'infrastructure."""
+    client, user = rich_client
+    mock_flow.translate_manga_page.side_effect = RuntimeError("brain down")
+
+    res = client.post(
+        reverse("api_manga_translate_lab"), {"image": _page()}, format="multipart"
+    )
+
+    assert res.status_code == 500
+    assert Profile.objects.get(user=user).wallet_balance == 500
+    assert WalletTransaction.objects.filter(user=user).count() == 0
+
+
+@pytest.mark.django_db
+def test_a_successful_translation_is_charged_once(rich_client, mock_flow):
+    client, user = rich_client
+    mock_flow.translate_manga_page.return_value = b"translated-bytes"
+
+    res = client.post(
+        reverse("api_manga_translate_lab"), {"image": _page()}, format="multipart"
+    )
+
+    assert res.status_code == 200
+    assert res.json()["status"] == "success"
+    assert Profile.objects.get(user=user).wallet_balance < 500
+    assert WalletTransaction.objects.filter(user=user).count() == 1
+
+
+@pytest.mark.django_db
+def test_an_insufficient_balance_is_refused_before_any_work(rich_client, mock_flow):
+    """Le contrôle précède le travail : sans lui, on découvrirait le solde
+    insuffisant APRÈS avoir occupé le GPU — du calcul que personne ne paie."""
+    client, user = rich_client
+    Profile.objects.filter(user=user).update(wallet_balance=0)
+
+    res = client.post(
+        reverse("api_manga_translate_lab"), {"image": _page()}, format="multipart"
+    )
+
+    assert res.status_code == 402
+    mock_flow.translate_manga_page.assert_not_called()
+
+
+@pytest.mark.django_db
+def test_an_unavailable_backend_is_distinguishable_from_a_crash(rich_client, mock_flow):
+    """Sans ce code distinct, l'écran ne peut pas dire « indisponible » — la
+    promesse centrale de la fonctionnalité. Et un 500 accuserait la page ou le
+    réseau au lieu d'une dépendance absente."""
+    from core.domain.entities.exceptions import InfrastructureError
+
+    client, user = rich_client
+    mock_flow.translate_manga_page.side_effect = InfrastructureError("brain down")
+
+    res = client.post(
+        reverse("api_manga_translate_lab"), {"image": _page()}, format="multipart"
+    )
+
+    assert res.status_code == 503
+    assert res.json()["error"] == "translation_unavailable"
+    assert Profile.objects.get(user=user).wallet_balance == 500

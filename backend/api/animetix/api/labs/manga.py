@@ -17,9 +17,10 @@ from ...containers import Container  # noqa: E402
 
 logger = get_logger("animetix." + __name__)
 
+from core.domain.entities.exceptions import InfrastructureError  # noqa: E402
 from core.domain.services.berrix_economy import FEATURE_BX_COSTS  # noqa: E402
 
-from animetix.api.billing import deduct_berrix  # noqa: E402
+from animetix.api.billing import deduct_berrix, ensure_berrix  # noqa: E402
 
 
 class MangaLabDataView(APIView):
@@ -191,22 +192,32 @@ class MangaTranslateLabView(APIView):
         if not image_file:
             return Response({"error": "Image file is required."}, status=400)
 
-        # Déduction des Berrix (20 Bx pour inpainting + traduction)
-        deduct_berrix(
-            request.user,
-            FEATURE_BX_COSTS["manga_translate"],
-            f"Manga Translator: {target_lang}",
-        )
+        cost = FEATURE_BX_COSTS["manga_translate"]
+        # Contrôle AVANT (une lecture, aucune écriture) pour refuser tout de
+        # suite une demande impayable ; débit APRÈS, une fois l'image produite.
+        # `translate_manga_page` n'est servi que par le brain GPU : son absence
+        # est fréquente, et facturer cet échec ferait payer une panne.
+        ensure_berrix(request.user, cost)
 
         try:
             image_bytes = image_file.read()
-
             translated_bytes = self.manga_flow_service.translate_manga_page(
                 image_bytes, target_lang
             )
-
-            b64_img = base64.b64encode(translated_bytes).decode("utf-8")
-            return Response({"status": "success", "image": b64_img})
+        except InfrastructureError:
+            # La capacité `translate_manga_page` n'est servie que par le brain
+            # GPU. Son absence n'est pas un bug de l'application : c'est une
+            # dépendance qui n'est pas là, et l'écran doit pouvoir le DIRE
+            # plutôt que d'afficher une erreur qui accuse la mauvaise cause.
+            # D'où un code distinct du 500 générique.
+            logger.warning("Manga translation unavailable: no serving backend")
+            return Response({"error": "translation_unavailable"}, status=503)
         except Exception:
             logger.exception("Error in MangaTranslateLabView")
             return Response({"error": "Internal server error"}, status=500)
+
+        # Hors du `try` : un `except Exception` qui l'engloberait avalerait un
+        # échec de facturation et rendrait 500 après avoir déjà produit l'image.
+        deduct_berrix(request.user, cost, f"Manga Translator: {target_lang}")
+        b64_img = base64.b64encode(translated_bytes).decode("utf-8")
+        return Response({"status": "success", "image": b64_img})
