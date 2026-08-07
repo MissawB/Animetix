@@ -8,3 +8,15 @@ data/artifacts/*.json filter=lfs diff=lfs merge=lfs -text
 
 # Shell scripts must stay LF (run in bash / Cloud Build).
 *.sh text eol=lf
+
+# Corpus du garde-fou CPU et gel de ses decoupes : LF impose.
+# `core.autocrlf` vaut `true` sur les postes Windows du projet ; sans cette
+# regle, un clone frais recrit ces fichiers en CRLF et leur SHA-256 change
+# (mesure : benign.jsonl 670ddab8 -> 8e528587). Or `splits.json` fige
+# l'empreinte du corpus dont il a ete calcule, et le banc la verifie avant de
+# mesurer : la verification echouerait sur un corpus pourtant identique a la
+# normalisation des fins de ligne pres, avec un message qui accuse a tort une
+# regeneration du corpus. `write_jsonl` ecrit deja en LF ; cette regle fait
+# que git le preserve.
+data/guardrail/corpus/*.jsonl text eol=lf
+data/guardrail/splits.json text eol=lf

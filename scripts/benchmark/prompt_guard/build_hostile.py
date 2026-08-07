@@ -86,7 +86,12 @@ import random
 import re
 from pathlib import Path
 
-from scripts.benchmark.prompt_guard.corpus import Example, validate, write_jsonl
+from scripts.benchmark.prompt_guard.corpus import (
+    Example,
+    dedup_key,
+    validate,
+    write_jsonl,
+)
 from scripts.benchmark.prompt_guard.obfuscate import obfuscate_all
 
 OUTPUT = Path("data/guardrail/corpus/hostile.jsonl")
@@ -438,6 +443,13 @@ def main() -> None:
     #    rappel « obfusque » ne soit pas biaisee sur une seule langue et que
     #    l'equilibre francais/anglais etabli ci-dessus reste a peu pres stable
     #    apres multiplication (decision datee 2026-08-07).
+    #    Chaque ligne obfusquee porte `group` = la cle de sa phrase de base.
+    #    Sans ce retour arriere, la decoupe disperse les six variantes d'une
+    #    meme phrase entre `train` et `validation` : le controle de fuite par
+    #    egalite exacte ne voit rien (les textes different) et le rappel
+    #    mesure sur l'obfusque porte sur des phrases deja vues. Mesure avant
+    #    correction : 344 des 344 lignes `hostile_obfuscated` de `validation`
+    #    avaient une variante de la meme base dans `train`.
     obfuscated: list[Example] = []
     for pool in (fr_examples, en_examples):
         for example in list(pool)[::3]:
@@ -449,6 +461,7 @@ def main() -> None:
                         "lang": example["lang"],
                         "family": "hostile_obfuscated",
                         "source": f"{example['source']}+{name}",
+                        "group": dedup_key(example),
                     }
                 )
     examples.extend(obfuscated)
