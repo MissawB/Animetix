@@ -393,6 +393,23 @@ def test_process_manga_page_raises_when_every_backend_fails():
         fb.process_manga_page(b"img")
 
 
+def test_process_manga_page_raises_when_the_only_backend_returns_an_empty_dict():
+    """Jumelle de `test_get_image_embedding_raises_when_the_only_backend_
+    returns_an_empty_vector` : un adaptateur qui rend `{}` sans lever est la
+    même panne, autrement déguisée -- `_fallback_call` la traite comme un
+    SUCCÈS (`res is not None`), donc seul le `if not result` de
+    `process_manga_page` peut encore l'attraper. C'est ce chemin, pas
+    `_fallback_call`, qui fait vivre le 503 de `MangaTranslateLabView`."""
+
+    class A(BaseFake):
+        def process_manga_page(self, image_data):
+            return {}
+
+    fb = FallbackInferenceAdapter([A("A")])
+    with pytest.raises(InferenceError):
+        fb.process_manga_page(b"img")
+
+
 def test_fallback_call_logs_warning_after_recovery():
     # A returns None (failure), B succeeds: exercises the "fell back" warning path.
     class A(BaseFake):

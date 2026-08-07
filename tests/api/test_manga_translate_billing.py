@@ -74,8 +74,16 @@ def test_a_failed_translation_costs_nothing(rich_client, mock_flow):
 
 @pytest.mark.django_db
 def test_a_successful_translation_is_charged_once(rich_client, mock_flow):
+    """Valeur de retour RÉALISTE : `MangaFlowService.translate_manga_page`
+    rend toujours ce que rend `inpaint_text_bubbles` -- une `str`, jamais des
+    `bytes` (voir `BrainAPIAdapter`, `image_gen_mixin`, et `creative_tasks.py`
+    qui fait `.startswith("data:image/")` sur cette même valeur). Un mock qui
+    rend des `bytes` masquerait le `TypeError` que `base64.b64encode` lève
+    sur une `str` -- c'est exactement ce qui a caché la Critical C1."""
     client, user = rich_client
-    mock_flow.translate_manga_page.return_value = b"translated-bytes"
+    mock_flow.translate_manga_page.return_value = (
+        "data:image/jpeg;base64,dHJhbnNsYXRlZA=="
+    )
 
     res = client.post(
         reverse("api_manga_translate_lab"), {"image": _page()}, format="multipart"
@@ -83,14 +91,21 @@ def test_a_successful_translation_is_charged_once(rich_client, mock_flow):
 
     assert res.status_code == 200
     assert res.json()["status"] == "success"
-    assert Profile.objects.get(user=user).wallet_balance < 500
+    # Base64 NU (sans préfixe data URL) : c'est ce que le frontend attend.
+    assert res.json()["image"] == "dHJhbnNsYXRlZA=="
+    assert Profile.objects.get(user=user).wallet_balance == 480
     assert WalletTransaction.objects.filter(user=user).count() == 1
 
 
 @pytest.mark.django_db
-def test_an_insufficient_balance_is_refused_before_any_work(rich_client, mock_flow):
-    """Le contrôle précède le travail : sans lui, on découvrirait le solde
-    insuffisant APRÈS avoir occupé le GPU — du calcul que personne ne paie."""
+def test_a_zero_balance_never_reaches_the_translation_service(rich_client, mock_flow):
+    """Ce test ne discrimine PAS l'ordre contrôle/débit de cette tâche : avec
+    l'ancien code (débit avant travail), un solde à zéro rendait déjà 402
+    sans jamais appeler le service -- `deduct_berrix` faisait cette même
+    vérification avant d'écrire quoi que ce soit. Il documente un invariant
+    utile (aucun appel service sans solde) qui doit rester vrai après
+    n'importe quelle réorganisation future, mais il ne prouve rien sur
+    `ensure_berrix` en particulier."""
     client, user = rich_client
     Profile.objects.filter(user=user).update(wallet_balance=0)
 

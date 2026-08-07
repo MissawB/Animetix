@@ -23,6 +23,25 @@ from core.domain.services.berrix_economy import FEATURE_BX_COSTS  # noqa: E402
 from animetix.api.billing import deduct_berrix, ensure_berrix  # noqa: E402
 
 
+def _to_raw_base64(image_result) -> str:
+    """Normalise le retour d'`inpaint_text_bubbles` en base64 NU.
+
+    Le frontend (`MangaLabPage.tsx`) préfixe lui-même `data:image/png;base64,`
+    -- il attend du base64 sans préfixe. Mais la valeur réelle qui arrive ici
+    change de forme selon quel adaptateur a répondu : `BrainAPIAdapter` peut
+    rendre du base64 déjà nu, `UnifiedInferenceAdapter`/`image_gen_mixin`
+    rendent une data URL complète (`data:image/jpeg;base64,...`), et un appel
+    plus bas niveau peut encore rendre des `bytes` bruts. `base64.b64encode`
+    direct sur une `str` lève un `TypeError` -- c'est ce que cette fonction
+    évite.
+    """
+    if isinstance(image_result, bytes):
+        return base64.b64encode(image_result).decode("utf-8")
+    if image_result.startswith("data:"):
+        return image_result.split(",", 1)[1]
+    return image_result
+
+
 class MangaLabDataView(APIView):
     """Metadata for the Manga Lab tools."""
 
@@ -153,22 +172,30 @@ class MangaCleanLabView(APIView):
         if not image_file:
             return Response({"error": "Image file is required."}, status=400)
 
-        # Déduction des Berrix (20 Bx pour inpainting de planche)
-        deduct_berrix(
-            request.user, FEATURE_BX_COSTS["manga_clean"], "Manga Cleaner (Planche)"
-        )
+        cost = FEATURE_BX_COSTS["manga_clean"]
+        # Même règle que MangaTranslateLabView (voir ses commentaires) :
+        # contrôle AVANT (lecture seule), débit APRÈS le travail --
+        # `inpaint_text_bubbles` n'est servi que par le brain GPU / un
+        # adaptateur local coûteux à invoquer pour rien.
+        ensure_berrix(request.user, cost)
 
         try:
             image_bytes = image_file.read()
-
             # Un nettoyage simple équivaut à un inpainting avec une liste de bulles vide.
-            cleaned_bytes = self.inference_engine.inpaint_text_bubbles(image_bytes, [])
-
-            b64_img = base64.b64encode(cleaned_bytes).decode("utf-8")
-            return Response({"status": "success", "image": b64_img})
+            cleaned = self.inference_engine.inpaint_text_bubbles(image_bytes, [])
+        except InfrastructureError:
+            # Même distinction que MangaTranslateLabView : dépendance absente,
+            # pas un bug applicatif.
+            logger.warning("Manga cleaning unavailable: no serving backend")
+            return Response({"error": "cleaning_unavailable"}, status=503)
         except Exception:
             logger.exception("Error in MangaCleanLabView")
             return Response({"error": "Internal server error"}, status=500)
+
+        # Hors du `try` : voir MangaTranslateLabView.
+        deduct_berrix(request.user, cost, "Manga Cleaner (Planche)")
+        b64_img = _to_raw_base64(cleaned)
+        return Response({"status": "success", "image": b64_img})
 
 
 class MangaTranslateLabView(APIView):
@@ -201,7 +228,8 @@ class MangaTranslateLabView(APIView):
 
         try:
             image_bytes = image_file.read()
-            translated_bytes = self.manga_flow_service.translate_manga_page(
+            # bytes OU str selon l'adaptateur qui a répondu -- voir _to_raw_base64.
+            translated_result = self.manga_flow_service.translate_manga_page(
                 image_bytes, target_lang
             )
         except InfrastructureError:
@@ -219,5 +247,5 @@ class MangaTranslateLabView(APIView):
         # Hors du `try` : un `except Exception` qui l'engloberait avalerait un
         # échec de facturation et rendrait 500 après avoir déjà produit l'image.
         deduct_berrix(request.user, cost, f"Manga Translator: {target_lang}")
-        b64_img = base64.b64encode(translated_bytes).decode("utf-8")
+        b64_img = _to_raw_base64(translated_result)
         return Response({"status": "success", "image": b64_img})
