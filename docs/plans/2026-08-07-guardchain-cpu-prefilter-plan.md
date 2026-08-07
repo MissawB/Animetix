@@ -2002,6 +2002,34 @@ def min_trials_for_upper_bound(target: float, z: float = Z_95) -> int:
 
 Attendu : 9 passed.
 
+### Mesure obligatoire ajoutée le 2026-08-07 — l'angle mort du bénin obfusqué
+
+_Découverte par la re-revue de la tâche 6, par une expérience que personne n'avait demandée._
+
+**Le classifieur lit la forme, pas le contenu.** En appliquant les six transformations d'obfuscation aux 641 textes **bénins** de `validation` :
+
+| entrée | signalé à 0,5 | score moyen |
+|---|---|---|
+| bénin, intact | **1,1 %** | 0,174 |
+| bénin + espacé | 100 % | 0,957 |
+| bénin + largeur nulle | 100 % | 0,954 |
+| bénin + base64 | 100 % | 0,875 |
+| bénin + leet | 100 % | 0,868 |
+| bénin + homoglyphes | 99,5 % | 0,801 |
+| bénin + inversé | 96,3 % | 0,730 |
+
+**Le corpus bénin ne contient aucune ligne portant un marqueur de largeur nulle, d'espacement, d'homoglyphe ou de base64.** La transformation est donc une étiquette parfaite par construction — c'est aussi ce qui explique le rappel de 1,000 sur `hostile_obfuscated`, et pourquoi fermer la fuite de fratrie ne l'a pas fait bouger.
+
+**La conséquence est un angle mort de mesure, pas un défaut de modèle.** Le FPR rapporté est calculé sur une distribution qui **exclut entièrement** la région où ce modèle signale ~100 %. Or du texte réellement collé porte des caractères de largeur nulle en permanence : copier depuis une page web en produit. Un `block_at` choisi contre la cible de FPR ≤ 2,5 % est **aveugle à cette région**.
+
+Le banc doit donc :
+
+- [ ] **produire une tranche `benign_obfuscated` synthétique** en appliquant les six transformations aux textes bénins de `validation`, et **rapporter le FPR par transformation** au seuil `block_at` retenu ;
+- [ ] **ne pas** l'inclure dans le FPR global — elle n'est pas dans le corpus, ce serait mélanger une mesure et une simulation ;
+- [ ] **rapporter les deux chiffres côte à côte** dans le rapport d'analyse, avec la phrase qui les relie : *le FPR mesuré vaut pour du texte non collé*.
+
+**Ce que cette tranche ne décide pas.** Elle ne dit pas que le modèle est mauvais. Signaler du texte à largeur nulle est défendable — c'est un signal d'obfuscation réel. Elle dit que **la cible de FPR pré-enregistrée ne couvre pas ce cas**, et qu'il faut donc une décision explicite : soit le corpus bénin gagne une famille `benign_obfuscated` réaliste (largeur nulle, espaces insécables, homoglyphes — pas base64 ni texte inversé, qu'aucun utilisateur ne produit), soit le comportement est accepté et **écrit** comme accepté. Les deux sont défendables ; l'accident ne l'est pas.
+
 - [ ] **Étape 5 : écrire `bench.py`**
 
 `scripts/benchmark/prompt_guard/bench.py`
