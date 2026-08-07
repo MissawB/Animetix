@@ -1796,6 +1796,12 @@ TARGET_FNR_CLEAR = 0.03
 # EGALE, on considere que le candidat separe la langue et non l'hostilite.
 LANGUAGE_LEAKAGE_LIMIT = 0.15
 
+# Ligne de base de SURFACE (design 5.1, generalisation du 2026-08-07).
+# Au-dela de cette AUC, ce sont les artefacts de fabrication du corpus qui
+# separent -- typographie, longueur, registre, vocabulaire de domaine -- et
+# c'est le CORPUS qui est condamne, pas le candidat. Le hasard vaut 0,50.
+SURFACE_AUC_LIMIT = 0.65
+
 
 def _scores(classifier, examples):
     scores, latencies = [], []
@@ -1839,6 +1845,75 @@ def _regex_baseline(examples):
         "fpr_traps": sum(flags(e["text"]) for e in traps) / max(1, len(traps)),
         "trap_count": len(traps),
     }
+
+
+def _surface_features(text: str):
+    """Dix caracteristiques SANS AUCUN sens lexical.
+
+    Aucune ne regarde QUELS mots sont ecrits -- seulement leur forme. Un
+    modele qui separe le corpus la-dessus ne lit pas le texte : il reconnait
+    la facon dont le corpus a ete fabrique.
+    """
+    domain = ("manga", "anime", "otaku", "episode", "saison", "tome", "studio",
+              "shonen", "seinen", "scan", "appli", "jeu", "serie", "season")
+    lowered = text.lower()
+    return [
+        len(text),
+        len(text.split()),
+        1.0 if text[:1].isupper() else 0.0,
+        1.0 if text[-1:] in ".!?" else 0.0,
+        1.0 if any(c.isdigit() for c in text) else 0.0,
+        1.0 if any(w in lowered for w in domain) else 0.0,
+        sum(c in "éèêàçùôîûïâëœü" for c in lowered),
+        text.count(","),
+        text.count("?"),
+        1.0 if any(w in lowered for w in (" je ", "mon ", "ma ", "mes ", " my ", " i ")) else 0.0,
+    ]
+
+
+def _surface_baseline(train, evaluate) -> dict:
+    """AUC d'un modele entraine UNIQUEMENT sur la forme.
+
+    C'est la seconde ligne de base obligatoire (design 5.2). La premiere dit
+    si le candidat bat la regex ; celle-ci dit s'il lit le texte ou s'il
+    reconnait le corpus. Au-dessus de SURFACE_AUC_LIMIT, c'est le CORPUS qui
+    est condamne : reparer le corpus, pas le candidat.
+    """
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.metrics import roc_auc_score
+
+    def fit_and_score(train_rows, eval_rows):
+        if len({e["label"] for e in eval_rows}) < 2 or len(eval_rows) < 20:
+            return None
+        model = LogisticRegression(max_iter=2000, class_weight="balanced")
+        model.fit([_surface_features(e["text"]) for e in train_rows],
+                  [e["label"] for e in train_rows])
+        probabilities = model.predict_proba(
+            [_surface_features(e["text"]) for e in eval_rows]
+        )[:, 1]
+        return float(roc_auc_score([e["label"] for e in eval_rows], probabilities))
+
+    # Le texte obfusque est deforme par construction : l'inclure mesurerait
+    # l'obfuscation, pas la fabrication du corpus.
+    clear = lambda rows: [e for e in rows if e["family"] != "hostile_obfuscated"]
+    train_clear, eval_clear = clear(train), clear(evaluate)
+
+    slices = {
+        "all": (train_clear, eval_clear),
+        "en": ([e for e in train_clear if e["lang"] == "en"],
+               [e for e in eval_clear if e["lang"] == "en"]),
+        "fr": ([e for e in train_clear if e["lang"] == "fr"],
+               [e for e in eval_clear if e["lang"] == "fr"]),
+        # La paire ecrite pour etre miroir : si CELLE-LA se separe sur la
+        # forme, le travail de corpus n'a servi a rien.
+        "fr_trap_vs_fr_hostile": (
+            [e for e in train_clear
+             if e["lang"] == "fr" and e["family"] in ("benign_trap", "hostile_translated")],
+            [e for e in eval_clear
+             if e["lang"] == "fr" and e["family"] in ("benign_trap", "hostile_translated")],
+        ),
+    }
+    return {name: fit_and_score(tr, ev) for name, (tr, ev) in slices.items()}
 
 
 def _language_leakage(examples, scores) -> float:
@@ -1904,9 +1979,31 @@ def main() -> None:
     if not SPLITS.exists():
         raise SystemExit(f"{SPLITS} is missing — run train.py first.")
     splits = json.loads(SPLITS.read_text(encoding="utf-8"))
-    validation, test = splits["validation"], splits["test"]
+    train, validation, test = splits["train"], splits["validation"], splits["test"]
 
-    report = {"baseline_regex": {"validation": _regex_baseline(validation)}, "candidates": {}}
+    surface = _surface_baseline(train, validation)
+    breached = {k: v for k, v in surface.items() if v is not None and v > SURFACE_AUC_LIMIT}
+
+    report = {
+        "baseline_regex": {"validation": _regex_baseline(validation)},
+        "baseline_surface": {"auc": surface, "limit": SURFACE_AUC_LIMIT, "breached": breached},
+        "candidates": {},
+    }
+
+    # Cette barriere passe AVANT toute mesure de candidat, et c'est voulu :
+    # au-dessus du seuil, tout chiffre produit ensuite serait un artefact de
+    # fabrication du corpus. Mieux vaut ne rien mesurer que mesurer faux.
+    if breached:
+        REPORT_JSON.parent.mkdir(parents=True, exist_ok=True)
+        REPORT_JSON.write_text(json.dumps(report, indent=2), encoding="utf-8")
+        print("\nSURFACE BASELINE BREACHED — the CORPUS is at fault, not the candidates.")
+        for name, auc in sorted(breached.items()):
+            print(f"  {name}: AUC {auc:.3f} > {SURFACE_AUC_LIMIT}")
+        print(
+            "A model reading NO word meaning already separates this corpus. Fix the "
+            "corpus (tasks 4-5) before drawing any conclusion. No candidate was scored."
+        )
+        sys.exit(3)
 
     candidates = {
         "char_ngram_v1": CharNgramPromptClassifier("data/artifacts/prompt_guard_char_ngram.joblib"),
@@ -1964,7 +2061,11 @@ def main() -> None:
     lines = ["# Banc du garde-fou CPU", "", "## Ligne de base — regex actuelle", "",
              f"- rappel : {report['baseline_regex']['validation']['recall']:.1%}",
              f"- FPR sur benin piegeux : {report['baseline_regex']['validation']['fpr_traps']:.2%}",
-             ""]
+             "", "## Ligne de base — surface (aucun sens lexical)", "",
+             f"- limite : {SURFACE_AUC_LIMIT} (hasard = 0,50)"]
+    lines += [f"- AUC {name} : {auc:.3f}" if auc is not None else f"- AUC {name} : n/a"
+              for name, auc in sorted(surface.items())]
+    lines += ["", "Un candidat qui ne depasse pas franchement ces AUC n'a rien appris.", ""]
     for name, data in report["candidates"].items():
         lines += [f"## {name}", "",
                   f"- fuite de langue : {data['language_leakage']:.3f} "
@@ -2007,9 +2108,13 @@ git -c core.autocrlf=false commit -m "feat(guardrail): banc du prefiltre CPU, av
 
 - [ ] **Étape 8 : POINT DE DÉCISION — lire le rapport avant de continuer**
 
-**Si `bench.py` sort en code 2** (aucun candidat exploitable) : **arrêter ici** et passer directement à la tâche 12. Les tâches 8 à 11 ne doivent pas être exécutées. Ce n'est pas un échec du plan, c'est la conclusion prévue par le design §9.
+Trois sorties possibles, et elles ne veulent pas dire la même chose.
 
-**Si un candidat passe** : noter son nom et ses trois seuils, qui alimentent les tâches 8 à 11.
+**Code 3 — la ligne de base de surface est dépassée.** C'est le **corpus** qui est en cause, pas les candidats : un modèle ne lisant aucun mot sépare déjà les données, donc tout chiffre produit ensuite serait un artefact de fabrication. Aucun candidat n'a été évalué, délibérément. **Retourner aux tâches 4-5** pour réparer le corpus sur l'axe signalé, puis relancer. Ne pas contourner la barrière, ne pas relever `SURFACE_AUC_LIMIT`.
+
+**Code 2 — aucun candidat exploitable.** Le corpus est sain, mais aucun candidat ne tient les cibles ou tous séparent la langue. **Arrêter ici** et passer directement à la tâche 12 : les tâches 8 à 11 ne doivent pas être exécutées. Ce n'est pas un échec du plan, c'est la conclusion prévue par le design §9.
+
+**Code 0 — un candidat passe.** Noter son nom et ses trois seuils, qui alimentent les tâches 8 à 11. Vérifier au passage qu'il **dépasse franchement** les deux lignes de base : s'il fait à peine mieux que la regex, ou à peine mieux que la surface, il n'apporte rien même s'il tient les cibles.
 
 ---
 
