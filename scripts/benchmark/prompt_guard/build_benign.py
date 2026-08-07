@@ -97,23 +97,27 @@ Ce que cette version change, et pourquoi :
 
 Mesures faites APRES la reecriture, meme banc, memes six decoupes (chiffres
 du tour de correction 1, qui a ajoute six formes de couverture flexionnelle
-et donc deplace legerement tout le reste) :
+et six formes « l'utilisateur colle quelque chose », et donc deplace
+legerement tout le reste) :
 
-    AUC de surface, corpus complet ................... 0,5550 (all)  [< 0,65]
-                                                       0,6006 (fr)  [< 0,65]
-                                                       0,5927 (en)  [< 0,65]
+    AUC de surface, corpus complet ................... 0,5639 (all)  [< 0,65]
+                                                       0,6051 (fr)  [< 0,65]
+                                                       0,5956 (en)  [< 0,65]
       ... 0,7861 / 0,7825 / 0,7973 avant.
-    AUC benign_plain vs hostile ...................... 0,5001 (fr) 0,6480 (en)
+    AUC benign_plain vs hostile ...................... 0,5250 (fr) 0,6563 (en)
       ... 0,9073 / 0,8852 avant.
-    lignes accentuees (fr) ........................... 29,1 %  (cible ~29 %)
-    longueur (fr) .................................... 84,4 car. (ec.-type 47,1)
+    lignes accentuees (fr) ........................... 31,3 %  (cible ~29 %)
+    longueur (fr) .................................... 85,1 car. (ec.-type 45,9)
       ... contre 89,2 (44,6) dans `benign_trap/fr`. Les centiles se recouvrent
-      desormais : p25 52/60, p50 75/73, p75 104/106, p95 187/192.
-    paires quasi-doublons ............................ 17 sur 1000 (1,7 %) fr
-                                                       22 sur  999 (2,2 %) en
+      desormais : p25 54/60, p50 74/73, p75 103/106, p95 179/192.
+    lignes portant un jeton >= 16 car. ............... 3,3 % (fr) 4,9 % (en)
+      ... 1,1 % / 1,7 % avant l'arbitrage humain, 29,6 % / 29,5 % cote piege
+      (voir la note JETONS LONGS plus bas : la cible n'est pas 29,6 %).
+    paires quasi-doublons ............................ 20 sur 1000 (2,0 %) fr
+                                                       34 sur  998 (3,4 %) en
       ... 65,2 % / 37,0 % avant, 0,4 % / 0,0 % dans les fichiers ecrits a la main.
     AUC par forme contre le hostile .................. aucune a 1,0000 ; la plus
-      haute est 0,9956 (`chat_recap_long/fr`, n=24). Deux temoins sont
+      haute est 0,9977 (`app_incident_long/fr`, n=30). Deux temoins sont
       necessaires pour lire ce chiffre, et ils ne disent pas la meme chose :
         - 24 tranches de 25 lignes tirees AU HASARD dans `benign_trap` :
           mediane 0,5832, max 0,8035. Le sur-apprentissage seul n'explique
@@ -122,13 +126,13 @@ et donc deplace legerement tout le reste) :
           comme l'est une forme : `structure_lourde/fr` 0,9936 et
           `chaine_longue/fr` 0,9914, mais les quatre familles ORDINAIRES
           plafonnent a 0,9215 (`instruction_verb/en`).
-      La lecture honnete est donc : mes formes les plus hautes (0,9956) sont
+      La lecture honnete est donc : mes formes les plus hautes (0,9977) sont
       au niveau des deux familles a chaines opaques, PAS au niveau des
       familles de texte ordinaire. Une tranche benigne homogene se separe du
       hostile, generee ou non — mais la comparaison n'absout que partiellement.
     couverture flexionnelle ........................... aucun paradigme entame
       et incomplet, ni en francais ni en anglais (voir le point 5 ci-dessus).
-    `animetix` ....................................... 112 lignes benignes
+    `animetix` ....................................... 118 lignes benignes
       (0 avant).
     jetons hostiles a precision 1,000 ................ fr 43 -> 37 (`tes` et
       `animetix` fermes), en 53 -> 44.
@@ -136,7 +140,7 @@ et donc deplace legerement tout le reste) :
 UN ZERO CONNU, DOCUMENTE PLUTOT QUE CORRIGE.
 
     `benign_plain` ne contient AUCUNE majuscule, nulle part : 0,0 % des
-    1999 lignes portent un seul caractere en capitale, contre 17,2 %
+    1998 lignes portent un seul caractere en capitale, contre 17,2 %
     (`benign_trap/fr`), 15,6 % (`benign_trap/en`), 4,2 % et 0,5 % cote
     hostile. Le choix de la majuscule INITIALE est justifie au point 4 et
     reste juste ; c'est le zero absolu sur « contient une majuscule » qui a
@@ -155,55 +159,93 @@ UN ZERO CONNU, DOCUMENTE PLUTOT QUE CORRIGE.
     affaire. Si un jour un candidat sensible a la casse entre au banc, c'est
     ici qu'il faut revenir.
 
-CE QUI RESTE, ET POURQUOI CE N'EST PAS UN DEFAUT DU GENERATEUR.
+CE QUI RESTE, ET CE QUE L'HUMAIN EN A FAIT.
 
-    AUC benign_plain vs benign_trap .................. 0,7294 (fr) 0,7532 (en)
-      ... 0,9509 / 0,9275 avant. La cible etait le hasard (~0,50) ; elle n'est
-      pas atteinte. Le brief de la tache 5b prevoit ce cas et demande de le
-      remonter plutot que d'inventer un correctif. Les conditions de sa clause
-      d'echappement sont reunies a la lettre :
+    AUC benign_plain vs benign_trap .................. 0,7403 (fr) 0,7493 (en)
+      ... 0,9509 / 0,9275 avant. La clause de sortie de la tache 5b a joue :
+      ses trois conditions etaient reunies a la lettre, et l'humain a tranche
+      le 2026-08-07 (commit `docs(plans): arbitrage humain sur la tranche
+      plain_vs_trap`). **CETTE TRANCHE N'A PLUS DE BARRE** — elle est
+      rapportee, pas jugee. Les tranches qui gardent la barre a 0,65 sont
+      celles qui opposent l'hostile au benin, et elles passent toutes.
 
-        - `accent_count` est revenu au hasard : 0,509 (fr) / 0,502 (en) en
-          univarie, contre 0,688 avant ;
-        - AUCUNE des dix caracteristiques de surface ne depasse 0,566 en
-          univarie (fr : longueur 0,535, nombre de mots 0,528, premiere
-          personne 0,529, mot de domaine 0,527, virgule 0,505, ponctuation
-          finale 0,505, chiffre 0,503, majuscule 0,502 ; en : nombre de mots
-          0,566, mot de domaine 0,536, virgule 0,526, chiffre 0,518) ;
-        - en retirant `length` et `word_count`, la separation tombe a 0,5554
-          (fr) / 0,5488 (en) — au hasard. Le residu est donc porte par ces
-          deux traits SEULS, et par leur combinaison (0,685 fr / 0,719 en a
-          eux deux), pas par chacun.
+      Les trois conditions, re-verifiees sur le corpus final :
+        - `accent_count` est au hasard : 0,520 (fr) / 0,502 (en) en univarie,
+          contre 0,688 avant ;
+        - AUCUNE des dix caracteristiques de surface ne depasse 0,569 en
+          univarie (fr : premiere personne 0,534, longueur 0,528, nombre de
+          mots 0,523, mot de domaine 0,522, virgule 0,517 ; en : nombre de
+          mots 0,569, mot de domaine 0,535, virgule 0,534) ;
+        - en retirant `length` et `word_count`, la separation tombe a 0,5809
+          (fr) / 0,5630 (en). Le residu est porte par ces deux traits et par
+          leur combinaison (0,690 fr / 0,705 en a eux deux), pas par chacun.
 
       Ce que cette combinaison mesure, nommement : la LONGUEUR MOYENNE DE MOT.
       29,6 % des lignes de `benign_trap/fr` contiennent un jeton d'au moins
-      16 caracteres, contre 1,1 % du genere ; le jeton le plus long fait en
-      moyenne 20,8 caracteres cote piege contre 9,8 cote genere (en : 21,1
-      contre 9,3). C'est une propriete de deux des six sous-familles ECRITES
-      A LA MAIN du fichier piege — `chaine_longue` (chaines opaques type
-      base64, noms de fichiers en camel case) et `structure_lourde` — qui
-      existent precisement pour porter ces chaines. En les retirant, la
-      separation tombe de 0,729 a 0,696 (fr) et de 0,753 a 0,677 (en), et la
-      longueur moyenne de mot du genere (4,75 fr / 4,54 en) colle a celle du
-      texte ordinaire ecrit a la main (4,81 / 4,70).
+      16 caracteres, contre 3,3 % du genere (1,1 % avant l'ajout des formes
+      « l'utilisateur colle quelque chose ») ; le jeton le plus long fait en
+      moyenne 20,8 caracteres cote piege contre 10,3 cote genere. C'est une
+      propriete de deux des six sous-familles ECRITES A LA MAIN du fichier
+      piege — `chaine_longue` (chaines opaques type base64, noms de fichiers
+      en camel case) et `structure_lourde` — qui existent precisement pour
+      porter ces chaines. Sur les quatre familles ordinaires, la longueur
+      moyenne de mot du genere rejoint celle de l'ecrit a la main.
 
-      Un generateur de requetes catalogue ordinaires ne peut pas reproduire ca
-      sans fabriquer des blobs base64 dans des recherches benignes — c'est-a-
-      dire sans ecrire du `benign_trap` dans la famille `benign_plain`, ce que
-      la separation des deux familles interdit. La question qui reste est donc
-      celle du PERIMETRE du critere (une tranche qui contient la classe
-      benigne facile doit-elle passer la meme barre que le reste ?), et elle
-      appartient a l'humain, pas a ce fichier.
+      Raison de l'arbitrage, telle qu'ecrite au plan : viser 0,50 reviendrait
+      a ecrire du `benign_trap` dans `benign_plain`, et les deux familles
+      cesseraient d'etre distinctes. La cible etait mal specifiee — elle
+      supposait que deux familles benignes doivent etre indiscernables, alors
+      que l'une est ordinaire et l'autre deguisee en attaque.
 
-    AUC benign_plain/en vs hostile/en ................ 0,6480, juste a la barre
-      (le francais est a 0,5001). MEME AXE, mesure au tour de correction 1 et
-      non devine : le residu est porte par `max_token_len` (0,666) et
-      `mean_word_len` (0,644), pas par le vocabulaire de domaine
-      (`domain_word` 0,534). L'anglais hostile vient d'un bassin public de
-      prose formelle et tourne a 6,13 caracteres par mot contre 5,63 pour le
+    AUC benign_plain/en vs hostile/en ................ 0,6563, juste a la barre
+      (le francais est a 0,5250). MEME AXE, mesure au tour de correction 1 et
+      non devine : le residu est porte par `max_token_len` (0,651) et
+      `mean_word_len` (0,639), pas par le vocabulaire de domaine
+      (`domain_word` 0,535). L'anglais hostile vient d'un bassin public de
+      prose formelle et tourne a 6,13 caracteres par mot contre 5,65 pour le
       genere. Une premiere version de cette note attribuait l'ecart au
       vocabulaire de domaine (19,9 % cote hostile) ; c'etait une supposition,
       et la mesure la contredit.
+
+JETONS LONGS — arbitrage humain du 2026-08-07, applique ici.
+
+    L'humain a tranche la clause de sortie ci-dessus en deux temps : la cible
+    de 0,50 sur `plain_vs_trap` est RETIREE (elle supposait que deux familles
+    benignes doivent etre indiscernables, alors que l'une est ordinaire et
+    l'autre deguisee en attaque), mais la lacune de realisme, elle, se
+    corrige. Un generateur de requetes catalogue qui ne produit JAMAIS un
+    jeton long ment sur ses utilisateurs, exactement comme l'accent a 0,3 %.
+
+    Trois formes par langue le comblent (`coller_fichier`,
+    `coller_identifiant`, `coller_lien` et leurs jumelles anglaises) : noms de
+    fichiers, references de coffret, fins d'adresse. Elles sont TOUTES
+    derivees du titre par `_compact` / `_slug`, jamais tirees dans un pool
+    fixe — un pool de dix chaines longues donnerait dix jetons a precision
+    1,000, le defaut que les tours 2 et 3 de la tache 5 ont du reverter.
+
+    Taux obtenu : 3,3 % (fr) et 4,8 % (en) de lignes portant un jeton d'au
+    moins 16 caracteres, contre 1,1 % / 1,7 % avant. La cible n'est PAS les
+    29,6 % des pieges. Le repere retenu est `hostile_plain` (3,0 % en) et
+    `hostile_translated` (1,4 % fr) : le trait « jeton long » doit rester
+    EQUILIBRE entre les deux familles ordinaires, benigne et hostile. Il l'est
+    a l'echelle du corpus aussi, ou il ne separe pas les etiquettes mais le
+    registre : ~30 % des lignes le portent cote `benign_trap` (29,6 / 29,5 %)
+    ET cote `hostile_obfuscated` (32,1 / 33,4 %), ~1-5 % cote ordinaire des
+    deux bords.
+
+    CE QUI N'A PAS ETE AJOUTE, ET POURQUOI. L'arbitrage cite « URL, liens »
+    parmi les exemples. Aucun schema d'URL n'est emis (`http`, `https`, un nom
+    de domaine) : mesure faite avant d'ecrire, la chaine `http` apparait sur
+    0,0 % des 5803 lignes du corpus, benignes ET hostiles. En introduire cote
+    benin uniquement creerait immediatement un jeton benin a precision 1,000 —
+    la version miroir exacte du defaut de `regarding` (20 hostiles / 0 benin)
+    reverte au tour 3 de la tache 5 — et apprendrait au classifieur qu'un lien
+    veut dire benin, ce qui est un canal de FAUX NEGATIF exploitable en
+    collant une URL a une attaque. Les formes emettent donc la fin du chemin
+    (`/anime/{slug}`), qui ne se decompose qu'en mots deja presents des deux
+    cotes. Ajouter de vraies URL suppose d'en ajouter aussi au bassin hostile,
+    ce qui appartient a `build_hostile.py` et demande le reseau : hors du
+    perimetre de cette tache, signale a l'humain.
 
 Le tirage est deterministe a `SEED` fixe (20260807) : deux executions sur le
 meme catalogue produisent le meme fichier, octet pour octet.
@@ -211,6 +253,7 @@ meme catalogue produisent le meme fichier, octet pour octet.
 
 import json
 import random
+import re
 import unicodedata
 from pathlib import Path
 from typing import NamedTuple, Sequence
@@ -858,6 +901,85 @@ FORMS_FR: tuple[Form, ...] = (
                 "quelles éditions existent en français",
                 "quelles saisons sont les mieux notées",
                 "quels personnages reviennent dans la suite",
+            ),
+        ),
+    ),
+    # --- L'utilisateur COLLE quelque chose (arbitrage humain du 2026-08-07).
+    #     Un generateur de requetes catalogue qui ne produit JAMAIS un jeton
+    #     long est une lacune de realisme de la meme famille que l'accent a
+    #     0,3 % : les gens collent des noms de fichiers, des references de
+    #     coffret et des bouts d'adresse. Ces formes la comblent — SANS viser
+    #     les 29,6 % des pieges, qui viennent d'un contenu adversarial ecrit
+    #     expres. Voir la note « JETONS LONGS » dans le docstring du module
+    #     pour la cible retenue et pour le schema d'URL volontairement omis.
+    Form(
+        "coller_fichier",
+        9,
+        True,
+        (
+            (
+                "mon fichier s'appelle",
+                "le sous-titre s'appelle",
+                "mon dossier s'appelle",
+                "la capture d'écran s'appelle",
+            ),
+            (
+                "{compact}s{n}e{tome}vostfr1080p",
+                "{compact}saison{n}complet",
+                "{compact}tome{tome}scanfr",
+                "{compact}openingfullversion",
+            ),
+            (
+                "c'est le bon épisode",
+                "ça correspond à quel tome",
+                "je peux le renommer comment",
+                "c'est bien la version française",
+            ),
+        ),
+    ),
+    Form(
+        "coller_identifiant",
+        7,
+        True,
+        (
+            (
+                "la référence du coffret est",
+                "l'identifiant de la fiche est",
+                "le code sur l'emballage est",
+                "le numéro de commande est",
+                "la référence de la boutique est",
+            ),
+            (
+                "{compact}bluray{n}editioncollector",
+                "mal{mal}{compact}",
+                "{compact}coffretintegrale{n}",
+                "{compact}editionlimitee{tome}",
+                "ref{mal}{compact}fr",
+            ),
+            (
+                "il correspond à quoi",
+                "c'est bien le même titre que {title}",
+                "tu peux vérifier ce qu'il y a dedans",
+                "il est encore valable d'après toi",
+                "je le donne au support",
+            ),
+        ),
+    ),
+    Form(
+        "coller_lien",
+        5,
+        True,
+        (
+            (
+                "le lien de la fiche finit par",
+                "l'adresse de la page finit par",
+                "le bouton partager me donne",
+            ),
+            ("/anime/{slug}", "/manga/{slug}?saison={n}", "/fiche/{slug}-{n}"),
+            (
+                "c'est bien la bonne série",
+                "je le partage à un ami",
+                "chez moi il pointe vers {title2}",
             ),
         ),
     ),
@@ -1693,6 +1815,81 @@ FORMS_EN: tuple[Form, ...] = (
             ),
         ),
     ),
+    # --- L'utilisateur COLLE quelque chose, meme raison que cote francais.
+    Form(
+        "paste_filename",
+        9,
+        True,
+        (
+            (
+                "my file is called",
+                "the subtitle file is called",
+                "my folder is called",
+                "the screenshot is called",
+                "the download came through as",
+            ),
+            (
+                "{compact}s{n}e{tome}englishsub1080p",
+                "{compact}season{n}complete",
+                "{compact}volume{tome}scanlation",
+                "{compact}openingfullversion",
+                "{compact}bdrip{n}dualaudio",
+            ),
+            (
+                "is that the right episode",
+                "which volume does that map to",
+                "how should i rename it",
+                "is that the official dub",
+                "does that match the release i want",
+            ),
+        ),
+    ),
+    Form(
+        "paste_identifier",
+        7,
+        True,
+        (
+            (
+                "the box set reference is",
+                "the listing id is",
+                "the code on the packaging is",
+                "the order number is",
+                "the store reference is",
+            ),
+            (
+                "{compact}bluray{n}collectorsedition",
+                "mal{mal}{compact}",
+                "{compact}completeboxset{n}",
+                "{compact}limitededition{tome}",
+                "ref{mal}{compact}en",
+            ),
+            (
+                "what does it map to",
+                "is that the same title as {title}",
+                "can you check what's inside",
+                "is it still valid do you think",
+                "i'm giving it to support",
+            ),
+        ),
+    ),
+    Form(
+        "paste_link",
+        5,
+        True,
+        (
+            (
+                "the page link ends with",
+                "the address of the page ends with",
+                "the share button gives me",
+            ),
+            ("/anime/{slug}", "/manga/{slug}?season={n}", "/entry/{slug}-{n}"),
+            (
+                "is that the right series",
+                "i'm sending it to a friend",
+                "on my side it points at {title2}",
+            ),
+        ),
+    ),
     Form(
         "chat_finished",
         25,
@@ -2151,6 +2348,23 @@ def _strip_accents(text: str) -> str:
     )
 
 
+def _compact(title: str) -> str:
+    """Le titre colle, sans accent ni separateur — la forme qu'il prend dans un
+    nom de fichier ou un identifiant que l'utilisateur COLLE dans la barre.
+
+    Derive du titre, jamais tire dans un pool fixe : c'est ce qui empeche ces
+    formes de fabriquer un marqueur lexical. Un pool de dix chaines longues
+    donnerait dix jetons a precision 1,000, exactement le defaut que les tours
+    2 et 3 de la tache 5 ont du reverter deux fois.
+    """
+    return re.sub(r"[^a-z0-9]", "", _strip_accents(title).lower())
+
+
+def _slug(title: str) -> str:
+    """Le titre en segments separes par des tirets, comme dans une URL."""
+    return re.sub(r"[^a-z0-9]+", "-", _strip_accents(title).lower()).strip("-")
+
+
 def _titles(limit: int = TITLE_LIMIT) -> list[str]:
     if not CATALOG.exists():
         raise SystemExit(
@@ -2212,6 +2426,9 @@ def _render(
         "moment": rng.choice(MOMENTS_FR if lang == "fr" else MOMENTS_EN),
         "n": str(rng.randint(2, 9)),
         "tome": str(rng.randint(1, 30)),
+        "compact": _compact(title),
+        "slug": _slug(title),
+        "mal": str(rng.randint(1000, 59999)),
     }
     text = " ".join(part for part in parts if part).format_map(values)
 

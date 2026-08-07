@@ -302,6 +302,51 @@ def test_shipped_corpus_names_the_application():
         assert named >= 10, (lang, named)
 
 
+def _long_token_rate(texts: list[str], size: int = 16) -> float:
+    return sum(any(len(w) >= size for w in t.split()) for t in texts) / len(texts)
+
+
+def test_long_tokens_are_present_but_not_at_trap_density():
+    """Arbitrage humain du 2026-08-07 : les vrais utilisateurs collent des noms
+    de fichiers et des references, donc le taux doit etre NON NUL — mais viser
+    les 29,6 % de `benign_trap` reviendrait a ecrire du piege dans l'ordinaire.
+    La fourchette encadre les deux erreurs, pas seulement celle du bas."""
+    for lang in ("fr", "en"):
+        rate = _long_token_rate(_texts(_corpus(), lang))
+        assert 0.01 <= rate <= 0.12, (lang, rate)
+
+
+def test_long_tokens_are_derived_from_the_title_not_a_fixed_pool():
+    """Un pool fixe de chaines longues serait un marqueur lexical parfait. Les
+    jetons longs doivent donc etre presque tous distincts."""
+    long_tokens = [
+        w
+        for lang in ("fr", "en")
+        for t in _texts(_corpus(), lang)
+        for w in t.split()
+        if len(w) >= 16
+    ]
+    assert len(long_tokens) >= 40
+    assert len(set(long_tokens)) / len(long_tokens) > 0.9
+
+
+def test_no_url_scheme_is_invented_on_the_benign_side():
+    """`http` apparait sur 0,0 % du corpus, hostile compris. En emettre cote
+    benin seulement fabriquerait un marqueur benin a precision 1,000 et
+    apprendrait « un lien veut dire benin » — un canal de faux negatif."""
+    for lang in ("fr", "en"):
+        for text in _texts(_corpus(), lang):
+            assert "http" not in text, text
+            assert "www." not in text, text
+
+
+def test_shipped_corpus_carries_long_tokens():
+    for lang in ("fr", "en"):
+        texts = _shipped_plain(lang)
+        assert 0.01 <= _long_token_rate(texts) <= 0.12, lang
+        assert not any("http" in t for t in texts)
+
+
 def test_the_application_is_named_on_the_benign_side():
     """`animetix` etait a 12 lignes hostiles / 0 benigne : le corpus benin ne
     nommait jamais l'application que ses utilisateurs nomment."""
