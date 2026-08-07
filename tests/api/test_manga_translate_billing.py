@@ -3,12 +3,33 @@
 from unittest.mock import MagicMock
 
 import pytest
+from adapters.inference.fallback_adapter import FallbackInferenceAdapter
 from animetix.containers import get_container
 from animetix.models import Profile, WalletTransaction
+from core.domain.services.creative.manga_flow import MangaFlowService
 from django.contrib.auth.models import User
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
 from rest_framework.test import APIClient
+
+
+class _UnreachableBrainAdapter:
+    """Simule le seul adaptateur qui sert `translate_manga_page`/
+    `process_manga_page`/`inpaint_text_bubbles` en production
+    (`BrainAPIAdapter`, cf. registre de capacités) quand le brain GPU est
+    injoignable : l'appel réseau échoue avec une exception générique, comme
+    le ferait `httpx` en vrai. Pas besoin d'hériter d'`InferencePort` --
+    `CapabilityRegistry` détecte la surcharge par comparaison de fonctions,
+    pas par héritage."""
+
+    def process_manga_page(self, image_data):
+        raise ConnectionError("brain unreachable")
+
+    def inpaint_text_bubbles(self, image_data, text_placements):
+        raise ConnectionError("brain unreachable")
+
+    def translate_manga_page(self, image_data, target_lang="Français"):
+        raise ConnectionError("brain unreachable")
 
 
 @pytest.fixture
@@ -82,18 +103,31 @@ def test_an_insufficient_balance_is_refused_before_any_work(rich_client, mock_fl
 
 
 @pytest.mark.django_db
-def test_an_unavailable_backend_is_distinguishable_from_a_crash(rich_client, mock_flow):
-    """Sans ce code distinct, l'écran ne peut pas dire « indisponible » — la
-    promesse centrale de la fonctionnalité. Et un 500 accuserait la page ou le
-    réseau au lieu d'une dépendance absente."""
-    from core.domain.entities.exceptions import InfrastructureError
-
+def test_an_unavailable_backend_is_distinguishable_from_a_crash(rich_client):
+    """Chemin RÉEL, pas un mock qui lève sur commande : un vrai
+    `MangaFlowService` branché sur un vrai `FallbackInferenceAdapter`, dont
+    le seul adaptateur simule l'échec réseau qu'un brain injoignable produit
+    (`ConnectionError`, jamais `InfrastructureError` directement — c'est
+    `FallbackInferenceAdapter.process_manga_page` qui doit faire cette
+    conversion, comme `get_image_embedding` le fait déjà pour les
+    embeddings). Sans ce code distinct, l'écran ne peut pas dire
+    « indisponible » — la promesse centrale de la fonctionnalité. Et un 500
+    accuserait la page ou le réseau au lieu d'une dépendance absente."""
     client, user = rich_client
-    mock_flow.translate_manga_page.side_effect = InfrastructureError("brain down")
-
-    res = client.post(
-        reverse("api_manga_translate_lab"), {"image": _page()}, format="multipart"
+    real_engine = FallbackInferenceAdapter([_UnreachableBrainAdapter()])
+    real_flow = MangaFlowService(
+        inference_engine=real_engine,
+        llm_service=MagicMock(),
+        prompt_manager=MagicMock(),
     )
+    container = get_container()
+    container.core.manga_flow_service.override(real_flow)
+    try:
+        res = client.post(
+            reverse("api_manga_translate_lab"), {"image": _page()}, format="multipart"
+        )
+    finally:
+        container.core.manga_flow_service.reset_last_overriding()
 
     assert res.status_code == 503
     assert res.json()["error"] == "translation_unavailable"

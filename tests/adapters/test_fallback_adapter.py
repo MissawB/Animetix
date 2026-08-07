@@ -377,6 +377,22 @@ def test_process_manga_page_passes_through_real_result():
     assert fb.process_manga_page(b"img") == {"panels": [1, 2]}
 
 
+def test_process_manga_page_raises_when_every_backend_fails():
+    """Même panne silencieuse que `get_image_embedding` avant son correctif :
+    `_fallback_call` avale l'exception et rend `None`, que la méthode
+    déguisait en `{}`. Un `{}` réel « aucun texte trouvé » a toujours des
+    clés (`status`/`text`/`layout` -- voir MangaOcrMixin, MangaOCRAdapter) ;
+    seul un échec total produit un dict sans aucune clé."""
+
+    class A(BaseFake):
+        def process_manga_page(self, image_data):
+            raise ConnectionError("brain unreachable")
+
+    fb = FallbackInferenceAdapter([A("A")])
+    with pytest.raises(InferenceError):
+        fb.process_manga_page(b"img")
+
+
 def test_fallback_call_logs_warning_after_recovery():
     # A returns None (failure), B succeeds: exercises the "fell back" warning path.
     class A(BaseFake):
@@ -738,6 +754,36 @@ def test_remaining_delegated_methods_pass_through_results():
     assert fb.generate_3d_scene(b"i", b"d") == {"points": 1}
     assert fb.visual_rerank("q", ["a"]) == [{"url": "a"}]
     assert fb.get_multimodal_late_interaction(b"i") == [[0.1]]
+
+
+def test_translate_manga_page_raises_when_no_adapter_serves_the_capacity():
+    """LE cas mesuré (registre de capacités : `translate_manga_page` n'est
+    servi que par `BrainAPIAdapter`) : si aucun adaptateur en rotation ne
+    surcharge la méthode, `_fallback_call` retombe sur le défaut
+    `InferencePort` (`InferenceNotImplementedError`, avalée en silence), puis
+    rend `None`. Avant ce correctif, la méthode déguisait ça en `{}` -- une
+    traduction "réussie" et vide. L'appelant doit recevoir une exception."""
+
+    class A(BaseFake):
+        pass  # ne surcharge rien : hérite du défaut InferencePort
+
+    fb = FallbackInferenceAdapter([A("A")])
+    with pytest.raises(InferenceError):
+        fb.translate_manga_page(b"img", "French")
+
+
+def test_inpaint_text_bubbles_raises_when_every_backend_fails():
+    """Un in-painting réussi rend toujours une image non vide (voir
+    `BrainAPIAdapter`/`image_gen_mixin`) : un `""` ne peut être qu'une panne
+    déguisée."""
+
+    class A(BaseFake):
+        def inpaint_text_bubbles(self, image_data, text_placements):
+            raise ConnectionError("brain unreachable")
+
+    fb = FallbackInferenceAdapter([A("A")])
+    with pytest.raises(InferenceError):
+        fb.inpaint_text_bubbles(b"img", [])
 
 
 def test_remaining_delegated_methods_return_defaults_when_all_fail():

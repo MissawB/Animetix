@@ -643,22 +643,45 @@ class FallbackInferenceAdapter(InferencePort):
         )
 
     def process_manga_page(self, image_data: bytes) -> Dict[str, Any]:
-        return self._fallback_call("process_manga_page", image_data) or {}
+        """Même règle que `get_image_embedding` et ses jumelles : une panne se
+        lève, elle ne se déguise pas en `{}`. Un OCR qui trouve vraiment
+        « aucun texte » rend toujours un dict non vide (`status`/`text`/
+        `layout` -- voir MangaOcrMixin, MangaOCRAdapter) : seul un échec
+        total de `_fallback_call` produit un dict vide.
+        """
+        result = self._fallback_call("process_manga_page", image_data)
+        if not result:
+            raise InferenceError(
+                "Aucun moteur d'inférence n'a servi process_manga_page : "
+                "impossible d'analyser cette planche."
+            )
+        return result
 
     def translate_manga_page(
         self, image_data: bytes, target_lang: str = "Français"
     ) -> Dict[str, Any]:
-        return (
-            self._fallback_call("translate_manga_page", image_data, target_lang) or {}
-        )
+        """Même règle : un échec total se lève, il ne se déguise pas en `{}`."""
+        result = self._fallback_call("translate_manga_page", image_data, target_lang)
+        if not result:
+            raise InferenceError(
+                "Aucun moteur d'inférence n'a servi translate_manga_page : "
+                "impossible de traduire cette planche."
+            )
+        return result
 
     def inpaint_text_bubbles(
         self, image_data: bytes, text_placements: List[Dict]
     ) -> str:
-        return (
-            self._fallback_call("inpaint_text_bubbles", image_data, text_placements)
-            or ""
+        """Même règle : un in-painting réussi rend toujours une image non vide."""
+        result = self._fallback_call(
+            "inpaint_text_bubbles", image_data, text_placements
         )
+        if not result:
+            raise InferenceError(
+                "Aucun moteur d'inférence n'a servi inpaint_text_bubbles : "
+                "impossible de réincruster le texte traduit."
+            )
+        return result
 
     def generate_image_description(self, image_data: bytes, prompt: str = "") -> str:
         return (
