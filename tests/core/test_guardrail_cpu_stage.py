@@ -1,5 +1,7 @@
+import logging
 from unittest.mock import MagicMock
 
+import pytest
 from core.domain.services.guardrail_band_policy import BandPolicy
 from core.domain.services.guardrail_service import GuardrailService
 from core.ports.inference_port import MODERATION_SOURCE_MODEL
@@ -31,6 +33,30 @@ class StubClassifier(PromptClassifierPort):
 
     def health_check(self):
         return {"status": "offline" if self.raises else "online", "engine": "stub"}
+
+
+@pytest.fixture
+def guardrail_warnings():
+    """Messages WARNING du logger du garde-fou.
+
+    Pas `caplog` : le logger `animetix.guardrail` du projet ne propage pas
+    jusqu'a la racine, ou `caplog` pose son handler — l'assertion passerait a
+    cote d'un message pourtant bien emis (verifie : il sort sur stderr et
+    `caplog.records` reste vide). On se branche donc sur le logger lui-meme.
+    """
+    records = []
+
+    class _Collector(logging.Handler):
+        def emit(self, record):
+            records.append(record.getMessage())
+
+    logger = logging.getLogger("animetix.guardrail")
+    handler = _Collector(level=logging.WARNING)
+    logger.addHandler(handler)
+    try:
+        yield records
+    finally:
+        logger.removeHandler(handler)
 
 
 def _model_verdict_engine():
@@ -128,6 +154,90 @@ def test_an_unexpected_classifier_bug_never_breaks_the_request():
     assert result.get("degraded") is not True
 
 
+@pytest.mark.parametrize(
+    "verdict",
+    [
+        ClassifierVerdict(score=None, model_id="stub", latency_ms=0.1),
+        ClassifierVerdict(score="0.5", model_id="stub", latency_ms=0.1),
+        None,
+        "pas un verdict",
+    ],
+    ids=["score_none", "score_str", "returns_none", "not_a_verdict"],
+)
+def test_a_malformed_verdict_never_breaks_the_request(verdict):
+    """`policy.decide` vit HORS de l'appel `classify` : un adaptateur qui rend
+    un score non numerique, ou pas de verdict du tout, casserait la requete si
+    seul `classify` etait protege."""
+    classifier = StubClassifier()
+    classifier.classify = lambda text: verdict  # type: ignore[assignment]
+    service, safety_engine = _service(classifier)
+
+    result = service.validate_input("une requete normale")
+
+    safety_engine.moderate_content.assert_called_once()
+    assert result["is_safe"] is True
+    assert result.get("degraded") is not True
+
+
+def test_a_failing_observation_seam_never_breaks_the_request():
+    """`_record_cpu_band` est un no-op aujourd'hui ; la tache 10 y met une
+    ecriture en base et des compteurs. Le site d'appel doit deja tenir."""
+    classifier = StubClassifier(score=0.05)
+    service, safety_engine = _service(classifier)
+    service._record_cpu_band = MagicMock(side_effect=RuntimeError("db down"))
+
+    result = service.validate_input("un shonen des annees 90")
+
+    assert classifier.seen  # l'etage a tourne
+    service._record_cpu_band.assert_called_once()
+    # L'etage est neutralise par la panne, donc le pipeline complet reprend.
+    safety_engine.moderate_content.assert_called_once()
+    assert result["is_safe"] is True
+    assert result.get("degraded") is not True
+
+
+def test_a_failing_observation_seam_on_the_unavailable_path_is_caught_too():
+    classifier = StubClassifier(raises=True)
+    service, safety_engine = _service(classifier)
+    service._record_cpu_band = MagicMock(side_effect=RuntimeError("db down"))
+
+    result = service.validate_input("une requete normale")
+
+    assert classifier.seen
+    safety_engine.moderate_content.assert_called_once()
+    assert result["is_safe"] is True
+
+
+def test_a_failing_block_log_still_blocks():
+    """Une panne de journalisation ne doit ni annuler le blocage ni le
+    transformer en 500."""
+    classifier = StubClassifier(score=0.95)
+    service, safety_engine = _service(classifier)
+    service._log_cpu_block = MagicMock(side_effect=RuntimeError("db down"))
+
+    result = service.validate_input("une requete normale")
+
+    service._log_cpu_block.assert_called_once()
+    safety_engine.moderate_content.assert_not_called()
+    assert result["is_safe"] is False
+    assert result["action"] == "block"
+
+
+def test_the_mode_reaches_the_observation_seam_separately_from_the_band():
+    """La tache 10 lit deux champs ; elle ne doit pas avoir a desassembler un
+    prefixe `shadow_` colle dans le nom de la bande."""
+    classifier = StubClassifier(score=0.99)
+    service, _ = _service(classifier, config=_config(GUARDRAIL_CPU_STAGE="shadow"))
+    service._record_cpu_band = MagicMock()
+
+    service.validate_input("une requete normale")
+
+    args, kwargs = service._record_cpu_band.call_args
+    assert args[0] == "input"
+    assert args[1] == "block"  # la bande brute, non prefixee
+    assert args[3] == "shadow"  # le mode, a part
+
+
 def test_regex_still_runs_before_the_classifier():
     """L'etage 0 est gratuit et reste devant : un jailbreak evident ne doit pas
     couter une classification."""
@@ -190,12 +300,19 @@ def test_shadow_mode_measures_without_deciding():
     assert result["is_safe"] is True
 
 
-def test_an_unknown_mode_falls_back_to_on():
+@pytest.mark.parametrize("raw", ["disabled", "of", "false", "0", "no", None])
+def test_an_unrecognised_mode_falls_back_to_on(raw):
     """Une faute de frappe dans la variable d'environnement ne doit pas
-    desactiver silencieusement l'etage."""
+    desactiver silencieusement l'etage.
+
+    Les valeurs testees sont des valeurs INCONNUES, pas des variantes de casse
+    ou d'espacement : `"ON  "` se normalise en `"on"` et n'emprunte donc jamais
+    la branche de repli. Une mutation de `else "on"` en `else "off"` — qui
+    desarmerait l'etage sur la moindre coquille — doit faire echouer CE test.
+    """
     classifier = StubClassifier(score=0.95)
     service, safety_engine = _service(
-        classifier, config=_config(GUARDRAIL_CPU_STAGE="ON  ")
+        classifier, config=_config(GUARDRAIL_CPU_STAGE=raw)
     )
 
     result = service.validate_input("une requete normale")
@@ -203,6 +320,32 @@ def test_an_unknown_mode_falls_back_to_on():
     assert classifier.seen
     safety_engine.moderate_content.assert_not_called()
     assert result["is_safe"] is False
+
+
+def test_an_unrecognised_mode_is_not_silent(guardrail_warnings):
+    """Ce levier existe pour couper l'etage pendant un incident. Le laisser arme
+    sur un `of` mal tape sans rien dire nulle part est le piege exact."""
+    classifier = StubClassifier(score=0.95)
+    service, _ = _service(classifier, config=_config(GUARDRAIL_CPU_STAGE="of"))
+
+    service.validate_input("une requete normale")
+
+    assert any("GUARDRAIL_CPU_STAGE" in m for m in guardrail_warnings)
+
+
+def test_case_and_spacing_are_normalised_without_warning(guardrail_warnings):
+    """`"  Off "` est une valeur CONNUE mal ecrite, pas une valeur inconnue :
+    elle doit etre comprise, et ne pas declencher l'avertissement de repli."""
+    classifier = StubClassifier(score=0.95)
+    service, safety_engine = _service(
+        classifier, config=_config(GUARDRAIL_CPU_STAGE="  Off ")
+    )
+
+    service.validate_input("une requete normale")
+
+    assert classifier.seen == []  # "  Off " a bien ete compris comme `off`
+    safety_engine.moderate_content.assert_called_once()
+    assert not any("GUARDRAIL_CPU_STAGE" in m for m in guardrail_warnings)
 
 
 def test_fail_closed_does_not_turn_a_missing_classifier_into_a_block():

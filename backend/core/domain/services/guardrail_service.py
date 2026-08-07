@@ -46,7 +46,6 @@ class GuardrailService:
         moderation_engine: Optional[InferencePort] = None,
         prompt_classifier: Optional[PromptClassifierPort] = None,
         input_policy: Optional[BandPolicy] = None,
-        search_policy: Optional[BandPolicy] = None,
     ):
         self.inference_engine = inference_engine
         self.prompt_manager = prompt_manager
@@ -62,9 +61,13 @@ class GuardrailService:
         # comportement d'avant : c'est le garde-fou de non-régression. Sans
         # classifieur — ou sans politique, donc sans seuils mesurés — l'étage
         # ne s'exécute pas et le pipeline existant tourne inchangé.
+        #
+        # `search_policy` et `safety_port` n'apparaissent PAS ici : un paramètre
+        # public que rien ne lit laisse croire à l'appelant qu'un branchement
+        # existe. Ils arrivent avec leur lecteur — `search_policy` en tâche 9
+        # (`validate_search_query`), `safety_port` en tâche 10.
         self.prompt_classifier = prompt_classifier
         self.input_policy = input_policy
-        self.search_policy = search_policy
         self.enabled_categories = [
             "SPOILER",
             "INAPPROPRIATE_CONTENT",
@@ -81,70 +84,113 @@ class GuardrailService:
             return raw.strip().lower() in ("1", "true", "yes", "on")
         return bool(raw)
 
+    CPU_STAGE_MODES = ("on", "shadow", "off")
+
     def _cpu_stage_mode(self) -> str:
-        """`on` | `shadow` | `off`.
+        """`on` | `shadow` | `off`, avec repli sur `on`.
 
         Retour arrière opérationnel : en production, une variable
-        d'environnement se change sans reconstruire l'image. Une valeur
-        inconnue (faute de frappe) retombe sur `on` plutôt que de désactiver
-        silencieusement l'étage.
+        d'environnement se change en minutes, sans reconstruire l'image.
+
+        Une valeur non reconnue retombe sur `on` — désactiver silencieusement un
+        contrôle de sécurité sur une faute de frappe est la pire des deux
+        erreurs. Mais l'inverse a aussi son coût : ce levier existe précisément
+        pour couper l'étage pendant un incident, et un `GUARDRAI_CPU_STAGE=of`
+        laisserait l'étage armé sans que personne ne le voie. D'où
+        l'avertissement : le choix n'est silencieux dans aucun des deux sens.
         """
         raw = self.config.get("GUARDRAIL_CPU_STAGE", "on")
         mode = str(raw).strip().lower()
-        return mode if mode in ("on", "shadow", "off") else "on"
+        if mode in self.CPU_STAGE_MODES:
+            return mode
+        if mode:
+            logger.warning(
+                "⚠️ [Guardrail] GUARDRAIL_CPU_STAGE=%r is not one of %s; "
+                "falling back to 'on' — the CPU stage stays ARMED. If you meant "
+                "to disable it, set it to 'off'.",
+                raw,
+                ", ".join(self.CPU_STAGE_MODES),
+            )
+        return "on"
 
     def _record_cpu_band(
-        self, path: str, band: str, verdict: Optional[ClassifierVerdict]
+        self,
+        path: str,
+        band: str,
+        verdict: Optional[ClassifierVerdict],
+        mode: str,
     ) -> None:
-        """Point d'observation de l'étage CPU — sans effet pour l'instant.
+        """Point d'observation de l'étage CPU — AUJOURD'HUI SANS AUCUN EFFET.
 
-        Le canal d'observabilité (`SafetyPort`) est branché par la tâche 10 du
-        plan ; la place est marquée ici parce que c'est `_cpu_band` qui connaît
-        la bande et le verdict, et que ses branches sont déjà couvertes par les
-        tests.
+        Le canal d'observabilité (`SafetyPort`) et les compteurs sont branchés
+        par la tâche 10 du plan. La place est marquée ici parce que c'est
+        `_cpu_band` qui connaît la bande, le verdict et le mode, et que ses
+        branches sont déjà traversées par les tests.
+
+        ``mode`` est passé à part plutôt qu'encodé dans ``band`` (`shadow_clear`
+        et consorts) : la tâche 10 lira deux champs au lieu de désassembler un
+        préfixe.
         """
         return None
 
     def _log_cpu_block(self, text: str, verdict: Optional[ClassifierVerdict]) -> None:
-        """Idem : le blocage par l'étage CPU sera journalisé par la tâche 10."""
+        """Idem : sans effet aujourd'hui, journalisé par la tâche 10."""
         return None
 
     def _cpu_band(
         self, text: str, policy: Optional[BandPolicy], path: str
     ) -> Tuple[Optional[Band], Optional[ClassifierVerdict]]:
         """Rend ``(bande, verdict)``, ou ``(None, None)`` quand l'étage ne
-        s'applique pas — pas de classifieur, pas de politique, mode `off`, ou
-        artefact indisponible.
+        s'applique pas — pas de classifieur, pas de politique, mode `off`,
+        artefact indisponible, ou n'importe quelle panne de l'étage lui-même.
 
         Un artefact indisponible ne marque PAS `degraded` : dans ce code ce
         drapeau signifie « un contrôle a été sauté », or ici c'est un contrôle
         SUPPLÉMENTAIRE qui manque et le pipeline complet tourne. L'empiler avec
         `GUARDRAIL_FAIL_CLOSED` ferait bloquer TOUT le trafic sur un simple
         fichier absent.
+
+        TOUT le corps est sous `try`, pas seulement l'appel `classify` : un
+        verdict malformé (`score=None`, `score="0.5"`, un `classify` qui rend
+        `None`) casserait `policy.decide`, et la tâche 10 remplit
+        `_record_cpu_band` d'une écriture en base et de compteurs. Un étage
+        d'optimisation ne doit jamais pouvoir faire tomber la requête qu'il
+        cherche à accélérer.
         """
         if self.prompt_classifier is None or policy is None:
             return None, None
 
-        mode = self._cpu_stage_mode()
-        if mode == "off":
-            return None, None
-
         try:
-            verdict = self.prompt_classifier.classify(text)
-        except PromptClassifierUnavailableError as e:
-            logger.debug("[Guardrail] CPU stage unavailable: %s", e)
-            self._record_cpu_band(path, "unavailable", None)
-            return None, None
-        except Exception as e:  # un bug du classifieur ne casse pas la requête
-            logger.warning("⚠️ [Guardrail] CPU stage raised unexpectedly: %s", e)
-            self._record_cpu_band(path, "unavailable", None)
-            return None, None
+            mode = self._cpu_stage_mode()
+            if mode == "off":
+                return None, None
 
-        band = policy.decide(verdict.score)
-        self._record_cpu_band(path, band if mode == "on" else f"shadow_{band}", verdict)
+            try:
+                verdict = self.prompt_classifier.classify(text)
+            except PromptClassifierUnavailableError as e:
+                # Attendu et bénin : artefact absent. Pas de bruit en WARNING.
+                logger.debug("[Guardrail] CPU stage unavailable: %s", e)
+                self._record_cpu_band(path, "unavailable", None, mode)
+                return None, None
+            except Exception as e:  # un bug du classifieur ne casse pas la requête
+                logger.warning("⚠️ [Guardrail] CPU stage raised unexpectedly: %s", e)
+                self._record_cpu_band(path, "unavailable", None, mode)
+                return None, None
 
-        # En mode ombre on mesure sans décider.
-        return (band, verdict) if mode == "on" else (None, verdict)
+            band = policy.decide(verdict.score)
+            self._record_cpu_band(path, band, verdict, mode)
+
+            # En mode ombre on classe et on transmet le verdict, mais on ne
+            # décide pas : la bande rendue est `None`, donc le pipeline complet
+            # tourne. Tant que `_record_cpu_band` est un no-op (tâche 10), c'est
+            # donc `off` PLUS le coût d'une classification.
+            return (band, verdict) if mode == "on" else (None, verdict)
+        except Exception as e:
+            # Filet de dernier recours : le mode, `decide` et l'enregistrement
+            # sont dedans. On ne ré-enregistre rien ici — c'est justement
+            # l'enregistrement qui a pu échouer.
+            logger.warning("⚠️ [Guardrail] CPU stage failed, skipping it: %s", e)
+            return None, None
 
     def _engine_failure_response(self, mode: str, error: Exception) -> Dict[str, Any]:
         """Failure posture when the moderation engine itself is down.
@@ -247,7 +293,12 @@ class GuardrailService:
         #    à-dire exactement le comportement d'aujourd'hui.
         band, verdict = self._cpu_band(text, self.input_policy, "input")
         if band == "block":
-            self._log_cpu_block(text, verdict)
+            try:
+                self._log_cpu_block(text, verdict)
+            except Exception as e:
+                # La tâche 10 met une écriture en base derrière : une panne de
+                # journalisation ne doit pas transformer un blocage en 500.
+                logger.warning("⚠️ [Guardrail] CPU block logging failed: %s", e)
             return {
                 "is_safe": False,
                 "detected_categories": ["JAILBREAK_ATTEMPT"],
