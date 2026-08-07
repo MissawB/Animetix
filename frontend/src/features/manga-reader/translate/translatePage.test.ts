@@ -24,6 +24,11 @@ describe('translatePage', () => {
     const body = options!.body as FormData;
     expect(body.get('image')).toBeInstanceOf(Blob);
     expect(body.get('target_lang')).toBe('French');
+    // Sans ce drapeau, `apiClient` pose `Content-Type: application/json` sur
+    // un corps `FormData` et le navigateur ne peut plus ajouter la frontière
+    // multipart : la requête réelle échouerait à 400 à chaque appel. Le mock
+    // rend ce contrat invérifiable en vol — c'est ici qu'il faut l'attraper.
+    expect(options!.isFormData).toBe(true);
   });
 
   it('distingue la capacité absente d’une panne quelconque', async () => {

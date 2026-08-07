@@ -30,6 +30,7 @@ const MangaLabPage: React.FC = () => {
         method: 'POST',
         body: formData,
         headers: {},
+        isFormData: true,
       });
     },
     onSuccess: (response) => {
@@ -49,6 +50,7 @@ const MangaLabPage: React.FC = () => {
         method: 'POST',
         body: formData,
         headers: {},
+        isFormData: true,
       });
     },
     onSuccess: (response) => {

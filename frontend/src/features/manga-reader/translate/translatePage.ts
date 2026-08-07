@@ -37,6 +37,11 @@ export async function translatePage(pageUrl: string, targetLang = 'French'): Pro
       method: 'POST',
       body,
       headers: {},
+      // Sans ce drapeau, `apiClient` pose `Content-Type: application/json` sur
+      // un corps `FormData` — ce qui empêche le navigateur d'ajouter la
+      // frontière multipart. Django reçoit alors des octets illisibles pour
+      // son parseur JSON et `request.FILES` reste vide à chaque appel.
+      isFormData: true,
       skipToast: true,
     });
   } catch (error) {
