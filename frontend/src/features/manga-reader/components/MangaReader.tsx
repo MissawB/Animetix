@@ -64,7 +64,7 @@ export const MangaReader: React.FC = () => {
         return <WebtoonMode />;
       case 'traditional':
         return <TraditionalMode />;
-      case 'interactive':
+      case 'translate':
         return <InteractiveMode />;
       default:
         return null;
@@ -74,14 +74,14 @@ export const MangaReader: React.FC = () => {
   const modeIcons = {
     webtoon: <Scroll className="w-4 h-4" />,
     traditional: <Layout className="w-4 h-4" />,
-    interactive: <Sparkles className="w-4 h-4" />,
+    translate: <Sparkles className="w-4 h-4" />,
   };
 
   return (
     <div className="w-full h-full flex flex-col relative">
       <div className="flex justify-center items-center gap-4 mb-12 relative">
         <div className="bg-navy-900/80 backdrop-blur-md p-1.5 rounded-2xl flex gap-1 border border-surface-text/10">
-          {(['traditional', 'webtoon', 'interactive'] as const).map((m) => (
+          {(['traditional', 'webtoon', 'translate'] as const).map((m) => (
             <button
               key={m}
               onClick={() => setMode(m)}

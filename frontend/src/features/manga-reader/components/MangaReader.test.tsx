@@ -38,7 +38,6 @@ describe('MangaReader', () => {
     render(<MangaReader />);
     expect(screen.getByText('webtoon')).toBeDefined();
     expect(screen.getByText('traditional')).toBeDefined();
-    expect(screen.getByText('interactive')).toBeDefined();
+    expect(screen.getByText('translate')).toBeDefined();
   });
 });
-
