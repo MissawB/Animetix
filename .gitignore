@@ -61,6 +61,12 @@ lightning_logs/
 !data/processed/*.json
 !data/artifacts/*.npy
 
+# Modeles du prefiltre CPU du garde-fou : publies par GCS
+# (scripts/deploy/gcp/sync_web_assets_to_gcs.sh) et cuits dans l'image web au
+# build, jamais par git. `data/guardrail/splits.json` reste versionne, lui :
+# le banc en a besoin pour mesurer sur exactement les memes lignes.
+data/artifacts/*.joblib
+
 # --- IDEs & Tools ---
 .idea/
 .vscode/
