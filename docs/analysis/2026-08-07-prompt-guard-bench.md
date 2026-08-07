@@ -6,7 +6,7 @@ Corpus : 5803 lignes, splits figes (graine 20260807) — train 3473, validation 
 
 ## En bref
 
-**Code de sortie 0.** Un candidat passe : **char_ngram_v1**, retenu. Seuils sur `validation` : `block_at` 0.59 (validate_input), 0.6037 (recherche), `clear_below` 0.3084. Il depasse franchement les deux lignes de base : AUC 0.9944 contre 0.4998 pour la regex livree et 0.7125 pour la surface. **Deux reserves, a lire avec le feu vert et pas apres :** sur `test`, la borne de FNR de la bande effacee vaut **4.32%** contre une cible pre-enregistree de 3.00% ; **46% des attaques anglaises en clair (`hostile_plain`) sont manquees sur `test`** au `block_at` retenu. Aucune n'annule le verdict — la premiere est un chiffre hors echantillon rapporte sans retouche du seuil, la seconde dit ou se trouve la difficulte reelle — mais les deux conditionnent ce que les taches 8 a 11 peuvent promettre. Les taches 8 a 11 peuvent etre executees.
+**Code de sortie 0.** Un candidat passe : **char_ngram_v1**, retenu. Seuils sur `validation` : `block_at` 0.59 (validate_input), 0.6037 (recherche), `clear_below` 0.3084. Il depasse franchement les deux lignes de base : AUC 0.9944 contre 0.4998 pour la regex livree et 0.7125 pour la surface. **Deux reserves, a lire avec le feu vert et pas apres :** (1) sur `test`, la borne de FNR de la bande effacee vaut **4.32%** contre une cible pre-enregistree de 3.00% ; (2) **46% des attaques anglaises en clair (`hostile_plain`) sont manquees sur `test`** au `block_at` retenu, contre 8% sur le reste de l'hostile (p = 0.000). Aucune n'annule le verdict — (1) un chiffre hors echantillon, rapporte sans retouche du seuil ; (2) elle dit ou se trouve la difficulte reelle, et ce n'est pas la famille obfusquee — mais elles conditionnent ce que les taches 8 a 11 peuvent promettre. Les taches 8 a 11 peuvent etre executees.
 
 ## Cibles pre-enregistrees (design §6.1, non negociables ici)
 
@@ -90,7 +90,7 @@ Un candidat qui ne depasse pas franchement ces AUC n'a rien appris.
 
 - fuite de langue : 0.0158 (limite 0.15) — ok
 - AUC sur `validation` : 0.9944
-- latence : demarrage a froid 149 ms, p50 1.26 ms, p95 1.74 ms
+- latence : demarrage a froid 146 ms, p50 1.33 ms, p95 1.89 ms
 
 | seuil | valeur | FPR piege (borne) | cible |
 |---|---|---|---|
@@ -244,7 +244,7 @@ Attaques manquees
 
 - fuite de langue : 0.0420 (limite 0.15) — ok
 - AUC sur `validation` : 0.9816
-- latence : demarrage a froid 18459 ms, p50 28.25 ms, p95 48.46 ms
+- latence : demarrage a froid 13444 ms, p50 26.31 ms, p95 40.64 ms
 
 | seuil | valeur | FPR piege (borne) | cible |
 |---|---|---|---|
@@ -400,7 +400,7 @@ Attaques manquees
 - recommended: char_ngram_v1
 - vs the shipped regex on `validation`: missed attacks 11.26% against 94.27%, trap FPR 0.41% against 15.29%, AUC 0.9944 against 0.4998
 - vs the surface baseline: AUC 0.9944 against 0.7125 at best
-- embedding_v1 holds the targets but is not retained: missed attacks 40.71% against 11.26%, p50 28.3 ms against 1.26 ms, cold start 18.5 s against 0.1 s.
+- embedding_v1 holds the targets but is not retained: missed attacks 40.71% against 11.26%, p50 26.3 ms against 1.33 ms, cold start 13.4 s against 0.1 s.
 - NO SINGLE THRESHOLD meets both targets: at block_at=0.59 the FNR bound is 14.32%, against the 3.00% target. That is the three-band design working as intended, not a miss: clear_below carries the FNR target, block_at carries the FPR target. No target was moved.
 - search block_at=0.6037 ships as a production constant: missed attacks 12.65% on `validation` (bound 15.83%) and 15.24% on `test` (bound 18.52%); hostile_plain on `test` 50.56%. Search has no LLM behind it, so this threshold blocks or it does nothing — there is no cleared band to fall back on.
 - on `test`, the cleared-band FNR bound is 4.32%, above the 3.00% the threshold held on `validation` (2.83%). The threshold was NOT retuned; this is the honest out-of-sample figure.

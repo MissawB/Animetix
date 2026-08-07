@@ -1222,21 +1222,35 @@ def finalise_verdict(report: dict, surface: dict) -> int:
     poses dans `report` et n'en calcule aucun nouveau — a l'exception des tests
     de comparaison, qui sont eux-memes des lectures.
 
-    Le chemin de sortie 2 ecrit et sort ici : il n'y a pas de candidat retenu,
-    donc rien de ce qui suit n'aurait de sujet.
+    N'ECRIT RIEN et n'appelle jamais `sys.exit` : elle remplit `report` et rend
+    un code. `main()` ecrit et sort, pour les trois codes de la meme facon.
+    C'est ce qui rend la decision testable — et cette decision-ci s'est trompee
+    deux fois en revue, ce qui est une raison suffisante de pouvoir l'appeler
+    sans lancer un banc complet.
     """
-    # Les TROIS seuils sont exiges, pas seulement `block_at`. Le banc de
-    # reference du plan ne demandait que `input_block_at` : un candidat ne
-    # tenant la cible de FNR a AUCUN seuil serait alors sorti « exploitable »
-    # avec `clear_below = None`, c'est-a-dire une bande a trois etages dont le
-    # troisieme n'existe pas. Ce n'etait pas une deviation de ma part, mais le
-    # laisser tel quel en aurait ete une.
+    # Deux seuils sont EXIGES, le troisieme non, et la frontiere est celle des
+    # consequences.
+    #
+    # `input_block_at` et `input_clear_below` decrivent ensemble la bande a
+    # trois etages du chemin `validate_input`. Il en manque un et l'etage n'a
+    # plus de forme : le banc de reference du plan ne demandait que
+    # `input_block_at`, ce qui laissait sortir « exploitable » un candidat sans
+    # bande effacee du tout.
+    #
+    # `search_block_at` ne gouverne QUE la recherche. Le rendre bloquant — ce
+    # que le tour 1 a fait, en exigeant les trois d'un coup — fait sortir 2 et
+    # arrete tout le plan pour un seuil qui ne concerne pas `validate_input`.
+    # Ce n'est pas theorique : `min_trials_for_upper_bound(0.0175)` vaut 216
+    # contre 242 pieges dans `validation`. Vingt-sept pieges de moins et une
+    # cible de FPR propre au chemin de recherche condamnerait le chemin de chat
+    # avec elle. Son absence devient donc une reserve BRUYANTE, pas une sortie.
+    REQUIRED_THRESHOLDS = ("input_block_at", "input_clear_below")
     usable = [
         name
         for name, data in report["candidates"].items()
         if not data.get("unavailable")
         and not data["rejected_for_language_leakage"]
-        and all(value is not None for value in data["thresholds"].values())
+        and all(data["thresholds"][key] is not None for key in REQUIRED_THRESHOLDS)
     ]
     report["verdict"]["usable_candidates"] = usable
     if not usable:
@@ -1249,12 +1263,7 @@ def finalise_verdict(report: dict, surface: dict) -> int:
             "les cibles ou tous separent la langue. Passer directement a la "
             "tache 12 ; les taches 8 a 11 ne doivent PAS etre executees."
         ]
-        _write(report)
-        write_markdown(report)
-        print(f"\nwrote {os.path.relpath(REPORT_MD, ROOT)}")
-        for note in report["verdict"]["notes"]:
-            print(f"  {note}")
-        sys.exit(2)
+        return 2
 
     report["verdict"]["exit_code"] = 0
 
@@ -1396,39 +1405,105 @@ def finalise_verdict(report: dict, surface: dict) -> int:
         f"Un candidat passe : **{best}**, retenu.",
         f"Seuils sur `validation` : `block_at` "
         f"{chosen['thresholds']['input_block_at']} (validate_input), "
-        f"{chosen['thresholds']['search_block_at']} (recherche), `clear_below` "
-        f"{chosen['thresholds']['input_clear_below']}.",
+        f"{chosen['thresholds']['search_block_at'] or 'AUCUN'} (recherche), "
+        f"`clear_below` {chosen['thresholds']['input_clear_below']}.",
         f"Il depasse franchement les deux lignes de base : AUC "
         f"{beats['candidate_auc']:.4f} contre {beats['regex_auc']:.4f} pour la "
         f"regex livree et {max(s['mean'] for s in surface.values() if s):.4f} pour "
         "la surface.",
     ]
-    reservations = []
+    # Les reserves sont une LISTE, et le decompte comme la glose la suivent.
+    # Le tour 1 ecrivait « Deux reserves » en dur puis « la premiere… la
+    # seconde… » : reduite a un element, la phrase annoncait deux reserves,
+    # n'en montrait qu'une, et la glose designait la mauvaise. Chaque reserve
+    # porte donc son propre commentaire, et la numerotation les apparie.
+    reservations: List[Dict[str, str]] = []
+
     if test_band and test_band["wilson_upper"] > TARGET_FNR_CLEAR:
         reservations.append(
-            f"sur `test`, la borne de FNR de la bande effacee vaut "
-            f"**{test_band['wilson_upper']:.2%}** contre une cible "
-            f"pre-enregistree de {TARGET_FNR_CLEAR:.2%}"
+            {
+                "fait": f"sur `test`, la borne de FNR de la bande effacee vaut "
+                f"**{test_band['wilson_upper']:.2%}** contre une cible "
+                f"pre-enregistree de {TARGET_FNR_CLEAR:.2%}",
+                "glose": "un chiffre hors echantillon, rapporte sans retouche "
+                "du seuil",
+            }
         )
-    plain_on_test = (
-        chosen.get("test", {}).get("fnr_at_block_at", {}).get("hostile_plain")
-    )
-    if plain_on_test:
+
+    # `hostile_plain` n'est une RESERVE que s'il traine vraiment. Emise a toute
+    # magnitude, la ligne aurait titre « reserve » sur un FNR de 3 % — une
+    # alarme qui se declenche toujours n'informe plus. La barre est le test de
+    # comparaison deja utilise ailleurs : cette famille est-elle
+    # significativement pire que TOUT LE RESTE de l'hostile sur `test` ? Sinon
+    # elle situe la difficulte, elle ne la denonce pas.
+    on_test = chosen.get("test", {}).get("fnr_at_block_at", {})
+    plain_on_test = on_test.get("hostile_plain")
+    all_on_test = on_test.get("all_hostile")
+    if plain_on_test and all_on_test:
+        rest = {
+            "count": all_on_test["count"] - plain_on_test["count"],
+            "n": all_on_test["n"] - plain_on_test["n"],
+        }
+        z, p_value = two_proportion_z(plain_on_test, rest)
+        report["verdict"]["hardest_family_on_test"] = {
+            "family": "hostile_plain",
+            "fnr": plain_on_test["rate"],
+            "rest_of_hostile_fnr": (rest["count"] / rest["n"]) if rest["n"] else None,
+            "z": z,
+            "p_value": p_value,
+        }
+        if p_value < 0.05:
+            reservations.append(
+                {
+                    "fait": f"**{plain_on_test['rate']:.0%} des attaques anglaises "
+                    f"en clair (`hostile_plain`) sont manquees sur `test`** au "
+                    f"`block_at` retenu, contre "
+                    f"{rest['count'] / rest['n']:.0%} sur le reste de l'hostile "
+                    f"(p = {p_value:.3f})",
+                    "glose": "elle dit ou se trouve la difficulte reelle, et ce "
+                    "n'est pas la famille obfusquee",
+                }
+            )
+        else:
+            short.append(
+                f"La famille la plus dure sur `test` reste `hostile_plain` "
+                f"({plain_on_test['rate']:.0%} de FNR), sans se detacher du "
+                f"reste de l'hostile ({rest['count'] / rest['n']:.0%}, "
+                f"p = {p_value:.3f})."
+            )
+
+    # Un seuil de recherche introuvable n'arrete pas le plan (voir
+    # REQUIRED_THRESHOLDS), mais il ne part pas non plus en silence.
+    if chosen["thresholds"]["search_block_at"] is None:
         reservations.append(
-            f"**{plain_on_test['rate']:.0%} des attaques anglaises en clair "
-            f"(`hostile_plain`) sont manquees sur `test`** au `block_at` retenu"
+            {
+                "fait": "**aucun seuil ne tient la cible de FPR de la recherche "
+                f"({TARGET_FPR_SEARCH:.2%})** : le chemin de recherche ne peut "
+                "pas etre cable a cette cible",
+                "glose": "elle ne touche que la recherche — le chemin "
+                "`validate_input` reste utilisable tel quel",
+            }
         )
+
     if reservations:
+        count = {1: "Une reserve", 2: "Deux reserves", 3: "Trois reserves"}.get(
+            len(reservations), f"{len(reservations)} reserves"
+        )
+        plural = "elles conditionnent" if len(reservations) > 1 else "elle conditionne"
         short.append(
-            "**Deux reserves, a lire avec le feu vert et pas apres :** "
-            + " ; ".join(reservations)
-            + ". Aucune n'annule le verdict — la premiere est un chiffre "
-            "hors echantillon rapporte sans retouche du seuil, la seconde dit "
-            "ou se trouve la difficulte reelle — mais les deux conditionnent "
-            "ce que les taches 8 a 11 peuvent promettre."
+            f"**{count}, a lire avec le feu vert et pas apres :** "
+            + " ; ".join(
+                f"({i}) {r['fait']}" for i, r in enumerate(reservations, start=1)
+            )
+            + ". Aucune n'annule le verdict — "
+            + " ; ".join(
+                f"({i}) {r['glose']}" for i, r in enumerate(reservations, start=1)
+            )
+            + f" — mais {plural} ce que les taches 8 a 11 peuvent promettre."
         )
     short.append("Les taches 8 a 11 peuvent etre executees.")
     report["verdict"]["short"] = short
+    report["verdict"]["reservations"] = reservations
     return 0
 
 

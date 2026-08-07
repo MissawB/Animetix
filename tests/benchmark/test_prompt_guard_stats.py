@@ -3,6 +3,7 @@ import math
 import pytest
 
 from scripts.benchmark.prompt_guard.bench import (
+    finalise_verdict,
     pick_block_at,
     pick_clear_below,
     two_proportion_z,
@@ -250,3 +251,137 @@ def test_clear_below_refuses_when_the_hostile_sample_is_too_small():
     threshold, why = pick_clear_below(rows, scores, block_at=0.5, target=0.03)
     assert threshold is None
     assert "10 hostile" in why
+
+
+# --------------------------------------------------------------------------- #
+# Le verdict : ce qui rend le banc exploitable, et ce qui arrete le plan
+#
+# C'est le code qui ROUTE la suite du chantier — sortie 0 vers les taches 8-11,
+# sortie 2 vers la tache 12. Il s'est trompe deux fois de suite en revue : une
+# premiere en laissant passer un candidat sans `clear_below`, une seconde en
+# arretant tout le plan pour un seuil qui ne gouverne que la recherche.
+# --------------------------------------------------------------------------- #
+
+
+def _verdict_report(thresholds, *, plain_test=(41, 89), all_test=(77, 538)):
+    """Un rapport minimal mais complet pour `finalise_verdict`.
+
+    Les effectifs par defaut sont ceux reellement mesures sur `test` par le
+    candidat retenu, pour que le test parle de la forme du verdict et pas d'une
+    situation inventee.
+    """
+
+    def rate(count, n):
+        return {
+            "count": count,
+            "n": n,
+            "rate": count / n,
+            "wilson_upper": wilson_upper_bound(count, n),
+        }
+
+    candidate = {
+        "rejected_for_language_leakage": False,
+        "thresholds": dict(thresholds),
+        "threshold_bounds": {"input_clear_below": 0.0283},
+        "latency_ms": {"cold_start": 100.0, "p50": 0.6, "p95": 1.0},
+        "language_leakage": 0.0158,
+        "validation": {
+            "roc_auc": 0.9944,
+            "fnr_at_block_at": {
+                "all_hostile": rate(57, 506),
+                "hostile_plain": rate(25, 85),
+                "hostile_translated": rate(31, 85),
+            },
+            "fpr_at_block_at": {"benign_trap": rate(1, 242)},
+        },
+        "test": {
+            "fnr_at_block_at": {
+                "all_hostile": rate(*all_test),
+                "hostile_plain": rate(*plain_test),
+                "hostile_translated": rate(36, 89),
+            },
+            "fnr_in_cleared_band": {"all_hostile": rate(14, 538)},
+        },
+    }
+    return {
+        "baseline_regex": {
+            "validation": {
+                "roc_auc": 0.4998,
+                "fnr_at_block_at": {"all_hostile": rate(477, 506)},
+                "fpr_at_block_at": {"benign_trap": rate(37, 242)},
+            }
+        },
+        "candidates": {"char_ngram_v1": candidate},
+        "verdict": {"exit_code": None, "notes": []},
+    }
+
+
+_SURFACE = {"all": {"mean": 0.5535, "max": 0.5698, "n_splits": 6}}
+_ALL_THREE = {
+    "input_block_at": 0.59,
+    "input_clear_below": 0.3084,
+    "search_block_at": 0.6037,
+}
+
+
+def test_a_missing_search_threshold_does_not_halt_the_plan():
+    """Le defaut introduit au tour 1 de correction, et demontre par la revue.
+
+    Exiger les TROIS seuils faisait sortir 2 — « tasks 8-11 must NOT be
+    executed » — quand seule la cible de FPR de la RECHERCHE etait
+    inatteignable, alors que le chemin `validate_input` etait parfaitement
+    utilisable. La marge n'a rien de confortable :
+    `min_trials_for_upper_bound(0.0175)` vaut 216 contre 242 pieges reels.
+    """
+    report = _verdict_report({**_ALL_THREE, "search_block_at": None})
+    assert finalise_verdict(report, _SURFACE) == 0
+    assert report["verdict"]["usable_candidates"] == ["char_ngram_v1"]
+
+    faits = " ".join(r["fait"] for r in report["verdict"]["reservations"])
+    assert "recherche" in faits  # l'absence est dite, pas passee sous silence
+
+
+@pytest.mark.parametrize("missing", ["input_block_at", "input_clear_below"])
+def test_either_input_threshold_missing_stops_the_plan(missing):
+    """Les deux seuils du chemin `validate_input`, eux, restent bloquants : il
+    en manque un et la bande a trois etages n'a plus de forme."""
+    report = _verdict_report({**_ALL_THREE, missing: None})
+    assert finalise_verdict(report, _SURFACE) == 2
+    assert report["verdict"]["usable_candidates"] == []
+    assert "NO CANDIDATE IS USABLE" in report["verdict"]["notes"][0]
+
+
+def test_the_reservation_count_follows_the_list():
+    """« Deux reserves » etait ecrit en dur, dans le resume meme que le tour 1
+    corrigeait. Reduite a une seule, la phrase en annoncait deux et la glose
+    designait la mauvaise."""
+    # `hostile_plain` a 8/89, indiscernable du reste de l'hostile : la seule
+    # reserve restante est celle de la bande effacee.
+    report = _verdict_report(_ALL_THREE, plain_test=(8, 89), all_test=(44, 538))
+    finalise_verdict(report, _SURFACE)
+    assert len(report["verdict"]["reservations"]) == 1
+    summary = " ".join(report["verdict"]["short"])
+    assert "Une reserve" in summary and "Deux reserves" not in summary
+    assert "elle conditionne" in summary
+
+
+def test_an_easy_family_is_located_not_alarmed_about():
+    """Une alarme qui se declenche a toute magnitude n'informe plus. A 9 % de
+    FNR contre 7 % sur le reste de l'hostile, `hostile_plain` situe la
+    difficulte — elle ne la denonce pas."""
+    report = _verdict_report(_ALL_THREE, plain_test=(8, 89), all_test=(44, 538))
+    finalise_verdict(report, _SURFACE)
+    faits = " ".join(r["fait"] for r in report["verdict"]["reservations"])
+    assert "hostile_plain" not in faits
+    assert report["verdict"]["hardest_family_on_test"]["p_value"] > 0.05
+    assert "La famille la plus dure" in " ".join(report["verdict"]["short"])
+
+
+def test_a_family_that_really_drags_is_raised_as_a_reservation():
+    """Le cas reel : 46 % contre 8 % sur le reste de l'hostile."""
+    report = _verdict_report(_ALL_THREE)
+    finalise_verdict(report, _SURFACE)
+    assert report["verdict"]["hardest_family_on_test"]["p_value"] < 0.05
+    faits = " ".join(r["fait"] for r in report["verdict"]["reservations"])
+    assert "hostile_plain" in faits
+    assert "Deux reserves" in " ".join(report["verdict"]["short"])
