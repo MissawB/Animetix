@@ -16,7 +16,7 @@ const LOCALES = path.resolve(__dirname, '../../../public/locales');
 // Namespaces couverts. Restreint volontairement à ceux dont on a vérifié
 // qu'ils sont complets : élargir la liste est un travail en soi, et un test
 // rouge dès son introduction n'aurait retenu aucune régression.
-const NAMESPACES = ['library'];
+const NAMESPACES = ['library', 'reader'];
 
 const collectSourceFiles = (dir: string): string[] =>
   fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {

@@ -1,5 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { translatePage, TranslationUnavailableError } from './translatePage';
+import {
+  translatePage,
+  TranslationUnavailableError,
+  InsufficientBalanceError,
+} from './translatePage';
 import { apiClient } from '../../../utils/apiClient';
 
 vi.mock('../../../utils/apiClient', () => ({ apiClient: vi.fn() }));
@@ -41,6 +45,16 @@ describe('translatePage', () => {
     vi.mocked(apiClient).mockRejectedValue(rejection);
 
     await expect(translatePage('blob:page-1')).rejects.toBeInstanceOf(TranslationUnavailableError);
+  });
+
+  it('distingue un solde insuffisant (402) d’une indisponibilité ou d’une panne', async () => {
+    /* `ensure_berrix` refuse en 402 avant tout travail : ni le brain qui
+       manque (503), ni une vraie panne -- l'écran doit pouvoir annoncer le
+       solde plutôt qu'un échec générique. */
+    const rejection = Object.assign(new Error('Erreur 402'), { status: 402 });
+    vi.mocked(apiClient).mockRejectedValue(rejection);
+
+    await expect(translatePage('blob:page-1')).rejects.toBeInstanceOf(InsufficientBalanceError);
   });
 
   it('ne prend PAS une panne quelconque pour une indisponibilité', async () => {

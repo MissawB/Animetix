@@ -31,6 +31,11 @@ const MangaLabPage: React.FC = () => {
         body: formData,
         headers: {},
         isFormData: true,
+        // Le backend rend `{"error": "cleaning_unavailable"}` (clé technique,
+        // pas un message) sur un 503 -- apiClient la toasterait telle quelle.
+        // Le rendu se fait plus bas via `cleanMutation.isError`/`.error`, avec
+        // un texte réel selon le statut.
+        skipToast: true,
       });
     },
     onSuccess: (response) => {
@@ -51,6 +56,9 @@ const MangaLabPage: React.FC = () => {
         body: formData,
         headers: {},
         isFormData: true,
+        // Même raison que cleanMutation : `translation_unavailable` est une
+        // clé technique, pas un message pour l'écran.
+        skipToast: true,
       });
     },
     onSuccess: (response) => {
@@ -62,6 +70,24 @@ const MangaLabPage: React.FC = () => {
   });
 
   const loading = cleanMutation.isPending || translateMutation.isPending;
+
+  // Message dédié par outil : le 503 backend distingue déjà « pas de bug,
+  // juste pas de brain servi » d'une vraie panne (voir manga.py), l'écran
+  // doit refléter cette distinction plutôt que d'afficher la clé technique
+  // ou de se taire complètement (skipToast retire le toast générique).
+  const cleanErrorMessage = cleanMutation.isError
+    ? (cleanMutation.error as Error & { status?: number })?.status === 503
+      ? t(
+          'labs.manga.clean_unavailable',
+          'Le nettoyage de planche est indisponible pour le moment.',
+        )
+      : t('labs.manga.error_generic', 'Une erreur est survenue. Réessayez plus tard.')
+    : null;
+  const translateErrorMessage = translateMutation.isError
+    ? (translateMutation.error as Error & { status?: number })?.status === 503
+      ? t('labs.manga.translate_unavailable', 'La traduction est indisponible pour le moment.')
+      : t('labs.manga.error_generic', 'Une erreur est survenue. Réessayez plus tard.')
+    : null;
 
   const translatedLanguageOptions = React.useMemo(
     () => [
@@ -161,6 +187,11 @@ const MangaLabPage: React.FC = () => {
                   </span>
                 </span>
               </button>
+              {cleanErrorMessage && (
+                <p className="text-xs text-warning-ink" role="alert">
+                  {cleanErrorMessage}
+                </p>
+              )}
 
               <div className="space-y-4 border-t border-surface-text/10 pt-6">
                 <div className="space-y-2">
@@ -197,6 +228,11 @@ const MangaLabPage: React.FC = () => {
                     </span>
                   </span>
                 </button>
+                {translateErrorMessage && (
+                  <p className="text-xs text-warning-ink" role="alert">
+                    {translateErrorMessage}
+                  </p>
+                )}
               </div>
             </div>
           </LabPanel>

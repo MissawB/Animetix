@@ -10,6 +10,17 @@ export class TranslationUnavailableError extends Error {
   }
 }
 
+/** 402 : `ensure_berrix` a refusé la demande avant tout travail. Distinct de
+ *  `TranslationUnavailableError` -- ce n'est pas le brain qui manque, c'est
+ *  le solde de l'utilisateur -- pour que l'écran puisse annoncer le vrai
+ *  motif au lieu de « la traduction a échoué ». */
+export class InsufficientBalanceError extends Error {
+  constructor() {
+    super('insufficient-balance');
+    this.name = 'InsufficientBalanceError';
+  }
+}
+
 interface TranslateResponse {
   status?: string;
   image?: string;
@@ -45,10 +56,16 @@ export async function translatePage(pageUrl: string, targetLang = 'French'): Pro
       skipToast: true,
     });
   } catch (error) {
-    // 503 : la capacité n'est pas servie. Les autres codes sont de vraies
-    // pannes, et `apiClient` en a déjà le message.
-    if ((error as { status?: number })?.status === 503) {
+    // 503 : la capacité n'est pas servie. 402 : `ensure_berrix` a refusé
+    // faute de solde, avant tout travail -- ce n'est ni une panne ni une
+    // indisponibilité, et TranslateMode doit pouvoir le dire distinctement.
+    // Les autres codes restent de vraies pannes.
+    const status = (error as { status?: number })?.status;
+    if (status === 503) {
       throw new TranslationUnavailableError();
+    }
+    if (status === 402) {
+      throw new InsufficientBalanceError();
     }
     throw error;
   }

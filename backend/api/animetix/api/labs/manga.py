@@ -183,6 +183,10 @@ class MangaCleanLabView(APIView):
             image_bytes = image_file.read()
             # Un nettoyage simple équivaut à un inpainting avec une liste de bulles vide.
             cleaned = self.inference_engine.inpaint_text_bubbles(image_bytes, [])
+            # L'encodage se fait ENCORE dans le `try` : c'est du travail, pas
+            # de la facturation -- une forme inattendue (ni bytes ni str) doit
+            # lever ICI, avant tout débit, pas après (voir MangaTranslateLabView).
+            b64_img = _to_raw_base64(cleaned)
         except InfrastructureError:
             # Même distinction que MangaTranslateLabView : dépendance absente,
             # pas un bug applicatif.
@@ -194,7 +198,6 @@ class MangaCleanLabView(APIView):
 
         # Hors du `try` : voir MangaTranslateLabView.
         deduct_berrix(request.user, cost, "Manga Cleaner (Planche)")
-        b64_img = _to_raw_base64(cleaned)
         return Response({"status": "success", "image": b64_img})
 
 
@@ -232,6 +235,12 @@ class MangaTranslateLabView(APIView):
             translated_result = self.manga_flow_service.translate_manga_page(
                 image_bytes, target_lang
             )
+            # Encoder AVANT de débiter : si `translated_result` n'est ni bytes
+            # ni str, `_to_raw_base64` lève ici -- dans le `try`, avant tout
+            # débit -- au lieu de facturer 20 Bx pour un 500. C'est le même
+            # défaut que le débit-avant-travail que cette branche corrige :
+            # ne pas le réintroduire dans la fenêtre encodage/facturation.
+            b64_img = _to_raw_base64(translated_result)
         except InfrastructureError:
             # La capacité `translate_manga_page` n'est servie que par le brain
             # GPU. Son absence n'est pas un bug de l'application : c'est une
@@ -247,5 +256,4 @@ class MangaTranslateLabView(APIView):
         # Hors du `try` : un `except Exception` qui l'engloberait avalerait un
         # échec de facturation et rendrait 500 après avoir déjà produit l'image.
         deduct_berrix(request.user, cost, f"Manga Translator: {target_lang}")
-        b64_img = _to_raw_base64(translated_result)
         return Response({"status": "success", "image": b64_img})

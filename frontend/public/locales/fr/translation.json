@@ -2238,8 +2238,10 @@
       "ai_tools": "Outils IA",
       "btn_import": "IMPORTER PAGE",
       "clean": "PROPRE",
+      "clean_unavailable": "Le nettoyage de planche est indisponible pour le moment.",
       "cleaner_desc": "Effacer les bulles de texte",
       "cleaner_title": "Bubble Cleaner",
+      "error_generic": "Une erreur est survenue. Réessayez plus tard.",
       "generate": "Générer la planche",
       "guide_cleaner_desc": "Efface le texte des bulles pour obtenir une planche vierge, prête à recevoir votre propre texte ou une nouvelle traduction.",
       "guide_cleaner_title": "Bubble Cleaner :",
@@ -2261,6 +2263,7 @@
       "render": "Rendu Manga IA",
       "target_language": "Langue de Traduction",
       "title": "Labo Manga",
+      "translate_unavailable": "La traduction est indisponible pour le moment.",
       "translated": "TRADUIT",
       "translator_desc": "Traduire la planche",
       "translator_title": "Auto-Translator"
@@ -2733,9 +2736,12 @@
     "title": "Contrôle Hybride"
   },
   "reader": {
-    "mode_translate": "Traduction",
     "translate_action": "Traduire cette page",
+    "translate_balance": "Solde : {{balance}} Bx",
+    "translate_cost": "Coût : {{cost}} Bx",
     "translate_failed": "La traduction a échoué.",
+    "translate_insufficient_balance": "Solde Berrix insuffisant : la traduction coûte {{cost}} Bx.",
+    "translate_login_required": "Connexion requise pour traduire cette page.",
     "translate_original": "Voir l'originale",
     "translate_unavailable": "La traduction est indisponible pour le moment."
   },

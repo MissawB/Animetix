@@ -56,6 +56,10 @@ _Aucun item ouvert._
 
 - [ ] **Override de conteneur : classe contre instance** — `DeclarativeContainer` recopie ses fournisseurs à l'instanciation, donc `Container.persistence.X` et `get_container().persistence.X` sont **deux objets distincts** et un `.override()` sur l'un est invisible à l'autre (prouvé hors Django). Conséquence : les tests qui overrident l'**instance** (`test_manga_favorites_api.py`, `test_suwayomi_api.py`, `test_core_coverage_extra.py`, `test_manga_tasks.py`) **ne couvrent pas** les sites d'appel résolus au niveau **classe** (`library_backup.py`, `suwayomi_downloads.py`, `library_migration.py`) — un vrai appel réseau part alors vers `127.0.0.1:4567` et le test passe quand même si l'environnement répond. Audit à faire, dépasse le chantier manga.
 
+### Manga Reader — modes _(vague de correction finale, 2026-08-07)_
+
+- [ ] **Le sélecteur de mode du lecteur (`MangaReader.tsx`) rend la chaîne brute (`{m}`), pas `t()`** — `webtoon`/`traditional`/`translate` s'affichent tels quels, jamais traduits. La revue finale a retiré la clé orpheline `reader.mode_translate` (aucun consommateur) plutôt que de la laisser flotter, mais i18n-iser les trois libellés est une vraie tâche à part entière : elle touche `MangaReader.tsx` (passer par `t()` avec une clé par mode) et `MangaReader.test.tsx`, qui asserte aujourd'hui littéralement `getByText('translate')` sur la chaîne brute.
+
 ### Audit dette 2026-08-05
 
 - [ ] **Couverture : les jeux Bx/GPU et le temps réel sont les moins testés** — coverage global 76 % (⚠️ `coverage.xml` du 2026-07-07, à régénérer). Sous 40 % en code servi : `quiz_who` (23 %), `animinator` (26 %), `vs_battle` (37 %), `consumers/undercover.py` (38 %, 265L de WebSocket — le canal qui a déjà cassé en prod), `clip_vision` (39 %). Le `pipeline/*` à 0 % est assumé (scripts one-shot).

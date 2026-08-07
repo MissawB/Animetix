@@ -1,9 +1,19 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useReaderStore } from '../../stores/useReaderStore';
-import { translatePage, TranslationUnavailableError } from '../../translate/translatePage';
+import {
+  translatePage,
+  TranslationUnavailableError,
+  InsufficientBalanceError,
+} from '../../translate/translatePage';
+import { useAuthStore } from '../../../../store/authStore';
 
-type TranslationStatus = 'idle' | 'working' | 'unavailable' | 'failed';
+type TranslationStatus = 'idle' | 'working' | 'unavailable' | 'failed' | 'insufficient_balance';
+
+// Reflet exact de `FEATURE_BX_COSTS['manga_translate']` (backend/core/domain/
+// services/berrix_economy.py) : annoncer le coût AVANT le clic, comme
+// `ForgeReactorPanel` le fait déjà pour la fusion.
+const TRANSLATE_COST_BX = 20;
 
 /** Mode traduction : remplace le décor « Interactive Overlays (Mock) ».
  *  Le backend traduit une planche entière et rend une image — il ne segmente
@@ -13,6 +23,14 @@ export const TranslateMode = () => {
   const { t } = useTranslation();
   const { pages, currentPageIndex } = useReaderStore();
   const currentPage = pages[currentPageIndex];
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  // Le store démarre à `{ isAuthenticated: false, isLoading: true }` et
+  // Firebase tranche en asynchrone (voir LibraryBackupPanel) : une garde sur
+  // `isAuthenticated` seul ferait apparaître le bouton APRÈS COUP, une fois
+  // la réponse connue, plutôt que de simplement ne jamais l'afficher pour un
+  // visiteur dont on sait déjà qu'il est anonyme.
+  const isAuthLoading = useAuthStore((s) => s.isLoading);
+  const walletBalance = useAuthStore((s) => s.user?.wallet_balance ?? 0);
 
   const [translated, setTranslated] = useState<string | null>(null);
   const [status, setStatus] = useState<TranslationStatus>('idle');
@@ -52,10 +70,24 @@ export const TranslateMode = () => {
     } catch (error) {
       // `TranslationUnavailableError` : le brain GPU qui sert cette capacité
       // n'est pas démarré — état normal en développement, pas une panne.
-      // Toute autre erreur reste un vrai échec (page illisible, API en 500…).
-      setStatus(error instanceof TranslationUnavailableError ? 'unavailable' : 'failed');
+      // `InsufficientBalanceError` : `ensure_berrix` a refusé faute de solde,
+      // avant tout travail — ni une panne ni une indisponibilité. Toute autre
+      // erreur reste un vrai échec (page illisible, API en 500…).
+      if (error instanceof TranslationUnavailableError) {
+        setStatus('unavailable');
+      } else if (error instanceof InsufficientBalanceError) {
+        setStatus('insufficient_balance');
+      } else {
+        setStatus('failed');
+      }
     }
   };
+
+  // Anonyme CONFIRMÉ (ni connecté, ni en cours de résolution) : la route est
+  // `IsAuthenticated` côté backend, et la conception demande que l'action
+  // n'apparaisse pas plutôt que d'exposer un bouton qui échouerait toujours
+  // à 403 — même motif que `LibraryBackupPanel`.
+  const showTranslateAction = isAuthenticated || isAuthLoading;
 
   return (
     <div className="flex flex-col items-center">
@@ -69,28 +101,60 @@ export const TranslateMode = () => {
         />
       </div>
 
-      <div className="mt-8 flex items-center gap-3">
-        <button
-          onClick={runTranslation}
-          disabled={status === 'working'}
-          className="px-6 py-2.5 rounded-xl bg-anime-accent text-surface-text text-xs font-black uppercase tracking-widest transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-          {t('reader.translate_action', 'Traduire cette page')}
-        </button>
+      {showTranslateAction ? (
+        <>
+          <div className="mt-8 flex items-center gap-3">
+            <button
+              onClick={runTranslation}
+              disabled={status === 'working'}
+              className="px-6 py-2.5 rounded-xl bg-anime-accent text-surface-text text-xs font-black uppercase tracking-widest transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {t('reader.translate_action', 'Traduire cette page')}
+            </button>
 
-        {translated && (
-          <button
-            onClick={() => setTranslated(null)}
-            className="px-6 py-2.5 rounded-xl border border-surface-text/20 text-surface-muted text-xs font-black uppercase tracking-widest transition-all hover:text-surface-text hover:bg-surface-text/5"
-          >
-            {t('reader.translate_original', "Voir l'originale")}
-          </button>
-        )}
-      </div>
+            {translated && (
+              <button
+                onClick={() => setTranslated(null)}
+                className="px-6 py-2.5 rounded-xl border border-surface-text/20 text-surface-muted text-xs font-black uppercase tracking-widest transition-all hover:text-surface-text hover:bg-surface-text/5"
+              >
+                {t('reader.translate_original', "Voir l'originale")}
+              </button>
+            )}
+          </div>
+
+          {/* Le coût s'annonce AVANT le clic — jamais découvert après coup.
+              Même convention que `ForgeReactorPanel` : coût affiché en
+              permanence, solde affiché seulement une fois connu (l'anonyme
+              en cours de résolution n'a pas encore de solde à montrer). */}
+          <p className="mt-2 text-[10px] uppercase tracking-widest text-surface-muted">
+            {t('reader.translate_cost', 'Coût : {{cost}} Bx', { cost: TRANSLATE_COST_BX })}
+            {isAuthenticated && (
+              <span className={walletBalance < TRANSLATE_COST_BX ? 'text-accent-ink' : ''}>
+                {' · '}
+                {t('reader.translate_balance', 'Solde : {{balance}} Bx', {
+                  balance: walletBalance,
+                })}
+              </span>
+            )}
+          </p>
+        </>
+      ) : (
+        <p className="mt-8 text-sm text-surface-muted italic">
+          {t('reader.translate_login_required', 'Connexion requise pour traduire cette page.')}
+        </p>
+      )}
 
       {status === 'unavailable' && (
         <p className="mt-4 text-sm text-surface-muted italic">
           {t('reader.translate_unavailable', 'La traduction est indisponible pour le moment.')}
+        </p>
+      )}
+      {status === 'insufficient_balance' && (
+        <p className="mt-4 text-sm text-warning-ink italic">
+          {t('reader.translate_insufficient_balance', {
+            defaultValue: 'Solde Berrix insuffisant : la traduction coûte {{cost}} Bx.',
+            cost: TRANSLATE_COST_BX,
+          })}
         </p>
       )}
       {status === 'failed' && (
