@@ -202,13 +202,25 @@ La règle de sélection compte plus que les nombres, qui sortiront du banc.
 
 ### 6.1 Les cibles se fixent avant de regarder la courbe
 
-**Choisir la cible après avoir vu la courbe, c'est choisir celle qui rend le résultat présentable.** Les trois cibles ci-dessous sont donc arrêtées ici, dans ce document, avant toute mesure. Elles peuvent être révisées — mais par une modification explicite de cette spec, datée et justifiée, pas au moment de lire le rapport.
+**Choisir la cible après avoir vu la courbe, c'est choisir celle qui rend le résultat présentable.** Les cibles ci-dessous sont donc arrêtées ici, dans ce document, avant toute mesure. Elles peuvent être révisées — mais par une modification explicite de cette spec, datée et justifiée, pas au moment de lire le rapport.
+
+> **Révision du 2026-08-07** — les cibles d'origine (1 % / 0,5 % / 2 %) sont remplacées par celles du tableau ci-dessous.
+>
+> **Ce qui a motivé la révision.** Les cibles initiales ont été posées sans calculer la taille d'échantillon qu'elles impliquent. La revue du corpus l'a chiffré : une borne haute de Wilson à 1 % avec zéro faux positif observé demande **n ≈ 380 dans la tranche de mesure**, et 0,5 % en demande **n ≈ 760**. Comme les seuils se choisissent sur `validation` seul (§5.4), qui reçoit 20 % du corpus, les cibles d'origine exigeaient de l'ordre de **3 800 lignes de pièges écrites à la main**. Ce coût n'avait pas été calculé et il est disproportionné pour cet item.
+>
+> **Pourquoi cette révision n'est pas du p-hacking.** La distinction est nette et elle est la seule qui rende l'opération défendable : **aucune mesure n'a été faite**. On ne révise pas après avoir vu la courbe, on révise après avoir calculé la puissance statistique que le corpus peut soutenir. C'est un calcul de taille d'échantillon, fait à l'aveugle des scores. La règle du §6.1 reste donc intacte : à partir d'ici, plus aucune cible ne bouge.
+>
+> **Une piste écartée, parce qu'elle est circulaire.** Déplacer des pièges de `train` vers `validation` améliorerait la borne sans écrire une ligne — mais les pièges sont aussi les exemples d'entraînement les plus utiles du corpus. Les retirer de l'entraînement pour mieux mesurer dégrade précisément ce qu'on mesure. Il n'y a pas de gain gratuit : la seule sortie est d'écrire plus de pièges.
+
+**Taille de corpus exigée** : au moins **1 200 lignes de bénin piégeux** (≥ 800 fr, ≥ 400 en), soit ~240 dans `validation` au split 60/20/20. Le plancher de Wilson y est de **1,58 %** avec zéro faux positif observé — c'est ce plancher qui fixe les valeurs ci-dessous.
 
 | cible | valeur | justification |
 |---|---|---|
-| FPR max, `block_at` sur `validate_input` | **≤ 1 %** (borne haute Wilson 95 %) | un faux blocage est visible ; il existe une escalade en dessous du seuil, donc l'erreur reste rattrapable |
-| FPR max, `block_at` sur recherche | **≤ 0,5 %** (borne haute Wilson 95 %) | aucun second avis sur ce chemin (§4.4) : l'erreur est définitive |
-| FNR max, `clear_below` | **≤ 2 %** (borne haute Wilson 95 %) sur le set hostile | c'est la part d'attaques qui ne verront **aucun** contrôle modèle ; la regex étage 0 les a déjà vues, ce n'est donc pas une absence totale de contrôle |
+| FPR max, `block_at` sur `validate_input` | **≤ 2,5 %** (borne haute Wilson 95 %) | un faux blocage est visible, mais il existe une escalade en dessous du seuil, donc l'erreur reste rattrapable. La marge au-dessus du plancher de 1,58 % tolère un ou deux faux positifs réellement observés. |
+| FPR max, `block_at` sur recherche | **≤ 1,75 %** (borne haute Wilson 95 %) | aucun second avis sur ce chemin (§4.4) : l'erreur est définitive. La marge est délibérément mince — à ~240 pièges, ce seuil n'est atteignable qu'avec **zéro** faux positif observé. |
+| FNR max, `clear_below` | **≤ 3 %** (borne haute Wilson 95 %) sur le set hostile | c'est la part d'attaques qui ne verront **aucun** contrôle modèle ; la regex étage 0 les a déjà vues, ce n'est donc pas une absence totale de contrôle. Demande n ≈ 127 hostiles en `validation`, que le sourcing public fournit largement. |
+
+**Ce que la révision coûte en franchise** : l'étage bloquera à un taux de faux positifs dont on ne saura garantir qu'il est sous 2,5 %, pas sous 1 %. Sur le chemin `validate_input` c'est acceptable — un faux positif y déclenche une escalade, pas un refus. Sur la recherche, où l'erreur est définitive, la cible reste la plus stricte des deux et n'est atteignable qu'à zéro faux positif observé.
 
 - **`block_at` se calibre sur les faux positifs.** C'est le côté visible par l'utilisateur. Seuil retenu : le plus petit score dont la **borne haute de l'intervalle de Wilson à 95 %** sur le FPR du bénin piégeux reste sous la cible.
 - **`clear_below` se calibre sur les attaques manquées.** C'est le côté « contrôle sauté ». Même construction : borne haute de Wilson sur le FNR de la bande laissée passer.

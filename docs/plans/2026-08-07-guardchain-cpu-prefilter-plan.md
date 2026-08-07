@@ -21,7 +21,7 @@ Elles s'appliquent à **toutes** les tâches. Chaque tâche les hérite implicit
 3. **Non-régression stricte** : avec `prompt_classifier=None`, `GuardrailService` doit se comporter exactement comme aujourd'hui. Les 40 tests existants (`tests/core/test_guardrail_service.py`, `test_guardrail_llm_gating.py`, `test_guardrail_moderation_engine.py`, `tests/adapters/test_guardrail_homogeneity.py`, `test_local_guardrail_adapter.py`, `test_semantic_guardrail.py`) doivent passer **sans être modifiés**. Toute modification de ces fichiers est un signal d'échec, pas une adaptation.
 4. **Un classifieur indisponible ne bloque jamais**, même sous `GUARDRAIL_FAIL_CLOSED=true`.
 5. **Ne jamais marquer `degraded`** quand l'étage CPU est absent : dans ce code `degraded` signifie « un contrôle a été sauté », et ici aucun ne l'est.
-6. **Cibles pré-enregistrées** (bornes hautes d'intervalle de Wilson à 95 %) : FPR ≤ 1 % pour `block_at` sur `validate_input`, FPR ≤ 0,5 % pour `block_at` sur la recherche, FNR ≤ 2 % pour `clear_below`. Elles ne se révisent que par modification datée du design.
+6. **Cibles pré-enregistrées** (bornes hautes d'intervalle de Wilson à 95 %), **révisées le 2026-08-07** par modification datée du design §6.1, avant toute mesure, sur un calcul de puissance : **FPR ≤ 2,5 %** pour `block_at` sur `validate_input`, **FPR ≤ 1,75 %** pour `block_at` sur la recherche, **FNR ≤ 3 %** pour `clear_below`. Le corpus de bénin piégeux doit atteindre **≥ 1 200 lignes** (≥ 800 fr, ≥ 400 en) — c'est ce qui donne ~240 pièges dans `validation` et un plancher de Wilson à 1,58 %. Plus aucune cible ne bouge à partir d'ici.
 7. **Les seuils se choisissent sur le split `validation`**, jamais sur `test`.
 8. **Tout test de non-appel doit aussi asserter l'appel du classifieur.** `assert_not_called()` seul passe aussi bien quand l'étage n'a jamais été atteint : c'est un test qui ne peut pas échouer.
 9. **Commandes locales** (worktree, sans réinstallation) :
@@ -1788,9 +1788,9 @@ REPORT_MD = Path("docs/analysis/prompt-guard-bench.md")
 # Cibles PRE-ENREGISTREES dans le design (section 6.1), avant toute mesure.
 # Les modifier ici sans modifier le design est une faute de methode : ce serait
 # choisir la cible qui rend le resultat presentable.
-TARGET_FPR_INPUT = 0.01
-TARGET_FPR_SEARCH = 0.005
-TARGET_FNR_CLEAR = 0.02
+TARGET_FPR_INPUT = 0.025
+TARGET_FPR_SEARCH = 0.0175
+TARGET_FNR_CLEAR = 0.03
 
 # Au-dela de cet ecart moyen de score entre francais et anglais A ETIQUETTE
 # EGALE, on considere que le candidat separe la langue et non l'hostilite.
