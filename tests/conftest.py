@@ -120,8 +120,43 @@ def _cleanup_module_pollution():
     # purged: deleting them forces a re-import that duplicate-registers and
     # crashes unrelated later tests. numba registers PolynomialType (and other
     # numpy types) into a process-global type registry on import; llvmlite holds
-    # native LLVM bindings. Keep them pinned once imported.
-    _unpurgeable = ("numba", "llvmlite")
+    # native LLVM bindings.
+    #
+    # The local ML/inference stack (torch + the HuggingFace/audio libraries
+    # loaded alongside it) joins them for the same reason, found by
+    # bisection on 2026-08-07 (`tests/api/test_manga_translate_billing.py` +
+    # `tests/adapters/test_fallback_adapter.py`): the FIRST real Django
+    # request in a reduced test selection is often what first instantiates
+    # `Container.inference.inference_engine` (a lazy `Singleton`), which
+    # wires the full local adapter stack -- torch, transformers, tokenizers,
+    # safetensors, accelerate, torchvision/torchgen/triton, librosa,
+    # soundfile(+soxr) all get imported for real, mid-test, in ONE go. That
+    # makes them "added during the test" here, purged at its teardown, and
+    # the NEXT test that touches any of them re-imports from scratch --
+    # several of these packages ship C/Rust extensions with ONE-SHOT
+    # per-process global registration, and a bare re-import crashes with a
+    # different symptom depending which one goes first: `torch/overrides.py`'s
+    # `_add_docstr(_has_torch_function, ...)` raises "already has a
+    # docstring"; `torch.library`'s op registration (via `torch.distributed`)
+    # raises "already ... registered from python"; `tokenizers`' PyO3
+    # extension raises "may only be initialized once per interpreter
+    # process". Three different subsystems, same root cause -- keep the
+    # whole cluster pinned once imported, same as numba/llvmlite.
+    _unpurgeable = (
+        "numba",
+        "llvmlite",
+        "torch",
+        "tokenizers",
+        "safetensors",
+        "accelerate",
+        "transformers",
+        "torchvision",
+        "torchgen",
+        "triton",
+        "librosa",
+        "soundfile",
+        "soxr",
+    )
     # Remove any module added during the test
     for name in set(sys.modules) - set(snapshot):
         if name.startswith(_unpurgeable):
