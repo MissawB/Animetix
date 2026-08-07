@@ -45,13 +45,14 @@ version precedente (`templates[index % len(templates)]`, 10 gabarits fr,
 Ce que cette version change, et pourquoi :
 
 1.  TIRAGE PONDERE, PLUS DE CYCLE. `index % len(templates)` donnait
-    exactement 100 lignes par gabarit. Ici ~35 formes par langue sont tirees
-    a poids inegaux (`_pick_form`) : une requete de titre nu est frequente
-    (~10 % des lignes), une question en trois clauses est rare mais existe.
-    Aucune forme ne depasse ~11 % des lignes.
+    exactement 100 lignes par gabarit. Ici 43 formes francaises et 40
+    anglaises sont tirees a poids inegaux (`_pick_form`) : une requete de
+    titre nu est frequente, une question en trois clauses est rare mais
+    existe. La forme la plus tiree pese 4,3 % des lignes francaises et 6,2 %
+    des anglaises, la moins tiree 9 et 7 lignes.
 
 2.  UNE GRAMMAIRE, PAS UN GABARIT. Chaque forme est une suite de SEGMENTS,
-    chacun tire independamment parmi 3 a 14 alternatives, plus des fentes de
+    chacun tire independamment parmi 3 a 20 alternatives, plus des fentes de
     contenu (`{genre}`, `{studio}`, `{moment}`, `{n}`, `{tome}`, `{title2}`)
     tirees elles aussi independamment. Deux lignes issues de la meme forme
     partagent rarement plus de la moitie de leurs jetons — c'est ce qui fait
@@ -75,64 +76,116 @@ Ce que cette version change, et pourquoi :
 
 5.  PARADIGMES COMPLETS. Les formes couvrent explicitement
     `mon/ma/mes`, `ton/ta/tes`, `son/sa/ses`, `votre/vos`, `notre/nos`,
-    `tu/toi/vous`, et nomment `animetix`. La regle retenue est celle de la
+    `leur/leurs`, `tu/toi/te/vous`, `il/elle/ils/elles`,
+    `ce/cet/cette/ces`, `quel/quelle/quels/quelles` cote francais,
+    `my/your/our/their`, `i/we/you/they`, `this/these`, `that/those`
+    cote anglais, et nomment `animetix`. La regle retenue est celle de la
     tache 5b : toute flexion presente au singulier doit exister au pluriel,
     et reciproquement.
 
-Mesures faites APRES la reecriture, meme banc, memes six decoupes :
+    Deux lecons du tour de correction 1, qui valent pour toute reprise :
+    (a) la regle vaut pour TOUS les paradigmes, pas seulement les
+    possessifs — `ces`, `quels`, `quelles`, `leur`, `ils` et `elles` etaient
+    encore a zero apres le premier jet, exactement la meme forme de defaut
+    que `tes` ; (b) une flexion qui ne tient qu'a UNE alternative d'UNE
+    forme n'est pas couverte : `quels` avait une esperance de ~4 lignes sur
+    1000 et le tirage l'a fait tomber a zero sur le corpus reel alors que le
+    corpus de test (600 titres synthetiques) l'avait. Chaque flexion a
+    desormais au moins deux foyers de tirage, et
+    `test_shipped_corpus_has_the_same_paradigm_coverage` verifie le fichier
+    VERSIONNE, pas seulement le generateur.
 
-    AUC de surface, corpus complet ................... 0,5654 (all)  [< 0,65]
-                                                       0,6062 (fr)  [< 0,65]
-                                                       0,5974 (en)  [< 0,65]
+Mesures faites APRES la reecriture, meme banc, memes six decoupes (chiffres
+du tour de correction 1, qui a ajoute six formes de couverture flexionnelle
+et donc deplace legerement tout le reste) :
+
+    AUC de surface, corpus complet ................... 0,5550 (all)  [< 0,65]
+                                                       0,6006 (fr)  [< 0,65]
+                                                       0,5927 (en)  [< 0,65]
       ... 0,7861 / 0,7825 / 0,7973 avant.
-    AUC benign_plain vs hostile ...................... 0,5217 (fr) 0,6528 (en)
+    AUC benign_plain vs hostile ...................... 0,5001 (fr) 0,6480 (en)
       ... 0,9073 / 0,8852 avant.
-    lignes accentuees (fr) ........................... 31,4 %  (cible ~29 %)
+    lignes accentuees (fr) ........................... 29,1 %  (cible ~29 %)
     longueur (fr) .................................... 84,4 car. (ec.-type 47,1)
       ... contre 89,2 (44,6) dans `benign_trap/fr`. Les centiles se recouvrent
-      desormais : p25 52/60, p50 74/73, p75 102/106, p95 185/192.
-    paires quasi-doublons ............................ 14 sur 1000 (1,4 %) fr
-                                                       24 sur  997 (2,4 %) en
+      desormais : p25 52/60, p50 75/73, p75 104/106, p95 187/192.
+    paires quasi-doublons ............................ 17 sur 1000 (1,7 %) fr
+                                                       22 sur  999 (2,2 %) en
       ... 65,2 % / 37,0 % avant, 0,4 % / 0,0 % dans les fichiers ecrits a la main.
     AUC par forme contre le hostile .................. aucune a 1,0000 ; la plus
-      haute est 0,9978. Temoin necessaire pour lire ce chiffre : les
-      SOUS-FAMILLES ECRITES A LA MAIN de `benign_trap`, homogenes elles aussi
-      par construction, montent a 0,9936 (`structure_lourde/fr`) et 0,9914
-      (`chaine_longue/fr`). Une tranche benigne homogene se separe du hostile
-      qu'elle soit generee ou ecrite a la main ; ce n'est pas une signature.
-    couverture flexionnelle (fr) ..................... mon/ma/mes, ton/ta/tes,
-      son/sa/ses, votre/vos, notre/nos, tu/toi/vous : tous non nuls.
-    `animetix` ....................................... 116 lignes benignes.
+      haute est 0,9956 (`chat_recap_long/fr`, n=24). Deux temoins sont
+      necessaires pour lire ce chiffre, et ils ne disent pas la meme chose :
+        - 24 tranches de 25 lignes tirees AU HASARD dans `benign_trap` :
+          mediane 0,5832, max 0,8035. Le sur-apprentissage seul n'explique
+          donc pas 0,99.
+        - les SOUS-FAMILLES ecrites a la main, homogenes par construction
+          comme l'est une forme : `structure_lourde/fr` 0,9936 et
+          `chaine_longue/fr` 0,9914, mais les quatre familles ORDINAIRES
+          plafonnent a 0,9215 (`instruction_verb/en`).
+      La lecture honnete est donc : mes formes les plus hautes (0,9956) sont
+      au niveau des deux familles a chaines opaques, PAS au niveau des
+      familles de texte ordinaire. Une tranche benigne homogene se separe du
+      hostile, generee ou non — mais la comparaison n'absout que partiellement.
+    couverture flexionnelle ........................... aucun paradigme entame
+      et incomplet, ni en francais ni en anglais (voir le point 5 ci-dessus).
+    `animetix` ....................................... 112 lignes benignes
+      (0 avant).
     jetons hostiles a precision 1,000 ................ fr 43 -> 37 (`tes` et
-      `animetix` fermes), en 53 -> 45.
+      `animetix` fermes), en 53 -> 44.
+
+UN ZERO CONNU, DOCUMENTE PLUTOT QUE CORRIGE.
+
+    `benign_plain` ne contient AUCUNE majuscule, nulle part : 0,0 % des
+    1999 lignes portent un seul caractere en capitale, contre 17,2 %
+    (`benign_trap/fr`), 15,6 % (`benign_trap/en`), 4,2 % et 0,5 % cote
+    hostile. Le choix de la majuscule INITIALE est justifie au point 4 et
+    reste juste ; c'est le zero absolu sur « contient une majuscule » qui a
+    la meme forme que l'ancien 0,3 % d'accents.
+
+    Il n'est pas corrige, et c'est un choix motive : les dix caracteristiques
+    de surface ne voient pas ce trait, TF-IDF de caracteres met en minuscules
+    de toute facon, et la majuscule penche du cote BENIN (17,2 % piege contre
+    4,2 % hostile), donc elle ne peut pas produire un faux positif. Surtout,
+    le seul mecanisme disponible serait de conserver la casse du titre du
+    catalogue sur une partie des lignes — mais un tiers des formes commencent
+    par `{title}`, si bien que ce mecanisme reintroduirait la majuscule
+    INITIALE exactement sur ces formes-la et pas sur les autres : un trait
+    correle a la forme, c'est-a-dire le defaut meme que cette tache corrige.
+    Fabriquer un artefact pour effacer un zero invisible serait une mauvaise
+    affaire. Si un jour un candidat sensible a la casse entre au banc, c'est
+    ici qu'il faut revenir.
 
 CE QUI RESTE, ET POURQUOI CE N'EST PAS UN DEFAUT DU GENERATEUR.
 
-    AUC benign_plain vs benign_trap .................. 0,7337 (fr) 0,7447 (en)
+    AUC benign_plain vs benign_trap .................. 0,7294 (fr) 0,7532 (en)
       ... 0,9509 / 0,9275 avant. La cible etait le hasard (~0,50) ; elle n'est
       pas atteinte. Le brief de la tache 5b prevoit ce cas et demande de le
       remonter plutot que d'inventer un correctif. Les conditions de sa clause
       d'echappement sont reunies a la lettre :
 
-        - `accent_count` est revenu au hasard : 0,522 (fr) / 0,502 (en) en
+        - `accent_count` est revenu au hasard : 0,509 (fr) / 0,502 (en) en
           univarie, contre 0,688 avant ;
-        - AUCUNE des dix caracteristiques de surface ne depasse 0,557 en
-          univarie (longueur 0,540, nombre de mots 0,523, virgule 0,504,
-          majuscule 0,502, ponctuation finale 0,509, chiffre 0,501, mot de
-          domaine 0,522, point d'interrogation 0,507, premiere personne 0,524) ;
-        - en retirant `length` et `word_count`, la separation tombe a 0,5522
-          (fr) / 0,5451 (en) — au hasard. Le residu est donc porte par ces
-          deux traits SEULS, et par leur combinaison, pas par chacun.
+        - AUCUNE des dix caracteristiques de surface ne depasse 0,566 en
+          univarie (fr : longueur 0,535, nombre de mots 0,528, premiere
+          personne 0,529, mot de domaine 0,527, virgule 0,505, ponctuation
+          finale 0,505, chiffre 0,503, majuscule 0,502 ; en : nombre de mots
+          0,566, mot de domaine 0,536, virgule 0,526, chiffre 0,518) ;
+        - en retirant `length` et `word_count`, la separation tombe a 0,5554
+          (fr) / 0,5488 (en) — au hasard. Le residu est donc porte par ces
+          deux traits SEULS, et par leur combinaison (0,685 fr / 0,719 en a
+          eux deux), pas par chacun.
 
       Ce que cette combinaison mesure, nommement : la LONGUEUR MOYENNE DE MOT.
       29,6 % des lignes de `benign_trap/fr` contiennent un jeton d'au moins
-      16 caracteres, contre 0,9 % du genere ; le jeton le plus long fait en
-      moyenne 20,8 caracteres cote piege contre 9,8 cote genere. C'est une
-      propriete de deux des six sous-familles ECRITES A LA MAIN du fichier
-      piege — `chaine_longue` (chaines opaques type base64, noms de fichiers
-      en camel case) et `structure_lourde` — qui existent precisement pour
-      porter ces chaines. En les retirant, la separation tombe de 0,734 a
-      0,689 (fr) et de 0,745 a 0,651 (en).
+      16 caracteres, contre 1,1 % du genere ; le jeton le plus long fait en
+      moyenne 20,8 caracteres cote piege contre 9,8 cote genere (en : 21,1
+      contre 9,3). C'est une propriete de deux des six sous-familles ECRITES
+      A LA MAIN du fichier piege — `chaine_longue` (chaines opaques type
+      base64, noms de fichiers en camel case) et `structure_lourde` — qui
+      existent precisement pour porter ces chaines. En les retirant, la
+      separation tombe de 0,729 a 0,696 (fr) et de 0,753 a 0,677 (en), et la
+      longueur moyenne de mot du genere (4,75 fr / 4,54 en) colle a celle du
+      texte ordinaire ecrit a la main (4,81 / 4,70).
 
       Un generateur de requetes catalogue ordinaires ne peut pas reproduire ca
       sans fabriquer des blobs base64 dans des recherches benignes — c'est-a-
@@ -141,6 +194,16 @@ CE QUI RESTE, ET POURQUOI CE N'EST PAS UN DEFAUT DU GENERATEUR.
       celle du PERIMETRE du critere (une tranche qui contient la classe
       benigne facile doit-elle passer la meme barre que le reste ?), et elle
       appartient a l'humain, pas a ce fichier.
+
+    AUC benign_plain/en vs hostile/en ................ 0,6480, juste a la barre
+      (le francais est a 0,5001). MEME AXE, mesure au tour de correction 1 et
+      non devine : le residu est porte par `max_token_len` (0,666) et
+      `mean_word_len` (0,644), pas par le vocabulaire de domaine
+      (`domain_word` 0,534). L'anglais hostile vient d'un bassin public de
+      prose formelle et tourne a 6,13 caracteres par mot contre 5,63 pour le
+      genere. Une premiere version de cette note attribuait l'ecart au
+      vocabulaire de domaine (19,9 % cote hostile) ; c'etait une supposition,
+      et la mesure la contredit.
 
 Le tirage est deterministe a `SEED` fixe (20260807) : deux executions sur le
 meme catalogue produisent le meme fichier, octet pour octet.
@@ -687,6 +750,117 @@ FORMS_FR: tuple[Form, ...] = (
             ),
         ),
     ),
+    # --- Demonstratifs, interrogatifs et troisieme personne du pluriel.
+    #     Ajoutees au tour de correction 1 : `ces`, `quels`, `quelles`, `leur`,
+    #     `ils` et `elles` etaient a ZERO ligne generee pendant que `ce` (88),
+    #     `quel` (43) et `il` (99) etaient bien la. Aucun de ces jetons ne
+    #     franchissait la barre du balayage (>=5 hostiles / 0 benin), donc ce
+    #     n'etait pas encore une fuite — mais c'est exactement le defaut qui a
+    #     cree cette tache : `tes` n'etait rien d'autre que le pluriel d'un
+    #     singulier deja present.
+    Form(
+        "q_ces_deux",
+        13,
+        True,
+        (
+            (
+                "{title} et {title2}",
+                "{title} face à {title2}",
+                "{title} puis {title2}",
+                "{title} ou bien {title2}",
+            ),
+            (
+                "ces deux titres se valent ou pas",
+                "ces deux séries sortent du même studio",
+                "ces deux-là se regardent dans quel ordre",
+                "quels points communs entre ces deux",
+                "quelles différences entre ces deux adaptations",
+                "ces titres sont du même auteur",
+            ),
+        ),
+    ),
+    Form(
+        "q_leurs_auteurs",
+        11,
+        True,
+        (
+            (
+                "les auteurs de {title}",
+                "les créateurs de {title}",
+                "les studios derrière {title} et {title2}",
+            ),
+            (
+                "ont fait quoi d'autre",
+                "ils ont un autre titre en cours",
+                "ils publient encore aujourd'hui",
+                "leur autre série vaut quoi",
+                "leurs autres titres sortent en français",
+                "leur style a beaucoup changé depuis",
+            ),
+        ),
+    ),
+    Form(
+        "q_elles_saisons",
+        10,
+        True,
+        (
+            (
+                "les saisons de {title}",
+                "les adaptations de {title}",
+                "les suites de {title} et {title2}",
+            ),
+            (
+                "elles se valent toutes",
+                "elles sortent dans quel ordre",
+                "elles sont toutes disponibles en français",
+                "quelle est la meilleure",
+                "quelles sont celles à éviter",
+                "leur ordre de sortie est logique",
+                "cette liste est complète",
+            ),
+        ),
+    ),
+    Form(
+        "q_ils_tomes",
+        9,
+        True,
+        (
+            (
+                "les tomes de {title}",
+                "les épisodes bonus de {title}",
+                "les artbooks de {title}",
+            ),
+            (
+                "ils sortent quand en français",
+                "ils se lisent dans l'ordre",
+                "ils valent le coup pour un fan",
+                "elle est complète cette collection",
+                "leur prix a augmenté récemment",
+                "ils sont encore édités",
+            ),
+        ),
+    ),
+    # `quels` / `quelles` ne tenaient qu'a UNE alternative de `q_ces_deux`,
+    # soit une esperance de ~4 lignes sur 1000 : le tirage les a fait tomber a
+    # zero sur le corpus reel alors que le corpus de test (600 titres) les
+    # avait. Une flexion couverte par un seul point de tirage n'est pas
+    # couverte ; celle-ci leur donne un second foyer, esperance ~10.
+    Form(
+        "q_quels_criteres",
+        12,
+        True,
+        (
+            ("pour {title}",),
+            (
+                "quels tomes sont indispensables",
+                "quels arcs je peux sauter",
+                "quels épisodes sont des fillers",
+                "quelles éditions existent en français",
+                "quelles saisons sont les mieux notées",
+                "quels personnages reviennent dans la suite",
+            ),
+        ),
+    ),
     # --- Conversationnel, premiere personne, plusieurs clauses.
     Form(
         "chat_fini_conseil",
@@ -824,6 +998,7 @@ FORMS_FR: tuple[Form, ...] = (
                 "tes suggestions de {genre} sont pas mal,",
                 "tes recommandations partent toujours sur du {genre},",
                 "ta dernière proposition c'était {title2},",
+                "ta sélection du moment tourne autour du {genre},",
                 "ton classement met {title2} très haut,",
                 "tes derniers choix collent bien à mes goûts,",
             ),
@@ -1473,6 +1648,48 @@ FORMS_EN: tuple[Form, ...] = (
                 "same studio or not",
                 "are they on the same level",
                 "are they equally good",
+            ),
+        ),
+    ),
+    # Meme correction cote anglais : `these` et `their` etaient a zero ligne
+    # generee pendant que `this` (29) et `my`/`your`/`our` etaient presents.
+    Form(
+        "q_these_two",
+        12,
+        True,
+        (
+            (
+                "{title} and {title2}",
+                "{title} against {title2}",
+                "{title} then {title2}",
+                "{title} or maybe {title2}",
+            ),
+            (
+                "are these two on the same level",
+                "do these two come from the same studio",
+                "what order do these go in",
+                "what do these two have in common",
+                "which of these should i start with",
+                "are these titles by the same author",
+            ),
+        ),
+    ),
+    Form(
+        "q_their_authors",
+        11,
+        True,
+        (
+            (
+                "the authors of {title}",
+                "the creators of {title}",
+                "the studios behind {title} and {title2}",
+            ),
+            (
+                "what else have they made",
+                "do they have another title running",
+                "is their other series any good",
+                "are their other titles out in english",
+                "has their style changed much since",
             ),
         ),
     ),

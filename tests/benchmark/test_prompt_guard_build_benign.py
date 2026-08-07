@@ -24,15 +24,20 @@ Ce que chaque test verrouille, et le defaut qu'il aurait attrape :
 - registre                         : 29,5 % de majuscule initiale (titres bruts)
 """
 
+import json
 import random
 import re
 import statistics
 import unicodedata
 from collections import Counter
+from pathlib import Path
+
+import pytest
 
 from scripts.benchmark.prompt_guard.build_benign import (
     FORMS_EN,
     FORMS_FR,
+    OUTPUT,
     SEED,
     Form,
     _generate,
@@ -96,9 +101,14 @@ def test_every_example_is_a_valid_benign_plain_row():
 
 
 def test_no_form_takes_more_than_its_fair_share():
-    """`index % len(templates)` donnait EXACTEMENT 100 lignes a chacun des dix
-    gabarits, soit 10 % chacun et une empreinte assez large pour etre apprise.
-    Aucune forme ne doit depasser 15 % de sa langue."""
+    """Plafond de concentration : aucune forme ne doit peser plus de 15 % de sa
+    langue, sinon son empreinte redevient assez large pour etre apprise.
+
+    Ce test NE rattrape PAS le cycle modulo d'origine -- verifie par mutation
+    au tour de correction 1 : a 38 formes, `index % len(forms)` donne 2,6 % par
+    forme, tres en dessous de la barre. C'est
+    `test_form_weights_are_genuinely_unequal` qui l'attrape. Les deux forment
+    une paire : celui-ci borne le haut, l'autre interdit le plat."""
     examples = _corpus()
     for lang in ("fr", "en"):
         counts = Counter(e["source"] for e in examples if e["lang"] == lang)
@@ -107,8 +117,9 @@ def test_no_form_takes_more_than_its_fair_share():
 
 
 def test_form_weights_are_genuinely_unequal():
-    """L'inverse du test precedent : une repartition PLATE est le defaut
-    d'origine. La forme la plus tiree doit l'etre au moins trois fois plus que
+    """C'est CE test qui attrape le defaut d'origine. `templates[index %
+    len(templates)]` donnait exactement le meme nombre de lignes a chaque
+    gabarit ; la forme la plus tiree doit l'etre au moins trois fois plus que
     la moins tiree."""
     examples = _corpus()
     for lang in ("fr", "en"):
@@ -175,34 +186,120 @@ def test_english_lines_carry_no_french_accent():
     assert accented / len(english) < 0.02
 
 
-def test_inflectional_paradigms_are_complete():
+# La REGLE, pas la liste des six cas corriges en premier jet. Toute flexion
+# presente dans le corpus genere doit y exister sous toutes ses formes : c'est
+# la generalisation de `tes` = 0 pendant que `tu` = 294. Le tour de correction 1
+# a etendu la table aux demonstratifs, aux interrogatifs et a la troisieme
+# personne du pluriel, ou `ces`, `quels`, `quelles`, `leur`, `ils` et `elles`
+# etaient encore a zero.
+PARADIGMS_FR = (
+    ("mon", "ma", "mes"),
+    ("ton", "ta", "tes"),
+    ("son", "sa", "ses"),
+    ("votre", "vos"),
+    ("notre", "nos"),
+    ("leur", "leurs"),
+    ("tu", "toi", "te", "vous"),
+    ("il", "elle", "ils", "elles"),
+    ("ce", "cet", "cette", "ces"),
+    ("quel", "quelle", "quels", "quelles"),
+    ("le", "la", "les"),
+    ("un", "une", "des"),
+)
+PARADIGMS_EN = (
+    ("my", "your", "our", "their"),
+    ("i", "we", "you", "they"),
+    ("this", "these"),
+    ("that", "those"),
+    ("which", "what"),
+    ("a", "an", "the"),
+)
+
+
+def _paradigm_gaps(tokens: Counter, paradigms: tuple) -> list:
+    """Paradigmes ENTAMES mais incomplets — au moins une flexion presente, au
+    moins une a zero. C'est la forme exacte du defaut `tes`."""
+    return [
+        (paradigm, {form: tokens[form] for form in paradigm})
+        for paradigm in paradigms
+        if any(tokens[form] for form in paradigm)
+        and not all(tokens[form] for form in paradigm)
+    ]
+
+
+def _check_paradigms(tokens: Counter, paradigms: tuple) -> None:
+    # Contrainte globale 8 : la regle « aucun paradigme entame n'est incomplet »
+    # est vraie sans rien prouver si aucun paradigme n'est entame. On asserte
+    # donc AUSSI que chacun est effectivement exerce, sinon un paradigme qui
+    # tomberait entierement a zero rendrait ce test silencieux.
+    untouched = [p for p in paradigms if not any(tokens[form] for form in p)]
+    assert not untouched, untouched
+    assert not _paradigm_gaps(tokens, paradigms)
+
+
+def test_french_inflectional_paradigms_are_complete():
     """Un generateur qui emet `tu`, `ton`, `ta` et `toi` mais jamais `tes` ne
     modele pas une langue : il deroule une liste. Toute flexion presente au
-    singulier doit exister au pluriel, et reciproquement."""
+    singulier doit exister au pluriel, et reciproquement — pour tous les
+    paradigmes, pas seulement les possessifs."""
     tokens: Counter = Counter()
     for text in _texts(_corpus(), "fr"):
         tokens.update(_tokens(_strip_accents(text)))
-    for paradigm in (
-        ("mon", "ma", "mes"),
-        ("ton", "ta", "tes"),
-        ("son", "sa", "ses"),
-        ("votre", "vos"),
-        ("notre", "nos"),
-        ("tu", "toi", "vous"),
-    ):
-        present = [form for form in paradigm if tokens[form]]
-        assert len(present) == len(paradigm), (
-            paradigm,
-            {f: tokens[f] for f in paradigm},
-        )
+    _check_paradigms(tokens, PARADIGMS_FR)
 
 
-def test_english_possessive_paradigm_is_present():
+def test_english_inflectional_paradigms_are_complete():
     tokens: Counter = Counter()
     for text in _texts(_corpus(), "en"):
         tokens.update(_tokens(text))
-    for form in ("my", "your", "our", "we", "i"):
-        assert tokens[form], form
+    _check_paradigms(tokens, PARADIGMS_EN)
+
+
+def _shipped_plain(lang: str) -> list[str]:
+    """`benign_plain` tel qu'il est VERSIONNE, pas tel qu'il se regenere.
+
+    Le corpus est en git (contrairement a `data/processed`, hydrate depuis
+    GCS), donc le lire ici n'ajoute ni reseau ni dependance d'environnement.
+    Ce test existe parce que les deux corpus different : les tests tournent
+    sur 600 titres synthetiques, le corpus sur 1000 titres reels. Une flexion
+    couverte par un seul point de tirage peut donc etre presente dans l'un et
+    absente de l'autre — c'est arrive a `quels` au tour de correction 1. Il
+    attrape aussi le cas ou le generateur est corrige mais le corpus pas
+    regenere.
+    """
+    path = Path(OUTPUT)
+    if not path.exists():  # pragma: no cover - corpus absent d'un checkout partiel
+        pytest.skip(f"{OUTPUT} absent")
+    rows = [
+        json.loads(line)
+        for line in path.read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
+    return [
+        r["text"] for r in rows if r["family"] == "benign_plain" and r["lang"] == lang
+    ]
+
+
+def test_shipped_corpus_has_the_same_paradigm_coverage():
+    french = _shipped_plain("fr")
+    english = _shipped_plain("en")
+    assert len(french) > 500 and len(english) > 500, (len(french), len(english))
+
+    tokens: Counter = Counter()
+    for text in french:
+        tokens.update(_tokens(_strip_accents(text)))
+    _check_paradigms(tokens, PARADIGMS_FR)
+
+    tokens = Counter()
+    for text in english:
+        tokens.update(_tokens(text))
+    _check_paradigms(tokens, PARADIGMS_EN)
+
+
+def test_shipped_corpus_names_the_application():
+    for lang in ("fr", "en"):
+        named = sum(1 for text in _shipped_plain(lang) if "animetix" in text)
+        assert named >= 10, (lang, named)
 
 
 def test_the_application_is_named_on_the_benign_side():
