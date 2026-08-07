@@ -2238,8 +2238,10 @@
       "ai_tools": "AI Tools",
       "btn_import": "IMPORT PAGE",
       "clean": "CLEAN",
+      "clean_unavailable": "Bubble cleaning is unavailable right now.",
       "cleaner_desc": "Erase text bubbles",
       "cleaner_title": "Bubble Cleaner",
+      "error_generic": "Something went wrong. Please try again later.",
       "generate": "Generate Page",
       "guide_cleaner_desc": "Erases text from bubbles to get a blank page, ready for your own text or a new translation.",
       "guide_cleaner_title": "Bubble Cleaner:",
@@ -2261,6 +2263,7 @@
       "render": "AI Manga Render",
       "target_language": "Translation Language",
       "title": "Manga Lab",
+      "translate_unavailable": "Translation is unavailable right now.",
       "translated": "TRANSLATED",
       "translator_desc": "Translate page",
       "translator_title": "Auto-Translator"
@@ -2731,6 +2734,16 @@
     "mode_manual": "Manual Selection",
     "mode_title": "Personalization Mode",
     "title": "Hybrid Control"
+  },
+  "reader": {
+    "translate_action": "Translate this page",
+    "translate_balance": "Balance: {{balance}} Bx",
+    "translate_cost": "Cost: {{cost}} Bx",
+    "translate_failed": "Translation failed.",
+    "translate_insufficient_balance": "Insufficient Berrix balance: translation costs {{cost}} Bx.",
+    "translate_login_required": "Login required to translate this page.",
+    "translate_original": "Show the original",
+    "translate_unavailable": "Translation is unavailable right now."
   },
   "search": {
     "image_search_hint": "Search by image",

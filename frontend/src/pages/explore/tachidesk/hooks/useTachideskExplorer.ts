@@ -339,7 +339,7 @@ export const useTachideskExplorer = () => {
       try {
         await exploreService.importSuwayomiManga({
           sourceId: mangaSource,
-          mangaUrl: selectedManga.id,
+          suwayomiMangaId: selectedManga.id,
         });
 
         setImportStatus('Redirection vers le lecteur...');

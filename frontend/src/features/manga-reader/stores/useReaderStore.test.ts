@@ -17,7 +17,7 @@ describe('useReaderStore', () => {
       store.setImageWidth('scale-xl');
       store.setGapSize('none');
       store.setBrightness(100);
-      
+
       // Clear internal page dimensions and panning steps
       useReaderStore.setState({ pageDimensions: {}, panningStep: 0 });
     });
@@ -29,9 +29,31 @@ describe('useReaderStore', () => {
     expect(result.current.mode).toBe('webtoon');
   });
 
+  it('écrit le mode choisi dans localStorage', () => {
+    // Personne n'atteste que les setters ÉCRIVENT la préférence : supprimer
+    // les appels `writePreference(...)` dans useReaderStore.ts laisserait
+    // toute la suite verte (readerPreferences.test.ts n'appelle que
+    // `writePreference` directement, jamais un setter du store). Vérifié par
+    // mutation : commenter `writePreference('mode', mode)` fait rougir CE
+    // test, lui seul.
+    localStorage.clear();
+    const { result } = renderHook(() => useReaderStore());
+    act(() => result.current.setMode('webtoon'));
+    const stored = JSON.parse(localStorage.getItem('manga_reader_prefs') ?? '{}');
+    expect(stored.mode).toBe('webtoon');
+  });
+
+  it('écrit la luminosité (bornée) dans localStorage', () => {
+    localStorage.clear();
+    const { result } = renderHook(() => useReaderStore());
+    act(() => result.current.setBrightness(60));
+    const stored = JSON.parse(localStorage.getItem('manga_reader_prefs') ?? '{}');
+    expect(stored.brightness).toBe(60);
+  });
+
   it('should apply and respect brightness bounds', () => {
     const { result } = renderHook(() => useReaderStore());
-    
+
     // Set valid brightness
     act(() => result.current.setBrightness(75));
     expect(result.current.brightness).toBe(75);
@@ -62,7 +84,7 @@ describe('useReaderStore', () => {
 
     it('should navigate step-by-step in single page layout', () => {
       const { result } = renderHook(() => useReaderStore());
-      
+
       expect(result.current.currentPageIndex).toBe(0);
 
       // Next
@@ -79,7 +101,7 @@ describe('useReaderStore', () => {
 
     it('should navigate by 2 pages in double page layout when pages are not wide', () => {
       const { result } = renderHook(() => useReaderStore());
-      
+
       act(() => result.current.setPageLayout('double'));
       expect(result.current.currentPageIndex).toBe(0);
 
@@ -101,7 +123,7 @@ describe('useReaderStore', () => {
 
     it('should split wide pages and navigate through panning steps', () => {
       const { result } = renderHook(() => useReaderStore());
-      
+
       // Mark Page 2 (index 1) as wide
       act(() => {
         result.current.setPageDimensions('page2.jpg', 2000, 1000); // aspect ratio = 2.0 > 1.2
@@ -142,9 +164,9 @@ describe('useReaderStore', () => {
 
     it('should fall back to single page navigation if double page contains a wide page', () => {
       const { result } = renderHook(() => useReaderStore());
-      
+
       act(() => result.current.setPageLayout('double'));
-      
+
       // Mark Page 2 (index 1) as wide
       act(() => {
         result.current.setPageDimensions('page2.jpg', 2000, 1000);
@@ -170,4 +192,3 @@ describe('useReaderStore', () => {
     });
   });
 });
-

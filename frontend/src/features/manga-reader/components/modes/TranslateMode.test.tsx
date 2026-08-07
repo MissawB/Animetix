@@ -1,0 +1,153 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { TranslateMode } from './TranslateMode';
+import {
+  translatePage,
+  TranslationUnavailableError,
+  InsufficientBalanceError,
+} from '../../translate/translatePage';
+import { useReaderStore } from '../../stores/useReaderStore';
+
+vi.mock('../../translate/translatePage', async () => {
+  const actual = await vi.importActual<typeof import('../../translate/translatePage')>(
+    '../../translate/translatePage',
+  );
+  return { ...actual, translatePage: vi.fn() };
+});
+
+// La garde d'authentification (I2, revue finale) : `TranslateMode` lit
+// `useAuthStore` lui-même, comme `LibraryBackupPanel` (même motif, même
+// mock). Défaut « authentifié, résolu » pour ne pas affecter les tests
+// existants -- seuls les tests de garde le font varier.
+let mockIsAuthenticated = true;
+let mockIsAuthLoading = false;
+let mockWalletBalance = 100;
+vi.mock('../../../../store/authStore', () => {
+  const state = () => ({
+    isAuthenticated: mockIsAuthenticated,
+    isLoading: mockIsAuthLoading,
+    user: { wallet_balance: mockWalletBalance },
+  });
+  const useAuthStore = Object.assign(
+    (
+      selector: (s: {
+        isAuthenticated: boolean;
+        isLoading: boolean;
+        user: { wallet_balance: number };
+      }) => unknown,
+    ) => selector(state()),
+    { getState: state },
+  );
+  return { useAuthStore };
+});
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  mockIsAuthenticated = true;
+  mockIsAuthLoading = false;
+  mockWalletBalance = 100;
+  useReaderStore.getState().setPages([{ url: 'blob:page-1', index: 0 }]);
+});
+
+describe('TranslateMode', () => {
+  it('affiche la traduction à la place de l’originale, et sait revenir', async () => {
+    vi.mocked(translatePage).mockResolvedValue('data:image/png;base64,QUJD');
+    const user = userEvent.setup();
+    render(<TranslateMode />);
+
+    await user.click(screen.getByRole('button', { name: /traduire/i }));
+
+    const img = await screen.findByRole('img');
+    expect(img).toHaveAttribute('src', 'data:image/png;base64,QUJD');
+
+    await user.click(screen.getByRole('button', { name: /originale/i }));
+    expect(screen.getByRole('img')).toHaveAttribute('src', 'blob:page-1');
+  });
+
+  it('dit que la traduction est indisponible plutôt qu’une erreur quelconque', async () => {
+    /* La capacité n’est servie que par le brain GPU : c’est l’état normal en
+       développement. Un message générique laisserait croire à un problème de
+       page ou de réseau. */
+    vi.mocked(translatePage).mockRejectedValue(new TranslationUnavailableError());
+    const user = userEvent.setup();
+    render(<TranslateMode />);
+
+    await user.click(screen.getByRole('button', { name: /traduire/i }));
+
+    expect(await screen.findByText(/indisponible/i)).toBeInTheDocument();
+    expect(screen.getByRole('img')).toHaveAttribute('src', 'blob:page-1');
+  });
+
+  it('n’affiche jamais la traduction d’une page sur une autre', async () => {
+    /* L’appel dure ; si l’utilisateur tourne la page entre-temps, poser
+       l’image reçue afficherait le texte d’une page sur le dessin d’une
+       autre — faux sans que rien ne le signale. */
+    let resolve: (value: string) => void = () => {};
+    vi.mocked(translatePage).mockReturnValue(
+      new Promise<string>((r) => {
+        resolve = r;
+      }),
+    );
+    const user = userEvent.setup();
+    render(<TranslateMode />);
+
+    await user.click(screen.getByRole('button', { name: /traduire/i }));
+
+    // La page change PENDANT l’appel.
+    useReaderStore.getState().setPages([{ url: 'blob:page-2', index: 0 }]);
+    resolve('data:image/png;base64,QUJD');
+
+    expect(await screen.findByRole('img')).toHaveAttribute('src', 'blob:page-2');
+  });
+
+  it('ne promet rien que le backend ne fasse', () => {
+    render(<TranslateMode />);
+    expect(screen.queryByText(/temps réel/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/segment/i)).not.toBeInTheDocument();
+  });
+
+  it('annonce le coût avant le clic', () => {
+    // Le coût ne doit jamais être découvert APRÈS coup -- il est visible dès
+    // le premier rendu, avant tout appel à `runTranslation`.
+    render(<TranslateMode />);
+    expect(screen.getByText(/20 Bx/)).toBeInTheDocument();
+    expect(translatePage).not.toHaveBeenCalled();
+  });
+
+  it('n’affiche pas l’action pour un visiteur anonyme confirmé', () => {
+    // La route est `IsAuthenticated` côté backend : la conception demande
+    // que l'action n'apparaisse pas plutôt qu'un bouton qui échouerait
+    // toujours à 403.
+    mockIsAuthenticated = false;
+    mockIsAuthLoading = false;
+    render(<TranslateMode />);
+
+    expect(screen.queryByRole('button', { name: /traduire/i })).not.toBeInTheDocument();
+    expect(screen.getByText(/connexion requise/i)).toBeInTheDocument();
+  });
+
+  it('affiche encore l’action pendant la résolution de l’authentification', () => {
+    // `isAuthenticated` seul ferait apparaître le bouton APRÈS COUP, une
+    // fois Firebase tranché -- même piège documenté sur `LibraryBackupPanel`.
+    mockIsAuthenticated = false;
+    mockIsAuthLoading = true;
+    render(<TranslateMode />);
+
+    expect(screen.getByRole('button', { name: /traduire/i })).toBeInTheDocument();
+  });
+
+  it('distingue un solde insuffisant d’un échec quelconque', async () => {
+    // `ensure_berrix` refuse en 402 avant tout travail : ni une panne, ni
+    // une indisponibilité -- le lecteur doit annoncer le vrai motif plutôt
+    // que « la traduction a échoué ».
+    vi.mocked(translatePage).mockRejectedValue(new InsufficientBalanceError());
+    const user = userEvent.setup();
+    render(<TranslateMode />);
+
+    await user.click(screen.getByRole('button', { name: /traduire/i }));
+
+    expect(await screen.findByText(/solde.*insuffisant/i)).toBeInTheDocument();
+    expect(screen.queryByText(/a échoué/i)).not.toBeInTheDocument();
+  });
+});

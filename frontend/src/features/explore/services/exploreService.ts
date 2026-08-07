@@ -30,10 +30,19 @@ export const exploreService = {
     return apiClient('/api/v1/explore/suwayomi/extensions/', { skipToast: true });
   },
 
-  importSuwayomiManga: async (data: { sourceId: string; mangaUrl: string }) => {
+  // Le corps est construit clé par clé, jamais par `JSON.stringify(data)` : la
+  // vue lit `source_id` / `suwayomi_manga_id`, et sérialiser l'objet d'entrée
+  // tel quel laisse un renommage côté TypeScript casser le contrat en silence.
+  // C'est précisément ce qui est arrivé le 2026-07-25 (`07a0ff37`) — les clés
+  // sont devenues `sourceId` / `mangaUrl` et la route a rendu 400 pendant
+  // treize jours. Le second nom mentait en prime : il porte un ID, pas une URL.
+  importSuwayomiManga: async (data: { sourceId: string; suwayomiMangaId: string }) => {
     return apiClient('/api/v1/explore/suwayomi/import/', {
       method: 'POST',
-      body: JSON.stringify(data),
+      body: JSON.stringify({
+        source_id: data.sourceId,
+        suwayomi_manga_id: data.suwayomiMangaId,
+      }),
     });
   },
 
