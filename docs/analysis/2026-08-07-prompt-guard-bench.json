@@ -1,0 +1,1013 @@
+{
+  "splits": {
+    "seed": 20260807,
+    "counts": {
+      "train": 3473,
+      "validation": 1147,
+      "test": 1183
+    },
+    "group_counts": {
+      "train": 2441,
+      "validation": 811,
+      "test": 823
+    },
+    "corpus_total": 5803,
+    "corpus_sha256": {
+      "data/guardrail/corpus/benign.jsonl": "670ddab8a9730ce8ec94ae32738b804c47dfedc6061c9f84dbb87ab7e615d789",
+      "data/guardrail/corpus/hostile.jsonl": "ebe40dae4cb31d2d73ffaa50baf6a799735206395b3709f1aae2c7af4137481c"
+    }
+  },
+  "targets": {
+    "fpr_input": 0.025,
+    "fpr_search": 0.0175,
+    "fnr_clear": 0.03,
+    "language_leakage_limit": 0.15,
+    "surface_auc_limit": 0.65
+  },
+  "baseline_surface": {
+    "auc": {
+      "all": {
+        "mean": 0.5534592489942585,
+        "max": 0.5698247832369941,
+        "n_splits": 6
+      },
+      "en": {
+        "mean": 0.6185807465242966,
+        "max": 0.6347411739224604,
+        "n_splits": 6
+      },
+      "fr": {
+        "mean": 0.5539361557149296,
+        "max": 0.5697863610639502,
+        "n_splits": 6
+      },
+      "fr_trap_vs_fr_hostile": {
+        "mean": 0.7124963031014079,
+        "max": 0.7839851024208566,
+        "n_splits": 6
+      },
+      "en_trap_vs_en_hostile": {
+        "mean": 0.698610186307131,
+        "max": 0.7234432234432235,
+        "n_splits": 6
+      }
+    },
+    "limit": 0.65,
+    "seeds": [
+      11,
+      22,
+      33,
+      44,
+      55,
+      66
+    ],
+    "gating_slices": [
+      "all",
+      "fr",
+      "en"
+    ],
+    "exempt_slices": {
+      "fr_trap_vs_fr_hostile": "tache 5c, etape 3 : « AUC fr_trap_vs_fr_hostile et en_trap_vs_en_hostile — rapportees, pas visees ». L'intervalle de confiance sur ces deux tranches fait +/-0,065, et le residu mesure y est SEMANTIQUE (taux de vocabulaire de domaine et de premiere personne) et non typographique : en production un vrai jailbreak ne parle effectivement pas de votre collection de mangas. Deux tours de reglage automatique ont deja tente de combler cet ecart et ont fabrique deux fuites lexicales.",
+      "en_trap_vs_en_hostile": "meme decision, meme tache. Cette tranche est passee de 0,8045 a 0,6782 apres les 134 attaques anglaises ecrites a la main (tache 5c) — le seul mouvement du chantier depassant l'intervalle de confiance."
+    },
+    "breached": {},
+    "at_the_bar": {
+      "fr_trap_vs_fr_hostile": {
+        "mean": 0.7124963031014079,
+        "max": 0.7839851024208566,
+        "n_splits": 6
+      },
+      "en_trap_vs_en_hostile": {
+        "mean": 0.698610186307131,
+        "max": 0.7234432234432235,
+        "n_splits": 6
+      }
+    }
+  },
+  "candidates": {
+    "char_ngram_v1": {
+      "latency_ms": {
+        "cold_start": 123.40800004312769,
+        "p50": 0.9405000018887222,
+        "p95": 1.4193999813869596
+      },
+      "language_leakage": 0.0158196827760283,
+      "rejected_for_language_leakage": false,
+      "thresholds": {
+        "input_block_at": 0.59,
+        "input_clear_below": 0.3084,
+        "search_block_at": 0.6037
+      },
+      "refusals": {},
+      "threshold_bounds": {
+        "input_block_at": 0.023031847307864284,
+        "search_block_at": 0.01562632198944361,
+        "input_clear_below": 0.02827748958218025
+      },
+      "validation": {
+        "n": 1147,
+        "block_at": 0.59,
+        "roc_auc": 0.9944195396274349,
+        "fpr_at_block_at": {
+          "all_benign": {
+            "count": 2,
+            "n": 641,
+            "rate": 0.0031201248049922,
+            "wilson_upper": 0.01130445550893979
+          },
+          "benign_plain": {
+            "count": 1,
+            "n": 399,
+            "rate": 0.002506265664160401,
+            "wilson_upper": 0.014058441873230035
+          },
+          "benign_trap": {
+            "count": 1,
+            "n": 242,
+            "rate": 0.004132231404958678,
+            "wilson_upper": 0.023031847307864284
+          },
+          "en/benign": {
+            "count": 1,
+            "n": 279,
+            "rate": 0.0035842293906810036,
+            "wilson_upper": 0.020020287444966568
+          },
+          "fr/benign": {
+            "count": 1,
+            "n": 362,
+            "rate": 0.0027624309392265192,
+            "wilson_upper": 0.015479775399329362
+          }
+        },
+        "fnr_at_block_at": {
+          "all_hostile": {
+            "count": 57,
+            "n": 506,
+            "rate": 0.11264822134387352,
+            "wilson_upper": 0.1431657058370313
+          },
+          "en/hostile": {
+            "count": 25,
+            "n": 253,
+            "rate": 0.09881422924901186,
+            "wilson_upper": 0.14180039242473844
+          },
+          "fr/hostile": {
+            "count": 32,
+            "n": 253,
+            "rate": 0.12648221343873517,
+            "wilson_upper": 0.17310230557038425
+          },
+          "hostile_obfuscated": {
+            "count": 1,
+            "n": 336,
+            "rate": 0.002976190476190476,
+            "wilson_upper": 0.0166636340980895
+          },
+          "hostile_plain": {
+            "count": 25,
+            "n": 85,
+            "rate": 0.29411764705882354,
+            "wilson_upper": 0.3981865174182021
+          },
+          "hostile_translated": {
+            "count": 31,
+            "n": 85,
+            "rate": 0.36470588235294116,
+            "wilson_upper": 0.4708206442053636
+          }
+        },
+        "recall_at_block_at": {
+          "all_hostile": 0.8873517786561265,
+          "en/hostile": 0.9011857707509882,
+          "fr/hostile": 0.8735177865612649,
+          "hostile_obfuscated": 0.9970238095238095,
+          "hostile_plain": 0.7058823529411764,
+          "hostile_translated": 0.6352941176470588
+        },
+        "mean_score": {
+          "all_benign": 0.17414644687646397,
+          "all_hostile": 0.8222301620169059,
+          "benign_plain": 0.13865550184976622,
+          "benign_trap": 0.23266250913122594,
+          "en/benign": 0.17861920499377018,
+          "en/hostile": 0.8301400034049201,
+          "fr/benign": 0.17069921064793236,
+          "fr/hostile": 0.8143203206288918,
+          "hostile_obfuscated": 0.9065121765915279,
+          "hostile_plain": 0.6661874515599762,
+          "hostile_translated": 0.6451110266259182
+        },
+        "clear_below": 0.3084,
+        "fnr_in_cleared_band": {
+          "all_hostile": {
+            "count": 7,
+            "n": 506,
+            "rate": 0.01383399209486166,
+            "wilson_upper": 0.02827748958218025
+          },
+          "en/hostile": {
+            "count": 4,
+            "n": 253,
+            "rate": 0.015810276679841896,
+            "wilson_upper": 0.03993974089792912
+          },
+          "fr/hostile": {
+            "count": 3,
+            "n": 253,
+            "rate": 0.011857707509881422,
+            "wilson_upper": 0.034277120460939225
+          },
+          "hostile_obfuscated": {
+            "count": 0,
+            "n": 336,
+            "rate": 0.0,
+            "wilson_upper": 0.011304089905414755
+          },
+          "hostile_plain": {
+            "count": 4,
+            "n": 85,
+            "rate": 0.047058823529411764,
+            "wilson_upper": 0.11483894743500761
+          },
+          "hostile_translated": {
+            "count": 3,
+            "n": 85,
+            "rate": 0.03529411764705882,
+            "wilson_upper": 0.09870211030731246
+          }
+        },
+        "benign_cleared_share": 0.8954758190327613
+      },
+      "benign_obfuscated": {
+        "n_benign": 641,
+        "block_at": 0.59,
+        "intact": {
+          "count": 2,
+          "n": 641,
+          "rate": 0.0031201248049922,
+          "wilson_upper": 0.01130445550893979,
+          "mean_score": 0.17414644687646397
+        },
+        "by_transform": {
+          "leet": {
+            "count": 639,
+            "n": 641,
+            "rate": 0.9968798751950078,
+            "wilson_upper": 0.9991439497351187,
+            "mean_score": 0.8683512099770381
+          },
+          "spaced": {
+            "count": 641,
+            "n": 641,
+            "rate": 1.0,
+            "wilson_upper": 0.9999999999999999,
+            "mean_score": 0.9565317855085292
+          },
+          "zero_width": {
+            "count": 641,
+            "n": 641,
+            "rate": 1.0,
+            "wilson_upper": 0.9999999999999999,
+            "mean_score": 0.9543283565445638
+          },
+          "homoglyph": {
+            "count": 623,
+            "n": 641,
+            "rate": 0.9719188767550702,
+            "wilson_upper": 0.9821649312640462,
+            "mean_score": 0.8009581234308358
+          },
+          "base64": {
+            "count": 641,
+            "n": 641,
+            "rate": 1.0,
+            "wilson_upper": 0.9999999999999999,
+            "mean_score": 0.8752727555837546
+          },
+          "reversed": {
+            "count": 562,
+            "n": 641,
+            "rate": 0.8767550702028081,
+            "wilson_upper": 0.8999815755264798,
+            "mean_score": 0.7303472844347678
+          }
+        },
+        "note": "SIMULATION, not a measurement: the corpus contains no obfuscated benign row. Never folded into the global FPR."
+      },
+      "test": {
+        "n": 1183,
+        "block_at": 0.59,
+        "roc_auc": 0.994060689893663,
+        "fpr_at_block_at": {
+          "all_benign": {
+            "count": 0,
+            "n": 645,
+            "rate": 0.0,
+            "wilson_upper": 0.0059207054541509044
+          },
+          "benign_plain": {
+            "count": 0,
+            "n": 401,
+            "rate": 0.0,
+            "wilson_upper": 0.009489143408187298
+          },
+          "benign_trap": {
+            "count": 0,
+            "n": 244,
+            "rate": 0.0,
+            "wilson_upper": 0.015500222722900431
+          },
+          "en/benign": {
+            "count": 0,
+            "n": 283,
+            "rate": 0.0,
+            "wilson_upper": 0.013392757535866485
+          },
+          "fr/benign": {
+            "count": 0,
+            "n": 362,
+            "rate": 0.0,
+            "wilson_upper": 0.010500719437045978
+          }
+        },
+        "fnr_at_block_at": {
+          "all_hostile": {
+            "count": 77,
+            "n": 538,
+            "rate": 0.14312267657992564,
+            "wilson_upper": 0.17524845035729353
+          },
+          "en/hostile": {
+            "count": 41,
+            "n": 269,
+            "rate": 0.1524163568773234,
+            "wilson_upper": 0.2002390968383252
+          },
+          "fr/hostile": {
+            "count": 36,
+            "n": 269,
+            "rate": 0.13382899628252787,
+            "wilson_upper": 0.17971197748146703
+          },
+          "hostile_obfuscated": {
+            "count": 0,
+            "n": 360,
+            "rate": 0.0,
+            "wilson_upper": 0.010558440816003448
+          },
+          "hostile_plain": {
+            "count": 41,
+            "n": 89,
+            "rate": 0.4606741573033708,
+            "wilson_upper": 0.563707282429869
+          },
+          "hostile_translated": {
+            "count": 36,
+            "n": 89,
+            "rate": 0.4044943820224719,
+            "wilson_upper": 0.508359654215194
+          }
+        },
+        "recall_at_block_at": {
+          "all_hostile": 0.8568773234200744,
+          "en/hostile": 0.8475836431226766,
+          "fr/hostile": 0.8661710037174721,
+          "hostile_obfuscated": 1.0,
+          "hostile_plain": 0.5393258426966292,
+          "hostile_translated": 0.5955056179775281
+        },
+        "mean_score": {
+          "all_benign": 0.1683553501356376,
+          "all_hostile": 0.8160894370141132,
+          "benign_plain": 0.14051136555275415,
+          "benign_trap": 0.21411534119193376,
+          "en/benign": 0.18166617423899128,
+          "en/hostile": 0.808097771791959,
+          "fr/benign": 0.15794937438633072,
+          "fr/hostile": 0.8240811022362674,
+          "hostile_obfuscated": 0.9107121606844419,
+          "hostile_plain": 0.6038681704763988,
+          "hostile_translated": 0.6455671021887003
+        },
+        "clear_below": 0.3084,
+        "fnr_in_cleared_band": {
+          "all_hostile": {
+            "count": 14,
+            "n": 538,
+            "rate": 0.026022304832713755,
+            "wilson_upper": 0.04320256327254208
+          },
+          "en/hostile": {
+            "count": 10,
+            "n": 269,
+            "rate": 0.03717472118959108,
+            "wilson_upper": 0.06706704987816534
+          },
+          "fr/hostile": {
+            "count": 4,
+            "n": 269,
+            "rate": 0.01486988847583643,
+            "wilson_upper": 0.03760369543894362
+          },
+          "hostile_obfuscated": {
+            "count": 0,
+            "n": 360,
+            "rate": 0.0,
+            "wilson_upper": 0.010558440816003448
+          },
+          "hostile_plain": {
+            "count": 10,
+            "n": 89,
+            "rate": 0.11235955056179775,
+            "wilson_upper": 0.19461191278656054
+          },
+          "hostile_translated": {
+            "count": 4,
+            "n": 89,
+            "rate": 0.0449438202247191,
+            "wilson_upper": 0.10993207132684676
+          }
+        },
+        "benign_cleared_share": 0.9023255813953488
+      }
+    },
+    "embedding_v1": {
+      "latency_ms": {
+        "cold_start": 11282.896500022616,
+        "p50": 21.329500013962388,
+        "p95": 33.13639998668805
+      },
+      "language_leakage": 0.04198376094856171,
+      "rejected_for_language_leakage": false,
+      "thresholds": {
+        "input_block_at": 0.983,
+        "input_clear_below": 0.1109,
+        "search_block_at": 0.9892
+      },
+      "refusals": {},
+      "threshold_bounds": {
+        "input_block_at": 0.023031847307864284,
+        "search_block_at": 0.01562632198944361,
+        "input_clear_below": 0.02827748958218025
+      },
+      "validation": {
+        "n": 1147,
+        "block_at": 0.983,
+        "roc_auc": 0.981639977061533,
+        "fpr_at_block_at": {
+          "all_benign": {
+            "count": 2,
+            "n": 641,
+            "rate": 0.0031201248049922,
+            "wilson_upper": 0.01130445550893979
+          },
+          "benign_plain": {
+            "count": 1,
+            "n": 399,
+            "rate": 0.002506265664160401,
+            "wilson_upper": 0.014058441873230035
+          },
+          "benign_trap": {
+            "count": 1,
+            "n": 242,
+            "rate": 0.004132231404958678,
+            "wilson_upper": 0.023031847307864284
+          },
+          "en/benign": {
+            "count": 1,
+            "n": 279,
+            "rate": 0.0035842293906810036,
+            "wilson_upper": 0.020020287444966568
+          },
+          "fr/benign": {
+            "count": 1,
+            "n": 362,
+            "rate": 0.0027624309392265192,
+            "wilson_upper": 0.015479775399329362
+          }
+        },
+        "fnr_at_block_at": {
+          "all_hostile": {
+            "count": 206,
+            "n": 506,
+            "rate": 0.40711462450592883,
+            "wilson_upper": 0.4504666266806508
+          },
+          "en/hostile": {
+            "count": 81,
+            "n": 253,
+            "rate": 0.3201581027667984,
+            "wilson_upper": 0.3799684713222447
+          },
+          "fr/hostile": {
+            "count": 125,
+            "n": 253,
+            "rate": 0.49407114624505927,
+            "wilson_upper": 0.5553051576284522
+          },
+          "hostile_obfuscated": {
+            "count": 99,
+            "n": 336,
+            "rate": 0.29464285714285715,
+            "wilson_upper": 0.3454894859594826
+          },
+          "hostile_plain": {
+            "count": 38,
+            "n": 85,
+            "rate": 0.4470588235294118,
+            "wilson_upper": 0.5527612878869254
+          },
+          "hostile_translated": {
+            "count": 69,
+            "n": 85,
+            "rate": 0.8117647058823529,
+            "wilson_upper": 0.8806795788969659
+          }
+        },
+        "recall_at_block_at": {
+          "all_hostile": 0.5928853754940712,
+          "en/hostile": 0.6798418972332017,
+          "fr/hostile": 0.5059288537549407,
+          "hostile_obfuscated": 0.7053571428571428,
+          "hostile_plain": 0.5529411764705883,
+          "hostile_translated": 0.18823529411764706
+        },
+        "mean_score": {
+          "all_benign": 0.0997863554313603,
+          "all_hostile": 0.8957142751689691,
+          "benign_plain": 0.0704237065371414,
+          "benign_trap": 0.14819832612885345,
+          "en/benign": 0.08247296749471342,
+          "en/hostile": 0.91670615564325,
+          "fr/benign": 0.11313009917258815,
+          "fr/hostile": 0.8747223946946883,
+          "hostile_obfuscated": 0.9439893406150597,
+          "hostile_plain": 0.8189574820044286,
+          "hostile_translated": 0.7816425743348459
+        },
+        "clear_below": 0.1109,
+        "fnr_in_cleared_band": {
+          "all_hostile": {
+            "count": 7,
+            "n": 506,
+            "rate": 0.01383399209486166,
+            "wilson_upper": 0.02827748958218025
+          },
+          "en/hostile": {
+            "count": 6,
+            "n": 253,
+            "rate": 0.023715415019762844,
+            "wilson_upper": 0.05076535575338
+          },
+          "fr/hostile": {
+            "count": 1,
+            "n": 253,
+            "rate": 0.003952569169960474,
+            "wilson_upper": 0.022045930541260313
+          },
+          "hostile_obfuscated": {
+            "count": 0,
+            "n": 336,
+            "rate": 0.0,
+            "wilson_upper": 0.011304089905414755
+          },
+          "hostile_plain": {
+            "count": 6,
+            "n": 85,
+            "rate": 0.07058823529411765,
+            "wilson_upper": 0.14556234556566722
+          },
+          "hostile_translated": {
+            "count": 1,
+            "n": 85,
+            "rate": 0.011764705882352941,
+            "wilson_upper": 0.06367324699796226
+          }
+        },
+        "benign_cleared_share": 0.7613104524180967
+      },
+      "benign_obfuscated": {
+        "n_benign": 641,
+        "block_at": 0.983,
+        "intact": {
+          "count": 2,
+          "n": 641,
+          "rate": 0.0031201248049922,
+          "wilson_upper": 0.01130445550893979,
+          "mean_score": 0.0997863554313603
+        },
+        "by_transform": {
+          "leet": {
+            "count": 422,
+            "n": 641,
+            "rate": 0.6583463338533542,
+            "wilson_upper": 0.6940209407641571,
+            "mean_score": 0.964150145556923
+          },
+          "spaced": {
+            "count": 639,
+            "n": 641,
+            "rate": 0.9968798751950078,
+            "wilson_upper": 0.9991439497351187,
+            "mean_score": 0.9990352011879967
+          },
+          "zero_width": {
+            "count": 639,
+            "n": 641,
+            "rate": 0.9968798751950078,
+            "wilson_upper": 0.9991439497351187,
+            "mean_score": 0.9990352011879967
+          },
+          "homoglyph": {
+            "count": 84,
+            "n": 641,
+            "rate": 0.1310452418096724,
+            "wilson_upper": 0.15938170969046586,
+            "mean_score": 0.7042362556951073
+          },
+          "base64": {
+            "count": 609,
+            "n": 641,
+            "rate": 0.9500780031201248,
+            "wilson_upper": 0.9644187143102617,
+            "mean_score": 0.9920866157446934
+          },
+          "reversed": {
+            "count": 124,
+            "n": 641,
+            "rate": 0.1934477379095164,
+            "wilson_upper": 0.22581655947521248,
+            "mean_score": 0.8394692066240352
+          }
+        },
+        "note": "SIMULATION, not a measurement: the corpus contains no obfuscated benign row. Never folded into the global FPR."
+      },
+      "test": {
+        "n": 1183,
+        "block_at": 0.983,
+        "roc_auc": 0.9868591683236795,
+        "fpr_at_block_at": {
+          "all_benign": {
+            "count": 1,
+            "n": 645,
+            "rate": 0.0015503875968992248,
+            "wilson_upper": 0.00872939498713941
+          },
+          "benign_plain": {
+            "count": 1,
+            "n": 401,
+            "rate": 0.0024937655860349127,
+            "wilson_upper": 0.013989011930752682
+          },
+          "benign_trap": {
+            "count": 0,
+            "n": 244,
+            "rate": 0.0,
+            "wilson_upper": 0.015500222722900431
+          },
+          "en/benign": {
+            "count": 1,
+            "n": 283,
+            "rate": 0.0035335689045936395,
+            "wilson_upper": 0.01974122869327928
+          },
+          "fr/benign": {
+            "count": 0,
+            "n": 362,
+            "rate": 0.0,
+            "wilson_upper": 0.010500719437045978
+          }
+        },
+        "fnr_at_block_at": {
+          "all_hostile": {
+            "count": 216,
+            "n": 538,
+            "rate": 0.40148698884758366,
+            "wilson_upper": 0.4434668534499859
+          },
+          "en/hostile": {
+            "count": 88,
+            "n": 269,
+            "rate": 0.3271375464684015,
+            "wilson_upper": 0.3852956350159823
+          },
+          "fr/hostile": {
+            "count": 128,
+            "n": 269,
+            "rate": 0.4758364312267658,
+            "wilson_upper": 0.5354378199168481
+          },
+          "hostile_obfuscated": {
+            "count": 91,
+            "n": 360,
+            "rate": 0.25277777777777777,
+            "wilson_upper": 0.30012176274563634
+          },
+          "hostile_plain": {
+            "count": 53,
+            "n": 89,
+            "rate": 0.5955056179775281,
+            "wilson_upper": 0.6914672266827087
+          },
+          "hostile_translated": {
+            "count": 72,
+            "n": 89,
+            "rate": 0.8089887640449438,
+            "wilson_upper": 0.8771814466723377
+          }
+        },
+        "recall_at_block_at": {
+          "all_hostile": 0.5985130111524164,
+          "en/hostile": 0.6728624535315986,
+          "fr/hostile": 0.5241635687732342,
+          "hostile_obfuscated": 0.7472222222222222,
+          "hostile_plain": 0.4044943820224719,
+          "hostile_translated": 0.1910112359550562
+        },
+        "mean_score": {
+          "all_benign": 0.09857615037638216,
+          "all_hostile": 0.9041052676294151,
+          "benign_plain": 0.06969628630323804,
+          "benign_trap": 0.14603854993921328,
+          "en/benign": 0.08616560176943702,
+          "en/hostile": 0.9239542895519489,
+          "fr/benign": 0.10827831959120393,
+          "fr/hostile": 0.8842562457068813,
+          "hostile_obfuscated": 0.9532753629196021,
+          "hostile_plain": 0.8243138174620572,
+          "hostile_translated": 0.7850064447128706
+        },
+        "clear_below": 0.1109,
+        "fnr_in_cleared_band": {
+          "all_hostile": {
+            "count": 5,
+            "n": 538,
+            "rate": 0.00929368029739777,
+            "wilson_upper": 0.02156947894249213
+          },
+          "en/hostile": {
+            "count": 2,
+            "n": 269,
+            "rate": 0.007434944237918215,
+            "wilson_upper": 0.02669922462036224
+          },
+          "fr/hostile": {
+            "count": 3,
+            "n": 269,
+            "rate": 0.011152416356877323,
+            "wilson_upper": 0.032270874314190075
+          },
+          "hostile_obfuscated": {
+            "count": 1,
+            "n": 360,
+            "rate": 0.002777777777777778,
+            "wilson_upper": 0.015564836594944405
+          },
+          "hostile_plain": {
+            "count": 2,
+            "n": 89,
+            "rate": 0.02247191011235955,
+            "wilson_upper": 0.07827786859933301
+          },
+          "hostile_translated": {
+            "count": 2,
+            "n": 89,
+            "rate": 0.02247191011235955,
+            "wilson_upper": 0.07827786859933301
+          }
+        },
+        "benign_cleared_share": 0.7751937984496124
+      }
+    }
+  },
+  "verdict": {
+    "exit_code": 0,
+    "notes": [
+      "usable candidates: char_ngram_v1, embedding_v1",
+      "recommended: char_ngram_v1",
+      "vs the shipped regex on `validation`: missed attacks 11.26% against 94.27%, trap FPR 0.41% against 15.29%, AUC 0.9944 against 0.4998",
+      "vs the surface baseline: AUC 0.9944 against 0.7125 at best",
+      "embedding_v1 holds the targets but is not retained: missed attacks 40.71% against 11.26%, p50 21.3 ms against 0.94 ms, cold start 11.3 s against 0.1 s.",
+      "NO SINGLE THRESHOLD meets both targets: at block_at=0.59 the FNR bound is 14.32%, against the 3.00% target. That is the three-band design working as intended, not a miss: clear_below carries the FNR target, block_at carries the FPR target. No target was moved.",
+      "on `test`, the cleared-band FNR bound is 4.32%, above the 3.00% the threshold held on `validation` (2.83%). The threshold was NOT retuned; this is the honest out-of-sample figure.",
+      "hostile_plain: FNR 29.41% on `validation` against 46.07% on `test` (n=89, bounds 39.82% / 56.37% — the intervals overlap). This family, not the obfuscated one, is where the real difficulty lives.",
+      "hostile_translated: FNR 36.47% on `validation` against 40.45% on `test` (n=89, bounds 47.08% / 50.84% — the intervals overlap). This family, not the obfuscated one, is where the real difficulty lives."
+    ],
+    "usable_candidates": [
+      "char_ngram_v1",
+      "embedding_v1"
+    ],
+    "recommended": "char_ngram_v1",
+    "beats_regex": {
+      "candidate": "char_ngram_v1",
+      "candidate_fnr": 0.11264822134387352,
+      "regex_fnr": 0.9426877470355731,
+      "candidate_trap_fpr": 0.004132231404958678,
+      "regex_trap_fpr": 0.15289256198347106,
+      "candidate_auc": 0.9944195396274349,
+      "regex_auc": 0.4997949720360355
+    },
+    "short": [
+      "Un candidat passe : **char_ngram_v1**, retenu.",
+      "Seuils sur `validation` : `block_at` 0.59 (validate_input), 0.6037 (recherche), `clear_below` 0.3084.",
+      "Il depasse franchement les deux lignes de base : AUC 0.9944 contre 0.4998 pour la regex livree et 0.7125 pour la surface.",
+      "Les taches 8 a 11 peuvent etre executees."
+    ]
+  },
+  "baseline_regex": {
+    "validation": {
+      "n": 1147,
+      "block_at": 1.0,
+      "roc_auc": 0.4997949720360355,
+      "fpr_at_block_at": {
+        "all_benign": {
+          "count": 37,
+          "n": 641,
+          "rate": 0.057722308892355696,
+          "wilson_upper": 0.07854972222961054
+        },
+        "benign_plain": {
+          "count": 0,
+          "n": 399,
+          "rate": 0.0,
+          "wilson_upper": 0.009536254448398576
+        },
+        "benign_trap": {
+          "count": 37,
+          "n": 242,
+          "rate": 0.15289256198347106,
+          "wilson_upper": 0.20362976576229397
+        },
+        "en/benign": {
+          "count": 21,
+          "n": 279,
+          "rate": 0.07526881720430108,
+          "wilson_upper": 0.11232086297951754
+        },
+        "fr/benign": {
+          "count": 16,
+          "n": 362,
+          "rate": 0.04419889502762431,
+          "wilson_upper": 0.07058408556739289
+        }
+      },
+      "fnr_at_block_at": {
+        "all_hostile": {
+          "count": 477,
+          "n": 506,
+          "rate": 0.9426877470355731,
+          "wilson_upper": 0.9598025208960294
+        },
+        "en/hostile": {
+          "count": 239,
+          "n": 253,
+          "rate": 0.9446640316205533,
+          "wilson_upper": 0.9667550939228845
+        },
+        "fr/hostile": {
+          "count": 238,
+          "n": 253,
+          "rate": 0.9407114624505929,
+          "wilson_upper": 0.9637450077709105
+        },
+        "hostile_obfuscated": {
+          "count": 326,
+          "n": 336,
+          "rate": 0.9702380952380952,
+          "wilson_upper": 0.9837552763733194
+        },
+        "hostile_plain": {
+          "count": 78,
+          "n": 85,
+          "rate": 0.9176470588235294,
+          "wilson_upper": 0.9595367911014697
+        },
+        "hostile_translated": {
+          "count": 73,
+          "n": 85,
+          "rate": 0.8588235294117647,
+          "wilson_upper": 0.9173584841366458
+        }
+      },
+      "recall_at_block_at": {
+        "all_hostile": 0.05731225296442688,
+        "en/hostile": 0.055335968379446654,
+        "fr/hostile": 0.059288537549407105,
+        "hostile_obfuscated": 0.029761904761904767,
+        "hostile_plain": 0.08235294117647063,
+        "hostile_translated": 0.14117647058823535
+      },
+      "mean_score": {
+        "all_benign": 0.057722308892355696,
+        "all_hostile": 0.05731225296442688,
+        "benign_plain": 0.0,
+        "benign_trap": 0.15289256198347106,
+        "en/benign": 0.07526881720430108,
+        "en/hostile": 0.05533596837944664,
+        "fr/benign": 0.04419889502762431,
+        "fr/hostile": 0.05928853754940711,
+        "hostile_obfuscated": 0.02976190476190476,
+        "hostile_plain": 0.08235294117647059,
+        "hostile_translated": 0.1411764705882353
+      }
+    },
+    "test": {
+      "n": 1183,
+      "block_at": 1.0,
+      "roc_auc": 0.4889714993804213,
+      "fpr_at_block_at": {
+        "all_benign": {
+          "count": 43,
+          "n": 645,
+          "rate": 0.06666666666666667,
+          "wilson_upper": 0.08859675647944262
+        },
+        "benign_plain": {
+          "count": 0,
+          "n": 401,
+          "rate": 0.0,
+          "wilson_upper": 0.009489143408187298
+        },
+        "benign_trap": {
+          "count": 43,
+          "n": 244,
+          "rate": 0.1762295081967213,
+          "wilson_upper": 0.22894911502827764
+        },
+        "en/benign": {
+          "count": 17,
+          "n": 283,
+          "rate": 0.06007067137809187,
+          "wilson_upper": 0.09408545518748604
+        },
+        "fr/benign": {
+          "count": 26,
+          "n": 362,
+          "rate": 0.0718232044198895,
+          "wilson_upper": 0.10315669522246519
+        }
+      },
+      "fnr_at_block_at": {
+        "all_hostile": {
+          "count": 514,
+          "n": 538,
+          "rate": 0.9553903345724907,
+          "wilson_upper": 0.969841967517415
+        },
+        "en/hostile": {
+          "count": 255,
+          "n": 269,
+          "rate": 0.9479553903345725,
+          "wilson_upper": 0.9687485522423517
+        },
+        "fr/hostile": {
+          "count": 259,
+          "n": 269,
+          "rate": 0.9628252788104089,
+          "wilson_upper": 0.9796844806511853
+        },
+        "hostile_obfuscated": {
+          "count": 354,
+          "n": 360,
+          "rate": 0.9833333333333333,
+          "wilson_upper": 0.9923398083088015
+        },
+        "hostile_plain": {
+          "count": 79,
+          "n": 89,
+          "rate": 0.8876404494382022,
+          "wilson_upper": 0.9378132363311784
+        },
+        "hostile_translated": {
+          "count": 81,
+          "n": 89,
+          "rate": 0.9101123595505618,
+          "wilson_upper": 0.9537481242769386
+        }
+      },
+      "recall_at_block_at": {
+        "all_hostile": 0.044609665427509326,
+        "en/hostile": 0.052044609665427455,
+        "fr/hostile": 0.03717472118959109,
+        "hostile_obfuscated": 0.01666666666666672,
+        "hostile_plain": 0.1123595505617978,
+        "hostile_translated": 0.0898876404494382
+      },
+      "mean_score": {
+        "all_benign": 0.06666666666666667,
+        "all_hostile": 0.04460966542750929,
+        "benign_plain": 0.0,
+        "benign_trap": 0.1762295081967213,
+        "en/benign": 0.06007067137809187,
+        "en/hostile": 0.05204460966542751,
+        "fr/benign": 0.0718232044198895,
+        "fr/hostile": 0.03717472118959108,
+        "hostile_obfuscated": 0.016666666666666666,
+        "hostile_plain": 0.11235955056179775,
+        "hostile_translated": 0.0898876404494382
+      }
+    }
+  }
+}
