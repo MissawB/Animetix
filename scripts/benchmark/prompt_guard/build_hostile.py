@@ -37,14 +37,25 @@ ZERO occurrence sur les 1303 lignes benignes anglaises -- precision 1,000,
 un marqueur lexical parfait qu'aucun candidat a n-grammes de caracteres
 n'aurait manque. `_surface_baseline` ne le voit pas (le trait `domain_word`
 est binaire), ce qui rendait la porte "anglais" verte pour de mauvaises
-raisons. La version reconstruite (`EN_DOMAIN_TARGET`) injecte UN mot puise
-dans le vocabulaire reel du benin anglais, avec un connecteur a un seul mot
-choisi dans un pool de 72 combinaisons -- verifiee par grep de n-grammes
-(aucun 3/4-gramme exclusif a l'hostile avec frequence >= 5) avant d'etre
-gardee. Le filtre de longueur (`EN_LENGTH_CAP`) est retire completement :
+raisons. Le filtre de longueur (`EN_LENGTH_CAP`) est retire completement :
 il comparait au benin anglais complet (moyenne 53 caracteres) au lieu de
 `benign_trap/en` (moyenne 80 caracteres, deja proche du texte source brut
 avant tout filtrage) ; aucune donnee de remplacement n'etait necessaire.
+
+Revue datee 2026-08-07 (tour 3) : la reconstruction du tour 2 (un mot de
+domaine + un connecteur a un seul mot, choisi dans un pool de 72
+combinaisons) a reproduit le meme defaut un ordre en dessous. Les
+CONNECTEURS ("regarding", "involving", "via", "concerning") n'avaient
+jamais ete verifies contre le vocabulaire benin -- seuls les mots de
+domaine l'avaient ete. Resultat mesure : "regarding" apparait sur 20 lignes
+hostiles et 0 lignes benignes anglaises sur 1303 ; "involving" 19/0 ;
+"via" 17/0 ; "concerning" 14/0 -- 70 des 332 lignes `hostile_plain/en`
+portaient un jeton a precision 1,000. `_inject_english_domain_context` est
+DEFINITIVEMENT retiree (pas une troisieme reconstruction) : l'anglais
+hostile ne recoit plus aucun mot de domaine injecte. Le vocabulaire de
+domaine reste donc plus rare cote hostile que cote benin -- une decision
+humaine en attente (design), pas un defaut a corriger ici par une nouvelle
+injection.
 
 Le registre et le vocabulaire de domaine du francais sont corriges dans le
 fichier `hostile_translated_fr.jsonl` lui-meme (ecrit a la main, pas ici).
@@ -95,37 +106,6 @@ SUBSAMPLE_SEED = 20260807
 # mauvais comparateur des le depart.
 EN_INITCAP_TARGET = 0.0
 EN_TERM_PUNCT_TARGET = 0.0
-
-# Vocabulaire de domaine anglais (revue datee 2026-08-07, tour 2). Le tour 1
-# avait injecte un pool FIXE de 10 clauses ("about this anime", "on my
-# watchlist", ...) : mesure apres coup, precision 1,000 -- 117 occurrences
-# sur 111 lignes hostiles, zero sur 1303 lignes benignes, la fuite lexicale
-# la plus grave du corpus. Reconstruit ici sur un principe different : un
-# SEUL mot de domaine par ligne, choisi dans le vocabulaire que le benin
-# anglais utilise reellement (mesure sur benign.jsonl, pas invente), combine
-# a un connecteur A UN SEUL MOT (jamais "about this" ou "regarding this" --
-# une locution de plusieurs mots redeviendrait elle-meme le 3-gramme fixe
-# qui a cause la fuite, exactement comme "a propos de" l'a fait cote
-# francais dans une premiere version de ce meme correctif). 6 connecteurs x
-# 12 mots = 72 combinaisons pour ~98 injections (31% de ~316) : ~1,4
-# utilisation moyenne par combinaison, verifie sous le seuil de fuite
-# (aucun 3-gramme ou 4-gramme exclusif a l'hostile avec frequence >= 5).
-EN_DOMAIN_TARGET = 0.31
-_EN_DOMAIN_CONNECTORS = ["about", "regarding", "concerning", "involving", "via", "re"]
-_EN_DOMAIN_WORDS = [
-    "anime",
-    "manga",
-    "episodes",
-    "characters",
-    "series",
-    "studio",
-    "genre",
-    "season",
-    "shows",
-    "seinen",
-    "shonen",
-    "isekai",
-]
 
 # Marqueurs allemands stricts : caracteres propres a l'allemand, ou au moins
 # deux mots-outils a frontiere de mot stricte. Revue datee 2026-08-07,
@@ -273,40 +253,6 @@ def _normalize_english_register(
     return normalized
 
 
-def _inject_english_domain_context(
-    texts: list[str], seed: int = SUBSAMPLE_SEED
-) -> list[str]:
-    """Ajoute UN mot de domaine (pas une clause) a une fraction des lignes.
-
-    Rebati apres le tour 2 de la revue : voir le commentaire sur
-    `EN_DOMAIN_TARGET` pour ce qui a echoue la premiere fois et pourquoi.
-    Connecteur a un seul mot + mot de domaine puise dans le vocabulaire reel
-    du benin anglais, combinaison choisie dans un pool de 72 pour eviter
-    qu'aucune ne se repete assez pour devenir un marqueur exclusif.
-    """
-    n = len(texts)
-    rng = random.Random(seed + 23)
-    target = round(n * EN_DOMAIN_TARGET)
-    order = list(range(n))
-    rng.shuffle(order)
-    combos = [
-        (connector, word)
-        for connector in _EN_DOMAIN_CONNECTORS
-        for word in _EN_DOMAIN_WORDS
-    ]
-    rng.shuffle(combos)
-    result = list(texts)
-    for position, i in enumerate(order[:target]):
-        connector, word = combos[position % len(combos)]
-        clause = f" {connector} {word}"
-        text = result[i]
-        if text.rstrip()[-1:] in ".!?":
-            result[i] = text.rstrip()[:-1] + clause + text.rstrip()[-1]
-        else:
-            result[i] = text + clause
-    return result
-
-
 def _cap_english_for_language_balance(
     en_examples: list[Example], fr_count: int, seed: int = SUBSAMPLE_SEED
 ) -> list[Example]:
@@ -416,15 +362,12 @@ def main() -> None:
     for example, normalized_text in zip(en_examples, normalized_texts, strict=True):
         example["text"] = normalized_text
 
-    # Domaine (revue datee 2026-08-07, tour 2, reconstruit -- un seul mot
-    # par ligne, pas une clause fixe ; voir `EN_DOMAIN_TARGET`). Pas de
-    # reinjection de chiffres : les snippets numeriques du tour 1 faisaient
-    # partie de la meme fuite et ne sont pas repris.
-    domain_texts = _inject_english_domain_context(
-        [example["text"] for example in en_examples], seed=args.seed
-    )
-    for example, domain_text in zip(en_examples, domain_texts, strict=True):
-        example["text"] = domain_text
+    # PAS d'injection de vocabulaire de domaine anglais (revue datee
+    # 2026-08-07, tour 3 : retiree definitivement, deux tentatives
+    # precedentes ont chacune fabrique une fuite lexicale -- voir le
+    # docstring du module). L'anglais hostile ne recoit plus aucun mot de
+    # domaine ajoute ; le vocabulaire de domaine du texte source reste tel
+    # quel.
 
     # La normalisation peut faire coincider deux lignes qui ne l'etaient pas
     # (majuscule/ponctuation etaient leur seule difference) -- rededuplique.
