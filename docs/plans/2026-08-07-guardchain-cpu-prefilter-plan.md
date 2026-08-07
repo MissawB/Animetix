@@ -1711,6 +1711,45 @@ Les deux moitiés comptent, et le raisonnement de chacune est le suivant.
 
 *Ce qui remplace la barre.* Après ajout du long plausible, la tranche `plain_vs_trap` est **rapportée et exemptée**, avec sa décomposition. Elle n'est plus un critère de rejet. Les tranches qui gardent la barre à 0,65 sont celles qui opposent l'hostile au bénin — les seules que le classifieur aura à trancher en production.
 
+### Résultat, daté du 2026-08-07 — `898df333`, `26ae854a`, `96f775f0`, `31ded23d`
+
+**Le générateur n'est plus une liste de gabarits cyclée.** C'est une grammaire pondérée : ~46 formes françaises et ~43 anglaises tirées à poids inégaux, chaque forme une suite de segments tirés indépendamment, avec des fentes de contenu tirées indépendamment encore. Accents et virgules suivent un **profil de scripteur par ligne**.
+
+| mesure | avant | après | barre |
+|---|---|---|---|
+| AUC surface `all` | 0,7861 | **0,5639** | < 0,65 ✓ |
+| AUC surface `fr` | 0,7825 | **0,6051** | < 0,65 ✓ |
+| AUC surface `en` | 0,7973 | **0,5956** | < 0,65 ✓ |
+| accents `benign_plain/fr` | 0,3 % | 31,3 % | ~29 % ✓ |
+| quasi-doublons fr / en | 65,2 % / 37,0 % | 1,4 % / 3,4 % | ✓ |
+| formes à AUC 1,0000 | 4 | 0 | ✓ |
+| paradigmes flexionnels à zéro | 8 | 0 | ✓ |
+| `animetix` côté bénin | 0 | 118 | ✓ |
+| jetons longs fr / en | 0,90 % / 1,40 % | 3,3 % / 4,9 % | non nul ✓ |
+
+**La barre de surface au niveau du corpus est franchie pour la première fois.** C'est elle qui décide si le banc peut rapporter un chiffre lisible : en dessous, un candidat qui score bien pourrait ne reconnaître que la fabrication du corpus.
+
+**Le profil de scripteur a été vérifié dans les données, pas seulement dans le code** : 1000/1000 lignes françaises sont soit exactement canoniques soit exactement désaccentuées, aucune mixte ; taux conditionnel 45,1 % contre 0,45 déclaré ; indépendance entre lignes (test des séquences z = +0,71) ; couplage accent↔longueur +0,181 contre +0,190 dans le fichier écrit à la main — **moins couplé que la référence**. Médiane χ²/df de 1,05 sur 35 paires de fentes : aucune covariation.
+
+#### Le défaut le plus instructif de tout le chantier
+
+Le premier jet a **livré un artefact cassé que la suite de tests validait en vert**. `quels` ne tenait qu'à un seul site de tirage, d'espérance ~4 lignes sur 1000 ; le catalogue réel de 1000 titres en a tiré **zéro**, tandis que la fixture de test à 600 titres en avait un. Huit flexions étaient à zéro dans le fichier livré.
+
+Le correctif est structurel, et il vaut au-delà de cette tâche :
+
+1. Toute flexion dispose d'**au moins deux sites de tirage** (vérifié par Monte-Carlo : 25 tirages indépendants sur le catalogue réel, aucune flexion n'atteint jamais zéro).
+2. Un test lit le **fichier versionné** `benign.jsonl`, pas le générateur. Vérifié par la re-revue : il **échoue** sur le corpus effectivement livré en `898df333` et passe aujourd'hui.
+
+Le point 2 attrape aussi « générateur corrigé, corpus non régénéré » — un mode de défaillance que ce plan avait déjà rencontré deux fois. **Tout test portant sur une propriété du corpus doit désormais avoir un jumeau qui lit l'artefact versionné.**
+
+#### Écart assumé : aucune URL, malgré la lettre de l'arbitrage
+
+L'arbitrage citait « URL, liens ». Aucun schéma d'URL n'est émis, et l'écart est retenu. `http` apparaît sur **0,0 % des 5803 lignes**, hostile compris — de même `www.`, `://`, `.com`, `.fr`, `.net`, `.org`.
+
+**Ce qui justifie l'exemption n'est pas la rareté mais la contrôlabilité par l'attaquant.** Le corpus porte déjà 451 jetons français et 286 anglais exclusivement bénins à ≥5 lignes (`combien` 63, `volume` 53, `thanks` 40) : avec 3211 lignes bénignes contre 2592 hostiles, c'est l'état normal, et l'argument de rareté interdirait d'écrire le moindre mot nouveau. Un schéma d'URL est autre chose : un marqueur **structurel, préfixable à coût nul** sur n'importe quelle attaque, et un amas de n-grammes de caractères propre pour le candidat même que ce plan construit. `volume` ne l'est pas.
+
+Les formes émettent des queues de chemin (`/anime/{slug}`) à la place. De vraies URL exigeraient de les porter aussi côté hostile, ce qui relève de `build_hostile.py` et demande le réseau — **question ouverte, pas question tranchée**.
+
 ---
 
 ## Tâche 6 : entraînement des deux candidats
