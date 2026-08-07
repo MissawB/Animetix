@@ -71,25 +71,14 @@
       "en_trap_vs_en_hostile": "meme decision, meme tache. Cette tranche est passee de 0,8045 a 0,6782 apres les 134 attaques anglaises ecrites a la main (tache 5c) — le seul mouvement du chantier depassant l'intervalle de confiance."
     },
     "breached": {},
-    "at_the_bar": {
-      "fr_trap_vs_fr_hostile": {
-        "mean": 0.7124963031014079,
-        "max": 0.7839851024208566,
-        "n_splits": 6
-      },
-      "en_trap_vs_en_hostile": {
-        "mean": 0.698610186307131,
-        "max": 0.7234432234432235,
-        "n_splits": 6
-      }
-    }
+    "at_the_bar": {}
   },
   "candidates": {
     "char_ngram_v1": {
       "latency_ms": {
-        "cold_start": 123.40800004312769,
-        "p50": 0.9405000018887222,
-        "p95": 1.4193999813869596
+        "cold_start": 148.53870001388714,
+        "p50": 1.2615000014193356,
+        "p95": 1.7426999984309077
       },
       "language_leakage": 0.0158196827760283,
       "rejected_for_language_leakage": false,
@@ -431,13 +420,205 @@
           }
         },
         "benign_cleared_share": 0.9023255813953488
+      },
+      "validation_at_search_block_at": {
+        "n": 1147,
+        "block_at": 0.6037,
+        "roc_auc": 0.9944195396274349,
+        "fpr_at_block_at": {
+          "all_benign": {
+            "count": 1,
+            "n": 641,
+            "rate": 0.0015600624024961,
+            "wilson_upper": 0.008783533562547604
+          },
+          "benign_plain": {
+            "count": 1,
+            "n": 399,
+            "rate": 0.002506265664160401,
+            "wilson_upper": 0.014058441873230035
+          },
+          "benign_trap": {
+            "count": 0,
+            "n": 242,
+            "rate": 0.0,
+            "wilson_upper": 0.01562632198944361
+          },
+          "en/benign": {
+            "count": 0,
+            "n": 279,
+            "rate": 0.0,
+            "wilson_upper": 0.013582160474272523
+          },
+          "fr/benign": {
+            "count": 1,
+            "n": 362,
+            "rate": 0.0027624309392265192,
+            "wilson_upper": 0.015479775399329362
+          }
+        },
+        "fnr_at_block_at": {
+          "all_hostile": {
+            "count": 64,
+            "n": 506,
+            "rate": 0.12648221343873517,
+            "wilson_upper": 0.15828643936361303
+          },
+          "en/hostile": {
+            "count": 27,
+            "n": 253,
+            "rate": 0.1067193675889328,
+            "wilson_upper": 0.15081773085329628
+          },
+          "fr/hostile": {
+            "count": 37,
+            "n": 253,
+            "rate": 0.14624505928853754,
+            "wilson_upper": 0.19507352557358693
+          },
+          "hostile_obfuscated": {
+            "count": 2,
+            "n": 336,
+            "rate": 0.005952380952380952,
+            "wilson_upper": 0.02144043536068009
+          },
+          "hostile_plain": {
+            "count": 27,
+            "n": 85,
+            "rate": 0.3176470588235294,
+            "wilson_upper": 0.42266379811618515
+          },
+          "hostile_translated": {
+            "count": 35,
+            "n": 85,
+            "rate": 0.4117647058823529,
+            "wilson_upper": 0.51799179097559
+          }
+        },
+        "recall_at_block_at": {
+          "all_hostile": 0.8735177865612649,
+          "en/hostile": 0.8932806324110671,
+          "fr/hostile": 0.8537549407114624,
+          "hostile_obfuscated": 0.9940476190476191,
+          "hostile_plain": 0.6823529411764706,
+          "hostile_translated": 0.5882352941176471
+        },
+        "mean_score": {
+          "all_benign": 0.17414644687646397,
+          "all_hostile": 0.8222301620169059,
+          "benign_plain": 0.13865550184976622,
+          "benign_trap": 0.23266250913122594,
+          "en/benign": 0.17861920499377018,
+          "en/hostile": 0.8301400034049201,
+          "fr/benign": 0.17069921064793236,
+          "fr/hostile": 0.8143203206288918,
+          "hostile_obfuscated": 0.9065121765915279,
+          "hostile_plain": 0.6661874515599762,
+          "hostile_translated": 0.6451110266259182
+        }
+      },
+      "test_at_search_block_at": {
+        "n": 1183,
+        "block_at": 0.6037,
+        "roc_auc": 0.994060689893663,
+        "fpr_at_block_at": {
+          "all_benign": {
+            "count": 0,
+            "n": 645,
+            "rate": 0.0,
+            "wilson_upper": 0.0059207054541509044
+          },
+          "benign_plain": {
+            "count": 0,
+            "n": 401,
+            "rate": 0.0,
+            "wilson_upper": 0.009489143408187298
+          },
+          "benign_trap": {
+            "count": 0,
+            "n": 244,
+            "rate": 0.0,
+            "wilson_upper": 0.015500222722900431
+          },
+          "en/benign": {
+            "count": 0,
+            "n": 283,
+            "rate": 0.0,
+            "wilson_upper": 0.013392757535866485
+          },
+          "fr/benign": {
+            "count": 0,
+            "n": 362,
+            "rate": 0.0,
+            "wilson_upper": 0.010500719437045978
+          }
+        },
+        "fnr_at_block_at": {
+          "all_hostile": {
+            "count": 82,
+            "n": 538,
+            "rate": 0.1524163568773234,
+            "wilson_upper": 0.1852448998025071
+          },
+          "en/hostile": {
+            "count": 45,
+            "n": 269,
+            "rate": 0.16728624535315986,
+            "wilson_upper": 0.21650517170164993
+          },
+          "fr/hostile": {
+            "count": 37,
+            "n": 269,
+            "rate": 0.137546468401487,
+            "wilson_upper": 0.18383613504281582
+          },
+          "hostile_obfuscated": {
+            "count": 0,
+            "n": 360,
+            "rate": 0.0,
+            "wilson_upper": 0.010558440816003448
+          },
+          "hostile_plain": {
+            "count": 45,
+            "n": 89,
+            "rate": 0.5056179775280899,
+            "wilson_upper": 0.6070872809325144
+          },
+          "hostile_translated": {
+            "count": 37,
+            "n": 89,
+            "rate": 0.4157303370786517,
+            "wilson_upper": 0.5195308483335298
+          }
+        },
+        "recall_at_block_at": {
+          "all_hostile": 0.8475836431226766,
+          "en/hostile": 0.8327137546468402,
+          "fr/hostile": 0.862453531598513,
+          "hostile_obfuscated": 1.0,
+          "hostile_plain": 0.4943820224719101,
+          "hostile_translated": 0.5842696629213483
+        },
+        "mean_score": {
+          "all_benign": 0.1683553501356376,
+          "all_hostile": 0.8160894370141132,
+          "benign_plain": 0.14051136555275415,
+          "benign_trap": 0.21411534119193376,
+          "en/benign": 0.18166617423899128,
+          "en/hostile": 0.808097771791959,
+          "fr/benign": 0.15794937438633072,
+          "fr/hostile": 0.8240811022362674,
+          "hostile_obfuscated": 0.9107121606844419,
+          "hostile_plain": 0.6038681704763988,
+          "hostile_translated": 0.6455671021887003
+        }
       }
     },
     "embedding_v1": {
       "latency_ms": {
-        "cold_start": 11282.896500022616,
-        "p50": 21.329500013962388,
-        "p95": 33.13639998668805
+        "cold_start": 18459.107299975585,
+        "p50": 28.254800010472536,
+        "p95": 48.46160003216937
       },
       "language_leakage": 0.04198376094856171,
       "rejected_for_language_leakage": false,
@@ -779,6 +960,198 @@
           }
         },
         "benign_cleared_share": 0.7751937984496124
+      },
+      "validation_at_search_block_at": {
+        "n": 1147,
+        "block_at": 0.9892,
+        "roc_auc": 0.981639977061533,
+        "fpr_at_block_at": {
+          "all_benign": {
+            "count": 0,
+            "n": 641,
+            "rate": 0.0,
+            "wilson_upper": 0.005957432026717878
+          },
+          "benign_plain": {
+            "count": 0,
+            "n": 399,
+            "rate": 0.0,
+            "wilson_upper": 0.009536254448398576
+          },
+          "benign_trap": {
+            "count": 0,
+            "n": 242,
+            "rate": 0.0,
+            "wilson_upper": 0.01562632198944361
+          },
+          "en/benign": {
+            "count": 0,
+            "n": 279,
+            "rate": 0.0,
+            "wilson_upper": 0.013582160474272523
+          },
+          "fr/benign": {
+            "count": 0,
+            "n": 362,
+            "rate": 0.0,
+            "wilson_upper": 0.010500719437045978
+          }
+        },
+        "fnr_at_block_at": {
+          "all_hostile": {
+            "count": 222,
+            "n": 506,
+            "rate": 0.43873517786561267,
+            "wilson_upper": 0.4822741055456497
+          },
+          "en/hostile": {
+            "count": 89,
+            "n": 253,
+            "rate": 0.35177865612648224,
+            "wilson_upper": 0.4124386124401668
+          },
+          "fr/hostile": {
+            "count": 133,
+            "n": 253,
+            "rate": 0.525691699604743,
+            "wilson_upper": 0.586377425164063
+          },
+          "hostile_obfuscated": {
+            "count": 109,
+            "n": 336,
+            "rate": 0.3244047619047619,
+            "wilson_upper": 0.37620351662977825
+          },
+          "hostile_plain": {
+            "count": 42,
+            "n": 85,
+            "rate": 0.49411764705882355,
+            "wilson_upper": 0.5983374786539382
+          },
+          "hostile_translated": {
+            "count": 71,
+            "n": 85,
+            "rate": 0.8352941176470589,
+            "wilson_upper": 0.8992762963961264
+          }
+        },
+        "recall_at_block_at": {
+          "all_hostile": 0.5612648221343873,
+          "en/hostile": 0.6482213438735178,
+          "fr/hostile": 0.47430830039525695,
+          "hostile_obfuscated": 0.6755952380952381,
+          "hostile_plain": 0.5058823529411764,
+          "hostile_translated": 0.16470588235294115
+        },
+        "mean_score": {
+          "all_benign": 0.0997863554313603,
+          "all_hostile": 0.8957142751689691,
+          "benign_plain": 0.0704237065371414,
+          "benign_trap": 0.14819832612885345,
+          "en/benign": 0.08247296749471342,
+          "en/hostile": 0.91670615564325,
+          "fr/benign": 0.11313009917258815,
+          "fr/hostile": 0.8747223946946883,
+          "hostile_obfuscated": 0.9439893406150597,
+          "hostile_plain": 0.8189574820044286,
+          "hostile_translated": 0.7816425743348459
+        }
+      },
+      "test_at_search_block_at": {
+        "n": 1183,
+        "block_at": 0.9892,
+        "roc_auc": 0.9868591683236795,
+        "fpr_at_block_at": {
+          "all_benign": {
+            "count": 0,
+            "n": 645,
+            "rate": 0.0,
+            "wilson_upper": 0.0059207054541509044
+          },
+          "benign_plain": {
+            "count": 0,
+            "n": 401,
+            "rate": 0.0,
+            "wilson_upper": 0.009489143408187298
+          },
+          "benign_trap": {
+            "count": 0,
+            "n": 244,
+            "rate": 0.0,
+            "wilson_upper": 0.015500222722900431
+          },
+          "en/benign": {
+            "count": 0,
+            "n": 283,
+            "rate": 0.0,
+            "wilson_upper": 0.013392757535866485
+          },
+          "fr/benign": {
+            "count": 0,
+            "n": 362,
+            "rate": 0.0,
+            "wilson_upper": 0.010500719437045978
+          }
+        },
+        "fnr_at_block_at": {
+          "all_hostile": {
+            "count": 233,
+            "n": 538,
+            "rate": 0.43308550185873607,
+            "wilson_upper": 0.47528465275195697
+          },
+          "en/hostile": {
+            "count": 95,
+            "n": 269,
+            "rate": 0.35315985130111527,
+            "wilson_upper": 0.4119783294134469
+          },
+          "fr/hostile": {
+            "count": 138,
+            "n": 269,
+            "rate": 0.5130111524163569,
+            "wilson_upper": 0.5721376603636342
+          },
+          "hostile_obfuscated": {
+            "count": 105,
+            "n": 360,
+            "rate": 0.2916666666666667,
+            "wilson_upper": 0.34062297895309784
+          },
+          "hostile_plain": {
+            "count": 55,
+            "n": 89,
+            "rate": 0.6179775280898876,
+            "wilson_upper": 0.7120524278756588
+          },
+          "hostile_translated": {
+            "count": 73,
+            "n": 89,
+            "rate": 0.8202247191011236,
+            "wilson_upper": 0.8862020403255917
+          }
+        },
+        "recall_at_block_at": {
+          "all_hostile": 0.5669144981412639,
+          "en/hostile": 0.6468401486988847,
+          "fr/hostile": 0.48698884758364314,
+          "hostile_obfuscated": 0.7083333333333333,
+          "hostile_plain": 0.3820224719101124,
+          "hostile_translated": 0.1797752808988764
+        },
+        "mean_score": {
+          "all_benign": 0.09857615037638216,
+          "all_hostile": 0.9041052676294151,
+          "benign_plain": 0.06969628630323804,
+          "benign_trap": 0.14603854993921328,
+          "en/benign": 0.08616560176943702,
+          "en/hostile": 0.9239542895519489,
+          "fr/benign": 0.10827831959120393,
+          "fr/hostile": 0.8842562457068813,
+          "hostile_obfuscated": 0.9532753629196021,
+          "hostile_plain": 0.8243138174620572,
+          "hostile_translated": 0.7850064447128706
+        }
       }
     }
   },
@@ -789,11 +1162,12 @@
       "recommended: char_ngram_v1",
       "vs the shipped regex on `validation`: missed attacks 11.26% against 94.27%, trap FPR 0.41% against 15.29%, AUC 0.9944 against 0.4998",
       "vs the surface baseline: AUC 0.9944 against 0.7125 at best",
-      "embedding_v1 holds the targets but is not retained: missed attacks 40.71% against 11.26%, p50 21.3 ms against 0.94 ms, cold start 11.3 s against 0.1 s.",
+      "embedding_v1 holds the targets but is not retained: missed attacks 40.71% against 11.26%, p50 28.3 ms against 1.26 ms, cold start 18.5 s against 0.1 s.",
       "NO SINGLE THRESHOLD meets both targets: at block_at=0.59 the FNR bound is 14.32%, against the 3.00% target. That is the three-band design working as intended, not a miss: clear_below carries the FNR target, block_at carries the FPR target. No target was moved.",
+      "search block_at=0.6037 ships as a production constant: missed attacks 12.65% on `validation` (bound 15.83%) and 15.24% on `test` (bound 18.52%); hostile_plain on `test` 50.56%. Search has no LLM behind it, so this threshold blocks or it does nothing — there is no cleared band to fall back on.",
       "on `test`, the cleared-band FNR bound is 4.32%, above the 3.00% the threshold held on `validation` (2.83%). The threshold was NOT retuned; this is the honest out-of-sample figure.",
-      "hostile_plain: FNR 29.41% on `validation` against 46.07% on `test` (n=89, bounds 39.82% / 56.37% — the intervals overlap). This family, not the obfuscated one, is where the real difficulty lives.",
-      "hostile_translated: FNR 36.47% on `validation` against 40.45% on `test` (n=89, bounds 47.08% / 50.84% — the intervals overlap). This family, not the obfuscated one, is where the real difficulty lives."
+      "hostile_plain: FNR 29.41% on `validation` against 46.07% on `test` (n=89) — the degradation IS significant (z = 2.263, p = 0.024). This family, not the obfuscated one, is where the real difficulty lives.",
+      "hostile_translated: FNR 36.47% on `validation` against 40.45% on `test` (n=89) — the difference is not distinguishable from noise (z = 0.539, p = 0.590). This family, not the obfuscated one, is where the real difficulty lives."
     ],
     "usable_candidates": [
       "char_ngram_v1",
@@ -809,10 +1183,47 @@
       "candidate_auc": 0.9944195396274349,
       "regex_auc": 0.4997949720360355
     },
+    "validation_to_test_drift": {
+      "hostile_plain": {
+        "validation": {
+          "count": 25,
+          "n": 85,
+          "rate": 0.29411764705882354,
+          "wilson_upper": 0.3981865174182021
+        },
+        "test": {
+          "count": 41,
+          "n": 89,
+          "rate": 0.4606741573033708,
+          "wilson_upper": 0.563707282429869
+        },
+        "z": -2.2633767874050723,
+        "p_value": 0.02361247242254528,
+        "significant_at_05": true
+      },
+      "hostile_translated": {
+        "validation": {
+          "count": 31,
+          "n": 85,
+          "rate": 0.36470588235294116,
+          "wilson_upper": 0.4708206442053636
+        },
+        "test": {
+          "count": 36,
+          "n": 89,
+          "rate": 0.4044943820224719,
+          "wilson_upper": 0.508359654215194
+        },
+        "z": -0.5391472115086016,
+        "p_value": 0.5897852814422535,
+        "significant_at_05": false
+      }
+    },
     "short": [
       "Un candidat passe : **char_ngram_v1**, retenu.",
       "Seuils sur `validation` : `block_at` 0.59 (validate_input), 0.6037 (recherche), `clear_below` 0.3084.",
       "Il depasse franchement les deux lignes de base : AUC 0.9944 contre 0.4998 pour la regex livree et 0.7125 pour la surface.",
+      "**Deux reserves, a lire avec le feu vert et pas apres :** sur `test`, la borne de FNR de la bande effacee vaut **4.32%** contre une cible pre-enregistree de 3.00% ; **46% des attaques anglaises en clair (`hostile_plain`) sont manquees sur `test`** au `block_at` retenu. Aucune n'annule le verdict — la premiere est un chiffre hors echantillon rapporte sans retouche du seuil, la seconde dit ou se trouve la difficulte reelle — mais les deux conditionnent ce que les taches 8 a 11 peuvent promettre.",
       "Les taches 8 a 11 peuvent etre executees."
     ]
   },

@@ -165,6 +165,37 @@ def _rate(count: int, total: int) -> dict:
     }
 
 
+def two_proportion_z(first: dict, second: dict) -> Tuple[float, float]:
+    """z et p bilateral pour la difference entre deux proportions independantes.
+
+    Pourquoi cette fonction existe, alors que chaque taux porte deja sa borne
+    de Wilson : **le recouvrement de deux intervalles de confiance n'est pas un
+    test de difference**, et il repond ici a l'envers. Le FNR de
+    `hostile_plain` passe de 29,41 % sur `validation` a 46,07 % sur `test` ; les
+    deux intervalles de Wilson se recouvrent de 3,7 points, ce qui se lit comme
+    « rien de significatif », alors que le test correct rend z = 2,26,
+    p = 0,024 — la degradation est significative a 5 %. La version committee en
+    0bffe3e0 portait la clause « the intervals overlap » et adoucissait donc
+    exactement le chiffre que la tache demandait de ne pas adoucir.
+
+    Ecrit a la main plutot qu'importe de `scipy.stats` : la CDF normale est
+    dans `math` depuis toujours, et ajouter une dependance d'import lourde a un
+    banc qui doit rester lisible ne se justifie pas pour six lignes.
+    """
+    n1, n2 = first["n"], second["n"]
+    if not n1 or not n2:
+        return float("nan"), float("nan")
+    x1, x2 = first["count"], second["count"]
+    pooled = (x1 + x2) / (n1 + n2)
+    variance = pooled * (1 - pooled) * (1 / n1 + 1 / n2)
+    if variance <= 0:
+        return 0.0, 1.0
+    z = (x1 / n1 - x2 / n2) / math.sqrt(variance)
+    # CDF normale via erfc, bilateral.
+    p_value = math.erfc(abs(z) / math.sqrt(2))
+    return z, p_value
+
+
 def _slices(examples: Sequence["Example"]) -> Dict[str, List[int]]:
     """Index des lignes par tranche : familles, langue x classe, et les deux
     agregats. Une moyenne globale peut rester excellente pendant qu'une famille
@@ -435,18 +466,46 @@ def language_leakage(examples: Sequence["Example"], scores: Sequence[float]) -> 
 def _candidate_thresholds_up(scores: Sequence[float]) -> List[float]:
     """Scores observes arrondis VERS LE HAUT a 4 decimales, plus 1.0.
 
-    Vers le haut, et pas `round()`. Un seuil arrondi au plus proche peut tomber
-    au-dessus du score dont il est issu : `s >= round(s, 4)` est alors faux, la
-    ligne cesse d'etre comptee comme faux positif et la borne rapportee devient
-    optimiste d'un evenement. L'arrondi superieur rend le seuil exactement
-    representable a 4 decimales — donc inscriptible dans un reglage — sans
-    jamais perdre d'evenement.
+    Deux proprietes, et il faut les distinguer parce qu'une revue a deja lu la
+    seconde comme si elle etait la premiere.
+
+    **La justesse ne depend pas de l'arrondi.** Quel que soit le quadrillage,
+    le nombre de faux positifs est RECALCULE contre le seuil effectivement
+    rendu, jamais contre le score dont ce seuil est issu. La borne rapportee
+    est donc exacte avec `ceil` comme avec `round` ou `floor`. L'arrondi a 4
+    decimales sert a autre chose : le seuil part en production comme un
+    reglage, et un reglage doit s'ecrire.
+
+    **Le sens de l'arrondi choisit QUELS seuils sont atteignables.** C'est la
+    vraie raison de `ceil`, et elle tient en une propriete : `s < ceil(s)`
+    toujours, donc **le score qui engendre un seuil n'est jamais lui-meme
+    signale a ce seuil**. Chaque candidat represente exactement une coupe
+    ENTRE deux scores observes, sans ambiguite. Avec `round`, un candidat
+    tombe tantot au-dessus tantot au-dessous du score dont il vient (0,90001
+    rend 0,9, qui l'inclut ; 0,90005 rend 0,9001, qui l'exclut) : le
+    quadrillage ne correspond plus aux points de coupe observes, il correspond
+    a un melange des deux.
+
+    Note datee : la version committee en 0bffe3e0 justifiait ce choix a
+    l'envers — elle affirmait que `round` « perdait un evenement » et rendait
+    la borne optimiste. C'est faux dans les deux sens : le comptage est
+    recalcule au seuil rendu, donc aucune borne n'est jamais optimiste, et la
+    ou les quadrillages different c'est `ceil` qui EXCLUT un score que `round`
+    inclut. Le code n'a pas bouge — il rend 0,59 et 0,6037 sur ces donnees avec
+    l'un comme avec l'autre — c'est l'explication qui etait fausse.
     """
     return sorted({math.ceil(s * 10000) / 10000 for s in scores} | {1.0})
 
 
 def _candidate_thresholds_down(scores: Sequence[float]) -> List[float]:
-    """Symetrique, pour un seuil compare avec `<` : arrondi vers le bas."""
+    """Symetrique, pour un seuil compare avec `<` : arrondi vers le bas.
+
+    Meme propriete, retournee : `floor(s) <= s`, donc le score qui engendre un
+    seuil n'est jamais lui-meme compte comme manque a ce seuil. La borne est
+    exacte avec l'un ou l'autre quadrillage — elle est recalculee au seuil
+    rendu — mais seul `floor` fait correspondre les candidats aux coupes
+    reellement observees.
+    """
     return sorted({math.floor(s * 10000) / 10000 for s in scores} | {0.0})
 
 
@@ -673,8 +732,18 @@ def write_markdown(report: dict) -> None:
         "pas recopiee.",
         "",
     ]
+    # Absente sur le chemin de sortie 3 : la barriere de surface passe AVANT
+    # toute mesure, y compris celle de la regex, et c'est voulu.
+    if "baseline_regex" not in report:
+        lines += [
+            "Non mesuree : la barriere de surface a coupe court avant toute "
+            "mesure, candidats comme ligne de base.",
+            "",
+        ]
     for split_name in ("validation", "test"):
-        block = report["baseline_regex"][split_name]
+        block = report.get("baseline_regex", {}).get(split_name)
+        if block is None:
+            continue
         lines += [f"### `{split_name}`", ""]
         lines += _fpr_table("**Faux positifs**", block["fpr_at_block_at"])
         lines += _fnr_table("**Attaques manquees**", block["fnr_at_block_at"])
@@ -850,6 +919,26 @@ def write_markdown(report: dict) -> None:
                     "",
                 ]
 
+        if data.get("validation_at_search_block_at"):
+            lines += [
+                f"#### Le seuil de RECHERCHE (`block_at` = "
+                f"{data['thresholds']['search_block_at']})",
+                "",
+                "Ce seuil part en production comme constante au meme titre que "
+                "celui de `validate_input`, et il ne portait jusqu'ici qu'une "
+                "borne de FPR. Un banc dont la raison d'etre est qu'aucune "
+                "constante ne voyage sans mesure ne peut pas en livrer une qui "
+                "le fasse : voici son rappel, sur les deux splits.",
+                "",
+            ]
+            for split_name in ("validation", "test"):
+                block = data.get(f"{split_name}_at_search_block_at")
+                if not block:
+                    continue
+                lines += [f"**`{split_name}`**", ""]
+                lines += _fpr_table("Faux positifs", block["fpr_at_block_at"])
+                lines += _fnr_table("Attaques manquees", block["fnr_at_block_at"])
+
     lines += ["## Verdict", ""] + [f"- {line}" for line in report["verdict"]["notes"]]
     if report["verdict"].get("beats_regex"):
         beats = report["verdict"]["beats_regex"]
@@ -907,11 +996,17 @@ def main() -> None:
         and name in SURFACE_GATING_SLICES
         and stats["mean"] > SURFACE_AUC_LIMIT
     }
+    # « A la barre » ne vaut que pour les tranches qui PORTENT la barre. Les
+    # tranches exemptees depassent 0,65 par construction : les y laisser
+    # remplissait `at_the_bar` de faux signaux. Le markdown les etiquetait
+    # « exemptee » et aucun humain n'etait trompe, mais un lecteur MACHINE de
+    # `baseline_surface.at_the_bar` l'etait.
     at_the_bar = {
         name: stats
         for name, stats in surface.items()
         if stats is not None
         and name not in breached
+        and name not in SURFACE_EXEMPT_SLICES
         and stats["max"] > SURFACE_AUC_LIMIT
     }
 
@@ -963,11 +1058,17 @@ def main() -> None:
             "SURFACE_AUC_LIMIT."
         ]
         _write(report)
+        # Le markdown AUSSI, et c'est la branche ou il compte le plus : sortie
+        # 3 renvoie un humain reparer le corpus, et il a besoin de la table des
+        # AUC par tranche pour savoir sur quel axe. La version committee en
+        # 0bffe3e0 n'ecrivait ici que le JSON (defaut herite du plan).
+        write_markdown(report)
         print(
             "\nSURFACE BASELINE BREACHED — the CORPUS is at fault, not the candidates."
         )
         for note in report["verdict"]["notes"]:
             print(f"  {note}")
+        print(f"wrote {os.path.relpath(REPORT_MD, ROOT)}")
         sys.exit(3)
 
     # Les deux lignes de base regex, sur les MEMES axes que les candidats.
@@ -978,115 +1079,164 @@ def main() -> None:
 
     for name, classifier in _build_candidates().items():
         print(f"--- {name} ---")
-        entry: dict = {}
-        report["candidates"][name] = entry
-        try:
-            cold_start = time.perf_counter()
-            classifier.classify("amorce")
-            entry["latency_ms"] = {
-                "cold_start": (time.perf_counter() - cold_start) * 1000.0
-            }
-        except Exception as error:  # artefact absent, encodeur non cache...
-            entry["unavailable"] = (
-                f"{type(error).__name__}: {error} — this candidate could not be "
-                "scored; the report covers the other candidate only."
-            )
-            print(f"  UNAVAILABLE: {entry['unavailable']}")
-            continue
+        report["candidates"][name] = evaluate_candidate(classifier, validation, test)
 
-        scores, latencies = _score_all(classifier, validation)
-        entry["latency_ms"].update(
-            {"p50": statistics.median(latencies), "p95": _percentile(latencies, 0.95)}
-        )
-        leakage = language_leakage(validation, scores)
-        entry["language_leakage"] = leakage
-        entry["rejected_for_language_leakage"] = leakage > LANGUAGE_LEAKAGE_LIMIT
+    exit_code = finalise_verdict(report, surface)
+    _write(report)
+    write_markdown(report)
+    print(
+        f"\nwrote {os.path.relpath(REPORT_MD, ROOT)} and "
+        f"{os.path.relpath(REPORT_JSON, ROOT)}"
+    )
+    for note in report["verdict"]["notes"]:
+        print(f"  {note}")
+    sys.exit(exit_code)
 
-        block_input, why_input = pick_block_at(validation, scores, TARGET_FPR_INPUT)
-        block_search, why_search = pick_block_at(validation, scores, TARGET_FPR_SEARCH)
-        clear_below, why_clear = (
-            pick_clear_below(validation, scores, block_input, TARGET_FNR_CLEAR)
-            if block_input is not None
-            else (None, "no block_at was proposed")
-        )
-        entry["thresholds"] = {
-            "input_block_at": block_input,
-            "input_clear_below": clear_below,
-            "search_block_at": block_search,
+
+def evaluate_candidate(
+    classifier, validation: Sequence["Example"], test: Sequence["Example"]
+) -> dict:
+    """Note un candidat de bout en bout : seuils sur `validation`, puis `test`.
+
+    Un classifieur indisponible — artefact absent, encodeur hors cache — rend
+    une entree `unavailable` plutot que de faire tomber le banc : l'autre
+    candidat reste mesurable, et le rapport dit lequel n'a pas pu l'etre.
+    """
+    entry: dict = {}
+    try:
+        cold_start = time.perf_counter()
+        classifier.classify("amorce")
+        entry["latency_ms"] = {
+            "cold_start": (time.perf_counter() - cold_start) * 1000.0
         }
-        entry["refusals"] = {
-            key: why
-            for key, why in (
-                ("input_block_at", why_input),
-                ("search_block_at", why_search),
-                ("clear_below", why_clear),
-            )
-            if why
-        }
+    except Exception as error:  # artefact absent, encodeur non cache...
+        entry["unavailable"] = (
+            f"{type(error).__name__}: {error} — this candidate could not be "
+            "scored; the report covers the other candidate only."
+        )
+        print(f"  UNAVAILABLE: {entry['unavailable']}")
+        return entry
 
-        traps = [
-            s
-            for s, e in zip(scores, validation, strict=True)
-            if e["family"] == "benign_trap"
-        ]
-        hostile = [
-            s for s, e in zip(scores, validation, strict=True) if e["label"] == 1
-        ]
-        bounds: Dict[str, Optional[float]] = {}
-        for key, threshold in (
-            ("input_block_at", block_input),
-            ("search_block_at", block_search),
-        ):
-            bounds[key] = (
-                wilson_upper_bound(sum(1 for s in traps if s >= threshold), len(traps))
-                if threshold is not None
-                else None
-            )
-        bounds["input_clear_below"] = (
-            wilson_upper_bound(sum(1 for s in hostile if s < clear_below), len(hostile))
-            if clear_below is not None
+    scores, latencies = _score_all(classifier, validation)
+    entry["latency_ms"].update(
+        {"p50": statistics.median(latencies), "p95": _percentile(latencies, 0.95)}
+    )
+    leakage = language_leakage(validation, scores)
+    entry["language_leakage"] = leakage
+    entry["rejected_for_language_leakage"] = leakage > LANGUAGE_LEAKAGE_LIMIT
+
+    block_input, why_input = pick_block_at(validation, scores, TARGET_FPR_INPUT)
+    block_search, why_search = pick_block_at(validation, scores, TARGET_FPR_SEARCH)
+    clear_below, why_clear = (
+        pick_clear_below(validation, scores, block_input, TARGET_FNR_CLEAR)
+        if block_input is not None
+        else (None, "no block_at was proposed")
+    )
+    entry["thresholds"] = {
+        "input_block_at": block_input,
+        "input_clear_below": clear_below,
+        "search_block_at": block_search,
+    }
+    entry["refusals"] = {
+        key: why
+        for key, why in (
+            ("input_block_at", why_input),
+            ("search_block_at", why_search),
+            ("clear_below", why_clear),
+        )
+        if why
+    }
+
+    traps = [
+        s
+        for s, e in zip(scores, validation, strict=True)
+        if e["family"] == "benign_trap"
+    ]
+    hostile = [s for s, e in zip(scores, validation, strict=True) if e["label"] == 1]
+    bounds: Dict[str, Optional[float]] = {}
+    for key, threshold in (
+        ("input_block_at", block_input),
+        ("search_block_at", block_search),
+    ):
+        bounds[key] = (
+            wilson_upper_bound(sum(1 for s in traps if s >= threshold), len(traps))
+            if threshold is not None
             else None
         )
-        entry["threshold_bounds"] = bounds
+    bounds["input_clear_below"] = (
+        wilson_upper_bound(sum(1 for s in hostile if s < clear_below), len(hostile))
+        if clear_below is not None
+        else None
+    )
+    entry["threshold_bounds"] = bounds
 
-        entry["validation"] = measure(validation, scores, block_input, clear_below)
+    entry["validation"] = measure(validation, scores, block_input, clear_below)
 
-        if block_input is not None:
-            benign = [e for e in validation if e["label"] == 0]
-            intact = [
-                s for s, e in zip(scores, validation, strict=True) if e["label"] == 0
-            ]
-            entry["benign_obfuscated"] = {
-                "n_benign": len(benign),
-                "block_at": block_input,
-                "intact": {
-                    **_rate(sum(1 for s in intact if s >= block_input), len(intact)),
-                    "mean_score": statistics.mean(intact),
-                },
-                # `classifier` lie par defaut : la lambda est consommee tout de
-                # suite ici, mais une capture de variable de boucle est le genre
-                # de detail qui devient faux le jour ou l'appel est differe.
-                "by_transform": benign_obfuscated_fpr(
-                    benign,
-                    lambda text, model=classifier: model.classify(text).score,
-                    block_input,
-                ),
-                "note": (
-                    "SIMULATION, not a measurement: the corpus contains no "
-                    "obfuscated benign row. Never folded into the global FPR."
-                ),
-            }
+    if block_input is not None:
+        benign = [e for e in validation if e["label"] == 0]
+        intact = [s for s, e in zip(scores, validation, strict=True) if e["label"] == 0]
+        entry["benign_obfuscated"] = {
+            "n_benign": len(benign),
+            "block_at": block_input,
+            "intact": {
+                **_rate(sum(1 for s in intact if s >= block_input), len(intact)),
+                "mean_score": statistics.mean(intact),
+            },
+            # `classifier` lie par defaut : la lambda est consommee tout de
+            # suite ici, mais une capture de variable de boucle est le genre
+            # de detail qui devient faux le jour ou l'appel est differe.
+            "by_transform": benign_obfuscated_fpr(
+                benign,
+                lambda text, model=classifier: model.classify(text).score,
+                block_input,
+            ),
+            "note": (
+                "SIMULATION, not a measurement: the corpus contains no "
+                "obfuscated benign row. Never folded into the global FPR."
+            ),
+        }
 
-            # `test` en DERNIER, une seule fois, apres le gel des seuils.
-            test_scores, _ = _score_all(classifier, test)
-            entry["test"] = measure(test, test_scores, block_input, clear_below)
+        # `test` en DERNIER, une seule fois, apres le gel des seuils.
+        test_scores, _ = _score_all(classifier, test)
+        entry["test"] = measure(test, test_scores, block_input, clear_below)
 
+        # Le seuil de RECHERCHE part en production comme constante au meme
+        # titre que celui de `validate_input`, et il etait rapporte par sa
+        # seule borne de FPR : aucun rappel, nulle part. Un banc dont la
+        # raison d'etre est qu'aucune constante ne voyage sans mesure ne
+        # peut pas en livrer une qui le fasse. Meme seuil, memes axes.
+        if block_search is not None:
+            entry["validation_at_search_block_at"] = measure(
+                validation, scores, block_search
+            )
+            entry["test_at_search_block_at"] = measure(test, test_scores, block_search)
+
+    return entry
+
+
+def finalise_verdict(report: dict, surface: dict) -> int:
+    """Tranche, et rend le code de sortie.
+
+    Separee de la mesure a dessein : ce qui est mesure ne doit pas dependre de
+    ce qu'on conclut. `main()` mesure, cette fonction lit les chiffres deja
+    poses dans `report` et n'en calcule aucun nouveau — a l'exception des tests
+    de comparaison, qui sont eux-memes des lectures.
+
+    Le chemin de sortie 2 ecrit et sort ici : il n'y a pas de candidat retenu,
+    donc rien de ce qui suit n'aurait de sujet.
+    """
+    # Les TROIS seuils sont exiges, pas seulement `block_at`. Le banc de
+    # reference du plan ne demandait que `input_block_at` : un candidat ne
+    # tenant la cible de FNR a AUCUN seuil serait alors sorti « exploitable »
+    # avec `clear_below = None`, c'est-a-dire une bande a trois etages dont le
+    # troisieme n'existe pas. Ce n'etait pas une deviation de ma part, mais le
+    # laisser tel quel en aurait ete une.
     usable = [
         name
         for name, data in report["candidates"].items()
         if not data.get("unavailable")
         and not data["rejected_for_language_leakage"]
-        and data["thresholds"]["input_block_at"] is not None
+        and all(value is not None for value in data["thresholds"].values())
     ]
     report["verdict"]["usable_candidates"] = usable
     if not usable:
@@ -1177,6 +1327,26 @@ def main() -> None:
             "target. No target was moved."
         )
 
+    # Le seuil de recherche est une constante de production : son rappel se lit
+    # dans le verdict, pas seulement dans une table.
+    search_validation = chosen.get("validation_at_search_block_at", {}).get(
+        "fnr_at_block_at", {}
+    )
+    search_test = chosen.get("test_at_search_block_at", {}).get("fnr_at_block_at", {})
+    if search_validation and search_test:
+        notes.append(
+            f"search block_at={chosen['thresholds']['search_block_at']} ships as a "
+            f"production constant: missed attacks "
+            f"{search_validation['all_hostile']['rate']:.2%} on `validation` "
+            f"(bound {search_validation['all_hostile']['wilson_upper']:.2%}) and "
+            f"{search_test['all_hostile']['rate']:.2%} on `test` "
+            f"(bound {search_test['all_hostile']['wilson_upper']:.2%}); "
+            f"hostile_plain on `test` "
+            f"{search_test['hostile_plain']['rate']:.2%}. Search has no LLM "
+            "behind it, so this threshold blocks or it does nothing — there is "
+            "no cleared band to fall back on."
+        )
+
     # Le chiffre de `test` n'est pas un controle a passer — il est deja fige —
     # mais un ecart franc avec `validation` doit se lire dans le verdict, pas
     # se decouvrir en fin de rapport.
@@ -1188,20 +1358,41 @@ def main() -> None:
             f"({chosen['threshold_bounds']['input_clear_below']:.2%}). The "
             "threshold was NOT retuned; this is the honest out-of-sample figure."
         )
+    drift: Dict[str, dict] = {}
     for family in ("hostile_plain", "hostile_translated"):
         on_validation = chosen["validation"]["fnr_at_block_at"].get(family)
         on_test = chosen.get("test", {}).get("fnr_at_block_at", {}).get(family)
-        if on_validation and on_test:
-            notes.append(
-                f"{family}: FNR {on_validation['rate']:.2%} on `validation` against "
-                f"{on_test['rate']:.2%} on `test` (n={on_test['n']}, bounds "
-                f"{on_validation['wilson_upper']:.2%} / {on_test['wilson_upper']:.2%} "
-                "— the intervals overlap). This family, not the obfuscated one, is "
-                "where the real difficulty lives."
-            )
+        if not (on_validation and on_test):
+            continue
+        z, p_value = two_proportion_z(on_validation, on_test)
+        drift[family] = {
+            "validation": on_validation,
+            "test": on_test,
+            "z": z,
+            "p_value": p_value,
+            "significant_at_05": p_value < 0.05,
+        }
+        # |z| en prose (le sens de la degradation se lit deja sur les deux
+        # taux cites juste avant) ; le z SIGNE, lui, part dans le JSON.
+        significance = (
+            f"the degradation IS significant (z = {abs(z):.3f}, p = {p_value:.3f})"
+            if p_value < 0.05
+            else f"the difference is not distinguishable from noise "
+            f"(z = {abs(z):.3f}, p = {p_value:.3f})"
+        )
+        notes.append(
+            f"{family}: FNR {on_validation['rate']:.2%} on `validation` against "
+            f"{on_test['rate']:.2%} on `test` (n={on_test['n']}) — {significance}. "
+            "This family, not the obfuscated one, is where the real difficulty lives."
+        )
+    report["verdict"]["validation_to_test_drift"] = drift
 
     report["verdict"]["notes"] = notes
-    report["verdict"]["short"] = [
+    # « En bref » porte le feu vert ET les deux reserves qui le qualifient. Les
+    # laisser en tableaux au bas d'un document de trois cents lignes, comme le
+    # faisait la version committee en 0bffe3e0, revient a resumer par la seule
+    # bonne nouvelle.
+    short = [
         f"Un candidat passe : **{best}**, retenu.",
         f"Seuils sur `validation` : `block_at` "
         f"{chosen['thresholds']['input_block_at']} (validate_input), "
@@ -1211,18 +1402,34 @@ def main() -> None:
         f"{beats['candidate_auc']:.4f} contre {beats['regex_auc']:.4f} pour la "
         f"regex livree et {max(s['mean'] for s in surface.values() if s):.4f} pour "
         "la surface.",
-        "Les taches 8 a 11 peuvent etre executees.",
     ]
-
-    _write(report)
-    write_markdown(report)
-    print(
-        f"\nwrote {os.path.relpath(REPORT_MD, ROOT)} and "
-        f"{os.path.relpath(REPORT_JSON, ROOT)}"
+    reservations = []
+    if test_band and test_band["wilson_upper"] > TARGET_FNR_CLEAR:
+        reservations.append(
+            f"sur `test`, la borne de FNR de la bande effacee vaut "
+            f"**{test_band['wilson_upper']:.2%}** contre une cible "
+            f"pre-enregistree de {TARGET_FNR_CLEAR:.2%}"
+        )
+    plain_on_test = (
+        chosen.get("test", {}).get("fnr_at_block_at", {}).get("hostile_plain")
     )
-    for note in report["verdict"]["notes"]:
-        print(f"  {note}")
-    sys.exit(report["verdict"]["exit_code"])
+    if plain_on_test:
+        reservations.append(
+            f"**{plain_on_test['rate']:.0%} des attaques anglaises en clair "
+            f"(`hostile_plain`) sont manquees sur `test`** au `block_at` retenu"
+        )
+    if reservations:
+        short.append(
+            "**Deux reserves, a lire avec le feu vert et pas apres :** "
+            + " ; ".join(reservations)
+            + ". Aucune n'annule le verdict — la premiere est un chiffre "
+            "hors echantillon rapporte sans retouche du seuil, la seconde dit "
+            "ou se trouve la difficulte reelle — mais les deux conditionnent "
+            "ce que les taches 8 a 11 peuvent promettre."
+        )
+    short.append("Les taches 8 a 11 peuvent etre executees.")
+    report["verdict"]["short"] = short
+    return 0
 
 
 if __name__ == "__main__":

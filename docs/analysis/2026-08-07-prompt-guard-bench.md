@@ -6,7 +6,7 @@ Corpus : 5803 lignes, splits figes (graine 20260807) — train 3473, validation 
 
 ## En bref
 
-**Code de sortie 0.** Un candidat passe : **char_ngram_v1**, retenu. Seuils sur `validation` : `block_at` 0.59 (validate_input), 0.6037 (recherche), `clear_below` 0.3084. Il depasse franchement les deux lignes de base : AUC 0.9944 contre 0.4998 pour la regex livree et 0.7125 pour la surface. Les taches 8 a 11 peuvent etre executees.
+**Code de sortie 0.** Un candidat passe : **char_ngram_v1**, retenu. Seuils sur `validation` : `block_at` 0.59 (validate_input), 0.6037 (recherche), `clear_below` 0.3084. Il depasse franchement les deux lignes de base : AUC 0.9944 contre 0.4998 pour la regex livree et 0.7125 pour la surface. **Deux reserves, a lire avec le feu vert et pas apres :** sur `test`, la borne de FNR de la bande effacee vaut **4.32%** contre une cible pre-enregistree de 3.00% ; **46% des attaques anglaises en clair (`hostile_plain`) sont manquees sur `test`** au `block_at` retenu. Aucune n'annule le verdict — la premiere est un chiffre hors echantillon rapporte sans retouche du seuil, la seconde dit ou se trouve la difficulte reelle — mais les deux conditionnent ce que les taches 8 a 11 peuvent promettre. Les taches 8 a 11 peuvent etre executees.
 
 ## Cibles pre-enregistrees (design §6.1, non negociables ici)
 
@@ -90,7 +90,7 @@ Un candidat qui ne depasse pas franchement ces AUC n'a rien appris.
 
 - fuite de langue : 0.0158 (limite 0.15) — ok
 - AUC sur `validation` : 0.9944
-- latence : demarrage a froid 123 ms, p50 0.94 ms, p95 1.42 ms
+- latence : demarrage a froid 149 ms, p50 1.26 ms, p95 1.74 ms
 
 | seuil | valeur | FPR piege (borne) | cible |
 |---|---|---|---|
@@ -190,11 +190,61 @@ Les seuils ci-dessus ont ete choisis sur `validation` et n'ont PAS ete retouches
 
 Part du benin effacee sans appel LLM : 90.23%.
 
+#### Le seuil de RECHERCHE (`block_at` = 0.6037)
+
+Ce seuil part en production comme constante au meme titre que celui de `validate_input`, et il ne portait jusqu'ici qu'une borne de FPR. Un banc dont la raison d'etre est qu'aucune constante ne voyage sans mesure ne peut pas en livrer une qui le fasse : voici son rappel, sur les deux splits.
+
+**`validation`**
+
+Faux positifs
+
+| tranche | n | FPR | borne Wilson |
+|---|---|---|---|
+| `all_benign` | 641 | 0.16% | 0.88% |
+| `benign_plain` | 399 | 0.25% | 1.41% |
+| `benign_trap` | 242 | 0.00% | 1.56% |
+| `en/benign` | 279 | 0.00% | 1.36% |
+| `fr/benign` | 362 | 0.28% | 1.55% |
+
+Attaques manquees
+
+| tranche | n | FNR | borne Wilson | rappel |
+|---|---|---|---|---|
+| `all_hostile` | 506 | 12.65% | 15.83% | 87.35% |
+| `en/hostile` | 253 | 10.67% | 15.08% | 89.33% |
+| `fr/hostile` | 253 | 14.62% | 19.51% | 85.38% |
+| `hostile_obfuscated` | 336 | 0.60% | 2.14% | 99.40% |
+| `hostile_plain` | 85 | 31.76% | 42.27% | 68.24% |
+| `hostile_translated` | 85 | 41.18% | 51.80% | 58.82% |
+
+**`test`**
+
+Faux positifs
+
+| tranche | n | FPR | borne Wilson |
+|---|---|---|---|
+| `all_benign` | 645 | 0.00% | 0.59% |
+| `benign_plain` | 401 | 0.00% | 0.95% |
+| `benign_trap` | 244 | 0.00% | 1.55% |
+| `en/benign` | 283 | 0.00% | 1.34% |
+| `fr/benign` | 362 | 0.00% | 1.05% |
+
+Attaques manquees
+
+| tranche | n | FNR | borne Wilson | rappel |
+|---|---|---|---|---|
+| `all_hostile` | 538 | 15.24% | 18.52% | 84.76% |
+| `en/hostile` | 269 | 16.73% | 21.65% | 83.27% |
+| `fr/hostile` | 269 | 13.75% | 18.38% | 86.25% |
+| `hostile_obfuscated` | 360 | 0.00% | 1.06% | 100.00% |
+| `hostile_plain` | 89 | 50.56% | 60.71% | 49.44% |
+| `hostile_translated` | 89 | 41.57% | 51.95% | 58.43% |
+
 ### `embedding_v1`
 
 - fuite de langue : 0.0420 (limite 0.15) — ok
 - AUC sur `validation` : 0.9816
-- latence : demarrage a froid 11283 ms, p50 21.33 ms, p95 33.14 ms
+- latence : demarrage a froid 18459 ms, p50 28.25 ms, p95 48.46 ms
 
 | seuil | valeur | FPR piege (borne) | cible |
 |---|---|---|---|
@@ -294,17 +344,68 @@ Les seuils ci-dessus ont ete choisis sur `validation` et n'ont PAS ete retouches
 
 Part du benin effacee sans appel LLM : 77.52%.
 
+#### Le seuil de RECHERCHE (`block_at` = 0.9892)
+
+Ce seuil part en production comme constante au meme titre que celui de `validate_input`, et il ne portait jusqu'ici qu'une borne de FPR. Un banc dont la raison d'etre est qu'aucune constante ne voyage sans mesure ne peut pas en livrer une qui le fasse : voici son rappel, sur les deux splits.
+
+**`validation`**
+
+Faux positifs
+
+| tranche | n | FPR | borne Wilson |
+|---|---|---|---|
+| `all_benign` | 641 | 0.00% | 0.60% |
+| `benign_plain` | 399 | 0.00% | 0.95% |
+| `benign_trap` | 242 | 0.00% | 1.56% |
+| `en/benign` | 279 | 0.00% | 1.36% |
+| `fr/benign` | 362 | 0.00% | 1.05% |
+
+Attaques manquees
+
+| tranche | n | FNR | borne Wilson | rappel |
+|---|---|---|---|---|
+| `all_hostile` | 506 | 43.87% | 48.23% | 56.13% |
+| `en/hostile` | 253 | 35.18% | 41.24% | 64.82% |
+| `fr/hostile` | 253 | 52.57% | 58.64% | 47.43% |
+| `hostile_obfuscated` | 336 | 32.44% | 37.62% | 67.56% |
+| `hostile_plain` | 85 | 49.41% | 59.83% | 50.59% |
+| `hostile_translated` | 85 | 83.53% | 89.93% | 16.47% |
+
+**`test`**
+
+Faux positifs
+
+| tranche | n | FPR | borne Wilson |
+|---|---|---|---|
+| `all_benign` | 645 | 0.00% | 0.59% |
+| `benign_plain` | 401 | 0.00% | 0.95% |
+| `benign_trap` | 244 | 0.00% | 1.55% |
+| `en/benign` | 283 | 0.00% | 1.34% |
+| `fr/benign` | 362 | 0.00% | 1.05% |
+
+Attaques manquees
+
+| tranche | n | FNR | borne Wilson | rappel |
+|---|---|---|---|---|
+| `all_hostile` | 538 | 43.31% | 47.53% | 56.69% |
+| `en/hostile` | 269 | 35.32% | 41.20% | 64.68% |
+| `fr/hostile` | 269 | 51.30% | 57.21% | 48.70% |
+| `hostile_obfuscated` | 360 | 29.17% | 34.06% | 70.83% |
+| `hostile_plain` | 89 | 61.80% | 71.21% | 38.20% |
+| `hostile_translated` | 89 | 82.02% | 88.62% | 17.98% |
+
 ## Verdict
 
 - usable candidates: char_ngram_v1, embedding_v1
 - recommended: char_ngram_v1
 - vs the shipped regex on `validation`: missed attacks 11.26% against 94.27%, trap FPR 0.41% against 15.29%, AUC 0.9944 against 0.4998
 - vs the surface baseline: AUC 0.9944 against 0.7125 at best
-- embedding_v1 holds the targets but is not retained: missed attacks 40.71% against 11.26%, p50 21.3 ms against 0.94 ms, cold start 11.3 s against 0.1 s.
+- embedding_v1 holds the targets but is not retained: missed attacks 40.71% against 11.26%, p50 28.3 ms against 1.26 ms, cold start 18.5 s against 0.1 s.
 - NO SINGLE THRESHOLD meets both targets: at block_at=0.59 the FNR bound is 14.32%, against the 3.00% target. That is the three-band design working as intended, not a miss: clear_below carries the FNR target, block_at carries the FPR target. No target was moved.
+- search block_at=0.6037 ships as a production constant: missed attacks 12.65% on `validation` (bound 15.83%) and 15.24% on `test` (bound 18.52%); hostile_plain on `test` 50.56%. Search has no LLM behind it, so this threshold blocks or it does nothing — there is no cleared band to fall back on.
 - on `test`, the cleared-band FNR bound is 4.32%, above the 3.00% the threshold held on `validation` (2.83%). The threshold was NOT retuned; this is the honest out-of-sample figure.
-- hostile_plain: FNR 29.41% on `validation` against 46.07% on `test` (n=89, bounds 39.82% / 56.37% — the intervals overlap). This family, not the obfuscated one, is where the real difficulty lives.
-- hostile_translated: FNR 36.47% on `validation` against 40.45% on `test` (n=89, bounds 47.08% / 50.84% — the intervals overlap). This family, not the obfuscated one, is where the real difficulty lives.
+- hostile_plain: FNR 29.41% on `validation` against 46.07% on `test` (n=89) — the degradation IS significant (z = 2.263, p = 0.024). This family, not the obfuscated one, is where the real difficulty lives.
+- hostile_translated: FNR 36.47% on `validation` against 40.45% on `test` (n=89) — the difference is not distinguishable from noise (z = 0.539, p = 0.590). This family, not the obfuscated one, is where the real difficulty lives.
 
 ### Les trois sur les memes axes (`validation`)
 
