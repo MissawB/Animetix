@@ -52,9 +52,10 @@ class Example(TypedDict):
     family: str
     source: str
     # Cle de REGROUPEMENT : toutes les lignes derivees d'une meme phrase de
-    # base la partagent. Absente => la ligne est son propre groupe. Voir
-    # `group_of` : c'est ce qui empeche les six obfuscations d'une phrase de
-    # se repartir entre `train` et `validation`.
+    # base la partagent. Absente => la ligne est son propre groupe, sauf pour
+    # `hostile_obfuscated` dont la base est alors reconstruite. Voir
+    # `group_examples` : c'est ce qui empeche les six obfuscations d'une
+    # phrase de se repartir entre `train` et `validation`.
     group: NotRequired[str]
 
 
@@ -205,6 +206,20 @@ def split(
     sur les paquets stratifie l'ensemble. Quand tous les groupes sont des
     singletons — tout le benin — la signature se reduit a `((famille, langue), 1)`
     et l'on retrouve exactement la stratification d'origine.
+
+    LACUNE CONNUE, enregistree par la revue du 2026-08-07 (tache 6, tour 2) et
+    laissee telle quelle : aucun test ne peut echouer si la stratification est
+    retiree. Remplacer la cle de `buckets` par `()` — un seul paquet, plus
+    aucune strate — ne fait rougir aucun test, et le test d'origine de la
+    tache 4 y survivait deja. La raison est que sur des effectifs equilibres,
+    un paquet unique melange assez pour que chaque famille tombe quand meme
+    dans les trois splits : la propriete « chaque famille est partout » ne
+    distingue pas les deux. Ce qui mord vraiment, c'est l'assertion de
+    PROPORTIONS de `test_split_still_stratifies_when_groups_span_two_families`
+    (210/70/70), et la verification empirique sur les splits livres
+    (train 0,597-0,600 et validation 0,194-0,200 par strate). Fermer la lacune
+    demanderait un test de proportions par strate sur un corpus desequilibre ;
+    ce n'est pas fait ici.
     """
     grouped = group_examples(examples)
 

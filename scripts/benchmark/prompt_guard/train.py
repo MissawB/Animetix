@@ -152,7 +152,15 @@ def verify_corpus_fingerprint(payload: dict, root: Path = ROOT) -> None:
     vues a l'entrainement, en silence.
     """
     recorded = payload.get("corpus")
-    if not isinstance(recorded, dict) or "files" not in recorded:
+    # `listing` est EXIGE, pas teste avant usage : un `if "listing" in recorded`
+    # laisserait une charge utile sans listing passer avec le controle de
+    # fichier ajoute silencieusement saute — exactement le genre de garde qui
+    # ne peut pas echouer.
+    if (
+        not isinstance(recorded, dict)
+        or "files" not in recorded
+        or "listing" not in recorded
+    ):
         raise ValueError(
             "splits.json carries no corpus fingerprint — it predates the "
             "self-verifying format and cannot be trusted; re-run train.py"
@@ -183,7 +191,7 @@ def verify_corpus_fingerprint(payload: dict, root: Path = ROOT) -> None:
             )
 
     actual_listing = corpus_listing(root)
-    if "listing" in recorded and actual_listing != recorded["listing"]:
+    if actual_listing != recorded["listing"]:
         added = sorted(set(actual_listing) - set(recorded["listing"]))
         removed = sorted(set(recorded["listing"]) - set(actual_listing))
         if added:
@@ -260,11 +268,11 @@ def verify_splits(splits: Dict[str, List[Example]], examples: List[Example]) -> 
             f"splits do not cover the corpus — missing {missing}, extra {extra}"
         )
 
-    strata = {
-        (example["family"], example["lang"])
-        for part in splits.values()
-        for example in part
-    }
+    # Les strates attendues viennent du CORPUS, pas des splits : derivees des
+    # splits, elles auraient la meme forme auto-realisante que le comptage
+    # d'effectif corrige plus haut — une strate absente PARTOUT ne serait
+    # jamais reclamee.
+    strata = {(example["family"], example["lang"]) for example in examples}
     for name, part in splits.items():
         present = {(example["family"], example["lang"]) for example in part}
         missing_strata = strata - present
@@ -274,7 +282,6 @@ def verify_splits(splits: Dict[str, List[Example]], examples: List[Example]) -> 
                 f"{sorted(missing_strata)}"
             )
 
-    split_of_group: Dict[str, str] = {}
     for group_key, group in group_examples(examples).items():
         homes = {seen[dedup_key(example)] for example in group}
         if len(homes) > 1:
@@ -284,7 +291,6 @@ def verify_splits(splits: Dict[str, List[Example]], examples: List[Example]) -> 
                 "row of a group must land in the same split, or recall is "
                 "measured on sentences already seen in another form"
             )
-        split_of_group[group_key] = homes.pop()
 
 
 def build_splits_payload(
