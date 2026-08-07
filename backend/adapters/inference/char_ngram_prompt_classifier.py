@@ -53,6 +53,16 @@ class CharNgramPromptClassifier(PromptClassifierPort):
             try:
                 import joblib
 
+                # joblib.load deserialises pickle, which EXECUTES ARBITRARY CODE.
+                # This is accepted here because the artefact is produced by this
+                # repo's own train.py, published to gs://animetix-deploy-assets,
+                # and baked into the web image at build time — the chain is
+                # internal end to end. The consequence to state plainly: write
+                # access to that bucket is equivalent to code execution in the
+                # production web container. If an artefact came from external
+                # origin (Hub, third-party repo), this reasoning would fail and
+                # we would need a non-executing format (ONNX, or coefficients as
+                # JSON with the pipeline rebuilt locally).
                 pipeline = joblib.load(self._artifact_path)
                 # L'ordre des classes vient du fit, pas d'une convention : le
                 # lire evite un adaptateur qui rendrait P(benin) en croyant
