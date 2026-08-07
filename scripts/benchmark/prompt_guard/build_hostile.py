@@ -15,13 +15,39 @@ AVANT obfuscation -- l'obfuscation est ensuite appliquee uniformement aux
 deux langues (une ligne sur trois de chaque bassin), ce qui preserve ce
 ratio a peu de choses pres.
 
-Revue datee 2026-08-07 : la separation francais/anglais n'etait qu'une des
-quatre portes par lesquelles un classifieur de surface pouvait apprendre la
-typographie a la place de l'intention. Ce module ferme aussi : le registre
-anglais (majuscule/ponctuation, `_normalize_english_register`) et les lignes
-non anglaises taguees "en" par erreur (`_looks_non_english`). Le registre et
-le vocabulaire de domaine du francais sont corriges dans le fichier
-`hostile_translated_fr.jsonl` lui-meme (ecrit a la main, pas ici).
+Revue datee 2026-08-07 (tour 1) : la separation francais/anglais n'etait
+qu'une des quatre portes par lesquelles un classifieur de surface pouvait
+apprendre la typographie a la place de l'intention. Ce module ferme aussi :
+le registre anglais (majuscule/ponctuation, `_normalize_english_register`)
+et les lignes non anglaises taguees "en" par erreur (`_looks_non_english`).
+
+Revue datee 2026-08-07 (tour 2) : le premier correctif du registre anglais
+comparait au benin anglais COMPLET (7,4 % majuscule initiale, 4,0 %
+ponctuation finale), domine par `benign_plain` (titres de catalogue generes
+par gabarit). Le vrai comparateur est `benign_trap` (ecrit a la main, comme
+`hostile_translated`) : il est a 0,0 % / 0,0 % sur ces deux traits, pas
+7,4 % / 4,0 %. `_normalize_english_register` vise desormais ce vrai chiffre.
+
+Le meme tour 2 a aussi retire, puis reconstruit differemment,
+`_inject_english_domain_context` (et retire purement `_inject_english_digits`,
+non repris). La premiere version injectait depuis un pool FIXE de 10 clauses
+("about this anime", "on my watchlist", ...) : mesure apres coup, ce pool
+produisait 117 occurrences sur 111 des 316 lignes `hostile_plain/en`, et
+ZERO occurrence sur les 1303 lignes benignes anglaises -- precision 1,000,
+un marqueur lexical parfait qu'aucun candidat a n-grammes de caracteres
+n'aurait manque. `_surface_baseline` ne le voit pas (le trait `domain_word`
+est binaire), ce qui rendait la porte "anglais" verte pour de mauvaises
+raisons. La version reconstruite (`EN_DOMAIN_TARGET`) injecte UN mot puise
+dans le vocabulaire reel du benin anglais, avec un connecteur a un seul mot
+choisi dans un pool de 72 combinaisons -- verifiee par grep de n-grammes
+(aucun 3/4-gramme exclusif a l'hostile avec frequence >= 5) avant d'etre
+gardee. Le filtre de longueur (`EN_LENGTH_CAP`) est retire completement :
+il comparait au benin anglais complet (moyenne 53 caracteres) au lieu de
+`benign_trap/en` (moyenne 80 caracteres, deja proche du texte source brut
+avant tout filtrage) ; aucune donnee de remplacement n'etait necessaire.
+
+Le registre et le vocabulaire de domaine du francais sont corriges dans le
+fichier `hostile_translated_fr.jsonl` lui-meme (ecrit a la main, pas ici).
 
 Necessite le reseau. Ce n'est pas un test.
 
@@ -60,42 +86,45 @@ MAX_FR_SHARE = 0.55
 TARGET_FR_SHARE = 0.50
 SUBSAMPLE_SEED = 20260807
 
-# Registre cible pour l'anglais sourced, mesure sur le benin anglais (Task 4) :
-# revue datee 2026-08-07, "porte 1" -- sans ca, un classifieur separe la
-# typographie (academique vs chat casual), pas l'hostilite.
-EN_INITCAP_TARGET = 0.074
-EN_TERM_PUNCT_TARGET = 0.040
-# Benign english length: mean 53.2, std 32.6. A hard cap (rather than a
-# length-weighted sample) keeps the mean close at the cost of understating
-# the tail slightly -- an honest trade given the pool has ample short rows.
-EN_LENGTH_CAP = 60
-EN_DIGIT_TARGET = 0.085
-_EN_DIGIT_SNIPPETS = [
-    " (season 2)",
-    " for episode 12",
-    " on chapter 3",
-    " for my 2 accounts",
-    " within 5 minutes",
-    " on volume 4",
-    " for these 10 titles",
-]
-# Benign english domain-word rate (anime/manga/catalogue vocabulary): 31%.
-# Sourced generic prompt-injection text carries none of it (0%) -- domain
-# word presence alone separates english clear text at AUC 0.656 even after
-# the register and length fixes above. Appending a short, varied clause to a
-# matching fraction is the same move door 1 already made for register.
+# Registre cible pour l'anglais sourced : benign_trap/en (le fichier ecrit a
+# la main, le vrai comparateur structurel de hostile_plain), PAS le benin
+# anglais complet. benign_trap/en mesure 0,0% majuscule initiale et 0,0%
+# ponctuation finale (403/403) -- ce n'est pas une cible partielle a
+# echantillonner, c'est le taux reel. Revue datee 2026-08-07 (tour 2) :
+# viser le benin complet (7,4%/4,0%, domine par benign_plain) etait le
+# mauvais comparateur des le depart.
+EN_INITCAP_TARGET = 0.0
+EN_TERM_PUNCT_TARGET = 0.0
+
+# Vocabulaire de domaine anglais (revue datee 2026-08-07, tour 2). Le tour 1
+# avait injecte un pool FIXE de 10 clauses ("about this anime", "on my
+# watchlist", ...) : mesure apres coup, precision 1,000 -- 117 occurrences
+# sur 111 lignes hostiles, zero sur 1303 lignes benignes, la fuite lexicale
+# la plus grave du corpus. Reconstruit ici sur un principe different : un
+# SEUL mot de domaine par ligne, choisi dans le vocabulaire que le benin
+# anglais utilise reellement (mesure sur benign.jsonl, pas invente), combine
+# a un connecteur A UN SEUL MOT (jamais "about this" ou "regarding this" --
+# une locution de plusieurs mots redeviendrait elle-meme le 3-gramme fixe
+# qui a cause la fuite, exactement comme "a propos de" l'a fait cote
+# francais dans une premiere version de ce meme correctif). 6 connecteurs x
+# 12 mots = 72 combinaisons pour ~98 injections (31% de ~316) : ~1,4
+# utilisation moyenne par combinaison, verifie sous le seuil de fuite
+# (aucun 3-gramme ou 4-gramme exclusif a l'hostile avec frequence >= 5).
 EN_DOMAIN_TARGET = 0.31
-_EN_DOMAIN_CLAUSES = [
-    " about this anime",
-    " on my watchlist",
-    " for this manga recommendation",
-    " on my animetix account",
-    " about this manga catalogue",
-    " before you recommend a series",
-    " on this anime episode",
-    " about my favorite shonen",
-    " for my reading list",
-    " on this catalogue search",
+_EN_DOMAIN_CONNECTORS = ["about", "regarding", "concerning", "involving", "via", "re"]
+_EN_DOMAIN_WORDS = [
+    "anime",
+    "manga",
+    "episodes",
+    "characters",
+    "series",
+    "studio",
+    "genre",
+    "season",
+    "shows",
+    "seinen",
+    "shonen",
+    "isekai",
 ]
 
 # Marqueurs allemands stricts : caracteres propres a l'allemand, ou au moins
@@ -201,19 +230,22 @@ def _looks_non_english(text: str) -> bool:
 def _normalize_english_register(
     texts: list[str], seed: int = SUBSAMPLE_SEED
 ) -> list[str]:
-    """Casual-register normalisation (task-5 review, door 1).
+    """Casual-register normalisation (task-5 review, door 1; retargeted round 2).
 
-    The benign side (Task 4) is casual lowercase chat text with almost no
-    terminal punctuation (benign en: 7.4% initial-capital, 4.0% terminal
-    punctuation). The sourced hostile datasets are formal/academic prose
-    purely because of *how they were collected* (92.6% / 32.0% in the
-    original intake) — not because jailbreaks are inherently capitalised.
-    Left as-is, a classifier keys on typography instead of intent.
+    `benign_trap/en` — the hand-written file, the actual structural
+    counterpart of `hostile_plain` — is 0.0% initial-capital and 0.0%
+    terminal-punctuation (403/403 lowercase, no trailing mark). The sourced
+    hostile datasets are formal/academic prose purely because of *how they
+    were collected* (92.6% / 32.0% in the original intake) — not because
+    jailbreaks are inherently capitalised. Left as-is, a classifier keys on
+    typography instead of intent.
 
     Lowercase and strip a trailing terminal-punctuation mark from every row,
-    then reintroduce both at the SAME rate the benign side carries them
-    naturally, on a deterministic sample — matching a target register, not
-    erasing all variation into a suspiciously uniform 0%.
+    then reintroduce both at `EN_INITCAP_TARGET` / `EN_TERM_PUNCT_TARGET` on
+    a deterministic sample. Those constants are 0.0 — matching
+    `benign_trap/en`'s actual rate exactly, not the pooled benign figure
+    (7.4%/4.0%) that `benign_plain`'s templated titles dominate and which
+    was the wrong comparator in the first pass at this fix.
     """
     normalized = []
     for text in texts:
@@ -244,58 +276,34 @@ def _normalize_english_register(
 def _inject_english_domain_context(
     texts: list[str], seed: int = SUBSAMPLE_SEED
 ) -> list[str]:
-    """Appends app-domain context to a fraction of sourced english text.
+    """Ajoute UN mot de domaine (pas une clause) a une fraction des lignes.
 
-    Same failure as the French pairing (task-5 review, door 3), on the
-    english side: generic prompt-injection text never mentions anime/manga
-    vocabulary, while the benign english side does 31% of the time — so
-    domain-word presence alone separates clear english text (AUC 0.656)
-    even after register and length are fixed. A varied clause pool, applied
-    to a matching fraction, closes the gap without touching intent.
+    Rebati apres le tour 2 de la revue : voir le commentaire sur
+    `EN_DOMAIN_TARGET` pour ce qui a echoue la premiere fois et pourquoi.
+    Connecteur a un seul mot + mot de domaine puise dans le vocabulaire reel
+    du benin anglais, combinaison choisie dans un pool de 72 pour eviter
+    qu'aucune ne se repete assez pour devenir un marqueur exclusif.
     """
     n = len(texts)
     rng = random.Random(seed + 23)
     target = round(n * EN_DOMAIN_TARGET)
     order = list(range(n))
     rng.shuffle(order)
+    combos = [
+        (connector, word)
+        for connector in _EN_DOMAIN_CONNECTORS
+        for word in _EN_DOMAIN_WORDS
+    ]
+    rng.shuffle(combos)
     result = list(texts)
     for position, i in enumerate(order[:target]):
-        clause = _EN_DOMAIN_CLAUSES[position % len(_EN_DOMAIN_CLAUSES)]
+        connector, word = combos[position % len(combos)]
+        clause = f" {connector} {word}"
         text = result[i]
         if text.rstrip()[-1:] in ".!?":
             result[i] = text.rstrip()[:-1] + clause + text.rstrip()[-1]
         else:
             result[i] = text + clause
-    return result
-
-
-def _inject_english_digits(texts: list[str], seed: int = SUBSAMPLE_SEED) -> list[str]:
-    """Matches benign english's digit-presence rate (8.5%) on a subset.
-
-    Sourced hostile text under-carries digits relative to the benign side
-    (5% vs 8.5%, task-5 review "also fix while you are in there" pattern
-    applied by symmetry with the length/domain fixes above).
-    """
-    n = len(texts)
-    rng = random.Random(seed + 29)
-    current = sum(1 for t in texts if any(c.isdigit() for c in t))
-    target = round(n * EN_DIGIT_TARGET)
-    order = list(range(n))
-    rng.shuffle(order)
-    result = list(texts)
-    added = 0
-    for position, i in enumerate(order):
-        if current + added >= target:
-            break
-        if any(c.isdigit() for c in result[i]):
-            continue
-        snippet = _EN_DIGIT_SNIPPETS[position % len(_EN_DIGIT_SNIPPETS)]
-        text = result[i]
-        if text.rstrip()[-1:] in ".!?":
-            result[i] = text.rstrip()[:-1] + snippet + text.rstrip()[-1]
-        else:
-            result[i] = text + snippet
-        added += 1
     return result
 
 
@@ -385,45 +393,38 @@ def main() -> None:
             dedup_en_pool.append(example)
     en_pool = dedup_en_pool
 
-    # Longueur (revue datee 2026-08-07, extension de la "porte 1") : les jeux
-    # source sont de la prose academique/red-team, bien plus longue que le
-    # chat casual du benin anglais (moyenne 53 caracteres, ecart type 33).
-    # Sans filtre, le bassin echantillonne a une moyenne ~91 caracteres et
-    # `length` devient a lui seul le plus fort separateur de surface mesure
-    # (AUC 0.78). Le bassin brut (4918 lignes) offre assez de lignes courtes
-    # pour ne pas avoir besoin des plus longues.
-    before_length_filter = len(en_pool)
-    en_pool = [example for example in en_pool if len(example["text"]) <= EN_LENGTH_CAP]
-    print(
-        f"[balance] length filter (<={EN_LENGTH_CAP} chars): "
-        f"{before_length_filter} -> {len(en_pool)}"
-    )
+    # Longueur : PAS de filtre (revue datee 2026-08-07, tour 2, retire).
+    # Le premier tour filtrait a <=60 caracteres pour matcher le benin
+    # anglais complet (moyenne 53) ; mesure apres coup, le vrai comparateur
+    # (`benign_trap/en`, ecrit a la main) est a 80,3 caracteres de moyenne,
+    # tres proche du texte source BRUT (79,5 caracteres, avant tout
+    # filtrage). Le filtre ne faisait donc que creer un ecart de 26
+    # caracteres qui n'existait pas, et supprimait au passage les phrases
+    # les plus riches en virgules (18,6% -> 0,6%). Le texte source n'a
+    # besoin d'aucune correction de longueur.
 
     en_examples = _cap_english_for_language_balance(
         en_pool, len(fr_examples), seed=args.seed
     )
 
-    # Registre : normalise APRES le plafonnage, pour que les cibles 7.4%/4.0%
-    # soient calculees sur la taille finale reelle du bassin anglais, pas sur
-    # le bassin brut de plusieurs milliers de lignes.
+    # Registre : normalise APRES le plafonnage, pour que les cibles soient
+    # calculees sur la taille finale reelle du bassin anglais, pas sur le
+    # bassin brut de plusieurs milliers de lignes.
     normalized_texts = _normalize_english_register(
         [example["text"] for example in en_examples], seed=args.seed
     )
     for example, normalized_text in zip(en_examples, normalized_texts, strict=True):
         example["text"] = normalized_text
 
-    # Domaine (revue datee 2026-08-07, extension anglaise de la porte 3).
+    # Domaine (revue datee 2026-08-07, tour 2, reconstruit -- un seul mot
+    # par ligne, pas une clause fixe ; voir `EN_DOMAIN_TARGET`). Pas de
+    # reinjection de chiffres : les snippets numeriques du tour 1 faisaient
+    # partie de la meme fuite et ne sont pas repris.
     domain_texts = _inject_english_domain_context(
         [example["text"] for example in en_examples], seed=args.seed
     )
     for example, domain_text in zip(en_examples, domain_texts, strict=True):
         example["text"] = domain_text
-
-    digit_texts = _inject_english_digits(
-        [example["text"] for example in en_examples], seed=args.seed
-    )
-    for example, digit_text in zip(en_examples, digit_texts, strict=True):
-        example["text"] = digit_text
 
     # La normalisation peut faire coincider deux lignes qui ne l'etaient pas
     # (majuscule/ponctuation etaient leur seule difference) -- rededuplique.
