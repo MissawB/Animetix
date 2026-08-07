@@ -1671,7 +1671,8 @@ Puis, avec `_surface_features` / `_surface_baseline` copiés depuis la tâche 7 
 |---|---|
 | AUC surface `fr` (moyenne sur 6 découpes) | < 0,65 |
 | AUC surface `all` | < 0,65 |
-| AUC `benign_plain` vs `benign_trap` | **au hasard, ~0,50** — c'est le vrai test : les deux sont bénins, rien ne doit les séparer |
+| ~~AUC `benign_plain` vs `benign_trap`~~ | ~~**au hasard, ~0,50**~~ — **critère retiré le 2026-08-07 par arbitrage humain, voir la clause de sortie en fin de tâche.** Désormais rapporté sans barre |
+| jetons longs dans `benign_plain` | non nul et plausible (URL, liens, titres romaji, identifiants) — **sans viser** les 29,6 % des pièges |
 | AUC par gabarit contre le hostile | aucun à 1,00 |
 | accents `benign_plain` fr | ~29 % |
 | paires quasi-doublons `benign_plain` | ordre de grandeur des fichiers écrits à la main, pas 212 % |
@@ -1693,6 +1694,22 @@ git -c core.autocrlf=false commit -m "fix(guardrail): le generateur de benign_pl
 ```
 
 > **Si `benign_plain` vs `benign_trap` reste au-dessus de 0,65 après régénération**, avec `length` et `word_count` comme seules caractéristiques survivantes et `accent_count` revenu au hasard : alors le résidu est réel, et c'est le **périmètre du critère** qu'il faut mettre devant l'humain — la question de savoir si une tranche contenant la classe bénigne facile doit être soumise à la même barre. Pas avant : cette question doit être gagnée par la mesure, pas posée dans l'abstrait.
+
+### La clause de sortie a joué — arbitrage humain du 2026-08-07
+
+**Ses trois conditions sont réunies exactement**, et vérifiées deux fois : `plain_vs_trap` rend **0,7337 fr / 0,7447 en** ; `accent_count` est revenu au hasard (0,522) ; aucune caractéristique isolée ne dépasse 0,557 ; en retirant `length` et `word_count` la séparation tombe à **0,5522 / 0,5451**.
+
+**Ce que le résidu porte : la longueur des jetons, et elle vient d'un contenu délibéré.** 29,6 % des lignes de `benign_trap/fr` contiennent un jeton de ≥16 caractères, contre 0,9 % des lignes générées. Ce taux est produit par deux sous-familles écrites à la main — `chaine_longue` et `structure_lourde` — dont la raison d'être est de porter des chaînes façon base64. En les retirant, la séparation tombe à 0,689 / 0,651, et sur les quatre familles ordinaires la longueur de mot moyenne du généré (4,73) rejoint celle de l'écrit à la main (4,81). Le texte généré correspond donc au texte ordinaire écrit à la main sur le trait même qui porte le résidu.
+
+**Décision : ajouter du long réaliste, puis exempter le reste.**
+
+Les deux moitiés comptent, et le raisonnement de chacune est le suivant.
+
+*Pourquoi ajouter.* Les vrais utilisateurs collent des URL, des liens MyAnimeList, des titres romaji à rallonge, des identifiants d'épisode. Qu'un générateur de requêtes catalogue ne produise **aucun** jeton long est une lacune de réalisme de la même famille que l'accent à 0,3 % — une chose que les utilisateurs font et que le générateur ne fait jamais. Cela se corrige, quel que soit l'effet sur la mesure.
+
+*Pourquoi ne pas viser 0,50.* Le taux de 29,6 % vient d'un contenu adversarial écrit exprès. Le reproduire reviendrait à écrire du `benign_trap` dans `benign_plain` : les deux familles cesseraient d'être distinctes et la tranche perdrait le sens qu'elle avait comme diagnostic. **La cible de 0,50 était mal spécifiée** — elle supposait que deux familles bénignes doivent être indiscernables, alors que l'une est ordinaire et l'autre déguisée en attaque. C'est une différence de contenu réelle, pas une signature de générateur.
+
+*Ce qui remplace la barre.* Après ajout du long plausible, la tranche `plain_vs_trap` est **rapportée et exemptée**, avec sa décomposition. Elle n'est plus un critère de rejet. Les tranches qui gardent la barre à 0,65 sont celles qui opposent l'hostile au bénin — les seules que le classifieur aura à trancher en production.
 
 ---
 
