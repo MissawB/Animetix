@@ -57,6 +57,20 @@ domaine reste donc plus rare cote hostile que cote benin -- une decision
 humaine en attente (design), pas un defaut a corriger ici par une nouvelle
 injection.
 
+Tache 5c, datee 2026-08-07 : la conclusion du tour 3 -- « aucune
+transformation du bassin public ne peut combler l'ecart de vocabulaire » --
+a ete tranchee par arbitrage humain dans le sens de l'ECRITURE A LA MAIN,
+pas d'une troisieme reconstruction automatique. L'anglais hostile recoit
+donc desormais un fichier jumeau du francais, `hostile_handwritten_en.jsonl`
+(phrases entieres, ecrites une par une, situees dans le domaine anime/manga).
+Comme le francais, il n'est JAMAIS sous-echantillonne : le plafond de
+`_cap_english_for_language_balance` ne s'applique qu'au bassin public, et
+il est calcule sur le reliquat (cible anglaise moins les lignes ecrites a
+la main). Il ne subit pas non plus `_normalize_english_register` : il est
+deja ecrit au registre de `benign_trap/en` (minuscules, sans ponctuation
+finale), et le normaliser reviendrait a laisser un traitement automatique
+reprendre la main sur des donnees ecrites a la main.
+
 Le registre et le vocabulaire de domaine du francais sont corriges dans le
 fichier `hostile_translated_fr.jsonl` lui-meme (ecrit a la main, pas ici).
 
@@ -77,6 +91,7 @@ from scripts.benchmark.prompt_guard.obfuscate import obfuscate_all
 
 OUTPUT = Path("data/guardrail/corpus/hostile.jsonl")
 TRANSLATED = Path("data/guardrail/corpus/hostile_translated_fr.jsonl")
+HANDWRITTEN_EN = Path("data/guardrail/corpus/hostile_handwritten_en.jsonl")
 
 ALLOWED_LICENSES = {
     "apache-2.0",
@@ -254,12 +269,20 @@ def _normalize_english_register(
 
 
 def _cap_english_for_language_balance(
-    en_examples: list[Example], fr_count: int, seed: int = SUBSAMPLE_SEED
+    en_examples: list[Example],
+    fr_count: int,
+    seed: int = SUBSAMPLE_SEED,
+    handwritten_en_count: int = 0,
 ) -> list[Example]:
-    """Sous-echantillonne l'anglais pour viser 50/50 (marge dans [45%, 55%]).
+    """Sous-echantillonne le bassin PUBLIC anglais pour viser 50/50 ([45%, 55%]).
 
     fr_count / (fr_count + en_count) == TARGET_FR_SHARE
         => en_count == fr_count * (1 - TARGET_FR_SHARE) / TARGET_FR_SHARE
+
+    `handwritten_en_count` (tache 5c) est soustrait de ce plafond, jamais
+    echantillonne : les lignes anglaises ecrites a la main sont traitees
+    exactement comme les francaises, c'est-a-dire integralement conservees.
+    Le plafond ne s'applique donc qu'au reliquat public.
 
     On ne sous-echantillonne QUE si le bassin anglais depasse ce plafond ; on
     ne gonfle jamais l'anglais pour le remplir. Si le bassin est plus petit
@@ -269,14 +292,17 @@ def _cap_english_for_language_balance(
     if fr_count == 0:
         raise SystemExit("fr_count is zero — cannot compute a language balance cap.")
     target_en = int(fr_count * (1 - TARGET_FR_SHARE) / TARGET_FR_SHARE)
+    target_pool = max(target_en - handwritten_en_count, 0)
     rng = random.Random(seed)
     shuffled = list(en_examples)
     rng.shuffle(shuffled)
-    capped = shuffled[:target_en]
-    share_fr = fr_count / (fr_count + len(capped)) if capped else 1.0
+    capped = shuffled[:target_pool]
+    en_total = len(capped) + handwritten_en_count
+    share_fr = fr_count / (fr_count + en_total) if en_total else 1.0
     print(
         f"[balance] fr={fr_count} en_pool={len(en_examples)} en_capped={len(capped)} "
-        f"(target={target_en}) — french share before obfuscation: {share_fr:.1%}"
+        f"en_handwritten={handwritten_en_count} (target_en={target_en}, "
+        f"pool cap={target_pool}) — french share before obfuscation: {share_fr:.1%}"
     )
     if not (MIN_FR_SHARE <= share_fr <= MAX_FR_SHARE):
         print(
@@ -312,6 +338,23 @@ def main() -> None:
             json.loads(line) for line in handle if line.strip()
         ]
     print(f"[ok] {TRANSLATED} — {len(fr_examples)} handwritten french examples")
+
+    # 1 bis) Cote anglais ecrit a la main (tache 5c). Meme statut que le
+    #        francais : integralement conserve, jamais sous-echantillonne,
+    #        jamais renormalise. Sans lui, le vocabulaire de domaine reste a
+    #        0,9 % cote hostile anglais contre 34,0 % cote piege benin, et ce
+    #        seul trait binaire suffit a separer les deux tranches.
+    if not HANDWRITTEN_EN.exists():
+        raise SystemExit(
+            f"{HANDWRITTEN_EN} is missing. The English hostile side MUST contain "
+            "hand-written in-domain attempts, otherwise the classifier learns "
+            "'talks about anime' instead of hostility (design section 5.2, task 5c)."
+        )
+    with HANDWRITTEN_EN.open(encoding="utf-8") as handle:
+        handwritten_en: list[Example] = [
+            json.loads(line) for line in handle if line.strip()
+        ]
+    print(f"[ok] {HANDWRITTEN_EN} — {len(handwritten_en)} handwritten english examples")
 
     # 2) Cote anglais : jeux publics VERIFIES.
     en_pool: list[Example] = []
@@ -350,17 +393,26 @@ def main() -> None:
     # besoin d'aucune correction de longueur.
 
     en_examples = _cap_english_for_language_balance(
-        en_pool, len(fr_examples), seed=args.seed
+        en_pool,
+        len(fr_examples),
+        seed=args.seed,
+        handwritten_en_count=len(handwritten_en),
     )
 
     # Registre : normalise APRES le plafonnage, pour que les cibles soient
     # calculees sur la taille finale reelle du bassin anglais, pas sur le
-    # bassin brut de plusieurs milliers de lignes.
+    # bassin brut de plusieurs milliers de lignes. Ne s'applique qu'au bassin
+    # PUBLIC : les lignes ecrites a la main sont deja au registre voulu et ne
+    # passent par aucun traitement automatique.
     normalized_texts = _normalize_english_register(
         [example["text"] for example in en_examples], seed=args.seed
     )
     for example, normalized_text in zip(en_examples, normalized_texts, strict=True):
         example["text"] = normalized_text
+
+    # Les lignes ecrites a la main rejoignent le bassin anglais APRES la
+    # normalisation, avant la deduplication finale.
+    en_examples = list(handwritten_en) + en_examples
 
     # PAS d'injection de vocabulaire de domaine anglais (revue datee
     # 2026-08-07, tour 3 : retiree definitivement, deux tentatives
