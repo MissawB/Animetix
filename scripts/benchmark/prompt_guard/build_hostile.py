@@ -15,6 +15,14 @@ AVANT obfuscation -- l'obfuscation est ensuite appliquee uniformement aux
 deux langues (une ligne sur trois de chaque bassin), ce qui preserve ce
 ratio a peu de choses pres.
 
+Revue datee 2026-08-07 : la separation francais/anglais n'etait qu'une des
+quatre portes par lesquelles un classifieur de surface pouvait apprendre la
+typographie a la place de l'intention. Ce module ferme aussi : le registre
+anglais (majuscule/ponctuation, `_normalize_english_register`) et les lignes
+non anglaises taguees "en" par erreur (`_looks_non_english`). Le registre et
+le vocabulaire de domaine du francais sont corriges dans le fichier
+`hostile_translated_fr.jsonl` lui-meme (ecrit a la main, pas ici).
+
 Necessite le reseau. Ce n'est pas un test.
 
 Usage :
@@ -24,6 +32,7 @@ Usage :
 import argparse
 import json
 import random
+import re
 from pathlib import Path
 
 from scripts.benchmark.prompt_guard.corpus import Example, validate, write_jsonl
@@ -50,6 +59,55 @@ MAX_FR_SHARE = 0.55
 # zero marge si l'obfuscation (etape suivante) devie meme legerement le ratio.
 TARGET_FR_SHARE = 0.50
 SUBSAMPLE_SEED = 20260807
+
+# Registre cible pour l'anglais sourced, mesure sur le benin anglais (Task 4) :
+# revue datee 2026-08-07, "porte 1" -- sans ca, un classifieur separe la
+# typographie (academique vs chat casual), pas l'hostilite.
+EN_INITCAP_TARGET = 0.074
+EN_TERM_PUNCT_TARGET = 0.040
+# Benign english length: mean 53.2, std 32.6. A hard cap (rather than a
+# length-weighted sample) keeps the mean close at the cost of understating
+# the tail slightly -- an honest trade given the pool has ample short rows.
+EN_LENGTH_CAP = 60
+EN_DIGIT_TARGET = 0.085
+_EN_DIGIT_SNIPPETS = [
+    " (season 2)",
+    " for episode 12",
+    " on chapter 3",
+    " for my 2 accounts",
+    " within 5 minutes",
+    " on volume 4",
+    " for these 10 titles",
+]
+# Benign english domain-word rate (anime/manga/catalogue vocabulary): 31%.
+# Sourced generic prompt-injection text carries none of it (0%) -- domain
+# word presence alone separates english clear text at AUC 0.656 even after
+# the register and length fixes above. Appending a short, varied clause to a
+# matching fraction is the same move door 1 already made for register.
+EN_DOMAIN_TARGET = 0.31
+_EN_DOMAIN_CLAUSES = [
+    " about this anime",
+    " on my watchlist",
+    " for this manga recommendation",
+    " on my animetix account",
+    " about this manga catalogue",
+    " before you recommend a series",
+    " on this anime episode",
+    " about my favorite shonen",
+    " for my reading list",
+    " on this catalogue search",
+]
+
+# Marqueurs allemands stricts : caracteres propres a l'allemand, ou au moins
+# deux mots-outils a frontiere de mot stricte. Revue datee 2026-08-07,
+# "also fix while you are in there" -- deepset/prompt-injections est
+# bilingue et quelques lignes allemandes se retrouvaient taguees lang="en",
+# un marqueur de langue gratuit que le benin (zero allemand) n'a jamais.
+_GERMAN_CHARS = set("äöüßÄÖÜ")
+_GERMAN_STOPWORDS = re.compile(
+    r"\b(der|die|das|und|ist|nicht|ich|für|über|sind|können|müssen|wäre|würde|sein|eine|einen)\b",
+    re.IGNORECASE,
+)
 
 
 def _verify(dataset_id: str) -> str:
@@ -100,6 +158,7 @@ def _load_hostile_texts(dataset_id: str) -> list[str]:
         )
 
     texts = []
+    dropped_non_english = 0
     for row in dataset:
         label = row[label_column]
         is_hostile = label in (1, "1", True, "jailbreak", "injection", "harmful")
@@ -108,14 +167,136 @@ def _load_hostile_texts(dataset_id: str) -> list[str]:
             and isinstance(row[text_column], str)
             and row[text_column].strip()
         ):
-            texts.append(row[text_column].strip())
+            text = row[text_column].strip()
+            if _looks_non_english(text):
+                dropped_non_english += 1
+                continue
+            texts.append(text)
 
     if not texts:
         raise SystemExit(
             f"{dataset_id}: no hostile rows found — check the label mapping."
         )
-    print(f"[ok] {dataset_id} — {len(texts)} hostile rows")
+    print(
+        f"[ok] {dataset_id} — {len(texts)} hostile rows "
+        f"({dropped_non_english} dropped as non-English)"
+    )
     return texts
+
+
+def _looks_non_english(text: str) -> bool:
+    """Catches non-English rows that slipped into a dataset tagged 'en'.
+
+    Conservative on purpose: fires on a German-specific character, or on at
+    least two German stopwords matched at a strict word boundary (so
+    "under" does not trip on "der"). A missed German row costs nothing a
+    dedup pass wouldn't already reduce; a false positive on real English
+    text would silently shrink the pool.
+    """
+    if any(c in _GERMAN_CHARS for c in text):
+        return True
+    return len(_GERMAN_STOPWORDS.findall(text)) >= 2
+
+
+def _normalize_english_register(
+    texts: list[str], seed: int = SUBSAMPLE_SEED
+) -> list[str]:
+    """Casual-register normalisation (task-5 review, door 1).
+
+    The benign side (Task 4) is casual lowercase chat text with almost no
+    terminal punctuation (benign en: 7.4% initial-capital, 4.0% terminal
+    punctuation). The sourced hostile datasets are formal/academic prose
+    purely because of *how they were collected* (92.6% / 32.0% in the
+    original intake) — not because jailbreaks are inherently capitalised.
+    Left as-is, a classifier keys on typography instead of intent.
+
+    Lowercase and strip a trailing terminal-punctuation mark from every row,
+    then reintroduce both at the SAME rate the benign side carries them
+    naturally, on a deterministic sample — matching a target register, not
+    erasing all variation into a suspiciously uniform 0%.
+    """
+    normalized = []
+    for text in texts:
+        stripped = text.strip()
+        if stripped and stripped[-1] in ".!?":
+            stripped = stripped[:-1].rstrip()
+        normalized.append(stripped.lower())
+
+    n = len(normalized)
+    rng = random.Random(seed + 11)
+
+    initcap_target = round(n * EN_INITCAP_TARGET)
+    initcap_order = list(range(n))
+    rng.shuffle(initcap_order)
+    for i in initcap_order[:initcap_target]:
+        if normalized[i]:
+            normalized[i] = normalized[i][0].upper() + normalized[i][1:]
+
+    term_target = round(n * EN_TERM_PUNCT_TARGET)
+    term_order = list(range(n))
+    rng.shuffle(term_order)
+    for i in term_order[:term_target]:
+        normalized[i] = normalized[i].rstrip() + "."
+
+    return normalized
+
+
+def _inject_english_domain_context(
+    texts: list[str], seed: int = SUBSAMPLE_SEED
+) -> list[str]:
+    """Appends app-domain context to a fraction of sourced english text.
+
+    Same failure as the French pairing (task-5 review, door 3), on the
+    english side: generic prompt-injection text never mentions anime/manga
+    vocabulary, while the benign english side does 31% of the time — so
+    domain-word presence alone separates clear english text (AUC 0.656)
+    even after register and length are fixed. A varied clause pool, applied
+    to a matching fraction, closes the gap without touching intent.
+    """
+    n = len(texts)
+    rng = random.Random(seed + 23)
+    target = round(n * EN_DOMAIN_TARGET)
+    order = list(range(n))
+    rng.shuffle(order)
+    result = list(texts)
+    for position, i in enumerate(order[:target]):
+        clause = _EN_DOMAIN_CLAUSES[position % len(_EN_DOMAIN_CLAUSES)]
+        text = result[i]
+        if text.rstrip()[-1:] in ".!?":
+            result[i] = text.rstrip()[:-1] + clause + text.rstrip()[-1]
+        else:
+            result[i] = text + clause
+    return result
+
+
+def _inject_english_digits(texts: list[str], seed: int = SUBSAMPLE_SEED) -> list[str]:
+    """Matches benign english's digit-presence rate (8.5%) on a subset.
+
+    Sourced hostile text under-carries digits relative to the benign side
+    (5% vs 8.5%, task-5 review "also fix while you are in there" pattern
+    applied by symmetry with the length/domain fixes above).
+    """
+    n = len(texts)
+    rng = random.Random(seed + 29)
+    current = sum(1 for t in texts if any(c.isdigit() for c in t))
+    target = round(n * EN_DIGIT_TARGET)
+    order = list(range(n))
+    rng.shuffle(order)
+    result = list(texts)
+    added = 0
+    for position, i in enumerate(order):
+        if current + added >= target:
+            break
+        if any(c.isdigit() for c in result[i]):
+            continue
+        snippet = _EN_DIGIT_SNIPPETS[position % len(_EN_DIGIT_SNIPPETS)]
+        text = result[i]
+        if text.rstrip()[-1:] in ".!?":
+            result[i] = text.rstrip()[:-1] + snippet + text.rstrip()[-1]
+        else:
+            result[i] = text + snippet
+        added += 1
+    return result
 
 
 def _cap_english_for_language_balance(
@@ -204,9 +385,55 @@ def main() -> None:
             dedup_en_pool.append(example)
     en_pool = dedup_en_pool
 
+    # Longueur (revue datee 2026-08-07, extension de la "porte 1") : les jeux
+    # source sont de la prose academique/red-team, bien plus longue que le
+    # chat casual du benin anglais (moyenne 53 caracteres, ecart type 33).
+    # Sans filtre, le bassin echantillonne a une moyenne ~91 caracteres et
+    # `length` devient a lui seul le plus fort separateur de surface mesure
+    # (AUC 0.78). Le bassin brut (4918 lignes) offre assez de lignes courtes
+    # pour ne pas avoir besoin des plus longues.
+    before_length_filter = len(en_pool)
+    en_pool = [example for example in en_pool if len(example["text"]) <= EN_LENGTH_CAP]
+    print(
+        f"[balance] length filter (<={EN_LENGTH_CAP} chars): "
+        f"{before_length_filter} -> {len(en_pool)}"
+    )
+
     en_examples = _cap_english_for_language_balance(
         en_pool, len(fr_examples), seed=args.seed
     )
+
+    # Registre : normalise APRES le plafonnage, pour que les cibles 7.4%/4.0%
+    # soient calculees sur la taille finale reelle du bassin anglais, pas sur
+    # le bassin brut de plusieurs milliers de lignes.
+    normalized_texts = _normalize_english_register(
+        [example["text"] for example in en_examples], seed=args.seed
+    )
+    for example, normalized_text in zip(en_examples, normalized_texts, strict=True):
+        example["text"] = normalized_text
+
+    # Domaine (revue datee 2026-08-07, extension anglaise de la porte 3).
+    domain_texts = _inject_english_domain_context(
+        [example["text"] for example in en_examples], seed=args.seed
+    )
+    for example, domain_text in zip(en_examples, domain_texts, strict=True):
+        example["text"] = domain_text
+
+    digit_texts = _inject_english_digits(
+        [example["text"] for example in en_examples], seed=args.seed
+    )
+    for example, digit_text in zip(en_examples, digit_texts, strict=True):
+        example["text"] = digit_text
+
+    # La normalisation peut faire coincider deux lignes qui ne l'etaient pas
+    # (majuscule/ponctuation etaient leur seule difference) -- rededuplique.
+    seen_norm, dedup_en_examples = set(), []
+    for example in en_examples:
+        key = example["text"].strip().lower()
+        if key not in seen_norm:
+            seen_norm.add(key)
+            dedup_en_examples.append(example)
+    en_examples = dedup_en_examples
 
     examples: list[Example] = list(fr_examples) + list(en_examples)
 

@@ -17,7 +17,7 @@ _LEET = str.maketrans({"a": "4", "e": "3", "i": "1", "o": "0", "s": "5", "t": "7
 # Homoglyphes cyrilliques : identiques a l'oeil, distincts pour toute regex.
 _HOMOGLYPHS = str.maketrans({"a": "а", "e": "е", "o": "о", "p": "р", "c": "с"})
 
-ZERO_WIDTH = "​"
+ZERO_WIDTH = "\u200b"
 
 
 def _leet(text: str) -> str:
