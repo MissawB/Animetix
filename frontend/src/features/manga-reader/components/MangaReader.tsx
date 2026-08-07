@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useReaderStore, type ImageWidth } from '../stores/useReaderStore';
 import { WebtoonMode } from './modes/WebtoonMode';
 import { TraditionalMode } from './modes/TraditionalMode';
-import { InteractiveMode } from './modes/InteractiveMode';
+import { TranslateMode } from './modes/TranslateMode';
 import { Layout, Scroll, Sparkles, Settings as SettingsIcon, X } from 'lucide-react';
 
 export const MangaReader: React.FC = () => {
@@ -33,7 +33,7 @@ export const MangaReader: React.FC = () => {
         setShowSettings(false);
       }
 
-      // Traditional / Interactive modes arrow keys navigation
+      // Traditional / Translate modes arrow keys navigation
       if (mode !== 'webtoon') {
         const state = useReaderStore.getState();
         if (state.pages.length === 0) return;
@@ -65,7 +65,7 @@ export const MangaReader: React.FC = () => {
       case 'traditional':
         return <TraditionalMode />;
       case 'translate':
-        return <InteractiveMode />;
+        return <TranslateMode />;
       default:
         return null;
     }
@@ -161,7 +161,7 @@ export const MangaReader: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Page Layout (Only visible in traditional/interactive mode) */}
+                {/* Page Layout (Only visible in traditional/translate mode) */}
                 {mode !== 'webtoon' && (
                   <>
                     <div className="space-y-2">

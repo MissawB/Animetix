@@ -2732,6 +2732,13 @@
     "mode_title": "Personalization Mode",
     "title": "Hybrid Control"
   },
+  "reader": {
+    "mode_translate": "Translate",
+    "translate_action": "Translate this page",
+    "translate_failed": "Translation failed.",
+    "translate_original": "Show the original",
+    "translate_unavailable": "Translation is unavailable right now."
+  },
   "search": {
     "image_search_hint": "Search by image",
     "no_results": "No results found",
