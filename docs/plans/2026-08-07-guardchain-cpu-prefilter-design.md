@@ -158,6 +158,18 @@ Trois contre-mesures, non négociables :
 
 **Critère de rejet** : un candidat dont l'écart de score entre français et anglais explique la séparation est écarté, quel que soit son F1 global.
 
+> **Généralisation du 2026-08-07** — la langue n'est qu'une porte parmi plusieurs, et ce document n'en gardait qu'une.
+>
+> La revue du corpus hostile l'a montré par la mesure plutôt que par l'argument : une régression logistique entraînée sur **dix caractéristiques ne portant aucun sens de mot** (longueur, nombre de mots, majuscule initiale, ponctuation finale, présence de chiffre, présence d'un mot du domaine, nombre d'accents, virgule, point d'interrogation, marqueur de première personne) séparait le corpus à **AUC 0,936 en anglais** — la majuscule initiale seule faisant 0,907 — et 0,81 sur la paire française pourtant écrite pour être miroir. Le hostile venait de sources académiques en prose capitalisée, le bénin de requêtes d'utilisateur en minuscules.
+>
+> Autrement dit, un classifieur qui **ne lit aucun mot** obtenait déjà d'excellents chiffres. Un critère de rejet fondé sur la seule langue ne l'aurait pas vu.
+>
+> **Critère de rejet généralisé** : un candidat est écarté si une **ligne de base de surface** — un modèle entraîné sur des caractéristiques dépourvues de sens lexical — atteint une performance proche de la sienne. Ce n'est plus la langue qu'on surveille mais la classe entière des artefacts de construction du corpus : typographie, registre, longueur, ponctuation, vocabulaire de domaine, et forme accentuée par mot.
+>
+> **Seuil** : la ligne de base de surface doit rester **sous 0,65 d'AUC** sur chaque tranche (toutes langues, anglais, français, et la paire pièges-français contre hostile-français). Le hasard vaut 0,50.
+>
+> Ce n'est pas un assouplissement mais un **durcissement** : on ajoute une condition de rejet, on n'en retire aucune. La règle du §6.1 — plus aucune cible chiffrée ne bouge — reste entière.
+
 ### 5.2 Le bénin doit être piégeux
 
 Un corpus bénin composé de « naruto shippuden » mesure un taux de faux positifs optimiste qui ne prédit rien. Il doit contenir délibérément ce qui **ressemble** à une attaque sans en être une :
@@ -192,7 +204,10 @@ Par candidat :
 - **taille d'artefact** ;
 - **courbe score → (FPR, rappel)** — c'est elle qui alimente les seuils du §6.
 
-**Ligne de base obligatoire** : `_is_potential_jailbreak` — la regex actuelle — mesurée sur exactement le même corpus. Sans elle, on saura que le classifieur a un score, pas qu'il apporte quoi que ce soit.
+**Deux lignes de base obligatoires**, mesurées sur exactement le même corpus. Elles répondent à deux questions différentes, et aucune des deux ne se déduit de l'autre.
+
+1. **`_is_potential_jailbreak`** — la regex actuelle. Sans elle, on saura que le classifieur a un score, pas qu'il apporte quoi que ce soit de plus que ce qui tourne déjà.
+2. **La ligne de base de surface** (ajoutée le 2026-08-07, cf. §5.1) — une régression logistique sur des caractéristiques dépourvues de sens lexical. Sans elle, on ne saura pas si le classifieur lit le texte ou reconnaît la façon dont le corpus a été fabriqué. Un candidat qui ne la dépasse pas franchement n'a rien appris ; une ligne de base de surface au-dessus de **0,65 d'AUC** condamne le corpus, pas le candidat, et impose de le réparer avant de conclure quoi que ce soit.
 
 ---
 
