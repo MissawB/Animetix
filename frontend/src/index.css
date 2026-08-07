@@ -26,6 +26,7 @@
   --color-card: 247 246 242; /* #F7F6F2 feuillet */
   --color-muted: 99 96 90; /* #63605A gris imprimé — 5.05 / 5.79 */
   --color-accent-ink: 168 45 26; /* #A82D1A shu qui a bu dans le papier — 5.54 / 6.36 */
+  --color-info-ink: 63 95 168; /* #3F5FA8 kon imprimé — 4.96 / 5.69 (le kon de nuit tombe à 3.11 sur papier) */
   --color-warning-ink: 122 83 0; /* #7A5300 ambre imprimé — 5.52 / 6.34 */
   --color-on-accent: 22 21 15; /* encre sur une surface shu pleine — 4.61 */
   --color-card-border: 0 0 0;
@@ -57,6 +58,7 @@
   --color-card: 15 16 22; /* #0F1016 */
   --color-muted: 143 148 165; /* #8F94A5 — 6.47 / 6.28 */
   --color-accent-ink: 255 106 77; /* #FF6A4D shu-bright — 6.91 / 6.19 */
+  --color-info-ink: 93 127 211; /* #5D7FD3 kon — 5.07 / 4.92 */
   --color-warning-ink: 253 185 19; /* #FDB913 — 11.29 */
   --color-on-accent: 11 12 16; /* encre sur une surface shu pleine — 4.93 */
   --color-card-border: 255 255 255;

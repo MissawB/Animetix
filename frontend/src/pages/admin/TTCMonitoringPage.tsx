@@ -63,13 +63,13 @@ const TTCMonitoringPage: React.FC = () => {
 
           {/* KPI Cards */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-12 text-surface-text">
-            <Card padding="lg" className="bg-surface-card dark:bg-[#0f0f1a] border-none shadow-xl">
+            <Card padding="lg" className="bg-surface-card border-none shadow-xl">
               <p className="text-[10px] font-black uppercase opacity-40 mb-2">
                 {t('admin.ttc.budget_allocated', 'Budget Alloué (24h)')}
               </p>
               <p className="text-4xl font-black italic">{summary.total_allocated}</p>
             </Card>
-            <Card padding="lg" className="bg-surface-card dark:bg-[#0f0f1a] border-none shadow-xl">
+            <Card padding="lg" className="bg-surface-card border-none shadow-xl">
               <p className="text-[10px] font-black uppercase opacity-40 mb-2">
                 {t('admin.ttc.actual_consumed', 'Consommation Réelle')}
               </p>
@@ -77,7 +77,7 @@ const TTCMonitoringPage: React.FC = () => {
             </Card>
             <Card
               padding="lg"
-              className={`bg-surface-card dark:bg-[#0f0f1a] border-none shadow-xl ${summary.efficiency > 100 ? 'text-red-500' : 'text-emerald-500'}`}
+              className={`bg-surface-card border-none shadow-xl ${summary.efficiency > 100 ? 'text-red-500' : 'text-emerald-500'}`}
             >
               <p className="text-[10px] font-black uppercase opacity-40 mb-2 text-surface-text">
                 {t('admin.ttc.cognitive_efficiency', 'Efficacité Cognitive')}
@@ -87,10 +87,7 @@ const TTCMonitoringPage: React.FC = () => {
           </div>
 
           {/* Table */}
-          <Card
-            padding="none"
-            className="bg-surface-card dark:bg-[#0f0f1a] border-none shadow-2xl overflow-hidden"
-          >
+          <Card padding="none" className="bg-surface-card border-none shadow-2xl overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-surface-text">
                 <thead className="bg-gray-50 dark:bg-black/40 text-[10px] uppercase font-black text-surface-muted border-b border-surface-text/5">

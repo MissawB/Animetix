@@ -32,7 +32,7 @@ const TransparencyPage: React.FC = () => {
           style={{ borderColor: AI_INDIGO, borderTopColor: 'transparent' }}
           aria-hidden
         />
-        <p className="text-[10px] font-black uppercase tracking-[0.3em] text-[#5D7FD3]">
+        <p className="text-[10px] font-black uppercase tracking-[0.3em] text-info-ink">
           {t('social.transparency.loading', 'Synchronisation avec le Nexus...')}
         </p>
       </div>
@@ -61,7 +61,7 @@ const TransparencyPage: React.FC = () => {
 
       {data.model_uptime != null && (
         <div className="-mt-6 mb-14">
-          <span className="inline-flex items-center gap-2 rounded-full border border-[#5D7FD3]/30 bg-[#5D7FD3]/10 px-4 py-2 text-[10px] font-black uppercase tracking-[0.2em] text-[#5D7FD3]">
+          <span className="inline-flex items-center gap-2 rounded-full border border-kon/30 bg-kon/10 px-4 py-2 text-[10px] font-black uppercase tracking-[0.2em] text-info-ink">
             <Activity className="h-3 w-3" aria-hidden="true" />
             {t(
               'social.transparency.uptime_badge',
@@ -76,22 +76,22 @@ const TransparencyPage: React.FC = () => {
         {/* Key Performance Indicators */}
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
           <TransparencyKpiCard
-            icon={<Users className="mb-4 h-8 w-8 text-[#5D7FD3]" aria-hidden="true" />}
+            icon={<Users className="mb-4 h-8 w-8 text-info-ink" aria-hidden="true" />}
             value={(metrics?.total_feedbacks || 0).toLocaleString()}
             label={t('social.transparency.kpi_feedbacks', 'Feedbacks Reçus')}
           />
           <TransparencyKpiCard
-            icon={<Database className="mb-4 h-8 w-8 text-[#5D7FD3]" aria-hidden="true" />}
+            icon={<Database className="mb-4 h-8 w-8 text-info-ink" aria-hidden="true" />}
             value={(metrics?.knowledge_nodes || 0).toLocaleString()}
             label={t('social.transparency.kpi_engrams', 'Engrammes Indexés')}
           />
           <TransparencyKpiCard
-            icon={<Brain className="mb-4 h-8 w-8 text-[#5D7FD3]" aria-hidden="true" />}
+            icon={<Brain className="mb-4 h-8 w-8 text-info-ink" aria-hidden="true" />}
             value={`${(metrics?.community_satisfaction * 100).toFixed(0)}%`}
             label={t('social.transparency.kpi_satisfaction', 'Satisfaction IA')}
           />
           <TransparencyKpiCard
-            icon={<Zap className="mb-4 h-8 w-8 text-[#5D7FD3]" aria-hidden="true" />}
+            icon={<Zap className="mb-4 h-8 w-8 text-info-ink" aria-hidden="true" />}
             value={metrics?.model_version || 'Champion v2.4'}
             label={t('social.transparency.kpi_version', 'Version Actuelle')}
             valueClassName="text-2xl font-black italic mb-1 uppercase line-clamp-1"
@@ -107,7 +107,7 @@ const TransparencyPage: React.FC = () => {
             <header>
               <h2 className="font-manga text-2xl font-black uppercase italic tracking-tight text-surface-text md:text-3xl">
                 {t('social.transparency.vs_title_1', 'NOTRE MODÈLE')}{' '}
-                <span className="text-[#5D7FD3]">
+                <span className="text-info-ink">
                   {t('social.transparency.vs_title_2', "VS L'OPEN SOURCE")}
                 </span>
               </h2>
@@ -136,7 +136,7 @@ const TransparencyPage: React.FC = () => {
           <div className="space-y-10">
             <header>
               <h2 className="font-manga text-2xl font-black uppercase italic tracking-tight text-surface-text md:text-3xl">
-                DRIFT <span className="text-[#5D7FD3]">AUDIT</span>
+                DRIFT <span className="text-info-ink">AUDIT</span>
               </h2>
               <p className="mt-2 text-[10px] font-black uppercase tracking-[0.2em] text-surface-muted">
                 {t('social.transparency.vector_base', 'Base Vectorielle')}
@@ -158,7 +158,7 @@ const TransparencyPage: React.FC = () => {
         </div>
 
         {/* Participation CTA */}
-        <section className="rounded-2xl border border-[#5D7FD3]/30 bg-[#5D7FD3]/[0.08] p-10 text-center sm:p-14">
+        <section className="rounded-2xl border border-kon/30 bg-kon/[0.08] p-10 text-center sm:p-14">
           <h2 className="font-manga mb-6 text-3xl font-black uppercase italic tracking-tighter text-surface-text md:text-5xl">
             {t('social.transparency.cta_title', 'Devenez Curateur du Nexus')}
           </h2>
@@ -171,7 +171,7 @@ const TransparencyPage: React.FC = () => {
           <div className="flex flex-wrap items-center justify-center gap-4">
             <Link
               to="/lab/"
-              className="font-manga inline-flex items-center justify-center rounded-xl bg-[#5D7FD3] px-8 py-4 text-base font-black uppercase italic text-on-accent no-underline transition-colors hover:bg-[#4a69b8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-warning-ink"
+              className="font-manga inline-flex items-center justify-center rounded-xl bg-kon px-8 py-4 text-base font-black uppercase italic text-on-accent no-underline transition-colors hover:bg-[#4a69b8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-warning-ink"
             >
               {t('social.transparency.cta_lab', 'DÉCOUVRIR LE LAB')}
             </Link>

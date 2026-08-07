@@ -21,16 +21,14 @@ export const ModelComparisonCard: React.FC<{ model: ComparisonModel; index: numb
     >
       <div
         className={`overflow-hidden rounded-2xl border bg-surface-card transition-colors ${
-          model.isOurs
-            ? 'border-warning-ink/60'
-            : 'border-surface-text/10 hover:border-[#5D7FD3]/40'
+          model.isOurs ? 'border-warning-ink/60' : 'border-surface-text/10 hover:border-kon/40'
         }`}
       >
         <div className="p-6">
           <div className="mb-4 flex items-start justify-between">
             <div
               className={`flex h-10 w-10 items-center justify-center rounded-xl ${
-                model.isOurs ? 'bg-[#FDB913]/15 text-warning-ink' : 'bg-[#5D7FD3]/10 text-[#5D7FD3]'
+                model.isOurs ? 'bg-[#FDB913]/15 text-warning-ink' : 'bg-kon/10 text-info-ink'
               }`}
             >
               <Cpu className="h-5 w-5" aria-hidden="true" />

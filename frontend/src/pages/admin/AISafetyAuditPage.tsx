@@ -59,7 +59,7 @@ const AISafetyAuditPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen w-full bg-surface-bg dark:bg-[#0a0a0f] text-surface-text pt-20">
+    <div className="min-h-screen w-full bg-surface-bg text-surface-text pt-20">
       <AnimatedPage>
         <div className="max-w-7xl mx-auto px-6 py-12 relative z-10">
           {/* Header */}

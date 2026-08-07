@@ -64,7 +64,7 @@ const ExtensionsTabComponent: React.FC<ExtensionsTabProps> = ({
         <div className="space-y-8">
           {updateExtensions.length > 0 && (
             <div className="space-y-4">
-              <h3 className={`${SECTION} text-[#5D7FD3]`}>
+              <h3 className={`${SECTION} text-info-ink`}>
                 <ArrowUpCircle className="h-4 w-4" /> Mises à jour disponibles (
                 {updateExtensions.length})
               </h3>
@@ -108,7 +108,7 @@ const ExtensionsTabComponent: React.FC<ExtensionsTabProps> = ({
 
           <div className="space-y-4">
             <h3 className={`${SECTION} text-surface-muted`}>
-              <Globe className="h-4 w-4 text-[#5D7FD3]" /> Extensions disponibles (
+              <Globe className="h-4 w-4 text-info-ink" /> Extensions disponibles (
               {availableExtensions.length})
             </h3>
             {availableExtensions.length === 0 ? (

@@ -114,10 +114,7 @@ const FinancialDashboardPage: React.FC = () => {
 
           {/* KPI Cards Grid */}
           <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
-            <Card
-              padding="md"
-              className="border-2 border-red-500/20 bg-surface-card dark:bg-[#0f0f1a]"
-            >
+            <Card padding="md" className="border-2 border-red-500/20 bg-surface-card">
               <div className="flex justify-between items-start">
                 <div>
                   <p className="text-[10px] font-black uppercase tracking-wider text-surface-muted mb-1">
@@ -134,10 +131,7 @@ const FinancialDashboardPage: React.FC = () => {
               </p>
             </Card>
 
-            <Card
-              padding="md"
-              className="border-2 border-green-500/20 bg-surface-card dark:bg-[#0f0f1a]"
-            >
+            <Card padding="md" className="border-2 border-green-500/20 bg-surface-card">
               <div className="flex justify-between items-start">
                 <div>
                   <p className="text-[10px] font-black uppercase tracking-wider text-surface-muted mb-1">
@@ -155,10 +149,7 @@ const FinancialDashboardPage: React.FC = () => {
               </p>
             </Card>
 
-            <Card
-              padding="md"
-              className="border-2 border-yellow-500/20 bg-surface-card dark:bg-[#0f0f1a]"
-            >
+            <Card padding="md" className="border-2 border-yellow-500/20 bg-surface-card">
               <div className="flex justify-between items-start">
                 <div>
                   <p className="text-[10px] font-black uppercase tracking-wider text-surface-muted mb-1">
@@ -179,7 +170,7 @@ const FinancialDashboardPage: React.FC = () => {
 
             <Card
               padding="md"
-              className={`border-2 bg-surface-card dark:bg-[#0f0f1a] ${isDeficit ? 'border-red-500' : 'border-green-500'}`}
+              className={`border-2 bg-surface-card ${isDeficit ? 'border-red-500' : 'border-green-500'}`}
             >
               <div className="flex justify-between items-start">
                 <div>
@@ -210,7 +201,7 @@ const FinancialDashboardPage: React.FC = () => {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-8">
             {/* Sliders Console */}
             <div className="lg:col-span-2 space-y-6">
-              <Card padding="lg" className="bg-surface-card dark:bg-[#0f0f1a]">
+              <Card padding="lg" className="bg-surface-card">
                 <h3 className="text-xl font-black italic uppercase text-surface-text mb-6 flex items-center gap-2">
                   <BarChart2 className="w-5 h-5 text-blue-500" />{' '}
                   {t(
@@ -351,7 +342,7 @@ const FinancialDashboardPage: React.FC = () => {
                 )}
               </Card>
 
-              <Card padding="lg" className="bg-surface-card dark:bg-[#0f0f1a]">
+              <Card padding="lg" className="bg-surface-card">
                 <h3 className="text-md font-black italic uppercase text-blue-500 mb-4 flex items-center gap-1.5">
                   <HelpCircle className="w-4 h-4" />{' '}
                   {t('admin.financials.recommendation_title', 'RECOMMANDATION GLOBALE')}
@@ -364,7 +355,7 @@ const FinancialDashboardPage: React.FC = () => {
           </div>
 
           {/* Engine Breakdown */}
-          <Card padding="lg" className="bg-surface-card dark:bg-[#0f0f1a]">
+          <Card padding="lg" className="bg-surface-card">
             <h3 className="text-lg font-black italic uppercase text-surface-text mb-6">
               {t('admin.financials.cost_breakdown_title', "RÉPARTITION DES COÛTS PAR MOTEUR D'IA")}
             </h3>

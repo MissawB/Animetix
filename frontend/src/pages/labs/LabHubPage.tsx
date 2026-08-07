@@ -87,7 +87,7 @@ const LabHubPage: React.FC = () => {
         {/* Halos ambiants (shu + indigo cognitif). */}
         <div className="pointer-events-none fixed inset-0 z-0 opacity-[0.12]">
           <div className="absolute left-1/4 top-1/4 h-[500px] w-[500px] rounded-full bg-shu/30 blur-[150px]" />
-          <div className="absolute bottom-1/4 right-1/4 h-[480px] w-[480px] rounded-full bg-[#5D7FD3]/25 blur-[150px]" />
+          <div className="absolute bottom-1/4 right-1/4 h-[480px] w-[480px] rounded-full bg-kon/25 blur-[150px]" />
         </div>
 
         <div className="relative z-10 mx-auto max-w-7xl">

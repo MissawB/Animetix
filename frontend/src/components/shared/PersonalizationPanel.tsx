@@ -179,7 +179,7 @@ export const PersonalizationPanel: React.FC = () => {
           }
           className={`flex flex-col items-center gap-2 rounded-2xl border p-4 transition-all ${
             settings.features.accent
-              ? 'border-[#5D7FD3] bg-[#5D7FD3]/10 text-[#5D7FD3]'
+              ? 'border-kon bg-kon/10 text-info-ink'
               : 'border-surface-text/10 bg-surface-bg text-surface-muted opacity-60 hover:opacity-100'
           }`}
         >

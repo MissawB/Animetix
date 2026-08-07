@@ -102,7 +102,7 @@ const AdminCurationPage: React.FC = () => {
                     <Card
                       key={fb.id}
                       padding="lg"
-                      className="relative overflow-hidden group border-none shadow-xl bg-surface-card dark:bg-[#0f0f1a]"
+                      className="relative overflow-hidden group border-none shadow-xl bg-surface-card"
                     >
                       <div className="absolute top-0 left-0 w-1.5 h-full bg-red-500 opacity-20 group-hover:opacity-100 transition-opacity" />
 
@@ -344,7 +344,7 @@ const AdminCurationPage: React.FC = () => {
           )}
 
           {/* Footer stats / Global info */}
-          <div className="mt-24 p-12 rounded-[4rem] bg-surface-card dark:bg-[#0f0f1a] shadow-2xl border border-surface-text/5 flex flex-col md:flex-row items-center justify-between gap-12 text-surface-text">
+          <div className="mt-24 p-12 rounded-[4rem] bg-surface-card shadow-2xl border border-surface-text/5 flex flex-col md:flex-row items-center justify-between gap-12 text-surface-text">
             <div className="flex items-center gap-8">
               <div className="p-5 bg-red-500 rounded-3xl shadow-xl shadow-red-500/20">
                 <ShieldAlert className="w-8 h-8 text-surface-text" />

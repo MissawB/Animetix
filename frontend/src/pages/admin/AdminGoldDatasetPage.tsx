@@ -100,7 +100,7 @@ const AdminGoldDatasetPage: React.FC = () => {
                 <Card
                   key={entry.id}
                   padding="none"
-                  className={`overflow-hidden bg-surface-card dark:bg-[#0f0f1a] border-none shadow-xl relative ${entry.is_validated ? 'border-l-4 border-emerald-500' : 'hover:scale-[1.01]'} transition-all duration-300`}
+                  className={`overflow-hidden bg-surface-card border-none shadow-xl relative ${entry.is_validated ? 'border-l-4 border-emerald-500' : 'hover:scale-[1.01]'} transition-all duration-300`}
                 >
                   <div className="p-8 grid grid-cols-1 lg:grid-cols-12 gap-8 text-surface-text">
                     {/* Metadata */}
@@ -173,7 +173,7 @@ const AdminGoldDatasetPage: React.FC = () => {
           )}
 
           {/* Legend Box */}
-          <div className="mt-24 p-12 rounded-[4rem] bg-surface-card dark:bg-[#0f0f1a] shadow-2xl border border-surface-text/5 flex flex-col md:flex-row items-center gap-12 text-surface-text">
+          <div className="mt-24 p-12 rounded-[4rem] bg-surface-card shadow-2xl border border-surface-text/5 flex flex-col md:flex-row items-center gap-12 text-surface-text">
             <div className="p-6 bg-amber-500 rounded-3xl shadow-[0_0_30px_rgba(245,158,11,0.3)]">
               <Database className="w-12 h-12 text-black" />
             </div>

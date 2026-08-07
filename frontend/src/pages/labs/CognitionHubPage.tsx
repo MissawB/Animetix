@@ -146,14 +146,14 @@ const CognitionHubPage: React.FC = () => {
         </div>
         {/* Lueur du noyau */}
         <div className="pointer-events-none fixed inset-0 z-0 opacity-10">
-          <div className="absolute left-1/3 top-1/3 h-[500px] w-[500px] rounded-full bg-[#5D7FD3]/30 blur-[150px]" />
+          <div className="absolute left-1/3 top-1/3 h-[500px] w-[500px] rounded-full bg-kon/30 blur-[150px]" />
           <div className="absolute bottom-1/4 right-1/4 h-[400px] w-[400px] rounded-full bg-shu/20 blur-[150px]" />
         </div>
 
         <header className="z-10 mb-10 text-center">
           <h1 className="manga-font text-6xl font-black uppercase italic tracking-tighter text-surface-text md:text-7xl">
             INSIGHT{' '}
-            <span className="text-[#5D7FD3] drop-shadow-[0_0_15px_rgba(93,127,211,0.5)]">LABS</span>
+            <span className="text-info-ink drop-shadow-[0_0_15px_rgba(93,127,211,0.5)]">LABS</span>
           </h1>
           <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-surface-muted">
             {t(
@@ -210,10 +210,10 @@ const CognitionHubPage: React.FC = () => {
             <div className="relative flex h-28 w-28 items-center justify-center">
               <span
                 aria-hidden
-                className="absolute inset-0 animate-pulse rounded-full bg-[#5D7FD3]/40 blur-[40px]"
+                className="absolute inset-0 animate-pulse rounded-full bg-kon/40 blur-[40px]"
               />
               <span
-                className="relative flex h-full w-full items-center justify-center rounded-full border border-[#5D7FD3]/40 bg-[#020202]/90 text-5xl font-bold leading-none text-[#5D7FD3]"
+                className="relative flex h-full w-full items-center justify-center rounded-full border border-kon/40 bg-[#020202]/90 text-5xl font-bold leading-none text-info-ink"
                 aria-hidden
               >
                 核

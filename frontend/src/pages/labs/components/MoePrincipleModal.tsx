@@ -72,7 +72,7 @@ export const MoePrincipleModal: React.FC<{ isOpen: boolean; onClose: () => void 
         Un modèle unique doit tout savoir, et le fait mal. Un{' '}
         <span className="font-bold text-surface-text">Mixture-of-Experts</span> délègue à des{' '}
         <span className="font-bold text-surface-text">spécialistes</span> — et un{' '}
-        <span className="font-bold text-[#5D7FD3]">routeur</span> décide, pour chaque question, qui
+        <span className="font-bold text-info-ink">routeur</span> décide, pour chaque question, qui
         mérite qu'on l'écoute.
       </p>
 
@@ -98,22 +98,22 @@ export const MoePrincipleModal: React.FC<{ isOpen: boolean; onClose: () => void 
                     type="button"
                     onClick={() => setSelected(i)}
                     aria-pressed={isSel}
-                    className={`group relative flex w-full cursor-pointer items-center gap-3 rounded-xl py-2 pl-0 pr-3 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5D7FD3] ${
-                      isSel ? 'bg-[#5D7FD3]/[0.08]' : 'hover:bg-surface-text/[0.03]'
+                    className={`group relative flex w-full cursor-pointer items-center gap-3 rounded-xl py-2 pl-0 pr-3 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-kon ${
+                      isSel ? 'bg-kon/[0.08]' : 'hover:bg-surface-text/[0.03]'
                     }`}
                   >
                     <span
                       className={`relative z-10 flex h-9 w-9 flex-none items-center justify-center rounded-lg border font-manga text-sm font-black italic transition-colors ${
                         isSel
-                          ? 'border-[#5D7FD3] bg-[#5D7FD3]/15 text-[#5D7FD3]'
-                          : 'border-surface-text/15 bg-surface-card text-surface-muted group-hover:border-[#5D7FD3]/40'
+                          ? 'border-kon bg-kon/15 text-info-ink'
+                          : 'border-surface-text/15 bg-surface-card text-surface-muted group-hover:border-kon/40'
                       }`}
                     >
                       {String(i + 1).padStart(2, '0')}
                     </span>
                     <Icon
                       className={`h-4 w-4 flex-none transition-colors ${
-                        isSel ? 'text-[#5D7FD3]' : 'text-surface-muted'
+                        isSel ? 'text-info-ink' : 'text-surface-muted'
                       }`}
                       aria-hidden="true"
                     />
@@ -135,13 +135,13 @@ export const MoePrincipleModal: React.FC<{ isOpen: boolean; onClose: () => void 
 
         {/* Panneau de détail */}
         <div
-          className="relative min-h-[240px] overflow-hidden rounded-2xl border border-[#5D7FD3]/20 bg-[#5D7FD3]/[0.04] p-6 sm:p-8"
+          className="relative min-h-[240px] overflow-hidden rounded-2xl border border-kon/20 bg-kon/[0.04] p-6 sm:p-8"
           aria-live="polite"
         >
           {/* Chiffre fantôme — le sceau de l'étape */}
           <span
             key={`ghost-${selected}`}
-            className="font-manga pointer-events-none absolute -right-4 -top-8 select-none text-[9rem] font-black italic leading-none text-[#5D7FD3]/[0.07]"
+            className="font-manga pointer-events-none absolute -right-4 -top-8 select-none text-[9rem] font-black italic leading-none text-info-ink/[0.07]"
             aria-hidden="true"
           >
             {String(selected + 1).padStart(2, '0')}
@@ -157,7 +157,7 @@ export const MoePrincipleModal: React.FC<{ isOpen: boolean; onClose: () => void 
               className="relative"
             >
               <div className="mb-2 flex items-center gap-2">
-                <ActiveIcon className="h-4 w-4 text-[#5D7FD3]" aria-hidden="true" />
+                <ActiveIcon className="h-4 w-4 text-info-ink" aria-hidden="true" />
                 <span className="text-[10px] font-black uppercase tracking-[0.25em] text-accent-ink">
                   {active.role}
                 </span>

@@ -9,9 +9,9 @@ export const EthicsCommitmentsCard: React.FC<{ ethicsScore: number | null }> = (
 }) => {
   const { t } = useTranslation();
   return (
-    <div className="relative flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-[#5D7FD3]/30 bg-[#5D7FD3]/[0.08] p-8 sm:p-10">
+    <div className="relative flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-kon/30 bg-kon/[0.08] p-8 sm:p-10">
       <AlertCircle
-        className="absolute -bottom-8 -right-8 h-40 w-40 text-[#5D7FD3]/10"
+        className="absolute -bottom-8 -right-8 h-40 w-40 text-info-ink/10"
         aria-hidden="true"
       />
       <div className="relative">
@@ -20,15 +20,15 @@ export const EthicsCommitmentsCard: React.FC<{ ethicsScore: number | null }> = (
         </h3>
         <div className="space-y-6 text-sm font-bold uppercase italic tracking-wider text-surface-text/80">
           <p className="flex items-center gap-4">
-            <ShieldCheck className="h-5 w-5 flex-none text-[#5D7FD3]" aria-hidden="true" />{' '}
+            <ShieldCheck className="h-5 w-5 flex-none text-info-ink" aria-hidden="true" />{' '}
             {t('social.transparency.ethics_1', "Aucune donnée utilisateur n'est revendue.")}
           </p>
           <p className="flex items-center gap-4">
-            <ShieldCheck className="h-5 w-5 flex-none text-[#5D7FD3]" aria-hidden="true" />{' '}
+            <ShieldCheck className="h-5 w-5 flex-none text-info-ink" aria-hidden="true" />{' '}
             {t('social.transparency.ethics_2', 'Modèles IA prioritairement Open Source.')}
           </p>
           <p className="flex items-center gap-4">
-            <ShieldCheck className="h-5 w-5 flex-none text-[#5D7FD3]" aria-hidden="true" />{' '}
+            <ShieldCheck className="h-5 w-5 flex-none text-info-ink" aria-hidden="true" />{' '}
             {t('social.transparency.ethics_3', 'Infrastructure 100% transparente.')}
           </p>
         </div>

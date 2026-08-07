@@ -98,7 +98,7 @@ const ArchetypeGuidePage: React.FC = () => {
                     <p className="text-[10px] text-surface-muted mt-2">Intuition & Créativité</p>
                   </div>
                   <div className="p-6 rounded-2xl bg-surface-bg border border-surface-text/10 text-center">
-                    <Scale className="w-12 h-12 text-[#5D7FD3] mx-auto mb-4" />
+                    <Scale className="w-12 h-12 text-info-ink mx-auto mb-4" />
                     <h4 className="text-xs font-black uppercase tracking-widest">Symbolic</h4>
                     <p className="text-[10px] text-surface-muted mt-2">Logique & Preuve</p>
                   </div>
@@ -148,8 +148,8 @@ const ArchetypeGuidePage: React.FC = () => {
                   nouvelles frontières narratives (KS-Test).
                 </p>
               </div>
-              <div className="rounded-2xl border border-surface-text/10 bg-surface-card p-8 sm:p-10 hover:border-[#5D7FD3]/40 transition-colors group">
-                <Network className="w-12 h-12 text-[#5D7FD3] mb-8 group-hover:scale-110 transition-transform" />
+              <div className="rounded-2xl border border-surface-text/10 bg-surface-card p-8 sm:p-10 hover:border-kon/40 transition-colors group">
+                <Network className="w-12 h-12 text-info-ink mb-8 group-hover:scale-110 transition-transform" />
                 <h3 className="text-2xl font-black italic uppercase mb-4 tracking-tight font-manga">
                   Graphe de Soi
                 </h3>
@@ -191,7 +191,7 @@ const ArchetypeGuidePage: React.FC = () => {
                   </div>
                 </div>
                 <div className="flex gap-6">
-                  <div className="w-16 h-16 rounded-2xl bg-[#5D7FD3]/10 flex items-center justify-center text-[#5D7FD3] flex-shrink-0">
+                  <div className="w-16 h-16 rounded-2xl bg-kon/10 flex items-center justify-center text-info-ink flex-shrink-0">
                     <CheckCircle2 className="w-8 h-8" />
                   </div>
                   <div>

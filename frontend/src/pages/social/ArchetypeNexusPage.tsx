@@ -231,17 +231,17 @@ const ArchetypeNexusPage: React.FC = () => {
               <StatBar
                 label={t('social.nexus.seinen_affinity', 'Goût pour le Seinen')}
                 value={cognitive_stats.seinen_affinity}
-                color="bg-[#5D7FD3]"
+                color="bg-kon"
               />
               <StatBar
                 label={t('social.nexus.logic_consistency', 'Cohérence de vos choix')}
                 value={cognitive_stats.logic_consistency}
-                color="bg-[#5D7FD3]"
+                color="bg-kon"
               />
               <StatBar
                 label={t('social.nexus.memory_depth', "Profondeur d'historique")}
                 value={Math.min(cognitive_stats.memory_depth / 50, 1)}
-                color="bg-[#5D7FD3]"
+                color="bg-kon"
               />
             </div>
           </LabPanel>
@@ -345,7 +345,7 @@ const ArchetypeNexusPage: React.FC = () => {
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: i * 0.1 }}
-                  className="flex items-center gap-4 rounded-xl border border-surface-text/10 bg-surface-bg p-4 transition-colors hover:border-[#5D7FD3]/40"
+                  className="flex items-center gap-4 rounded-xl border border-surface-text/10 bg-surface-bg p-4 transition-colors hover:border-kon/40"
                 >
                   <div
                     className="flex h-8 w-8 flex-none items-center justify-center rounded-lg font-mono text-[10px] font-black"

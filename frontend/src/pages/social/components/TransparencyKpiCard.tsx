@@ -9,7 +9,7 @@ export const TransparencyKpiCard: React.FC<{
   label: string;
   valueClassName?: string;
 }> = ({ icon, value, label, valueClassName = 'text-4xl font-black italic mb-1' }) => (
-  <div className="flex flex-col items-center rounded-2xl border border-surface-text/10 bg-surface-card p-8 text-center transition-colors hover:border-[#5D7FD3]/40">
+  <div className="flex flex-col items-center rounded-2xl border border-surface-text/10 bg-surface-card p-8 text-center transition-colors hover:border-kon/40">
     {icon}
     <span className={`font-manga text-warning-ink ${valueClassName}`}>{value}</span>
     <span className="text-[10px] font-black uppercase tracking-widest text-surface-muted">

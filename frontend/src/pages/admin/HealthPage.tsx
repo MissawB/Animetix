@@ -50,7 +50,7 @@ const HealthPage: React.FC = () => {
 
   return (
     <AnimatedPage>
-      <div className="min-h-[calc(100vh-64px)] bg-surface-bg dark:bg-[#0a0a14] transition-colors duration-500 bg-manga-overlay">
+      <div className="min-h-[calc(100vh-64px)] bg-surface-bg transition-colors duration-500 bg-manga-overlay">
         <div className="max-w-7xl mx-auto px-6 py-16 text-surface-text">
           <header className="mb-16 flex flex-col md:flex-row justify-between items-end gap-6">
             <div>
@@ -140,7 +140,7 @@ const HealthPage: React.FC = () => {
             <aside className="lg:col-span-4">
               <Card
                 padding="lg"
-                className="bg-surface-card dark:bg-[#0f0f1a] border-none shadow-2xl rounded-[3rem] sticky top-32"
+                className="bg-surface-card border-none shadow-2xl rounded-[3rem] sticky top-32"
               >
                 <h3 className="text-xs font-black uppercase tracking-widest flex items-center gap-2 opacity-40 mb-8">
                   <Play className="w-4 h-4 text-emerald-500" /> Pipeline Control
@@ -203,7 +203,7 @@ interface HealthCardProps {
 const HealthCard: React.FC<HealthCardProps> = ({ title, status, Icon, color, loading }) => (
   <Card
     padding="lg"
-    className="border-none shadow-xl bg-surface-card dark:bg-[#0f0f1a] group hover:scale-[1.02] transition-all duration-300"
+    className="border-none shadow-xl bg-surface-card group hover:scale-[1.02] transition-all duration-300"
   >
     <div className="flex justify-between items-center">
       <h2 className="text-xl font-black italic manga-font flex items-center gap-3">

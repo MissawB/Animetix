@@ -252,13 +252,13 @@ const AIDebateArenaPage: React.FC = () => {
                 </div>
 
                 {/* Verdict du juge */}
-                <section className="overflow-hidden rounded-2xl border border-[#5D7FD3]/30 bg-surface-card">
-                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#5D7FD3]/30 bg-[#5D7FD3]/10 px-6 py-5 sm:px-8">
+                <section className="overflow-hidden rounded-2xl border border-kon/30 bg-surface-card">
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-kon/30 bg-kon/10 px-6 py-5 sm:px-8">
                     <h3 className="font-manga flex items-center gap-3 text-xl font-black uppercase italic text-surface-text">
-                      <Gavel className="h-6 w-6 text-[#5D7FD3]" />
+                      <Gavel className="h-6 w-6 text-info-ink" />
                       {t('social.debate.judge_verdict', 'VERDICT DU JUGE')}
                     </h3>
-                    <span className="rounded-[2px] border-2 border-[#5D7FD3] px-2.5 py-1 text-[9px] font-black uppercase tracking-widest text-[#5D7FD3]">
+                    <span className="rounded-[2px] border-2 border-kon px-2.5 py-1 text-[9px] font-black uppercase tracking-widest text-info-ink">
                       Final Resolution
                     </span>
                   </div>
@@ -269,7 +269,7 @@ const AIDebateArenaPage: React.FC = () => {
                     <div className="mt-8 flex flex-wrap items-center justify-between gap-6 border-t border-surface-text/10 pt-6">
                       <div className="flex flex-wrap gap-6">
                         <div className="flex items-center gap-2">
-                          <Scale className="h-4 w-4 text-[#5D7FD3]" />
+                          <Scale className="h-4 w-4 text-info-ink" />
                           <span className="text-[10px] font-black uppercase tracking-widest text-surface-muted">
                             {t('social.debate.objectivity', 'Objectivité: {{percent}}%', {
                               percent: 98,
@@ -326,7 +326,7 @@ const AIDebateArenaPage: React.FC = () => {
           </p>
         </div>
         <div className="rounded-2xl border border-surface-text/10 bg-surface-card p-6">
-          <Sparkles className="mb-4 h-6 w-6 text-[#5D7FD3]" />
+          <Sparkles className="mb-4 h-6 w-6 text-info-ink" />
           <h4 className="text-xs font-black uppercase tracking-widest text-surface-text">
             {t('social.debate.knowledge_grounding', 'Knowledge Grounding')}
           </h4>

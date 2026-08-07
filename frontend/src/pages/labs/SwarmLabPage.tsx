@@ -154,7 +154,7 @@ const SwarmLabPage: React.FC = () => {
                 )}
               </button>
               <p className="text-xs leading-relaxed text-surface-muted">
-                Un <span className="font-bold text-[#5D7FD3]">seul appel</span> au modèle local
+                Un <span className="font-bold text-info-ink">seul appel</span> au modèle local
                 renvoie à la fois les poids du routeur et les votes des experts.
               </p>
             </div>
@@ -174,14 +174,14 @@ const SwarmLabPage: React.FC = () => {
                 <LabPanel
                   title="Routage en cours"
                   corner={
-                    <span className="flex items-center gap-1.5 text-[#5D7FD3]">
+                    <span className="flex items-center gap-1.5 text-info-ink">
                       <Network className="h-3.5 w-3.5" aria-hidden="true" /> MoE
                     </span>
                   }
                 >
                   <div className="flex min-h-[260px] flex-col items-center justify-center py-8 text-center">
                     <Loader2
-                      className="mb-6 h-9 w-9 animate-spin text-[#5D7FD3]"
+                      className="mb-6 h-9 w-9 animate-spin text-info-ink"
                       aria-hidden="true"
                     />
                     <p className="font-manga text-lg font-black uppercase italic text-surface-text">
@@ -197,7 +197,7 @@ const SwarmLabPage: React.FC = () => {
                       aria-label="Chargement du vote de l'essaim"
                     >
                       <motion.div
-                        className="absolute inset-y-0 left-0 w-1/3 rounded-full bg-[#5D7FD3]"
+                        className="absolute inset-y-0 left-0 w-1/3 rounded-full bg-kon"
                         animate={{ x: ['-110%', '330%'] }}
                         transition={{ duration: 1.3, repeat: Infinity, ease: 'easeInOut' }}
                       />
@@ -218,14 +218,14 @@ const SwarmLabPage: React.FC = () => {
                   <LabPanel
                     title="Étape 1 — Le routeur pondère"
                     corner={
-                      <span className="flex items-center gap-1.5 text-[#5D7FD3]">
+                      <span className="flex items-center gap-1.5 text-info-ink">
                         <Network className="h-3.5 w-3.5" aria-hidden="true" /> gating
                       </span>
                     }
                   >
                     <p className="mb-5 text-xs leading-relaxed text-surface-muted">
                       Avant tout vote, le routeur estime la{' '}
-                      <span className="text-[#5D7FD3]">pertinence</span> de chaque expert pour ce
+                      <span className="text-info-ink">pertinence</span> de chaque expert pour ce
                       fait précis. Plus la barre est longue, plus son avis pèsera dans la décision
                       finale.
                     </p>
@@ -239,11 +239,11 @@ const SwarmLabPage: React.FC = () => {
                             </span>
                             <div className="h-2 flex-1 overflow-hidden rounded-full bg-surface-text/10">
                               <div
-                                className="h-full bg-[#5D7FD3] transition-all duration-700"
+                                className="h-full bg-kon transition-all duration-700"
                                 style={{ width: `${w * 100}%` }}
                               />
                             </div>
-                            <span className="w-9 flex-none text-right text-[10px] font-black tabular-nums text-[#5D7FD3]">
+                            <span className="w-9 flex-none text-right text-[10px] font-black tabular-nums text-info-ink">
                               {Math.round(w * 100)}%
                             </span>
                           </div>
@@ -299,16 +299,16 @@ const SwarmLabPage: React.FC = () => {
                           </div>
                           {withWeight && (
                             <div className="flex items-center gap-2 pt-0.5">
-                              <span className="text-[9px] font-black uppercase tracking-widest text-[#5D7FD3]/80">
+                              <span className="text-[9px] font-black uppercase tracking-widest text-info-ink/80">
                                 Poids
                               </span>
                               <div className="h-1 flex-1 overflow-hidden rounded-full bg-surface-text/10">
                                 <div
-                                  className="h-full bg-[#5D7FD3] transition-all duration-700"
+                                  className="h-full bg-kon transition-all duration-700"
                                   style={{ width: `${weight * 100}%` }}
                                 />
                               </div>
-                              <span className="text-[9px] font-black tabular-nums text-[#5D7FD3]">
+                              <span className="text-[9px] font-black tabular-nums text-info-ink">
                                 {Math.round(weight * 100)}%
                               </span>
                             </div>
@@ -350,7 +350,7 @@ const SwarmLabPage: React.FC = () => {
                       somme des votes multipliés par leur poids
                     </span>
                     , divisée par la somme des poids —{' '}
-                    <span className="font-mono text-[#5D7FD3]">Σ(vote × poids) ⁄ Σ(poids)</span>. Un
+                    <span className="font-mono text-info-ink">Σ(vote × poids) ⁄ Σ(poids)</span>. Un
                     expert hors sujet ne peut donc ni sauver ni couler un fait. Au-delà de 70 %, le
                     fait entre au Knowledge Graph.
                   </p>
