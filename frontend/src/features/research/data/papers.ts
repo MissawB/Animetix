@@ -336,7 +336,7 @@ export const researchPapers: ResearchPaper[] = [
       "Place un pré-filtre n-grammes de caractères devant la modération d'entrée, en trois bandes : effacée, escaladée, bloquée. La bande effacée répond sans aucun appel LLM.",
     benchmark: {
       protocol:
-        'Corpus garde-fou de 5 803 lignes écrites pour ce moteur (fr + en), découpes figées (graine 20260807) ; seuils calibrés sur `validation`, chiffres hors échantillon relevés une seule fois sur `test`',
+        'Corpus garde-fou de 5 803 lignes écrites pour ce moteur (fr + en), découpes figées à la graine 20260807 ; seuils calibrés sur la découpe de validation, chiffres hors échantillon relevés une seule fois sur celle de test',
       rows: [
         {
           label: 'Regex livrée — ligne de base',
@@ -348,7 +348,7 @@ export const researchPapers: ResearchPaper[] = [
           measured: true,
         },
         {
-          label: 'Hors échantillon (`test`)',
+          label: 'Hors échantillon',
           value: '85,7 % des attaques bloquées · 53,9 % en anglais non obfusqué',
         },
       ],
