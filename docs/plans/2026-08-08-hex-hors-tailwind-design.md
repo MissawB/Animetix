@@ -62,15 +62,31 @@ composants qui vivent dans un sous-arbre forcé sombre. Il faut lire depuis un
 
 ## Table de correspondance
 
-| hex de nuit | rôle **fond / pastille / remplissage** | rôle **texte / trait / tick** |
-| --- | --- | --- |
-| `#E8442B` | `shu` — invariant, **inchangé** | `--color-accent-ink` |
-| `#5D7FD3` | `kon` — invariant, **inchangé** | `--color-info-ink` |
-| `#FDB913` | `--color-accent` (invariant) | `--color-warning-ink` |
-| `#8F94A5` | — | `--color-muted` |
-| `#F4F1E8` | `--color-card` | `--color-text` |
-| `#0F1016` | `--color-card` | — |
-| `#0B0C10` | `--color-bg` | `--color-text` |
+Trois rôles, pas deux. La distinction entre les deux premiers est mesurée, pas
+esthétique : un **fond plein** n'a qu'à porter lisiblement le texte posé dessus,
+tandis qu'une **marque** (point de légende, nœud de graphe, ligne de courbe)
+doit tenir 3:1 contre le fond de page. Sur le papier `#E7E7E1` de l'édition du
+matin :
+
+- `#FDB913` → **1.40:1**. Un nœud or serait invisible. L'or ne peut pas être une
+  marque ; il lui faut `--color-warning-ink`.
+- `#E8442B` → 3.19:1 et `#5D7FD3` → 3.10:1. Ces deux-là passent le seuil des
+  éléments non-textuels et restent utilisables tels quels en marque.
+
+| hex de nuit | **fond plein** (porte du texte) | **marque** (sur le fond de page, ≥ 3:1) | **texte / tick** (≥ 4.5:1) |
+| --- | --- | --- | --- |
+| `#E8442B` | `shu` — invariant, **inchangé** | `shu` — 3.19, **inchangé** | `--color-accent-ink` |
+| `#5D7FD3` | `kon` — invariant, **inchangé** | `kon` — 3.10, **inchangé** | `--color-info-ink` |
+| `#FDB913` | `--color-accent` (invariant) | `--color-warning-ink` — l'or échoue à 1.40 | `--color-warning-ink` |
+| `#8F94A5` | — | `--color-muted` | `--color-muted` |
+| `#F4F1E8` | `--color-card` | `--color-text` | `--color-text` |
+| `#0F1016` | `--color-card` | `--color-card` | — |
+| `#0B0C10` | `--color-bg` | `--color-bg` | `--color-text` |
+
+**Cohérence légende / canvas.** `ToTSidebarPanel.LEGEND` décrit les couleurs des
+nœuds peints par `TreeOfThoughtsPage.getNodeColor`. Les deux doivent lire le
+même token, sinon la légende ment. Ce sont des marques : l'or y devient
+`warning-ink` des deux côtés.
 
 Les triplets d'`index.css` sont séparés par des **espaces** (`11 12 16`), parce
 que `<alpha-value>` en dépend. Toute nouvelle valeur doit respecter cette forme.
