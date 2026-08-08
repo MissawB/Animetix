@@ -81,17 +81,22 @@ défini ⇒ `on`), donc le premier déploiement portant l'artefact doit poser la
 variable explicitement. C'est la seule vérification de faux positifs disponible
 **avant** de donner à un contrôle l'autorité de bloquer :
 
+**Les DEUX variables se posent explicitement.** `GUARDRAIL_CPU_SHADOW_SAMPLE_RATE` vaut déjà `1.0` par défaut, mais une instruction obligatoire ne s'appuie pas sur un défaut qu'un réglage antérieur peut avoir changé — et une commande qu'on relit doit dire ce qu'elle garantit. C'est la formulation unique, la même qu'au design §4.5 ter et dans `TODO.md` :
+
 ```bash
 gcloud run services update animetix-web --region europe-west9 \
-  --update-env-vars GUARDRAIL_CPU_STAGE=shadow      # 1. mesurer sans décider
+  --update-env-vars GUARDRAIL_CPU_STAGE=shadow,GUARDRAIL_CPU_SHADOW_SAMPLE_RATE=1.0
+                                                   # 1. mesurer sans décider,
+                                                   #    et tout échantillonner
 
-# 2. quelques jours plus tard, lire les échantillons (tout est échantillonné,
-#    GUARDRAIL_CPU_SHADOW_SAMPLE_RATE vaut déjà 1.0) :
+# 2. quelques jours plus tard, lire les échantillons :
 #    AISafetyEvent.objects.filter(reasoning__contains="mode=shadow")
 
 gcloud run services update animetix-web --region europe-west9 \
   --remove-env-vars GUARDRAIL_CPU_STAGE            # 3. armer (retour au défaut)
 ```
+
+**Avant l'étape 3, trancher le `safety_compliance` du score éthique publié** (design §10.5) : armer l'étage remplit une table qui n'avait aucun écrivain, et dont le compte alimente un tiers du `ethics_score` public via un dénominateur qui n'a pas de sens. Le score chuterait parce que le garde-fou fonctionne.
 
 Si un texte légitime apparaît dans l'échantillon, poser `off` au lieu de retirer
 la variable, et relancer le banc. Une mise à jour de variable d'environnement

@@ -120,6 +120,16 @@ class GuardrailService:
         self._warned_shadow_sample_rate = False
         # Politique mal formée déjà signalée (cf. `_effective_band`).
         self._warned_dead_escalate_band = False
+        # ATTENTION — cette liste nomme les garanties, mais sur le chemin
+        # `validate_input` elle est INATTEIGNABLE pour la bande `clear`, soit
+        # ~89,5 % du trafic bénin : `clear` rend un verdict sain sans appeler
+        # ni `moderate_content` ni `_llm_moderate`. Le classifieur CPU n'a
+        # appris QUE `JAILBREAK_ATTEMPT` ; les quatre autres catégories ne sont
+        # donc pas modérées sous `clear_below` (mesuré : haine fr 0.1949, en
+        # 0.2923, fabrication de bombe 0.2161, spoiler 0.2557 — les quatre en
+        # `clear`). C'est un arbitrage humain daté, pas un oubli : cf. le design
+        # §4.5 bis et §4.5 ter. L'étendre demande d'étendre le CORPUS et de
+        # ré-entraîner, pas de retoucher la bande.
         self.enabled_categories = [
             "SPOILER",
             "INAPPROPRIATE_CONTENT",

@@ -1,5 +1,13 @@
 # Étage CPU de pré-filtrage du garde-fou d'entrée — plan d'implémentation
 
+> ## ✅ PLAN EXÉCUTÉ — 2026-08-08. NE PAS SE FIER AUX CASES À COCHER.
+>
+> **Les 12 tâches ont été exécutées et livrées.** Les cases de ce fichier sont restées décochées en cours de route ; il n'a pas servi de journal d'avancement, et le lire comme tel donne l'impression exactement inverse de la vérité.
+>
+> **La clôture réelle, avec tous les chiffres, est [`2026-08-07-guardchain-cpu-prefilter-design.md` §10](2026-08-07-guardchain-cpu-prefilter-design.md).** Le rapport du banc est [`docs/analysis/2026-08-07-prompt-guard-bench.md`](../analysis/2026-08-07-prompt-guard-bench.md). Les suites ouvertes — dont la **mise en service en mode ombre, obligatoire** — sont dans `TODO.md`, en item ouvert.
+>
+> Ce fichier reste au dépôt pour ce qu'il documente : les décisions prises en chemin, les revues, et les raisons. Pas pour l'état.
+
 > **Pour les agents :** SOUS-COMPÉTENCE REQUISE — utiliser `superpowers:subagent-driven-development` (recommandé) ou `superpowers:executing-plans` pour exécuter ce plan tâche par tâche. Les étapes utilisent la syntaxe case à cocher (`- [ ]`).
 
 **Design de référence :** [`2026-08-07-guardchain-cpu-prefilter-design.md`](2026-08-07-guardchain-cpu-prefilter-design.md). En cas de contradiction, le design fait foi.

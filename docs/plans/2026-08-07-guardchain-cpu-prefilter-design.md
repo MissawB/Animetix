@@ -318,6 +318,8 @@ Lue via `ConfigPort`, comme `GUARDRAIL_FAIL_CLOSED` :
 
 **Sur `GUARDRAIL_CPU_STAGE`.** Ce n'est pas une « phase ombre » avant mise en service — cette option a été écartée au cadrage, et le dépôt a déjà deux fonctionnalités livrées inertes derrière un drapeau qui n'ont jamais été activées. C'est un **retour arrière opérationnel** : en prod, changer une variable d'environnement réutilise l'image existante, donc c'est le seul moyen de désarmer l'étage en minutes plutôt qu'en redéploiement, et `shadow` permet de continuer à mesurer pendant ce temps. Le défaut est `on`.
 
+> **⚠️ À lire avec le §4.5 ter, qui est postérieur et qui gagne.** Le paragraphe ci-dessus rejette une « phase ombre » **comme mode de livraison** — livrer inerte derrière un drapeau et ne jamais l'activer. Il ne dit rien du **premier** déploiement. Le §4.5 ter, écrit après les mesures de la tâche 11, rend au contraire **obligatoire** de poser `GUARDRAIL_CPU_STAGE=shadow` et `GUARDRAIL_CPU_SHADOW_SAMPLE_RATE=1.0` sur le déploiement qui porte l'artefact pour la première fois, de lire plusieurs jours de trafic réel, puis de **retirer la variable** pour armer. Les deux ne se contredisent pas — l'un refuse une fonctionnalité qui dort indéfiniment, l'autre exige une fenêtre d'observation bornée avant de donner l'autorité de bloquer — mais une lecture linéaire rencontre le refus en premier. Le défaut reste `on` **précisément pour que l'oubli du retrait ne laisse pas l'étage inerte**.
+
 **Interaction avec `GUARDRAIL_FAIL_CLOSED`.** Un classifieur indisponible ne déclenche **jamais** de blocage, même en posture fail-closed. Son absence fait retomber sur le pipeline actuel, qui a déjà sa propre posture d'échec. Empiler les deux ferait bloquer tout le trafic sur un simple artefact manquant.
 
 ---
@@ -444,6 +446,20 @@ Chacun est **le plus petit (resp. le plus grand) score dont la borne haute de l'
 
 **Et l'artefact n'arrive pas tout seul** : `scripts/deploy/gcp/sync_web_assets_to_gcs.sh` est une **étape manuelle de pré-déploiement**. Sans elle, l'image web démarre sans le `.joblib`, l'étage se désactive proprement (§7.2) et le déploiement est vert pour une fonctionnalité morte — le mode de défaillance que ce dépôt a déjà rencontré sur le brain.
 
-### 10.5 Ce que la suite doit lire
+### 10.5 Armer l'étage fera bouger un chiffre publié
 
-Les suites ouvertes vivent dans `TODO.md`, en item **ouvert** et non en sous-puce d'un item coché : relever `clear / total` en prod et le comparer aux 80 % du papier, la marche manuelle vers GCS, le `total_violations` de `get_safety_stats` qui compte les lignes d'ombre comme des violations (latent, sans appelant), et l'extension du corpus aux quatre autres catégories de modération — qui reste la réponse sanctionnée par le §4.5 bis si la couverture de la bande `clear` redevient un sujet.
+**Découvert à la revue de branche, et personne ne l'avait demandé.** `log_safety_event` a exactement **deux appelants, tous deux introduits par cette branche** ; avant elle, `AISafetyEvent` n'avait **aucun écrivain**.
+
+Or l'endpoint public de transparence ([`api/core/config.py:158-164`](../../backend/api/animetix/api/core/config.py)) calcule `safety_compliance = max(0, 1 - recent_blocked / recent_total)`, où `recent_blocked` compte les `AISafetyEvent` en `action__in=["block","rewrite"]` **et où `recent_total` compte des lignes `AIREvalResult`** — une table d'évaluation hors ligne, sans rapport et à faible volume. Le numérateur étant resté vide depuis toujours, `safety_compliance` vaut structurellement **1,0**, et il pèse **un tiers** du composite `ethics_score` publié.
+
+Une fois l'étage armé, chaque blocage sur les six sites d'appel — **dont le chemin recherche, à fort volume** — écrit une ligne `action="block"`. Dès que les blocages cumulés de la fenêtre dépassent le nombre d'évals RAG de la même fenêtre, `safety_compliance` **se clampe à 0,0** et le score éthique publié perd un tiers **parce que le garde-fou fonctionne**.
+
+**L'inversion mérite d'être notée, parce qu'elle est instructive.** Le §7.1 et la tâche 10 ont raisonné avec soin pour tenir les lignes **d'ombre** hors de ce chiffre, et ont eu raison. Personne n'a posé la même question aux lignes **armées**. Un défaut voisin et purement latent (`get_safety_stats.total_violations`, sans aucun appelant) a été documenté ; celui-ci, qui a un **appelant public vivant**, ne l'était pas.
+
+Ce n'est pas un bloquant de fusion — rien n'est déployé — mais **cela se tranche avant d'armer**, pas après : soit `recent_blocked` se rapporte à un dénominateur qui a un sens (le trafic réellement modéré), soit `safety_compliance` sort du composite tant que son dénominateur est faux. Suivi en item ouvert dans `TODO.md`.
+
+### 10.6 Ce que la suite doit lire, et ce qui n'est PAS encore fait
+
+**`papers.ts` n'a pas été écrit, délibérément.** Le §9 est un ordre **numéroté** : l'inscription au registre est la 5ᵉ étape et la 4ᵉ est le relevé `clear / total` **en production**. La règle affichée par la page est « une publication entre dans ce registre quand son concept tourne réellement dans le moteur », et son colophon précise « chaque entrée cite ce qu'elle fait **en production** ». Le moteur, c'est la prod. Ici le code est câblé et armé **au dépôt** et rien n'est déployé : une entrée aujourd'hui aurait affirmé sur une route publique un état de service qui n'existe pas, et l'aurait fait sous un badge « Mesuré » portant un chiffre de corpus (`validation`). C'est exactement le ménage du 2026-08-05, où quatre papiers ont été retirés faute d'implémentation. L'inscription est portée par l'item de suite, gardée derrière le relevé de prod.
+
+Les autres suites vivent dans `TODO.md`, en item **ouvert** et non en sous-puce d'un item coché : la condition de déploiement en mode ombre, la marche manuelle vers GCS, le relevé `clear / total`, le `safety_compliance` du §10.5, le `total_violations` de `get_safety_stats` (latent, sans appelant), et l'extension du corpus aux quatre autres catégories de modération — qui reste la réponse sanctionnée par le §4.5 bis si la couverture de la bande `clear` redevient un sujet.

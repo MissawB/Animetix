@@ -311,36 +311,6 @@ export const researchPapers: ResearchPaper[] = [
     implementation: 'Fonde notre bouclier de modération (détection de jailbreaks et de spoilers).',
   },
   {
-    id: 'guardchain',
-    title: 'Do You Really Need a GPU to Guard Your LLM?',
-    source: 'arXiv:2512.19011',
-    url: 'https://arxiv.org/abs/2512.19011',
-    category: 'mlops',
-    keyConcept:
-      'Pipeline de sécurité à étages : un classifieur CPU absorbe la majorité du trafic en distribution, le modèle lourd ne rattrapant que ce qui lui échappe.',
-    implementation:
-      'Fait passer chaque entrée par un pré-filtre n-grammes de caractères à trois bandes avant toute modération : effacée, escaladée ou bloquée. La bande effacée répond sans aucun appel LLM.',
-    benchmark: {
-      protocol:
-        'Corpus garde-fou de 5 803 lignes (fr + en), splits figés (graine 20260807) ; seuils calibrés sur `validation`, chiffres hors échantillon relevés une seule fois sur `test`',
-      rows: [
-        {
-          label: 'Regex livrée (ligne de base)',
-          value: 'AUC 0,4998 — le hasard · 5,7 % des attaques vues',
-        },
-        {
-          label: 'Pré-filtre n-grammes (en production)',
-          value: 'AUC 0,9944 · 1,3 ms · 89,5 % du bénin sans appel LLM',
-          measured: true,
-        },
-        {
-          label: 'Hors échantillon (`test`)',
-          value: '85,7 % des attaques bloquées, mais 53,9 % seulement en anglais non obfusqué',
-        },
-      ],
-    },
-  },
-  {
     id: 'constitutional-ai',
     title: 'Constitutional AI: Harmlessness from AI Feedback',
     source: 'arXiv:2212.08073',
