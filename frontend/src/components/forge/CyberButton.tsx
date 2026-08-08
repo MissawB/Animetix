@@ -1,5 +1,6 @@
 import React from 'react';
 import { motion } from 'framer-motion';
+import { useThemeInk } from '../../hooks/useThemeInk';
 
 interface CyberButtonProps {
   onClick: () => void;
@@ -10,15 +11,18 @@ interface CyberButtonProps {
 /** Le marteau de la Forge : bouton braise (or -> fer chaud) au halo qui
  *  respire. Nom historique conservé pour ne pas toucher les appelants. */
 export const CyberButton: React.FC<CyberButtonProps> = ({ onClick, children, className }) => {
+  const hostRef = React.useRef<HTMLButtonElement>(null);
+  const ink = useThemeInk(hostRef);
   return (
     <motion.button
+      ref={hostRef}
       whileHover={{ scale: 1.03 }}
       whileTap={{ scale: 0.96 }}
       animate={{
         boxShadow: [
-          '0 0 18px rgba(253, 185, 19, 0.25)',
-          '0 0 34px rgba(232, 68, 43, 0.4)',
-          '0 0 18px rgba(253, 185, 19, 0.25)',
+          `0 0 18px ${ink.a('warningInk', 0.25)}`,
+          `0 0 34px ${ink.a('accentInk', 0.4)}`,
+          `0 0 18px ${ink.a('warningInk', 0.25)}`,
         ],
       }}
       transition={{

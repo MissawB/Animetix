@@ -15,9 +15,13 @@ import {
   LabGuide,
   LAB_BTN_GHOST,
 } from '../labs/components/shared/LabKit';
+import { useThemeInk } from '../../hooks/useThemeInk';
 
-/** Encre du module (synapse 型 du noyau cognitif) — accents de données. */
-const NEXUS_INK = '#5D7FD3';
+/** Encre du module (synapse 型 du noyau cognitif) — accents de données.
+ *  Consommée en CSS (cascade native), sans passer par le hook. */
+const NEXUS_INK = 'rgb(var(--color-info-ink))';
+const NEXUS_INK_SOFT = 'rgb(var(--color-info-ink) / 0.4)';
+const NEXUS_INK_FAINT = 'rgb(var(--color-info-ink) / 0.1)';
 
 interface StatBarProps {
   label: string;
@@ -85,6 +89,8 @@ const ArchetypeNexusPage: React.FC = () => {
     queryKey: ['archetype-nexus'],
     queryFn: () => apiClient('/api/v1/cognition/archetype-nexus/'),
   });
+  const chartRef = React.useRef<HTMLDivElement>(null);
+  const ink = useThemeInk(chartRef);
 
   if (isLoading)
     return (
@@ -121,8 +127,8 @@ const ArchetypeNexusPage: React.FC = () => {
             name: 'Shonen',
             type: 'scatter',
             mode: 'lines+markers',
-            line: { color: '#FDB913', width: 3, shape: 'spline' },
-            marker: { size: 8, color: '#FDB913' },
+            line: { color: ink.warningInk, width: 3, shape: 'spline' },
+            marker: { size: 8, color: ink.warningInk },
             hovertemplate: 'Shonen : %{y:.0%}<extra></extra>',
           },
           {
@@ -164,7 +170,7 @@ const ArchetypeNexusPage: React.FC = () => {
             <div className="text-center">
               <div
                 className="mx-auto mb-6 flex h-28 w-28 items-center justify-center rounded-full border-2 bg-surface-bg text-5xl font-bold leading-none"
-                style={{ borderColor: `${NEXUS_INK}66`, color: NEXUS_INK }}
+                style={{ borderColor: NEXUS_INK_SOFT, color: NEXUS_INK }}
                 aria-hidden
               >
                 型
@@ -266,7 +272,7 @@ const ArchetypeNexusPage: React.FC = () => {
                 'Comment votre attrait pour le Shonen (action, héros qui progressent) et le Seinen (récits plus adultes et nuancés) a évolué au fil du temps.',
               )}
             </p>
-            <div className="relative min-h-[300px] flex-grow">
+            <div className="relative min-h-[300px] flex-grow" ref={chartRef}>
               {drift_history && drift_history.length > 0 ? (
                 <Plot
                   data={driftPlotData as unknown as Data[]}
@@ -277,26 +283,26 @@ const ArchetypeNexusPage: React.FC = () => {
                     plot_bgcolor: 'rgba(0,0,0,0)',
                     margin: { l: 48, r: 20, b: 40, t: 10 },
                     showlegend: true,
-                    legend: { font: { color: '#8F94A5', size: 10 }, orientation: 'h', y: -0.2 },
+                    legend: { font: { color: ink.muted, size: 10 }, orientation: 'h', y: -0.2 },
                     // Une seule infobulle propre par date (les deux séries d'un coup),
-                    // habillée aux couleurs de l'édition de nuit plutôt que le blanc par défaut.
+                    // habillée aux couleurs de l'édition résolues plutôt que le blanc par défaut.
                     hovermode: 'x unified',
                     hoverlabel: {
-                      bgcolor: '#0F1016',
-                      bordercolor: 'rgba(244,241,232,0.15)',
-                      font: { color: '#F4F1E8', family: 'Inter, system-ui, sans-serif', size: 12 },
+                      bgcolor: ink.card,
+                      bordercolor: ink.a('text', 0.15),
+                      font: { color: ink.text, family: 'Inter, system-ui, sans-serif', size: 12 },
                       align: 'left',
                     },
                     xaxis: {
                       type: 'date',
                       hoverformat: '%d/%m/%Y',
-                      gridcolor: 'rgba(244,241,232,0.05)',
-                      tickfont: { color: '#8F94A5', size: 8 },
+                      gridcolor: ink.a('text', 0.05),
+                      tickfont: { color: ink.muted, size: 8 },
                       showgrid: true,
                     },
                     yaxis: {
-                      gridcolor: 'rgba(244,241,232,0.05)',
-                      tickfont: { color: '#8F94A5', size: 8 },
+                      gridcolor: ink.a('text', 0.05),
+                      tickfont: { color: ink.muted, size: 8 },
                       tickformat: '.0%',
                       range: [0, 1.1],
                       showgrid: true,
@@ -349,7 +355,7 @@ const ArchetypeNexusPage: React.FC = () => {
                 >
                   <div
                     className="flex h-8 w-8 flex-none items-center justify-center rounded-lg font-mono text-[10px] font-black"
-                    style={{ backgroundColor: `${NEXUS_INK}1a`, color: NEXUS_INK }}
+                    style={{ backgroundColor: NEXUS_INK_FAINT, color: NEXUS_INK }}
                   >
                     {i + 1}
                   </div>

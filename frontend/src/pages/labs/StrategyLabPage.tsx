@@ -15,6 +15,7 @@ import {
   LAB_LABEL,
   LAB_CTA,
 } from './components/shared/LabKit';
+import { useThemeInk } from '../../hooks/useThemeInk';
 
 interface CFRResult {
   history: Array<{
@@ -29,6 +30,8 @@ interface CFRResult {
 const StrategyLabPage: React.FC = () => {
   const [iterations, setIterations] = useState(100);
   const [result, setResult] = useState<CFRResult | null>(null);
+  const chartRef = React.useRef<HTMLDivElement>(null);
+  const ink = useThemeInk(chartRef);
 
   const mutation = useMutation<CFRResult, Error, { iterations: number }>({
     mutationFn: (data: { iterations: number }) =>
@@ -216,6 +219,7 @@ const StrategyLabPage: React.FC = () => {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -16 }}
                 className="space-y-8"
+                ref={chartRef}
               >
                 <LabPanel
                   title="Quelle question l'IA choisit"
@@ -239,25 +243,25 @@ const StrategyLabPage: React.FC = () => {
                       margin: { l: 40, r: 20, b: 40, t: 10 },
                       showlegend: true,
                       legend: {
-                        font: { color: '#8F94A5', size: 10 },
+                        font: { color: ink.muted, size: 10 },
                         orientation: 'h',
                         y: -0.2,
                       },
                       hoverlabel: {
-                        bgcolor: '#0F1016',
-                        bordercolor: 'rgba(244,241,232,0.15)',
-                        font: { color: '#F4F1E8', size: 12 },
+                        bgcolor: ink.card,
+                        bordercolor: ink.a('text', 0.15),
+                        font: { color: ink.text, size: 12 },
                       },
                       xaxis: {
                         title: "Parties d'entraînement",
-                        gridcolor: 'rgba(255,255,255,0.05)',
-                        tickfont: { color: '#8F94A5', size: 10 },
+                        gridcolor: ink.a('text', 0.05),
+                        tickfont: { color: ink.muted, size: 10 },
                       },
                       yaxis: {
                         title: 'Chances de la poser',
                         tickformat: '.0%',
-                        gridcolor: 'rgba(255,255,255,0.05)',
-                        tickfont: { color: '#8F94A5', size: 10 },
+                        gridcolor: ink.a('text', 0.05),
+                        tickfont: { color: ink.muted, size: 10 },
                         range: [0, 1],
                       },
                     }}
@@ -288,19 +292,19 @@ const StrategyLabPage: React.FC = () => {
                       margin: { l: 40, r: 20, b: 40, t: 10 },
                       showlegend: false,
                       hoverlabel: {
-                        bgcolor: '#0F1016',
-                        bordercolor: 'rgba(244,241,232,0.15)',
-                        font: { color: '#F4F1E8', size: 12 },
+                        bgcolor: ink.card,
+                        bordercolor: ink.a('text', 0.15),
+                        font: { color: ink.text, size: 12 },
                       },
                       xaxis: {
                         title: "Parties d'entraînement",
-                        gridcolor: 'rgba(255,255,255,0.05)',
-                        tickfont: { color: '#8F94A5', size: 10 },
+                        gridcolor: ink.a('text', 0.05),
+                        tickfont: { color: ink.muted, size: 10 },
                       },
                       yaxis: {
                         title: 'Regret (erreur)',
-                        gridcolor: 'rgba(255,255,255,0.05)',
-                        tickfont: { color: '#8F94A5', size: 10 },
+                        gridcolor: ink.a('text', 0.05),
+                        tickfont: { color: ink.muted, size: 10 },
                       },
                     }}
                     config={{ responsive: true, displayModeBar: false }}
