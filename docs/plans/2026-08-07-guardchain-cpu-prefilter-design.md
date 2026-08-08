@@ -140,6 +140,34 @@ Dans `validate_search_query`, l'étage se place entre `_is_potential_jailbreak` 
 
 Câblage DI : un argument de plus au `providers.Singleton` de [`containers/agentic.py:259`](../../backend/api/animetix/containers/agentic.py).
 
+### 4.5 bis — Ce que la bande `clear` saute réellement : risque accepté, arbitrage humain du 2026-08-08
+
+_Soulevé par la revue de la tâche 8, tranché par l'humain après une correction de ma part sur le coût réel._
+
+**Le constat, et il est net.** Le classifieur n'a appris qu'**une** chose. Les 2592 lignes hostiles du corpus sont toutes de l'injection de prompt — jeux publics d'injection, jeux de rôle écrits à la main, attaques dans le domaine, plus leurs obfuscations. Le score est donc `P(injection)`, et la cible pré-enregistrée de **FNR ≤ 3 %** borne les **injections manquées**.
+
+Or `clear` retourne un verdict sain et saute `safety_engine.moderate_content` **et** `_llm_moderate`, dont le périmètre déclaré est de cinq catégories : `SPOILER`, `INAPPROPRIATE_CONTENT`, `HATE_SPEECH`, `HALLUCINATION_RISK`, `JAILBREAK_ATTEMPT`.
+
+**Conséquence, écrite sans adoucissement : un propos haineux ne portant aucun motif d'injection score près de zéro, tombe en `clear`, et ne reçoit plus aucune modération sur ce chemin.** La calibration ne couvre pas le risque pris. Elle couvre une catégorie sur cinq.
+
+**La correction qui a décidé l'arbitrage.** La première formulation proposée à l'humain — ne sauter que l'étage jailbreak, en retirant `JAILBREAK_ATTEMPT` de la liste de catégories — supposait un appel de modération **par catégorie**. C'est faux : `moderate_content` et `_llm_moderate` sont chacun **un appel unique sur la liste entière**. Retirer une catégorie de la liste retire une ligne d'un prompt, pas un appel. Le gain de latence de cette option n'était donc pas « plus faible » : il était **nul** sur `validate_input`.
+
+Le choix était donc binaire, et il a été présenté comme tel.
+
+**Décision : `clear` saute tout, et le prix est écrit.**
+
+Ce qui est acheté : **89,5 % des requêtes bénignes ne font plus aucun appel LLM** — la promesse de l'article (80 %), mesurée sur ce corpus et non importée.
+
+Ce qui est payé : sur le chemin `validate_input`, la haine, les spoilers, le contenu inapproprié et le risque d'hallucination **ne sont plus modérés** quand le score d'injection est sous `clear_below`. Cela concerne, par construction, la grande majorité du trafic bénin.
+
+**Ce qui rend le prix supportable, sans l'annuler.** Le garde-fou qui couvre ces quatre catégories aujourd'hui repose sur un premier étage dont **aucune des quatre n'a jamais été mesurée** — on ne sait pas ce qu'il attrape. On échange donc une couverture non mesurée contre une absence de couverture assumée, plus un signal d'injection qui passe du hasard (AUC 0,4998) à 0,9944. Ce n'est pas une bonne affaire sur les quatre catégories ; c'en est une sur la cinquième.
+
+**Ce que cela impose, et qui n'est pas optionnel :**
+
+- Le rapport du banc doit dire que `FNR ≤ 3 %` borne les injections, **et rien d'autre**.
+- Le compteur de bandes de la tâche 10 mesure `clear / total` en production : c'est aussi la mesure du volume exposé à ce risque.
+- **Si la couverture des quatre autres catégories redevient un sujet, la réponse est d'étendre le corpus** (haine, spoiler, inapproprié), de ré-entraîner et de remesurer — pas de bricoler la bande. Cette voie a été explicitement proposée et écartée pour sa durée, pas pour sa validité.
+
 ---
 
 ## 5. Le corpus et le banc
