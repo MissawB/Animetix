@@ -11,20 +11,41 @@ import { cognitionLabs, type LabEntry } from './labHubData';
  * viennent de `cognitionLabs` — source unique, donc le hub ne peut plus oublier
  * un lab. Un id inconnu retombe sur l'indigo cognitif + son badge.
  */
-const META: Record<string, { hex: string; sub: string }> = {
-  archetype: { hex: 'rgb(var(--color-info-ink))', sub: 'Votre profil de goûts' },
-  memory: { hex: 'rgb(var(--color-warning-ink))', sub: 'Votre mémoire IA' },
-  simulator: { hex: 'rgb(var(--color-accent-ink))', sub: 'Futurs alternatifs' },
-  latent: { hex: '#8B5CF6', sub: 'Carte des œuvres' },
-  debate: { hex: '#F43F5E', sub: "Duels d'IA" },
-  'graph-map': { hex: '#34D399', sub: 'Carte des univers' },
-  strategy: { hex: '#38BDF8', sub: 'Le meilleur coup' },
+/** `soft` = même encre en alpha ~0,4 (0x66 = 102/255), pour l'anneau du
+ *  médaillon (`style={{ borderColor: node.soft }}`). Un champ séparé, pas une
+ *  concaténation `${hex}66` : les trois entrées converties sont des tokens
+ *  `rgb(var(--x))` (triplet, pas de canal alpha) — leur coller un suffixe
+ *  hexadécimal produirait du CSS invalide, jeté en silence par le navigateur.
+ *  Les quatre entrées hors palette restent en hex, donc `${hex}66` marche
+ *  encore pour elles, mais `soft` uniformise les deux cas pour l'appelant. */
+const META: Record<string, { hex: string; soft: string; sub: string }> = {
+  archetype: {
+    hex: 'rgb(var(--color-info-ink))',
+    soft: 'rgb(var(--color-info-ink) / 0.4)',
+    sub: 'Votre profil de goûts',
+  },
+  memory: {
+    hex: 'rgb(var(--color-warning-ink))',
+    soft: 'rgb(var(--color-warning-ink) / 0.4)',
+    sub: 'Votre mémoire IA',
+  },
+  simulator: {
+    hex: 'rgb(var(--color-accent-ink))',
+    soft: 'rgb(var(--color-accent-ink) / 0.4)',
+    sub: 'Futurs alternatifs',
+  },
+  latent: { hex: '#8B5CF6', soft: '#8B5CF666', sub: 'Carte des œuvres' },
+  debate: { hex: '#F43F5E', soft: '#F43F5E66', sub: "Duels d'IA" },
+  'graph-map': { hex: '#34D399', soft: '#34D39966', sub: 'Carte des univers' },
+  strategy: { hex: '#38BDF8', soft: '#38BDF866', sub: 'Le meilleur coup' },
 };
 
 const AI_INDIGO = 'rgb(var(--color-info-ink))';
+const AI_INDIGO_SOFT = 'rgb(var(--color-info-ink) / 0.4)';
 
 interface Synapse extends LabEntry {
   hex: string;
+  soft: string;
   sub: string;
   /** position dans la constellation (viewBox 0..100) */
   x: number;
@@ -40,10 +61,11 @@ const RY = 34;
 /** Répartit les labs sur une ellipse autour du noyau (premier en haut). */
 const SYNAPSES: Synapse[] = cognitionLabs.map((lab, i) => {
   const angle = (i / cognitionLabs.length) * Math.PI * 2 - Math.PI / 2;
-  const meta = META[lab.id] ?? { hex: AI_INDIGO, sub: lab.badge };
+  const meta = META[lab.id] ?? { hex: AI_INDIGO, soft: AI_INDIGO_SOFT, sub: lab.badge };
   return {
     ...lab,
     hex: meta.hex,
+    soft: meta.soft,
     sub: meta.sub,
     x: CORE.x + RX * Math.cos(angle),
     y: CORE.y + RY * Math.sin(angle),
@@ -84,7 +106,7 @@ const SynapseNode: React.FC<{
           />
           <span
             className="relative flex h-full w-full items-center justify-center rounded-full border-2 bg-[#020202]/80 text-4xl font-bold leading-none transition-transform duration-500 group-hover:scale-110"
-            style={{ borderColor: `${node.hex}66`, color: node.hex }}
+            style={{ borderColor: node.soft, color: node.hex }}
             aria-hidden
           >
             {node.glyph}
