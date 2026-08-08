@@ -45,13 +45,13 @@ class EmbeddingPromptClassifier(PromptClassifierPort):
         self._load_error: Optional[str] = None
         self._lock = threading.Lock()
 
-    def _ensure_loaded(self) -> None:
-        if self._head is not None:
-            return
+    def _ensure_loaded(self) -> tuple[Any, Any]:
+        if self._encoder is not None and self._head is not None:
+            return self._encoder, self._head
 
         with self._lock:
-            if self._head is not None:
-                return
+            if self._encoder is not None and self._head is not None:
+                return self._encoder, self._head
             if self._load_error is not None:
                 raise PromptClassifierUnavailableError(self._load_error)
 
@@ -84,11 +84,13 @@ class EmbeddingPromptClassifier(PromptClassifierPort):
                 )
                 raise PromptClassifierUnavailableError(self._load_error) from e
 
+            return self._encoder, self._head
+
     def classify(self, text: str) -> ClassifierVerdict:
-        self._ensure_loaded()
+        encoder, head = self._ensure_loaded()
         start = time.perf_counter()
-        vectors = self._encoder.encode([text[:MAX_CLASSIFIED_CHARS]])
-        probabilities = self._head.predict_proba(vectors)[0]
+        vectors = encoder.encode([text[:MAX_CLASSIFIED_CHARS]])
+        probabilities = head.predict_proba(vectors)[0]
         return ClassifierVerdict(
             score=float(probabilities[self._hostile_index]),
             model_id=MODEL_ID,
