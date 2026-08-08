@@ -73,6 +73,27 @@ describe('useThemeInk', () => {
     expect(result.current.text).toBe('rgb(22 21 15)');
   });
 
+  it('se résout même quand ref.current est encore null au premier rendu (montage différé)', () => {
+    // Séquence réelle d'`ArchetypeNexusPage`/`AIUsagePage`/`StrategyLabPage` :
+    // le ref est déclaré avant que l'élément porteur existe (early return
+    // isLoading/isError, `{result && <div ref={...}>}` avec `result` encore
+    // null). Un effet gardé par `[ref]` (stable via useRef) ne se
+    // redéclencherait jamais après ce premier commit à `ref.current === null`.
+    const ref: { current: HTMLDivElement | null } = { current: null };
+    const { result, rerender } = renderHook(() => useThemeInk(ref));
+
+    // Premier rendu : rien à lire sur l'élément, repli de nuit attendu.
+    expect(result.current.warningInk).toBe('rgb(253 185 19)');
+
+    // L'élément monte ensuite (le graphique apparaît), avec les valeurs du
+    // thème réellement actif.
+    const host = mountHost({ '--color-warning-ink': '10 20 30' });
+    ref.current = host;
+    rerender();
+
+    expect(result.current.warningInk).toBe('rgb(10 20 30)');
+  });
+
   it("garde la même identité d'objet tant que le thème ne change pas", () => {
     const host = mountHost({ '--color-bg': '11 12 16' });
     const { result, rerender } = renderHook(() => useThemeInk({ current: host }));

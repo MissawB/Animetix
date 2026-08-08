@@ -96,12 +96,24 @@ export function useThemeInk(ref: React.RefObject<Element | null>): ThemeInk {
     setTriplets((prev) => (keyOf(prev) === keyOf(next) ? prev : next));
   }, [ref]);
 
+  // Sans tableau de dépendances : tourne après CHAQUE commit, pas seulement
+  // le premier. `ref.current` est souvent `null` au premier rendu (early
+  // return `isLoading`/`isError`, `{result && <Plot ref={...} />}` avant la
+  // première résolution) : un effet gardé par `[resolve]` (donc par `[ref]`,
+  // stable via `useRef`) ne se redéclenche alors jamais et le hook reste
+  // figé sur le repli de nuit tant que rien d'autre ne force un re-render.
+  // Sans risque de boucle : `resolve` ne réécrit l'état que si la clé a
+  // changé, donc le cas stable ne déclenche aucun rendu supplémentaire.
   React.useLayoutEffect(() => {
     resolve();
+  });
 
-    // Un seul observateur couvre les trois écrivains du thème : `uiStore`
-    // (classe + attribut), `useThemeSync` / `CustomConfigPage` (classes de
-    // preset) et `personalizationStore` (`--color-accent-drift` inline).
+  // Effet séparé et stable pour l'observateur : un seul montage/démontage,
+  // jamais reconstruit à chaque rendu. Un seul observateur couvre les trois
+  // écrivains du thème : `uiStore` (classe + attribut), `useThemeSync` /
+  // `CustomConfigPage` (classes de preset) et `personalizationStore`
+  // (`--color-accent-drift` inline).
+  React.useLayoutEffect(() => {
     const observer = new MutationObserver(resolve);
     observer.observe(document.documentElement, {
       attributes: true,
