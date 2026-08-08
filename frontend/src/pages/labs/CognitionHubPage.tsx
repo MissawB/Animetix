@@ -217,7 +217,7 @@ const CognitionHubPage: React.FC = () => {
                 y1={CORE.y}
                 x2={node.x}
                 y2={node.y}
-                stroke={node.hex}
+                style={{ stroke: node.hex }}
                 strokeOpacity="0.22"
                 strokeWidth="0.18"
                 strokeDasharray="1.2 1.4"

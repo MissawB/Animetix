@@ -14,6 +14,10 @@ import { AnimatedPage } from '../../../../components/ui/AnimatedPage';
 export const SHU = 'rgb(var(--color-accent-ink))';
 export const GOLD = 'rgb(var(--color-warning-ink))';
 
+/** Quatrième encre d'imprimeur (ai/gunjō, l'indigo des estampes) — réservée
+ *  aux familles de labs, jamais aux actions. */
+export const AI_INDIGO = 'rgb(var(--color-info-ink))';
+
 /** Les trois encres de sceau : shu (protocoles), kin (forge), ai (cognition).
  *  Consommées par `SingularityLabCard` en `style={{ borderColor, color }}` —
  *  rôle TEXTE, donc les tokens qui basculent avec le thème. */
@@ -21,12 +25,8 @@ export type SealInk = 'shu' | 'kin' | 'ai';
 export const SEAL_INKS: Record<SealInk, string> = {
   shu: SHU,
   kin: GOLD,
-  ai: 'rgb(var(--color-info-ink))',
+  ai: AI_INDIGO,
 };
-
-/** Quatrième encre d'imprimeur (ai/gunjō, l'indigo des estampes) — réservée
- *  aux familles de labs, jamais aux actions. */
-export const AI_INDIGO = 'rgb(var(--color-info-ink))';
 
 /** Champ de saisie standard (input / textarea / select). */
 export const LAB_INPUT =

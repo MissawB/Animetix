@@ -99,6 +99,14 @@ _Aucun item ouvert._
       avec un compte FIGÉ (`FROZEN`), donc leur nombre ne peut plus croître.
       Attention : `shu` et `kon` sont des encres invariantes légitimes, et l'or
       mesure 1.40:1 sur papier — le tri se fait rôle par rôle, jamais hex par hex.
+      Trois sites précis sont du **texte de corps**, pas des marques (le
+      commentaire de la raison (b) dans `nightInks.guard.test.ts` les décrivait
+      à tort comme boutons/spinners/dégradés) : `text-[#FDB913]` en
+      `features/media/library/OrphanedSourcesBanner.tsx:92`,
+      `OrphanedSourcesBanner.tsx:111` et
+      `features/media/library/MigrationDialog.tsx:177` — or sur papier,
+      1.40:1, illisible en thème clair. À corriger en priorité dans ce
+      chantier, pas dans celui des couleurs de nuit.
 - [x] **Un mode d'échec sans aucun symptôme : coller un suffixe alpha hexadécimal sur une couleur devenue token** —
       _(découvert et verrouillé 2026-08-08)_ `` `${ink}66` `` est du CSS valide
       tant que `ink` est un littéral hex ; dès que la conversion le transforme en

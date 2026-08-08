@@ -65,9 +65,14 @@ const FROZEN: Record<string, number> = {
   'pages/media/components/CharacterGraph.tsx': 1, // anneau canvas : shu littéral
 
   // --- Raison (b) : classes Tailwind arbitraires `-[#hex]` dans des chaînes
-  // `className` (boutons/spinners/dégradés de marque). Relève d'un chantier
-  // voisin (migration des classes arbitraires vers les tokens `bg-warning-ink`
-  // etc.), pas de celui-ci.
+  // `className`. La plupart sont des boutons/spinners/dégradés de marque
+  // (non-texte), mais PAS toutes : trois sites sont du texte de corps,
+  // `text-[#FDB913]` (or sur papier, 1.40:1, illisible en thème clair) —
+  // OrphanedSourcesBanner.tsx:92, OrphanedSourcesBanner.tsx:111 et
+  // MigrationDialog.tsx:177. Ce ne sont PAS des marques ; ils sont gelés
+  // faute de mieux et relèvent, comme le reste de cette raison (b), du
+  // chantier voisin de migration des classes arbitraires vers les tokens
+  // (`bg-warning-ink` etc.), pas de celui-ci.
   'components/forge/CyberButton.tsx': 2,
   'components/forge/ForgeReactorPanel.tsx': 2,
   'components/forge/ForgeResultDisplay.tsx': 7,
