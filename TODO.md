@@ -85,8 +85,33 @@ _Aucun item ouvert._
   - **Pourquoi je ne l'ai pas régénérée** : les références VRT sont suivies en **Git LFS**, et le budget LFS du compte est déjà épuisé — c'est lui qui bloque `deploy-to-prod` au `checkout`. Régénérer y écrirait un nouvel objet. C'est un arbitrage, pas un geste anodin.
   - À noter : le test ne fixe aucun thème, il capture donc ce que choisit un Chrome headless, soit l'édition du **matin** seule. Une fois régénérée, la référence ne gardera qu'une des deux éditions.
 
-- [ ] **84 couleurs de nuit vivent hors des classes Tailwind** — _(découvert 2026-08-07 en convertissant le bleu)_ des littéraux hex dans des constantes JS, des props et des `style={{ }}` : `#FDB913` ×27, `#8F94A5` ×17, `#E8442B` ×11, `#F4F1E8` ×11, `#0F1016` ×7, `#5D7FD3` ×6, `#0B0C10` ×5, répartis sur **18 fichiers** (`LabKit.tsx` 10, `AIUsagePage` 9, `StrategyLabPage` 9, `LoreWorldMapPage` 8, `ArchetypeNexusPage` 8…). **Toute la tokenisation les a ratés** : chaque balayage était fondé sur les classes. Exemple avéré : `ProfileStatsSection` reçoit `accent="#FDB913"` puis fait `style={{ color: accent }}` — du jaune à **1.73 sur papier**.
-  - **Ce n'est pas mécanisable** : un `style={{ color }}` peut lire `rgb(var(--color-warning-ink))`, mais un canvas, un force-graph ou une config Plotly ont besoin d'une valeur **résolue** — `var()` n'y fonctionne pas. Il faut trier site par site, et pour les seconds lire la variable via `getComputedStyle(document.documentElement)`.
+- [x] **94 couleurs de nuit vivaient hors des classes Tailwind, sur 20 fichiers** —
+      _(fermé 2026-08-08)_ hook `useThemeInk` scopé au sous-arbre + `rgb(var(--…))`
+      en CSS, garde-fou dans `src/__tests__/nightInks.guard.test.ts`. Le décompte
+      du TODO (84) ne voyait que les hex : 18 sites de plus vivaient en `rgba()`
+      décimal. Le plan visait 19 fichiers ; il en a fallu un vingtième —
+      `AIDebateArenaPage.tsx` a rejoint le périmètre une fois découvert qu'elle
+      importait deux constantes de `LabKit` que le plan avait déclarées mortes à
+      tort.
+- [ ] **277 classes Tailwind arbitraires `-[#hex]` sur 122 fichiers** —
+      _(isolé 2026-08-08 en fermant les littéraux JS)_ même dette, autre forme :
+      des couleurs codées en dur dans des `className`. Le garde-fou les tolère
+      avec un compte FIGÉ (`FROZEN`), donc leur nombre ne peut plus croître.
+      Attention : `shu` et `kon` sont des encres invariantes légitimes, et l'or
+      mesure 1.40:1 sur papier — le tri se fait rôle par rôle, jamais hex par hex.
+- [x] **Un mode d'échec sans aucun symptôme : coller un suffixe alpha hexadécimal sur une couleur devenue token** —
+      _(découvert et verrouillé 2026-08-08)_ `` `${ink}66` `` est du CSS valide
+      tant que `ink` est un littéral hex ; dès que la conversion le transforme en
+      `rgb(var(--x))`, la même ligne produit `rgb(var(--x))66` — une valeur CSS
+      invalide que le navigateur **jette en silence** : la bordure ou le fond
+      disparaît, pendant que les types, le lint et les tests restent tous verts.
+      Quatre sites avaient cette forme (`AIDebateArenaPage`, `CognitionHubPage`,
+      `ArchetypeNexusPage` ×2), dont un créé par la conversion elle-même. Banni
+      pour de bon par le second garde-fou de `src/__tests__/nightInks.guard.test.ts`.
+      Angle mort connu de ce garde-fou : une couleur écrite en arithmétique de
+      canaux RGB purs (`CharacterGraph.paintLink` interpolait `244 241 232` →
+      `253 185 19` canal par canal, en nombres) est invisible à **tout** balayage
+      textuel, quelle que soit la regex.
 - [ ] **Garde-fou : un classifieur CPU absorberait 80 % du trafic** — **[Do You Really Need a GPU to Guard Your LLM ?](https://arxiv.org/abs/2512.19011)** (arXiv:2512.19011, déc. 2025) propose « GuardChain », un pipeline de sécurité à trois étages : l'étage **CPU** résout **80 % du trafic en distribution à précision quasi maximale**, pour environ **un cinquième du coût de déploiement**, le GPU ne rattrapant que le hors-distribution. Les classifieurs CPU y battent même les GPU de **26 points de F1** sur les entrées obfusquées.
   - **Pourquoi c'est le plus livrable des cinq** : ça tournerait dans le conteneur **web**, donc sans dépendre du brain — dont le redéploiement est manuel et a déjà bloqué l'étage SLM (cf. l'item « Étage SLM pour la modération » en 🟠, dont la décision est ouverte).
   - **Périmètre réel, à ne pas confondre** : le papier traite le **jailbreak / prompt-injection en entrée**. Ça viserait `validate_input` et le chemin recherche, **pas** `output_moderator`, qui fait de la détection d'hallucination/spoiler en sortie — un problème différent, que ce pipeline ne couvre pas.
