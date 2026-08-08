@@ -48,6 +48,13 @@ export interface ThemeInk extends Record<InkToken, string> {
   /** `a('text', 0.08)` -> `'rgba(244, 241, 232, 0.08)'` — forme classique, la
    *  seule que `CanvasRenderingContext2D.fillStyle` accepte partout. */
   a(token: InkToken, alpha: number): string;
+  /** `channels('text')` -> `[244, 241, 232]` — pour les peintres qui
+   *  interpolent une couleur (dégradés canal par canal) plutôt que de la
+   *  poser telle quelle. Ne jamais dupliquer ce parsing chez le consommateur :
+   *  des triplets codés en dur qui « ressemblent » à ceux de nuit sont
+   *  invisibles au grep et c'est précisément la classe de bug que ce hook
+   *  existe pour éliminer. */
+  channels(token: InkToken): [number, number, number];
 }
 
 const TOKENS = Object.keys(VARS) as InkToken[];
@@ -67,6 +74,10 @@ function build(triplets: Record<InkToken, string>): ThemeInk {
     a(token: InkToken, alpha: number) {
       const [r, g, b] = triplets[token].split(/\s+/);
       return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    },
+    channels(token: InkToken) {
+      const [r, g, b] = triplets[token].split(/\s+/).map(Number);
+      return [r, g, b] as [number, number, number];
     },
   } as ThemeInk;
   for (const token of TOKENS) ink[token] = `rgb(${triplets[token]})`;

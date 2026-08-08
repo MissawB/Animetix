@@ -36,6 +36,20 @@ describe('useThemeInk', () => {
     expect(result.current.a('text', 0.08)).toBe('rgba(244, 241, 232, 0.08)');
   });
 
+  it('channels() rend le triplet en nombres pour les interpolations canal par canal', () => {
+    const host = mountHost({ '--color-warning-ink': '122 83 0' });
+    const { result } = renderHook(() => useThemeInk({ current: host }));
+
+    expect(result.current.channels('warningInk')).toEqual([122, 83, 0]);
+  });
+
+  it('channels() retombe aussi sur la table de nuit quand la variable est absente', () => {
+    const host = mountHost({});
+    const { result } = renderHook(() => useThemeInk({ current: host }));
+
+    expect(result.current.channels('text')).toEqual([244, 241, 232]);
+  });
+
   it('retombe sur la table de nuit quand la variable est absente', () => {
     // jsdom sans index.css : getPropertyValue rend ''. Sans repli, les
     // consommateurs canvas/Plotly recevraient une couleur vide.

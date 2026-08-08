@@ -191,20 +191,25 @@ export const CharacterGraph: React.FC<CharacterGraphProps> = ({ mediaType, itemI
       if (!s || !t2 || typeof s !== 'object' || typeof t2 !== 'object') return;
       const hov = hoverRef.current;
       const hot = hov != null && (s.id === hov || t2.id === hov);
-      // halo progressif : papier -> or selon le facteur de survol lissé
+      // halo progressif : encre de texte -> or (warningInk) selon le facteur de survol lissé
       link.__h =
         ((link.__h as number) ?? 0) + ((hot ? 1 : 0) - ((link.__h as number) ?? 0)) * lerpFactor;
       const h = link.__h as number;
       ctx.beginPath();
       ctx.moveTo(s.x ?? 0, s.y ?? 0);
       ctx.lineTo(t2.x ?? 0, t2.y ?? 0);
-      ctx.strokeStyle = `rgba(${244 + 9 * h}, ${241 - 56 * h}, ${232 - 213 * h}, ${
-        0.16 + 0.55 * h
-      })`;
+      // interpolation canal par canal — ne jamais coder les triplets en dur ici :
+      // c'est exactement ce que `ink.channels` existe pour éviter (cf. régression trouvée)
+      const [r0, g0, b0] = ink.channels('text');
+      const [r1, g1, b1] = ink.channels('warningInk');
+      const r = r0 + (r1 - r0) * h;
+      const g = g0 + (g1 - g0) * h;
+      const b = b0 + (b1 - b0) * h;
+      ctx.strokeStyle = `rgba(${r}, ${g}, ${b}, ${0.16 + 0.55 * h})`;
       ctx.lineWidth = 1.1 + 1.1 * h;
       ctx.stroke();
     },
-    [lerpFactor],
+    [lerpFactor, ink],
   );
 
   const paintPointerArea = React.useCallback(
