@@ -333,6 +333,48 @@ def test_an_unrecognised_mode_is_not_silent(guardrail_warnings):
     assert any("GUARDRAIL_CPU_STAGE" in m for m in guardrail_warnings)
 
 
+def test_an_empty_mode_is_not_silent_either(guardrail_warnings):
+    """Effacer la variable plutot que d'y ecrire `off` est un reflexe
+    d'incident plausible, et c'est exactement l'etat « arme sans que personne
+    ne le voie » que l'avertissement existe pour empecher. Une valeur VIDE est
+    une valeur INCONNUE, pas une variable absente : le defaut `"on"` du
+    `config.get` ne passe jamais par cette branche."""
+    classifier = StubClassifier(score=0.95)
+    service, safety_engine = _service(
+        classifier, config=_config(GUARDRAIL_CPU_STAGE="")
+    )
+
+    result = service.validate_input("une requete normale")
+
+    assert any("GUARDRAIL_CPU_STAGE" in m for m in guardrail_warnings)
+    # et l'etage reste ARME, comme pour toute autre valeur inconnue
+    assert classifier.seen
+    safety_engine.moderate_content.assert_not_called()
+    assert result["is_safe"] is False
+
+
+def test_the_fallback_warning_does_not_repeat_on_every_request(guardrail_warnings):
+    """Une coquille dans la variable est permanente : un WARNING par requete
+    noierait le journal jusqu'a ce qu'elle soit corrigee. Une fois par valeur
+    distincte — le service est un Singleton du conteneur, donc une fois par
+    processus."""
+    values = iter(["of", "of", "of", "disabled"])
+    config = MagicMock()
+    config.get.side_effect = lambda key, default=None: (
+        next(values) if key == "GUARDRAIL_CPU_STAGE" else default
+    )
+    classifier = StubClassifier(score=0.95)
+    service, _ = _service(classifier, config=config)
+
+    for _ in range(4):
+        service.validate_input("une requete normale")
+
+    assert len(classifier.seen) == 4  # les 4 requetes ont bien traverse l'etage
+    warned = [m for m in guardrail_warnings if "GUARDRAIL_CPU_STAGE" in m]
+    assert len(warned) == 2  # une pour `of`, une pour `disabled`
+    assert sum("'of'" in m for m in warned) == 1
+
+
 def test_case_and_spacing_are_normalised_without_warning(guardrail_warnings):
     """`"  Off "` est une valeur CONNUE mal ecrite, pas une valeur inconnue :
     elle doit etre comprise, et ne pas declencher l'avertissement de repli."""

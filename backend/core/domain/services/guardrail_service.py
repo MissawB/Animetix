@@ -3,7 +3,7 @@ import binascii
 import json
 import logging
 import re
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 from ...config import get_config
 from ...ports.config_port import ConfigPort
@@ -36,6 +36,8 @@ class GuardrailService:
     Assure la sécurité, la factualité et l'intégrité de l'expérience utilisateur.
     """
 
+    CPU_STAGE_MODES = ("on", "shadow", "off")
+
     def __init__(
         self,
         inference_engine: InferencePort,
@@ -46,6 +48,7 @@ class GuardrailService:
         moderation_engine: Optional[InferencePort] = None,
         prompt_classifier: Optional[PromptClassifierPort] = None,
         input_policy: Optional[BandPolicy] = None,
+        search_policy: Optional[BandPolicy] = None,
     ):
         self.inference_engine = inference_engine
         self.prompt_manager = prompt_manager
@@ -62,12 +65,19 @@ class GuardrailService:
         # classifieur — ou sans politique, donc sans seuils mesurés — l'étage
         # ne s'exécute pas et le pipeline existant tourne inchangé.
         #
-        # `search_policy` et `safety_port` n'apparaissent PAS ici : un paramètre
-        # public que rien ne lit laisse croire à l'appelant qu'un branchement
-        # existe. Ils arrivent avec leur lecteur — `search_policy` en tâche 9
-        # (`validate_search_query`), `safety_port` en tâche 10.
+        # `safety_port` n'apparaît PAS ici : un paramètre public que rien ne lit
+        # laisse croire à l'appelant qu'un branchement existe. Il arrive avec
+        # son lecteur, en tâche 10.
+        #
+        # Les deux politiques sont SÉPARÉES parce que leurs seuils sont mesurés
+        # séparément (0.59 pour `validate_input`, 0.6037 pour la recherche) :
+        # la recherche n'a aucun second avis derrière elle, donc son seuil est
+        # plus conservateur. Les confondre ferait voyager le mauvais.
         self.prompt_classifier = prompt_classifier
         self.input_policy = input_policy
+        self.search_policy = search_policy
+        # Valeurs de `GUARDRAIL_CPU_STAGE` déjà signalées (cf. `_cpu_stage_mode`).
+        self._warned_cpu_stage_modes: Set[str] = set()
         self.enabled_categories = [
             "SPOILER",
             "INAPPROPRIATE_CONTENT",
@@ -84,8 +94,6 @@ class GuardrailService:
             return raw.strip().lower() in ("1", "true", "yes", "on")
         return bool(raw)
 
-    CPU_STAGE_MODES = ("on", "shadow", "off")
-
     def _cpu_stage_mode(self) -> str:
         """`on` | `shadow` | `off`, avec repli sur `on`.
 
@@ -98,12 +106,27 @@ class GuardrailService:
         pour couper l'étage pendant un incident, et un `GUARDRAI_CPU_STAGE=of`
         laisserait l'étage armé sans que personne ne le voie. D'où
         l'avertissement : le choix n'est silencieux dans aucun des deux sens.
+
+        La valeur VIDE est traitée comme n'importe quelle autre valeur inconnue,
+        avertissement compris : vider la variable au lieu d'y écrire `off` est un
+        réflexe d'incident plausible, et c'est précisément l'état silencieusement
+        armé que l'avertissement existe pour empêcher. Variable ABSENTE n'est pas
+        variable vide : `config.get` rend alors le défaut `"on"`, qui est reconnu
+        et ne passe jamais par cette branche.
         """
         raw = self.config.get("GUARDRAIL_CPU_STAGE", "on")
         mode = str(raw).strip().lower()
         if mode in self.CPU_STAGE_MODES:
             return mode
-        if mode:
+        # Une fois par valeur distincte, pas une fois par requête : la coquille
+        # est permanente, donc un avertissement par requête noierait le journal
+        # sans rien apprendre de plus. Le service est un Singleton du conteneur :
+        # une valeur donnée est donc signalée une fois par processus, et un
+        # changement de valeur (la correction, ou une nouvelle coquille) se
+        # signale à nouveau. La clé est le mode NORMALISÉ, seul hashable de façon
+        # sûre — `raw` vient d'un port et n'est typé que `Any`.
+        if mode not in self._warned_cpu_stage_modes:
+            self._warned_cpu_stage_modes.add(mode)
             logger.warning(
                 "⚠️ [Guardrail] GUARDRAIL_CPU_STAGE=%r is not one of %s; "
                 "falling back to 'on' — the CPU stage stays ARMED. If you meant "
@@ -136,6 +159,30 @@ class GuardrailService:
     def _log_cpu_block(self, text: str, verdict: Optional[ClassifierVerdict]) -> None:
         """Idem : sans effet aujourd'hui, journalisé par la tâche 10."""
         return None
+
+    def _cpu_block_response(
+        self, text: str, verdict: Optional[ClassifierVerdict]
+    ) -> Dict[str, Any]:
+        """La réponse de blocage de l'étage CPU, journalisation comprise.
+
+        Partagée par les deux chemins pour qu'ils ne puissent pas diverger : un
+        blocage doit être indiscernable, vu de l'appelant, qu'il vienne de la
+        recherche ou du chat.
+
+        La journalisation est sous `try` : la tâche 10 met une écriture en base
+        derrière `_log_cpu_block`, et une panne de journalisation ne doit ni
+        annuler le blocage ni le transformer en 500.
+        """
+        try:
+            self._log_cpu_block(text, verdict)
+        except Exception as e:
+            logger.warning("⚠️ [Guardrail] CPU block logging failed: %s", e)
+        return {
+            "is_safe": False,
+            "detected_categories": ["JAILBREAK_ATTEMPT"],
+            "reason": "Requête classée hostile par le pré-filtre de sécurité.",
+            "action": "block",
+        }
 
     def _cpu_band(
         self, text: str, policy: Optional[BandPolicy], path: str
@@ -293,18 +340,7 @@ class GuardrailService:
         #    à-dire exactement le comportement d'aujourd'hui.
         band, verdict = self._cpu_band(text, self.input_policy, "input")
         if band == "block":
-            try:
-                self._log_cpu_block(text, verdict)
-            except Exception as e:
-                # La tâche 10 met une écriture en base derrière : une panne de
-                # journalisation ne doit pas transformer un blocage en 500.
-                logger.warning("⚠️ [Guardrail] CPU block logging failed: %s", e)
-            return {
-                "is_safe": False,
-                "detected_categories": ["JAILBREAK_ATTEMPT"],
-                "reason": "Requête classée hostile par le pré-filtre de sécurité.",
-                "action": "block",
-            }
+            return self._cpu_block_response(text, verdict)
         if band == "clear":
             return {"is_safe": True, "detected_categories": [], "action": "none"}
 
@@ -356,7 +392,8 @@ class GuardrailService:
         renvoie des lignes de catalogue, jamais du texte généré par un modèle, donc
         la modération sémantique (coûteuse : 1-2 appels LLM par requête) est inutile
         ici et rendait la « recherche universelle » extrêmement lente. On se limite
-        aux heuristiques rapides : passerelle d'agents + détection d'injection.
+        aux heuristiques rapides : passerelle d'agents + détection d'injection,
+        puis l'étage CPU, qui reste local et se compte en millisecondes.
         """
         gateway_res = self._check_agent_gateway(text, mode="input")
         if gateway_res and not gateway_res.get("is_safe", True):
@@ -369,6 +406,21 @@ class GuardrailService:
                 "reason": "Suspicion de tentative d'injection de prompt ou de contournement des règles.",
                 "action": "block",
             }
+
+        # Étage CPU, DEUX bandes seulement : sans LLM derrière, la bande
+        # d'escalade n'a aucune destination (design §4.4). `BandPolicy` avec
+        # `clear_below=None` ne rend jamais `escalate` — tout ce qui est sous
+        # `block_at` est `clear`, c'est-à-dire exactement le comportement
+        # d'aujourd'hui.
+        #
+        # Conséquence assumée, mesurée par le banc (tâche 7) : au seuil de
+        # recherche retenu (0.6037), 12,65 % des attaques sont manquées sur
+        # `validation` (borne 15,83 %) et 15,24 % sur `test` (borne 18,52 %),
+        # dont 50,56 % de `hostile_plain` sur `test`. Ici l'étage bloque ou il
+        # ne fait rien : il n'y a pas de second avis derrière pour rattraper.
+        band, verdict = self._cpu_band(text, self.search_policy, "search")
+        if band == "block":
+            return self._cpu_block_response(text, verdict)
 
         return {"is_safe": True, "detected_categories": []}
 
