@@ -137,8 +137,8 @@ const ArchetypeNexusPage: React.FC = () => {
             name: 'Seinen',
             type: 'scatter',
             mode: 'lines+markers',
-            line: { color: NEXUS_INK, width: 3, shape: 'spline' },
-            marker: { size: 8, color: NEXUS_INK },
+            line: { color: ink.infoInk, width: 3, shape: 'spline' },
+            marker: { size: 8, color: ink.infoInk },
             hovertemplate: 'Seinen : %{y:.0%}<extra></extra>',
           },
         ]
