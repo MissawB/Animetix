@@ -264,6 +264,26 @@ class AgenticContainer(containers.DeclarativeContainer):
         safety_engine=inference.local_guardrail_adapter,
         config_port=infrastructure.config_port,
         moderation_engine=inference.brain_guardrail_adapter,
+        # C'est ICI que l'etage CPU s'arme. Tout ce qui precede (le port, les
+        # adaptateurs, `BandPolicy`, les compteurs) existait deja comme
+        # parametres optionnels que ce conteneur ne passait pas : inerte en
+        # production. Les seuils sont ceux du banc, cables par `settings.py`.
+        prompt_classifier=inference.prompt_classifier,
+        # DEUX politiques distinctes, jamais partagees : leurs seuils sont
+        # mesures separement et n'ont pas le meme recours derriere eux. Les
+        # confondre ferait voyager le mauvais.
+        input_policy=providers.Singleton(
+            LazyClass("core.domain.services.guardrail_band_policy", "BandPolicy"),
+            block_at=settings.GUARDRAIL_CPU_INPUT_BLOCK_AT,
+            clear_below=settings.GUARDRAIL_CPU_INPUT_CLEAR_BELOW,
+        ),
+        # Pas de `clear_below` : la recherche n'a aucun LLM vers qui escalader
+        # (design 4.4), donc une troisieme bande y serait morte.
+        search_policy=providers.Singleton(
+            LazyClass("core.domain.services.guardrail_band_policy", "BandPolicy"),
+            block_at=settings.GUARDRAIL_CPU_SEARCH_BLOCK_AT,
+        ),
+        safety_port=persistence.safety_adapter,
     )
 
     agentic_rag = providers.Singleton(

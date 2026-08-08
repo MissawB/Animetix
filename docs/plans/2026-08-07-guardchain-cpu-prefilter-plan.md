@@ -3194,6 +3194,15 @@ Dans `backend/api/animetix/containers/agentic.py`, au `providers.Singleton` de l
 
 > Vérifier le nom exact du fournisseur `SafetyPort` dans le conteneur `persistence` (`django_safety_adapter.py` en est l'implémentation) et l'utiliser. S'il n'existe pas encore, l'ajouter sur le modèle des autres adaptateurs de persistance du fichier.
 
+> **Écarts du 2026-08-08, à l'exécution de la tâche.**
+>
+> 1. **Les quatre valeurs par défaut sont celles du banc**, pas celles écrites plus haut : `0.59` / `0.3084` / `0.6037`, avec en commentaire ce que chacune *garantit* (bornes de Wilson à 95 % : FPR 2,30 %, FNR 2,83 %, FPR 1,56 %). `docs/analysis/2026-08-07-prompt-guard-bench.md` fait autorité.
+> 2. **`providers.Singleton` et non `providers.Factory`** pour les deux `BandPolicy` : la classe est un `dataclass(frozen=True)` consommé par un service Singleton, donc une fabrique n'aurait produit qu'une allocation par résolution sans jamais changer de valeur.
+> 3. **Le chemin de l'artefact vient de `settings.PROJECT_ROOT`**, déjà défini dans `settings.py` (`BASE_DIR.parent.parent`), et non d'un `BASE_DIR.parent.parent` recalculé sur place.
+> 4. **`inference.py` lit `django.conf.settings` directement**, comme tous les autres fournisseurs du fichier. `ConfigPort` est la convention du *domaine*, pas celle des conteneurs.
+> 5. **La bande `error` (report de la revue de la tâche 10).** Le `try` extérieur de `_cpu_band` couvre `_cpu_stage_mode`, l'accès à `verdict.score` et `policy.decide` : une requête qui traversait l'étage et le cassait ne produisait **aucune** bande, et disparaissait donc du dénominateur de `clear / total` — la mesure même par laquelle cette fonctionnalité est jugée, et celle du volume exposé au risque accepté en 4.5 bis. Le filet enregistre maintenant `error`, sous le label `mode="unknown"` quand c'est la résolution du mode qui a échoué. Le commentaire « on ne ré-enregistre rien ici » était devenu faux à la tâche 10, quand `_record_cpu_band` a commencé à avaler ses pannes en interne ; il est corrigé.
+> 6. **L'échantillon du mode ombre (report de la revue de la tâche 10).** Le design 7.1 dit « compteur + échantillon » ; seul le compteur avait été livré, et un test assertait l'échantillon absent. Or le compteur dit **combien** de requêtes auraient été bloquées, jamais **lesquelles**, et le mode ombre est le seul audit de faux positifs disponible avant d'armer l'étage. Écriture **échantillonnée** (`GUARDRAIL_CPU_SHADOW_SAMPLE_RATE`, défaut 0,1), **bande `block` uniquement**, et surtout **jamais sous `action="block"`** : `get_safety_stats` compte `action__in=["block","rewrite"]` comme des blocages et agrège `detected_categories`, donc un échantillon écrit comme un blocage ferait compter en production des blocages qui n'ont jamais eu lieu — le mode ombre corromprait la mesure qu'il prétend éclairer. D'où `action_taken="none"`, catégories vides, détail dans `reasoning`.
+
 - [ ] **Étape 6 : lancer le test de câblage, puis la non-régression complète**
 
 ```

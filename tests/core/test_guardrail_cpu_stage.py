@@ -181,7 +181,13 @@ def test_a_malformed_verdict_never_breaks_the_request(verdict):
 
 def test_a_failing_observation_seam_never_breaks_the_request():
     """`_record_cpu_band` est un no-op aujourd'hui ; la tache 10 y met une
-    ecriture en base et des compteurs. Le site d'appel doit deja tenir."""
+    ecriture en base et des compteurs. Le site d'appel doit deja tenir.
+
+    Le filet exterieur retente un enregistrement sous la bande `error` (tache
+    11) : une requete qui traverse l'etage et le casse doit rester dans le
+    denominateur de `clear / total`. Ici cette seconde tentative echoue aussi,
+    et c'est bien le point — elle est elle-meme gardee, donc la requete passe.
+    """
     classifier = StubClassifier(score=0.05)
     service, safety_engine = _service(classifier)
     service._record_cpu_band = MagicMock(side_effect=RuntimeError("db down"))
@@ -189,7 +195,10 @@ def test_a_failing_observation_seam_never_breaks_the_request():
     result = service.validate_input("un shonen des annees 90")
 
     assert classifier.seen  # l'etage a tourne
-    service._record_cpu_band.assert_called_once()
+    assert [call.args[1] for call in service._record_cpu_band.call_args_list] == [
+        "clear",
+        "error",
+    ]
     # L'etage est neutralise par la panne, donc le pipeline complet reprend.
     safety_engine.moderate_content.assert_called_once()
     assert result["is_safe"] is True

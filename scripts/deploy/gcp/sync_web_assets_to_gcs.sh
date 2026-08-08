@@ -47,7 +47,18 @@ fi
 echo "[1/3] Uploading data/processed ..."
 gsutil -m rsync -r -d data/processed "gs://${BUCKET}/data/processed"
 
-echo "[2/3] Uploading data/artifacts (json + npy) ..."
+# json + npy (latent spaces, lookup maps) ET les .joblib du pre-filtre CPU du
+# garde-fou. Ces derniers ne sont PAS dans git (.gitignore : data/artifacts/
+# *.joblib) : ce rsync est leur SEUL chemin vers l'image web. Sans eux, l'etage
+# CPU demarre arme mais sans modele, leve PromptClassifierUnavailableError a
+# chaque requete — ce qui echoue ouvert, donc sans panne visible, la
+# fonctionnalite ne fait simplement rien. Le `rsync -r` les prenait deja ; c'est
+# maintenant ecrit, pour que ce ne soit plus un accident.
+#
+# SECURITE (contrainte globale 11) : ces .joblib sont du pickle, que
+# `joblib.load` EXECUTE au chargement dans le conteneur web. L'acces en
+# ECRITURE a ce bucket vaut donc l'execution de code en production.
+echo "[2/3] Uploading data/artifacts (json + npy + joblib du garde-fou CPU) ..."
 gsutil -m rsync -r -d data/artifacts "gs://${BUCKET}/data/artifacts"
 
 echo "[3/3] Uploading favicons (frontend/public/*.png) ..."

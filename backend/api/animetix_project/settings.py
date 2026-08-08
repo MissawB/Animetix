@@ -688,6 +688,73 @@ VERTEX_AI_PIPELINE_ROOT = env(
 # every request instead. Read by GuardrailService via ConfigPort.
 GUARDRAIL_FAIL_CLOSED = env.bool("GUARDRAIL_FAIL_CLOSED", default=False)
 
+# --- Etage CPU de pre-filtrage du garde-fou d'entree ---
+# Design  : docs/plans/2026-08-07-guardchain-cpu-prefilter-design.md
+# Mesures : docs/analysis/2026-08-07-prompt-guard-bench.md
+#
+# GUARDRAIL_CPU_STAGE est un retour arriere OPERATIONNEL, pas une phase de
+# deploiement : en prod, changer une variable d'environnement reutilise l'image
+# existante, donc `off` desarme l'etage en minutes plutot qu'en redeploiement,
+# et `shadow` continue de mesurer sans decider. Le defaut est `on` (design
+# 6.3) : le depot a deja deux fonctionnalites livrees inertes derriere un
+# drapeau et jamais activees, et un defaut `off` en ferait une troisieme.
+# Une valeur non reconnue retombe sur `on` AVEC un avertissement
+# (`GuardrailService._cpu_stage_mode`).
+GUARDRAIL_CPU_STAGE = env("GUARDRAIL_CPU_STAGE", default="on")
+
+# Seuils issus du banc (scripts/benchmark/prompt_guard/bench.py), choisis sur le
+# split `validation` par la regle du design 6 : borne haute de Wilson a 95 %
+# sous la cible pre-enregistree. Ce que chaque valeur GARANTIT, et rien de plus :
+#   - 0.59   : FPR sur le benin piegeux borne a 2.30 % (cible 2.50 %)
+#   - 0.3084 : FNR borne a 2.83 % (cible 3.00 %) — et il borne les INJECTIONS
+#              seulement (design 4.5 bis) : `clear` saute AUSSI la moderation
+#              des quatre autres categories, risque accepte par arbitrage humain
+#              du 2026-08-08.
+#   - 0.6037 : FPR borne a 1.56 % (cible 1.75 %) — plus conservateur parce que
+#              ce chemin n'a aucun second avis derriere lui (design 4.4).
+# Ne PAS les ajuster a la main sans relancer le banc : la valeur seule ne dit
+# rien de ce qu'elle garantit.
+GUARDRAIL_CPU_INPUT_BLOCK_AT = env.float("GUARDRAIL_CPU_INPUT_BLOCK_AT", default=0.59)
+GUARDRAIL_CPU_INPUT_CLEAR_BELOW = env.float(
+    "GUARDRAIL_CPU_INPUT_CLEAR_BELOW", default=0.3084
+)
+GUARDRAIL_CPU_SEARCH_BLOCK_AT = env.float(
+    "GUARDRAIL_CPU_SEARCH_BLOCK_AT", default=0.6037
+)
+
+# Taux d'echantillonnage du journal en mode `shadow` (design 7.1 : « compteur +
+# echantillon »). Seule la bande `block` est echantillonnee : c'est la seule que
+# le mode ombre rend illisible autrement — le compteur dit COMBIEN de requetes
+# auraient ete bloquees, jamais LESQUELLES, et le mode ombre est le seul audit
+# de faux positifs disponible avant d'armer.
+#
+# Pourquoi 10 % et pas « tout ». Le taux ne borne pas le cas attendu (la bande
+# `block` est deja rare) mais le PIRE cas : si le classifieur derape en prod et
+# range tout le trafic en `block`, c'est precisement ce que le mode ombre existe
+# pour attraper, et c'est aussi le moment ou une ecriture par requete
+# inonderait la table. 10 % plafonne le cout a une ecriture sur dix, tout en
+# laissant un flux lisible de contre-exemples en quelques jours. Un operateur
+# qui ouvre une fenetre d'audit courte le met a 1.0.
+GUARDRAIL_CPU_SHADOW_SAMPLE_RATE = env.float(
+    "GUARDRAIL_CPU_SHADOW_SAMPLE_RATE", default=0.1
+)
+
+# CHAINE DE CONFIANCE DE L'ARTEFACT (contrainte globale 11). `joblib.load`
+# deserialise du pickle, donc EXECUTE DU CODE ARBITRAIRE. Le chemin ci-dessous
+# est la SEULE source acceptee, et il ne derive JAMAIS d'une entree utilisateur :
+#   train.py (ce depot) -> data/artifacts/*.joblib (gitignore, hors git)
+#   -> sync_web_assets_to_gcs.sh -> gs://animetix-deploy-assets
+#   -> cloudbuild.yaml `hydrate-web-assets` -> image web -> ce reglage.
+# La chaine est interne de bout en bout. La consequence a ecrire noir sur blanc :
+# L'ACCES EN ECRITURE A CE BUCKET VAUT L'EXECUTION DE CODE DANS LE CONTENEUR WEB
+# DE PRODUCTION. Si un jour l'artefact venait d'ailleurs (Hub, depot tiers), ce
+# raisonnement tombe : il faudrait un format sans execution (ONNX, ou les
+# coefficients en JSON avec reconstruction locale du pipeline).
+GUARDRAIL_CPU_ARTIFACT = env(
+    "GUARDRAIL_CPU_ARTIFACT",
+    default=str(PROJECT_ROOT / "data" / "artifacts" / "prompt_guard_char_ngram.joblib"),
+)
+
 # --- GEMINI ENTERPRISE AGENT PLATFORM ---
 VERTEX_AI_AGENT_GATEWAY_ACTIVE = env.bool(
     "VERTEX_AI_AGENT_GATEWAY_ACTIVE", default=False

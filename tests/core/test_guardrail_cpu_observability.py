@@ -20,6 +20,7 @@ import pytest
 from core.domain.services.guardrail_band_policy import BandPolicy
 from core.domain.services.guardrail_service import GuardrailService
 from core.ports.inference_port import MODERATION_SOURCE_MODEL
+from core.ports.prompt_classifier_port import PromptClassifierPort
 from prometheus_client import REGISTRY
 
 from tests.core.test_guardrail_cpu_stage import StubClassifier
@@ -253,21 +254,117 @@ def test_no_safety_port_still_blocks():
     assert result["is_safe"] is False
 
 
-def test_shadow_mode_does_not_write_to_the_safety_log():
-    """Le mode ombre mesure, il ne bloque pas. Y ecrire un blocage qui n'a pas
-    eu lieu polluerait la table qui sert a analyser les vrais."""
-    classifier = StubClassifier(score=0.99)
+# --- Echantillon du mode ombre --------------------------------------------
+#
+# Le design 7.1 specifie « compteur + echantillon » pour le mode `shadow`. Seul
+# le compteur avait ete livre, et le test qui occupait cette place assertait
+# l'echantillon ABSENT, avec une justification qui contredit le design.
+#
+# Ce que le compteur ne peut pas donner : il dit COMBIEN de requetes auraient
+# ete bloquees, jamais LESQUELLES. Or le mode ombre est le seul audit de faux
+# positifs disponible AVANT d'armer l'etage — sans un texte a lire, on regarde
+# une distribution sans pouvoir dire si elle est bonne.
+#
+# La reserve d'origine n'etait pas fausse, elle etait surappliquee : une
+# ecriture par requete polluerait la table. D'ou l'echantillonnage.
+
+
+def _shadow(rate, score=0.99, **kwargs):
     safety_port = MagicMock()
     service, safety_engine = _service(
-        classifier, safety_port, config=_config(GUARDRAIL_CPU_STAGE="shadow")
+        StubClassifier(score=score),
+        safety_port,
+        config=_config(
+            GUARDRAIL_CPU_STAGE="shadow", GUARDRAIL_CPU_SHADOW_SAMPLE_RATE=rate
+        ),
+        **kwargs,
+    )
+    return service, safety_engine, safety_port
+
+
+def test_shadow_mode_samples_the_block_it_would_have_applied():
+    """Sans cet echantillon, le mode ombre affiche une bande `block` dont
+    personne ne peut lire une seule ligne."""
+    service, safety_engine, safety_port = _shadow(1.0)
+
+    result = service.validate_input("une requete normale")
+
+    safety_engine.moderate_content.assert_called_once()  # il n'a PAS decide
+    assert result["is_safe"] is True  # et la requete est passee
+    safety_port.log_safety_event.assert_called_once()
+    kwargs = safety_port.log_safety_event.call_args.kwargs
+    assert kwargs["input_text"]  # il y a un texte a lire
+    assert "mode=shadow" in kwargs["reasoning"]
+    assert "0.99" in kwargs["reasoning"]
+
+
+def test_the_shadow_sample_is_never_recorded_as_a_blocage():
+    """`get_safety_stats` compte `action__in=["block", "rewrite"]` comme des
+    blocages, et `category_distribution` agrege `detected_categories`. Un
+    echantillon d'ombre ecrit sous `action=block` avec une categorie ferait
+    compter en production des blocages qui n'ont jamais eu lieu — le mode ombre
+    corromprait la mesure qu'il pretend eclairer."""
+    service, _, safety_port = _shadow(1.0)
+
+    service.validate_input("une requete normale")
+
+    kwargs = safety_port.log_safety_event.call_args.kwargs
+    assert kwargs["action_taken"] == "none"
+    assert kwargs["detected_categories"] == []
+    assert kwargs["event_type"] in ("input", "output", "system")
+    assert len(kwargs["event_type"]) <= 20
+
+
+def test_the_shadow_sample_is_sampled_and_not_systematic():
+    """Un taux nul n'ecrit rien : c'est ce qui borne le cout quand la bande
+    `block` derape et couvre tout le trafic."""
+    service, safety_engine, safety_port = _shadow(0.0)
+
+    for _ in range(20):
+        service.validate_input("une requete normale")
+
+    assert safety_engine.moderate_content.call_count == 20  # l'etage a tourne
+    safety_port.log_safety_event.assert_not_called()
+
+
+def test_shadow_mode_never_samples_the_bands_that_decided_nothing():
+    """`clear` et `escalate` sont le volume : les echantillonner serait
+    exactement l'ecriture par requete que cet etage pretend supprimer. Seule la
+    bande `block` est illisible autrement."""
+    for score in (0.05, 0.5):
+        service, _, safety_port = _shadow(1.0, score=score)
+        service.validate_input("une requete normale")
+        safety_port.log_safety_event.assert_not_called()
+
+
+def test_a_failing_shadow_sample_never_breaks_the_request():
+    service, safety_engine, safety_port = _shadow(1.0)
+    safety_port.log_safety_event.side_effect = RuntimeError("db down")
+
+    result = service.validate_input("une requete normale")
+
+    safety_port.log_safety_event.assert_called_once()
+    safety_engine.moderate_content.assert_called_once()
+    assert result["is_safe"] is True
+
+
+def test_the_armed_mode_never_writes_a_shadow_sample():
+    """Un blocage reel passe par `_log_cpu_block`, une fois. Un echantillon en
+    plus doublerait la ligne et ferait compter deux evenements pour un."""
+    classifier = StubClassifier(score=0.99)
+    safety_port = MagicMock()
+    service, _ = _service(
+        classifier,
+        safety_port,
+        config=_config(GUARDRAIL_CPU_SHADOW_SAMPLE_RATE=1.0),
     )
 
     result = service.validate_input("une requete normale")
 
-    assert classifier.seen  # l'etage a bien mesure
-    safety_engine.moderate_content.assert_called_once()  # mais n'a pas decide
-    assert result["is_safe"] is True
-    safety_port.log_safety_event.assert_not_called()
+    assert classifier.seen
+    assert result["is_safe"] is False
+    safety_port.log_safety_event.assert_called_once()
+    assert safety_port.log_safety_event.call_args.kwargs["action_taken"] == "block"
 
 
 # --- Compteurs ------------------------------------------------------------
@@ -431,6 +528,80 @@ def test_the_latency_buckets_are_expressed_in_milliseconds():
     finite = [b for b in GUARDRAIL_CPU_LATENCY._upper_bounds if b != float("inf")]
     assert min(finite) <= 1.0  # de la resolution autour de la milliseconde
     assert max(finite) >= 100.0  # et de quoi voir une queue lente
+
+
+class _MalformedVerdict:
+    """Un verdict dont `score` n'est pas un nombre : `policy.decide` leve, donc
+    le `try` EXTERIEUR de `_cpu_band` attrape — apres que l'etage ait tourne."""
+
+    score = "not-a-number"
+    model_id = "stub"
+    latency_ms = 0.1
+
+
+class _MalformedClassifier(PromptClassifierPort):
+    def __init__(self):
+        self.seen = []
+
+    def classify(self, text):
+        self.seen.append(text)
+        return _MalformedVerdict()
+
+    def health_check(self):
+        return {"status": "online", "engine": "stub"}
+
+
+def test_a_stage_that_runs_and_then_breaks_is_still_counted():
+    """Le filet exterieur de `_cpu_band` couvre `_cpu_stage_mode`, l'acces a
+    `verdict.score` et `policy.decide`. Sans compteur dedans, une requete qui
+    traverse l'etage et le casse ne produit AUCUNE bande : elle disparait du
+    denominateur de `clear / total`, c'est-a-dire de la mesure meme par
+    laquelle cette fonctionnalite est jugee — et de celle du volume expose au
+    risque accepte en 4.5 bis."""
+    before = {
+        band: _sample(BAND_METRIC, path="input", band=band, mode="on")
+        for band in ("clear", "escalate", "block", "unavailable", "error")
+    }
+    classifier = _MalformedClassifier()
+    service, safety_engine = _service(classifier)
+
+    result = service.validate_input("une requete normale")
+
+    assert classifier.seen  # l'etage a bien tourne
+    safety_engine.moderate_content.assert_called_once()  # la requete survit
+    assert result["is_safe"] is True
+    after = {
+        band: _sample(BAND_METRIC, path="input", band=band, mode="on")
+        for band in before
+    }
+    assert after["error"] == before["error"] + 1
+    for band in ("clear", "escalate", "block", "unavailable"):
+        assert after[band] == before[band]
+
+
+def test_a_stage_that_breaks_before_resolving_its_mode_is_still_counted():
+    """`_cpu_stage_mode` est DANS le `try` : si c'est lui qui casse, il n'y a
+    pas de mode a etiqueter. La requete ne doit pas disparaitre du compteur
+    pour autant — le label dit simplement que le mode est inconnu."""
+    before = _sample(BAND_METRIC, path="input", band="error", mode="unknown")
+
+    def _explode_on_the_stage_key(key, default=None):
+        if key == "GUARDRAIL_CPU_STAGE":
+            raise RuntimeError("config backend down")
+        return default
+
+    config = MagicMock()
+    config.get.side_effect = _explode_on_the_stage_key
+    classifier = StubClassifier(score=0.99)
+    service, safety_engine = _service(classifier, config=config)
+
+    result = service.validate_input("une requete normale")
+
+    safety_engine.moderate_content.assert_called_once()
+    assert result["is_safe"] is True
+    assert (
+        _sample(BAND_METRIC, path="input", band="error", mode="unknown") == before + 1
+    )
 
 
 def test_a_failing_metrics_backend_never_breaks_the_request(monkeypatch):
