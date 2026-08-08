@@ -25,6 +25,10 @@ import { Modal } from '../../components/ui/Modal';
 /** Nombre d'œuvres montrées directement dans le dossier ; le reste ouvre la popup. */
 const DOSSIER_WORKS = 3;
 
+/** L'encre des marques de la carte : halos, contours et plots. Or en nuit,
+ *  ambre imprimé en matin — le token suit l'édition. */
+const MARK = 'rgb(var(--color-warning-ink))';
+
 /** Label court pour la planche : on retire le préfixe « Communauté » (redondant,
  *  chaque territoire en est une) et on tronque les noms longs — le nom complet
  *  reste dans le dossier et dans l'aria-label. Évite le télescopage des labels. */
@@ -162,12 +166,12 @@ const LoreWorldMapPage: React.FC = () => {
                 >
                   <defs>
                     <radialGradient id="land" cx="35%" cy="30%">
-                      <stop offset="0%" stopColor="#fdb913" stopOpacity="0.30" />
-                      <stop offset="100%" stopColor="#fdb913" stopOpacity="0.07" />
+                      <stop offset="0%" style={{ stopColor: MARK }} stopOpacity="0.30" />
+                      <stop offset="100%" style={{ stopColor: MARK }} stopOpacity="0.07" />
                     </radialGradient>
                     <radialGradient id="landActive" cx="35%" cy="30%">
-                      <stop offset="0%" stopColor="#fdb913" stopOpacity="0.55" />
-                      <stop offset="100%" stopColor="#fdb913" stopOpacity="0.18" />
+                      <stop offset="0%" style={{ stopColor: MARK }} stopOpacity="0.55" />
+                      <stop offset="100%" style={{ stopColor: MARK }} stopOpacity="0.18" />
                     </radialGradient>
                   </defs>
 
@@ -205,7 +209,7 @@ const LoreWorldMapPage: React.FC = () => {
                         <motion.path
                           d={t.path}
                           fill={isActive ? 'url(#landActive)' : 'url(#land)'}
-                          stroke="#fdb913"
+                          style={{ stroke: MARK }}
                           strokeWidth={isActive ? 2 : 1}
                           strokeOpacity={isActive ? 0.9 : 0.35}
                           initial={reduceMotion ? false : { pathLength: 0 }}
@@ -225,7 +229,7 @@ const LoreWorldMapPage: React.FC = () => {
                             cx={m.x}
                             cy={m.y}
                             r={isActive ? 3 : 2}
-                            fill="#fdb913"
+                            style={{ fill: MARK }}
                             fillOpacity={isActive ? 0.95 : 0.5}
                           />
                         ))}
@@ -255,7 +259,7 @@ const LoreWorldMapPage: React.FC = () => {
                       className="font-mono uppercase"
                       fontSize={13}
                       letterSpacing={4}
-                      fill="#fdb913"
+                      style={{ fill: MARK }}
                       fillOpacity={0.55}
                     >
                       {generating ? 'RELEVÉ EN COURS' : 'AUCUN TERRITOIRE RELEVÉ'}
@@ -269,7 +273,7 @@ const LoreWorldMapPage: React.FC = () => {
                       y1={0}
                       x2={60}
                       y2={0}
-                      stroke="#fdb913"
+                      style={{ stroke: MARK }}
                       strokeOpacity={0.5}
                       strokeWidth={2}
                     />
