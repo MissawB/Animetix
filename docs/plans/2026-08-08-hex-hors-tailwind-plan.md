@@ -423,7 +423,13 @@ git -c core.autocrlf=false commit -m "fix(a11y): le chiffre des cartes de profil
 
 ---
 
-## Task 3 — tier CSS — le reste, et cinq constantes mortes
+## Task 3 — tier CSS — le reste, trois constantes mortes et deux vivantes
+
+> **Corrigé en cours d'exécution (2026-08-08).** Ce plan affirmait que cinq
+> constantes de `LabKit` étaient mortes. C'est faux : `AIDebateArenaPage`
+> importe `SHU` et `GOLD`. La vérification à la rédaction n'avait regardé que
+> les **chemins** d'import, et un import multi-ligne les avait cachés. Seules
+> `INK`, `PANEL` et `PAPER` sont mortes. Les deux autres se convertissent.
 
 **Fichiers**
 
@@ -432,42 +438,82 @@ git -c core.autocrlf=false commit -m "fix(a11y): le chiffre des cartes de profil
 - Modifier : `frontend/src/components/forge/CyberSlider.tsx:20,39`
 - Modifier : `frontend/src/pages/search/UniversalSearchHubPage.tsx:122`
 - Modifier : `frontend/src/pages/social/OpenDataPage.tsx:10`
+- Modifier : `frontend/src/pages/social/AIDebateArenaPage.tsx:30-31,62`
 - Modifier : `frontend/src/pages/social/TransparencyPage.tsx` (import de `AI_INDIGO`)
 
 **Interfaces**
 
 - Consomme : rien.
-- Produit : `LabKit` n'exporte plus que `SEAL_INKS` et `AI_INDIGO` parmi les
-  constantes de couleur. `INK`, `PANEL`, `PAPER`, `SHU`, `GOLD` disparaissent —
-  aucun fichier ne les importe (vérifié par grep sur `from '…/LabKit'`).
+- Produit : `LabKit` conserve `SEAL_INKS`, `AI_INDIGO`, `SHU` et `GOLD` parmi les
+  constantes de couleur, toutes converties en tokens. `INK`, `PANEL` et `PAPER`
+  disparaissent — aucun fichier ne les importe.
 
-- [ ] **Étape 1 : prouver que les cinq constantes sont mortes**
+- [ ] **Étape 1 : établir quelles constantes sont mortes**
 
 ```bash
 grep -rn "\bINK\b\|\bPANEL\b\|\bPAPER\b\|\bSHU\b\|\bGOLD\b" src --include=*.ts --include=*.tsx | grep -v "LabKit.tsx" | grep -v "CharacterGraph.tsx"
 ```
 
-Attendu : aucune ligne. `CharacterGraph.tsx` a ses propres constantes locales du
-même nom, traitées en tâche 5 — elles n'importent rien de `LabKit`.
+Attendu : des lignes pour `SHU` et `GOLD` dans
+`src/pages/social/AIDebateArenaPage.tsx:17,18,30,31` — ce sont les deux
+survivantes. Toutes les autres correspondances (`PANEL`, `SHU_CTA`, `GOLDEN`,
+`GOLD DATASET`…) sont des constantes locales ou des mots sans rapport, qui
+n'importent rien de `LabKit`. `CharacterGraph.tsx` a ses propres constantes
+locales de même nom, traitées en tâche 5. Si `INK`, `PANEL` ou `PAPER`
+apparaissent en import depuis `LabKit`, s'arrêter et signaler.
 
-- [ ] **Étape 2 : supprimer les cinq constantes et convertir `SEAL_INKS`**
+- [ ] **Étape 2 : supprimer les trois mortes, convertir les autres**
 
 Dans `LabKit.tsx`, remplacer le bloc `11-26` par :
 
 ```ts
+/** Encres de marque INVARIANTES, converties en tokens pour leur usage en
+ *  TEXTE (bordure + couleur de sceau dans `AIDebateArenaPage`). */
+export const SHU = 'rgb(var(--color-accent-ink))';
+export const GOLD = 'rgb(var(--color-warning-ink))';
+
 /** Les trois encres de sceau : shu (protocoles), kin (forge), ai (cognition).
  *  Consommées par `SingularityLabCard` en `style={{ borderColor, color }}` —
  *  rôle TEXTE, donc les tokens qui basculent avec le thème. */
 export type SealInk = 'shu' | 'kin' | 'ai';
 export const SEAL_INKS: Record<SealInk, string> = {
-  shu: 'rgb(var(--color-accent-ink))',
-  kin: 'rgb(var(--color-warning-ink))',
+  shu: SHU,
+  kin: GOLD,
   ai: 'rgb(var(--color-info-ink))',
 };
 
 /** Quatrième encre d'imprimeur (ai/gunjō, l'indigo des estampes) — réservée
  *  aux familles de labs, jamais aux actions. */
 export const AI_INDIGO = 'rgb(var(--color-info-ink))';
+```
+
+- [ ] **Étape 2 bis : le suffixe alpha concaténé d'`AIDebateArenaPage`**
+
+`AIDebateArenaPage.tsx:62` fait `` style={{ borderColor: `${ink}40` }} `` — il
+colle un suffixe alpha **hexadécimal** à la couleur. Avec un hex c'était valide ;
+avec `rgb(var(--x))` cela produit `rgb(var(--x))40`, du CSS invalide que le
+navigateur jette en silence. La bordure disparaîtrait sans qu'aucun test ne le
+voie.
+
+Les triplets étant séparés par des espaces, la syntaxe alpha à barre oblique
+fonctionne. Ajouter un champ `inkSoft` à `AGENTS` et une prop du même nom à
+`ArgumentPanel` (`0x40` = 64/255 ≈ 0.25) :
+
+```ts
+const AGENTS = {
+  pro: { seal: '賛', ink: GOLD, inkSoft: 'rgb(var(--color-warning-ink) / 0.25)' },
+  anti: { seal: '否', ink: SHU, inkSoft: 'rgb(var(--color-accent-ink) / 0.25)' },
+  judge: { seal: '裁', ink: AI_INDIGO, inkSoft: 'rgb(var(--color-info-ink) / 0.25)' },
+};
+```
+
+et à la ligne 62 : `style={{ borderColor: inkSoft }}`.
+
+Vérifier qu'aucun **autre** site du dépôt ne concatène un suffixe alpha sur une
+couleur convertie :
+
+```bash
+grep -rn '\${[A-Za-z_.]*ink[A-Za-z_.]*}[0-9a-fA-F]\{2\}\|\${[A-Za-z_.]*INK[A-Za-z_.]*}[0-9a-fA-F]\{2\}' src --include=*.tsx --include=*.ts
 ```
 
 Et son en-tête `6-7`, qui cite des hex, devient :
