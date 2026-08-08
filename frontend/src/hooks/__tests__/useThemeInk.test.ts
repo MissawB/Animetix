@@ -46,12 +46,12 @@ describe('useThemeInk', () => {
     expect(result.current.bg).toBe('rgb(11 12 16)');
   });
 
-  it('se re-résout quand data-bs-theme change sur <html>', () => {
+  it('se re-résout quand data-bs-theme change sur <html>', async () => {
     const host = mountHost({ '--color-text': '244 241 232' });
     const { result } = renderHook(() => useThemeInk({ current: host }));
     expect(result.current.text).toBe('rgb(244 241 232)');
 
-    act(() => {
+    await act(async () => {
       host.style.setProperty('--color-text', '22 21 15');
       document.documentElement.setAttribute('data-bs-theme', 'light');
     });
