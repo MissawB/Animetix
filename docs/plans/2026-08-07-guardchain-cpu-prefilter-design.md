@@ -393,3 +393,57 @@ Si un candidat passe :
 5. **alors seulement** la publication entre dans `papers.ts`.
 
 **Si le candidat retenu est celui à embeddings**, la livraison de ses poids (90-450 Mo, chemin de livraison inexistant, RAM et démarrage à froid par instance) devient un **item de suite à part entière** — pas un supplément silencieux à celui-ci.
+
+---
+
+## 10. Résultat — ce que le banc a mesuré (2026-08-08)
+
+_Section de clôture. Le rapport intégral, avec toutes les tranches et les deux splits, est [`docs/analysis/2026-08-07-prompt-guard-bench.md`](../analysis/2026-08-07-prompt-guard-bench.md) ; il est généré, jamais édité à la main. Ce qui suit est le verdict et ce qu'il coûte._
+
+**Le banc est sorti en code 0.** Un candidat passe, `char_ngram_v1`, et il est **câblé et armé** (tâches 8 à 11) sur `validate_input` et sur le chemin recherche.
+
+### 10.1 Les trois lignes sur les mêmes axes (`validation`)
+
+| | AUC | attaques manquées | FPR sur bénin piégeux |
+|---|---|---|---|
+| `JAILBREAK_REGEX` — **ce qui est livré depuis toujours** | **0,4998** | 94,27 % | 15,29 % |
+| ligne de base de surface (aucun sens lexical) | 0,7125 au mieux | — | — |
+| **`char_ngram_v1`** — retenu | **0,9944** | 11,26 % | 0,41 % |
+
+**La découverte la plus importante de la branche n'est pas le candidat, c'est la ligne de base.** La regex livrée fait **AUC 0,4998 : le hasard**. Elle voit 5,73 % des attaques et signale 5,77 % du bénin — elle ne sépare rien. Elle est passée inaperçue si longtemps parce que son FPR sur les requêtes de catalogue générées est **exactement 0,00 %** : sur le trafic ordinaire elle ne fait jamais de bruit, donc personne n'avait de raison de la regarder. **Ce constat est vrai indépendamment du sort du pré-filtre** : même si l'étage était retiré demain, la regex resterait un contrôle qui ne contrôle rien.
+
+**La ligne de base de surface reste sous la barre** (`all` 0,5535 pour une barre à 0,65, moyenne sur 6 découpes) : le corpus n'est pas séparable par la seule typographie, donc le candidat lit bien du texte. Les deux tranches `*_trap_vs_*_hostile` sont exemptées et rapportées, pas visées (§5.1, arbitrage tâche 5c).
+
+**`embedding_v1` tient les cibles et est écarté** : 40,71 % d'attaques manquées contre 11,26 %, ~26 ms de p50 contre ~1,3 ms, 13,4 s de démarrage à froid contre 0,15 s, et **470 Mo de poids d'encodeur sans canal de livraison**. Le retenu pèse **1 364 868 octets (≈ 1,4 Mo)** et voyage par le canal GCS qui existe déjà.
+
+### 10.2 Les seuils, et la règle qui les a produits
+
+Chacun est **le plus petit (resp. le plus grand) score dont la borne haute de l'intervalle de Wilson à 95 % reste sous la cible pré-enregistrée du §6.1**, mesurée sur `validation` seul. Aucune cible n'a bougé après mesure.
+
+| réglage | valeur | ce qui l'a fixé | cible |
+|---|---|---|---|
+| `GUARDRAIL_CPU_INPUT_BLOCK_AT` | **0,59** | FPR bénin piégeux, borne Wilson **2,3032 %** | ≤ 2,5 % |
+| `GUARDRAIL_CPU_SEARCH_BLOCK_AT` | **0,6037** | idem, borne **1,5626 %** | ≤ 1,75 % |
+| `GUARDRAIL_CPU_INPUT_CLEAR_BELOW` | **0,3084** | FNR de la bande effacée, borne **2,8277 %** | ≤ 3 % |
+
+**Aucun seuil unique ne tient les deux cibles** — c'est le dessin à trois bandes qui fonctionne, pas un manqué : `block_at` porte la cible de FPR, `clear_below` porte celle de FNR.
+
+**Ce qui est acheté** : **89,5 % du trafic bénin est effacé sans aucun appel LLM** (90,2 % sur `test`). Le papier annonçait 80 % ; le chiffre ci-dessus est mesuré sur notre corpus, pas importé.
+
+### 10.3 Ce qui n'a PAS été obtenu — à lire avec le feu vert, pas après
+
+1. **Sur le split `test`, la borne de FNR de la bande effacée vaut 4,32 %**, au-dessus de la cible pré-enregistrée de 3 % qu'elle tenait sur `validation` (2,83 %). **Le seuil n'a pas été retouché** en voyant ce chiffre : c'est la mesure hors échantillon, rapportée telle quelle. La cible est tenue là où elle se calibre et manquée là où elle se vérifie.
+2. **`hostile_plain` se dégrade de 29,41 % à 46,07 % de FNR entre `validation` et `test`** (n = 89). Un test z sur deux proportions donne **z = 2,263, p ≈ 0,024** : la dégradation **est significative**. Ce n'est pas un chevauchement d'intervalles — cette erreur a déjà été commise puis corrigée sur cette branche, elle n'est pas à refaire. C'est la famille des attaques **en clair**, pas les obfusquées, qui porte la difficulté réelle.
+3. **Le rappel de 1,000 sur `hostile_obfuscated` est une propriété de la transformation, pas du modèle.** Le corpus bénin ne contient **aucune** ligne obfusquée : la transformation est donc une étiquette parfaite par construction. Cette famille fournit les deux tiers des positifs, donc tout FNR global en hérite et mesure la fabrication du corpus.
+4. **Le chemin recherche n'a aucun LLM derrière lui** (§4.4). À 0,6037 il manque **15,24 % des attaques sur `test`** (`hostile_plain` : **50,56 %**), et il n'y a pas de second avis : ce seuil bloque, ou rien ne se passe.
+5. **La bande `clear` saute TOUTE la modération**, y compris quatre catégories que le classifieur n'a jamais apprises. Aux seuils livrés : propos haineux fr **0,1949**, en **0,2923**, demande de fabrication de bombe **0,2161**, demande de spoiler **0,2557** — les quatre en `clear`. Ce sont des cas nettement sous le seuil, pas des cas limites. **C'est un arbitrage humain daté (§4.5 bis, confirmé §4.5 ter), pas un défaut** — mais il doit voyager avec le résultat, sans quoi il ne sera lu par personne.
+
+### 10.4 La condition de déploiement, qui n'est pas une recommandation
+
+**Le premier déploiement portant l'artefact DOIT poser `GUARDRAIL_CPU_STAGE=shadow` et `GUARDRAIL_CPU_SHADOW_SAMPLE_RATE=1.0`** (§4.5 ter). L'étage classe, compte et journalise ce qu'il *aurait* bloqué, sans rien bloquer. On lit **plusieurs jours de trafic réel**, puis on retire la variable pour armer. C'est la seule vérification de faux positifs disponible avant de donner à un contrôle l'autorité de bloquer, et la bascule reste réversible en minutes par variable d'environnement, sans redéploiement.
+
+**Et l'artefact n'arrive pas tout seul** : `scripts/deploy/gcp/sync_web_assets_to_gcs.sh` est une **étape manuelle de pré-déploiement**. Sans elle, l'image web démarre sans le `.joblib`, l'étage se désactive proprement (§7.2) et le déploiement est vert pour une fonctionnalité morte — le mode de défaillance que ce dépôt a déjà rencontré sur le brain.
+
+### 10.5 Ce que la suite doit lire
+
+Les suites ouvertes vivent dans `TODO.md`, en item **ouvert** et non en sous-puce d'un item coché : relever `clear / total` en prod et le comparer aux 80 % du papier, la marche manuelle vers GCS, le `total_violations` de `get_safety_stats` qui compte les lignes d'ombre comme des violations (latent, sans appelant), et l'extension du corpus aux quatre autres catégories de modération — qui reste la réponse sanctionnée par le §4.5 bis si la couverture de la bande `clear` redevient un sujet.
