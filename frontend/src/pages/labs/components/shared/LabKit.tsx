@@ -3,27 +3,30 @@ import { AnimatedPage } from '../../../../components/ui/AnimatedPage';
 
 /**
  * LabKit — le système visuel commun des pages Labs (« cahier de protocoles »
- * de l'édition de nuit). Encre #0B0C10, papier #F4F1E8, deux encres d'accent :
- * shu #E8442B (voix éditoriale) et or #FDB913 (voix données). Toute page lab
- * se compose de : LabPage > LabHeader + panneaux + LabGuide en pied de page.
+ * de l'édition de nuit). Fond `surface-bg`, texte `surface-text`, deux encres
+ * d'accent : shu (`accent-ink`, voix éditoriale) et or (`warning-ink`, voix
+ * données). Toute page lab se compose de : LabPage > LabHeader + panneaux +
+ * LabGuide en pied de page.
  */
 
-export const INK = '#0B0C10';
-export const PANEL = '#0F1016';
-export const PAPER = '#F4F1E8';
-export const SHU = '#E8442B';
-export const GOLD = '#FDB913';
-/** Quatrième encre d'imprimeur (ai/gunjō, l'indigo des estampes) — réservée
- *  aux familles de labs, jamais aux actions. */
-export const AI_INDIGO = '#5D7FD3';
+/** Encres de marque INVARIANTES, converties en tokens pour leur usage en
+ *  TEXTE (bordure + couleur de sceau dans `AIDebateArenaPage`). */
+export const SHU = 'rgb(var(--color-accent-ink))';
+export const GOLD = 'rgb(var(--color-warning-ink))';
 
-/** Les trois encres de sceau : shu (protocoles), kin (forge), ai (cognition). */
+/** Les trois encres de sceau : shu (protocoles), kin (forge), ai (cognition).
+ *  Consommées par `SingularityLabCard` en `style={{ borderColor, color }}` —
+ *  rôle TEXTE, donc les tokens qui basculent avec le thème. */
 export type SealInk = 'shu' | 'kin' | 'ai';
 export const SEAL_INKS: Record<SealInk, string> = {
   shu: SHU,
   kin: GOLD,
-  ai: AI_INDIGO,
+  ai: 'rgb(var(--color-info-ink))',
 };
+
+/** Quatrième encre d'imprimeur (ai/gunjō, l'indigo des estampes) — réservée
+ *  aux familles de labs, jamais aux actions. */
+export const AI_INDIGO = 'rgb(var(--color-info-ink))';
 
 /** Champ de saisie standard (input / textarea / select). */
 export const LAB_INPUT =

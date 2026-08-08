@@ -25,11 +25,15 @@ interface DebateResult {
   judge_conclusion: string;
 }
 
-/** Les trois voix du duel : thèse (kin), antithèse (shu), synthèse (ai). */
+/** Les trois voix du duel : thèse (kin), antithèse (shu), synthèse (ai).
+ *  `inkSoft` est la même encre en alpha 0,25 (syntaxe barre oblique, valide
+ *  avec des triplets espacés) — pour la bordure d'`ArgumentPanel`, où
+ *  concaténer un suffixe hexadécimal sur un token `rgb(var(...))` produit du
+ *  CSS invalide que le navigateur jette en silence. */
 const AGENTS = {
-  pro: { seal: '賛', ink: GOLD },
-  anti: { seal: '否', ink: SHU },
-  judge: { seal: '裁', ink: AI_INDIGO },
+  pro: { seal: '賛', ink: GOLD, inkSoft: 'rgb(var(--color-warning-ink) / 0.25)' },
+  anti: { seal: '否', ink: SHU, inkSoft: 'rgb(var(--color-accent-ink) / 0.25)' },
+  judge: { seal: '裁', ink: AI_INDIGO, inkSoft: 'rgb(var(--color-info-ink) / 0.25)' },
 } as const;
 
 interface AgentSealProps {
@@ -51,15 +55,16 @@ const AgentSeal: React.FC<AgentSealProps> = ({ seal, ink }) => (
 interface ArgumentPanelProps {
   seal: string;
   ink: string;
+  inkSoft: string;
   label: string;
   text: string;
 }
 
 /** Plaidoirie d'un agent : panneau papier signé de son cachet. */
-const ArgumentPanel: React.FC<ArgumentPanelProps> = ({ seal, ink, label, text }) => (
+const ArgumentPanel: React.FC<ArgumentPanelProps> = ({ seal, ink, inkSoft, label, text }) => (
   <section
     className="relative overflow-hidden rounded-2xl border bg-surface-card p-6 sm:p-8"
-    style={{ borderColor: `${ink}40` }}
+    style={{ borderColor: inkSoft }}
   >
     <span
       className="font-manga pointer-events-none absolute -right-3 -top-8 text-8xl font-black italic opacity-[0.07]"
@@ -240,12 +245,14 @@ const AIDebateArenaPage: React.FC = () => {
                   <ArgumentPanel
                     seal={AGENTS.pro.seal}
                     ink={AGENTS.pro.ink}
+                    inkSoft={AGENTS.pro.inkSoft}
                     label="Agent PRO"
                     text={debateResult.pro_argument}
                   />
                   <ArgumentPanel
                     seal={AGENTS.anti.seal}
                     ink={AGENTS.anti.ink}
+                    inkSoft={AGENTS.anti.inkSoft}
                     label="Agent ANTI"
                     text={debateResult.anti_argument}
                   />

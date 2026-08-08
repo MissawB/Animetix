@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { LabPage, LabHeader } from '../labs/components/shared/LabKit';
 
 /** Encre du module Open Data (la donnée) — or. */
-const DATA_INK = '#FDB913';
+const DATA_INK = 'rgb(var(--color-warning-ink))';
 
 // Jeux de données publiés sur le Hub Hugging Face (consultables / téléchargeables
 // directement là-bas).
