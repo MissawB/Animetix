@@ -97,35 +97,35 @@ const SocialDashboard: React.FC = () => {
             title="Archetype Nexus"
             desc={t('social.dashboard.nexus_desc', 'Votre profil neuronal.')}
             glyph="型"
-            ink="#5D7FD3"
+            ink="rgb(var(--color-info-ink))"
             to="/social/archetype-nexus/"
           />
           <NexusLinkCard
             title="AI Debate Arena"
             desc={t('social.dashboard.debate_desc', 'Duels sémantiques.')}
             glyph="論"
-            ink="#E8442B"
+            ink="rgb(var(--color-accent-ink))"
             to="/social/debate-arena/"
           />
           <NexusLinkCard
             title="Ma Collection"
             desc={t('social.dashboard.collection_desc', 'Fusions & Favoris.')}
             glyph="蔵"
-            ink="#FDB913"
+            ink="rgb(var(--color-warning-ink))"
             to="/social/collection/"
           />
           <NexusLinkCard
             title="Clubs"
             desc={t('social.dashboard.clubs_desc', 'Communautés actives.')}
             glyph="部"
-            ink="#F4F1E8"
+            ink="rgb(var(--color-text))"
             to="/clubs/"
           />
           <NexusLinkCard
             title="Neuro-Memory"
             desc={t('social.dashboard.neuro_desc', 'Gérez votre empreinte.')}
             glyph="憶"
-            ink="#FDB913"
+            ink="rgb(var(--color-warning-ink))"
             to="/social/neuro-memory/"
           />
         </div>

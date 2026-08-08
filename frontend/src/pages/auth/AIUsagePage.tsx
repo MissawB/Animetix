@@ -15,6 +15,7 @@ import { Link } from 'react-router-dom';
 import { socialService } from '../../features/social/services/socialService';
 import { AIUsageData } from '../../types';
 import { LAB_CTA } from '../labs/components/shared/LabKit';
+import { useThemeInk } from '../../hooks/useThemeInk';
 import {
   ResponsiveContainer,
   AreaChart,
@@ -29,15 +30,7 @@ import {
 // The two charts here are simple 2D line/bar plots, so they use recharts
 // (~100 KB) rather than plotly.js (~4.6 MB), which this account page would
 // otherwise pull in just to draw a 7-day history.
-const AXIS_TICK = { fill: '#8F94A5', fontSize: 10 } as const;
 const CHART_MARGIN = { top: 10, right: 10, left: 10, bottom: 0 } as const;
-const TOOLTIP_STYLE = {
-  background: '#0B0C10',
-  border: '1px solid rgba(244,241,232,0.15)',
-  borderRadius: 8,
-  fontSize: 12,
-  color: '#F4F1E8',
-} as const;
 
 const PANEL = 'rounded-2xl border border-surface-text/10 bg-surface-card';
 
@@ -47,6 +40,20 @@ const AIUsagePage: React.FC = () => {
   const { t } = useTranslation();
   const [usageData, setUsageData] = useState<AIUsageData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const chartRef = React.useRef<HTMLDivElement>(null);
+  const ink = useThemeInk(chartRef);
+
+  const axisTick = React.useMemo(() => ({ fill: ink.muted, fontSize: 10 }), [ink]);
+  const tooltipStyle = React.useMemo(
+    () => ({
+      background: ink.bg,
+      border: `1px solid ${ink.a('text', 0.15)}`,
+      borderRadius: 8,
+      fontSize: 12,
+      color: ink.text,
+    }),
+    [ink],
+  );
 
   useEffect(() => {
     const fetchUsage = async () => {
@@ -208,7 +215,7 @@ const AIUsagePage: React.FC = () => {
           </div>
 
           {/* Charts Section */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8" ref={chartRef}>
             <div className={`${PANEL} p-6 sm:p-8`}>
               <h3 className="text-sm font-black uppercase tracking-widest mb-8 flex items-center gap-2 text-surface-text">
                 <History className="w-4 h-4 text-warning-ink" />{' '}
@@ -217,20 +224,20 @@ const AIUsagePage: React.FC = () => {
               <div className="h-64 w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <AreaChart data={chartData} margin={CHART_MARGIN}>
-                    <XAxis dataKey="label" tick={AXIS_TICK} axisLine={false} tickLine={false} />
+                    <XAxis dataKey="label" tick={axisTick} axisLine={false} tickLine={false} />
                     <YAxis hide />
                     <Tooltip
-                      contentStyle={TOOLTIP_STYLE}
-                      labelStyle={{ color: '#8F94A5' }}
-                      cursor={{ stroke: '#FDB913', strokeOpacity: 0.25 }}
+                      contentStyle={tooltipStyle}
+                      labelStyle={{ color: ink.muted }}
+                      cursor={{ stroke: ink.warningInk, strokeOpacity: 0.25 }}
                       formatter={(value) => [`${Number(value).toLocaleString()} Bx`, '']}
                     />
                     <Area
                       type="monotone"
                       dataKey="tokens"
-                      stroke="#FDB913"
+                      stroke={ink.warningInk}
                       strokeWidth={3}
-                      fill="#FDB913"
+                      fill={ink.warningInk}
                       fillOpacity={0.15}
                     />
                   </AreaChart>
@@ -246,18 +253,18 @@ const AIUsagePage: React.FC = () => {
               <div className="h-64 w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={chartData} margin={CHART_MARGIN}>
-                    <XAxis dataKey="label" tick={AXIS_TICK} axisLine={false} tickLine={false} />
+                    <XAxis dataKey="label" tick={axisTick} axisLine={false} tickLine={false} />
                     <YAxis hide />
                     <Tooltip
-                      contentStyle={TOOLTIP_STYLE}
-                      labelStyle={{ color: '#8F94A5' }}
-                      cursor={{ fill: 'rgba(143,148,165,0.1)' }}
+                      contentStyle={tooltipStyle}
+                      labelStyle={{ color: ink.muted }}
+                      cursor={{ fill: ink.a('muted', 0.1) }}
                       formatter={(value) => [
                         `${value} ${t('auth.usage.calls_unit', 'appels')}`,
                         '',
                       ]}
                     />
-                    <Bar dataKey="requests" fill="#8F94A5" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="requests" fill={ink.muted} radius={[4, 4, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>

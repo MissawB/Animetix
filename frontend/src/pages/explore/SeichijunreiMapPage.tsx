@@ -171,7 +171,7 @@ const SeichijunreiMapPage: React.FC = () => {
                             '_blank',
                           )
                         }
-                        className="w-full bg-black dark:bg-surface-card text-surface-text dark:text-black py-5 rounded-2xl font-black uppercase text-[10px] tracking-[0.3em] flex items-center justify-center gap-3 hover:scale-[1.02] active:scale-95 transition-all shadow-xl"
+                        className="w-full bg-surface-text text-surface-bg py-5 rounded-2xl font-black uppercase text-[10px] tracking-[0.3em] flex items-center justify-center gap-3 hover:scale-[1.02] active:scale-95 transition-all shadow-xl"
                       >
                         <Navigation className="w-4 h-4 fill-current" /> LANCER L'ITINÉRAIRE
                       </button>

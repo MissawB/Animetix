@@ -21,7 +21,7 @@ export const SingularityLabCard: React.FC<{
 
   return (
     <article
-      className={`group relative flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-surface-text/10 bg-surface-card p-7 transition-all duration-300 hover:-translate-y-1.5 hover:border-warning-ink/60 hover:bg-surface-text/[0.04] hover:shadow-[0_24px_70px_-24px_rgba(253,185,19,0.25)] ${
+      className={`group relative flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-surface-text/10 bg-surface-card p-7 transition-all duration-300 hover:-translate-y-1.5 hover:border-warning-ink/60 hover:bg-surface-text/[0.04] hover:shadow-[0_24px_70px_-24px_rgb(var(--color-warning-ink)/0.25)] ${
         featured ? 'lg:col-span-2' : ''
       }`}
     >

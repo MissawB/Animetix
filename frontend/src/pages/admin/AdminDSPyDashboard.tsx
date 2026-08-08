@@ -120,10 +120,7 @@ const AdminDSPyDashboard: React.FC = () => {
             {/* Left Column: Editor & Failures */}
             <div className="lg:col-span-5 space-y-8">
               {/* Template Editor Card */}
-              <Card
-                padding="lg"
-                className="bg-surface-card dark:bg-[#0f0f1a] border-none shadow-2xl rounded-[3rem]"
-              >
+              <Card padding="lg" className="bg-surface-card border-none shadow-2xl rounded-[3rem]">
                 <h3 className="text-xs font-black uppercase opacity-40 mb-8 tracking-widest flex items-center gap-2">
                   <Settings className="w-4 h-4 text-blue-500" />{' '}
                   {t('admin.dspy.config_title', "Configuration de l'Optimiseur")}
@@ -206,7 +203,7 @@ const AdminDSPyDashboard: React.FC = () => {
               {/* Production Failures Log Card */}
               <Card
                 padding="lg"
-                className="bg-surface-card dark:bg-[#0f0f1a] border-none shadow-xl rounded-[3rem] overflow-hidden"
+                className="bg-surface-card border-none shadow-xl rounded-[3rem] overflow-hidden"
               >
                 <h3 className="text-xs font-black uppercase opacity-40 mb-6 tracking-widest flex items-center gap-2">
                   <ShieldAlert className="w-4 h-4 text-red-500" />{' '}
@@ -268,10 +265,7 @@ const AdminDSPyDashboard: React.FC = () => {
                 </div>
               </Card>
 
-              <Card
-                padding="lg"
-                className="bg-surface-card dark:bg-[#0f0f1a] border-none shadow-xl rounded-[2.5rem]"
-              >
+              <Card padding="lg" className="bg-surface-card border-none shadow-xl rounded-[2.5rem]">
                 <h3 className="text-xs font-black uppercase opacity-40 mb-6 tracking-widest flex items-center gap-2">
                   <Database className="w-4 h-4 text-emerald-500" /> Evaluation Dataset
                 </h3>
@@ -348,7 +342,7 @@ const AdminDSPyDashboard: React.FC = () => {
                           >
                             <Card
                               padding="md"
-                              className={`bg-surface-card dark:bg-[#0f0f1a] border-none shadow-md hover:scale-[1.01] transition-all ${mut === result.best_template ? 'ring-2 ring-emerald-500/20 shadow-[0_0_20px_rgba(16,185,129,0.1)]' : ''}`}
+                              className={`bg-surface-card border-none shadow-md hover:scale-[1.01] transition-all ${mut === result.best_template ? 'ring-2 ring-emerald-500/20 shadow-[0_0_20px_rgba(16,185,129,0.1)]' : ''}`}
                             >
                               <div className="flex justify-between items-center mb-2">
                                 <span className="text-[8px] font-black opacity-30 uppercase tracking-widest">
@@ -376,10 +370,7 @@ const AdminDSPyDashboard: React.FC = () => {
                     </div>
 
                     {/* Deep Analytics Card */}
-                    <Card
-                      padding="lg"
-                      className="bg-surface-card dark:bg-[#0f0f1a] border-none shadow-xl"
-                    >
+                    <Card padding="lg" className="bg-surface-card border-none shadow-xl">
                       <div className="flex gap-8">
                         <div className="p-4 bg-blue-500/10 rounded-2xl flex items-center justify-center">
                           <Cpu className="w-10 h-10 text-blue-500" />
@@ -417,7 +408,7 @@ const AdminDSPyDashboard: React.FC = () => {
           </div>
 
           {/* Global Warning / System Status */}
-          <div className="mt-24 p-12 rounded-[4rem] bg-surface-card dark:bg-[#0f0f1a] shadow-xl border border-surface-text/5 text-center">
+          <div className="mt-24 p-12 rounded-[4rem] bg-surface-card shadow-xl border border-surface-text/5 text-center">
             <p className="text-[10px] font-black uppercase tracking-[0.4em] opacity-30 italic leading-relaxed">
               {t(
                 'admin.dspy.experimental_warning',

@@ -55,7 +55,7 @@ const AdminEvalPage: React.FC = () => {
                 {t('admin.eval.title')}
               </p>
             </div>
-            <div className="bg-surface-card dark:bg-[#0f0f1a] px-6 py-3 rounded-2xl border border-surface-text/5 shadow-xl">
+            <div className="bg-surface-card px-6 py-3 rounded-2xl border border-surface-text/5 shadow-xl">
               <span className="text-[10px] font-black opacity-40 uppercase tracking-widest block mb-1">
                 Total Evals
               </span>
@@ -99,9 +99,9 @@ interface StatCardProps {
 const StatCard: React.FC<StatCardProps> = ({ title, value, icon, color }) => {
   const { t } = useTranslation();
   const colors = {
-    blue: 'text-blue-500 border-blue-500/20 bg-surface-card dark:bg-[#0f0f1a]',
-    emerald: 'text-emerald-500 border-emerald-500/20 bg-surface-card dark:bg-[#0f0f1a]',
-    purple: 'text-purple-500 border-purple-500/20 bg-surface-card dark:bg-[#0f0f1a]',
+    blue: 'text-blue-500 border-blue-500/20 bg-surface-card',
+    emerald: 'text-emerald-500 border-emerald-500/20 bg-surface-card',
+    purple: 'text-purple-500 border-purple-500/20 bg-surface-card',
   };
 
   return (

@@ -97,7 +97,7 @@ export const VNDirector: React.FC<VNDirectorProps> = ({ scenes, setScenes, onReg
       </div>
 
       <div className="flex justify-end pt-8">
-        <button className="bg-black text-surface-text dark:bg-surface-card dark:text-black px-10 py-5 rounded-2xl font-black italic text-lg shadow-2xl flex items-center gap-3 hover:scale-105 transition-all uppercase">
+        <button className="bg-surface-text text-surface-bg px-10 py-5 rounded-2xl font-black italic text-lg shadow-2xl flex items-center gap-3 hover:scale-105 transition-all uppercase">
           <Save className="w-6 h-6" /> Sauvegarder le Script
         </button>
       </div>

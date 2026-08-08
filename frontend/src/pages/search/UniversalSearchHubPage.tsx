@@ -119,7 +119,8 @@ const UniversalSearchHubPage: React.FC = () => {
 
   // Encre d'accent du mode actif : or pour la recherche visuelle (voix données),
   // shu pour la méta-recherche et l'Expert Nexus (voix éditoriale).
-  const accentInk = mode === 'visual' ? '#FDB913' : '#E8442B';
+  const accentInk =
+    mode === 'visual' ? 'rgb(var(--color-warning-ink))' : 'rgb(var(--color-accent-ink))';
 
   return (
     <AnimatedPage>

@@ -53,21 +53,21 @@ export const ProfileStatsSection: React.FC<ProfileStatsSectionProps> = ({
         label={t('social.profile.xp')}
         value={xp}
         icon={<Zap className="h-5 w-5 fill-current" />}
-        accent="#FDB913"
+        accent="rgb(var(--color-warning-ink))"
         glyph="験"
       />
       <StatCard
         label={t('social.profile.achievements')}
         value={achievementsCount}
         icon={<Award className="h-5 w-5" />}
-        accent="#E8442B"
+        accent="rgb(var(--color-accent-ink))"
         glyph="功"
       />
       <StatCard
         label={t('social.profile.collection')}
         value={collectionCount}
         icon={<Boxes className="h-5 w-5" />}
-        accent="#5D7FD3"
+        accent="rgb(var(--color-info-ink))"
         glyph="蔵"
       />
     </div>

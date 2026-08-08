@@ -1,6 +1,7 @@
 import { create } from 'zustand';
+import { readPreferences, writePreference } from './readerPreferences';
 
-export type ReaderMode = 'webtoon' | 'traditional' | 'interactive';
+export type ReaderMode = 'webtoon' | 'traditional' | 'translate';
 export type ReadingDirection = 'rtl' | 'ltr';
 export type PageLayout = 'single' | 'double';
 export type GapSize = 'none' | 'small' | 'medium';
@@ -21,7 +22,7 @@ interface ReaderStore {
   mode: ReaderMode;
   pages: MangaPage[];
   currentPageIndex: number;
-  
+
   // Configurations
   readingDirection: ReadingDirection;
   pageLayout: PageLayout;
@@ -44,7 +45,7 @@ interface ReaderStore {
   setImageWidth: (width: ImageWidth) => void;
   setGapSize: (size: GapSize) => void;
   setBrightness: (brightness: number) => void;
-  
+
   // Custom navigation & layout actions
   setPageDimensions: (url: string, width: number, height: number) => void;
   setPanningStep: (step: 0 | 1) => void;
@@ -52,43 +53,75 @@ interface ReaderStore {
   goToPrevPage: () => void;
 }
 
+// Lues une seule fois au montage du module : le lecteur démarre avec les
+// réglages de la session précédente plutôt qu'avec des défauts figés.
+const prefs = readPreferences();
+
 export const useReaderStore = create<ReaderStore>((set, get) => ({
-  mode: 'traditional',
+  mode: prefs.mode,
   pages: [],
   currentPageIndex: 0,
-  
-  // Defaults
-  readingDirection: 'rtl',
-  pageLayout: 'single',
-  splitWidePages: true,
-  imageWidth: 'scale-xl',
-  gapSize: 'none',
-  brightness: 100,
+
+  // Defaults (relus depuis localStorage, voir readerPreferences.ts)
+  readingDirection: prefs.readingDirection,
+  pageLayout: prefs.pageLayout,
+  splitWidePages: prefs.splitWidePages,
+  imageWidth: prefs.imageWidth,
+  gapSize: prefs.gapSize,
+  brightness: prefs.brightness,
 
   pageDimensions: {},
   panningStep: 0,
 
-  setMode: (mode) => set({ mode, panningStep: 0 }),
+  // `pages`, `currentPageIndex`, `pageDimensions` et `panningStep` décrivent
+  // une session de lecture en cours, pas une préférence : ils ne passent
+  // JAMAIS par `writePreference`, sinon rouvrir le lecteur réafficherait les
+  // pages d'un autre chapitre ou un index qui n'existe plus.
+  setMode: (mode) => {
+    writePreference('mode', mode);
+    set({ mode, panningStep: 0 });
+  },
   setPages: (pages) => set({ pages, currentPageIndex: 0, panningStep: 0 }),
   setCurrentPageIndex: (currentPageIndex) => set({ currentPageIndex, panningStep: 0 }),
-  setReadingDirection: (readingDirection) => set({ readingDirection }),
-  setPageLayout: (pageLayout) => set({ pageLayout, panningStep: 0 }),
-  setSplitWidePages: (splitWidePages) => set({ splitWidePages, panningStep: 0 }),
-  setImageWidth: (imageWidth) => set({ imageWidth }),
-  setGapSize: (gapSize) => set({ gapSize }),
-  setBrightness: (brightness) => set({ brightness: Math.max(20, Math.min(100, brightness)) }),
+  setReadingDirection: (readingDirection) => {
+    writePreference('readingDirection', readingDirection);
+    set({ readingDirection });
+  },
+  setPageLayout: (pageLayout) => {
+    writePreference('pageLayout', pageLayout);
+    set({ pageLayout, panningStep: 0 });
+  },
+  setSplitWidePages: (splitWidePages) => {
+    writePreference('splitWidePages', splitWidePages);
+    set({ splitWidePages, panningStep: 0 });
+  },
+  setImageWidth: (imageWidth) => {
+    writePreference('imageWidth', imageWidth);
+    set({ imageWidth });
+  },
+  setGapSize: (gapSize) => {
+    writePreference('gapSize', gapSize);
+    set({ gapSize });
+  },
+  setBrightness: (brightness) => {
+    const clamped = Math.max(20, Math.min(100, brightness));
+    writePreference('brightness', clamped);
+    set({ brightness: clamped });
+  },
 
-  setPageDimensions: (url, width, height) => set((state) => ({
-    pageDimensions: {
-      ...state.pageDimensions,
-      [url]: { width, height, isWide: width / height > 1.2 }
-    }
-  })),
-  
+  setPageDimensions: (url, width, height) =>
+    set((state) => ({
+      pageDimensions: {
+        ...state.pageDimensions,
+        [url]: { width, height, isWide: width / height > 1.2 },
+      },
+    })),
+
   setPanningStep: (panningStep) => set({ panningStep }),
 
   goToNextPage: () => {
-    const { pages, currentPageIndex, panningStep, splitWidePages, pageDimensions, pageLayout } = get();
+    const { pages, currentPageIndex, panningStep, splitWidePages, pageDimensions, pageLayout } =
+      get();
     if (pages.length === 0) return;
 
     const currentPage = pages[currentPageIndex];
@@ -104,10 +137,10 @@ export const useReaderStore = create<ReaderStore>((set, get) => ({
 
     // Case 2: Double page layout is active, we check if we are displaying a double page
     const nextPageIndex = currentPageIndex + 1;
-    const isDoublePossible = 
-      pageLayout === 'double' && 
-      nextPageIndex < pages.length && 
-      !isCurrentWide && 
+    const isDoublePossible =
+      pageLayout === 'double' &&
+      nextPageIndex < pages.length &&
+      !isCurrentWide &&
       !(pageDimensions[pages[nextPageIndex].url]?.isWide ?? false);
 
     if (isDoublePossible) {
@@ -121,7 +154,8 @@ export const useReaderStore = create<ReaderStore>((set, get) => ({
   },
 
   goToPrevPage: () => {
-    const { pages, currentPageIndex, panningStep, splitWidePages, pageDimensions, pageLayout } = get();
+    const { pages, currentPageIndex, panningStep, splitWidePages, pageDimensions, pageLayout } =
+      get();
     if (pages.length === 0) return;
 
     const currentPage = pages[currentPageIndex];
@@ -160,6 +194,5 @@ export const useReaderStore = create<ReaderStore>((set, get) => ({
     } else {
       set({ currentPageIndex: prevIndex, panningStep: 0 });
     }
-  }
+  },
 }));
-

@@ -21,6 +21,22 @@ class PaymentRequired(APIException):
     default_code = "payment_required"
 
 
+def ensure_berrix(user, amount: int) -> None:
+    """Vérifie que l'utilisateur peut payer, SANS rien écrire.
+
+    Sert à refuser tout de suite une demande impayable, avant d'engager un
+    travail coûteux (ex : un appel au brain GPU) — le débit lui-même
+    n'a lieu qu'une fois le résultat produit, via `deduct_berrix`, pour
+    qu'une panne d'infrastructure ne soit jamais facturée.
+    """
+    if not user.is_authenticated:
+        raise PaymentRequired(
+            "Vous devez être connecté pour utiliser cette fonctionnalité."
+        )
+    if Profile.objects.get(user=user).wallet_balance < amount:
+        raise PaymentRequired()
+
+
 def deduct_berrix(user, amount: int, description: str):
     """
     Déduit des Berrix (Bx) du portefeuille de l'utilisateur de manière atomique.

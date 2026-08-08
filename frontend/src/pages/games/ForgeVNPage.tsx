@@ -94,13 +94,13 @@ export const ForgeVNPage: React.FC = () => {
         <div className="bg-surface-text/50 dark:bg-anime-dark-card/50 backdrop-blur-xl p-2 rounded-2xl flex gap-2 border border-surface-text/5 shadow-inner">
           <button
             onClick={() => setMode('player')}
-            className={`px-8 py-3 rounded-xl font-black italic flex items-center gap-2 transition-all ${mode === 'player' ? 'bg-black text-surface-text dark:bg-surface-card dark:text-black shadow-lg' : 'opacity-40 hover:opacity-100'}`}
+            className={`px-8 py-3 rounded-xl font-black italic flex items-center gap-2 transition-all ${mode === 'player' ? 'bg-surface-text text-surface-bg shadow-lg' : 'opacity-40 hover:opacity-100'}`}
           >
             <Play className="w-4 h-4" /> Player
           </button>
           <button
             onClick={() => setMode('director')}
-            className={`px-8 py-3 rounded-xl font-black italic flex items-center gap-2 transition-all ${mode === 'director' ? 'bg-black text-surface-text dark:bg-surface-card dark:text-black shadow-lg' : 'opacity-40 hover:opacity-100'}`}
+            className={`px-8 py-3 rounded-xl font-black italic flex items-center gap-2 transition-all ${mode === 'director' ? 'bg-surface-text text-surface-bg shadow-lg' : 'opacity-40 hover:opacity-100'}`}
           >
             <Edit3 className="w-4 h-4" /> Director
           </button>

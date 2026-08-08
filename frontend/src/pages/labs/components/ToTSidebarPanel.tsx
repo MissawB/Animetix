@@ -15,9 +15,11 @@ interface ToTSidebarPanelProps {
 }
 
 const LEGEND = [
-  { color: '#F4F1E8', label: "Point d'origine" },
-  { color: '#FDB913', label: 'Chemin sélectionné' },
-  { color: '#8F94A5', label: 'Branche élaguée' },
+  { color: 'rgb(var(--color-text))', label: "Point d'origine" },
+  // L'or mesure 1.40:1 sur papier : en marque il devient warning-ink.
+  { color: 'rgb(var(--color-warning-ink))', label: 'Chemin sélectionné' },
+  { color: 'rgb(var(--color-muted))', label: 'Branche élaguée' },
+  // shu tient 3.19:1 sur papier — encre invariante, inchangée.
   { color: '#E8442B', label: 'Conclusion finale' },
 ] as const;
 

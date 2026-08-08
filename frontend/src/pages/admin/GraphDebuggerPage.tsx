@@ -90,7 +90,7 @@ const GraphDebuggerPage: React.FC = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-8 mb-16 text-surface-text">
             <Card
               padding="lg"
-              className="bg-surface-card dark:bg-[#0f0f1a] border-none shadow-xl relative overflow-hidden group"
+              className="bg-surface-card border-none shadow-xl relative overflow-hidden group"
             >
               <div className="absolute -right-4 -bottom-4 opacity-5 group-hover:scale-110 transition-transform">
                 <AlertTriangle className="w-32 h-32" />
@@ -116,7 +116,7 @@ const GraphDebuggerPage: React.FC = () => {
 
             <Card
               padding="lg"
-              className="bg-surface-card dark:bg-[#0f0f1a] border-none shadow-xl relative overflow-hidden group"
+              className="bg-surface-card border-none shadow-xl relative overflow-hidden group"
             >
               <div className="absolute -right-4 -bottom-4 opacity-5 group-hover:scale-110 transition-transform text-red-500">
                 <Zap className="w-32 h-32" />
@@ -142,7 +142,7 @@ const GraphDebuggerPage: React.FC = () => {
 
             <Card
               padding="lg"
-              className="bg-surface-card dark:bg-[#0f0f1a] border-none shadow-xl relative overflow-hidden group"
+              className="bg-surface-card border-none shadow-xl relative overflow-hidden group"
             >
               <div className="absolute -right-4 -bottom-4 opacity-5 group-hover:scale-110 transition-transform text-blue-500">
                 <Layers className="w-32 h-32" />
@@ -168,7 +168,7 @@ const GraphDebuggerPage: React.FC = () => {
 
             <Card
               padding="lg"
-              className="bg-surface-card dark:bg-[#0f0f1a] border-none shadow-xl relative overflow-hidden group"
+              className="bg-surface-card border-none shadow-xl relative overflow-hidden group"
             >
               <div className="absolute -right-4 -bottom-4 opacity-5 group-hover:scale-110 transition-transform text-purple-500">
                 <GitMerge className="w-32 h-32" />
@@ -241,10 +241,7 @@ const GraphDebuggerPage: React.FC = () => {
                 </Button>
               </Card>
 
-              <Card
-                padding="lg"
-                className="bg-surface-card dark:bg-[#0f0f1a] border-none shadow-xl"
-              >
+              <Card padding="lg" className="bg-surface-card border-none shadow-xl">
                 <h3 className="text-xs font-black uppercase opacity-40 mb-8 tracking-widest flex items-center gap-2">
                   <Search className="w-4 h-4 text-purple-500" /> Manual Healing
                 </h3>
@@ -263,7 +260,7 @@ const GraphDebuggerPage: React.FC = () => {
                     onClick={() => healMutation.mutate(healingId)}
                     disabled={!healingId || healMutation.isPending}
                     fullWidth
-                    className="bg-black dark:bg-surface-card text-surface-text dark:text-black hover:scale-105 py-4 rounded-xl font-black italic uppercase tracking-wider transition-all"
+                    className="bg-surface-text text-surface-bg hover:scale-105 py-4 rounded-xl font-black italic uppercase tracking-wider transition-all"
                   >
                     {healMutation.isPending ? (
                       <Loader2 className="w-5 h-5 animate-spin" />
@@ -279,7 +276,7 @@ const GraphDebuggerPage: React.FC = () => {
             <div className="lg:col-span-8">
               <Card
                 padding="none"
-                className="bg-surface-card dark:bg-[#0f0f1a] border-none rounded-[3rem] overflow-hidden shadow-2xl"
+                className="bg-surface-card border-none rounded-[3rem] overflow-hidden shadow-2xl"
               >
                 <header className="px-12 py-8 border-b border-surface-text/5 flex justify-between items-center text-surface-text">
                   <h3 className="text-2xl font-black italic manga-font uppercase flex items-center gap-3">

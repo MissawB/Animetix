@@ -63,7 +63,7 @@ const SOTABenchmarkPage: React.FC = () => {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-16 text-surface-text">
             <Card
               padding="none"
-              className="bg-surface-card dark:bg-[#0f0f1a] border-none shadow-2xl rounded-[3.5rem] overflow-hidden relative group"
+              className="bg-surface-card border-none shadow-2xl rounded-[3.5rem] overflow-hidden relative group"
             >
               <div className="absolute top-0 right-0 p-12 opacity-5 group-hover:opacity-10 transition-opacity">
                 <Trophy className="w-48 h-48 -rotate-12" />
@@ -108,7 +108,7 @@ const SOTABenchmarkPage: React.FC = () => {
 
             <Card
               padding="none"
-              className="bg-surface-card dark:bg-[#0f0f1a] border-none shadow-2xl rounded-[3.5rem] overflow-hidden relative group"
+              className="bg-surface-card border-none shadow-2xl rounded-[3.5rem] overflow-hidden relative group"
             >
               <div className="bg-gray-50 dark:bg-surface-text/5 px-12 py-6 flex items-center justify-between border-b border-surface-text/5">
                 <h3 className="text-2xl font-black italic manga-font uppercase text-surface-text flex items-center gap-4">
@@ -152,7 +152,7 @@ const SOTABenchmarkPage: React.FC = () => {
           {/* Benchmarks Table */}
           <Card
             padding="none"
-            className="bg-surface-card dark:bg-[#0f0f1a] border-none rounded-[3rem] overflow-hidden mb-16 shadow-2xl"
+            className="bg-surface-card border-none rounded-[3rem] overflow-hidden mb-16 shadow-2xl"
           >
             <header className="px-12 py-8 border-b border-surface-text/5 flex justify-between items-center text-surface-text">
               <h3 className="text-2xl font-black italic manga-font uppercase flex items-center gap-3">
@@ -248,7 +248,7 @@ const SOTABenchmarkPage: React.FC = () => {
 
           {/* Global Stats Footer */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-surface-text">
-            <Card padding="lg" className="bg-surface-card dark:bg-[#0f0f1a] border-none shadow-xl">
+            <Card padding="lg" className="bg-surface-card border-none shadow-xl">
               <Activity className="w-8 h-8 text-blue-500 mb-4" />
               <h4 className="text-xs font-black uppercase tracking-widest mb-2">
                 {t('admin.sota.footer_anthropic_title', 'Domination Anthropic')}
@@ -260,7 +260,7 @@ const SOTABenchmarkPage: React.FC = () => {
                 )}
               </p>
             </Card>
-            <Card padding="lg" className="bg-surface-card dark:bg-[#0f0f1a] border-none shadow-xl">
+            <Card padding="lg" className="bg-surface-card border-none shadow-xl">
               <Cpu className="w-8 h-8 text-purple-500 mb-4" />
               <h4 className="text-xs font-black uppercase tracking-widest mb-2">
                 {t('admin.sota.footer_scaling_title', 'Scaling Laws')}
@@ -272,7 +272,7 @@ const SOTABenchmarkPage: React.FC = () => {
                 )}
               </p>
             </Card>
-            <Card padding="lg" className="bg-surface-card dark:bg-[#0f0f1a] border-none shadow-xl">
+            <Card padding="lg" className="bg-surface-card border-none shadow-xl">
               <Sparkles className="w-8 h-8 text-yellow-500 mb-4" />
               <h4 className="text-xs font-black uppercase tracking-widest mb-2">
                 {t('admin.sota.footer_multimodel_title', 'Animetix Multi-Model')}

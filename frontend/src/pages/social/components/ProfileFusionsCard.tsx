@@ -14,14 +14,14 @@ export const ProfileFusionsCard: React.FC<ProfileFusionsCardProps> = ({ topFusio
   return (
     <section className="rounded-2xl border border-surface-text/10 bg-surface-bg p-6 md:p-8">
       <h3 className="mb-6 flex items-center gap-2 text-xs font-black uppercase tracking-widest text-surface-muted">
-        <Zap className="h-4 w-4 text-[#5D7FD3]" />
+        <Zap className="h-4 w-4 text-info-ink" />
         {t('social.profile.favorite_fusions', 'Fusions Favorites')}
       </h3>
       <div className="grid grid-cols-2 gap-3">
         {topFusions?.map((fusion: ApiCreativeFusion, i: number) => (
           <div
             key={i}
-            className="group relative aspect-video cursor-pointer overflow-hidden rounded-xl border border-surface-text/10 transition-colors hover:border-[#5D7FD3]"
+            className="group relative aspect-video cursor-pointer overflow-hidden rounded-xl border border-surface-text/10 transition-colors hover:border-kon"
           >
             <img
               src={fusion.image_url ?? undefined}
@@ -45,7 +45,7 @@ export const ProfileFusionsCard: React.FC<ProfileFusionsCardProps> = ({ topFusio
       <div className="mt-6 border-t border-surface-text/10 pt-6">
         <Link
           to="/social/collection/"
-          className="text-[10px] font-black uppercase tracking-widest text-[#5D7FD3] no-underline transition-colors hover:text-surface-text"
+          className="text-[10px] font-black uppercase tracking-widest text-info-ink no-underline transition-colors hover:text-surface-text"
         >
           {t('social.profile.go_collection', 'Accéder à la collection')}
           <ArrowRight className="ml-1 inline h-3 w-3" />

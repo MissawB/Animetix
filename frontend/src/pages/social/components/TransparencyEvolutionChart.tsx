@@ -3,6 +3,7 @@ import { TrendingUp } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import Plot from '../../../components/LazyPlot';
 import { LabPanel } from '../../labs/components/shared/LabKit';
+import { useThemeInk } from '../../../hooks/useThemeInk';
 
 /** Semantic-accuracy evolution chart. The Plotly chart (lazy-loaded) renders
  *  only from two data points on; otherwise a "not enough data" placeholder. */
@@ -10,6 +11,8 @@ export const TransparencyEvolutionChart: React.FC<{
   timeline: Array<{ date: string; accuracy: number }>;
 }> = ({ timeline }) => {
   const { t } = useTranslation();
+  const chartRef = React.useRef<HTMLDivElement>(null);
+  const ink = useThemeInk(chartRef);
   return (
     <LabPanel
       title={t('social.transparency.evolution_title', 'Évolution du Modèle Expert')}
@@ -19,7 +22,7 @@ export const TransparencyEvolutionChart: React.FC<{
         </span>
       }
     >
-      <div className="h-[420px]">
+      <div className="h-[420px]" ref={chartRef}>
         {timeline.length >= 2 ? (
           <Plot
             data={[
@@ -29,8 +32,8 @@ export const TransparencyEvolutionChart: React.FC<{
                 type: 'scatter',
                 mode: 'lines',
                 fill: 'tozeroy',
-                line: { color: '#FDB913', width: 4, shape: 'spline' },
-                fillcolor: 'rgba(253,185,19,0.15)',
+                line: { color: ink.warningInk, width: 4, shape: 'spline' },
+                fillcolor: ink.a('warningInk', 0.15),
                 hovertemplate: 'Accuracy: %{y:.0%}<extra></extra>',
               },
             ]}
@@ -40,19 +43,19 @@ export const TransparencyEvolutionChart: React.FC<{
               plot_bgcolor: 'rgba(0,0,0,0)',
               margin: { l: 44, r: 20, t: 10, b: 36 },
               xaxis: {
-                gridcolor: 'rgba(244,241,232,0.05)',
-                tickfont: { color: '#8F94A5', size: 10 },
+                gridcolor: ink.a('text', 0.05),
+                tickfont: { color: ink.muted, size: 10 },
                 showline: false,
                 zeroline: false,
               },
               yaxis: {
-                gridcolor: 'rgba(244,241,232,0.05)',
-                tickfont: { color: '#8F94A5', size: 10 },
+                gridcolor: ink.a('text', 0.05),
+                tickfont: { color: ink.muted, size: 10 },
                 showline: false,
                 zeroline: false,
                 tickformat: '.0%',
               },
-              font: { family: 'Montserrat', color: '#F4F1E8' },
+              font: { family: 'Montserrat', color: ink.text },
               hovermode: 'x unified',
               showlegend: false,
             }}

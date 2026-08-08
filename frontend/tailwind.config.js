@@ -40,6 +40,7 @@ export default {
         // papier — le crème tombe à 1.13:1, le jaune à 1.73, le shu à 3.97.
         'surface-muted': 'rgb(var(--color-muted) / <alpha-value>)',
         'accent-ink': 'rgb(var(--color-accent-ink) / <alpha-value>)',
+        'info-ink': 'rgb(var(--color-info-ink) / <alpha-value>)',
         'warning-ink': 'rgb(var(--color-warning-ink) / <alpha-value>)',
         'on-accent': 'rgb(var(--color-on-accent) / <alpha-value>)',
         
@@ -52,6 +53,13 @@ export default {
         //                   (logo, accents) -> ~5.5:1 sur l'ink.
         shu: '#E8442B',
         'shu-bright': '#FF6A4D',
+
+        // `kon` (紺, le bleu-marine traditionnel) est au bleu ce que `shu` est
+        // au rouge : une encre INVARIANTE, utilisée en fond. Même règle et même
+        // raison — un seul bleu ne peut pas servir de fond et de texte : en
+        // surface il porte une encre sombre (4.74 en matin, 5.07 en nuit), mais
+        // en TEXTE il tombe à 3.11 sur du papier. D'où `info-ink` en regard.
+        kon: '#5D7FD3',
 
         // Cyberpunk
         'cyberpunk-bg': '#050505',

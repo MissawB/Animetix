@@ -229,7 +229,7 @@ const UserManagementPage: React.FC = () => {
           </Card>
 
           <div className="mt-8 flex justify-center">
-            <div className="bg-surface-card dark:bg-[#0f0f1a] p-4 rounded-2xl shadow-lg border border-gray-100 dark:border-surface-text/5 flex gap-4 text-[10px] font-black uppercase tracking-widest text-surface-muted">
+            <div className="bg-surface-card p-4 rounded-2xl shadow-lg border border-gray-100 dark:border-surface-text/5 flex gap-4 text-[10px] font-black uppercase tracking-widest text-surface-muted">
               <div className="flex items-center gap-2">
                 <div className="w-2 h-2 rounded-full bg-blue-500"></div>{' '}
                 {t('admin.users.legend_admin', 'Administrateur')}

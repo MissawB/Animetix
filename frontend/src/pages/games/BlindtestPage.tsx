@@ -127,8 +127,8 @@ const BlindtestPage: React.FC = () => {
                     r.won
                       ? 'bg-[#FDB913]/15 text-warning-ink'
                       : // `shu-bright` et non `shu` : sur la teinte rouge à 15 %
-                        // composée avec le panneau #0F1016, le rouge de marque
-                        // ne fait que 4.17:1. C'est le rôle même du token.
+                        // composée avec le panneau `surface-card`, le rouge de
+                        // marque ne fait que 4.17:1. C'est le rôle même du token.
                         'bg-shu/15 text-accent-ink'
                   }`}
                 >

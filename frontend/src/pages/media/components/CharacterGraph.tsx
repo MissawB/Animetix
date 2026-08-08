@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Maximize2, Minimize2, LocateFixed, ZoomIn, ZoomOut } from 'lucide-react';
 import { useCharacterGraph } from '../../../features/media/hooks/useCharacterGraph';
+import { useThemeInk } from '../../../hooks/useThemeInk';
 
 // ~200 Ko : chargé uniquement quand la vue Graphe est ouverte
 import ForceGraph2D, {
@@ -10,11 +11,6 @@ import ForceGraph2D, {
   type NodeObject,
   type LinkObject,
 } from '../../../components/LazyForceGraph2D';
-
-const INK = '#0B0C10';
-const PAPER = 'rgba(244, 241, 232, 0.9)';
-const GOLD = '#FDB913';
-const SHU = '#E8442B';
 
 const CONTROL_BTN =
   'flex h-9 w-9 items-center justify-center rounded-full border border-surface-text/15 bg-surface-bg/80 text-surface-muted backdrop-blur transition-colors hover:border-warning-ink hover:text-surface-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-warning-ink';
@@ -29,6 +25,7 @@ export const CharacterGraph: React.FC<CharacterGraphProps> = ({ mediaType, itemI
   const navigate = useNavigate();
   const { data, isLoading, isError } = useCharacterGraph(mediaType, itemId);
   const containerRef = React.useRef<HTMLDivElement>(null);
+  const ink = useThemeInk(containerRef);
   const fgRef = React.useRef<ForceGraphMethods | null>(null);
   const didFitRef = React.useRef(false);
   const [size, setSize] = React.useState({ width: 0, height: 480 });
@@ -138,14 +135,14 @@ export const CharacterGraph: React.FC<CharacterGraphProps> = ({ mediaType, itemI
         const sy = (img.naturalHeight - side) / 2;
         ctx.drawImage(img, sx, sy, side, side, x - r, y - r, r * 2, r * 2);
         // voile d'encre qui se lève au survol
-        ctx.fillStyle = `rgba(11, 12, 16, ${0.18 * (1 - h)})`;
+        ctx.fillStyle = ink.a('bg', 0.18 * (1 - h));
         ctx.fill();
       } else {
-        ctx.fillStyle = '#0F1016';
+        ctx.fillStyle = ink.card;
         ctx.fill();
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillStyle = GOLD;
+        ctx.fillStyle = ink.warningInk;
         ctx.font = `700 ${Math.max(r, 6)}px Montserrat, sans-serif`;
         ctx.fillText((node.name as string).charAt(0), x, y);
       }
@@ -155,13 +152,13 @@ export const CharacterGraph: React.FC<CharacterGraphProps> = ({ mediaType, itemI
       ctx.beginPath();
       ctx.arc(x, y, r, 0, 2 * Math.PI);
       ctx.lineWidth = (1.5 + 1.5 * h) / globalScale;
-      ctx.strokeStyle = GOLD;
+      ctx.strokeStyle = ink.warningInk;
       ctx.stroke();
       if (h > 0.02) {
         ctx.beginPath();
         ctx.arc(x, y, r, 0, 2 * Math.PI);
         ctx.globalAlpha = h;
-        ctx.strokeStyle = SHU;
+        ctx.strokeStyle = '#E8442B'; // Vermillon — shu, encre invariante
         ctx.stroke();
         ctx.globalAlpha = 1;
       }
@@ -177,14 +174,14 @@ export const CharacterGraph: React.FC<CharacterGraphProps> = ({ mediaType, itemI
         ctx.textBaseline = 'top';
         const ly = y + r + 3 / globalScale;
         ctx.lineWidth = 3 / globalScale;
-        ctx.strokeStyle = 'rgba(11, 12, 16, 0.9)';
+        ctx.strokeStyle = ink.a('bg', 0.9);
         ctx.strokeText(node.name as string, x, ly);
-        ctx.fillStyle = h > 0.5 ? GOLD : PAPER;
+        ctx.fillStyle = h > 0.5 ? ink.warningInk : ink.a('text', 0.9);
         ctx.fillText(node.name as string, x, ly);
         ctx.globalAlpha = 1;
       }
     },
-    [lerpFactor],
+    [lerpFactor, ink],
   );
 
   const paintLink = React.useCallback(
@@ -194,20 +191,25 @@ export const CharacterGraph: React.FC<CharacterGraphProps> = ({ mediaType, itemI
       if (!s || !t2 || typeof s !== 'object' || typeof t2 !== 'object') return;
       const hov = hoverRef.current;
       const hot = hov != null && (s.id === hov || t2.id === hov);
-      // halo progressif : papier -> or selon le facteur de survol lissé
+      // halo progressif : encre de texte -> or (warningInk) selon le facteur de survol lissé
       link.__h =
         ((link.__h as number) ?? 0) + ((hot ? 1 : 0) - ((link.__h as number) ?? 0)) * lerpFactor;
       const h = link.__h as number;
       ctx.beginPath();
       ctx.moveTo(s.x ?? 0, s.y ?? 0);
       ctx.lineTo(t2.x ?? 0, t2.y ?? 0);
-      ctx.strokeStyle = `rgba(${244 + 9 * h}, ${241 - 56 * h}, ${232 - 213 * h}, ${
-        0.16 + 0.55 * h
-      })`;
+      // interpolation canal par canal — ne jamais coder les triplets en dur ici :
+      // c'est exactement ce que `ink.channels` existe pour éviter (cf. régression trouvée)
+      const [r0, g0, b0] = ink.channels('text');
+      const [r1, g1, b1] = ink.channels('warningInk');
+      const r = r0 + (r1 - r0) * h;
+      const g = g0 + (g1 - g0) * h;
+      const b = b0 + (b1 - b0) * h;
+      ctx.strokeStyle = `rgba(${r}, ${g}, ${b}, ${0.16 + 0.55 * h})`;
       ctx.lineWidth = 1.1 + 1.1 * h;
       ctx.stroke();
     },
-    [lerpFactor],
+    [lerpFactor, ink],
   );
 
   const paintPointerArea = React.useCallback(
@@ -324,7 +326,7 @@ export const CharacterGraph: React.FC<CharacterGraphProps> = ({ mediaType, itemI
           graphData={graphData}
           width={size.width || undefined}
           height={size.height}
-          backgroundColor={INK}
+          backgroundColor={ink.bg}
           onEngineStop={onEngineStop}
           nodeVal={(n: NodeObject) => (n as Record<string, unknown>).__r as number}
           nodeLabel={() => ''}

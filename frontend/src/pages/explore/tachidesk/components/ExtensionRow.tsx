@@ -26,8 +26,7 @@ const ExtensionRowComponent: React.FC<ExtensionRowProps> = ({
   const actionBtn = (tone: 'gold' | 'indigo' | 'shu') => {
     const tones = {
       gold: 'border-warning-ink/25 bg-[#FDB913]/10 text-warning-ink hover:bg-[#FDB913] hover:text-on-accent',
-      indigo:
-        'border-[#5D7FD3]/25 bg-[#5D7FD3]/10 text-[#5D7FD3] hover:bg-[#5D7FD3] hover:text-on-accent',
+      indigo: 'border-kon/25 bg-kon/10 text-info-ink hover:bg-kon hover:text-on-accent',
       shu: 'border-shu/25 bg-shu/10 text-accent-ink hover:bg-shu hover:text-on-accent',
     } as const;
     return `flex items-center gap-1.5 rounded-xl border px-2.5 py-2.5 text-xs font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${tones[tone]}`;

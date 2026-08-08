@@ -15,7 +15,7 @@ const AuditRow = ({
 }) => (
   <div className="group flex items-center justify-between">
     <div className="flex items-center gap-4">
-      <div className="rounded-xl bg-surface-text/5 p-3 transition-colors group-hover:bg-[#5D7FD3]/10">
+      <div className="rounded-xl bg-surface-text/5 p-3 transition-colors group-hover:bg-kon/10">
         {icon}
       </div>
       <span className="text-[11px] font-black uppercase tracking-widest text-surface-muted">
@@ -36,7 +36,7 @@ export const SecurityAuditSection: React.FC<{
   const { t } = useTranslation();
   return (
     <section className="space-y-10 rounded-2xl border border-surface-text/10 bg-surface-card p-8 sm:p-10">
-      <h3 className="font-manga flex items-center gap-3 text-2xl font-black uppercase italic tracking-tight text-[#5D7FD3]">
+      <h3 className="font-manga flex items-center gap-3 text-2xl font-black uppercase italic tracking-tight text-info-ink">
         <Scale className="h-6 w-6" aria-hidden="true" />{' '}
         {t('social.transparency.security_audit', 'Audit de Sécurité')}
       </h3>
@@ -49,7 +49,7 @@ export const SecurityAuditSection: React.FC<{
               : t('social.transparency.insufficient_data', 'Données insuffisantes')
           }
           suffix={ethicsAudit?.safety_compliance != null ? '%' : ''}
-          icon={<Lock className="text-[#5D7FD3]" aria-hidden="true" />}
+          icon={<Lock className="text-info-ink" aria-hidden="true" />}
         />
         <AuditRow
           label={t('social.transparency.hallucination_rate', "Taux d'Hallucination")}
@@ -59,7 +59,7 @@ export const SecurityAuditSection: React.FC<{
               : t('social.transparency.insufficient_data', 'Données insuffisantes')
           }
           suffix={ethicsAudit?.hallucination_rate != null ? '%' : ''}
-          icon={<AlertTriangle className="text-[#5D7FD3]" aria-hidden="true" />}
+          icon={<AlertTriangle className="text-info-ink" aria-hidden="true" />}
         />
       </div>
 

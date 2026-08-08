@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useReaderStore, type ImageWidth } from '../stores/useReaderStore';
 import { WebtoonMode } from './modes/WebtoonMode';
 import { TraditionalMode } from './modes/TraditionalMode';
-import { InteractiveMode } from './modes/InteractiveMode';
+import { TranslateMode } from './modes/TranslateMode';
 import { Layout, Scroll, Sparkles, Settings as SettingsIcon, X } from 'lucide-react';
 
 export const MangaReader: React.FC = () => {
@@ -33,7 +33,7 @@ export const MangaReader: React.FC = () => {
         setShowSettings(false);
       }
 
-      // Traditional / Interactive modes arrow keys navigation
+      // Traditional / Translate modes arrow keys navigation
       if (mode !== 'webtoon') {
         const state = useReaderStore.getState();
         if (state.pages.length === 0) return;
@@ -64,8 +64,8 @@ export const MangaReader: React.FC = () => {
         return <WebtoonMode />;
       case 'traditional':
         return <TraditionalMode />;
-      case 'interactive':
-        return <InteractiveMode />;
+      case 'translate':
+        return <TranslateMode />;
       default:
         return null;
     }
@@ -74,14 +74,14 @@ export const MangaReader: React.FC = () => {
   const modeIcons = {
     webtoon: <Scroll className="w-4 h-4" />,
     traditional: <Layout className="w-4 h-4" />,
-    interactive: <Sparkles className="w-4 h-4" />,
+    translate: <Sparkles className="w-4 h-4" />,
   };
 
   return (
     <div className="w-full h-full flex flex-col relative">
       <div className="flex justify-center items-center gap-4 mb-12 relative">
         <div className="bg-navy-900/80 backdrop-blur-md p-1.5 rounded-2xl flex gap-1 border border-surface-text/10">
-          {(['traditional', 'webtoon', 'interactive'] as const).map((m) => (
+          {(['traditional', 'webtoon', 'translate'] as const).map((m) => (
             <button
               key={m}
               onClick={() => setMode(m)}
@@ -161,7 +161,7 @@ export const MangaReader: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Page Layout (Only visible in traditional/interactive mode) */}
+                {/* Page Layout (Only visible in traditional/translate mode) */}
                 {mode !== 'webtoon' && (
                   <>
                     <div className="space-y-2">

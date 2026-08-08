@@ -35,7 +35,7 @@ const ResearchCore: React.FC = () => (
       className="absolute inset-0 rounded-full opacity-70 blur-[1px] motion-safe:animate-[spin_16s_linear_infinite]"
       style={{
         background:
-          'conic-gradient(from 0deg, transparent, rgba(232,68,43,0.55) 12%, transparent 28%, rgba(93,127,211,0.5) 52%, transparent 68%, rgba(253,185,19,0.55) 88%, transparent)',
+          'conic-gradient(from 0deg, transparent, rgba(232,68,43,0.55) 12%, transparent 28%, rgba(93,127,211,0.5) 52%, transparent 68%, rgb(var(--color-warning-ink) / 0.55) 88%, transparent)',
       }}
     />
     {/* Évidement central : on masque le cœur du disque pour en faire un anneau. */}
@@ -87,7 +87,7 @@ const LabHubPage: React.FC = () => {
         {/* Halos ambiants (shu + indigo cognitif). */}
         <div className="pointer-events-none fixed inset-0 z-0 opacity-[0.12]">
           <div className="absolute left-1/4 top-1/4 h-[500px] w-[500px] rounded-full bg-shu/30 blur-[150px]" />
-          <div className="absolute bottom-1/4 right-1/4 h-[480px] w-[480px] rounded-full bg-[#5D7FD3]/25 blur-[150px]" />
+          <div className="absolute bottom-1/4 right-1/4 h-[480px] w-[480px] rounded-full bg-kon/25 blur-[150px]" />
         </div>
 
         <div className="relative z-10 mx-auto max-w-7xl">

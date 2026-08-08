@@ -154,7 +154,7 @@ const AdminDashboardPage: React.FC = () => {
               <Link key={module.path} to={module.path} className="no-underline group">
                 <Card
                   padding="lg"
-                  className="h-full hover:scale-105 transition-all duration-300 border-none shadow-xl bg-surface-card dark:bg-[#0f0f1a] relative overflow-hidden"
+                  className="h-full hover:scale-105 transition-all duration-300 border-none shadow-xl bg-surface-card relative overflow-hidden"
                 >
                   <div className="absolute -right-4 -bottom-4 opacity-5 group-hover:opacity-10 transition-opacity transform group-hover:scale-110 duration-500">
                     {module.icon}

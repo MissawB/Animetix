@@ -15,7 +15,7 @@ export const DriftAuditCard: React.FC<{
         ? 'border-shu/40 text-accent-ink'
         : 'border-surface-text/15 text-surface-muted';
   return (
-    <div className="flex flex-col gap-4 rounded-2xl border border-surface-text/10 bg-surface-card p-6 transition-colors hover:border-[#5D7FD3]/40">
+    <div className="flex flex-col gap-4 rounded-2xl border border-surface-text/10 bg-surface-card p-6 transition-colors hover:border-kon/40">
       <div className="flex items-center justify-between">
         <span className="text-xs font-black uppercase italic tracking-widest text-surface-text">
           {name}

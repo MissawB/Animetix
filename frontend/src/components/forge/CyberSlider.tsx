@@ -17,7 +17,8 @@ export const CyberSlider: React.FC<CyberSliderProps> = ({
   onChange,
   color = 'cyan',
 }) => {
-  const ink = color === 'magenta' ? '#E8442B' : '#FDB913';
+  const ink =
+    color === 'magenta' ? 'rgb(var(--color-accent-ink))' : 'rgb(var(--color-warning-ink))';
   return (
     <div className="w-full">
       <input
@@ -36,7 +37,7 @@ export const CyberSlider: React.FC<CyberSliderProps> = ({
           height: 16px;
           width: 16px;
           border-radius: 50%;
-          background: #F4F1E8;
+          background: rgb(var(--color-text));
           box-shadow: 0 0 10px ${ink};
         }
       `}</style>
