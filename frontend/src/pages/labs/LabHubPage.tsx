@@ -35,7 +35,7 @@ const ResearchCore: React.FC = () => (
       className="absolute inset-0 rounded-full opacity-70 blur-[1px] motion-safe:animate-[spin_16s_linear_infinite]"
       style={{
         background:
-          'conic-gradient(from 0deg, transparent, rgba(232,68,43,0.55) 12%, transparent 28%, rgba(93,127,211,0.5) 52%, transparent 68%, rgba(253,185,19,0.55) 88%, transparent)',
+          'conic-gradient(from 0deg, transparent, rgba(232,68,43,0.55) 12%, transparent 28%, rgba(93,127,211,0.5) 52%, transparent 68%, rgb(var(--color-warning-ink) / 0.55) 88%, transparent)',
       }}
     />
     {/* Évidement central : on masque le cœur du disque pour en faire un anneau. */}

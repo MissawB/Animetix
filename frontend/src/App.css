@@ -8,7 +8,7 @@
   background: linear-gradient(105deg, #fff9e6 40%, #fffcf0 40.1%);
 }
 [data-bs-theme='dark'] .hero-bg {
-  background: #0b0c10; /* encre pleine */
+  background: rgb(var(--color-bg)); /* encre pleine */
 }
 
 /* Character Card Floating Animation */
@@ -63,7 +63,7 @@
 
 /* Dynamic auras and premium components styling */
 .collection-card {
-  background: linear-gradient(to right, #ffd166, #fdb913);
+  background: linear-gradient(to right, #ffd166, rgb(var(--color-warning-ink)));
 }
 
 /* Body fallback in case global CSS is overriden */

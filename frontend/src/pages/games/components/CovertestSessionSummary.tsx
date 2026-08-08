@@ -53,7 +53,7 @@ export const CovertestSessionSummary: React.FC<CovertestSessionSummaryProps> = (
                   r.won
                     ? 'bg-[#FDB913]/15 text-warning-ink'
                     : // `shu-bright` : sur la teinte rouge à 15 % composée avec
-                      // le panneau #0F1016, le rouge de marque tombe à 4.17:1.
+                      // le panneau `surface-card`, le rouge de marque tombe à 4.17:1.
                       'bg-shu/15 text-accent-ink'
                 }`}
               >

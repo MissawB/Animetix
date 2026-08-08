@@ -11,7 +11,7 @@ import { useFilterSelection, useSourceFilters } from './useSourceFilters';
 
 // Palette et typographie de la page Explorateur, reprises telles quelles : la
 // modale doit se lire comme une extension de la barre d'outils, pas comme un
-// composant venu d'ailleurs. `#E8442B` est la couleur du bouton « Scanner » —
+// composant venu d'ailleurs. `shu` est la couleur du bouton « Scanner » —
 // « Appliquer » appartient à la même classe de verbe : va chercher à la source.
 const LABEL = 'text-[10px] font-black uppercase tracking-[0.2em] text-surface-muted';
 const ACTION =

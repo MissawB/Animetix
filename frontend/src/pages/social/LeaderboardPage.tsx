@@ -17,7 +17,7 @@ const PODIUM = [
     icon: 'text-warning-ink',
     label: 'text-warning-ink',
     bar: 'bg-[#FDB913]',
-    glow: 'shadow-[0_0_45px_-8px_rgba(253,185,19,0.7)]',
+    glow: 'shadow-[0_0_45px_-8px_rgb(var(--color-warning-ink)/0.7)]',
     Icon: Crown,
     order: 'sm:order-2',
     lift: 'sm:-translate-y-4',

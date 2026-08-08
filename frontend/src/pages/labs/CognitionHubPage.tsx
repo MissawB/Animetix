@@ -13,11 +13,12 @@ import { cognitionLabs, type LabEntry } from './labHubData';
  */
 /** `soft` = même encre en alpha ~0,4 (0x66 = 102/255), pour l'anneau du
  *  médaillon (`style={{ borderColor: node.soft }}`). Un champ séparé, pas une
- *  concaténation `${hex}66` : les trois entrées converties sont des tokens
- *  `rgb(var(--x))` (triplet, pas de canal alpha) — leur coller un suffixe
- *  hexadécimal produirait du CSS invalide, jeté en silence par le navigateur.
- *  Les quatre entrées hors palette restent en hex, donc `${hex}66` marche
- *  encore pour elles, mais `soft` uniformise les deux cas pour l'appelant. */
+ *  concaténation directe du hex et d'un suffixe alpha : les trois entrées
+ *  converties sont des tokens `rgb(var(--x))` (triplet, pas de canal alpha) —
+ *  leur coller un suffixe hexadécimal produirait du CSS invalide, jeté en
+ *  silence par le navigateur. Les quatre entrées hors palette restent en hex,
+ *  donc coller ce suffixe fonctionne encore pour elles, mais `soft`
+ *  uniformise les deux cas pour l'appelant. */
 const META: Record<string, { hex: string; soft: string; sub: string }> = {
   archetype: {
     hex: 'rgb(var(--color-info-ink))',
