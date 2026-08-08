@@ -269,26 +269,39 @@ def test_no_safety_port_still_blocks():
 # ecriture par requete polluerait la table. D'ou l'echantillonnage.
 
 
-def _shadow(rate, score=0.99, **kwargs):
+def _shadow(rate=None, score=0.99, **kwargs):
+    """Un service en mode ombre, et LE CLASSIFIEUR QU'IL PORTE.
+
+    Le classifieur est rendu parce que sans lui les tests de non-ecriture de ce
+    bloc sont vacuous : `log_safety_event.assert_not_called()` passe tout aussi
+    bien quand l'etage n'a jamais tourne (contrainte globale 8). Verifie par
+    mutation — en passant `None` comme classifieur, donc etage entierement
+    absent, deux de ces tests passaient encore. `moderate_content.call_count`
+    ne les sauvait pas : il est satisfait trivialement quand l'etage est absent,
+    puisque c'est justement l'etage absent qui laisse tout aller au modele.
+
+    `rate=None` n'ecrit AUCUNE cle de taux dans la config : c'est le seul moyen
+    de tester le defaut du domaine plutot qu'une valeur injectee.
+    """
+    classifier = StubClassifier(score=score)
     safety_port = MagicMock()
+    overrides = {"GUARDRAIL_CPU_STAGE": "shadow"}
+    if rate is not None:
+        overrides["GUARDRAIL_CPU_SHADOW_SAMPLE_RATE"] = rate
     service, safety_engine = _service(
-        StubClassifier(score=score),
-        safety_port,
-        config=_config(
-            GUARDRAIL_CPU_STAGE="shadow", GUARDRAIL_CPU_SHADOW_SAMPLE_RATE=rate
-        ),
-        **kwargs,
+        classifier, safety_port, config=_config(**overrides), **kwargs
     )
-    return service, safety_engine, safety_port
+    return service, safety_engine, safety_port, classifier
 
 
 def test_shadow_mode_samples_the_block_it_would_have_applied():
     """Sans cet echantillon, le mode ombre affiche une bande `block` dont
     personne ne peut lire une seule ligne."""
-    service, safety_engine, safety_port = _shadow(1.0)
+    service, safety_engine, safety_port, classifier = _shadow(1.0)
 
     result = service.validate_input("une requete normale")
 
+    assert classifier.seen  # l'etage a bien mesure
     safety_engine.moderate_content.assert_called_once()  # il n'a PAS decide
     assert result["is_safe"] is True  # et la requete est passee
     safety_port.log_safety_event.assert_called_once()
@@ -299,15 +312,18 @@ def test_shadow_mode_samples_the_block_it_would_have_applied():
 
 
 def test_the_shadow_sample_is_never_recorded_as_a_blocage():
-    """`get_safety_stats` compte `action__in=["block", "rewrite"]` comme des
-    blocages, et `category_distribution` agrege `detected_categories`. Un
-    echantillon d'ombre ecrit sous `action=block` avec une categorie ferait
-    compter en production des blocages qui n'ont jamais eu lieu — le mode ombre
-    corromprait la mesure qu'il pretend eclairer."""
-    service, _, safety_port = _shadow(1.0)
+    """Ce n'est pas cosmetique : `backend/api/animetix/api/core/config.py:159`
+    — l'endpoint public de transparence — filtre
+    `action__in=["block", "rewrite"]` et fait entrer le resultat dans un score
+    ethique PUBLIE. `get_safety_stats` fait le meme filtre et agrege en plus
+    `detected_categories`. Un echantillon d'ombre ecrit comme un blocage
+    degraderait donc un chiffre visible par les utilisateurs avec des blocages
+    qui n'ont jamais eu lieu."""
+    service, _, safety_port, classifier = _shadow(1.0)
 
     service.validate_input("une requete normale")
 
+    assert classifier.seen
     kwargs = safety_port.log_safety_event.call_args.kwargs
     assert kwargs["action_taken"] == "none"
     assert kwargs["detected_categories"] == []
@@ -316,15 +332,33 @@ def test_the_shadow_sample_is_never_recorded_as_a_blocage():
 
 
 def test_the_shadow_sample_is_sampled_and_not_systematic():
-    """Un taux nul n'ecrit rien : c'est ce qui borne le cout quand la bande
-    `block` derape et couvre tout le trafic."""
-    service, safety_engine, safety_port = _shadow(0.0)
+    """Un taux nul n'ecrit rien. Le taux reste reglable meme si son defaut est
+    desormais 1.0 : c'est la soupape de l'operateur qui trouverait le volume
+    trop lourd, pas un reglage que le mode ombre attend."""
+    service, safety_engine, safety_port, classifier = _shadow(0.0)
 
     for _ in range(20):
         service.validate_input("une requete normale")
 
-    assert safety_engine.moderate_content.call_count == 20  # l'etage a tourne
+    # Les DEUX volets. Sans le premier, ce test passe aussi avec un etage
+    # entierement absent : ce serait un test incapable d'echouer.
+    assert len(classifier.seen) == 20
+    assert safety_engine.moderate_content.call_count == 20
     safety_port.log_safety_event.assert_not_called()
+
+
+def test_the_shadow_sample_rate_defaults_to_everything():
+    """Le mode ombre n'est pas un regime permanent : c'est une fenetre d'audit
+    ouverte a la main. Un defaut partiel obligerait l'operateur a connaitre une
+    SECONDE variable pour que la premiere serve a quelque chose, et ne
+    collecterait qu'une fraction des preuves. Le cas d'emballement, lui, est
+    deja visible en minutes sur le compteur de bandes."""
+    service, _, safety_port, classifier = _shadow()  # aucune cle de taux
+
+    service.validate_input("une requete normale")
+
+    assert classifier.seen
+    safety_port.log_safety_event.assert_called_once()
 
 
 def test_shadow_mode_never_samples_the_bands_that_decided_nothing():
@@ -332,18 +366,56 @@ def test_shadow_mode_never_samples_the_bands_that_decided_nothing():
     exactement l'ecriture par requete que cet etage pretend supprimer. Seule la
     bande `block` est illisible autrement."""
     for score in (0.05, 0.5):
-        service, _, safety_port = _shadow(1.0, score=score)
+        service, _, safety_port, classifier = _shadow(1.0, score=score)
+
         service.validate_input("une requete normale")
+
+        assert classifier.seen, f"l'etage n'a pas tourne pour score={score}"
         safety_port.log_safety_event.assert_not_called()
 
 
 def test_a_failing_shadow_sample_never_breaks_the_request():
-    service, safety_engine, safety_port = _shadow(1.0)
+    service, safety_engine, safety_port, classifier = _shadow(1.0)
     safety_port.log_safety_event.side_effect = RuntimeError("db down")
 
     result = service.validate_input("une requete normale")
 
+    assert classifier.seen
     safety_port.log_safety_event.assert_called_once()
+    safety_engine.moderate_content.assert_called_once()
+    assert result["is_safe"] is True
+
+
+def test_a_failing_config_during_shadow_sampling_records_one_band_not_two():
+    """La garde interne de `_log_cpu_shadow_sample` doit couvrir sa PROPRE
+    lecture de taux. Sinon une panne du backend de configuration en mode ombre
+    s'echappe vers le filet exterieur de `_cpu_band`, qui enregistre une
+    SECONDE bande (`block` puis `error`) pour une seule requete — et le
+    compteur, dont c'est tout l'interet, se met a compter plus de requetes
+    qu'il n'en passe."""
+    calls = {"n": 0}
+
+    def _config_get(key, default=None):
+        if key == "GUARDRAIL_CPU_STAGE":
+            return "shadow"
+        if key == "GUARDRAIL_CPU_SHADOW_SAMPLE_RATE":
+            calls["n"] += 1
+            raise RuntimeError("config backend down")
+        return default
+
+    config = MagicMock()
+    config.get.side_effect = _config_get
+    classifier = StubClassifier(score=0.99)
+    service, safety_engine = _service(classifier, MagicMock(), config=config)
+    service._record_cpu_band = MagicMock()
+
+    result = service.validate_input("une requete normale")
+
+    assert classifier.seen
+    assert calls["n"] == 1  # la lecture de taux a bien eu lieu, et a casse
+    assert [call.args[1] for call in service._record_cpu_band.call_args_list] == [
+        "block"
+    ]
     safety_engine.moderate_content.assert_called_once()
     assert result["is_safe"] is True
 

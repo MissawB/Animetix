@@ -56,7 +56,16 @@ class GuardrailService:
     # defaut de `settings.GUARDRAIL_CPU_SHADOW_SAMPLE_RATE` : le domaine ne lit
     # pas Django, il lit un port, et ce port rend son defaut quand la cle
     # manque. Les deux valeurs doivent bouger ensemble.
-    SHADOW_SAMPLE_RATE = 0.1
+    #
+    # 1.0, c'est-a-dire TOUT. Le mode `shadow` n'est pas un regime permanent :
+    # c'est une fenetre d'audit qu'un humain ouvre a la main, et dont toute la
+    # raison d'etre est de fournir des textes a lire. Un defaut partiel ne
+    # collecterait qu'une fraction des preuves ET obligerait l'operateur a
+    # connaitre une SECONDE variable pour que la premiere serve. Le cas
+    # d'emballement — la bande `block` couvrant tout le trafic — est deja
+    # visible en minutes sur le compteur de bandes, qui ne coute rien ; il n'a
+    # pas besoin d'etre borne ici. Le reglage reste la comme soupape.
+    SHADOW_SAMPLE_RATE = 1.0
 
     def __init__(
         self,
@@ -280,10 +289,16 @@ class GuardrailService:
         `EnvConfig` rend des chaînes brutes, donc le parsing est explicite,
         comme `_fail_closed` le fait déjà pour les booléens.
 
-        Une valeur illisible retombe sur 0 — l'inverse du choix fait pour
+        Le défaut est 1.0 : le mode ombre est une fenêtre d'audit, pas un
+        régime permanent, et sa raison d'être est de produire des textes à lire.
+
+        Une valeur ILLISIBLE, elle, retombe sur 0 — l'inverse du choix fait pour
         `GUARDRAIL_CPU_STAGE`, et pour une raison : là-bas, la faute de frappe
-        désarmait un contrôle de sécurité ; ici, elle ouvrirait une écriture en
-        base par requête. On garde l'avertissement, on change la direction sûre.
+        désarmait un contrôle de sécurité ; ici, elle écrirait en base sur la
+        foi d'une valeur que personne n'a voulue. On garde l'avertissement, on
+        change la direction sûre. Ne pas confondre avec le défaut : « clé
+        absente » signifie « l'opérateur n'a rien demandé de particulier », et
+        c'est le mode `shadow` lui-même qui exprime alors l'intention.
         """
         raw = self.config.get(
             "GUARDRAIL_CPU_SHADOW_SAMPLE_RATE", self.SHADOW_SAMPLE_RATE
@@ -311,38 +326,57 @@ class GuardrailService:
         disponible avant d'armer l'étage, une distribution sans un seul texte à
         lire ne permet pas de dire si elle est bonne.
 
-        **Échantillonné, et le taux ne borne pas le cas attendu mais le pire.**
-        La bande `block` est rare sur du trafic normal ; si elle cesse de
-        l'être, c'est précisément ce que le mode ombre existe pour attraper —
-        et c'est aussi le moment où une écriture par requête inonderait la
-        table. Le taux plafonne ce cas-là.
+        **Tout est échantillonné par défaut** (`SHADOW_SAMPLE_RATE = 1.0`) : le
+        mode ombre est une fenêtre d'audit ouverte à la main, pas un régime
+        permanent, et un défaut partiel obligerait l'opérateur à connaître une
+        seconde variable pour que la première serve. Le réglage reste là comme
+        soupape si le volume gêne.
 
-        **La ligne n'est PAS un blocage, et c'est structurel.**
-        `get_safety_stats` compte `action__in=["block", "rewrite"]` comme des
-        blocages et agrège `detected_categories` dans sa distribution
-        (`django_safety_adapter.py`). Écrire l'échantillon sous `action="block"`
-        avec `["JAILBREAK_ATTEMPT"]` ferait donc compter en production des
+        **La ligne n'est PAS un blocage, et c'est structurel.** Deux lecteurs
+        filtrent `action__in=["block", "rewrite"]` :
+        `django_safety_adapter.get_safety_stats` (qui agrège en plus
+        `detected_categories`) et surtout
+        `backend/api/animetix/api/core/config.py:159`, l'endpoint PUBLIC de
+        transparence, dont le résultat entre dans un score éthique **publié**.
+        Écrire l'échantillon sous `action="block"` avec `["JAILBREAK_ATTEMPT"]`
+        dégraderait donc un chiffre visible par les utilisateurs avec des
         blocages qui n'ont jamais eu lieu : le mode ombre corromprait la mesure
         qu'il prétend éclairer. D'où `action_taken="none"` et une liste de
-        catégories vide — tout le détail vit dans `reasoning`, `TextField`
-        libre, où `mode=shadow` rend les lignes retrouvables.
+        catégories vide — le détail vit dans `reasoning`, `TextField` libre, où
+        `mode=shadow` rend les lignes retrouvables.
+
+        **Réserve connue, non corrigée ici.** `get_safety_stats` compte AUSSI
+        `total_violations = AISafetyEvent.objects.count()`, sans filtre : en
+        mode ombre, ces lignes gonflent ce total et donc son
+        `safety_health_score`. C'est latent — cette méthode n'a aucun appelant
+        aujourd'hui (vérifié) et le lecteur public, lui, filtre bien sur
+        `action`. Mais `_log_cpu_block` et cette méthode sont les deux seuls
+        écrivains de cette table : en mode ombre, ses « violations » seraient
+        majoritairement des non-violations. Le corriger proprement demande une
+        COLONNE (un booléen `shadow`, ou un `stage`), pas un `reasoning__contains`
+        — filtrer sur du texte libre serait un correctif plus fragile que le
+        défaut qu'il masque.
 
         Garde interne, contrairement à `_log_cpu_block` : le site d'appel de
         celui-là doit garantir que le blocage est rendu malgré la panne, alors
         qu'ici il n'y a rien à rendre. Une panne d'audit ne doit pas remonter
         jusqu'au filet de `_cpu_band`, qui compterait une bande `error` pour une
-        requête que l'étage a pourtant classée sans faute.
+        requête que l'étage a pourtant classée sans faute — soit DEUX bandes
+        pour une seule requête. La lecture du taux est donc DANS le `try` : elle
+        passe par `config.get`, c'est-à-dire par un port qui peut tomber, et
+        c'était la seule ligne de cette méthode encore capable de s'échapper.
         """
         if self.safety_port is None:
             return
-        if random.random() >= self._shadow_sample_rate():
-            return
 
-        score = getattr(verdict, "score", None)
-        score_text = (
-            f"{score:.4f}" if isinstance(score, (int, float)) else "unavailable"
-        )
         try:
+            if random.random() >= self._shadow_sample_rate():
+                return
+
+            score = getattr(verdict, "score", None)
+            score_text = (
+                f"{score:.4f}" if isinstance(score, (int, float)) else "unavailable"
+            )
             self.safety_port.log_safety_event(
                 event_type="input",
                 action_taken="none",

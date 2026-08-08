@@ -75,3 +75,31 @@ def test_load_failure_is_remembered_and_not_retried(monkeypatch):
         with pytest.raises(PromptClassifierUnavailableError):
             clf.classify("x")
     assert calls["n"] == 1
+
+
+def test_the_remembered_failure_is_read_without_taking_the_lock(monkeypatch):
+    """Le court-circuit d'echec doit etre AVANT le verrou, comme celui du
+    succes.
+
+    Sans ca, le chemin « artefact absent » — qui est le chemin NORMAL de
+    l'etage tant que l'artefact n'est pas publie — serialise toutes les
+    requetes du process sur un `threading.Lock` pour ne rien faire d'autre que
+    relire un attribut et lever. Le cout est modeste ; la surprise ne l'est pas,
+    puisque c'est exactement le cas ou l'etage est cense ne rien couter."""
+    import joblib
+
+    monkeypatch.setattr(joblib, "load", lambda path: (_ for _ in ()).throw(OSError()))
+
+    clf = CharNgramPromptClassifier(FIXTURE)
+    with pytest.raises(PromptClassifierUnavailableError):
+        clf.classify("x")  # memorise l'echec
+
+    # Un verrou deja pris : si le court-circuit passait par lui, l'appel
+    # suivant bloquerait au lieu de lever. `blocking=False` rendrait le test
+    # vert meme avec le bug, d'ou la prise reelle.
+    assert clf._lock.acquire(timeout=0)
+    try:
+        with pytest.raises(PromptClassifierUnavailableError):
+            clf.classify("x")
+    finally:
+        clf._lock.release()

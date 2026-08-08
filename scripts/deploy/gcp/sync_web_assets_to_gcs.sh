@@ -67,3 +67,19 @@ gsutil -m cp frontend/public/*.png "gs://${BUCKET}/frontend/public/"
 echo ""
 echo "Done. gs://${BUCKET} is now the deploy source for the web build."
 echo "Next: trigger a deploy — gh workflow run ci.yml -f deploy_to_prod=true --ref main"
+
+# Rappel affiche tant que l'etage CPU du garde-fou n'a pas eu sa fenetre
+# d'audit. Il est arme par defaut ; le mode ombre est le SEUL moyen de lire les
+# textes qu'il aurait bloques avant de le laisser decider, et c'est une variable
+# d'environnement, donc des minutes et aucun redeploiement.
+if [ -f data/artifacts/prompt_guard_char_ngram.joblib ]; then
+  echo ""
+  echo "NOTE — pre-filtre CPU du garde-fou (prompt_guard_char_ngram.joblib) :"
+  echo "  Il est ARME par defaut (GUARDRAIL_CPU_STAGE non defini => 'on')."
+  echo "  Au PREMIER deploiement de cet etage, passer d'abord par le mode ombre :"
+  echo "    gcloud run services update animetix-web --region europe-west9 \\"
+  echo "      --update-env-vars GUARDRAIL_CPU_STAGE=shadow"
+  echo "  ... quelques jours, lire AISafetyEvent(reasoning contains 'mode=shadow'),"
+  echo "  puis --remove-env-vars GUARDRAIL_CPU_STAGE pour armer."
+  echo "  Details : docs/DEPLOY_LFS_TO_GCS.md"
+fi

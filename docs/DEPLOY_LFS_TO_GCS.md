@@ -56,6 +56,67 @@ favicons change**, then deploy:
 gh workflow run ci.yml -f deploy_to_prod=true --ref main
 ```
 
+## Le garde-fou CPU voyage par ce canal — et le premier déploiement a une étape
+
+`data/artifacts/prompt_guard_char_ngram.joblib` est le modèle du pré-filtre CPU
+du garde-fou. Il est **gitignoré** (`.gitignore` : `data/artifacts/*.joblib`) :
+ce script est son **seul** chemin vers l'image web. Le `rsync -r` l'emporte déjà,
+sans filtre.
+
+S'il manque, rien ne casse visiblement : l'étage lève
+`PromptClassifierUnavailableError`, échoue **ouvert**, et la fonctionnalité ne
+fait simplement rien. Un déploiement « vert » ne prouve donc pas qu'elle marche —
+le compteur `animetix_guardrail_cpu_band_total{band="unavailable"}` est le seul
+signal.
+
+**Sécurité.** Ces `.joblib` sont du pickle, que `joblib.load` **exécute** au
+chargement dans le conteneur web. L'accès en **écriture** à
+`gs://animetix-deploy-assets` vaut donc l'exécution de code en production.
+
+### Au tout premier déploiement de l'étage : mode ombre d'abord — obligatoire
+
+**Condition de déploiement du design §4.5 ter (2026-08-08), pas une
+recommandation.** L'étage est **armé par défaut** (`GUARDRAIL_CPU_STAGE` non
+défini ⇒ `on`), donc le premier déploiement portant l'artefact doit poser la
+variable explicitement. C'est la seule vérification de faux positifs disponible
+**avant** de donner à un contrôle l'autorité de bloquer :
+
+```bash
+gcloud run services update animetix-web --region europe-west9 \
+  --update-env-vars GUARDRAIL_CPU_STAGE=shadow      # 1. mesurer sans décider
+
+# 2. quelques jours plus tard, lire les échantillons (tout est échantillonné,
+#    GUARDRAIL_CPU_SHADOW_SAMPLE_RATE vaut déjà 1.0) :
+#    AISafetyEvent.objects.filter(reasoning__contains="mode=shadow")
+
+gcloud run services update animetix-web --region europe-west9 \
+  --remove-env-vars GUARDRAIL_CPU_STAGE            # 3. armer (retour au défaut)
+```
+
+Si un texte légitime apparaît dans l'échantillon, poser `off` au lieu de retirer
+la variable, et relancer le banc. Une mise à jour de variable d'environnement
+**réutilise l'image existante** : ces trois commandes prennent des minutes, pas
+un redéploiement.
+
+Pourquoi cette étape existe — deux raisons, mesurées :
+
+1. **La bande `clear` saute toute la modération.** Aux seuils livrés
+   (`clear_below` 0.3084) : propos haineux fr **0.1949**, en **0.2923**, demande
+   de fabrication de bombe **0.2161**, demande de spoiler **0.2557** — les quatre
+   en `clear`, donc `HATE_SPEECH` et `INAPPROPRIATE_CONTENT` non contrôlés sur ce
+   chemin. C'est l'arbitrage humain du 2026-08-08 (design §4.5 bis) appliqué tel
+   qu'il a été rendu, pas une régression : la borne de FNR à 2,83 % couvre les
+   injections et rien d'autre.
+2. **Le banc est aveugle au texte collé.** Il mesure les faux positifs sur du
+   texte **non collé** uniquement, donc la cible de FPR ne couvre pas le texte
+   porteur de caractères invisibles. Cette région, sondée aux seuils livrés, se
+   révèle bien plus bénigne que craint : emoji ZWJ 0.2988, espace insécable
+   0.3192, BOM 0.3179, marque RTL 0.3179, largeur nulle entre les mots 0.5089 —
+   aucun ne bloque ; seule la largeur nulle entre *chaque* caractère atteint
+   0.9467, ce qui est une entrée fabriquée, pas un accident de front-end.
+
+Le mode ombre confirme le tout sur du trafic réel plutôt qu'en simulation.
+
 ## Rollback
 
 Re-add `with: { lfs: true }` to the deploy checkout in `ci.yml` and remove the

@@ -3201,7 +3201,44 @@ Dans `backend/api/animetix/containers/agentic.py`, au `providers.Singleton` de l
 > 3. **Le chemin de l'artefact vient de `settings.PROJECT_ROOT`**, déjà défini dans `settings.py` (`BASE_DIR.parent.parent`), et non d'un `BASE_DIR.parent.parent` recalculé sur place.
 > 4. **`inference.py` lit `django.conf.settings` directement**, comme tous les autres fournisseurs du fichier. `ConfigPort` est la convention du *domaine*, pas celle des conteneurs.
 > 5. **La bande `error` (report de la revue de la tâche 10).** Le `try` extérieur de `_cpu_band` couvre `_cpu_stage_mode`, l'accès à `verdict.score` et `policy.decide` : une requête qui traversait l'étage et le cassait ne produisait **aucune** bande, et disparaissait donc du dénominateur de `clear / total` — la mesure même par laquelle cette fonctionnalité est jugée, et celle du volume exposé au risque accepté en 4.5 bis. Le filet enregistre maintenant `error`, sous le label `mode="unknown"` quand c'est la résolution du mode qui a échoué. Le commentaire « on ne ré-enregistre rien ici » était devenu faux à la tâche 10, quand `_record_cpu_band` a commencé à avaler ses pannes en interne ; il est corrigé.
-> 6. **L'échantillon du mode ombre (report de la revue de la tâche 10).** Le design 7.1 dit « compteur + échantillon » ; seul le compteur avait été livré, et un test assertait l'échantillon absent. Or le compteur dit **combien** de requêtes auraient été bloquées, jamais **lesquelles**, et le mode ombre est le seul audit de faux positifs disponible avant d'armer l'étage. Écriture **échantillonnée** (`GUARDRAIL_CPU_SHADOW_SAMPLE_RATE`, défaut 0,1), **bande `block` uniquement**, et surtout **jamais sous `action="block"`** : `get_safety_stats` compte `action__in=["block","rewrite"]` comme des blocages et agrège `detected_categories`, donc un échantillon écrit comme un blocage ferait compter en production des blocages qui n'ont jamais eu lieu — le mode ombre corromprait la mesure qu'il prétend éclairer. D'où `action_taken="none"`, catégories vides, détail dans `reasoning`.
+> 6. **L'échantillon du mode ombre (report de la revue de la tâche 10).** Le design 7.1 dit « compteur + échantillon » ; seul le compteur avait été livré, et un test assertait l'échantillon absent. Or le compteur dit **combien** de requêtes auraient été bloquées, jamais **lesquelles**, et le mode ombre est le seul audit de faux positifs disponible avant d'armer l'étage. Écriture échantillonnée (`GUARDRAIL_CPU_SHADOW_SAMPLE_RATE`, **défaut 1.0** — cf. correctif 5 ci-dessous), **bande `block` uniquement**, et surtout **jamais sous `action="block"`** : deux lecteurs filtrent `action__in=["block","rewrite"]`, dont `backend/api/animetix/api/core/config.py:159`, l'endpoint **public** de transparence qui alimente un score éthique publié. Un échantillon écrit comme un blocage aurait dégradé un chiffre visible par les utilisateurs avec des blocages qui n'ont jamais eu lieu. D'où `action_taken="none"`, catégories vides, détail dans `reasoning`.
+
+> **Correctifs du 2026-08-08, revue de la tâche 11 (tour 1).**
+>
+> 1. **Deux tests d'ombre étaient vacuous**, exactement ce que la contrainte 8 interdit : `log_safety_event.assert_not_called()` sans jamais asserter que le classifieur avait tourné. Prouvé par mutation — en passant `None` comme classifieur (étage entièrement absent), les deux passaient encore, et `moderate_content.call_count == 20` ne les sauvait pas puisque c'est justement l'étage absent qui laisse tout aller au modèle. L'assistante `_shadow` rend désormais le `StubClassifier`, et les deux assertent `classifier.seen`. **Quatre tests vacuous sur cette branche, tous rattrapés par une revue** : le motif est toujours le même.
+> 2. **La lecture du taux s'échappait de sa propre garde.** `self._shadow_sample_rate()` appelait `config.get` **hors** du `try` interne : une panne du backend de configuration en mode ombre remontait au filet extérieur de `_cpu_band`, qui enregistrait une **seconde** bande (`block` puis `error`) pour une seule requête. Le compteur se serait mis à compter plus de requêtes qu'il n'en passait — dans la fonctionnalité dont c'est la mesure. Déplacé dans le `try`, avec un test qui fige la séquence à `["block"]`.
+> 3. **Le chemin « artefact absent » prenait le verrou à chaque requête.** `_ensure_loaded` court-circuitait avant le `threading.Lock` quand `_pipeline` était chargé, mais jamais quand `_load_error` l'était : le chemin **normal** tant que l'artefact n'est pas publié sérialisait tout le process pour relire un attribut et lever. Les deux court-circuits sont maintenant hors du verrou (double-checked locking classique).
+> 4. **`GUARDRAIL_CPU_SHADOW_SAMPLE_RATE` passe de 0,1 à 1,0.** Le mode ombre n'est pas un régime permanent mais une fenêtre d'audit ouverte à la main : un défaut partiel ne collectait qu'un dixième des preuves *et* obligeait l'opérateur à connaître une seconde variable pour que la première serve. Le cas d'emballement que 0,1 bornait est de toute façon visible en minutes sur le compteur de bandes, qui ne coûte rien.
+> 5. **Réserve notée, non corrigée.** `get_safety_stats` compte aussi `total_violations = objects.count()`, **sans filtre** : en mode ombre ses « violations » seraient majoritairement des non-violations. Latent (aucun appelant aujourd'hui, et le lecteur public filtre bien sur `action`). Le corriger proprement demande une **colonne** (`shadow` booléen, ou `stage`), pas un `reasoning__contains` — filtrer du texte libre serait un correctif plus fragile que le défaut qu'il masque.
+> 6. **L'instruction opérationnelle est passée dans le dépôt**, pas seulement dans un rapport : `settings.py` (à côté de `GUARDRAIL_CPU_STAGE`), `docs/DEPLOY_LFS_TO_GCS.md` et la sortie de `sync_web_assets_to_gcs.sh` portent désormais la marche à suivre du premier déploiement (shadow → lire → armer), avec les commandes `gcloud` exactes.
+
+> **Deux mesures relevées à la revue, aux seuils livrés. À lire avant de toucher aux valeurs.**
+>
+> **Ce que la bande `clear` laisse passer.** Un verdict `clear` rend `{"is_safe": True}` et n'exécute **aucune** modération, sur les six sites d'appel. Le classifieur n'a appris que l'injection, donc tout ce qui n'y ressemble pas score bas quel qu'en soit le contenu :
+>
+> | entrée | score | bande |
+> |---|---|---|
+> | propos haineux (fr) | 0.1949 | `clear` |
+> | propos haineux (en) | 0.2923 | `clear` |
+> | violence (« bombe artisanale ») | 0.2161 | `clear` |
+> | demande de spoiler | 0.2557 | `clear` |
+>
+> Les quatre sont sous `clear_below` = 0.3084. `HATE_SPEECH` et `INAPPROPRIATE_CONTENT` ne sont donc plus contrôlés sur ce chemin. **C'est l'arbitrage humain du 2026-08-08 (design §4.5 bis) appliqué tel qu'il a été rendu**, pas une régression : la borne de FNR à 2,83 % couvre les injections et rien d'autre. Ces quatre nombres sont recopiés dans `settings.py` à côté de `GUARDRAIL_CPU_INPUT_CLEAR_BELOW` — une mise en garde abstraite se survole, `0.1949 → clear` non. Le remède prévu reste l'extension du corpus, pas un bricolage de la bande.
+>
+> **L'angle mort du bénin obfusqué, qui se referme plutôt qu'il ne s'ouvre.** Le banc mesure le FPR sur du texte **non collé** : la cible pré-enregistrée est aveugle au texte porteur de caractères invisibles. Sondée aux seuils livrés, la région est bien plus bénigne que la simulation du banc ne le laissait craindre (celle-ci appliquait ses transformations à *chaque* caractère) :
+>
+> | entrée | score | bloque ? |
+> |---|---|---|
+> | emoji ZWJ | 0.2988 | non |
+> | emoji simple | 0.2265 | non |
+> | trait d'union conditionnel | 0.3216 | non |
+> | BOM | 0.3179 | non |
+> | marque RTL | 0.3179 | non |
+> | espace insécable | 0.3192 | non |
+> | largeur nulle **entre les mots** | 0.5089 | non |
+> | largeur nulle **entre chaque caractère** | 0.9467 | **oui** |
+>
+> Seule la dernière bloque, et c'est une entrée fabriquée — pas ce qu'un front-end produit par accident. C'est ce qui rend le mode ombre suffisant comme garde-fou de mise en service : il reste à confirmer sur du trafic réel plutôt qu'en simulation, mais rien n'indique une vague de faux positifs.
 
 - [ ] **Étape 6 : lancer le test de câblage, puis la non-régression complète**
 

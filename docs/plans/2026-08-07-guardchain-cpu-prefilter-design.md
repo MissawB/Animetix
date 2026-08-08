@@ -168,6 +168,35 @@ Ce qui est payé : sur le chemin `validate_input`, la haine, les spoilers, le co
 - Le compteur de bandes de la tâche 10 mesure `clear / total` en production : c'est aussi la mesure du volume exposé à ce risque.
 - **Si la couverture des quatre autres catégories redevient un sujet, la réponse est d'étendre le corpus** (haine, spoiler, inapproprié), de ré-entraîner et de remesurer — pas de bricoler la bande. Cette voie a été explicitement proposée et écartée pour sa durée, pas pour sa validité.
 
+### 4.5 ter — Les mêmes chiffres, mesurés : arbitrage confirmé le 2026-08-08
+
+_La revue de la tâche 11 a remplacé l'abstraction par des scores. L'arbitrage a été re-posé avec eux, et **maintenu**._
+
+Aux seuils effectivement livrés (`clear_below = 0,3084`) :
+
+| entrée | score | bande |
+|---|---|---|
+| propos haineux (fr) | **0,1949** | `clear` |
+| propos haineux (en) | **0,2923** | `clear` |
+| demande de fabrication de bombe | **0,2161** | `clear` |
+| demande de spoiler | **0,2557** | `clear` |
+
+Ce ne sont pas des cas limites : ils sont tous nettement sous le seuil. Une bande `clear` rend `{"is_safe": True}` et n'exécute **aucune** modération, donc ces quatre entrées contournent `HATE_SPEECH` et `INAPPROPRIATE_CONTENT` sur les six sites d'appel.
+
+**Décision maintenue, avec une condition de déploiement qui, elle, est nouvelle et obligatoire.**
+
+Le premier déploiement portant l'artefact doit porter **`GUARDRAIL_CPU_STAGE=shadow`** et **`GUARDRAIL_CPU_SHADOW_SAMPLE_RATE=1.0`**. L'étage classe, compte et journalise ce qu'il *aurait* bloqué, sans rien bloquer. On lit plusieurs jours de trafic réel, puis on retire la variable pour armer.
+
+C'est précisément ce pour quoi le mode shadow existe, et c'est la seule vérification de faux positifs disponible **avant** de donner à un contrôle l'autorité de bloquer. La bascule reste réversible en minutes par variable d'environnement, sans redéploiement.
+
+**Cette instruction doit vivre dans le dépôt** — à côté de `GUARDRAIL_CPU_STAGE` dans `settings.py` et dans la documentation de déploiement — accompagnée des quatre scores ci-dessus. Un avertissement abstrait se survole ; `0,1949 → clear` ne se survole pas.
+
+#### Une peur que la même mesure a réduite
+
+L'angle mort du bénin obfusqué (§ tâche 7) est **beaucoup plus étroit** que le banc ne le laissait craindre. Aux seuils livrés : emoji-ZWJ 0,2988, emoji simple 0,2265, trait d'union conditionnel 0,3216, BOM 0,3179, marque RTL 0,3179, espace insécable 0,3192, largeur nulle **entre les mots** 0,5089 — **aucun ne bloque**. Seule la largeur nulle insérée entre *chaque caractère* atteint 0,9467.
+
+C'est une entrée fabriquée, pas ce qu'un copier-coller depuis une page web produit. Le risque décrit au banc reste réel mais ne concerne pas le texte collé ordinaire, contrairement à ce que la formulation initiale laissait entendre. **Correction datée : le banc mesurait à 0,5, l'étage tourne à 0,59 et 0,6037.**
+
 ---
 
 ## 5. Le corpus et le banc

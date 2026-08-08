@@ -40,9 +40,21 @@ class CharNgramPromptClassifier(PromptClassifierPort):
         Pas au demarrage : un artefact manquant ne doit pas empecher le
         conteneur de booter. L'echec est memorise pour ne pas retenter — ni
         re-logger — a chaque requete.
+
+        Les DEUX court-circuits sont hors du verrou, succes comme echec. Ne
+        sortir que celui du succes laissait le chemin « artefact absent » —
+        c'est-a-dire le chemin NORMAL tant que l'artefact n'est pas publie —
+        serialiser toutes les requetes du process sur un `threading.Lock` pour
+        n'y faire que relire un attribut et lever. Verrouillage a double
+        controle classique : les deux attributs ne sont ecrits qu'une fois, sous
+        le verrou, et une lecture d'attribut est atomique ; les relire a
+        l'interieur reste necessaire pour le cas ou deux threads arrivent
+        ensemble.
         """
         if self._pipeline is not None:
             return self._pipeline
+        if self._load_error is not None:
+            raise PromptClassifierUnavailableError(self._load_error)
 
         with self._lock:
             if self._pipeline is not None:
