@@ -4,6 +4,7 @@ import { useMutation } from '@tanstack/react-query';
 import ForceGraph2D, { type ForceGraphMethods } from '../../components/LazyForceGraph2D';
 
 import { useSSE } from '../../hooks/useSSE';
+import { useThemeInk, type ThemeInk } from '../../hooks/useThemeInk';
 import { apiClient } from '../../utils/apiClient';
 import { AnimatedPage } from '../../components/ui/AnimatedPage';
 import type {
@@ -17,18 +18,20 @@ import { ToTSidebarPanel } from './components/ToTSidebarPanel';
 import { ToTNodeInspectionModal } from './components/ToTNodeInspectionModal';
 import { ToTGuideProtocolSection } from './components/ToTGuideProtocolSection';
 
-const getNodeColor = (type: string) => {
+/** Les mêmes tokens que `ToTSidebarPanel.LEGEND` — si les deux divergent, la
+ *  légende ment. Rôle MARQUE : l'or mesure 1.40:1 sur papier, d'où warningInk. */
+const getNodeColor = (type: string, ink: ThemeInk) => {
   switch (type) {
     case 'root':
-      return '#F4F1E8'; // Papier
+      return ink.text; // Papier
     case 'selected':
-      return '#FDB913'; // Or
+      return ink.warningInk; // Or
     case 'pruned':
-      return '#8F94A5'; // Graphite
+      return ink.muted; // Graphite
     case 'final':
-      return '#E8442B'; // Vermillon
+      return '#E8442B'; // Vermillon — shu, encre invariante (3.19 sur papier)
     default:
-      return '#8F94A5';
+      return ink.muted;
   }
 };
 
@@ -52,6 +55,8 @@ const TreeOfThoughtsPage: React.FC = () => {
   const [selectedNode, setSelectedNode] = useState<ToTNode | null>(null);
   const [graphData, setGraphData] = useState<ToTGraphData | null>(null);
   const fgRef = useRef<ForceGraphMethods | undefined>(undefined);
+  const graphHostRef = useRef<HTMLDivElement>(null);
+  const ink = useThemeInk(graphHostRef);
 
   // Accumulator ref for progressive graph building during streaming
   const accRef = useRef({
@@ -166,7 +171,7 @@ const TreeOfThoughtsPage: React.FC = () => {
           />
 
           {/* Main Visualization Area */}
-          <div className="flex-1 relative bg-surface-bg">
+          <div className="flex-1 relative bg-surface-bg" ref={graphHostRef}>
             {graphData ? (
               <Suspense
                 fallback={
@@ -180,7 +185,7 @@ const TreeOfThoughtsPage: React.FC = () => {
                   graphData={graphData}
                   backgroundColor="rgba(0,0,0,0)"
                   nodeLabel={(node: ToTNode) => `${node.type.toUpperCase()} | Score: ${node.score}`}
-                  nodeColor={(node: ToTNode) => getNodeColor(node.type)}
+                  nodeColor={(node: ToTNode) => getNodeColor(node.type, ink)}
                   nodeRelSize={1}
                   nodeCanvasObject={(
                     node: ToTNode,
@@ -188,7 +193,7 @@ const TreeOfThoughtsPage: React.FC = () => {
                     globalScale: number,
                   ) => {
                     const size = getNodeSize(node.type);
-                    const color = getNodeColor(node.type);
+                    const color = getNodeColor(node.type, ink);
 
                     if (node.type === 'selected' || node.type === 'final') {
                       ctx.shadowColor = color;
@@ -209,12 +214,15 @@ const TreeOfThoughtsPage: React.FC = () => {
                         ctx.font = `${4 / globalScale}px font-black`;
                         ctx.textAlign = 'center';
                         ctx.textBaseline = 'middle';
-                        ctx.fillStyle = '#0B0C10';
+                        // `START` repose sur l'encre du nœud root (quasi-noire en matin) : le
+                        // complément `ink.bg` reste lisible. `END` repose sur le shu invariant,
+                        // dont `onAccent` est le partenaire mesuré.
+                        ctx.fillStyle = node.type === 'root' ? ink.bg : ink.onAccent;
                         ctx.fillText(label, node.x || 0, node.y || 0);
                       }
                     }
                   }}
-                  linkColor={() => 'rgba(244, 241, 232, 0.08)'}
+                  linkColor={() => ink.a('text', 0.08)}
                   linkDirectionalParticles={2}
                   linkDirectionalParticleSpeed={0.005}
                   linkDirectionalParticleWidth={2}
@@ -223,8 +231,8 @@ const TreeOfThoughtsPage: React.FC = () => {
                       typeof link.target === 'object' ? (link.target as ToTNode).id : link.target;
                     const target = graphData.nodes.find((n) => n.id === targetId);
                     return target?.type === 'selected' || target?.type === 'final'
-                      ? '#FDB913'
-                      : 'rgba(244,241,232,0.12)';
+                      ? ink.warningInk
+                      : ink.a('text', 0.12);
                   }}
                   onNodeClick={handleNodeClick}
                   cooldownTicks={100}
