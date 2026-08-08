@@ -836,9 +836,41 @@ les deux autres suivent la même mécanique :
 ```
 
 Dans `ArchetypeNexusPage.tsx`, `NEXUS_INK` (`:20`) est une constante de module
-consommée en CSS : elle passe simplement en `'rgb(var(--color-info-ink))'`, sans
-hook. Seules les clés Plotly (`124, 125, 280, 285-287, 293, 294, 298, 299`)
-passent par `ink`.
+consommée en CSS : elle passe en `'rgb(var(--color-info-ink))'`, sans hook.
+Seules les clés Plotly (`124, 125, 280, 285-287, 293, 294, 298, 299`) passent
+par `ink`.
+
+**Mais deux sites y concatènent un suffixe alpha hexadécimal** — le même piège
+qu'`AIDebateArenaPage` en tâche 3, découvert par la grep de sa tâche :
+
+```
+:167  style={{ borderColor: `${NEXUS_INK}66`, color: NEXUS_INK }}
+:352  style={{ backgroundColor: `${NEXUS_INK}1a`, color: NEXUS_INK }}
+```
+
+Convertir `NEXUS_INK` **sans** traiter ces deux lignes produit
+`rgb(var(--color-info-ink))66`, du CSS invalide que le navigateur jette en
+silence : la bordure du médaillon et le fond des pastilles numérotées
+disparaissent, sans qu'aucun test ne le voie. Ajouter deux constantes en
+syntaxe alpha à barre oblique (`0x66` = 102/255 ≈ 0.4 ; `0x1a` = 26/255 ≈ 0.1) :
+
+```ts
+const NEXUS_INK = 'rgb(var(--color-info-ink))';
+const NEXUS_INK_SOFT = 'rgb(var(--color-info-ink) / 0.4)';
+const NEXUS_INK_FAINT = 'rgb(var(--color-info-ink) / 0.1)';
+```
+
+et les employer aux lignes 167 et 352 à la place des concaténations.
+
+**Avant de committer**, relancer la grep générale — celle du plan d'origine ne
+matchait que les identifiants contenant `ink` et a laissé passer un
+`${node.hex}66` :
+
+```bash
+grep -rnE '\$\{[A-Za-z_][A-Za-z0-9_.]*\}[0-9a-fA-F]{2}\b' src --include=*.tsx --include=*.ts
+```
+
+Attendu après cette tâche : aucune ligne.
 
 - [ ] **Étape 2 : Recharts dans `AIUsagePage`**
 
@@ -1034,8 +1066,35 @@ describe('couleurs de l’édition de nuit', () => {
     const stale = Object.keys(FROZEN).filter((f) => (found[f] ?? 0) < FROZEN[f]);
     expect(stale).toEqual([]);
   });
+
+  it('personne ne colle un suffixe alpha hexadécimal sur une couleur', () => {
+    // `${ink}66` était valide tant que `ink` était un hex. Avec un token
+    // `rgb(var(--x))`, cela produit `rgb(var(--x))66` — du CSS invalide que le
+    // navigateur jette EN SILENCE : la bordure disparaît et aucun test ne le
+    // voit. Ce chantier a trouvé trois sites de cette forme, dont un introduit
+    // par sa propre conversion. La syntaxe correcte est la barre oblique :
+    // `rgb(var(--x) / 0.4)`, que les triplets séparés par espaces permettent.
+    const CONCAT = /\$\{[A-Za-z_][A-Za-z0-9_.]*\}[0-9a-fA-F]{2}\b/g;
+    const offenders: string[] = [];
+
+    for (const key of walk(SRC)) {
+      if (key.includes('__tests__/nightInks.guard')) continue;
+      const text = readFileSync(join(SRC, key), 'utf8');
+      text.split('\n').forEach((line, i) => {
+        CONCAT.lastIndex = 0;
+        if (CONCAT.test(line)) offenders.push(`${key}:${i + 1} — ${line.trim()}`);
+      });
+    }
+
+    expect(offenders.join('\n')).toBe('');
+  });
 });
 ```
+
+Ce second test est le vrai legs du chantier. Le premier empêche de réintroduire
+une couleur ; celui-ci empêche de casser une couleur déjà convertie — un mode
+d'échec sans symptôme, que ni le typage, ni le lint, ni un test de rendu ne
+voient passer.
 
 - [ ] **Étape 2 : geler le compte réel**
 
