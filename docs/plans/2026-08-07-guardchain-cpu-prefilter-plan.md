@@ -3047,6 +3047,15 @@ GUARDRAIL_CPU_LATENCY = _collector(
             logger.warning("[Guardrail] safety event logging failed", exc_info=True)
 ```
 
+> **Corrections du 2026-08-08, à l'exécution de la tâche.** Quatre écarts au code de référence ci-dessus, tous mesurés plutôt que supposés :
+>
+> 1. **`event_type="guardrail_cpu_prefilter"` ne peut PAS être écrit.** `AISafetyEvent.event_type` est un `CharField(max_length=20, choices=[input|output|system])` (`backend/api/animetix/models/ai_ml.py`). La valeur du plan fait **23 caractères** et n'est dans aucun choix : `objects.create` ne valide pas les `choices`, mais Postgres refuse la longueur (« value too long for type character varying(20) ») et l'exception est avalée par le garde du site d'appel. Le résultat aurait été : **aucun blocage jamais journalisé, en silence** — la panne exacte que cette tâche existe pour empêcher. Corrigé en `event_type="input"`, le détail (`stage`, `path`, `score`, `model`) allant dans `reasoning`, qui est un `TextField` libre.
+> 2. **`_log_cpu_block` prend un `path`.** `_cpu_block_response` est partagé par les deux chemins ; sans lui la table ne peut pas dire d'où vient un blocage, alors que les deux n'ont ni le même seuil ni le même recours.
+> 3. **`GUARDRAIL_CPU_BAND` porte un troisième label `mode`.** Sans lui, les bandes comptées en mode `shadow` — qui n'ont *décidé* de rien — se mélangent aux décisions réelles dans le rapport `clear / total`, c'est-à-dire dans la mesure même que cette tâche produit.
+> 4. **`GUARDRAIL_CPU_LATENCY` déclare ses buckets.** Ceux par défaut de `prometheus_client` vont de 0,005 à 10 — des **secondes**. Une classification de 2 ms y tomberait dans le même bucket qu'une de 9 s : histogramme enregistré et illisible, ce qui est la pire des deux pannes puisqu'il aurait l'air de fonctionner.
+>
+> Une garde de plus, non écrite dans le plan : `_record_cpu_band` avale ses propres pannes **à l'intérieur**. Si l'erreur remontait au `try` extérieur de `_cpu_band`, l'étage entier serait neutralisé et une panne de métrique deviendrait une panne de sécurité — un blocage se transformerait en passage.
+
 - [ ] **Étape 5 : lancer les tests, puis la non-régression**
 
 Attendu : 5 passed, puis 40 passed non modifiés.

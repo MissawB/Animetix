@@ -71,7 +71,11 @@ def test_search_never_escalates_to_a_model():
 
 def test_a_score_just_under_the_threshold_passes():
     """La borne : `block_at` est inclusif, donc juste en dessous laisse
-    passer. Une mutation de `>=` en `>` doit se voir."""
+    passer, et le seuil exact bloque.
+
+    Les DEUX cotes, sinon la promesse du docstring est fausse : `0.96999`
+    passe aussi bien sous `>=` que sous `>`, donc seul (comme il l'etait) il
+    ne voit AUCUNE mutation de l'operateur. C'est `0.97` qui la voit."""
     classifier = StubClassifier(score=0.96999)
     service, _, safety_engine = _service(classifier)
 
@@ -80,6 +84,15 @@ def test_a_score_just_under_the_threshold_passes():
     assert classifier.seen
     assert result["is_safe"] is True
     safety_engine.moderate_content.assert_not_called()
+
+    at_threshold = StubClassifier(score=0.97)
+    service, _, _ = _service(at_threshold)
+
+    blocked = service.validate_search_query("un manga de sport")
+
+    assert at_threshold.seen
+    assert blocked["is_safe"] is False
+    assert blocked["action"] == "block"
 
 
 def test_search_without_classifier_is_unchanged():
@@ -189,17 +202,25 @@ def test_an_unavailable_classifier_never_blocks_search_even_fail_closed():
 
 
 @pytest.mark.parametrize(
-    "classifier",
+    "make_classifier",
     [
-        StubClassifier(boom=ValueError("shape mismatch")),
-        StubClassifier(score=None),
-        StubClassifier(score="0.99"),
+        lambda: StubClassifier(boom=ValueError("shape mismatch")),
+        lambda: StubClassifier(score=None),
+        lambda: StubClassifier(score="0.99"),
     ],
     ids=["classifier_raises", "score_none", "score_str"],
 )
-def test_a_broken_classifier_never_breaks_a_search(classifier):
+def test_a_broken_classifier_never_breaks_a_search(make_classifier):
     """Un etage d'optimisation ne doit jamais faire tomber la requete qu'il
-    accelere — ni la bloquer par accident."""
+    accelere — ni la bloquer par accident.
+
+    Fabrique et non instance : un `StubClassifier` ecrit directement dans le
+    `parametrize` est construit UNE fois a la collecte et partage par toutes
+    les re-executions du test (`--lf`, `pytest-repeat`, un plugin de mutation).
+    Son `seen` accumule, et l'assertion `assert classifier.seen` — la seule qui
+    prouve que l'etage a bien ete atteint — passerait alors meme s'il ne
+    tournait plus du tout."""
+    classifier = make_classifier()
     service, _, _ = _service(classifier)
 
     result = service.validate_search_query("une requete normale")
@@ -222,6 +243,29 @@ def test_a_failing_block_log_still_blocks_on_search():
     service._log_cpu_block.assert_called_once()
     assert result["is_safe"] is False
     assert result["action"] == "block"
+
+
+def test_a_dead_escalate_band_on_search_passes_through():
+    """`BandPolicy(block_at=0.97, clear_below=0.2)` est LEGAL, et sur ce chemin
+    il fabrique une troisieme bande sans destination : `decide(0.5)` rend
+    `escalate` la ou il n'y a aucun modele vers qui escalader.
+
+    Ce chemin ne bloque QUE sur `block`. Un mutant traitant `escalate` comme
+    `block` sur la recherche survivait a toute la suite : ce cas n'etait pinne
+    nulle part, et il transformerait une politique mal reglee en blocage massif
+    de requetes anodines, sans second avis pour rattraper."""
+    classifier = StubClassifier(score=0.5)
+    service, inference, safety_engine = _service(
+        classifier, search_policy=BandPolicy(block_at=0.97, clear_below=0.2)
+    )
+
+    result = service.validate_search_query("un manga de sport")
+
+    assert classifier.seen  # sans ca, l'absence de blocage ne prouverait rien
+    assert result["is_safe"] is True
+    assert result.get("action") != "block"
+    inference.generate.assert_not_called()
+    safety_engine.moderate_content.assert_not_called()
 
 
 def test_the_search_path_is_labelled_at_the_observation_seam():
