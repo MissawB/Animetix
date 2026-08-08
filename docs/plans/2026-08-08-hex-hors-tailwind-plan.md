@@ -61,7 +61,7 @@ du **sous-arbre** et se re-résout au changement de thème.
 
 ---
 
-## Tâche 1 : le hook `useThemeInk`
+## Task 1 — le hook `useThemeInk`
 
 **Fichiers**
 
@@ -301,7 +301,7 @@ git -c core.autocrlf=false commit -m "feat(theme): un hook qui resout un token d
 
 ---
 
-## Tâche 2 : tier CSS — le bug à 1.73 et ses voisins
+## Task 2 — tier CSS — le bug à 1.73 et ses voisins
 
 **Fichiers**
 
@@ -423,7 +423,7 @@ git -c core.autocrlf=false commit -m "fix(a11y): le chiffre des cartes de profil
 
 ---
 
-## Tâche 3 : tier CSS — le reste, et cinq constantes mortes
+## Task 3 — tier CSS — le reste, et cinq constantes mortes
 
 **Fichiers**
 
@@ -543,7 +543,7 @@ git -c core.autocrlf=false commit -m "refactor(labs): les encres LabKit passent 
 
 ---
 
-## Tâche 4 : tier SVG — `LoreWorldMapPage`
+## Task 4 — tier SVG — `LoreWorldMapPage`
 
 **Fichiers**
 
@@ -608,7 +608,7 @@ git -c core.autocrlf=false commit -m "refactor(graph): les attributs SVG de la c
 
 ---
 
-## Tâche 5 : tier résolu — canvas et force-graph
+## Task 5 — tier résolu — canvas et force-graph
 
 **Fichiers**
 
@@ -728,7 +728,7 @@ git -c core.autocrlf=false commit -m "refactor(canvas): les peintres force-graph
 
 ---
 
-## Tâche 6 : tier résolu — Plotly, Recharts, framer-motion
+## Task 6 — tier résolu — Plotly, Recharts, framer-motion
 
 **Fichiers**
 
@@ -867,7 +867,7 @@ git -c core.autocrlf=false commit -m "refactor(charts): Plotly, Recharts et le h
 
 ---
 
-## Tâche 7 : le garde-fou
+## Task 7 — le garde-fou
 
 **Fichiers**
 
@@ -1037,7 +1037,7 @@ git -c core.autocrlf=false commit -m "test(theme): un garde-fou qui refuse toute
 
 ---
 
-## Tâche 8 : vérification finale et TODO
+## Task 8 — vérification finale et TODO
 
 **Fichiers**
 
