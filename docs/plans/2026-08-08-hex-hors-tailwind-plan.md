@@ -708,10 +708,29 @@ enveloppe `<ForceGraph2D>` :
   const ink = useThemeInk(graphHostRef);
 ```
 
-Puis, aux quatre sites de peinture :
+Puis, aux sites de peinture :
 
-- ligne 212, l'étiquette posée sur le nœud — rôle **texte sur un fond plein**,
-  donc `ink.onAccent` : `ctx.fillStyle = ink.onAccent;`
+- ligne 183, la prop `nodeColor` appelle elle aussi `getNodeColor` : lui passer
+  `ink` comme au peintre.
+- ligne 212, l'étiquette posée **sur** le nœud. **Attention, un seul token ne
+  suffit pas ici** — le plan d'origine disait `ink.onAccent` pour les deux, et
+  c'était faux. L'étiquette n'est peinte que sur deux types de nœuds, dont les
+  fonds divergent en mode clair :
+
+  | nœud | étiquette | fond du nœud | couleur d'étiquette |
+  | --- | --- | --- | --- |
+  | `root` | `START` | `ink.text` (quasi-noir en matin) | `ink.bg` |
+  | `final` | `END` | `#E8442B` shu invariant | `ink.onAccent` |
+
+  Avec `onAccent` partout, `START` serait de l'encre sombre sur de l'encre
+  sombre en édition du matin — illisible. `ink.bg` est le complément de
+  `ink.text` par construction, et rend exactement le `#0B0C10` d'origine en
+  édition de nuit. `END` repose sur le shu invariant, dont `on-accent` est
+  précisément le partenaire mesuré (4.86 en nuit, 4.61 en matin).
+
+  ```ts
+  ctx.fillStyle = node.type === 'root' ? ink.bg : ink.onAccent;
+  ```
 - ligne 217 : `linkColor={() => ink.a('text', 0.08)}`
 - lignes 226-227 :
   ```tsx
