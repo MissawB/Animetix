@@ -1,7 +1,7 @@
 export interface PaperBenchmarkRow {
   label: string;
   value: string;
-  /** Vrai sur la ligne qui tourne en production (mise en avant dans le registre). */
+  /** Vrai sur la ligne que l'entrée met en avant : le résultat retenu du moteur. */
   measured?: boolean;
 }
 
@@ -12,6 +12,18 @@ export interface PaperBenchmark {
   rows: PaperBenchmarkRow[];
 }
 
+/**
+ * État de l'entrée dans le moteur.
+ *
+ * Absent = le concept tourne en production, qui reste la règle d'entrée du
+ * registre. `wired` est l'exception explicite : le code est au dépôt et mesuré,
+ * mais aucun déploiement ne le porte encore. Sans cet état, une entrée mesurée
+ * hors production affirmerait tacitement le contraire — le colophon promet que
+ * chaque entrée cite ce qu'elle fait EN PRODUCTION, et c'est cette promesse qui
+ * rend la page crédible.
+ */
+export type PaperStatus = 'wired';
+
 export interface ResearchPaper {
   id: string;
   title: string;
@@ -20,6 +32,7 @@ export interface ResearchPaper {
   keyConcept: string;
   implementation: string;
   category: 'reasoning' | 'agents' | 'multimodal' | 'rag' | 'mlops' | 'advanced';
+  status?: PaperStatus;
   benchmark?: PaperBenchmark;
 }
 
@@ -309,6 +322,37 @@ export const researchPapers: ResearchPaper[] = [
     category: 'mlops',
     keyConcept: "Modèle de modération agissant comme un bouclier d'entrée/sortie.",
     implementation: 'Fonde notre bouclier de modération (détection de jailbreaks et de spoilers).',
+  },
+  {
+    id: 'guardchain',
+    title: 'Do You Really Need a GPU to Guard Your LLM?',
+    source: 'arXiv:2512.19011',
+    url: 'https://arxiv.org/abs/2512.19011',
+    category: 'mlops',
+    status: 'wired',
+    keyConcept:
+      'Pipeline de sécurité à étages : un classifieur CPU absorbe la majorité du trafic en distribution, le modèle lourd ne rattrapant que ce qui lui échappe.',
+    implementation:
+      "Place un pré-filtre n-grammes de caractères devant la modération d'entrée, en trois bandes : effacée, escaladée, bloquée. La bande effacée répond sans aucun appel LLM.",
+    benchmark: {
+      protocol:
+        'Corpus garde-fou de 5 803 lignes écrites pour ce moteur (fr + en), découpes figées (graine 20260807) ; seuils calibrés sur `validation`, chiffres hors échantillon relevés une seule fois sur `test`',
+      rows: [
+        {
+          label: 'Regex livrée — ligne de base',
+          value: 'AUC 0,4998 · le hasard',
+        },
+        {
+          label: 'Pré-filtre n-grammes',
+          value: 'AUC 0,9944 · 1,3 ms · 89,5 % du bénin sans appel LLM',
+          measured: true,
+        },
+        {
+          label: 'Hors échantillon (`test`)',
+          value: '85,7 % des attaques bloquées · 53,9 % en anglais non obfusqué',
+        },
+      ],
+    },
   },
   {
     id: 'constitutional-ai',

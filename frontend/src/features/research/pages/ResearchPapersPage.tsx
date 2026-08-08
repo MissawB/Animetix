@@ -358,6 +358,15 @@ const ResearchPapersPage: React.FC = () => {
                         <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#6B7280]/70 dark:text-[#767C8C]/70">
                           {CATEGORY_SHORT[paper.category] ?? paper.category}
                         </span>
+                        {/* La seule encre de la ligne de méta. Le registre promet que
+                            chaque entrée tourne en production ; celle-ci n'y est pas
+                            encore, et c'est le premier fait à lire, pas une note de bas
+                            de page. */}
+                        {paper.status === 'wired' && (
+                          <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-accent-ink">
+                            câblé — pas déployé
+                          </span>
+                        )}
                       </div>
 
                       <h3 className="mt-2 text-lg font-semibold leading-snug tracking-tight">
@@ -371,8 +380,18 @@ const ResearchPapersPage: React.FC = () => {
                       {/* Le lien papier → produit : l'argument de la page. Un filet shu
                           plutôt qu'un glyphe — il tient à toutes les tailles et rythme
                           la colonne du registre. Quand une mesure existe, elle vit sous
-                          le même filet : l'affirmation et sa preuve ne se séparent pas. */}
-                      <div className="mt-3 max-w-2xl border-l-2 border-shu pl-3.5">
+                          le même filet : l'affirmation et sa preuve ne se séparent pas.
+
+                          Le filet porte l'état plutôt que d'ajouter un second signe :
+                          plein, le concept tourne ; pointillé, il est câblé et mesuré
+                          mais aucun déploiement ne le porte. Même dispositif, deux
+                          états — le lecteur qui a compris le premier lit le second
+                          sans légende. */}
+                      <div
+                        className={`mt-3 max-w-2xl border-l-2 border-shu pl-3.5 ${
+                          paper.status === 'wired' ? 'border-dashed' : ''
+                        }`}
+                      >
                         <p className="text-sm leading-relaxed">
                           <span className="sr-only">Dans le produit : </span>
                           {paper.implementation}
@@ -449,6 +468,15 @@ const ResearchPapersPage: React.FC = () => {
             Une publication entre dans ce registre quand son concept tourne réellement dans le
             moteur — pas quand elle est lue. Chaque entrée cite ce qu&apos;elle fait en production.
             Les travaux évalués puis écartés n&apos;y figurent pas.
+          </p>
+          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[#6B7280] dark:text-[#767C8C]">
+            Une entrée porte parfois la mention{' '}
+            <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-accent-ink">
+              câblé — pas déployé
+            </span>{' '}
+            et un filet en pointillé : le code est au dépôt et ses chiffres sont mesurés, mais aucun
+            déploiement ne le porte encore. La mesure vaut alors pour le corpus décrit, pas pour le
+            trafic réel.
           </p>
         </section>
       </div>
