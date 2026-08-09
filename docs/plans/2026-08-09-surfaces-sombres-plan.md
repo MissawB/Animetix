@@ -223,6 +223,17 @@ const EXCEPTIONS: Record<string, string> = {
   // rempli par les tâches 3 à 6
 };
 
+/* LIMITE CONNUE, ASSUMÉE. Ce balayage raisonne au FICHIER, pas au conteneur :
+ * il constate qu'un fichier contient un fond sombre fixe, du texte tokenisé et
+ * une déclaration, sans vérifier que la déclaration couvre BIEN CE conteneur-là.
+ * Un fichier à deux conteneurs sombres dont un seul est déclaré passe donc.
+ *
+ * Décider de l'imbrication demanderait d'analyser le JSX, pas de le lire en
+ * texte. Le filet contre ce cas est la lecture exigée à l'étape 1 de chaque
+ * tâche, pas ce test. Écrit ici pour que personne ne prenne ce garde-fou pour
+ * plus fort qu'il n'est — c'est exactement la confusion qui a laissé passer
+ * trois bugs sur le chantier précédent. */
+
 function scan() {
   const coupables: string[] = [];
   for (const rel of walk(SRC)) {
