@@ -1,9 +1,13 @@
-"""Banc apparie : EIG exact contre l'ancienne heuristique, sur le catalogue servi.
+"""Banc apparie : EIG exact contre l'equilibre du partage, sur le catalogue servi.
 
-Chaque partie est jouee par LES DEUX politiques, sur la meme cible et la meme
-graine d'oracle. C'est cet appariement -- propriete du code, pas coincidence de
-consommation de RNG -- qui permet McNemar et Wilcoxon plutot que deux
-proportions independantes dont l'erreur type ecraserait l'ecart mesure.
+Chaque partie est jouee par TOUTES les politiques demandees, sur la meme cible
+et la meme graine d'oracle. C'est cet appariement -- propriete du code, pas
+coincidence de consommation de RNG -- qui permet McNemar et Wilcoxon plutot que
+des proportions independantes dont l'erreur type ecraserait l'ecart mesure.
+
+Le bras ``full`` (meme critere que ``legacy``, sans la troncature a 200
+attributs) sert a separer ce qui revient au critere d'information de ce qui
+revient au simple fait de regarder tout le pool.
 
 Stochastique, donc hors CI ; ses fonctions pures sont testees dans
 tests/benchmark/test_akinetix_eig_bench.py. Chiffres publies dans
@@ -11,13 +15,15 @@ docs/analysis/2026-08-09-akinetix-eig-prod-benchmark.md.
 
 Usage :
     python scripts/benchmark/akinetix_eig/bench.py --games 300 --difficulty Normal
-    python scripts/benchmark/akinetix_eig/bench.py --sweep --json out.json
+    python scripts/benchmark/akinetix_eig/bench.py --sweep --policies legacy full eig \\
+        --seeds 42 43 44 --json out.json
 """
 
 import argparse
 import json
 import os
 import random
+import statistics
 import sys
 from dataclasses import dataclass
 from typing import Dict, List, Optional, Tuple
@@ -38,9 +44,14 @@ from scripts.benchmark.akinetix_eig.paired import (  # noqa: E402
     paired_mean_diff_ci,
     wilcoxon_signed,
 )
-from scripts.benchmark.akinetix_eig.policies import make_legacy_policy  # noqa: E402
+from scripts.benchmark.akinetix_eig.policies import (  # noqa: E402
+    ALL_POLICIES,
+    SUBSTITUTED_POLICIES,
+    make_policy,
+)
 
 DONT_KNOW_GRID = (0.0, 0.1, 0.2, 0.3)
+CANDIDATE = "eig"
 
 
 @dataclass
@@ -71,9 +82,9 @@ def build_engine(fine_attributes: Dict, seed: int, policy: str, memoise: bool = 
     catalog_service.get_akinetix_attributes.return_value = fine_attributes
     engine = AkinetixEngine(catalog_service, rng=random.Random(seed))
 
-    if policy == "legacy":
-        engine._propose_classical_question = make_legacy_policy(  # type: ignore[method-assign]
-            engine
+    if policy in SUBSTITUTED_POLICIES:
+        engine._propose_classical_question = make_policy(  # type: ignore[method-assign]
+            engine, policy
         )
     if not memoise:
         return engine
@@ -142,12 +153,16 @@ def play_game(
 
 
 def run_paired(
-    substrate: catalog_mod.Substrate, cfg: OracleConfig, games: int, seed: int
+    substrate: catalog_mod.Substrate,
+    cfg: OracleConfig,
+    games: int,
+    seed: int,
+    policies: Tuple[str, ...] = ("legacy", CANDIDATE),
 ) -> Dict:
-    """Joue `games` parties avec les deux politiques sur les memes cibles."""
+    """Joue `games` parties avec toutes les politiques sur les memes cibles."""
     from core.domain.services.akinetix_engine import AkinetixEngine
 
-    probe = build_engine(substrate.fine_attributes, seed, "eig")
+    probe = build_engine(substrate.fine_attributes, seed, CANDIDATE)
     items, attributes = probe._prepare_classical_data(
         substrate.items, substrate.fine_attributes
     )
@@ -157,10 +172,10 @@ def run_paired(
     rng = random.Random(seed)
     plan = [(rng.randrange(len(items)), rng.randrange(2**31)) for _ in range(games)]
 
-    results: Dict[str, List[GameResult]] = {"legacy": [], "eig": []}
+    results: Dict[str, List[GameResult]] = {policy: [] for policy in policies}
     for game_index, (target_index, oracle_seed) in enumerate(plan):
         target = items[target_index]
-        for policy in ("legacy", "eig"):
+        for policy in policies:
             engine = build_engine(
                 substrate.fine_attributes, seed * 1000 + game_index, policy
             )
@@ -175,11 +190,27 @@ def run_paired(
                 )
             )
 
-    legacy, eig_res = results["legacy"], results["eig"]
-    legacy_wins = [r.won for r in legacy]
-    eig_wins = [r.won for r in eig_res]
-    legacy_turns = [r.turns for r in legacy]
-    eig_turns = [r.turns for r in eig_res]
+    wins = {p: [r.won for r in rs] for p, rs in results.items()}
+    turns = {p: [r.turns for r in rs] for p, rs in results.items()}
+
+    comparisons = []
+    if CANDIDATE in results:
+        for baseline in policies:
+            if baseline == CANDIDATE:
+                continue
+            comparisons.append(
+                {
+                    "baseline": baseline,
+                    "candidate": CANDIDATE,
+                    "mcnemar": mcnemar_exact(wins[baseline], wins[CANDIDATE]),
+                    "wilcoxon_turns": wilcoxon_signed(
+                        turns[baseline], turns[CANDIDATE]
+                    ),
+                    "turns_diff_ci": paired_mean_diff_ci(
+                        turns[baseline], turns[CANDIDATE]
+                    ),
+                }
+            )
 
     return {
         "substrate": substrate.label,
@@ -192,30 +223,63 @@ def run_paired(
         "games": games,
         "seed": seed,
         "max_steps": AkinetixEngine.MAX_STEPS_TOTAL,
-        "legacy": {
-            "win_rate": sum(legacy_wins) / games,
-            "mean_turns": sum(legacy_turns) / games,
+        "policies": {
+            policy: {
+                "win_rate": sum(wins[policy]) / games,
+                "mean_turns": sum(turns[policy]) / games,
+            }
+            for policy in policies
         },
-        "eig": {
-            "win_rate": sum(eig_wins) / games,
-            "mean_turns": sum(eig_turns) / games,
-        },
-        "mcnemar": mcnemar_exact(legacy_wins, eig_wins),
-        "wilcoxon_turns": wilcoxon_signed(legacy_turns, eig_turns),
-        "turns_diff_ci": paired_mean_diff_ci(legacy_turns, eig_turns),
+        "comparisons": comparisons,
     }
 
 
-def format_row(result: Dict) -> str:
-    legacy, eig_res = result["legacy"], result["eig"]
-    mcnemar, ci = result["mcnemar"], result["turns_diff_ci"]
-    return (
-        f"{result['difficulty']:>10} | {result['oracle']:>16} | "
-        f"legacy {legacy['win_rate']:6.1%} / {legacy['mean_turns']:5.2f} t | "
-        f"eig {eig_res['win_rate']:6.1%} / {eig_res['mean_turns']:5.2f} t | "
-        f"McNemar p={mcnemar['p_value']:.4f} (b10={mcnemar['b10']}, b01={mcnemar['b01']}) | "
-        f"tours legacy-eig {ci['diff']:+.2f} [{ci['lo']:+.2f}, {ci['hi']:+.2f}]"
+def format_rows(result: Dict) -> List[str]:
+    head = (
+        f"{result['media_type'][:6]:>6}/{result['difficulty']:<10} "
+        f"{result['oracle']:>15} s{result['seed']}"
     )
+    rows = [
+        head
+        + " | "
+        + " | ".join(
+            f"{policy} {stats['win_rate']:6.1%} / {stats['mean_turns']:5.2f} t"
+            for policy, stats in result["policies"].items()
+        )
+    ]
+    for comparison in result["comparisons"]:
+        mcnemar, ci = comparison["mcnemar"], comparison["turns_diff_ci"]
+        rows.append(
+            f"{'':>{len(head)}} | {comparison['baseline']} vs {comparison['candidate']} : "
+            f"McNemar p={mcnemar['p_value']:.4g} (b10={mcnemar['b10']}, b01={mcnemar['b01']}) | "
+            f"tours {ci['diff']:+.2f} [{ci['lo']:+.2f}, {ci['hi']:+.2f}]"
+        )
+    return rows
+
+
+def format_dispersion(results: List[Dict]) -> List[str]:
+    """Dispersion inter-graine, pour ne pas publier un artefact de graine."""
+    grouped: Dict[Tuple, List[Dict]] = {}
+    for result in results:
+        key = (result["media_type"], result["difficulty"], result["oracle"])
+        grouped.setdefault(key, []).append(result)
+
+    lines = []
+    for key, group in grouped.items():
+        if len(group) < 2:
+            continue
+        for comparison_index in range(len(group[0]["comparisons"])):
+            diffs = [
+                g["comparisons"][comparison_index]["turns_diff_ci"]["diff"]
+                for g in group
+            ]
+            baseline = group[0]["comparisons"][comparison_index]["baseline"]
+            lines.append(
+                f"{key[0][:6]:>6}/{key[1]:<10} {key[2]:>15} | {baseline} vs {CANDIDATE} "
+                f"sur {len(group)} graines : ecart tours moyen {statistics.mean(diffs):+.2f}, "
+                f"min {min(diffs):+.2f}, max {max(diffs):+.2f}"
+            )
+    return lines
 
 
 def _configs(args) -> List[Tuple[str, OracleConfig]]:
@@ -226,21 +290,19 @@ def _configs(args) -> List[Tuple[str, OracleConfig]]:
                 OracleConfig(regime=args.oracle, dont_know_rate=args.dont_know),
             )
         ]
-    configs = []
-    for difficulty in args.difficulties:
-        for regime in args.regimes:
-            for rate in args.dont_know_grid:
-                configs.append(
-                    (difficulty, OracleConfig(regime=regime, dont_know_rate=rate))
-                )
-    return configs
+    return [
+        (difficulty, OracleConfig(regime=regime, dont_know_rate=rate))
+        for difficulty in args.difficulties
+        for regime in args.regimes
+        for rate in args.dont_know_grid
+    ]
 
 
 def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--games", type=int, default=300)
-    parser.add_argument("--seed", type=int, default=42)
-    parser.add_argument("--media-type", default="Anime")
+    parser.add_argument("--seeds", nargs="+", type=int, default=[42])
+    parser.add_argument("--media-types", nargs="+", default=["Anime"])
     parser.add_argument(
         "--difficulty", default="Normal", choices=sorted(catalog_mod.DIFFICULTY_RANK)
     )
@@ -248,9 +310,10 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--dont-know", type=float, default=0.0)
     parser.add_argument("--substrate", default="sql", choices=("sql", "json"))
     parser.add_argument(
-        "--sweep",
-        action="store_true",
-        help="balaye difficultes x regimes x grille dont_know",
+        "--policies", nargs="+", default=["legacy", CANDIDATE], choices=ALL_POLICIES
+    )
+    parser.add_argument(
+        "--sweep", action="store_true", help="balaye difficultes x regimes x dont_know"
     )
     parser.add_argument(
         "--difficulties",
@@ -274,22 +337,36 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--json", dest="json_out", default=None)
     args = parser.parse_args(argv)
 
-    substrates: Dict[str, catalog_mod.Substrate] = {}
+    substrates: Dict[Tuple[str, str], catalog_mod.Substrate] = {}
     results = []
-    for difficulty, cfg in _configs(args):
-        if difficulty not in substrates:
-            substrates[difficulty] = catalog_mod.load_substrate(
-                media_type=args.media_type,
-                difficulty=difficulty,
-                prefer=args.substrate,
-            )
-        substrate = substrates[difficulty]
-        result = run_paired(substrate, cfg, args.games, args.seed)
-        results.append(result)
-        print(format_row(result), flush=True)
+    for media_type in args.media_types:
+        for difficulty, cfg in _configs(args):
+            key = (media_type, difficulty)
+            if key not in substrates:
+                substrates[key] = catalog_mod.load_substrate(
+                    media_type=media_type,
+                    difficulty=difficulty,
+                    prefer=args.substrate,
+                )
+            for seed in args.seeds:
+                result = run_paired(
+                    substrates[key], cfg, args.games, seed, tuple(args.policies)
+                )
+                results.append(result)
+                for row in format_rows(result):
+                    print(row, flush=True)
 
+    dispersion = format_dispersion(results)
+    if dispersion:
+        print("\n-- dispersion inter-graine --")
+        for line in dispersion:
+            print(line)
     if results:
-        print(f"\nsubstrat : {results[0]['source']} | n={args.games} parties par ligne")
+        sources = sorted({r["source"] for r in results})
+        print(
+            f"\nsubstrat : {','.join(sources)} | n={args.games} parties par ligne "
+            f"| graines {args.seeds}"
+        )
     if args.json_out:
         with open(args.json_out, "w", encoding="utf-8") as handle:
             json.dump(results, handle, indent=2, ensure_ascii=False)

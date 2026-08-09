@@ -102,6 +102,13 @@ class AkinetixService:
         """
         return self.engine.process_answer(catalog_db, state, raw_answer, mode=mode)
 
+    def reject_guess(
+        self, catalog_db: List[Dict], state: AkinetixGameState
+    ) -> AkinetixGameState:
+        """Le joueur refuse la proposition : elimine le titre et reprend s'il
+        reste du budget (cf. AkinetixEngine.reject_guess)."""
+        return self.engine.reject_guess(catalog_db, state)
+
     def get_state(self, port: GameStatePort) -> AkinetixGameState:
         """Charge l'état spécifique à Akinetix depuis le port."""
         history_raw = port.get("akinetix_history", [])
@@ -119,6 +126,7 @@ class AkinetixService:
             user_target_name=port.get("akinetix_user_target_name"),
             probs=port.get("akinetix_probs", []),
             asked_attrs=port.get("akinetix_asked_attrs", []),
+            rejected_guesses=port.get("akinetix_rejected_guesses", []),
             is_daily=port.get("is_daily", False),
         )
 
@@ -135,6 +143,7 @@ class AkinetixService:
                 "akinetix_user_target_name": state.user_target_name,
                 "akinetix_probs": state.probs,
                 "akinetix_asked_attrs": state.asked_attrs,
+                "akinetix_rejected_guesses": state.rejected_guesses,
                 "is_daily": state.is_daily,
             }
         )
@@ -152,6 +161,7 @@ class AkinetixService:
                 "akinetix_user_target_name": None,
                 "akinetix_probs": [],
                 "akinetix_asked_attrs": [],
+                "akinetix_rejected_guesses": [],
                 "is_daily": False,
             }
         )

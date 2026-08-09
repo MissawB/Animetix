@@ -107,3 +107,72 @@ def test_select_question_empty_returns_none():
 def test_select_question_all_zero_scores_picks_any():
     scores = {"a": 0.0, "b": 0.0}
     assert eig.select_question(scores, random.Random(0)) in {"a", "b"}
+
+
+# --- Repondabilite : le joueur ne peut pas repondre a tout ----------------
+
+
+def test_answerability_scales_the_gain_exactly(uniform4):
+    """Une reponse "je ne sais pas" laisse le posterior INCHANGE (0,5/0,5).
+
+    Son gain vaut donc exactement zero, et l'EIG d'une question est celui de sa
+    reponse informative pondere par la probabilite de l'obtenir.
+    """
+    h_total = eig.total_entropy(uniform4)
+    full = eig.expected_information_gain(0.5, h_total / 2, h_total)
+    partial = eig.expected_information_gain(0.5, h_total / 2, h_total, p_answer=0.7)
+    assert partial == pytest.approx(0.7 * full)
+
+
+def test_answerability_of_zero_yields_no_gain(uniform4):
+    h_total = eig.total_entropy(uniform4)
+    assert eig.expected_information_gain(
+        0.5, h_total / 2, h_total, p_answer=0.0
+    ) == pytest.approx(0.0)
+
+
+def test_uniform_answerability_changes_no_choice(uniform4):
+    """LE point a connaitre avant d'y toucher.
+
+    Un taux d'ignorance identique pour tous les attributs multiplie tous les
+    scores par la meme constante : l'ordre est intact, donc la selection ne
+    bouge pas d'un pouce. Ce parametre n'a d'effet que s'il VARIE d'un
+    attribut a l'autre.
+    """
+    h_total = eig.total_entropy(uniform4)
+    h_item = -0.25 * math.log(0.25)
+    masses = [(0.5, 2 * h_item), (0.25, h_item), (0.75, 3 * h_item)]
+
+    plain = {
+        str(i): eig.expected_information_gain(m, h, h_total)
+        for i, (m, h) in enumerate(masses)
+    }
+    damped = {
+        str(i): eig.expected_information_gain(m, h, h_total, p_answer=0.6)
+        for i, (m, h) in enumerate(masses)
+    }
+    order = sorted(plain, key=lambda k: plain[k], reverse=True)
+    assert sorted(damped, key=lambda k: damped[k], reverse=True) == order
+
+
+def test_answerability_can_demote_an_unanswerable_question(uniform4):
+    """Ce pour quoi le parametre existe : une question mieux placee mais que le
+    joueur ne saura pas trancher doit pouvoir passer derriere."""
+    h_total = eig.total_entropy(uniform4)
+    h_item = -0.25 * math.log(0.25)
+    # Le split parfait domine le split 1/3 tant que les deux sont repondables.
+    balanced = eig.expected_information_gain(0.5, 2 * h_item, h_total)
+    lopsided = eig.expected_information_gain(0.25, h_item, h_total)
+    assert balanced > lopsided
+    # Studio quasi jamais connu contre genre toujours connu : l'ordre s'inverse.
+    assert eig.expected_information_gain(
+        0.5, 2 * h_item, h_total, p_answer=0.2
+    ) < eig.expected_information_gain(0.25, h_item, h_total, p_answer=1.0)
+
+
+def test_answerability_out_of_range_is_rejected(uniform4):
+    h_total = eig.total_entropy(uniform4)
+    with pytest.raises(ValueError):
+        eig.expected_information_gain(0.5, h_total / 2, h_total, p_answer=1.4)
+    with pytest.raises(ValueError):
+        eig.expected_information_gain(0.5, h_total / 2, h_total, p_answer=-0.1)

@@ -1,14 +1,19 @@
-"""Copie figee de l'heuristique remplacee, pour avoir un terme de comparaison.
+"""Politiques de question comparees par le banc.
 
-L'ancienne politique scorait l'equilibre du partage (``1 - |p_oui - 0.5| * 2``)
-sur les 200 PREMIERS attributs seulement, puis departageait par un solveur CFR
-dont les utilites etaient un hash de longueur de chaine -- donc du bruit. Le
-tiebreak n'est pas reproduit ici : ce qu'on veut mesurer, c'est l'apport de
-l'EIG sur le critere lui-meme, pas celui du retrait d'un bruit.
+Trois bras, et le troisieme existe pour une raison precise : l'ancienne
+heuristique cumulait DEUX defauts -- un critere (equilibre du partage) et une
+TRONCATURE aux 200 premiers attributs, alors que le pool reel en compte 347 a
+Easy et 688 a Impossible. Comparer l'EIG a elle seule confond les deux, et
+attribuerait au critere d'information un gain qui vient peut-etre du simple
+fait de regarder tout le pool.
 
-Le point important est la TRONCATURE a 200 : sur le catalogue reel, une tranche
-Normal expose environ 500 attributs, donc l'ancienne politique en ignorait la
-majorite -- c'est une part de l'ecart attendu, et elle doit rester visible.
+- ``legacy`` : equilibre du partage, tronque a 200. Ce qui etait servi.
+- ``full``   : le MEME critere, sans troncature. Le temoin qui separe les deux.
+- ``eig``    : la politique en service (implementee dans le moteur).
+
+Le tiebreak CFR de l'ancienne version n'est reproduit dans aucun bras : ses
+utilites etaient un hash de longueur de chaine, donc du bruit, et on ne veut
+pas mesurer le retrait d'un bruit.
 """
 
 from typing import Callable, Dict, List, Optional
@@ -17,21 +22,30 @@ import numpy as np
 
 LEGACY_ATTRIBUTE_CAP = 200
 
+# Politiques que le banc sait construire. `eig` n'apparait pas : c'est le
+# comportement natif du moteur, rien n'est substitue.
+SUBSTITUTED_POLICIES = ("legacy", "full")
+ALL_POLICIES = ("legacy", "full", "eig")
 
-def legacy_propose(
+
+def balanced_propose(
     engine,
     items: List[Dict],
     attributes: List[str],
     probs: np.ndarray,
     asked_attrs: set,
     fine_attributes: Optional[Dict] = None,
+    cap: Optional[int] = LEGACY_ATTRIBUTE_CAP,
 ) -> Optional[str]:
-    """Heuristique split-balance tronquee, telle qu'elle etait servie."""
+    """Equilibre du partage : ``1 - |p_oui - 0.5| * 2``, maximise.
+
+    ``cap=None`` score tout le pool ; ``cap=200`` reproduit ce qui etait servi.
+    """
     candidates = [a for a in attributes if a not in asked_attrs]
     if not candidates or probs.size == 0:
         return None
 
-    considered = candidates[:LEGACY_ATTRIBUTE_CAP]
+    considered = candidates if cap is None else candidates[:cap]
     considered_set = set(considered)
     attr_to_indices: Dict[str, List[int]] = {}
     for index, item in enumerate(items):
@@ -49,16 +63,21 @@ def legacy_propose(
     return best_attr
 
 
-def make_legacy_policy(engine) -> Callable:
+def make_policy(engine, policy: str) -> Callable:
     """Politique substituable a ``engine._propose_classical_question``.
 
     Les noms de parametres reprennent ceux de la vraie methode : le moteur
     l'appelle par mot-cle a certains endroits.
     """
+    if policy not in SUBSTITUTED_POLICIES:
+        raise ValueError(
+            f"politique non substituable : {policy!r} (attendu {SUBSTITUTED_POLICIES})"
+        )
+    cap = LEGACY_ATTRIBUTE_CAP if policy == "legacy" else None
 
     def _policy(items, attributes, probs, asked_attrs, fine_attributes=None):
-        return legacy_propose(
-            engine, items, attributes, probs, asked_attrs, fine_attributes
+        return balanced_propose(
+            engine, items, attributes, probs, asked_attrs, fine_attributes, cap=cap
         )
 
     return _policy

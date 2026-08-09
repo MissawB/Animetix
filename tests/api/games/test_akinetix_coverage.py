@@ -390,3 +390,79 @@ def test_confirm_incorrect_add_win_raises_is_handled(api_client):
         )
     assert resp.status_code == 200
     assert resp.json()["newly_unlocked_achievements"] == []
+
+
+# --------------------------------------------------------------------------- #
+# Une devinette fausse relance la partie (mesure du 2026-08-09 : 8 a 10 % des
+# parties se terminaient sur un nom faux avec vingt tours de budget restant).
+# --------------------------------------------------------------------------- #
+@pytest.mark.django_db
+def test_confirm_incorrect_resumes_instead_of_ending(api_client):
+    ak = MagicMock()
+    ak.engine.MAX_GUESSES = 3
+    ak.get_state.return_value = _state(current_q="Q?", ai_guess="Goku")
+    ak.reject_guess.return_value = _state(
+        current_q="Une autre question ?",
+        ai_guess=None,
+        game_over=False,
+        confidence=0.4,
+        rejected_guesses=["Goku"],
+    )
+    cat = MagicMock()
+    cat.load_data.return_value = _CAT
+    with container.core.akinetix_service.override(providers.Object(ak)):
+        with container.core.catalog_service.override(providers.Object(cat)):
+            resp = api_client.post(
+                reverse("api_akinetix_confirm"),
+                {"correct": False},
+                format="json",
+            )
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["status"] == "resumed"
+    assert data["game_over"] is False
+    assert data["current_question"] == "Une autre question ?"
+    assert data["rejected_guesses"] == ["Goku"]
+    assert data["guesses_left"] == 2
+    # Le joueur n'a PAS eu a nommer sa cible : la partie continue.
+    ak.save_state.assert_called_once()
+
+
+@pytest.mark.django_db
+def test_confirm_incorrect_without_target_still_400_once_exhausted(api_client):
+    """Quand le moteur ne peut plus relancer, l'ancien contrat reprend."""
+    ak = MagicMock()
+    ak.engine.MAX_GUESSES = 3
+    ak.get_state.return_value = _state(current_q="Q?", ai_guess="Goku")
+    ak.reject_guess.return_value = _state(ai_guess="Goku", game_over=True)
+    cat = MagicMock()
+    cat.load_data.return_value = _CAT
+    with container.core.akinetix_service.override(providers.Object(ak)):
+        with container.core.catalog_service.override(providers.Object(cat)):
+            resp = api_client.post(
+                reverse("api_akinetix_confirm"),
+                {"correct": False},
+                format="json",
+            )
+    assert resp.status_code == 400
+    assert "must specify the character" in resp.json()["error"]
+
+
+@pytest.mark.django_db
+def test_give_up_skips_the_relaunch(api_client):
+    """`give_up` est la sortie explicite : on ne relance pas malgre le budget."""
+    ak = MagicMock()
+    ak.engine.MAX_GUESSES = 3
+    ak.get_state.return_value = _state(current_q="Q?", ai_guess="Goku")
+    cat = MagicMock()
+    cat.load_data.return_value = _CAT
+    with container.core.akinetix_service.override(providers.Object(ak)):
+        with container.core.catalog_service.override(providers.Object(cat)):
+            resp = api_client.post(
+                reverse("api_akinetix_confirm"),
+                {"correct": False, "give_up": True, "actual_target": "Luffy"},
+                format="json",
+            )
+    assert resp.status_code == 200
+    assert resp.json()["user_won"] is True
+    ak.reject_guess.assert_not_called()

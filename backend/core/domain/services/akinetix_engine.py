@@ -23,6 +23,9 @@ class AkinetixEngine:
     PROBABILITY_THRESHOLD = 0.8
     MIN_STEPS_BEFORE_GUESS = 5
     MAX_STEPS_TOTAL = 25
+    # Nombre de propositions de titre autorisées dans une partie. Sans plafond,
+    # le moteur énumérerait le catalogue nom par nom jusqu'à tomber juste.
+    MAX_GUESSES = 3
 
     # Answer mapping (anything else falls back to "dont_know")
     ANSWER_MAPPING = {
@@ -66,6 +69,67 @@ class AkinetixEngine:
         if mode == "rl":
             return self._process_rl_answer(catalog_db, state, raw_answer)
         return self._process_classical_answer(catalog_db, state, raw_answer)
+
+    def reject_guess(
+        self, catalog_db: List[Dict], state: AkinetixGameState
+    ) -> AkinetixGameState:
+        """Le joueur refuse la proposition : on élimine, et on continue.
+
+        Mesuré le 2026-08-09 sur le catalogue servi : 8 % des parties à Normal
+        et 10 % à Impossible se terminaient sur un nom **faux**, prononcé dès
+        l'étape 5 dès que le posterior dépassait 0,8 — alors qu'il restait une
+        vingtaine de tours de budget et un posterior parfaitement exploitable.
+        Refuser un titre est une **information**, pas une fin de partie.
+
+        Le titre refusé passe à probabilité nulle (le déprioriser ne suffit
+        pas : le moteur le reproposerait), le posterior est renormalisé, puis le
+        questionnement reprend — sauf si le budget de tours est épuisé, si le
+        plafond de propositions est atteint, ou s'il ne reste aucun candidat.
+        """
+        if not state.ai_guess:
+            return state
+
+        fine_attrs = self.catalog_service.get_akinetix_attributes()
+        items, attributes = self._prepare_classical_data(catalog_db, fine_attrs)
+        probs = np.array(state.probs, dtype=float)
+        if probs.size != len(items):
+            probs = np.full(len(items), 1.0 / len(items)) if items else np.array([])
+
+        rejected = state.ai_guess
+        state.rejected_guesses = list(state.rejected_guesses) + [rejected]
+        for index, item in enumerate(items):
+            if (item.get("title") or item.get("name")) == rejected:
+                probs[index] = 0.0
+
+        total = float(probs.sum())
+        if total > 1e-12:
+            probs = probs / total
+        state.probs = probs.tolist()
+
+        asked_attrs = set(state.asked_attrs)
+        exhausted = (
+            total <= 1e-12
+            or len(asked_attrs) >= self.MAX_STEPS_TOTAL
+            or len(state.rejected_guesses) >= self.MAX_GUESSES
+        )
+        if exhausted:
+            state.game_over = True
+            return state
+
+        next_attr = self._propose_classical_question(
+            items, attributes, probs, asked_attrs, fine_attrs
+        )
+        if not next_attr:
+            state.game_over = True
+            return state
+
+        best_title, best_prob = self._get_classical_best_guess(items, probs)
+        state.current_q = self.formatter.format(next_attr)
+        state.current_attr = next_attr
+        state.ai_guess = None
+        state.game_over = False
+        state.confidence = self._compute_confidence(probs, best_prob)
+        return state
 
     # --- Classical Strategy Implementation ---
 
