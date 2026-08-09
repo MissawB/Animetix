@@ -145,9 +145,18 @@ _Aucun item ouvert._
         AIDE. Ne pas confondre avec la question distincte « le résultat est-il
         suffisant ? », qui demande ~95 % pour que `surface-muted` atteigne 4.5.
         Le garde-fou connaît désormais ce seuil.
-      - **Bilan** : **12 déclarations sur 8 fichiers**, pour 23 signalements
+      - **Bilan** : **11 déclarations sur 7 fichiers**, pour 23 signalements
         initiaux. Autrement dit, les deux tiers de la liste de départ étaient du
         bruit produit par le détecteur lui-même.
+      - **Sixième angle mort, celui qu'aucun balayage ne fermera** : une surface
+        opaque **plus claire** peut vivre à l'intérieur d'un conteneur déclaré.
+        `bg-anime-accent` ne change pas entre les éditions (`--color-accent`
+        n'est défini que dans `:root`), donc sous une déclaration son
+        `text-surface-text` passait de **10.56:1 à 1.53:1** — sept boutons du
+        lecteur manga, corrigés en `text-on-accent`. Le garde-fou couvre
+        désormais ce cas **dans un même fichier** ; le cas inter-fichiers (un
+        `<Button>` rendu chez un consommateur de `Modal`) est documenté comme
+        indétectable par balayage textuel, plutôt que faussement couvert.
       - Le `bg-navy-*` mort sur ces six `Card` reste un **bug préexistant,
         séparé de ce chantier et non corrigé ici** : quelqu'un voulait un
         panneau navy, la cascade l'en a toujours empêché en silence. Même
