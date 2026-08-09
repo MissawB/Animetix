@@ -149,6 +149,17 @@ export const MangaReader: React.FC = () => {
                   </button>
                 </div>
 
+                {/* Revue finale (Finding 2, complément) : les cinq groupes de bascules
+                    ci-dessous (sens de lecture, affichage, découpage large, espacement)
+                    portent tous le même motif que le sélecteur de mode et le bouton
+                    réglages plus haut — `bg-anime-accent` (ambre fixe, jamais redéfini
+                    en nuit) associé à `text-surface-text` sur leur état actif, à
+                    l'intérieur du panneau déclaré sombre à la ligne 137. Même mesure
+                    exacte (mêmes jetons CSS, donc mêmes chiffres) : 10.56:1 (jour, sans
+                    déclaration) -> 1.53:1 (nuit forcée sur l'ambre) -> 11.29:1 avec
+                    text-on-accent. Balayé pour tout le fichier ET tout `src` — aucun
+                    autre site n'associe un fond accent opaque fixe à du texte tokenisé
+                    à l'intérieur d'un sous-arbre déclaré (voir le rapport). */}
                 {/* Reading Direction */}
                 <div className="space-y-2">
                   <label
@@ -165,7 +176,7 @@ export const MangaReader: React.FC = () => {
                       onClick={() => setReadingDirection('rtl')}
                       className={`py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all ${
                         readingDirection === 'rtl'
-                          ? 'bg-anime-accent text-surface-text'
+                          ? 'bg-anime-accent text-on-accent'
                           : 'text-surface-muted hover:text-surface-text'
                       }`}
                     >
@@ -175,7 +186,7 @@ export const MangaReader: React.FC = () => {
                       onClick={() => setReadingDirection('ltr')}
                       className={`py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all ${
                         readingDirection === 'ltr'
-                          ? 'bg-anime-accent text-surface-text'
+                          ? 'bg-anime-accent text-on-accent'
                           : 'text-surface-muted hover:text-surface-text'
                       }`}
                     >
@@ -202,7 +213,7 @@ export const MangaReader: React.FC = () => {
                           onClick={() => setPageLayout('single')}
                           className={`py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all ${
                             pageLayout === 'single'
-                              ? 'bg-anime-accent text-surface-text'
+                              ? 'bg-anime-accent text-on-accent'
                               : 'text-surface-muted hover:text-surface-text'
                           }`}
                         >
@@ -212,7 +223,7 @@ export const MangaReader: React.FC = () => {
                           onClick={() => setPageLayout('double')}
                           className={`py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all ${
                             pageLayout === 'double'
-                              ? 'bg-anime-accent text-surface-text'
+                              ? 'bg-anime-accent text-on-accent'
                               : 'text-surface-muted hover:text-surface-text'
                           }`}
                         >
@@ -256,7 +267,7 @@ export const MangaReader: React.FC = () => {
                           onClick={() => setGapSize(size)}
                           className={`py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all ${
                             gapSize === size
-                              ? 'bg-anime-accent text-surface-text'
+                              ? 'bg-anime-accent text-on-accent'
                               : 'text-surface-muted hover:text-surface-text'
                           }`}
                         >

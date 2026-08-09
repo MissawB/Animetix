@@ -4,11 +4,13 @@ import { fileURLToPath } from 'node:url';
 import { describe, it, expect } from 'vitest';
 
 // Le frontend est en `"type": "module"` : `__dirname` n'existe pas ici.
-const SRC = join(dirname(fileURLToPath(import.meta.url)), '..');
+export const SRC = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 /** Parcours maison, en chemins POSIX. Sans dépendance : les globbers présents
- *  dans node_modules ne sont que des dépendances TRANSITIVES de Vite. */
-function walk(dir: string, prefix = ''): string[] {
+ *  dans node_modules ne sont que des dépendances TRANSITIVES de Vite.
+ *  Exporté : réutilisé par `darkSurfaces.accentClash.guard.test.ts` — un seul
+ *  parcours de fichiers, pas deux implémentations à maintenir en synchronisation. */
+export function walk(dir: string, prefix = ''): string[] {
   const out: string[] = [];
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
@@ -42,7 +44,7 @@ function walk(dir: string, prefix = ''): string[] {
 // interpolés) seraient tronqués à tort. D'où le suivi d'état ci-dessous
 // plutôt qu'un simple `.replace()` global : une regex ne sait pas qu'elle
 // est « dans » une chaîne.
-function stripComments(texte: string): string {
+export function stripComments(texte: string): string {
   let out = '';
   let i = 0;
   const n = texte.length;
@@ -222,7 +224,7 @@ const VOILE = /fixed inset-0/;
  *      raison structurelle. */
 const TOKEN_TEXT =
   /text-surface-(text|muted)|text-(accent|info|warning)-ink|text-on-accent|rgb\(var\(--color-/;
-const DECLARE = /data-bs-theme="dark"/;
+export const DECLARE = /data-bs-theme="dark"/;
 
 /**
  * Fichiers où le balayage voit un conteneur sombre ET du texte tokenisé, mais
@@ -303,24 +305,24 @@ const EXCEPTIONS: Record<string, string> = {
  * classer par la seule présence du motif `bg-navy-…/NN` dans un message de
  * revue, toujours recomposer et mesurer avant de décider revert ou keep.
  *
- * SIXIÈME ANGLE MORT (revue finale, Finding 2) : ce balayage ne regarde que
- * si un descendant PERD du contraste — il n'a jamais vérifié qu'un sous-arbre
- * déclaré ne contient pas, lui, une surface OPAQUE et CLAIRE emboîtée
- * (`bg-anime-accent`, l'ambre `--color-accent`, non redéfini en nuit). Un
- * bouton d'état actif dans `MangaReader.tsx` (lignes 86/109 : le conteneur
- * du sélecteur de mode et le bouton réglages) posait `text-surface-text` —
- * correct sur le fond navy fixe du conteneur, mais le même texte se
- * retrouvait aussi sur l'ambre de l'état actif, à l'intérieur du même
- * sous-arbre déclaré : forcé à l'encre de nuit (crème) par l'ancêtre, sur un
- * fond clair. Mesuré : 10.56:1 (jour, correct, sans déclaration) -> 1.53:1
- * (nuit forcée sur l'ambre). `text-on-accent` (jeton pensé pour une surface
- * accent pleine, near-black dans les deux éditions) répare ça : 11.29:1.
- * Aucun balayage textuel ne peut voir « quel fond gagne sur CET élément » —
- * strictement le même type de limite que le troisième et le quatrième angle
- * mort ci-dessus, sur une famille de classes différente (`bg-anime-accent`
- * n'est pas dans `DARK_BG`, il n'a aucune raison d'y être : ce n'est pas un
- * fond sombre fixe, c'est un fond CLAIR fixe emboîté dans un sombre). Le
- * filet reste la lecture à la déclaration, pas ce test. */
+ * SIXIÈME ANGLE MORT (revue finale, Finding 2, puis sa revue de complétude) :
+ * ce balayage ne regarde que si un descendant PERD du contraste — il n'a
+ * jamais vérifié qu'un sous-arbre déclaré ne contient pas, lui, une surface
+ * OPAQUE et CLAIRE emboîtée (`bg-anime-accent` et toute la famille
+ * `bg-brand-*`/`bg-shu`/`bg-kon` : des fonds fixes pensés pour une encre
+ * elle aussi fixe, `text-on-accent`, pas pour `text-surface-*` qui suit le
+ * thème). Deux sites d'abord trouvés dans `MangaReader.tsx`, puis CINQ de
+ * plus par un balayage complet — la revue de complétude a montré que
+ * traiter les deux premiers comme la totalité du défaut, au lieu d'un
+ * ÉCHANTILLON à généraliser, est la même erreur qui avait laissé passer
+ * `TraditionalMode.tsx` plus tôt sur ce chantier.
+ *
+ * Testable ? PARTIELLEMENT — voir `darkSurfaces.accentClash.guard.test.ts`,
+ * qui porte le balayage (cas MÊME FICHIER, `scanAccentClash`) ET la
+ * documentation honnête de ce qu'il NE couvre PAS (composition inter-
+ * fichiers, ex. `Modal.tsx` déclaré, contenu venu de 13 autres fichiers —
+ * aucune regex ne peut suivre un graphe de composants). Déplacé dans son
+ * propre fichier : celui-ci a atteint la limite ESLint `max-lines`. */
 
 function scan(exceptions: Record<string, string> = EXCEPTIONS) {
   const coupables: string[] = [];
@@ -374,6 +376,12 @@ describe('surfaces sombres non déclarées', () => {
     expect(inutiles).toEqual([]);
   });
 });
+
+// Troisième balayage (revue de complétude de la Finding 2) : fichier séparé
+// `darkSurfaces.accentClash.guard.test.ts` — celui-ci a atteint la limite
+// ESLint `max-lines` (500) en accueillant sa documentation. Voir ce fichier
+// pour le balayage « surface accent opaque fixe + text-surface-text/muted »
+// et le sixième angle mort ci-dessus pour ce qu'il couvre et ne couvre pas.
 
 /* ────────────────────────────────────────────────────────────────────────
  * Revue finale (Finding 5) — DEUXIÈME BALAYAGE, SENS INVERSE.
