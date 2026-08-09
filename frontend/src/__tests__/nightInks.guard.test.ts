@@ -65,14 +65,26 @@ const FROZEN: Record<string, number> = {
   'pages/media/components/CharacterGraph.tsx': 1, // anneau canvas : shu littéral
 
   // --- Raison (b) : classes Tailwind arbitraires `-[#hex]` dans des chaînes
-  // `className`. La plupart sont des boutons/spinners/dégradés de marque
-  // (non-texte), mais PAS toutes : trois sites sont du texte de corps,
-  // `text-[#FDB913]` (or sur papier, 1.40:1, illisible en thème clair) —
-  // OrphanedSourcesBanner.tsx:92, OrphanedSourcesBanner.tsx:111 et
-  // MigrationDialog.tsx:177. Ce ne sont PAS des marques ; ils sont gelés
-  // faute de mieux et relèvent, comme le reste de cette raison (b), du
+  // `className`, boutons / spinners / dégradés de marque. Elles relèvent du
   // chantier voisin de migration des classes arbitraires vers les tokens
   // (`bg-warning-ink` etc.), pas de celui-ci.
+  //
+  // Cette liste a décrit trois sites comme des marques alors que ce sont des
+  // TEXTES. Une mesure, le 2026-08-09, a départagé les cas — et le critère
+  // n'est pas le rôle du texte, c'est LA SURFACE SUR LAQUELLE IL REPOSE :
+  //
+  //  - `OrphanedSourcesBanner` (×2) vit dans `MangaLibraryPage`, tokenisée
+  //    (`bg-surface-bg`). En édition du matin, l'or y mesurait 1.31:1 sur le
+  //    panneau teinté — et le `text-white/50` voisin, 1.16:1. Converti.
+  //  - `MigrationDialog` et `MigrationCandidateList` vivent dans `Modal`, dont
+  //    le fond est `bg-navy-900/95 dark:bg-[#0a0a14]` : SOMBRE DANS LES DEUX
+  //    ÉDITIONS, et sans `data-bs-theme` pour le dire. L'or y mesure 9.85:1 et
+  //    le blanc 8.83:1 — ces littéraux sont CORRECTS. Les tokeniser les ferait
+  //    tomber à 2.49 et 1.05 : la conversion serait la régression.
+  //
+  // D'où la règle pour qui reprendra ce chantier : mesurer sur la surface
+  // réelle avant de convertir. Une classe identique est juste ici et fausse
+  // trois lignes plus loin, selon le conteneur qui la porte.
   'components/forge/CyberButton.tsx': 2,
   'components/forge/ForgeReactorPanel.tsx': 2,
   'components/forge/ForgeResultDisplay.tsx': 7,
@@ -84,9 +96,10 @@ const FROZEN: Record<string, number> = {
   'features/manga-reader/components/ChapterList.tsx': 2,
   'features/manga-reader/components/ChapterReadBadge.tsx': 1,
   'features/manga-reader/offline/QueueBadge.tsx': 1,
+  // Les deux suivants rendent DANS `Modal`, sombre dans les deux éditions :
+  // leurs littéraux sont corrects, pas différés (voir la note ci-dessus).
   'features/media/library/MigrationCandidateList.tsx': 3,
   'features/media/library/MigrationDialog.tsx': 1,
-  'features/media/library/OrphanedSourcesBanner.tsx': 4,
   'features/research/pages/ResearchPapersPage.tsx': 1,
   'pages/auth/AccountSettingsPage.tsx': 1,
   'pages/auth/AIUsagePage.tsx': 3,

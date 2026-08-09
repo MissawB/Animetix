@@ -88,18 +88,18 @@ export const OrphanedSourcesBanner: React.FC = () => {
   if (visibleOrphans.length === 0 && !target) return null;
 
   return (
-    <section className="mb-6 rounded-3xl border border-[#FDB913]/30 bg-[#FDB913]/5 p-5">
-      <p className="mb-2 flex items-center gap-2 text-[10px] font-black uppercase tracking-wider text-[#FDB913]">
+    <section className="mb-6 rounded-3xl border border-warning-ink/30 bg-warning-ink/5 p-5">
+      <p className="mb-2 flex items-center gap-2 text-[10px] font-black uppercase tracking-wider text-warning-ink">
         <AlertTriangle className="h-3.5 w-3.5" />
         {t('library.orphans_title', 'Sources indisponibles')}
       </p>
-      <p className="mb-3 text-xs text-white/50">
+      <p className="mb-3 text-xs text-surface-muted">
         {t(
           'library.orphans_intro',
           "La source de ces œuvres n'est plus installée. Vous pouvez les rattacher à une autre source sans perdre votre progression.",
         )}
       </p>
-      <ul className="space-y-1 text-xs text-white/70">
+      <ul className="space-y-1 text-xs text-surface-text/70">
         {visibleOrphans.map((orphan) => (
           <li key={orphan.external_id}>
             {/* `orphan` capturé par la fermeture de CE bouton : c'est cette
@@ -108,7 +108,7 @@ export const OrphanedSourcesBanner: React.FC = () => {
             <button
               type="button"
               onClick={() => setTarget(orphan)}
-              className="underline decoration-dotted underline-offset-2 hover:text-[#FDB913]"
+              className="underline decoration-dotted underline-offset-2 hover:text-warning-ink"
             >
               {orphan.title}
             </button>
