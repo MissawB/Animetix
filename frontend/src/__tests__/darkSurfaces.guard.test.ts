@@ -330,16 +330,7 @@ function scan() {
   return coupables;
 }
 
-// SKIP jusqu'à la tâche 7 : ce garde-fou décrit encore 4 fichiers à traiter
-// (tâche 6 — 23 au départ, 20 après la tâche 3, 14 après les déclarations de
-// la tâche 4, 11 après la correction du faux positif `dark:` du même jour,
-// 7 après les déclarations/exceptions de la tâche 5, TOKEN_TEXT élargi en
-// première revue de la tâche 5 sans changer le compte, 4 après la seconde
-// revue — 4 déclarations de tâche 5 annulées (conteneurs fantômes sous
-// <Card>, jamais sombres) et 3 fichiers en plus exceptés pour le même
-// motif). Le `.skip` part quand
-// la liste est vide — pas avant.
-describe.skip('surfaces sombres non déclarées', () => {
+describe('surfaces sombres non déclarées', () => {
   it('tout conteneur sombre portant du texte tokenisé se déclare', () => {
     expect(scan().join('\n\n')).toBe('');
   });

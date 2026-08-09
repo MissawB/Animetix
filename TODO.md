@@ -103,13 +103,47 @@ _Aucun item ouvert._
       `AIDebateArenaPage.tsx` a rejoint le périmètre une fois découvert qu'elle
       importait deux constantes de `LabKit` que le plan avait déclarées mortes à
       tort.
+- [x] **Les surfaces sombres non déclarées** — _(fermé 2026-08-09)_ des
+      conteneurs à fond sombre codé en dur ne portaient pas `data-bs-theme` :
+      sombres dans les deux éditions, ils annonçaient quand même le thème du
+      **document** à leurs descendants, donc un enfant tokenisé (`text-surface-
+      text`, une encre) y résolvait la mauvaise édition — mesuré **1.07:1**
+      dans `Modal`, où rendent douze composants (le gestionnaire de catégories
+      et ses champs, entre autres). `Modal` déclaré en tâche 1 ; garde-fou
+      ajouté dans `src/__tests__/darkSurfaces.guard.test.ts` (tâche 2),
+      désormais vert (`.skip` retiré en tâche 7).
+      - **Le compte a beaucoup bougé entre le cadrage et la clôture.** Parti de
+        **23** fichiers signalés après `Modal`, le garde-fou est retombé à
+        **zéro** — mais **8 fichiers seulement** avaient réellement besoin
+        d'être déclarés. Le reste de la liste s'est vidé parce que **le
+        garde-fou lui-même avait quatre défauts**, pas parce que huit fichiers
+        suffisaient à couvrir vingt-trois signalements :
+        1. les utilitaires préfixés `dark:` sont théma-réactifs, pas des fonds
+           fixes — la regex les matchait quand même, faussant **3** fichiers ;
+        2. la même regex matchait à l'intérieur des **commentaires** : un
+           fichier qui se contentait de MENTIONNER l'attribut comptait comme
+           déclaré — un bug qui a fait échouer en silence la première
+           tentative de mutation sur `Modal.tsx` ;
+        3. `TOKEN_TEXT` ne reconnaissait que `text-surface-(text|muted)` et
+           ratait les tokens d'encre ainsi que la livraison par
+           `style={{ color: rgb(var(--color-…)) }}` — ce qui excluait à tort
+           `CognitionHubPage`, dont les glyphes mesuraient **1.92 à 2.15:1**
+           en édition du matin ;
+        4. **6 fichiers** passaient un `bg-navy-*` en `className` à `<Card>`,
+           qui compose `bg-surface-card … ${className}` (`Card.tsx:32`) et
+           gagne toujours la cascade — des **conteneurs fantômes**, jamais
+           sombres à l'écran quelle que soit l'édition.
+      - Le `bg-navy-*` mort sur ces six `Card` reste un **bug préexistant,
+        séparé de ce chantier et non corrigé ici** : quelqu'un voulait un
+        panneau navy, la cascade l'en a toujours empêché en silence.
+      - Débloque le sous-projet voisin des classes arbitraires `-[#hex]`
+        ci-dessous, qui sait maintenant sur quelle surface repose chaque
+        classe.
+
 - [ ] **314 classes Tailwind arbitraires `-[#hex]` sur 121 fichiers** —
       _(recompté 2026-08-09 : le « 277 » précédent comptait des **lignes**, pas
       des occurrences — une même ligne en porte parfois deux, comme
       `from-[#FDB913] to-[#E8442B]`. 314 occurrences sur 274 lignes.)_
-      **Préalable : [le sous-projet des surfaces sombres](docs/plans/2026-08-09-surfaces-sombres-design.md)**,
-      qui établit sur quelle surface repose chaque classe — sans quoi la
-      conversion se fait à l'aveugle.
       _(isolé 2026-08-08 en fermant les littéraux JS)_ même dette, autre forme :
       des couleurs codées en dur dans des `className`. Le garde-fou les tolère
       avec un compte FIGÉ (`FROZEN`), donc leur nombre ne peut plus croître.
@@ -121,15 +155,17 @@ _Aucun item ouvert._
       `OrphanedSourcesBanner` (×2) vit sur une page tokenisée et mesurait
       **1.31:1** en édition du matin (le `text-white/50` voisin, 1.16) — corrigé.
       `MigrationDialog:177` et `MigrationCandidateList` rendent dans `Modal`,
-      dont le fond est `bg-navy-900/95 dark:bg-[#0a0a14]`, **sombre dans les
-      deux éditions et sans `data-bs-theme` pour l'annoncer** : l'or y mesure
-      **9.85:1**, il est correct, et le tokeniser le ferait tomber à 2.49.
-      Mesurer sur la surface réelle avant de convertir : une classe identique
-      est juste ici et fausse trois lignes plus loin.
-  - **Corollaire à traiter dans ce chantier** : `Modal` est sombre en toutes
-    circonstances alors que l'application a une édition claire. Tant que c'est
-    le cas, tout contenu de modale doit rester en couleurs de nuit — ce qui
-    fige une part du chantier. Trancher le sort de `Modal` d'abord.
+      dont le fond est `bg-navy-900/95 dark:bg-[#0a0a14]`, sombre dans les deux
+      éditions et **désormais déclaré** (`data-bs-theme="dark"`, voir l'item
+      ci-dessus) : l'or y mesure **9.85:1**, il est correct, et le tokeniser le
+      ferait tomber à 2.49. Mesurer sur la surface réelle avant de convertir :
+      une classe identique est juste ici et fausse trois lignes plus loin.
+  - **Corollaire résolu** : `Modal` était sombre en toutes circonstances alors
+    que l'application a une édition claire, ce qui aurait figé une part de ce
+    chantier tant que son sort n'était pas tranché. Réglé par le sous-projet
+    des surfaces sombres ci-dessus — `Modal` reste sombre dans les deux
+    éditions, mais **déclaré**, donc son contenu peut désormais être tokenisé
+    sans craindre l'édition du matin.
 - [x] **Un mode d'échec sans aucun symptôme : coller un suffixe alpha hexadécimal sur une couleur devenue token** —
       _(découvert et verrouillé 2026-08-08)_ `` `${ink}66` `` est du CSS valide
       tant que `ink` est un littéral hex ; dès que la conversion le transforme en
