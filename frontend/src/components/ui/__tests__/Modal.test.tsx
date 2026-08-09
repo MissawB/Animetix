@@ -68,15 +68,21 @@ describe('Modal Component', () => {
 
   it('déclare son panneau comme surface sombre', () => {
     // Le panneau est `bg-navy-900/95 dark:bg-[#0a0a14]` : sombre dans les DEUX
-    // éditions. Sans cette déclaration, un enfant qui écrit `text-surface-text`
-    // reçoit l'encre de l'édition COURANTE — en matin, #16150F sur #1a1a2e,
-    // soit 1.07:1. Invisible. Douze composants rendent ici.
+    // éditions. Sans `data-bs-theme="dark"`, les tokens du compilateur CSS ne
+    // changent pas. Sans `text-surface-text` SUR LE PANNEAU, un enfant sans sa
+    // propre classe couleur hérite du parent (page light) — color est une valeur
+    // CALCULÉE, pas un token. Cette pairing sur un nœud garantit que les douze
+    // composants qui rendent ici héritent le bon texte (#f1f0e7, pas #16150F).
+    // jsdom ne calcule pas la cascade, donc on teste le couplage de l'attribut
+    // et de la classe sur ce nœud, pas le contraste final.
     render(
       <Modal isOpen onClose={vi.fn()} title="Test Dialog">
         <div>Modal Content</div>
       </Modal>,
     );
 
-    expect(screen.getByRole('dialog')).toHaveAttribute('data-bs-theme', 'dark');
+    const dialog = screen.getByRole('dialog');
+    expect(dialog).toHaveAttribute('data-bs-theme', 'dark');
+    expect(dialog).toHaveClass('text-surface-text');
   });
 });
