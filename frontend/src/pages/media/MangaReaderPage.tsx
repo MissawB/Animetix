@@ -148,7 +148,13 @@ const MangaReaderPage: React.FC = () => {
 
         {/* Bottom Navigation (Quick Chapter Switch) */}
         <footer className="fixed bottom-8 left-1/2 -translate-x-1/2 z-50">
-          <div className="bg-navy-900/90 backdrop-blur-2xl border border-surface-text/10 px-8 py-4 rounded-full shadow-2xl flex items-center gap-8">
+          {/* Fond navy fixe : il ne suit pas le thème ; le texte des boutons
+              hérite de text-surface-text posé plus haut sur la page, donc il
+              doit lire l'édition de nuit ici. */}
+          <div
+            data-bs-theme="dark"
+            className="bg-navy-900/90 backdrop-blur-2xl border border-surface-text/10 px-8 py-4 rounded-full shadow-2xl flex items-center gap-8"
+          >
             <button
               onClick={() => navigate(`/media/manga/${mediaId}/${parseFloat(chapterId!) - 1}/`)}
               disabled={parseFloat(chapterId!) <= 1}

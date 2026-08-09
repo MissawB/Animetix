@@ -80,7 +80,12 @@ export const MangaReader: React.FC = () => {
   return (
     <div className="w-full h-full flex flex-col relative">
       <div className="flex justify-center items-center gap-4 mb-12 relative">
-        <div className="bg-navy-900/80 backdrop-blur-md p-1.5 rounded-2xl flex gap-1 border border-surface-text/10">
+        {/* Fond navy fixe : il ne suit pas le thème, donc les tokens de ses
+            boutons doivent lire l'édition de nuit. */}
+        <div
+          data-bs-theme="dark"
+          className="bg-navy-900/80 backdrop-blur-md p-1.5 rounded-2xl flex gap-1 border border-surface-text/10"
+        >
           {(['traditional', 'webtoon', 'translate'] as const).map((m) => (
             <button
               key={m}
@@ -98,7 +103,10 @@ export const MangaReader: React.FC = () => {
         </div>
 
         <div className="relative">
+          {/* Fond navy fixe (état inactif) : il ne suit pas le thème, donc
+              les tokens de ce bouton doivent lire l'édition de nuit. */}
           <button
+            data-bs-theme="dark"
             onClick={() => setShowSettings(!showSettings)}
             className={`p-3.5 rounded-2xl hover:bg-surface-text/5 border transition-all ${
               showSettings
@@ -113,7 +121,13 @@ export const MangaReader: React.FC = () => {
           {/* Settings Panel Popover */}
           <AnimatePresence>
             {showSettings && (
-              <div className="absolute right-0 top-16 bg-[#090912]/95 backdrop-blur-2xl border border-surface-text/10 p-6 rounded-2xl w-80 shadow-2xl z-50 text-surface-text space-y-5">
+              // Fond sombre fixe : il ne suit pas le thème, donc les tokens
+              // de ce panneau (et de ses enfants) doivent lire l'édition de
+              // nuit.
+              <div
+                data-bs-theme="dark"
+                className="absolute right-0 top-16 bg-[#090912]/95 backdrop-blur-2xl border border-surface-text/10 p-6 rounded-2xl w-80 shadow-2xl z-50 text-surface-text space-y-5"
+              >
                 <div className="flex items-center justify-between border-b border-surface-text/5 pb-3">
                   <h3 className="text-xs font-black uppercase tracking-wider text-anime-accent flex items-center gap-2">
                     <SettingsIcon className="w-4 h-4" /> Options de lecture

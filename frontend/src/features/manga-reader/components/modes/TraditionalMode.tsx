@@ -283,7 +283,12 @@ export const TraditionalMode = () => {
       </div>
 
       {/* Info and Progress Pill */}
-      <div className="mt-8 flex items-center gap-4 text-xs font-bold text-surface-muted bg-navy-900/40 backdrop-blur-md px-6 py-2.5 rounded-full border border-surface-text/5">
+      {/* Fond navy fixe : il ne suit pas le thème, donc les tokens de cette
+          pastille doivent lire l'édition de nuit. */}
+      <div
+        data-bs-theme="dark"
+        className="mt-8 flex items-center gap-4 text-xs font-bold text-surface-muted bg-navy-900/40 backdrop-blur-md px-6 py-2.5 rounded-full border border-surface-text/5"
+      >
         <span className="uppercase tracking-widest text-[10px]">
           {isDoubleActive && nextPage ? (
             <>
