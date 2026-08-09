@@ -159,8 +159,32 @@ const DARK_BG =
   /(?<!dark:)(?:bg-navy-(7|8|9)\d\d|bg-\[#0[0-9a-f]{5}\]|bg-cyberpunk-bg|bg-anime-dark-(bg|card))/i;
 /** Un voile ne porte pas de contenu : il n'a rien à déclarer. */
 const VOILE = /fixed inset-0/;
-/** Du texte dont la couleur suit le thème. C'est lui que le fond fixe trahit. */
-const TOKEN_TEXT = /text-surface-(text|muted)/;
+/** Du texte dont la couleur suit le thème. C'est lui que le fond fixe trahit.
+ *  Élargi en revue de tâche 5 : la version d'origine ne reconnaissait que les
+ *  deux tokens de SURFACE (`text-surface-text`/`text-surface-muted`) et
+ *  ratait deux familles pourtant tout aussi théma-réactives — mesuré sur
+ *  `CognitionHubPage.tsx` (le glyphe posé sur `bg-[#020202]/80`, exclu à
+ *  tort comme « hors périmètre » avant cette revue) :
+ *   a) les tokens d'ENCRE (`text-accent-ink`, `text-info-ink`,
+ *      `text-warning-ink`, `text-on-accent`) — mêmes variables `--color-*-ink`
+ *      réalignées par édition dans `index.css` (L28-30 en matin, L60-62 en
+ *      nuit) que les tokens de surface ; un fond fixe les casse pareil.
+ *      Mesuré sur ce glyphe : 2.15:1 (info-ink), 1.93:1 (warning-ink),
+ *      1.92:1 (accent-ink) sur `bg-[#020202]/80` composité au papier du
+ *      matin — sous le seuil 3:1 (AA, marque non textuelle) — contre
+ *      3.42:1 / 7.63:1 / 4.67:1 une fois le conteneur déclaré.
+ *   b) la livraison par OBJET DE STYLE plutôt que par classe —
+ *      `style={{ color: node.hex }}` où `node.hex` vaut
+ *      `rgb(var(--color-info-ink))` : aucune regex sur les classes ne peut
+ *      voir une valeur qui transite par une variable JS avant d'atteindre
+ *      le DOM. Le signal ici est nécessairement plus grossier — la
+ *      présence littérale de `rgb(var(--color-` n'importe où dans le
+ *      fichier — car on ne peut pas, en texte brut, relier la variable JS à
+ *      l'attribut `style` qui la consomme ; c'est un signal FICHIER, pas un
+ *      signal ligne, comme `DARK_BG`/`DECLARE` le sont déjà pour la même
+ *      raison structurelle. */
+const TOKEN_TEXT =
+  /text-surface-(text|muted)|text-(accent|info|warning)-ink|text-on-accent|rgb\(var\(--color-/;
 const DECLARE = /data-bs-theme="dark"/;
 
 /**
@@ -182,23 +206,19 @@ const EXCEPTIONS: Record<string, string> = {
   // pas ici — geler ça en EXCEPTIONS aurait caché un défaut du détecteur
   // derrière une liste d'entrées "vérifiées" à la place de le réparer.
   //
-  // Tâche 5 — pages/labs/CognitionHubPage.tsx (lignes 109, 239) : la page
-  // elle-même est tokenisée (`bg-surface-bg text-surface-text` à la racine),
-  // seuls deux `<span>` isolés portent un fond fixe (`bg-[#020202]/80` et
-  // `/90`, le médaillon du glyphe de chaque synapse et le noyau central).
-  // Aucun des deux ne contient de `text-surface-text`/`text-surface-muted`
-  // imbriqué : leur seul enfant est le glyphe lui-même, dont la couleur est
-  // fixée par un `style={{ color: … }}` (priorité sur tout héritage) —
-  // jamais une classe `text-surface-*`. Ce style référence bien un TOKEN
-  // pour 3 des 7 synapses (`rgb(var(--color-info-ink))`, etc., cf. `META` en
-  // tête de fichier — le cas signalé en revue du chantier précédent
-  // « premier plan tokenisé, fond littéral »), mais c'est une encre de
-  // catégorie (`--color-info/warning/accent-ink`), pas un token de SURFACE
-  // (`--color-text`/`--color-muted`) : hors du périmètre de ce garde-fou et
-  // de ce sous-projet (voir design, « Le problème »). Un vrai bug potentiel,
-  // mais différent de celui que ce garde-fou détecte — pas corrigé ici.
-  'pages/labs/CognitionHubPage.tsx':
-    'lignes 109, 239 : fond fixe sur un <span> dont le seul enfant est un glyphe coloré par style={{ color }} (encre de catégorie ou hex littéral), aucun text-surface-* imbriqué ni hérité (le style inline prime) — voir commentaire ci-dessus',
+  // Tâche 5 (première passe) — pages/labs/CognitionHubPage.tsx avait ici une
+  // entrée EXCEPTIONS : le glyphe posé sur `bg-[#020202]/80`/`/90` est
+  // coloré par `style={{ color: node.hex }}`, jamais par une classe
+  // `text-surface-*`, donc invisible à `TOKEN_TEXT` d'origine — jugé à tort
+  // « hors périmètre ». Revue du coordinateur : `node.hex` vaut
+  // `rgb(var(--color-info-ink))` pour 3 des 7 synapses, un token
+  // THÉMA-RÉACTIF comme les tokens de surface, mesuré sous le seuil 3:1 sur
+  // ce fond fixe en édition du matin (2.15:1 / 1.93:1 / 1.92:1 selon
+  // l'encre). C'est exactement le bug de ce chantier — le détecteur avait
+  // un angle mort, pas le fichier une exception légitime. `TOKEN_TEXT`
+  // élargi ci-dessus (tokens d'encre + signal `rgb(var(--color-`) le
+  // reconnaît maintenant ; le fichier est déclaré (voir
+  // `CognitionHubPage.tsx` lignes 109/239) et cette entrée retirée.
 };
 
 /* LIMITE CONNUE, ASSUMÉE. Ce balayage raisonne au FICHIER, pas au conteneur :
@@ -246,7 +266,10 @@ function scan() {
 // SKIP jusqu'à la tâche 7 : ce garde-fou décrit encore 7 fichiers à traiter
 // (tâche 6 — 23 au départ, 20 après la tâche 3, 14 après les déclarations de
 // la tâche 4, 11 après la correction du faux positif `dark:` du même jour,
-// 7 après les déclarations/exceptions de la tâche 5). Le `.skip` part quand
+// 7 après les déclarations/exceptions de la tâche 5, TOKEN_TEXT élargi en
+// revue de la tâche 5 — tokens d'encre + signal `rgb(var(--color-` — sans
+// changer le compte : CognitionHubPage.tsx sort par déclaration au lieu
+// d'EXCEPTIONS, aucun autre fichier ne devient positif). Le `.skip` part quand
 // la liste est vide — pas avant.
 describe.skip('surfaces sombres non déclarées', () => {
   it('tout conteneur sombre portant du texte tokenisé se déclare', () => {
