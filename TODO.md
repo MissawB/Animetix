@@ -103,7 +103,13 @@ _Aucun item ouvert._
       `AIDebateArenaPage.tsx` a rejoint le périmètre une fois découvert qu'elle
       importait deux constantes de `LabKit` que le plan avait déclarées mortes à
       tort.
-- [ ] **277 classes Tailwind arbitraires `-[#hex]` sur 122 fichiers** —
+- [ ] **314 classes Tailwind arbitraires `-[#hex]` sur 121 fichiers** —
+      _(recompté 2026-08-09 : le « 277 » précédent comptait des **lignes**, pas
+      des occurrences — une même ligne en porte parfois deux, comme
+      `from-[#FDB913] to-[#E8442B]`. 314 occurrences sur 274 lignes.)_
+      **Préalable : [le sous-projet des surfaces sombres](docs/plans/2026-08-09-surfaces-sombres-design.md)**,
+      qui établit sur quelle surface repose chaque classe — sans quoi la
+      conversion se fait à l'aveugle.
       _(isolé 2026-08-08 en fermant les littéraux JS)_ même dette, autre forme :
       des couleurs codées en dur dans des `className`. Le garde-fou les tolère
       avec un compte FIGÉ (`FROZEN`), donc leur nombre ne peut plus croître.
