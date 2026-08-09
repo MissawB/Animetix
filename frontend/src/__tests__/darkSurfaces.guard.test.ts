@@ -154,9 +154,46 @@ function stripComments(texte: string): string {
  *  un faux positif systématique, pas une exception au cas par cas. Un
  *  lookbehind est préféré à un `.replace(/dark:\S+/g, '')` préalable : la
  *  regex reste la seule source de vérité, pas une regex + un pré-traitement
- *  à maintenir en synchronisation avec elle. */
+ *  à maintenir en synchronisation avec elle.
+ *
+ *  SEUIL D'OPACITÉ (revue « faux fond fixe » du même jour) : un fond
+ *  TRANSLUCIDE composité sur le papier du matin n'est pas nécessairement
+ *  sombre — sous un certain seuil d'alpha, le résultat composité est plus
+ *  proche du papier que de la couleur source, et forcer l'encre de nuit
+ *  dessus est une RÉGRESSION, pas une correction. Mesuré (compositing WCAG
+ *  exact, `--color-bg` matin `231 231 225`, `bg-navy-900` = `#1a1a2e`,
+ *  `bg-navy-950` = `#0f0f1a`) :
+ *
+ *    bg-navy-900/20  -> rgb(190 190 189)  text 9.83->1.65   muted 3.37->1.63   NUIT CASSE
+ *    bg-navy-900/50  -> rgb(129 129 136)  text 4.73->3.42   muted 1.62->1.28   NUIT CASSE
+ *    bg-navy-950/50  -> rgb(123 123 126)  text 4.33->3.74   muted 1.48->1.40   NUIT CASSE
+ *    bg-navy-900/55  -> rgb(118 118 127)  text 4.07->3.98   (quasi égal — zone morte)
+ *    bg-navy-900/60  -> rgb(108 108 118)  text 3.52->4.60   muted 1.21->1.72   NUIT AIDE
+ *    bg-navy-900/80  -> rgb( 67  67  82)  text 1.88->8.59   muted 1.55->3.21   NUIT AIDE
+ *    bg-navy-900/90  -> rgb( 47  47  64)  text 1.39->11.61  muted 2.09->4.34   NUIT AIDE
+ *
+ *  Le croisement (où l'encre de nuit devient MEILLEURE que l'encre du jour
+ *  ambiante) tombe vers 55-60 % pour `navy-900` ET `navy-950` — mesuré, pas
+ *  supposé (script `translucent_check.mjs`/`crossover.mjs`, compositing +
+ *  luminance relative WCAG standard). En dessous de 60 %, déclarer AGGRAVE
+ *  le contraste (texte clair sur un fond qui reste majoritairement clair) ;
+ *  à 60 % et au-dessus, déclarer AIDE (le composité reste majoritairement
+ *  sombre). Le seuil ci-dessous (`6\d|7\d|8\d|9\d|100`, donc 60-100 %) est
+ *  calé sur cette mesure — pas sur l'estimation « ~90 % » qui aurait
+ *  EXCLU `bg-navy-900/80`, un cas où déclarer est la bonne correction
+ *  (`MangaReader.tsx` lignes 86/109 : muté 1.55->3.21, un progrès, pas une
+ *  régression, même si 3.21 reste sous 4.5 — un problème d'encre muted trop
+ *  pâle MÊME à sa valeur de nuit sur cette surface précise, pas un problème
+ *  de déclaration, donc hors périmètre de ce garde-fou).
+ *
+ *  Étendu au même motif hex (`bg-[#0…]`) par cohérence structurelle — même
+ *  physique de compositing, même risque. PAS étendu à `bg-cyberpunk-bg` /
+ *  `bg-anime-dark-(bg|card)` : aucun usage nu (hors `dark:`) avec suffixe
+ *  d'opacité n'existe aujourd'hui dans `src` pour ces deux motifs (vérifié
+ *  par grep), donc rien à mesurer ni à corriger là — mais le même angle
+ *  mort existerait si un tel usage apparaissait. Noté, non traité ici. */
 const DARK_BG =
-  /(?<!dark:)(?:bg-navy-(7|8|9)\d\d|bg-\[#0[0-9a-f]{5}\]|bg-cyberpunk-bg|bg-anime-dark-(bg|card))/i;
+  /(?<!dark:)(?:bg-navy-(7|8|9)\d\d(?:\/(?:6\d|7\d|8\d|9\d|100))?(?![\w/])|bg-\[#0[0-9a-f]{5}\](?:\/(?:6\d|7\d|8\d|9\d|100))?(?![\w/])|bg-cyberpunk-bg|bg-anime-dark-(bg|card))/i;
 /** Un voile ne porte pas de contenu : il n'a rien à déclarer. */
 const VOILE = /fixed inset-0/;
 /** Du texte dont la couleur suit le thème. C'est lui que le fond fixe trahit.
@@ -256,16 +293,22 @@ const EXCEPTIONS: Record<string, string> = {
   // TOKEN_TEXT matche ailleurs dans le fichier (fil d'Ariane, badges),
   // pas à l'intérieur de CE conteneur-ci. Lu ligne par ligne avant
   // d'excepter — pas une exception de convenance.
-  //
-  // Note : `pages/media/StaffDetailPage.tsx` a le même genre de conteneur
-  // sans texte nested à sa ligne 106 (avatar de repli, une icône Users
-  // seule), mais n'a PAS d'entrée ici — le fichier porte déjà
-  // data-bs-theme="dark" (ligne 119, un conteneur voisin réellement
-  // tokenisé), donc `scan()` saute tout le fichier avant même de consulter
-  // EXCEPTIONS. Y ajouter une entrée ferait échouer le second test de ce
-  // fichier (exception « périmée » car DECLARE matche déjà).
   'pages/media/CharacterDetailPage.tsx':
     "ligne 110 : bg-navy-900/50 (archétype/alignement/popularité) ne contient que des spans sans classe couleur (opacity-30 uniquement) ou coloriés en text-anime-accent/text-blue-400 — aucun d'eux ne matche TOKEN_TEXT (text-surface-*, *-ink, text-on-accent, rgb(var(--color-). Le seul token de la ligne, border-surface-text/5, est une bordure, pas une couleur de texte. Le TOKEN_TEXT du fichier vient d'ailleurs (ex. ligne 52, hors de ce conteneur) — rien à déclarer ici.",
+
+  // Revue « faux fond fixe translucide » (même jour) — la déclaration à la
+  // ligne 119 a été RETIRÉE : `bg-navy-900/50` composité sur le papier du
+  // matin donne rgb(129 129 136), pas un fond sombre ; forcer l'encre de
+  // nuit dessus faisait chuter text-surface-text de 4.73:1 (jour, correct)
+  // à 3.42:1 (nuit forcée, casse) et text-surface-muted de 1.62:1 à
+  // 1.28:1 (déjà cassé avant, légèrement pire après). Sous le nouveau
+  // seuil de DARK_BG (60 %), cette ligne ne matche plus du tout — rien à
+  // excepter là. Reste seulement la ligne 106 (avatar de repli, `bg-navy-900`
+  // SANS suffixe — opaque, vraiment fixe) : un `<div>` qui ne contient
+  // qu'une icône `Users`, aucune classe `text-surface-*`/`*-ink` — même
+  // motif que `CharacterDetailPage.tsx` ci-dessus.
+  'pages/media/StaffDetailPage.tsx':
+    "ligne 106 : bg-navy-900 (opaque, avatar de repli) ne contient qu'une icône Users, aucun texte — rien à déclarer ici. La ligne 119 (bg-navy-900/50, ex-déclarée) ne matche plus DARK_BG du tout depuis le seuil d'opacité : composité rgb(129 129 136) sur le papier du matin, la déclaration cassait text-surface-text (4.73->3.42) sans réparer text-surface-muted (1.62->1.28, déjà cassé) — voir le commentaire de DARK_BG.",
 };
 
 /* LIMITE CONNUE, ASSUMÉE. Ce balayage raisonne au FICHIER, pas au conteneur :
@@ -297,7 +340,25 @@ const EXCEPTIONS: Record<string, string> = {
  * wrapper (`.bg-surface-card,…{`) — à spécificité de sélecteur égale
  * (les deux sont de simples classes), celle qui apparaît EN DERNIER dans
  * le fichier gagne. C'est la méthode qui a débusqué les six fantômes de
- * cette tâche. */
+ * cette tâche.
+ *
+ * CINQUIÈME ANGLE MORT (revue « faux fond fixe translucide », même jour) :
+ * un fond `bg-navy-…/NN` sous le seuil d'opacité (voir le commentaire de
+ * `DARK_BG`) N'EST PAS un bug de contraste à corriger en déclarant — c'est
+ * un fond qui reste majoritairement CLAIR une fois composité sur le papier
+ * du matin. Neuf déclarations de la tâche 4 avaient ce défaut : sept ont
+ * été retirées (`DeveloperPortalPage.tsx` ×3, `MLOpsConsolePage.tsx` ×3,
+ * `StaffDetailPage.tsx` ×1 — mesuré : l'encre du jour, AVANT déclaration,
+ * était correcte ou meilleure que l'encre de nuit forcée après). Cinq de
+ * ces sept étaient EN PLUS des conteneurs fantômes au sens ci-dessus (des
+ * `<Card>` dont le `bg-navy-*` perdait déjà face à `bg-surface-card`) —
+ * les deux défauts peuvent coexister sur le même site, l'un n'exclut pas
+ * l'autre. DEUX déclarations ont été GARDÉES malgré le même motif de
+ * regex (`MangaReader.tsx` lignes 86/109, `bg-navy-900/80`) : à cette
+ * opacité, le composité reste majoritairement SOMBRE, et la mesure montre
+ * que déclarer AIDE (texte 1.88->8.59, muted 1.55->3.21) — ne jamais
+ * classer par la seule présence du motif `bg-navy-…/NN` dans un message de
+ * revue, toujours recomposer et mesurer avant de décider revert ou keep. */
 
 function scan() {
   const coupables: string[] = [];

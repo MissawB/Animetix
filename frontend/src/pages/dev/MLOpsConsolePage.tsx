@@ -47,13 +47,7 @@ const MLOpsConsolePage: React.FC = () => {
           {/* DPO Feedback Loop */}
           <Card
             padding="lg"
-            // `bg-navy-950/50` : sombre dans les deux éditions. Le `<h2>` et
-            // les `<p>` (statut, Last Loss, Last Accuracy) n'ont aucune
-            // classe couleur — ils hériteraient sinon l'encre du wrapper de
-            // page (matin), pas un token. `text-surface-text` posé ici
-            // substitue le bon jeton DANS ce sous-arbre déclaré.
-            data-bs-theme="dark"
-            className="bg-navy-950/50 border-surface-text/10 rounded-xl shadow-2xl text-surface-text"
+            className="bg-navy-950/50 border-surface-text/10 rounded-xl shadow-2xl"
           >
             <h2 className="text-xl font-bold mb-4 flex items-center gap-2">
               <List className="w-5 h-5 text-purple-400" /> DPO Feedback Loop
@@ -109,10 +103,7 @@ const MLOpsConsolePage: React.FC = () => {
           {/* Adapters Management */}
           <Card
             padding="lg"
-            // Même conteneur que la carte DPO Feedback Loop ci-dessus :
-            // `bg-navy-950/50` fixe, `<h2>`/`<h3>`/`<p>` sans classe couleur.
-            data-bs-theme="dark"
-            className="bg-navy-950/50 border-surface-text/10 rounded-xl shadow-2xl text-surface-text"
+            className="bg-navy-950/50 border-surface-text/10 rounded-xl shadow-2xl"
           >
             <h2 className="text-xl font-bold mb-4 flex items-center gap-2">
               <List className="w-5 h-5 text-blue-400" />{' '}
@@ -135,12 +126,7 @@ const MLOpsConsolePage: React.FC = () => {
         {/* Placeholder for Logs */}
         <Card
           padding="lg"
-          // `bg-navy-950/50` : sombre dans les deux éditions. Le `<h2>`
-          // n'a aucune classe couleur (le `<div>` des logs, lui, porte déjà
-          // sa propre `text-surface-muted`) — `text-surface-text` posé ici
-          // couvre ce qui hérite encore de l'extérieur du sous-arbre déclaré.
-          data-bs-theme="dark"
-          className="bg-navy-950/50 border-surface-text/10 rounded-xl shadow-2xl mt-8 text-surface-text"
+          className="bg-navy-950/50 border-surface-text/10 rounded-xl shadow-2xl mt-8"
         >
           <h2 className="text-xl font-bold mb-4 flex items-center gap-2">
             <List className="w-5 h-5 text-yellow-400" />{' '}

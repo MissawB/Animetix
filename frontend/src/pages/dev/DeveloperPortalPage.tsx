@@ -121,16 +121,7 @@ const DeveloperPortalPage: React.FC = () => {
                   <Key className="w-4 h-4 text-blue-500" /> Authentification API
                 </h3>
 
-                <Card
-                  // `bg-navy-900/20` : sombre dans les deux éditions. Plusieurs
-                  // enfants (le `<p>` "Clé API Active", le `<span>` de la clé,
-                  // le `<h4>` "Accès Restreint") n'ont AUCUNE classe couleur —
-                  // ils héritent la valeur déjà calculée du wrapper de page
-                  // (`text-surface-text`, ligne 74), pas un token. `text-surface-text`
-                  // posé ici fait la substitution DANS ce sous-arbre déclaré.
-                  data-bs-theme="dark"
-                  className="bg-navy-900/20 border-surface-text/5 p-10 overflow-hidden relative group text-surface-text"
-                >
+                <Card className="bg-navy-900/20 border-surface-text/5 p-10 overflow-hidden relative group">
                   <div className="absolute top-0 right-0 p-8 opacity-5 group-hover:opacity-10 transition-opacity">
                     <Lock className="w-32 h-32 text-blue-500" />
                   </div>
@@ -229,15 +220,7 @@ const DeveloperPortalPage: React.FC = () => {
                 </h3>
 
                 <div className="space-y-6">
-                  <div
-                    // `bg-navy-900/20` : sombre dans les deux éditions. Le
-                    // `<h4>` ("/api/v1/developer/rag/") n'a aucune classe
-                    // couleur — il hériterait sinon l'encre du wrapper de
-                    // page (matin), pas un token. `text-surface-text` posé
-                    // ici substitue le bon jeton DANS ce sous-arbre déclaré.
-                    data-bs-theme="dark"
-                    className="p-8 rounded-3xl bg-navy-900/20 border border-surface-text/5 space-y-6 text-surface-text"
-                  >
+                  <div className="p-8 rounded-3xl bg-navy-900/20 border border-surface-text/5 space-y-6">
                     <div className="flex items-center justify-between">
                       <h4 className="text-lg font-black italic uppercase flex items-center gap-2">
                         <Badge className="bg-emerald-500 text-white border-none">POST</Badge>
@@ -287,15 +270,7 @@ const DeveloperPortalPage: React.FC = () => {
                 <h3 className="text-xs font-black uppercase opacity-40 mb-8 tracking-[0.2em] flex items-center gap-2">
                   <Activity className="w-4 h-4 text-emerald-500" /> System Health
                 </h3>
-                <Card
-                  // `bg-navy-900/20` : sombre dans les deux éditions. Les
-                  // `<p>` de `HealthMetric` (label/valeur) n'ont aucune classe
-                  // couleur — ils hériteraient sinon l'encre du wrapper de
-                  // page (matin), pas un token. `text-surface-text` posé ici
-                  // substitue le bon jeton DANS ce sous-arbre déclaré.
-                  data-bs-theme="dark"
-                  className="bg-navy-900/20 border-surface-text/5 p-8 space-y-8 text-surface-text"
-                >
+                <Card className="bg-navy-900/20 border-surface-text/5 p-8 space-y-8">
                   <HealthMetric label="API Latency" value="124ms" status="optimal" />
                   <HealthMetric label="Inference Availability" value="99.9%" status="optimal" />
                   <HealthMetric label="Model Load" value="12%" status="healthy" />
