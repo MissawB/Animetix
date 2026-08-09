@@ -204,6 +204,12 @@ const GraphDebuggerPage: React.FC = () => {
                   )}
                 </p>
                 <Button
+                  // `bg-black` : sombre dans les deux éditions (le hover
+                  // `hover:bg-navy-900` l'assombrit encore, il ne le fait pas
+                  // varier). Sa propre `text-surface-text` est déjà sur ce
+                  // bouton (classe propre) : sans déclaration, en édition du
+                  // matin, elle resterait l'encre du jour — sombre sur noir.
+                  data-bs-theme="dark"
                   onClick={() => cleanupMutation.mutate()}
                   disabled={cleanupMutation.isPending}
                   fullWidth
@@ -228,6 +234,9 @@ const GraphDebuggerPage: React.FC = () => {
                   )}
                 </p>
                 <Button
+                  // Même conteneur que le bouton EXECUTE CLEANUP ci-dessus :
+                  // `bg-black` fixe + `text-surface-text` propre au bouton.
+                  data-bs-theme="dark"
                   onClick={() => mergeDuplicatesMutation.mutate()}
                   disabled={mergeDuplicatesMutation.isPending}
                   fullWidth

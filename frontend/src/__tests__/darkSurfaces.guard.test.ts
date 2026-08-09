@@ -36,6 +36,26 @@ const DECLARE = /data-bs-theme="dark"/;
  */
 const EXCEPTIONS: Record<string, string> = {
   // rempli par les tâches 3 à 6
+
+  // Tâche 4 — ces trois fichiers ne contiennent PAS de fond sombre fixe. Les
+  // lignes repérées par le balayage sont `bg-surface-card dark:bg-navy-9XX` :
+  // `bg-surface-card` EST le token (papier clair en matin, cf. index.css
+  // --color-card), et `dark:bg-navy-9XX` ne s'applique QUE sous un ancêtre
+  // qui porte déjà [data-bs-theme="dark"] — donc seulement quand le document
+  // est DÉJÀ en édition de nuit. En matin, ces conteneurs sont clairs, pas
+  // sombres : le texte tokenisé qu'ils portent (encre sombre) est correct sur
+  // un fond clair. Le balayage matche la sous-chaîne "bg-navy-9XX" sans voir
+  // le préfixe "dark:" qui la conditionne. Poser data-bs-theme="dark" ici
+  // rendrait ces panneaux sombres EN MATIN AUSSI (et ferait basculer les
+  // dark: imbriqués avec eux) — un changement d'apparence non demandé, que le
+  // design du chantier exclut explicitement ("on déclare ce qu'elles sont
+  // déjà" ; ces panneaux ne sont pas déjà sombres en matin).
+  'pages/admin/AISafetyAuditPage.tsx':
+    'lignes 92, 204, 311 : bg-surface-card dark:bg-navy-950(/40), pas un fond fixe — voir commentaire ci-dessus',
+  'pages/admin/EconomicAuditPage.tsx':
+    'lignes 113, 197, 314 : bg-surface-card dark:bg-navy-950(/40), pas un fond fixe — voir commentaire ci-dessus',
+  'pages/dev/ObservabilityConsolePage.tsx':
+    'lignes 78, 176, 262 : bg-surface-card dark:bg-navy-950(/40), pas un fond fixe — voir commentaire ci-dessus',
 };
 
 /* LIMITE CONNUE, ASSUMÉE. Ce balayage raisonne au FICHIER, pas au conteneur :
