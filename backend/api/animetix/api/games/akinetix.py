@@ -1,4 +1,5 @@
 from animetix_project.logging_config import get_logger  # noqa: E402
+from core.domain.services.akinetix_engine import AkinetixEngine  # noqa: E402
 from dependency_injector.wiring import Provide, inject
 from django.utils.decorators import method_decorator
 from django_ratelimit.decorators import ratelimit
@@ -22,6 +23,40 @@ from ...serializers import (  # noqa: E402
 # ... (rest of imports unchanged)
 
 # --- AKINETIX MODE ---
+
+
+def _session_details(state, is_correct, port, validated) -> dict:
+    """Contexte de fin de partie, pour que la défaite soit analysable.
+
+    ``was_won`` seul ne distingue pas un moteur qui s'est trompé de nom d'un
+    moteur à court de tours : deux défaites qui n'appellent pas le même
+    correctif. Tout ce que l'on sait aujourd'hui de leur répartition vient
+    d'une **simulation** (docs/analysis/2026-08-09-akinetix-eig-prod-benchmark.md) ;
+    ces champs sont ce qui permettra un jour de la confronter au réel — dont
+    les taux d'ignorance par espace de noms, que `history[].attr` porte.
+    """
+    asked = len(state.asked_attrs or [])
+    rejected = list(state.rejected_guesses or [])
+
+    if is_correct:
+        outcome = "ai_won"
+    elif validated.get("give_up"):
+        outcome = "user_gave_up"
+    elif asked >= AkinetixEngine.MAX_STEPS_TOTAL:
+        outcome = "turns_spent"
+    elif len(rejected) >= AkinetixEngine.MAX_GUESSES:
+        outcome = "guesses_spent"
+    else:
+        outcome = "wrong_guess"
+
+    return {
+        "outcome": outcome,
+        "difficulty": port.get("akinetix_difficulty", "Normal"),
+        "questions_asked": asked,
+        "rejected_guesses": rejected,
+        "final_guess": state.ai_guess,
+        "confidence": state.confidence,
+    }
 
 
 class AkinetixGameStateView(CpuGameAPIView):
@@ -85,9 +120,9 @@ class AkinetixGameStartView(CpuGameAPIView):
 
         # Difficulty bounds the candidate pool to the top-N most popular works
         # (Easy = famous, Impossible = whole catalogue). Catalogue is pop-sorted.
-        from ...services import AKINETIX_DIFFICULTY_RANK  # noqa: E402
+        from ...services import akinetix_pool_limit  # noqa: E402
 
-        limit = AKINETIX_DIFFICULTY_RANK.get(difficulty)
+        limit = akinetix_pool_limit(media_type, difficulty)
         db = cat_data["db"][:limit] if limit else cat_data["db"]
 
         game_state = akinetix_service.start_new_game(db)
@@ -150,9 +185,9 @@ class AkinetixGameAnswerView(CpuGameAPIView):
             )
 
         # Same difficulty slice as at start: state.probs is sized on that pool.
-        from ...services import AKINETIX_DIFFICULTY_RANK  # noqa: E402
+        from ...services import akinetix_pool_limit  # noqa: E402
 
-        limit = AKINETIX_DIFFICULTY_RANK.get(port.get("akinetix_difficulty", ""))
+        limit = akinetix_pool_limit(media_type, port.get("akinetix_difficulty", ""))
         db = cat_data["db"][:limit] if limit else cat_data["db"]
 
         new_state = akinetix_service.process_answer(db, state, answer)
@@ -213,10 +248,10 @@ class AkinetixGameConfirmView(CpuGameAPIView):
         if not is_correct and not serializer.validated_data.get("give_up", False):
             cat_data = catalog_service.load_data(media_type)
             if cat_data:
-                from ...services import AKINETIX_DIFFICULTY_RANK  # noqa: E402
+                from ...services import akinetix_pool_limit  # noqa: E402
 
-                limit = AKINETIX_DIFFICULTY_RANK.get(
-                    port.get("akinetix_difficulty", "")
+                limit = akinetix_pool_limit(
+                    media_type, port.get("akinetix_difficulty", "")
                 )
                 db = cat_data["db"][:limit] if limit else cat_data["db"]
                 # `reject_guess` mute l'état en place et le rend : `state`
@@ -313,6 +348,9 @@ class AkinetixGameConfirmView(CpuGameAPIView):
                 q.model_dump() if hasattr(q, "model_dump") else q for q in state.history
             ],
             was_won=is_correct,
+            details=_session_details(
+                state, is_correct, port, serializer.validated_data
+            ),
         )
 
         # Reset the Akinetix session state

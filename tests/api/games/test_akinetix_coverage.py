@@ -27,6 +27,8 @@ def _state(**kwargs):
         ai_guess=None,
         is_daily=False,
         confidence=0.0,
+        asked_attrs=[],
+        rejected_guesses=[],
     )
     defaults.update(kwargs)
     return SimpleNamespace(**defaults)
@@ -466,3 +468,110 @@ def test_give_up_skips_the_relaunch(api_client):
     assert resp.status_code == 200
     assert resp.json()["user_won"] is True
     ak.reject_guess.assert_not_called()
+
+
+# --------------------------------------------------------------------------- #
+# Telemetrie : `was_won` seul ne dit pas COMMENT la partie s'est terminee.
+# --------------------------------------------------------------------------- #
+@pytest.mark.django_db
+def test_confirm_records_the_outcome_and_the_asked_attributes(api_client):
+    from animetix.models import GameplaySession
+
+    ak = MagicMock()
+    ak.engine.MAX_GUESSES = 3
+    ak.get_state.return_value = _state(
+        current_q="Q?",
+        ai_guess="Goku",
+        asked_attrs=[f"genre:G{i}" for i in range(25)],
+        rejected_guesses=["Luffy"],
+        confidence=0.91,
+        history=[
+            SimpleNamespace(
+                model_dump=lambda: {"q": "Q?", "a": "OUI", "attr": "genre:G0"}
+            )
+        ],
+    )
+    with container.core.akinetix_service.override(providers.Object(ak)):
+        resp = api_client.post(
+            reverse("api_akinetix_confirm"),
+            {"correct": True},
+            format="json",
+        )
+    assert resp.status_code == 200
+    session = GameplaySession.objects.filter(game_mode="akinetix").latest("created_at")
+    assert session.details["outcome"] == "ai_won"
+    assert session.details["questions_asked"] == 25
+    assert session.details["rejected_guesses"] == ["Luffy"]
+    assert session.details["confidence"] == 0.91
+    # L'espace de noms de la question est ce qui permettra de mesurer un jour
+    # les taux d'ignorance, aujourd'hui simules sur une grille declaree.
+    assert session.history[0]["attr"] == "genre:G0"
+
+
+@pytest.mark.django_db
+def test_confirm_distinguishes_a_wrong_guess_from_a_spent_budget(api_client):
+    """Deux defaites, deux correctifs differents : elles ne doivent pas se
+    confondre dans la meme ligne `was_won=False`."""
+    from animetix.models import GameplaySession
+
+    cat = MagicMock()
+    cat.load_data.return_value = _CAT
+    cases = {
+        "turns_spent": dict(
+            asked_attrs=[f"a{i}" for i in range(25)], rejected_guesses=[]
+        ),
+        "guesses_spent": dict(asked_attrs=["a0"], rejected_guesses=["A", "B", "C"]),
+    }
+    for expected, state_kwargs in cases.items():
+        ak = MagicMock()
+        ak.engine.MAX_GUESSES = 3
+        ak.get_state.return_value = _state(
+            current_q="Q?", ai_guess="Goku", confidence=0.5, **state_kwargs
+        )
+        ak.reject_guess.return_value = _state(ai_guess="Goku", game_over=True)
+        with container.core.akinetix_service.override(providers.Object(ak)):
+            with container.core.catalog_service.override(providers.Object(cat)):
+                resp = api_client.post(
+                    reverse("api_akinetix_confirm"),
+                    {"correct": False, "actual_target": "Luffy"},
+                    format="json",
+                )
+        assert resp.status_code == 200, expected
+        session = GameplaySession.objects.filter(game_mode="akinetix").latest(
+            "created_at"
+        )
+        assert session.details["outcome"] == expected
+
+
+# --------------------------------------------------------------------------- #
+# Vivier de candidats : Game n'a que 37 attributs distincts, donc un plafond
+# de reussite de 47,6 % a 500 oeuvres, mesure independamment de l'algorithme.
+# --------------------------------------------------------------------------- #
+def test_the_shared_rank_is_untouched_for_the_five_other_games():
+    """Six jeux partagent AKINETIX_DIFFICULTY_RANK : la derogation ne doit pas
+    deborder sur eux."""
+    from animetix.services import AKINETIX_DIFFICULTY_RANK, akinetix_pool_limit
+
+    for media_type in ("Anime", "Manga", "Movie", "Character"):
+        for difficulty, expected in AKINETIX_DIFFICULTY_RANK.items():
+            assert akinetix_pool_limit(media_type, difficulty) == expected
+
+
+def test_game_gets_a_pool_it_can_actually_discriminate():
+    from animetix.services import akinetix_pool_limit
+
+    limits = [
+        akinetix_pool_limit("Game", d) for d in ("Easy", "Normal", "Hard", "Impossible")
+    ]
+    assert limits == [40, 75, 150, 500]
+    # Le curseur doit VRAIMENT changer quelque chose : avant, le catalogue Game
+    # ne comptant que 500 entrees, trois difficultes sur quatre servaient le
+    # meme pool.
+    assert len(set(limits)) == 4
+
+
+def test_an_unknown_difficulty_falls_through_as_before():
+    from animetix.services import akinetix_pool_limit
+
+    assert akinetix_pool_limit("Anime", "Nightmare") is None
+    assert akinetix_pool_limit("Game", "Nightmare") is None

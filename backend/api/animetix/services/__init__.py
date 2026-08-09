@@ -26,6 +26,44 @@ AKINETIX_DIFFICULTY_RANK = {
     "Impossible": 2000,
 }
 
+# Dérogation propre à Akinetix classique. Le rang ci-dessus est partagé par six
+# jeux aux mécaniques différentes (Emoji, Qui est-ce ?, Animinator…) et n'est
+# donc pas touché ; seul Akinetix, qui devine par questions sur les attributs,
+# dépend du POUVOIR DISCRIMINANT du catalogue et pas seulement de sa taille.
+#
+# Mesuré le 2026-08-09 (`scripts/benchmark/akinetix_eig/ceiling.py`) : deux
+# œuvres à ensemble d'attributs identique sont indistinguables par n'importe
+# quelle suite de questions, donc le taux de réussite est borné par
+# (signatures distinctes / œuvres). Sur Anime, Manga et Movie ce plafond vaut
+# 98 à 100 % à toutes les difficultés — le rang partagé leur convient. Sur
+# **Game**, le catalogue ne porte que 37 attributs distincts (2 à 3 par jeu) :
+#
+#     40 œuvres → plafond 90,0 %      150 œuvres → plafond 56,0 %
+#     75 œuvres → plafond 70,7 %      500 œuvres → plafond 47,6 %
+#
+# Le banc y mesurait 47,0 % contre un oracle PARFAIT : le moteur était déjà à
+# la borne. Et comme le catalogue Game ne compte que 500 entrées, « Normal »,
+# « Difficile » et « Impossible » servaient exactement le même pool — trois
+# réglages pour un seul jeu. Les bornes ci-dessous rendent au curseur un effet
+# réel et mettent « Facile » à un niveau gagnable. **Ce n'est pas un correctif
+# de fond** : la vraie limite est que Game n'a presque pas d'attributs.
+AKINETIX_POOL_OVERRIDES = {
+    "Game": {"Easy": 40, "Normal": 75, "Hard": 150, "Impossible": 500},
+}
+
+
+def akinetix_pool_limit(media_type, difficulty):
+    """Taille du vivier de candidats pour Akinetix, dérogation comprise.
+
+    Rend ``None`` pour une difficulté inconnue, comme le ``.get()`` qu'elle
+    remplace : l'appelant sert alors le catalogue entier.
+    """
+    overrides = AKINETIX_POOL_OVERRIDES.get(media_type)
+    if overrides and difficulty in overrides:
+        return overrides[difficulty]
+    return AKINETIX_DIFFICULTY_RANK.get(difficulty)
+
+
 # Legacy bridges removed. Directly use the DI Container (get_container()) for all domain services.
 
 

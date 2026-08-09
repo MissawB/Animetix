@@ -8,6 +8,12 @@ class AkinetixQuestion(BaseModel):
 
     q: str
     a: str
+    # Attribut technique derrière la question (``genre:Action``, ``studio:MAPPA``…).
+    # Le texte seul ne permet pas de retrouver l'espace de noms, or c'est LUI qui
+    # décide si le joueur pouvait raisonnablement répondre : tout ce qu'on sait
+    # aujourd'hui du taux d'ignorance vient d'une grille simulée, faute de trace.
+    # Optionnel : les parties d'avant le 2026-08-09 n'en portent pas.
+    attr: Optional[str] = None
 
 
 class AkinetixGameState(BaseModel):

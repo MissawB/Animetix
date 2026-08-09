@@ -1,25 +1,30 @@
-"""Banc apparie : EIG exact contre l'equilibre du partage, sur le catalogue servi.
+"""Banc apparie pour Akinetix, sur le catalogue reellement servi.
 
-Chaque partie est jouee par TOUTES les politiques demandees, sur la meme cible
-et la meme graine d'oracle. C'est cet appariement -- propriete du code, pas
+Chaque partie est jouee par TOUS les bras demandes, sur la meme cible et la
+meme graine d'oracle. C'est cet appariement -- propriete du code, pas
 coincidence de consommation de RNG -- qui permet McNemar et Wilcoxon plutot que
 des proportions independantes dont l'erreur type ecraserait l'ecart mesure.
 
-Le bras ``full`` (meme critere que ``legacy``, sans la troncature a 200
-attributs) sert a separer ce qui revient au critere d'information de ce qui
-revient au simple fait de regarder tout le pool.
+Un bras est une politique de question ET un reglage d'arret (cf. `arms.py`) :
+la mesure a montre que la selection n'est plus le facteur limitant, les
+defaites venant de la regle d'arret. Le bras `full` (meme critere que `legacy`,
+sans la troncature a 200 attributs) sert a separer ce qui revient au critere de
+ce qui revient au fait de regarder tout le pool.
+
+Le dernier bras de la liste est le CANDIDAT : tous les autres lui sont compares.
 
 Stochastique, donc hors CI ; ses fonctions pures sont testees dans
 tests/benchmark/test_akinetix_eig_bench.py. Chiffres publies dans
 docs/analysis/2026-08-09-akinetix-eig-prod-benchmark.md.
 
 Usage :
-    python scripts/benchmark/akinetix_eig/bench.py --games 300 --difficulty Normal
-    python scripts/benchmark/akinetix_eig/bench.py --sweep --policies legacy full eig \\
-        --seeds 42 43 44 --json out.json
+    python scripts/benchmark/akinetix_eig/bench.py --arms legacy full eig --games 300
+    python scripts/benchmark/akinetix_eig/bench.py --arms eig eig+resume --sweep
+    python scripts/benchmark/akinetix_eig/bench.py --arms eig+resume@0.8 eig+resume@0.6
 """
 
 import argparse
+import collections
 import json
 import os
 import random
@@ -38,6 +43,7 @@ for _path in (
         sys.path.insert(0, _path)
 
 from scripts.benchmark.akinetix_eig import catalog as catalog_mod  # noqa: E402
+from scripts.benchmark.akinetix_eig.arms import Arm, parse_arm  # noqa: E402
 from scripts.benchmark.akinetix_eig.oracle import OracleConfig, answer  # noqa: E402
 from scripts.benchmark.akinetix_eig.paired import (  # noqa: E402
     mcnemar_exact,
@@ -45,23 +51,31 @@ from scripts.benchmark.akinetix_eig.paired import (  # noqa: E402
     wilcoxon_signed,
 )
 from scripts.benchmark.akinetix_eig.policies import (  # noqa: E402
-    ALL_POLICIES,
     SUBSTITUTED_POLICIES,
     make_policy,
 )
 
 DONT_KNOW_GRID = (0.0, 0.1, 0.2, 0.3)
-CANDIDATE = "eig"
+
+# Modes de fin, pour ne pas confondre deux defaites qui n'appellent pas le meme
+# correctif : un nom faux prononce trop tot n'est pas un budget epuise.
+WON = "won"
+WRONG_GUESS = "wrong_guess"
+GUESSES_SPENT = "guesses_spent"
+TURNS_SPENT = "turns_spent"
+NO_QUESTION = "no_question"
 
 
 @dataclass
 class GameResult:
     turns: int
     won: bool
+    guesses: int
+    mode: str
 
 
-def build_engine(fine_attributes: Dict, seed: int, policy: str, memoise: bool = True):
-    """Moteur de jeu reel, avec la politique demandee.
+def build_engine(fine_attributes: Dict, seed: int, arm: Arm, memoise: bool = True):
+    """Moteur de jeu reel, regle selon le bras.
 
     Trois fonctions du moteur sont memoisees : ``_prepare_classical_data``,
     ``_item_tags`` et ``_item_attribute_set``. Toutes trois sont PURES et leurs
@@ -82,9 +96,16 @@ def build_engine(fine_attributes: Dict, seed: int, policy: str, memoise: bool = 
     catalog_service.get_akinetix_attributes.return_value = fine_attributes
     engine = AkinetixEngine(catalog_service, rng=random.Random(seed))
 
-    if policy in SUBSTITUTED_POLICIES:
+    # Regle d'arret : pose sur l'INSTANCE, jamais sur la classe, sinon un bras
+    # contaminerait tous les suivants.
+    if arm.threshold is not None:
+        engine.PROBABILITY_THRESHOLD = arm.threshold
+    if arm.min_steps is not None:
+        engine.MIN_STEPS_BEFORE_GUESS = arm.min_steps
+
+    if arm.policy in SUBSTITUTED_POLICIES:
         engine._propose_classical_question = make_policy(  # type: ignore[method-assign]
-            engine, policy
+            engine, arm.policy
         )
     if not memoise:
         return engine
@@ -128,6 +149,14 @@ def build_engine(fine_attributes: Dict, seed: int, policy: str, memoise: bool = 
     return engine
 
 
+def _loss_mode(engine, state) -> str:
+    if len(state.asked_attrs) >= engine.MAX_STEPS_TOTAL:
+        return TURNS_SPENT
+    if len(state.rejected_guesses) >= engine.MAX_GUESSES:
+        return GUESSES_SPENT
+    return WRONG_GUESS
+
+
 def play_game(
     engine,
     db: List[Dict],
@@ -135,21 +164,41 @@ def play_game(
     target: Dict,
     cfg: OracleConfig,
     seed: int,
+    allow_resume: bool = False,
 ) -> GameResult:
-    """Une partie complete contre le joueur simule."""
+    """Une partie complete contre le joueur simule.
+
+    ``allow_resume`` reproduit ce que le joueur peut faire depuis le 2026-08-09 :
+    refuser une proposition, ce qui elimine le titre et relance le
+    questionnement. Sans ce drapeau, la partie s'arrete a la premiere
+    proposition -- l'ancien comportement, garde pour la comparaison appariee.
+    """
     oracle_rng = random.Random(seed)
     state = engine.start_game(db, mode="classical")
-    turns = 0
-    while not state.game_over:
+    turns, guesses = 0, 0
+
+    while True:
+        if state.game_over:
+            guesses += 1
+            if state.ai_guess == target.get("title"):
+                return GameResult(turns, True, guesses, WON)
+            if not allow_resume:
+                return GameResult(turns, False, guesses, _loss_mode(engine, state))
+            state = engine.reject_guess(db, state)
+            if state.game_over:
+                return GameResult(turns, False, guesses, _loss_mode(engine, state))
+            continue
+
         if not state.current_attr:
-            break
+            return GameResult(turns, False, guesses, NO_QUESTION)
+
         has_attr = engine._check_attribute_instance(
             target, state.current_attr, fine_attributes
         )
-        reply = answer(has_attr, cfg, oracle_rng)
-        state = engine.process_answer(db, state, reply, mode="classical")
+        state = engine.process_answer(
+            db, state, answer(has_attr, cfg, oracle_rng), mode="classical"
+        )
         turns += 1
-    return GameResult(turns=turns, won=state.ai_guess == target.get("title"))
 
 
 def run_paired(
@@ -157,12 +206,15 @@ def run_paired(
     cfg: OracleConfig,
     games: int,
     seed: int,
-    policies: Tuple[str, ...] = ("legacy", CANDIDATE),
+    arms: Tuple[Arm, ...],
 ) -> Dict:
-    """Joue `games` parties avec toutes les politiques sur les memes cibles."""
+    """Joue `games` parties avec tous les bras sur les memes cibles.
+
+    Le DERNIER bras est le candidat ; les autres lui sont compares.
+    """
     from core.domain.services.akinetix_engine import AkinetixEngine
 
-    probe = build_engine(substrate.fine_attributes, seed, CANDIDATE)
+    probe = build_engine(substrate.fine_attributes, seed, arms[-1])
     items, attributes = probe._prepare_classical_data(
         substrate.items, substrate.fine_attributes
     )
@@ -172,14 +224,14 @@ def run_paired(
     rng = random.Random(seed)
     plan = [(rng.randrange(len(items)), rng.randrange(2**31)) for _ in range(games)]
 
-    results: Dict[str, List[GameResult]] = {policy: [] for policy in policies}
+    results: Dict[str, List[GameResult]] = {arm.label: [] for arm in arms}
     for game_index, (target_index, oracle_seed) in enumerate(plan):
         target = items[target_index]
-        for policy in policies:
+        for arm in arms:
             engine = build_engine(
-                substrate.fine_attributes, seed * 1000 + game_index, policy
+                substrate.fine_attributes, seed * 1000 + game_index, arm
             )
-            results[policy].append(
+            results[arm.label].append(
                 play_game(
                     engine,
                     substrate.items,
@@ -187,30 +239,24 @@ def run_paired(
                     target,
                     cfg,
                     oracle_seed,
+                    allow_resume=arm.resume,
                 )
             )
 
-    wins = {p: [r.won for r in rs] for p, rs in results.items()}
-    turns = {p: [r.turns for r in rs] for p, rs in results.items()}
+    wins = {label: [r.won for r in rs] for label, rs in results.items()}
+    turns = {label: [r.turns for r in rs] for label, rs in results.items()}
+    candidate = arms[-1].label
 
-    comparisons = []
-    if CANDIDATE in results:
-        for baseline in policies:
-            if baseline == CANDIDATE:
-                continue
-            comparisons.append(
-                {
-                    "baseline": baseline,
-                    "candidate": CANDIDATE,
-                    "mcnemar": mcnemar_exact(wins[baseline], wins[CANDIDATE]),
-                    "wilcoxon_turns": wilcoxon_signed(
-                        turns[baseline], turns[CANDIDATE]
-                    ),
-                    "turns_diff_ci": paired_mean_diff_ci(
-                        turns[baseline], turns[CANDIDATE]
-                    ),
-                }
-            )
+    comparisons = [
+        {
+            "baseline": arm.label,
+            "candidate": candidate,
+            "mcnemar": mcnemar_exact(wins[arm.label], wins[candidate]),
+            "wilcoxon_turns": wilcoxon_signed(turns[arm.label], turns[candidate]),
+            "turns_diff_ci": paired_mean_diff_ci(turns[arm.label], turns[candidate]),
+        }
+        for arm in arms[:-1]
+    ]
 
     return {
         "substrate": substrate.label,
@@ -223,12 +269,20 @@ def run_paired(
         "games": games,
         "seed": seed,
         "max_steps": AkinetixEngine.MAX_STEPS_TOTAL,
+        "max_guesses": AkinetixEngine.MAX_GUESSES,
         "policies": {
-            policy: {
-                "win_rate": sum(wins[policy]) / games,
-                "mean_turns": sum(turns[policy]) / games,
+            label: {
+                "win_rate": sum(wins[label]) / games,
+                "mean_turns": sum(turns[label]) / games,
+                "mean_guesses": sum(r.guesses for r in rs) / games,
+                "modes": {
+                    mode: count / games
+                    for mode, count in sorted(
+                        collections.Counter(r.mode for r in rs).items()
+                    )
+                },
             }
-            for policy in policies
+            for label, rs in results.items()
         },
         "comparisons": comparisons,
     }
@@ -243,8 +297,8 @@ def format_rows(result: Dict) -> List[str]:
         head
         + " | "
         + " | ".join(
-            f"{policy} {stats['win_rate']:6.1%} / {stats['mean_turns']:5.2f} t"
-            for policy, stats in result["policies"].items()
+            f"{label} {stats['win_rate']:6.1%} / {stats['mean_turns']:5.2f} t"
+            for label, stats in result["policies"].items()
         )
     ]
     for comparison in result["comparisons"]:
@@ -254,6 +308,11 @@ def format_rows(result: Dict) -> List[str]:
             f"McNemar p={mcnemar['p_value']:.4g} (b10={mcnemar['b10']}, b01={mcnemar['b01']}) | "
             f"tours {ci['diff']:+.2f} [{ci['lo']:+.2f}, {ci['hi']:+.2f}]"
         )
+    for label, stats in result["policies"].items():
+        modes = " ".join(
+            f"{mode} {share:.1%}" for mode, share in stats["modes"].items()
+        )
+        rows.append(f"{'':>{len(head)}} | {label} : {modes}")
     return rows
 
 
@@ -268,16 +327,15 @@ def format_dispersion(results: List[Dict]) -> List[str]:
     for key, group in grouped.items():
         if len(group) < 2:
             continue
-        for comparison_index in range(len(group[0]["comparisons"])):
-            diffs = [
-                g["comparisons"][comparison_index]["turns_diff_ci"]["diff"]
-                for g in group
-            ]
-            baseline = group[0]["comparisons"][comparison_index]["baseline"]
+        for index in range(len(group[0]["comparisons"])):
+            diffs = [g["comparisons"][index]["turns_diff_ci"]["diff"] for g in group]
+            comparison = group[0]["comparisons"][index]
             lines.append(
-                f"{key[0][:6]:>6}/{key[1]:<10} {key[2]:>15} | {baseline} vs {CANDIDATE} "
-                f"sur {len(group)} graines : ecart tours moyen {statistics.mean(diffs):+.2f}, "
-                f"min {min(diffs):+.2f}, max {max(diffs):+.2f}"
+                f"{key[0][:6]:>6}/{key[1]:<10} {key[2]:>15} | "
+                f"{comparison['baseline']} vs {comparison['candidate']} "
+                f"sur {len(group)} graines : ecart tours moyen "
+                f"{statistics.mean(diffs):+.2f}, min {min(diffs):+.2f}, "
+                f"max {max(diffs):+.2f}"
             )
     return lines
 
@@ -310,7 +368,10 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--dont-know", type=float, default=0.0)
     parser.add_argument("--substrate", default="sql", choices=("sql", "json"))
     parser.add_argument(
-        "--policies", nargs="+", default=["legacy", CANDIDATE], choices=ALL_POLICIES
+        "--arms",
+        nargs="+",
+        default=["legacy", "eig"],
+        help="bras <politique>[+resume][@seuil][:min_questions] ; le DERNIER est le candidat",
     )
     parser.add_argument(
         "--sweep", action="store_true", help="balaye difficultes x regimes x dont_know"
@@ -337,6 +398,8 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--json", dest="json_out", default=None)
     args = parser.parse_args(argv)
 
+    arms = tuple(parse_arm(label) for label in args.arms)
+
     substrates: Dict[Tuple[str, str], catalog_mod.Substrate] = {}
     results = []
     for media_type in args.media_types:
@@ -349,9 +412,7 @@ def main(argv: Optional[List[str]] = None) -> int:
                     prefer=args.substrate,
                 )
             for seed in args.seeds:
-                result = run_paired(
-                    substrates[key], cfg, args.games, seed, tuple(args.policies)
-                )
+                result = run_paired(substrates[key], cfg, args.games, seed, arms)
                 results.append(result)
                 for row in format_rows(result):
                     print(row, flush=True)

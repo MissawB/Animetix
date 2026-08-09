@@ -180,7 +180,9 @@ class AkinetixEngine:
             )
             asked_attrs.add(state.current_attr)
 
-        state.history.append(AkinetixQuestion(q=state.current_q, a=raw_answer))
+        state.history.append(
+            AkinetixQuestion(q=state.current_q, a=raw_answer, attr=state.current_attr)
+        )
         state.probs = probs.tolist()
         state.asked_attrs = list(asked_attrs)
 
@@ -459,7 +461,9 @@ class AkinetixEngine:
         if state.current_attr:
             asked_attrs.append(state.current_attr)
 
-        state.history.append(AkinetixQuestion(q=state.current_q, a=raw_answer))
+        state.history.append(
+            AkinetixQuestion(q=state.current_q, a=raw_answer, attr=state.current_attr)
+        )
         steps = len(state.history)
 
         # Reconstruire un env partiel pour la décision

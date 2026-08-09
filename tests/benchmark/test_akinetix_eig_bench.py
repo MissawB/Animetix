@@ -290,6 +290,7 @@ def test_memoisation_does_not_change_any_outcome(policy, with_fine):
     Un cache indexe sur le seul item confond ces deux vues et deplace des tours
     -- c'est exactement le defaut que ce parametre a attrape.
     """
+    from scripts.benchmark.akinetix_eig.arms import parse_arm
     from scripts.benchmark.akinetix_eig.bench import build_engine, play_game
 
     db = _toy_catalog()
@@ -307,9 +308,215 @@ def test_memoisation_does_not_change_any_outcome(policy, with_fine):
         outcomes = []
         for memoise in (True, False):
             engine = build_engine(
-                fine, seed=100 + game_index, policy=policy, memoise=memoise
+                fine, seed=100 + game_index, arm=parse_arm(policy), memoise=memoise
             )
             outcomes.append(play_game(engine, db, fine, target, cfg, seed=game_index))
         assert (
             outcomes[0] == outcomes[1]
         ), f"{policy}, fine={with_fine}, partie {game_index}"
+
+
+# --- Bras (politique + regle d'arret) -------------------------------------
+
+
+def test_arm_labels_round_trip():
+    """La forme canonique doit se relire : c'est elle qui nomme les colonnes."""
+    from scripts.benchmark.akinetix_eig.arms import parse_arm
+
+    for label in (
+        "eig",
+        "legacy",
+        "full",
+        "eig+resume",
+        "eig+resume@0.6",
+        "legacy@0.9:8",
+    ):
+        assert parse_arm(label).label == label
+
+
+def test_arm_parses_every_component():
+    from scripts.benchmark.akinetix_eig.arms import parse_arm
+
+    arm = parse_arm("eig+resume@0.65:3")
+    assert arm.policy == "eig"
+    assert arm.resume is True
+    assert arm.threshold == pytest.approx(0.65)
+    assert arm.min_steps == 3
+
+
+def test_arm_defaults_to_the_engine_settings():
+    """Sans @ ni :, le bras ne doit RIEN imposer -- sinon le bras de reference
+    ne serait plus le moteur servi."""
+    from scripts.benchmark.akinetix_eig.arms import parse_arm
+
+    arm = parse_arm("eig")
+    assert arm.threshold is None
+    assert arm.min_steps is None
+    assert arm.resume is False
+
+
+@pytest.mark.parametrize(
+    "label", ["nope", "eig@0", "eig@1.5", "eig:-1", "eig@abc", "eig:x", "resume"]
+)
+def test_malformed_arms_are_rejected(label):
+    from scripts.benchmark.akinetix_eig.arms import parse_arm
+
+    with pytest.raises(ValueError):
+        parse_arm(label)
+
+
+# --- Poursuite apres une proposition refusee ------------------------------
+
+
+def _forced_guess_engine(fine, arm):
+    """Moteur qui propose des la premiere occasion (seuil au plancher)."""
+    from scripts.benchmark.akinetix_eig.bench import build_engine
+
+    return build_engine(fine, seed=5, arm=arm)
+
+
+def test_without_resume_a_wrong_guess_ends_the_game():
+    """L'ancien comportement, garde comme terme de comparaison appariee."""
+    from scripts.benchmark.akinetix_eig.arms import parse_arm
+    from scripts.benchmark.akinetix_eig.bench import WON, play_game
+
+    db = _toy_catalog()
+    arm = parse_arm("eig@0.05:1")  # devine des le premier tour
+    result = play_game(
+        _forced_guess_engine({}, arm),
+        db,
+        {},
+        db[7],
+        OracleConfig(regime="truthful"),
+        seed=1,
+        allow_resume=False,
+    )
+    assert result.guesses == 1
+    if result.mode != WON:
+        assert result.won is False
+
+
+def test_resume_lets_the_engine_propose_again():
+    """Le coeur de la livraison : une proposition refusee n'arrete plus tout."""
+    from scripts.benchmark.akinetix_eig.arms import parse_arm
+    from scripts.benchmark.akinetix_eig.bench import play_game
+
+    db = _toy_catalog()
+    arm = parse_arm("eig+resume@0.05:1")
+    result = play_game(
+        _forced_guess_engine({}, arm),
+        db,
+        {},
+        db[7],
+        OracleConfig(regime="truthful"),
+        seed=1,
+        allow_resume=True,
+    )
+    # Soit il finit par tomber juste, soit il a bien consomme ses propositions :
+    # dans les deux cas il en a fait PLUS d'une, ce qui etait impossible avant.
+    assert result.guesses > 1 or result.won
+
+
+def test_resume_never_exceeds_the_guess_budget():
+    from core.domain.services.akinetix_engine import AkinetixEngine
+
+    from scripts.benchmark.akinetix_eig.arms import parse_arm
+    from scripts.benchmark.akinetix_eig.bench import play_game
+
+    db = _toy_catalog()
+    arm = parse_arm("eig+resume@0.05:1")
+    for seed in range(6):
+        result = play_game(
+            _forced_guess_engine({}, arm),
+            db,
+            {},
+            db[seed * 6],
+            OracleConfig(regime="noisy"),
+            seed=seed,
+            allow_resume=True,
+        )
+        assert result.guesses <= AkinetixEngine.MAX_GUESSES
+
+
+def test_the_arm_settings_never_leak_onto_the_class():
+    """Poser le seuil sur la CLASSE contaminerait tous les bras suivants."""
+    from core.domain.services.akinetix_engine import AkinetixEngine
+
+    from scripts.benchmark.akinetix_eig.arms import parse_arm
+    from scripts.benchmark.akinetix_eig.bench import build_engine
+
+    before = (
+        AkinetixEngine.PROBABILITY_THRESHOLD,
+        AkinetixEngine.MIN_STEPS_BEFORE_GUESS,
+    )
+    tuned = build_engine({}, seed=1, arm=parse_arm("eig@0.42:2"))
+    assert tuned.PROBABILITY_THRESHOLD == pytest.approx(0.42)
+    assert tuned.MIN_STEPS_BEFORE_GUESS == 2
+    assert (
+        AkinetixEngine.PROBABILITY_THRESHOLD,
+        AkinetixEngine.MIN_STEPS_BEFORE_GUESS,
+    ) == before
+
+    plain = build_engine({}, seed=1, arm=parse_arm("eig"))
+    assert plain.PROBABILITY_THRESHOLD == before[0]
+    assert plain.MIN_STEPS_BEFORE_GUESS == before[1]
+
+
+# --- Plafond exact du catalogue -------------------------------------------
+
+
+def test_ceiling_is_one_when_every_work_is_unique():
+    from scripts.benchmark.akinetix_eig.ceiling import win_rate_ceiling
+
+    signatures = [frozenset({f"tag:{i}"}) for i in range(10)]
+    assert win_rate_ceiling(signatures) == pytest.approx(1.0)
+
+
+def test_ceiling_counts_a_collision_group_once():
+    """Cinq oeuvres a signature identique : une chance sur cinq, donc 1/5."""
+    from scripts.benchmark.akinetix_eig.ceiling import win_rate_ceiling
+
+    assert win_rate_ceiling([frozenset({"tag:a"})] * 5) == pytest.approx(0.2)
+
+
+def test_ceiling_mixes_unique_works_and_collisions():
+    from scripts.benchmark.akinetix_eig.ceiling import win_rate_ceiling
+
+    signatures = [
+        frozenset({"a"}),
+        frozenset({"a"}),
+        frozenset({"b"}),
+        frozenset({"c"}),
+    ]
+    assert win_rate_ceiling(signatures) == pytest.approx(3 / 4)
+
+
+def test_empty_catalogue_is_not_a_perfect_score():
+    from scripts.benchmark.akinetix_eig.ceiling import win_rate_ceiling
+
+    assert win_rate_ceiling([]) == 0.0
+
+
+def test_collision_groups_are_ordered_and_exclude_singletons():
+    from scripts.benchmark.akinetix_eig.ceiling import collision_groups
+
+    signatures = [
+        frozenset({"a"}),
+        frozenset({"a"}),
+        frozenset({"a"}),
+        frozenset({"b"}),
+        frozenset({"b"}),
+        frozenset({"c"}),
+    ]
+    titles = ["A1", "A2", "A3", "B1", "B2", "C1"]
+    groups = collision_groups(signatures, titles)
+    assert [g["size"] for g in groups] == [3, 2]
+    assert groups[0]["titles"] == ["A1", "A2", "A3"]
+    assert all(g["size"] > 1 for g in groups)
+
+
+def test_collision_groups_reject_mismatched_lengths():
+    from scripts.benchmark.akinetix_eig.ceiling import collision_groups
+
+    with pytest.raises(ValueError):
+        collision_groups([frozenset({"a"})], ["A", "B"])
