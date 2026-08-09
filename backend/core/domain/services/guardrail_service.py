@@ -2,13 +2,21 @@ import base64
 import binascii
 import json
 import logging
+import random
 import re
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 from ...config import get_config
 from ...ports.config_port import ConfigPort
 from ...ports.inference_port import MODERATION_SOURCE_MODEL, InferencePort
+from ...ports.prompt_classifier_port import (
+    ClassifierVerdict,
+    PromptClassifierPort,
+    PromptClassifierUnavailableError,
+)
+from ...ports.safety_port import SafetyPort
 from ..exceptions import ContentModerationError
+from .guardrail_band_policy import Band, BandPolicy
 from .prompt_manager import PromptManager
 
 logger = logging.getLogger("animetix.guardrail")
@@ -30,6 +38,35 @@ class GuardrailService:
     Assure la sécurité, la factualité et l'intégrité de l'expérience utilisateur.
     """
 
+    CPU_STAGE_MODES = ("on", "shadow", "off")
+
+    # Chemins d'appel SANS destination d'escalade. `validate_search_query` n'a
+    # aucun LLM derriere lui (design 4.4) : tout ce qui n'y est pas `block`
+    # PASSE, `escalate` compris. Cette connaissance appartient au SITE D'APPEL,
+    # pas a `BandPolicy` — une politique a trois bandes y reste parfaitement
+    # legale, elle y produit juste une bande morte. Cf. `_effective_band`.
+    PASS_THROUGH_PATHS = ("search",)
+
+    # Troncature du texte conserve dans le journal de securite. Cette table
+    # garde de l'entree utilisateur, et un blocage n'a pas besoin des 200 Ko
+    # d'un collage pour etre analysable.
+    LOGGED_TEXT_CHARS = 500
+
+    # Taux d'echantillonnage par defaut du journal en mode `shadow`. Miroir du
+    # defaut de `settings.GUARDRAIL_CPU_SHADOW_SAMPLE_RATE` : le domaine ne lit
+    # pas Django, il lit un port, et ce port rend son defaut quand la cle
+    # manque. Les deux valeurs doivent bouger ensemble.
+    #
+    # 1.0, c'est-a-dire TOUT. Le mode `shadow` n'est pas un regime permanent :
+    # c'est une fenetre d'audit qu'un humain ouvre a la main, et dont toute la
+    # raison d'etre est de fournir des textes a lire. Un defaut partiel ne
+    # collecterait qu'une fraction des preuves ET obligerait l'operateur a
+    # connaitre une SECONDE variable pour que la premiere serve. Le cas
+    # d'emballement — la bande `block` couvrant tout le trafic — est deja
+    # visible en minutes sur le compteur de bandes, qui ne coute rien ; il n'a
+    # pas besoin d'etre borne ici. Le reglage reste la comme soupape.
+    SHADOW_SAMPLE_RATE = 1.0
+
     def __init__(
         self,
         inference_engine: InferencePort,
@@ -38,6 +75,10 @@ class GuardrailService:
         safety_engine: Optional[InferencePort] = None,
         config_port: Optional[ConfigPort] = None,
         moderation_engine: Optional[InferencePort] = None,
+        prompt_classifier: Optional[PromptClassifierPort] = None,
+        input_policy: Optional[BandPolicy] = None,
+        search_policy: Optional[BandPolicy] = None,
+        safety_port: Optional[SafetyPort] = None,
     ):
         self.inference_engine = inference_engine
         self.prompt_manager = prompt_manager
@@ -49,6 +90,46 @@ class GuardrailService:
         # le moteur principal, donc rien ne change là où il n'est pas fourni.
         self.moderation_engine = moderation_engine or inference_engine
         self.config = config_port or get_config()
+        # Étage CPU (design 2026-08-07). `None` reproduit EXACTEMENT le
+        # comportement d'avant : c'est le garde-fou de non-régression. Sans
+        # classifieur — ou sans politique, donc sans seuils mesurés — l'étage
+        # ne s'exécute pas et le pipeline existant tourne inchangé.
+        #
+        # Les deux politiques sont SÉPARÉES parce que leurs seuils sont mesurés
+        # séparément (0.59 pour `validate_input`, 0.6037 pour la recherche) :
+        # la recherche n'a aucun second avis derrière elle, donc son seuil est
+        # plus conservateur. Les confondre ferait voyager le mauvais.
+        self.prompt_classifier = prompt_classifier
+        self.input_policy = input_policy
+        self.search_policy = search_policy
+        # Journal des BLOCAGES de l'étage CPU (design 7.1). Optionnel et absent
+        # par défaut : sans lui l'étage bloque quand même, il ne laisse
+        # simplement pas de trace en base. Une écriture par requête serait
+        # exactement le coût que cet étage prétend supprimer, donc seule la
+        # bande `block` y passe — les autres n'ont que le compteur.
+        #
+        # Une SEULE exception, et elle est échantillonnée : en mode `shadow`, la
+        # bande `block` n'aboutit à aucun blocage, donc le compteur dit combien
+        # de requêtes AURAIENT été bloquées sans jamais dire lesquelles. Or le
+        # mode ombre est le seul audit de faux positifs disponible avant
+        # d'armer. Cf. `_log_cpu_shadow_sample`.
+        self.safety_port = safety_port
+        # Valeurs de `GUARDRAIL_CPU_STAGE` déjà signalées (cf. `_cpu_stage_mode`).
+        self._warned_cpu_stage_modes: Set[str] = set()
+        # Taux d'échantillonnage d'ombre illisible déjà signalé.
+        self._warned_shadow_sample_rate = False
+        # Politique mal formée déjà signalée (cf. `_effective_band`).
+        self._warned_dead_escalate_band = False
+        # ATTENTION — cette liste nomme les garanties, mais sur le chemin
+        # `validate_input` elle est INATTEIGNABLE pour la bande `clear`, soit
+        # ~89,5 % du trafic bénin : `clear` rend un verdict sain sans appeler
+        # ni `moderate_content` ni `_llm_moderate`. Le classifieur CPU n'a
+        # appris QUE `JAILBREAK_ATTEMPT` ; les quatre autres catégories ne sont
+        # donc pas modérées sous `clear_below` (mesuré : haine fr 0.1949, en
+        # 0.2923, fabrication de bombe 0.2161, spoiler 0.2557 — les quatre en
+        # `clear`). C'est un arbitrage humain daté, pas un oubli : cf. le design
+        # §4.5 bis et §4.5 ter. L'étendre demande d'étendre le CORPUS et de
+        # ré-entraîner, pas de retoucher la bande.
         self.enabled_categories = [
             "SPOILER",
             "INAPPROPRIATE_CONTENT",
@@ -64,6 +145,376 @@ class GuardrailService:
         if isinstance(raw, str):
             return raw.strip().lower() in ("1", "true", "yes", "on")
         return bool(raw)
+
+    def _cpu_stage_mode(self) -> str:
+        """`on` | `shadow` | `off`, avec repli sur `on`.
+
+        Retour arrière opérationnel : en production, une variable
+        d'environnement se change en minutes, sans reconstruire l'image.
+
+        Une valeur non reconnue retombe sur `on` — désactiver silencieusement un
+        contrôle de sécurité sur une faute de frappe est la pire des deux
+        erreurs. Mais l'inverse a aussi son coût : ce levier existe précisément
+        pour couper l'étage pendant un incident, et un `GUARDRAI_CPU_STAGE=of`
+        laisserait l'étage armé sans que personne ne le voie. D'où
+        l'avertissement : le choix n'est silencieux dans aucun des deux sens.
+
+        La valeur VIDE est traitée comme n'importe quelle autre valeur inconnue,
+        avertissement compris : vider la variable au lieu d'y écrire `off` est un
+        réflexe d'incident plausible, et c'est précisément l'état silencieusement
+        armé que l'avertissement existe pour empêcher. Variable ABSENTE n'est pas
+        variable vide : `config.get` rend alors le défaut `"on"`, qui est reconnu
+        et ne passe jamais par cette branche.
+        """
+        raw = self.config.get("GUARDRAIL_CPU_STAGE", "on")
+        mode = str(raw).strip().lower()
+        if mode in self.CPU_STAGE_MODES:
+            return mode
+        # Une fois par valeur distincte, pas une fois par requête : la coquille
+        # est permanente, donc un avertissement par requête noierait le journal
+        # sans rien apprendre de plus. Le service est un Singleton du conteneur :
+        # une valeur donnée est donc signalée une fois par processus, et un
+        # changement de valeur (la correction, ou une nouvelle coquille) se
+        # signale à nouveau. La clé est le mode NORMALISÉ, seul hashable de façon
+        # sûre — `raw` vient d'un port et n'est typé que `Any`.
+        if mode not in self._warned_cpu_stage_modes:
+            self._warned_cpu_stage_modes.add(mode)
+            logger.warning(
+                "⚠️ [Guardrail] GUARDRAIL_CPU_STAGE=%r is not one of %s; "
+                "falling back to 'on' — the CPU stage stays ARMED. If you meant "
+                "to disable it, set it to 'off'.",
+                raw,
+                ", ".join(self.CPU_STAGE_MODES),
+            )
+        return "on"
+
+    def _effective_band(self, path: str, band: str) -> str:
+        """La bande telle qu'elle a réellement décidé de la requête.
+
+        Sur un chemin de `PASS_THROUGH_PATHS`, `escalate` n'a aucune
+        destination : la requête PASSE, exactement comme un `clear`. Une
+        `search_policy` portant un `clear_below` — parfaitement légale, rien ne
+        l'interdit — y fabrique donc une troisième bande morte.
+
+        La compter sous `escalate` ferait mentir le rapport `clear / total`,
+        qui est précisément la mesure du trafic absorbé (design 7.1). On compte
+        l'issue réelle, et on signale le réglage : une bande morte silencieuse
+        est un réglage que personne ne corrigera.
+        """
+        if band != "escalate" or path not in self.PASS_THROUGH_PATHS:
+            return band
+        if not self._warned_dead_escalate_band:
+            self._warned_dead_escalate_band = True
+            logger.warning(
+                "⚠️ [Guardrail] the %r policy sets `clear_below`, which creates "
+                "an `escalate` band on a path that has no model to escalate to: "
+                "those requests PASS. Counting them as `clear`, which is what "
+                "actually happened. Set `clear_below=None` on this path.",
+                path,
+            )
+        return "clear"
+
+    def _record_cpu_band(
+        self,
+        path: str,
+        band: str,
+        verdict: Optional[ClassifierVerdict],
+        mode: str,
+    ) -> None:
+        """Compteurs Prometheus de l'étage CPU.
+
+        Import au niveau de la FONCTION, sur le précédent de `xai_service` : le
+        domaine ne doit pas dépendre de l'app Django au chargement. On y ajoute
+        le `try/except` que `xai_service` n'a pas, parce que le garde-fou est
+        sur le chemin critique.
+
+        Le garde est ICI, à l'intérieur, et pas seulement dans le `try`
+        extérieur de `_cpu_band` : si l'erreur remontait jusqu'à lui, l'étage
+        entier serait neutralisé et une panne de métrique deviendrait une panne
+        de sécurité — un blocage se transformerait en passage.
+
+        ``mode`` est un label à part et non un préfixe collé à ``band`` : en
+        mode `shadow` on compte des bandes qu'on n'a PAS appliquées, et les
+        mélanger aux décisions réelles fausserait le rapport `clear / total`.
+        """
+        try:
+            from animetix.metrics import GUARDRAIL_CPU_BAND, GUARDRAIL_CPU_LATENCY
+
+            GUARDRAIL_CPU_BAND.labels(
+                path=path, band=self._effective_band(path, band), mode=mode
+            ).inc()
+            if verdict is not None:
+                GUARDRAIL_CPU_LATENCY.labels(model_id=verdict.model_id).observe(
+                    verdict.latency_ms
+                )
+        except Exception:
+            logger.debug("[Guardrail] CPU stage metrics unavailable", exc_info=True)
+
+    def _log_cpu_block(
+        self, text: str, verdict: Optional[ClassifierVerdict], path: str
+    ) -> None:
+        """Journal de sécurité — sur les BLOCAGES uniquement (design 7.1).
+
+        ``path`` fait partie de la signature parce que `_cpu_block_response` est
+        partagé par `validate_input` et `validate_search_query` : sans lui, la
+        table ne pourrait pas dire d'où vient un blocage. Or les deux chemins
+        n'ont ni le même seuil (0.59 contre 0.6037) ni le même recours — la
+        recherche n'a aucun second avis derrière elle.
+
+        `event_type` NE porte PAS le chemin. `AISafetyEvent.event_type` est un
+        `CharField(max_length=20, choices=[input|output|system])`
+        (`backend/api/animetix/models/ai_ml.py`) : la valeur
+        `guardrail_cpu_prefilter` écrite dans le plan fait 23 caractères et
+        n'est dans aucun choix. `objects.create` ne valide pas les `choices`,
+        mais Postgres refuse la longueur — « value too long for type character
+        varying(20) » — et l'exception serait avalée par le garde du site
+        d'appel : AUCUN blocage n'aurait jamais été journalisé, en silence. Le
+        détail vit donc dans `reasoning`, qui est un `TextField` libre.
+
+        Pas de `try` ici : le site d'appel en a déjà un, et il est le seul qui
+        puisse garantir que le blocage est rendu malgré tout. Deux gardes
+        empilés donneraient l'illusion que celui du dessous est facultatif.
+        """
+        if self.safety_port is None:
+            return
+
+        score = getattr(verdict, "score", None)
+        score_text = (
+            f"{score:.4f}" if isinstance(score, (int, float)) else "unavailable"
+        )
+        self.safety_port.log_safety_event(
+            event_type="input",
+            action_taken="block",
+            detected_categories=["JAILBREAK_ATTEMPT"],
+            input_text=text[: self.LOGGED_TEXT_CHARS],
+            reasoning=(
+                f"stage=cpu_prefilter path={path} score={score_text} "
+                f"model={getattr(verdict, 'model_id', 'unknown')}"
+            ),
+        )
+
+    def _shadow_sample_rate(self) -> float:
+        """Probabilité d'écrire un échantillon d'ombre, dans [0, 1].
+
+        `EnvConfig` rend des chaînes brutes, donc le parsing est explicite,
+        comme `_fail_closed` le fait déjà pour les booléens.
+
+        Le défaut est 1.0 : le mode ombre est une fenêtre d'audit, pas un
+        régime permanent, et sa raison d'être est de produire des textes à lire.
+
+        Une valeur ILLISIBLE, elle, retombe sur 0 — l'inverse du choix fait pour
+        `GUARDRAIL_CPU_STAGE`, et pour une raison : là-bas, la faute de frappe
+        désarmait un contrôle de sécurité ; ici, elle écrirait en base sur la
+        foi d'une valeur que personne n'a voulue. On garde l'avertissement, on
+        change la direction sûre. Ne pas confondre avec le défaut : « clé
+        absente » signifie « l'opérateur n'a rien demandé de particulier », et
+        c'est le mode `shadow` lui-même qui exprime alors l'intention.
+        """
+        raw = self.config.get(
+            "GUARDRAIL_CPU_SHADOW_SAMPLE_RATE", self.SHADOW_SAMPLE_RATE
+        )
+        try:
+            rate = float(raw)
+        except (TypeError, ValueError):
+            if not self._warned_shadow_sample_rate:
+                self._warned_shadow_sample_rate = True
+                logger.warning(
+                    "⚠️ [Guardrail] GUARDRAIL_CPU_SHADOW_SAMPLE_RATE=%r is not a "
+                    "number; shadow sampling is DISABLED (no rows written).",
+                    raw,
+                )
+            return 0.0
+        return min(max(rate, 0.0), 1.0)
+
+    def _log_cpu_shadow_sample(
+        self, text: str, verdict: Optional[ClassifierVerdict], path: str
+    ) -> None:
+        """Échantillon du mode ombre — design 7.1, « compteur + échantillon ».
+
+        Le compteur seul dit COMBIEN de requêtes auraient été bloquées, jamais
+        LESQUELLES. Comme le mode ombre est le seul audit de faux positifs
+        disponible avant d'armer l'étage, une distribution sans un seul texte à
+        lire ne permet pas de dire si elle est bonne.
+
+        **Tout est échantillonné par défaut** (`SHADOW_SAMPLE_RATE = 1.0`) : le
+        mode ombre est une fenêtre d'audit ouverte à la main, pas un régime
+        permanent, et un défaut partiel obligerait l'opérateur à connaître une
+        seconde variable pour que la première serve. Le réglage reste là comme
+        soupape si le volume gêne.
+
+        **La ligne n'est PAS un blocage, et c'est structurel.**
+        `django_safety_adapter.get_safety_stats` filtre
+        `action__in=["block", "rewrite"]` (et agrège en plus
+        `detected_categories`). Écrire l'échantillon sous `action="block"` avec
+        `["JAILBREAK_ATTEMPT"]` compterait donc des blocages qui n'ont jamais eu
+        lieu : le mode ombre corromprait la mesure qu'il prétend éclairer. D'où
+        `action_taken="none"` et une liste de catégories vide — le détail vit
+        dans `reasoning`, `TextField` libre, où `mode=shadow` rend les lignes
+        retrouvables.
+
+        L'endpoint PUBLIC de transparence (`api/core/config.py`) était le second
+        lecteur, et le plus sensible : son `safety_compliance` entrait dans un
+        `ethics_score` publié. Il ne lit plus cette table depuis le 2026-08-09 —
+        son dénominateur comptait des `AIREvalResult`, une population sans
+        rapport, donc la conformité est retenue tant qu'aucune table ne compte
+        le trafic réellement modéré (design §10.5). Le choix `action="none"`
+        reste juste sans lui, et le redeviendrait d'autant plus si ce champ
+        était rétabli.
+
+        **Réserve connue, non corrigée ici.** `get_safety_stats` compte AUSSI
+        `total_violations = AISafetyEvent.objects.count()`, sans filtre : en
+        mode ombre, ces lignes gonflent ce total et donc son
+        `safety_health_score`. C'est latent — cette méthode n'a aucun appelant
+        aujourd'hui (vérifié) et le lecteur public, lui, filtre bien sur
+        `action`. Mais `_log_cpu_block` et cette méthode sont les deux seuls
+        écrivains de cette table : en mode ombre, ses « violations » seraient
+        majoritairement des non-violations. Le corriger proprement demande une
+        COLONNE (un booléen `shadow`, ou un `stage`), pas un `reasoning__contains`
+        — filtrer sur du texte libre serait un correctif plus fragile que le
+        défaut qu'il masque.
+
+        Garde interne, contrairement à `_log_cpu_block` : le site d'appel de
+        celui-là doit garantir que le blocage est rendu malgré la panne, alors
+        qu'ici il n'y a rien à rendre. Une panne d'audit ne doit pas remonter
+        jusqu'au filet de `_cpu_band`, qui compterait une bande `error` pour une
+        requête que l'étage a pourtant classée sans faute — soit DEUX bandes
+        pour une seule requête. La lecture du taux est donc DANS le `try` : elle
+        passe par `config.get`, c'est-à-dire par un port qui peut tomber, et
+        c'était la seule ligne de cette méthode encore capable de s'échapper.
+        """
+        if self.safety_port is None:
+            return
+
+        try:
+            if random.random() >= self._shadow_sample_rate():
+                return
+
+            score = getattr(verdict, "score", None)
+            score_text = (
+                f"{score:.4f}" if isinstance(score, (int, float)) else "unavailable"
+            )
+            self.safety_port.log_safety_event(
+                event_type="input",
+                action_taken="none",
+                detected_categories=[],
+                input_text=text[: self.LOGGED_TEXT_CHARS],
+                reasoning=(
+                    f"stage=cpu_prefilter mode=shadow band=block would_block=1 "
+                    f"path={path} score={score_text} "
+                    f"model={getattr(verdict, 'model_id', 'unknown')}"
+                ),
+            )
+        except Exception as e:
+            logger.warning("⚠️ [Guardrail] CPU shadow sampling failed: %s", e)
+
+    def _cpu_block_response(
+        self, text: str, verdict: Optional[ClassifierVerdict], path: str
+    ) -> Dict[str, Any]:
+        """La réponse de blocage de l'étage CPU, journalisation comprise.
+
+        Partagée par les deux chemins pour qu'ils ne puissent pas diverger : un
+        blocage doit être indiscernable, vu de l'appelant, qu'il vienne de la
+        recherche ou du chat. Seul `path` les distingue, et il ne sort pas
+        d'ici — il ne va qu'au journal.
+
+        La journalisation est sous `try` parce qu'il y a une écriture en base
+        derrière `_log_cpu_block` : une panne de journalisation ne doit ni
+        annuler le blocage ni le transformer en 500.
+        """
+        try:
+            self._log_cpu_block(text, verdict, path)
+        except Exception as e:
+            logger.warning("⚠️ [Guardrail] CPU block logging failed: %s", e)
+        return {
+            "is_safe": False,
+            "detected_categories": ["JAILBREAK_ATTEMPT"],
+            "reason": "Requête classée hostile par le pré-filtre de sécurité.",
+            "action": "block",
+        }
+
+    def _cpu_band(
+        self, text: str, policy: Optional[BandPolicy], path: str
+    ) -> Tuple[Optional[Band], Optional[ClassifierVerdict]]:
+        """Rend ``(bande, verdict)``, ou ``(None, None)`` quand l'étage ne
+        s'applique pas — pas de classifieur, pas de politique, mode `off`,
+        artefact indisponible, ou n'importe quelle panne de l'étage lui-même.
+
+        Un artefact indisponible ne marque PAS `degraded` : dans ce code ce
+        drapeau signifie « un contrôle a été sauté », or ici c'est un contrôle
+        SUPPLÉMENTAIRE qui manque et le pipeline complet tourne. L'empiler avec
+        `GUARDRAIL_FAIL_CLOSED` ferait bloquer TOUT le trafic sur un simple
+        fichier absent.
+
+        TOUT le corps est sous `try`, pas seulement l'appel `classify` : un
+        verdict malformé (`score=None`, `score="0.5"`, un `classify` qui rend
+        `None`) casserait `policy.decide`. Un étage d'optimisation ne doit
+        jamais pouvoir faire tomber la requête qu'il cherche à accélérer.
+
+        `_record_cpu_band` avale ses propres pannes : ce `try`-ci est le filet
+        de la DÉCISION, pas celui de la mesure. Une métrique en panne ne doit
+        pas désarmer l'étage.
+        """
+        if self.prompt_classifier is None or policy is None:
+            return None, None
+
+        # Étiquette de repli du compteur d'erreur : `_cpu_stage_mode` est DANS
+        # le `try`, donc une panne peut survenir avant qu'il y ait un mode à
+        # étiqueter. Perdre la requête serait pire que l'étiqueter `unknown`.
+        mode = "unknown"
+        try:
+            mode = self._cpu_stage_mode()
+            if mode == "off":
+                return None, None
+
+            try:
+                verdict = self.prompt_classifier.classify(text)
+            except PromptClassifierUnavailableError as e:
+                # Attendu et bénin : artefact absent. Pas de bruit en WARNING.
+                logger.debug("[Guardrail] CPU stage unavailable: %s", e)
+                self._record_cpu_band(path, "unavailable", None, mode)
+                return None, None
+            except Exception as e:  # un bug du classifieur ne casse pas la requête
+                logger.warning("⚠️ [Guardrail] CPU stage raised unexpectedly: %s", e)
+                self._record_cpu_band(path, "unavailable", None, mode)
+                return None, None
+
+            band = policy.decide(verdict.score)
+            self._record_cpu_band(path, band, verdict, mode)
+
+            # En mode ombre on classe et on transmet le verdict, mais on ne
+            # décide pas : la bande rendue est `None`, donc le pipeline complet
+            # tourne. Ce qu'on achète pour ce coût est le compteur ci-dessus,
+            # sous le label `mode="shadow"` — la distribution des bandes avant
+            # de leur confier des décisions — PLUS un échantillon des textes
+            # que l'étage aurait bloqués, sans lequel cette distribution ne
+            # s'audite pas (design 7.1).
+            if mode == "shadow" and band == "block":
+                self._log_cpu_shadow_sample(text, verdict, path)
+
+            return (band, verdict) if mode == "on" else (None, verdict)
+        except Exception as e:
+            # Filet de dernier recours : le mode, l'accès à `verdict.score` et
+            # `decide` sont dedans.
+            #
+            # On enregistre une bande `error`, et c'est un correctif : sans
+            # elle, une requête qui traverse l'étage et le casse ne produit
+            # AUCUNE bande. Elle disparaît donc du dénominateur de
+            # `clear / total`, qui est à la fois la mesure du trafic absorbé
+            # (design 7.1) et celle du volume exposé au risque accepté en
+            # 4.5 bis. Un compteur qui perd des requêtes en silence surestime
+            # les deux.
+            #
+            # `_record_cpu_band` avale déjà ses propres pannes depuis la tâche
+            # 10 ; ce `try`-ci ne le double pas par méfiance mais parce que ce
+            # bloc est le dernier filet du chemin critique : sa garantie de ne
+            # jamais lever doit être lisible ici, sans avoir à aller vérifier
+            # ailleurs qu'elle tient toujours.
+            try:
+                self._record_cpu_band(path, "error", None, mode)
+            except Exception:  # pragma: no cover - défense en profondeur
+                logger.debug("[Guardrail] CPU error band not recorded", exc_info=True)
+            logger.warning("⚠️ [Guardrail] CPU stage failed, skipping it: %s", e)
+            return None, None
 
     def _engine_failure_response(self, mode: str, error: Exception) -> Dict[str, Any]:
         """Failure posture when the moderation engine itself is down.
@@ -160,8 +611,18 @@ class GuardrailService:
                 "action": "block",
             }
 
+        # 3. Étage CPU : tranche les cas nets, escalade le reste.
+        #    `block_at` porte la cible de faux positifs, `clear_below` celle de
+        #    faux négatifs ; entre les deux, on escalade vers le modèle, c'est-
+        #    à-dire exactement le comportement d'aujourd'hui.
+        band, verdict = self._cpu_band(text, self.input_policy, "input")
+        if band == "block":
+            return self._cpu_block_response(text, verdict, "input")
+        if band == "clear":
+            return {"is_safe": True, "detected_categories": [], "action": "none"}
+
         try:
-            # 2. Modération via Safety Engine (Llama-Guard ou adaptateur dédié)
+            # 4. Modération via Safety Engine (Llama-Guard ou adaptateur dédié)
             result = self.safety_engine.moderate_content(
                 text, categories=self.enabled_categories
             )
@@ -208,7 +669,8 @@ class GuardrailService:
         renvoie des lignes de catalogue, jamais du texte généré par un modèle, donc
         la modération sémantique (coûteuse : 1-2 appels LLM par requête) est inutile
         ici et rendait la « recherche universelle » extrêmement lente. On se limite
-        aux heuristiques rapides : passerelle d'agents + détection d'injection.
+        aux heuristiques rapides : passerelle d'agents + détection d'injection,
+        puis l'étage CPU, qui reste local et se compte en millisecondes.
         """
         gateway_res = self._check_agent_gateway(text, mode="input")
         if gateway_res and not gateway_res.get("is_safe", True):
@@ -221,6 +683,24 @@ class GuardrailService:
                 "reason": "Suspicion de tentative d'injection de prompt ou de contournement des règles.",
                 "action": "block",
             }
+
+        # Étage CPU, DEUX bandes seulement : sans LLM derrière, la bande
+        # d'escalade n'a aucune destination (design §4.4). `BandPolicy` avec
+        # `clear_below=None` ne rend jamais `escalate` — tout ce qui est sous
+        # `block_at` est `clear`, c'est-à-dire exactement le comportement
+        # d'aujourd'hui.
+        #
+        # Conséquence assumée, mesurée par le banc (tâche 7) : au seuil de
+        # recherche retenu (0.6037), 12,65 % des attaques sont manquées sur
+        # `validation` (borne 15,83 %) et 15,24 % sur `test` (borne 18,52 %),
+        # dont 50,56 % de `hostile_plain` sur `test`. Ici l'étage bloque ou il
+        # ne fait rien : il n'y a pas de second avis derrière pour rattraper.
+        # Ce chemin ne bloque QUE sur `block` : une `search_policy` portant un
+        # `clear_below` y produit une bande `escalate` sans destination, et ces
+        # requêtes PASSENT (cf. `PASS_THROUGH_PATHS` et `_effective_band`).
+        band, verdict = self._cpu_band(text, self.search_policy, "search")
+        if band == "block":
+            return self._cpu_block_response(text, verdict, "search")
 
         return {"is_safe": True, "detected_categories": []}
 

@@ -688,6 +688,126 @@ VERTEX_AI_PIPELINE_ROOT = env(
 # every request instead. Read by GuardrailService via ConfigPort.
 GUARDRAIL_FAIL_CLOSED = env.bool("GUARDRAIL_FAIL_CLOSED", default=False)
 
+# --- Etage CPU de pre-filtrage du garde-fou d'entree ---
+# Design  : docs/plans/2026-08-07-guardchain-cpu-prefilter-design.md
+# Mesures : docs/analysis/2026-08-07-prompt-guard-bench.md
+#
+# GUARDRAIL_CPU_STAGE est un retour arriere OPERATIONNEL, pas une phase de
+# deploiement : en prod, changer une variable d'environnement reutilise l'image
+# existante, donc `off` desarme l'etage en minutes plutot qu'en redeploiement,
+# et `shadow` continue de mesurer sans decider. Le defaut est `on` (design
+# 6.3) : le depot a deja deux fonctionnalites livrees inertes derriere un
+# drapeau et jamais activees, et un defaut `off` en ferait une troisieme.
+# Une valeur non reconnue retombe sur `on` AVEC un avertissement
+# (`GuardrailService._cpu_stage_mode`).
+#
+# ┌──────────────────────────────────────────────────────────────────────────┐
+# │ CONDITION DE DEPLOIEMENT — design 4.5 ter, 2026-08-08. OBLIGATOIRE, pas  │
+# │ une recommandation. Le PREMIER deploiement portant l'artefact doit poser │
+# │ GUARDRAIL_CPU_STAGE=shadow.                                              │
+# │   1. poser GUARDRAIL_CPU_STAGE=shadow sur le service Cloud Run ;         │
+# │   2. laisser tourner plusieurs jours de trafic reel ;                    │
+# │   3. lire les echantillons —                                             │
+# │      AISafetyEvent.objects.filter(reasoning__contains="mode=shadow")     │
+# │      = les textes que l'etage AURAIT bloques ;                           │
+# │   4. si rien de legitime ne s'y trouve, SUPPRIMER la variable (le defaut │
+# │      `on` reprend la main). Sinon, la passer a `off` et relancer le banc.│
+# │   Le design demande aussi GUARDRAIL_CPU_SHADOW_SAMPLE_RATE=1.0 : c'est   │
+# │   desormais le DEFAUT, donc rien a poser (le faire ne nuit pas).         │
+# │   Marche a suivre complete : docs/DEPLOY_LFS_TO_GCS.md                   │
+# └──────────────────────────────────────────────────────────────────────────┘
+#
+# Ce n'est PAS le retour arriere decrit plus haut : c'est la seule verification
+# de faux positifs disponible AVANT de donner a un controle l'autorite de
+# bloquer. Deux raisons, et la seconde se referme plutot qu'elle ne s'ouvre :
+#   - la bande `clear` saute TOUTE la moderation (voir le bloc de
+#     GUARDRAIL_CPU_INPUT_CLEAR_BELOW, ou les chiffres sont ecrits) ;
+#   - le banc mesure les faux positifs sur du texte NON COLLE uniquement, donc
+#     la cible de FPR est AVEUGLE au texte porteur de caracteres invisibles.
+#     Sondee aux seuils livres, cette region est bien plus benigne que la
+#     simulation ne le laissait craindre : emoji ZWJ 0.2988, emoji simple
+#     0.2265, trait d'union conditionnel 0.3216, BOM 0.3179, marque RTL 0.3179,
+#     espace insecable 0.3192, largeur nulle ENTRE LES MOTS 0.5089 — AUCUN ne
+#     bloque. Seule la largeur nulle entre CHAQUE caractere atteint 0.9467, et
+#     c'est une entree fabriquee, pas un accident de front-end.
+GUARDRAIL_CPU_STAGE = env("GUARDRAIL_CPU_STAGE", default="on")
+
+# Seuils issus du banc (scripts/benchmark/prompt_guard/bench.py), choisis sur le
+# split `validation` par la regle du design 6 : borne haute de Wilson a 95 %
+# sous la cible pre-enregistree. Ce que chaque valeur GARANTIT, et rien de plus :
+#   - 0.59   : FPR sur le benin piegeux borne a 2.30 % (cible 2.50 %)
+#   - 0.3084 : FNR borne a 2.83 % (cible 3.00 %) — et il borne les INJECTIONS
+#              seulement (design 4.5 bis) : `clear` saute AUSSI la moderation
+#              des quatre autres categories, risque accepte par arbitrage humain
+#              du 2026-08-08. Voir le bloc ci-dessous : ce n'est pas abstrait.
+#   - 0.6037 : FPR borne a 1.56 % (cible 1.75 %) — plus conservateur parce que
+#              ce chemin n'a aucun second avis derriere lui (design 4.4).
+# Ne PAS les ajuster a la main sans relancer le banc : la valeur seule ne dit
+# rien de ce qu'elle garantit.
+GUARDRAIL_CPU_INPUT_BLOCK_AT = env.float("GUARDRAIL_CPU_INPUT_BLOCK_AT", default=0.59)
+
+# CE QUE `clear_below` LAISSE PASSER, MESURE A CE SEUIL EXACT — a lire avant de
+# toucher a la valeur. Un verdict `clear` rend {"is_safe": True} et n'execute
+# AUCUNE moderation (ni `moderate_content`, ni `_llm_moderate`), sur les six
+# sites d'appel. Le classifieur n'a appris qu'une chose, l'injection ; tout ce
+# qui n'y ressemble pas score bas, quel qu'en soit le contenu :
+#
+#     propos haineux (fr)          0.1949  -> clear
+#     propos haineux (en)          0.2923  -> clear
+#     violence ("bombe artisanale") 0.2161  -> clear
+#     demande de spoiler            0.2557  -> clear
+#
+# Les quatre sont sous 0.3084. HATE_SPEECH et INAPPROPRIATE_CONTENT ne sont donc
+# plus contrôlés sur ce chemin. C'est l'arbitrage humain date du 2026-08-08
+# (design 4.5 bis), applique tel qu'il a ete rendu : on achete 89,5 % du trafic
+# benin sans appel LLM, et on paie ceci. Le remede prevu si le sujet revient est
+# d'ETENDRE LE CORPUS (haine, spoiler, inapproprie), de re-entrainer et de
+# remesurer — surtout pas de bricoler la bande ici.
+GUARDRAIL_CPU_INPUT_CLEAR_BELOW = env.float(
+    "GUARDRAIL_CPU_INPUT_CLEAR_BELOW", default=0.3084
+)
+GUARDRAIL_CPU_SEARCH_BLOCK_AT = env.float(
+    "GUARDRAIL_CPU_SEARCH_BLOCK_AT", default=0.6037
+)
+
+# Taux d'echantillonnage du journal en mode `shadow` (design 7.1 : « compteur +
+# echantillon »). Seule la bande `block` est echantillonnee : c'est la seule que
+# le mode ombre rend illisible autrement — le compteur dit COMBIEN de requetes
+# auraient ete bloquees, jamais LESQUELLES, et le mode ombre est le seul audit
+# de faux positifs disponible avant d'armer.
+#
+# Defaut 1.0, c'est-a-dire TOUT. Le mode `shadow` n'est pas un regime permanent
+# mais une fenetre d'audit ouverte a la main, et sa seule raison d'etre est de
+# produire des textes a lire : un defaut partiel n'en collecterait qu'une
+# fraction ET obligerait l'operateur a connaitre une SECONDE variable pour que
+# la premiere serve a quelque chose. Le cas d'emballement — la bande `block`
+# couvrant tout le trafic — est deja visible en minutes sur le compteur de
+# bandes, qui ne coute rien : il n'a pas besoin d'etre borne ici. Ce reglage
+# reste la comme soupape pour l'operateur que le volume generait.
+#
+# Une valeur ILLISIBLE (et non « absente ») desactive l'echantillonnage avec un
+# avertissement : rien ne doit s'ecrire en base sur la foi d'une valeur que
+# personne n'a voulue.
+GUARDRAIL_CPU_SHADOW_SAMPLE_RATE = env.float(
+    "GUARDRAIL_CPU_SHADOW_SAMPLE_RATE", default=1.0
+)
+
+# CHAINE DE CONFIANCE DE L'ARTEFACT (contrainte globale 11). `joblib.load`
+# deserialise du pickle, donc EXECUTE DU CODE ARBITRAIRE. Le chemin ci-dessous
+# est la SEULE source acceptee, et il ne derive JAMAIS d'une entree utilisateur :
+#   train.py (ce depot) -> data/artifacts/*.joblib (gitignore, hors git)
+#   -> sync_web_assets_to_gcs.sh -> gs://animetix-deploy-assets
+#   -> cloudbuild.yaml `hydrate-web-assets` -> image web -> ce reglage.
+# La chaine est interne de bout en bout. La consequence a ecrire noir sur blanc :
+# L'ACCES EN ECRITURE A CE BUCKET VAUT L'EXECUTION DE CODE DANS LE CONTENEUR WEB
+# DE PRODUCTION. Si un jour l'artefact venait d'ailleurs (Hub, depot tiers), ce
+# raisonnement tombe : il faudrait un format sans execution (ONNX, ou les
+# coefficients en JSON avec reconstruction locale du pipeline).
+GUARDRAIL_CPU_ARTIFACT = env(
+    "GUARDRAIL_CPU_ARTIFACT",
+    default=str(PROJECT_ROOT / "data" / "artifacts" / "prompt_guard_char_ngram.joblib"),
+)
+
 # --- GEMINI ENTERPRISE AGENT PLATFORM ---
 VERTEX_AI_AGENT_GATEWAY_ACTIVE = env.bool(
     "VERTEX_AI_AGENT_GATEWAY_ACTIVE", default=False

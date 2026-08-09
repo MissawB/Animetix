@@ -133,6 +133,22 @@ class InferenceContainer(containers.DeclarativeContainer):
         usage_port=infrastructure.usage_port,
     )
 
+    # Etage CPU de pre-filtrage du garde-fou (design 2026-08-07). Singleton :
+    # l'artefact se charge une fois, paresseusement, a la premiere requete —
+    # un artefact absent ne doit pas empecher le conteneur de booter.
+    #
+    # `artifact_path` vient EXCLUSIVEMENT du reglage Django (contrainte globale
+    # 11) : `joblib.load` execute du code arbitraire, donc ce chemin ne doit
+    # jamais deriver d'une entree utilisateur. La chaine de confiance complete
+    # est ecrite au-dessus de `GUARDRAIL_CPU_ARTIFACT` dans `settings.py`.
+    prompt_classifier = providers.Singleton(
+        LazyClass(
+            "adapters.inference.char_ngram_prompt_classifier",
+            "CharNgramPromptClassifier",
+        ),
+        artifact_path=settings.GUARDRAIL_CPU_ARTIFACT,
+    )
+
     inference_engine = providers.Singleton(
         LazyClass("adapters.inference.fallback_adapter", "FallbackInferenceAdapter"),
         adapters=providers.List(
