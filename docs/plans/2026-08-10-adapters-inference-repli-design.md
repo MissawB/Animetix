@@ -164,7 +164,12 @@ class InferenceMetadata(BaseModel):
 Porté par `generate`, `stream_generate`, `astream_generate` quand `_route` a rendu
 `True`. Pour les autres méthodes — un embedding est une `List[float]`, il ne peut
 rien porter — la marque passe par `obs_service.log_error(error_type=
-"DegradedRouting")` et par le champ `degraded` de `health_check()`.
+"DegradedRouting")`.
+
+`health_check()` ne gagne **pas** de champ : il rend déjà `status: "offline"`
+exactement quand aucun adaptateur ne s'est déclaré en ligne (`:737`), c'est-à-dire
+exactement quand tout routage est dégradé. Un second champ dirait la même chose
+deux fois.
 
 ### 3. Le contrat de résultat, déclaré une fois
 
