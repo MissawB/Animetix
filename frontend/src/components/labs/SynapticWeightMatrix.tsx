@@ -24,7 +24,14 @@ export const SynapticWeightMatrix: React.FC<SynapticWeightMatrixProps> = ({
   return (
     <Card
       padding="lg"
-      className="bg-navy-950/40 border-surface-text/10 rounded-[2rem] shadow-2xl flex flex-col min-h-[380px]"
+      // `bg-navy-950/40` : sombre dans les deux éditions. Les cellules de la
+      // matrice portent déjà leur propre `text-surface-text`/`text-surface-
+      // muted`, mais le `<span>` titre et le `<label>` du taux d'apprentissage
+      // n'ont aucune classe couleur — ils hériteraient sinon l'encre de la
+      // page ambiante. `text-surface-text` posé ici couvre ce qui reste sans
+      // classe propre dans le sous-arbre.
+      data-bs-theme="dark"
+      className="bg-navy-950/40 border-surface-text/10 rounded-[2rem] shadow-2xl flex flex-col min-h-[380px] text-surface-text"
     >
       <span className="text-[10px] font-black uppercase opacity-30 block mb-6 tracking-widest flex items-center gap-2">
         <Layers className="w-4 h-4" /> Synaptic Weight Matrix (W)

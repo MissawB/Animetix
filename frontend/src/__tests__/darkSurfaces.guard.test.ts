@@ -181,6 +181,24 @@ const EXCEPTIONS: Record<string, string> = {
   // un ancêtre déjà en nuit. Corrigé dans DARK_BG (lookbehind ci-dessus),
   // pas ici — geler ça en EXCEPTIONS aurait caché un défaut du détecteur
   // derrière une liste d'entrées "vérifiées" à la place de le réparer.
+  //
+  // Tâche 5 — pages/labs/CognitionHubPage.tsx (lignes 109, 239) : la page
+  // elle-même est tokenisée (`bg-surface-bg text-surface-text` à la racine),
+  // seuls deux `<span>` isolés portent un fond fixe (`bg-[#020202]/80` et
+  // `/90`, le médaillon du glyphe de chaque synapse et le noyau central).
+  // Aucun des deux ne contient de `text-surface-text`/`text-surface-muted`
+  // imbriqué : leur seul enfant est le glyphe lui-même, dont la couleur est
+  // fixée par un `style={{ color: … }}` (priorité sur tout héritage) —
+  // jamais une classe `text-surface-*`. Ce style référence bien un TOKEN
+  // pour 3 des 7 synapses (`rgb(var(--color-info-ink))`, etc., cf. `META` en
+  // tête de fichier — le cas signalé en revue du chantier précédent
+  // « premier plan tokenisé, fond littéral »), mais c'est une encre de
+  // catégorie (`--color-info/warning/accent-ink`), pas un token de SURFACE
+  // (`--color-text`/`--color-muted`) : hors du périmètre de ce garde-fou et
+  // de ce sous-projet (voir design, « Le problème »). Un vrai bug potentiel,
+  // mais différent de celui que ce garde-fou détecte — pas corrigé ici.
+  'pages/labs/CognitionHubPage.tsx':
+    'lignes 109, 239 : fond fixe sur un <span> dont le seul enfant est un glyphe coloré par style={{ color }} (encre de catégorie ou hex littéral), aucun text-surface-* imbriqué ni hérité (le style inline prime) — voir commentaire ci-dessus',
 };
 
 /* LIMITE CONNUE, ASSUMÉE. Ce balayage raisonne au FICHIER, pas au conteneur :
@@ -225,10 +243,11 @@ function scan() {
   return coupables;
 }
 
-// SKIP jusqu'à la tâche 7 : ce garde-fou décrit encore 11 fichiers à traiter
-// (tâches 5 et 6 — 23 au départ, 20 après la tâche 3, 14 après les
-// déclarations de la tâche 4, 11 après la correction du faux positif
-// `dark:` du même jour). Le `.skip` part quand la liste est vide — pas avant.
+// SKIP jusqu'à la tâche 7 : ce garde-fou décrit encore 7 fichiers à traiter
+// (tâche 6 — 23 au départ, 20 après la tâche 3, 14 après les déclarations de
+// la tâche 4, 11 après la correction du faux positif `dark:` du même jour,
+// 7 après les déclarations/exceptions de la tâche 5). Le `.skip` part quand
+// la liste est vide — pas avant.
 describe.skip('surfaces sombres non déclarées', () => {
   it('tout conteneur sombre portant du texte tokenisé se déclare', () => {
     expect(scan().join('\n\n')).toBe('');

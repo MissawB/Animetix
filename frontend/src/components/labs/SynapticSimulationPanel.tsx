@@ -20,7 +20,14 @@ export const SynapticSimulationPanel: React.FC<SynapticSimulationPanelProps> = (
       {/* Spike grid */}
       <Card
         padding="lg"
-        className="bg-navy-950/40 border-surface-text/10 rounded-[2rem] shadow-2xl"
+        // `bg-navy-950/40` : sombre dans les deux éditions. Les boutons de
+        // spike portent déjà leur propre `text-surface-muted` (branche
+        // inactive du ternaire), mais le `<h3>` n'a aucune classe couleur —
+        // il hériterait sinon l'encre de la page ambiante. `text-surface-
+        // text` posé ici couvre ce qui reste sans classe propre dans le
+        // sous-arbre.
+        data-bs-theme="dark"
+        className="bg-navy-950/40 border-surface-text/10 rounded-[2rem] shadow-2xl text-surface-text"
       >
         <h3 className="text-xs font-black uppercase opacity-40 mb-6 tracking-widest flex items-center gap-2">
           <Zap className="w-4 h-4 text-yellow-500 animate-pulse" /> Trigger Neural Spikes
