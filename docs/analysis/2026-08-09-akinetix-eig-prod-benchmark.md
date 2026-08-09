@@ -96,16 +96,24 @@ Le catalogue **Game** n'expose que **37 attributs distincts** pour 500 œuvres �
 le plafond de 200**. La troncature n'y opère donc **pas du tout**, et les trois bras y sont
 strictement le même algorithme sur le même pool :
 
-| Catalogue | Pool | legacy | full | eig | full vs eig |
-|---|---|---|---|---|---|
-| Game `truthful` | 500 / **37** | 47,0 % — 23,20 t | 47,0 % — 23,20 t | 47,0 % — 23,20 t | p = 1 (b10 = b01 = 0) |
-| Game `noisy` | 500 / 37 | 27,7 % — 24,21 t | 27,7 % — 24,21 t | 28,7 % — 24,29 t | p = 0,75 |
-| Manga `truthful` | 500 / 328 | 99,7 % — 11,30 t | 100 % — 10,89 t | 100 % — 11,00 t | p = 1 |
-| Manga `noisy` | 500 / 328 | 82,7 % — 15,88 t | 86,7 % — 15,46 t | 85,0 % — 15,41 t | p = 0,58 |
+| Catalogue | Pool | legacy | full | eig | legacy vs eig | full vs eig |
+|---|---|---|---|---|---|---|
+| Game `truthful` | 500 / **37** | 47,0 % — 23,20 t | 47,0 % — 23,20 t | 47,0 % — 23,20 t | p = 1 ; +0,00 t | p = 1 (b10 = b01 = 0) |
+| Game `noisy` | 500 / 37 | 27,7 % — 24,21 t | 27,7 % — 24,21 t | 28,7 % — 24,29 t | p = 0,75 | p = 0,75 |
+| Manga `truthful` | 500 / 328 | 99,7 % — 11,30 t | 100 % — 10,89 t | 100 % — 11,00 t | p = 1 ; +0,30 t | p = 1 |
+| Manga `noisy` | 500 / 328 | 82,7 % — 15,88 t | 86,7 % — 15,46 t | 85,0 % — 15,41 t | p = 0,48 | p = 0,58 |
+| **Movie** `truthful` | 500 / **2672** | 75,0 % — 19,07 t | 100 % — 11,40 t | 100 % — 11,39 t | **p = 5,3·10⁻²³ ; +7,68 t** | p = 1 ; **+0,01 t** |
+| **Movie** `noisy` | 500 / 2672 | 51,7 % — 21,60 t | 76,0 % — 16,63 t | 79,0 % — 16,47 t | **p = 3,5·10⁻¹⁴** | p = 0,36 |
 
 Sur Game `truthful`, les trois politiques rendent **le même chiffre à la deuxième décimale**.
 Ce n'est pas une coïncidence statistique : quand le pool tient sous le plafond, les trois
 bras posent les mêmes questions.
+
+**Movie est l'autre extrémité, et le verdict y est encore plus net.** Avec 2672 attributs,
+l'ancienne heuristique n'en voyait que **7,5 %** : la troncature lui coûte **25 points de
+réussite et 7,68 tours**. Et sur ce même catalogue, `full` et `eig` diffèrent de **+0,01
+tour** — soit rien, avec zéro paire discordante. Le gain suit la fraction du pool masquée, du
+catalogue le plus pauvre au plus riche ; le critère reste neutre partout.
 
 ## L'écart grandit avec l'ignorance du joueur
 
@@ -119,22 +127,98 @@ bras posent les mêmes questions.
 Plus le joueur hésite, moins il reste de questions utiles, et plus il coûte cher d'en
 ignorer 60 %. Là encore, le mérite revient au pool, pas au critère.
 
-## Comment le moteur perd, et ce que ça a changé
+## Le plafond exact du catalogue, qui ne doit rien à l'algorithme
 
-Sous l'oracle bruité, l'EIG ne gagne que 73 à 87 %. Décomposition des défaites :
+Deux œuvres portant **exactement le même ensemble d'attributs** sont indistinguables par
+n'importe quelle suite de questions. Face à un groupe de k œuvres à signature identique, le
+moteur en désigne une et a une chance sur k. Le taux de réussite est donc borné, exactement,
+par `signatures distinctes / N`. Ce n'est ni une estimation ni une borne empirique : c'est
+une **propriété du catalogue**, indépendante de la politique et du bruit.
 
-| | gagnée | **devinette confiante et fausse** | épuisement des 25 tours |
+| Catalogue | œuvres | attributs | signatures | **plafond** |
+|---|---|---|---|---|
+| Anime / Impossible | 2000 | 688 | 2000 | 100 % |
+| Manga / Impossible | 1999 | 395 | 1962 | 98,1 % |
+| Movie / Impossible | 1511 | 6436 | 1510 | 99,9 % |
+| **Game / Normal** | 500 | **37** | **238** | **47,6 %** |
+
+Le banc mesurait **47,0 %** sur Game contre un oracle **parfait** : le moteur y était déjà à
+la borne, il ne perdait **rien** à l'algorithme. Quatorze jeux partagent les trois mêmes
+attributs (BioShock Infinite, Uncharted 4, Watch Dogs, Dead Space 2…). Réduire la tranche
+n'y change presque rien — 150 œuvres plafonnent encore à 56,0 %, et il faut descendre à
+**40** pour atteindre 90 %.
+
+Ce que ça a changé : le catalogue Game ne comptant que 500 entrées, « Normal », « Difficile »
+et « Impossible » servaient **exactement le même pool**. Akinetix a désormais sa propre table
+de tranches pour Game (40 / 75 / 150 / 500) — le curseur a un effet réel et « Facile » est
+gagnable. Le rang partagé par les cinq autres jeux n'est pas touché. **Ce n'est pas un
+correctif de fond** : la vraie limite est que Game n'a presque pas d'attributs.
+
+## Comment le moteur perd — et ce que la correction a rapporté
+
+Sous l'oracle bruité, deux modes d'échec, qui n'appellent pas le même correctif :
+
+| | gagnée | **nom faux** | épuisement des 25 tours |
 |---|---|---|---|
-| Normal `noisy` dk 0 | 86,5 % | **8,0 %** | 5,5 % |
-| Normal `noisy` dk 0,2 | 79,0 % | **9,5 %** | 11,5 % |
-| Impossible `noisy` dk 0 | 74,7 % | **10,0 %** | 15,3 % |
-| Impossible `noisy` dk 0,2 | 66,0 % | 4,7 % | **29,3 %** |
+| Normal `noisy` dk 0 | 87,0 % | **7,7 %** | 5,3 % |
+| Normal `noisy` dk 0,2 | 77,0 % | **9,0 %** | 14,0 % |
+| Impossible `noisy` dk 0 | 73,3 % | **9,7 %** | 17,0 % |
+| Impossible `noisy` dk 0,2 | 63,7 % | 5,7 % | **30,7 %** |
 
-Aucun de ces deux modes d'échec n'est un problème de **choix de question** : la sélection
-n'est plus le facteur limitant. Une partie sur dix se terminait sur un nom **faux**,
-prononcé dès l'étape 5 dès que le posterior dépassait 0,8, alors qu'il restait une
-vingtaine de tours. **Corrigé** : refuser un titre l'élimine du posterior et relance le
-questionnement (jusqu'à `MAX_GUESSES = 3` dans le budget de 25 tours).
+Aucun des deux n'est un problème de **choix de question** : la sélection n'est plus le
+facteur limitant. Une partie sur dix se terminait sur un nom **faux**, prononcé dès l'étape 5
+dès que le posterior dépassait 0,8, alors qu'il restait une vingtaine de tours de budget.
+
+**Corrigé, et mesuré** — refuser un titre l'élimine du posterior et relance le questionnement
+(jusqu'à `MAX_GUESSES = 3` dans le budget de 25 tours) :
+
+| | sans poursuite | **avec poursuite** | McNemar | `nom faux` |
+|---|---|---|---|---|
+| Normal `noisy` dk 0 | 87,0 % | **93,7 %** | p = 1,9·10⁻⁶ | 7,7 % → **0 %** |
+| Normal `noisy` dk 0,2 | 77,0 % | **83,3 %** | p = 3,8·10⁻⁶ | 9,0 % → **0 %** |
+| Impossible `noisy` dk 0 | 73,3 % | **80,0 %** | p = 1,9·10⁻⁶ | 9,7 % → **0 %** |
+| Impossible `noisy` dk 0,2 | 63,7 % | 66,3 % | p = 0,0078 | 5,7 % → 0,3 % |
+
+**`b10 = 0` sur les quatre lignes** : la poursuite ne perd aucune partie que l'ancien
+comportement gagnait. Le mode « nom faux » est **entièrement absorbé** — converti en
+victoires pour l'essentiel, en épuisement de tours pour le reste (17,0 % → 20,0 % à
+Impossible). Coût : **+0,37 à +0,53 tour** en moyenne.
+
+## Le seuil de décision était réglé pour un jeu qui n'existe plus
+
+`PROBABILITY_THRESHOLD = 0,8` a été choisi quand une proposition fausse **finissait la
+partie**. Depuis que la refuser relance le questionnement, proposer un titre coûte une
+proposition sur trois au lieu de tout : l'arbitrage a changé, et le réglage d'avant n'avait
+plus de raison d'être optimal.
+
+Balayé sur **12 cellules** (Normal + Impossible × véridique + bruité × 3 graines, n = 300) :
+
+| Seuil | tours vs 0,8 — Normal | tours vs 0,8 — Impossible | réussite | nouveau mode d'échec |
+|---|---|---|---|---|
+| 0,5 | −1,27 [−1,34 ; −1,15] | −1,01 [−1,18 ; −0,88] | inchangée | `guesses_spent` 1,7 % |
+| **0,6** | **−0,79** [−0,86 ; −0,70] | **−0,70** [−0,77 ; −0,66] | inchangée | `guesses_spent` 0,7 % |
+| 0,7 | −0,43 | — | inchangée | aucun |
+
+**Retenu : 0,6.** Sous oracle véridique les trois seuils gagnent 100 % des parties et 0,6
+devine une demi-question plus tôt ; sous oracle bruité le taux de réussite ne bouge pas.
+Descendre à 0,5 gagne encore 0,5 tour mais fait apparaître un mode de défaite qui n'existait
+pas — les trois propositions épuisées.
+
+**Ce qui n'a PAS répliqué, et c'est le piège que ce rapport documente depuis le début** : sur
+une seule graine, 0,5 semblait gagner **+1,6 point** à Normal dk 0 et **+2,7 points** à
+dk 0,2. Sur trois graines, l'écart **change de signe** — s43 donne 93,7 % à 0,5 contre 94,3 %
+à 0,8 — et aucune p-valeur n'atteint le seuil à Normal. Le gain en taux de réussite était du
+bruit. Ce qui réplique, sans exception sur douze cellules, c'est la **vitesse**.
+
+**Résultat négatif propre** : `MIN_STEPS_BEFORE_GUESS` de 5 → 3 ne déplace **rien** —
+résultat identique à la décimale près. Cette constante n'est pas contraignante ; elle reste
+à 5, faute de raison de la bouger.
+
+_Réserve de substrat_ : les lignes Impossible de cette confirmation sont tombées sur le
+substrat **JSON** (`OperationalError: SSL connection has been closed unexpectedly`, signalé
+en direct par le repli bruyant). La comparaison entre bras y reste **interne** — mêmes
+cibles, même catalogue — donc valide comme corroboration, mais ce ne sont pas des chiffres de
+production. La décision repose sur les lignes Normal, qui sont en SQL.
 
 ## Le coût de la bande de variété, mesuré
 
@@ -199,19 +283,45 @@ algorithmique.
 
 ## Reproduire
 
+> **`@0.8` n'est pas décoratif.** Toutes les tables de comparaison des politiques ci-dessus
+> ont été mesurées quand `PROBABILITY_THRESHOLD` valait **0,8**. Il vaut **0,6** depuis la
+> section « Le seuil de décision » : sans le suffixe, les commandes tournent sur le nouveau
+> réglage et ne redonnent pas ces chiffres. C'est justement à quoi servent les bras.
+
 ```bash
 python scripts/benchmark/akinetix_eig/bench.py --sweep \
     --difficulties Easy Normal Hard Impossible --regimes truthful noisy \
-    --dont-know-grid 0 --policies legacy full eig --games 300 --seeds 42 --json diff.json
+    --dont-know-grid 0 --arms legacy@0.8 full@0.8 eig@0.8 --games 300 --seeds 42 \
+    --json diff.json
 
 python scripts/benchmark/akinetix_eig/bench.py --sweep --difficulties Normal \
-    --regimes truthful noisy --dont-know-grid 0 0.2 --policies legacy full eig \
+    --regimes truthful noisy --dont-know-grid 0 0.2 --arms legacy@0.8 full@0.8 eig@0.8 \
     --games 300 --seeds 42 43 44 --json seeds.json
 
-python scripts/benchmark/akinetix_eig/bench.py --sweep --media-types Game Manga \
+python scripts/benchmark/akinetix_eig/bench.py --sweep --media-types Game Manga Movie \
     --difficulties Normal --regimes truthful noisy --dont-know-grid 0 \
-    --policies legacy full eig --games 300 --seeds 42 --json media.json
+    --arms legacy@0.8 full@0.8 eig@0.8 --games 300 --seeds 42 --json media.json
+
+# Effet de la poursuite, et balayage du seuil qu'elle a rendu obsolète.
+python scripts/benchmark/akinetix_eig/bench.py --sweep --difficulties Normal Impossible \
+    --regimes noisy --dont-know-grid 0 0.2 --arms "eig@0.8" "eig+resume@0.8" \
+    --games 300 --seeds 42 --json resume.json
+
+python scripts/benchmark/akinetix_eig/bench.py --sweep --difficulties Normal Impossible \
+    --regimes truthful noisy --dont-know-grid 0 \
+    --arms "eig+resume@0.5" "eig+resume@0.6" "eig+resume@0.8" \
+    --games 300 --seeds 42 43 44 --json threshold.json
+
+# Plafond exact du catalogue : ni algorithme ni bruit n'y entrent.
+python scripts/benchmark/akinetix_eig/ceiling.py \
+    --media-types Anime Manga Movie Game --show-collisions
 ```
+
+Un **bras** est une politique de question *et* un réglage d'arrêt :
+`<politique>[+resume][@seuil][:min_questions]`. Le **dernier** bras de la liste
+est le candidat, tous les autres lui sont comparés. `eig eig+resume` mesure la
+poursuite après une proposition refusée ; `eig+resume@0.8 eig+resume@0.6` balaye
+le seuil de décision.
 
 Ne pas lancer plusieurs bancs en parallèle : ils se disputent la base et provoquent le
 repli JSON décrit plus haut. Vérifier `source` dans la sortie avant de publier un chiffre.

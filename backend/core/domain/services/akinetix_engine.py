@@ -20,7 +20,26 @@ class AkinetixEngine:
     """
 
     # Decision thresholds
-    PROBABILITY_THRESHOLD = 0.8
+    #
+    # Le seuil valait 0,8 tant qu'une proposition fausse **finissait la partie**.
+    # Depuis que la refuser relance le questionnement (cf. ``reject_guess``),
+    # proposer un titre est devenu bon marché : le réglage d'avant n'avait plus
+    # de raison d'être optimal, et il ne l'était pas.
+    #
+    # Mesuré sur 12 cellules (Normal + Impossible × véridique + bruité × 3
+    # graines, n = 300) : à 0,6 le moteur devine **0,7 à 0,8 tour plus tôt**,
+    # sans exception d'une cellule ni d'une graine, à taux de réussite
+    # **inchangé** (sous oracle véridique les deux seuils gagnent 100 %).
+    # Descendre à 0,5 gagne encore 0,5 tour mais fait apparaître un nouveau mode
+    # de défaite — les 3 propositions épuisées, 1,7 % des parties — d'où 0,6.
+    #
+    # À ne PAS relire comme « on gagne plus » : le gain en taux de réussite
+    # mesuré sur une seule graine (+1,6 pt) **n'a pas répliqué** et changeait de
+    # signe d'une graine à l'autre. Ce qui réplique, c'est la vitesse.
+    # Rapport : docs/analysis/2026-08-09-akinetix-eig-prod-benchmark.md
+    PROBABILITY_THRESHOLD = 0.6
+    # Mesuré non contraignant : passer de 5 à 3 ne déplace RIEN (résultat
+    # identique à la décimale). Laissé tel quel faute de raison de le bouger.
     MIN_STEPS_BEFORE_GUESS = 5
     MAX_STEPS_TOTAL = 25
     # Nombre de propositions de titre autorisées dans une partie. Sans plafond,

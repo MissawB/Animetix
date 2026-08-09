@@ -133,3 +133,42 @@ def test_rejecting_without_a_guess_is_a_no_op(catalog_service, db):
 def test_a_fresh_state_carries_no_rejection(catalog_service, db):
     engine = AkinetixEngine(catalog_service)
     assert engine.start_game(db, mode="classical").rejected_guesses == []
+
+
+# --- Seuil de décision, retuné parce que deviner est devenu bon marché -----
+
+
+def test_the_engine_now_guesses_at_a_confidence_the_old_threshold_refused(
+    catalog_service, db
+):
+    """0,7 de confiance déclenchait un tour de plus quand le seuil valait 0,8.
+
+    Depuis que refuser une proposition relance le questionnement, proposer coûte
+    une proposition sur trois au lieu de la partie : mesuré, le moteur devine
+    0,7 à 0,8 tour plus tôt à taux de réussite inchangé.
+    """
+    engine = AkinetixEngine(catalog_service)
+    assert engine.PROBABILITY_THRESHOLD == pytest.approx(0.6)
+
+    state = engine.start_game(db, mode="classical")
+    state.probs = [0.7, 0.1, 0.1, 0.1]
+    state.asked_attrs = [f"attr:{i}" for i in range(engine.MIN_STEPS_BEFORE_GUESS)]
+    state.current_attr = "genre:Action"
+
+    # « Je ne sais pas » vaut 0,5/0,5 : le posterior reste à 0,7 sur le leader.
+    state = engine.process_answer(db, state, "JE NE SAIS PAS", mode="classical")
+    assert state.game_over is True
+    assert state.ai_guess == "Naruto"
+
+
+def test_the_minimum_number_of_questions_still_gates_the_guess(catalog_service, db):
+    """Le seuil a baissé, pas le plancher de questions : sans lui le moteur
+    proposerait un nom au deuxième tour sur un posterior encore plat."""
+    engine = AkinetixEngine(catalog_service)
+    state = engine.start_game(db, mode="classical")
+    state.probs = [0.7, 0.1, 0.1, 0.1]
+    state.asked_attrs = ["attr:0"]
+    state.current_attr = "genre:Action"
+
+    state = engine.process_answer(db, state, "JE NE SAIS PAS", mode="classical")
+    assert state.game_over is False
