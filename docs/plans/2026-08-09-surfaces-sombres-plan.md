@@ -35,6 +35,17 @@ que ces surfaces sont déjà.
 - **Ne convertir aucune couleur.** Ni les `-[#hex]`, ni les `text-white/NN` :
   ces derniers sont corrects sur un fond sombre déclaré. C'est un autre
   sous-projet.
+- **Déclarer un conteneur ne corrige que le texte dont la classe de couleur est
+  À L'INTÉRIEUR.** `color` s'hérite en valeur **calculée** : un
+  `text-surface-text` posé sur la racine de la page substitue son `var()`
+  là-haut, dans l'édition courante, et un descendant sans classe de couleur
+  hérite de la valeur déjà résolue. Redéfinir `--color-text` sous lui n'y change
+  rien — rien ne relance la substitution. Pour un conteneur dont le texte
+  **hérite** au lieu de déclarer sa couleur, il faut donc lui poser aussi sa
+  propre classe (`text-surface-text` ou `text-surface-muted`) : c'est la seule
+  exception à « ne changer aucune classe », et elle est nécessaire, pas
+  cosmétique. Pour chaque conteneur déclaré, dire si son texte porte sa propre
+  classe ou s'il hérite.
 - **Rien ne doit changer en édition de nuit.** C'est le critère de vérification
   le plus simple du chantier.
 - **Déclarer un conteneur bascule aussi les utilitaires `dark:` qu'il
