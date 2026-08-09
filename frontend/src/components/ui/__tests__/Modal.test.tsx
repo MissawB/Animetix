@@ -65,4 +65,18 @@ describe('Modal Component', () => {
     unmount();
     expect(document.body.style.overflow).toBe('');
   });
+
+  it('déclare son panneau comme surface sombre', () => {
+    // Le panneau est `bg-navy-900/95 dark:bg-[#0a0a14]` : sombre dans les DEUX
+    // éditions. Sans cette déclaration, un enfant qui écrit `text-surface-text`
+    // reçoit l'encre de l'édition COURANTE — en matin, #16150F sur #1a1a2e,
+    // soit 1.07:1. Invisible. Douze composants rendent ici.
+    render(
+      <Modal isOpen onClose={vi.fn()} title="Test Dialog">
+        <div>Modal Content</div>
+      </Modal>,
+    );
+
+    expect(screen.getByRole('dialog')).toHaveAttribute('data-bs-theme', 'dark');
+  });
 });

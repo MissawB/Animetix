@@ -134,6 +134,14 @@ export const Modal: React.FC<ModalProps> = ({
             tabIndex={-1}
             role="dialog"
             aria-modal="true"
+            // Le panneau est sombre dans les DEUX éditions (`bg-navy-900/95`
+            // en matin, `#0a0a14` en nuit). Sans cette déclaration, les tokens
+            // employés par les douze composants qui rendent ici prennent les
+            // valeurs de l'édition courante : en matin, `text-surface-text`
+            // donne #16150F sur #1a1a2e — 1.07:1, invisible. L'attribut est
+            // reconnu à la fois par `darkMode` (tailwind.config.js) et par les
+            // triplets d'`index.css`, donc il suffit à lui seul.
+            data-bs-theme="dark"
             aria-labelledby={title ? titleId : undefined}
             aria-describedby={ariaDescription ? descriptionId : undefined}
             initial={{ scale: 0.95, opacity: 0, y: 10 }}
