@@ -18,8 +18,20 @@ function walk(dir: string, prefix = ''): string[] {
   return out;
 }
 
-/** Fonds sombres codés en dur, qui ne bougent pas avec le thème. */
-const DARK_BG = /bg-navy-(7|8|9)\d\d|bg-\[#0[0-9a-f]{5}\]|bg-cyberpunk-bg|bg-anime-dark-(bg|card)/i;
+/** Fonds sombres codés en dur, qui ne bougent pas avec le thème.
+ *  Le lookbehind négatif `(?<!dark:)` exclut les utilitaires PRÉFIXÉS
+ *  `dark:` : `dark:bg-navy-950` ne s'applique que sous un ancêtre qui porte
+ *  DÉJÀ `[data-bs-theme="dark"]` — le fond de base (souvent un token comme
+ *  `bg-surface-card`) est théma-réactif, pas fixe. Sans cette exclusion, le
+ *  balayage matche la sous-chaîne `bg-navy-950` à l'intérieur de
+ *  `dark:bg-navy-950` et signale un conteneur qui n'a rien à déclarer :
+ *  mesuré à 23 des 60 occurrences dans `src` (38 %) avant ce correctif —
+ *  un faux positif systématique, pas une exception au cas par cas. Un
+ *  lookbehind est préféré à un `.replace(/dark:\S+/g, '')` préalable : la
+ *  regex reste la seule source de vérité, pas une regex + un pré-traitement
+ *  à maintenir en synchronisation avec elle. */
+const DARK_BG =
+  /(?<!dark:)(?:bg-navy-(7|8|9)\d\d|bg-\[#0[0-9a-f]{5}\]|bg-cyberpunk-bg|bg-anime-dark-(bg|card))/i;
 /** Un voile ne porte pas de contenu : il n'a rien à déclarer. */
 const VOILE = /fixed inset-0/;
 /** Du texte dont la couleur suit le thème. C'est lui que le fond fixe trahit. */
@@ -36,26 +48,14 @@ const DECLARE = /data-bs-theme="dark"/;
  */
 const EXCEPTIONS: Record<string, string> = {
   // rempli par les tâches 3 à 6
-
-  // Tâche 4 — ces trois fichiers ne contiennent PAS de fond sombre fixe. Les
-  // lignes repérées par le balayage sont `bg-surface-card dark:bg-navy-9XX` :
-  // `bg-surface-card` EST le token (papier clair en matin, cf. index.css
-  // --color-card), et `dark:bg-navy-9XX` ne s'applique QUE sous un ancêtre
-  // qui porte déjà [data-bs-theme="dark"] — donc seulement quand le document
-  // est DÉJÀ en édition de nuit. En matin, ces conteneurs sont clairs, pas
-  // sombres : le texte tokenisé qu'ils portent (encre sombre) est correct sur
-  // un fond clair. Le balayage matche la sous-chaîne "bg-navy-9XX" sans voir
-  // le préfixe "dark:" qui la conditionne. Poser data-bs-theme="dark" ici
-  // rendrait ces panneaux sombres EN MATIN AUSSI (et ferait basculer les
-  // dark: imbriqués avec eux) — un changement d'apparence non demandé, que le
-  // design du chantier exclut explicitement ("on déclare ce qu'elles sont
-  // déjà" ; ces panneaux ne sont pas déjà sombres en matin).
-  'pages/admin/AISafetyAuditPage.tsx':
-    'lignes 92, 204, 311 : bg-surface-card dark:bg-navy-950(/40), pas un fond fixe — voir commentaire ci-dessus',
-  'pages/admin/EconomicAuditPage.tsx':
-    'lignes 113, 197, 314 : bg-surface-card dark:bg-navy-950(/40), pas un fond fixe — voir commentaire ci-dessus',
-  'pages/dev/ObservabilityConsolePage.tsx':
-    'lignes 78, 176, 262 : bg-surface-card dark:bg-navy-950(/40), pas un fond fixe — voir commentaire ci-dessus',
+  // Tâche 4 — AISafetyAuditPage.tsx, EconomicAuditPage.tsx et
+  // ObservabilityConsolePage.tsx sont volontairement ABSENTS d'ici. Leurs
+  // lignes signalées (bg-surface-card dark:bg-navy-9XX) n'étaient pas des
+  // exceptions au cas par cas : c'était le détecteur qui matchait à
+  // l'intérieur d'un utilitaire `dark:`-préfixé, qui ne s'applique que sous
+  // un ancêtre déjà en nuit. Corrigé dans DARK_BG (lookbehind ci-dessus),
+  // pas ici — geler ça en EXCEPTIONS aurait caché un défaut du détecteur
+  // derrière une liste d'entrées "vérifiées" à la place de le réparer.
 };
 
 /* LIMITE CONNUE, ASSUMÉE. Ce balayage raisonne au FICHIER, pas au conteneur :
@@ -97,8 +97,10 @@ function scan() {
   return coupables;
 }
 
-// SKIP jusqu'à la tâche 7 : ce garde-fou décrit 23 fichiers encore à déclarer
-// (tâches 3 à 6). Le `.skip` part quand la liste est vide — pas avant.
+// SKIP jusqu'à la tâche 7 : ce garde-fou décrit encore 11 fichiers à traiter
+// (tâches 5 et 6 — 23 au départ, 20 après la tâche 3, 14 après les
+// déclarations de la tâche 4, 11 après la correction du faux positif
+// `dark:` du même jour). Le `.skip` part quand la liste est vide — pas avant.
 describe.skip('surfaces sombres non déclarées', () => {
   it('tout conteneur sombre portant du texte tokenisé se déclare', () => {
     expect(scan().join('\n\n')).toBe('');
