@@ -204,11 +204,23 @@ const GraphDebuggerPage: React.FC = () => {
                   )}
                 </p>
                 <Button
-                  // `bg-black` : sombre dans les deux éditions (le hover
-                  // `hover:bg-navy-900` l'assombrit encore, il ne le fait pas
-                  // varier). Sa propre `text-surface-text` est déjà sur ce
-                  // bouton (classe propre) : sans déclaration, en édition du
-                  // matin, elle resterait l'encre du jour — sombre sur noir.
+                  // Revue finale (Finding 6) : `bg-black` ne rend JAMAIS — le
+                  // <Button variant="primary"> par défaut pose `bg-brand-primary`
+                  // (bleu, non théma-réactif), et dans le CSS compilé sa règle
+                  // `.bg-brand-primary` est émise APRÈS `.bg-black` (78137 contre
+                  // 74718 dans dist/assets/*.css) : à spécificité égale, elle
+                  // gagne toujours. C'est un CONTENEUR FANTÔME (même physique de
+                  // cascade que les six `<Card>` de la tâche 5), pas un fond
+                  // « sombre dans les deux éditions » comme l'affirmait l'ancien
+                  // commentaire — cette affirmation était fausse. La déclaration
+                  // reste néanmoins bénéfique et inoffensive : elle ne change rien
+                  // en nuit (déjà déclarée par ailleurs) et, sur le bleu réel
+                  // (rgb(37 99 235), luminance 0.1532), elle fait lire à
+                  // `text-surface-text` l'encre de nuit (crème) au lieu de
+                  // l'encre du jour : 3.54:1 -> 4.58:1 (mesuré, compositing WCAG
+                  // exact). Consignée dans EXCEPTIONS du garde-fou de
+                  // déclaration (2e balayage) avec cette même mesure — voir
+                  // `darkSurfaces.guard.test.ts`.
                   data-bs-theme="dark"
                   onClick={() => cleanupMutation.mutate()}
                   disabled={cleanupMutation.isPending}
@@ -234,8 +246,10 @@ const GraphDebuggerPage: React.FC = () => {
                   )}
                 </p>
                 <Button
-                  // Même conteneur que le bouton EXECUTE CLEANUP ci-dessus :
-                  // `bg-black` fixe + `text-surface-text` propre au bouton.
+                  // Même bouton fantôme que EXECUTE CLEANUP ci-dessus (même
+                  // explication complète là-bas) : `bg-black` ne rend jamais,
+                  // `bg-brand-primary` gagne toujours la cascade — 3.54:1 ->
+                  // 4.58:1, consignée en EXCEPTIONS du garde-fou.
                   data-bs-theme="dark"
                   onClick={() => mergeDuplicatesMutation.mutate()}
                   disabled={mergeDuplicatesMutation.isPending}

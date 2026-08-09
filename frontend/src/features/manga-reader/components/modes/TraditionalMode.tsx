@@ -283,12 +283,18 @@ export const TraditionalMode = () => {
       </div>
 
       {/* Info and Progress Pill */}
-      {/* Fond navy fixe : il ne suit pas le thème, donc les tokens de cette
-          pastille doivent lire l'édition de nuit. */}
-      <div
-        data-bs-theme="dark"
-        className="mt-8 flex items-center gap-4 text-xs font-bold text-surface-muted bg-navy-900/40 backdrop-blur-md px-6 py-2.5 rounded-full border border-surface-text/5"
-      >
+      {/* Revue finale (Finding 1) : PAS de data-bs-theme="dark" ici. Composité
+          sur le papier du matin (`--color-bg` 231 231 225), bg-navy-900/40
+          donne rgb(149 149 153) — un gris CLAIR, pas un fond sombre (sous le
+          seuil d'opacité 60 % de DARK_BG). Une déclaration précédente forçait
+          text-surface-muted à l'encre de nuit (143 148 165) sur ce composité
+          clair : 2.10:1 (matin, encre du jour, correct) -> 1.01:1 (nuit
+          forcée, quasi invisible) — mesuré, la même régression que celle déjà
+          revertée sur DeveloperPortalPage/MLOpsConsolePage/StaffDetailPage.
+          Le garde-fou ne peut pas voir ce site (`/40` sous le seuil de
+          DARK_BG, et DECLARE est un signal FICHIER, pas ligne) : ce
+          commentaire est le seul enregistrement. */}
+      <div className="mt-8 flex items-center gap-4 text-xs font-bold text-surface-muted bg-navy-900/40 backdrop-blur-md px-6 py-2.5 rounded-full border border-surface-text/5">
         <span className="uppercase tracking-widest text-[10px]">
           {isDoubleActive && nextPage ? (
             <>

@@ -92,7 +92,12 @@ export const MangaReader: React.FC = () => {
               onClick={() => setMode(m)}
               className={`px-6 py-2.5 rounded-xl flex items-center gap-2 text-xs font-black uppercase tracking-widest transition-all ${
                 mode === m
-                  ? 'bg-anime-accent text-surface-text shadow-lg'
+                  ? /* Revue finale (Finding 2) : bg-anime-accent (l'ambre --color-accent)
+                       n'est PAS redéfini en édition de nuit — sous le conteneur déclaré
+                       ci-dessus, text-surface-text lisait quand même l'encre de nuit,
+                       forcée, sur cet ambre : 10.56:1 -> 1.53:1 (mesuré). text-on-accent
+                       est le jeton pensé pour une surface accent pleine : 11.29:1 ici. */
+                    'bg-anime-accent text-on-accent shadow-lg'
                   : 'text-surface-muted hover:text-surface-text hover:bg-surface-text/5'
               }`}
             >
@@ -104,13 +109,17 @@ export const MangaReader: React.FC = () => {
 
         <div className="relative">
           {/* Fond navy fixe (état inactif) : il ne suit pas le thème, donc
-              les tokens de ce bouton doivent lire l'édition de nuit. */}
+              les tokens de ce bouton doivent lire l'édition de nuit. La
+              déclaration reste nécessaire pour CET état (bg-navy-900/80) —
+              revue finale (Finding 2) : seul l'état actif (bg-anime-accent,
+              ambre non théma-réactif) avait besoin de text-on-accent au lieu
+              de text-surface-text, voir plus bas. */}
           <button
             data-bs-theme="dark"
             onClick={() => setShowSettings(!showSettings)}
             className={`p-3.5 rounded-2xl hover:bg-surface-text/5 border transition-all ${
               showSettings
-                ? 'bg-anime-accent text-surface-text border-anime-accent'
+                ? 'bg-anime-accent text-on-accent border-anime-accent'
                 : 'text-surface-muted hover:text-surface-text border-surface-text/10 bg-navy-900/80 backdrop-blur-md'
             }`}
             title="Paramètres du lecteur"

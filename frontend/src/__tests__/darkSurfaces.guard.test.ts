@@ -233,80 +233,23 @@ const DECLARE = /data-bs-theme="dark"/;
  * examiné. Ne rien y mettre sans avoir lu le fichier.
  */
 const EXCEPTIONS: Record<string, string> = {
-  // rempli par les tâches 3 à 6
-  // Tâche 4 — AISafetyAuditPage.tsx, EconomicAuditPage.tsx et
-  // ObservabilityConsolePage.tsx sont volontairement ABSENTS d'ici. Leurs
-  // lignes signalées (bg-surface-card dark:bg-navy-9XX) n'étaient pas des
-  // exceptions au cas par cas : c'était le détecteur qui matchait à
-  // l'intérieur d'un utilitaire `dark:`-préfixé, qui ne s'applique que sous
-  // un ancêtre déjà en nuit. Corrigé dans DARK_BG (lookbehind ci-dessus),
-  // pas ici — geler ça en EXCEPTIONS aurait caché un défaut du détecteur
-  // derrière une liste d'entrées "vérifiées" à la place de le réparer.
-  //
-  // Tâche 5 (première passe) — pages/labs/CognitionHubPage.tsx avait ici une
-  // entrée EXCEPTIONS : le glyphe posé sur `bg-[#020202]/80`/`/90` est
-  // coloré par `style={{ color: node.hex }}`, jamais par une classe
-  // `text-surface-*`, donc invisible à `TOKEN_TEXT` d'origine — jugé à tort
-  // « hors périmètre ». Revue du coordinateur : `node.hex` vaut
-  // `rgb(var(--color-info-ink))` pour 3 des 7 synapses, un token
-  // THÉMA-RÉACTIF comme les tokens de surface, mesuré sous le seuil 3:1 sur
-  // ce fond fixe en édition du matin (2.15:1 / 1.93:1 / 1.92:1 selon
-  // l'encre). C'est exactement le bug de ce chantier — le détecteur avait
-  // un angle mort, pas le fichier une exception légitime. `TOKEN_TEXT`
-  // élargi ci-dessus (tokens d'encre + signal `rgb(var(--color-`) le
-  // reconnaît maintenant ; le fichier est déclaré (voir
-  // `CognitionHubPage.tsx` lignes 109/239) et cette entrée retirée.
-  //
-  // Tâche 5 (deuxième revue) — CONTENEURS FANTÔMES. Les six entrées
-  // ci-dessous passent un `bg-navy-*` en `className` à `<Card>`
-  // (`components/ui/Card.tsx:32` compose
-  // `bg-surface-card … ${className}`). L'ORDRE dans l'attribut `className`
-  // ne compte pas pour la cascade CSS — seul l'ordre des RÈGLES dans la
-  // feuille de style compilée compte, à spécificité égale (les deux sont
-  // des sélecteurs à une classe, 0-0-1-0). Vérifié en construisant le
-  // dépôt (`npm run build`) et en lisant `dist/assets/*.css` : la règle
-  // `.bg-navy-*` de chaque fichier ci-dessous apparaît AVANT la règle de
-  // base `.bg-surface-card,.bg-surface-card\/80{…}` — donc `bg-surface-card`
-  // gagne TOUJOURS, et le `bg-navy-*` ne s'affiche jamais, dans aucune
-  // édition. Ces conteneurs sont déjà théma-réactifs (via `bg-surface-card`)
-  // et déjà appariés à du texte théma-réactif : il n'y a pas de bug de
-  // contraste ici, et poser `data-bs-theme="dark"` les rendrait sombres EN
-  // PERMANENCE en édition du matin — une régression visuelle que ce
-  // chantier n'a pas le droit de produire. Le `bg-navy-*` lui-même est un
-  // bug préexistant et mort (quelqu'un voulait ces panneaux navy, la
-  // cascade l'en empêche silencieusement) — hors périmètre, non corrigé
-  // ici, à traiter séparément.
-  'components/labs/SynapticConfigPanel.tsx':
-    'lignes 65, 131 : bg-navy-950/40 passé en className à <Card>, qui compose bg-surface-card … ${className} (Card.tsx:32) — dans dist/assets/*.css, .bg-navy-950\\/40 précède la règle de base .bg-surface-card, donc bg-surface-card gagne toujours ; conteneur fantôme, jamais sombre — voir commentaire ci-dessus',
-  'components/labs/SynapticWeightMatrix.tsx':
-    'ligne 27 : même motif — bg-navy-950/40 sur <Card>, bg-surface-card gagne toujours dans dist/assets/*.css — voir commentaire ci-dessus',
-  'components/labs/SynapticSimulationPanel.tsx':
-    'ligne 23 : même motif — bg-navy-950/40 sur <Card>, bg-surface-card gagne toujours dans dist/assets/*.css — voir commentaire ci-dessus',
-  'components/XaiReportDisplay.tsx':
-    'ligne 60 : même motif — bg-navy-950/50 sur <Card>, bg-surface-card gagne toujours dans dist/assets/*.css — voir commentaire ci-dessus',
-  'features/social/components/GameHistoryPanel.tsx':
-    'ligne 40 : même motif — bg-navy-900/40 sur <Card>, bg-surface-card gagne toujours dans dist/assets/*.css — voir commentaire ci-dessus',
-  'pages/explore/MarketWikiPage.tsx':
-    'ligne 138 : même motif — bg-navy-900/40 sur <Card>, bg-surface-card gagne toujours dans dist/assets/*.css — voir commentaire ci-dessus',
-
-  // Tâche 6 — le fond sombre fixe ne porte AUCUN texte tokenisé nested :
-  // TOKEN_TEXT matche ailleurs dans le fichier (fil d'Ariane, badges),
-  // pas à l'intérieur de CE conteneur-ci. Lu ligne par ligne avant
-  // d'excepter — pas une exception de convenance.
-  'pages/media/CharacterDetailPage.tsx':
-    "ligne 110 : bg-navy-900/50 (archétype/alignement/popularité) ne contient que des spans sans classe couleur (opacity-30 uniquement) ou coloriés en text-anime-accent/text-blue-400 — aucun d'eux ne matche TOKEN_TEXT (text-surface-*, *-ink, text-on-accent, rgb(var(--color-). Le seul token de la ligne, border-surface-text/5, est une bordure, pas une couleur de texte. Le TOKEN_TEXT du fichier vient d'ailleurs (ex. ligne 52, hors de ce conteneur) — rien à déclarer ici.",
-
-  // Revue « faux fond fixe translucide » (même jour) — la déclaration à la
-  // ligne 119 a été RETIRÉE : `bg-navy-900/50` composité sur le papier du
-  // matin donne rgb(129 129 136), pas un fond sombre ; forcer l'encre de
-  // nuit dessus faisait chuter text-surface-text de 4.73:1 (jour, correct)
-  // à 3.42:1 (nuit forcée, casse) et text-surface-muted de 1.62:1 à
-  // 1.28:1 (déjà cassé avant, légèrement pire après). Sous le nouveau
-  // seuil de DARK_BG (60 %), cette ligne ne matche plus du tout — rien à
-  // excepter là. Reste seulement la ligne 106 (avatar de repli, `bg-navy-900`
-  // SANS suffixe — opaque, vraiment fixe) : un `<div>` qui ne contient
-  // qu'une icône `Users`, aucune classe `text-surface-*`/`*-ink` — même
-  // motif que `CharacterDetailPage.tsx` ci-dessus.
+  // Revue finale (Finding 4) — SEPT des huit entrées historiques de cette
+  // liste (les six fantômes `<Card>` de la tâche 5 : SynapticConfigPanel,
+  // SynapticWeightMatrix, SynapticSimulationPanel, XaiReportDisplay,
+  // GameHistoryPanel, MarketWikiPage ; plus CharacterDetailPage de la
+  // tâche 6) sont RETIRÉES ici. Elles sont mortes depuis le seuil
+  // d'opacité de `DARK_BG` (60-100 % ou sans suffixe) : leurs fonds sont
+  // tous `/40` ou `/50`, donc `DARK_BG` ne matche même plus leur ligne —
+  // le fichier ne franchit jamais `if (!lignesSombres.length) continue;`
+  // et n'atteint jamais `if (rel in EXCEPTIONS)`. L'ancien test de
+  // péremption (« l'entrée devient périmée si le fichier se déclare ou
+  // perd TOKEN_TEXT ») ne pose jamais la question qui compte — « sans
+  // cette entrée, le fichier serait-il encore signalé ? » — donc ne les
+  // voyait pas. Le nouveau test ci-dessous (deuxième `it`) pose cette
+  // question et les aurait fait échouer ; elles sont retirées plutôt que
+  // gardées mortes. Seule `StaffDetailPage.tsx` reste : sans elle,
+  // `bg-navy-900` (opaque, sans suffixe) franchit toujours le seuil et le
+  // fichier est bien re-signalé — c'est la seule entrée porteuse.
   'pages/media/StaffDetailPage.tsx':
     "ligne 106 : bg-navy-900 (opaque, avatar de repli) ne contient qu'une icône Users, aucun texte — rien à déclarer ici. La ligne 119 (bg-navy-900/50, ex-déclarée) ne matche plus DARK_BG du tout depuis le seuil d'opacité : composité rgb(129 129 136) sur le papier du matin, la déclaration cassait text-surface-text (4.73->3.42) sans réparer text-surface-muted (1.62->1.28, déjà cassé) — voir le commentaire de DARK_BG.",
 };
@@ -358,9 +301,28 @@ const EXCEPTIONS: Record<string, string> = {
  * opacité, le composité reste majoritairement SOMBRE, et la mesure montre
  * que déclarer AIDE (texte 1.88->8.59, muted 1.55->3.21) — ne jamais
  * classer par la seule présence du motif `bg-navy-…/NN` dans un message de
- * revue, toujours recomposer et mesurer avant de décider revert ou keep. */
+ * revue, toujours recomposer et mesurer avant de décider revert ou keep.
+ *
+ * SIXIÈME ANGLE MORT (revue finale, Finding 2) : ce balayage ne regarde que
+ * si un descendant PERD du contraste — il n'a jamais vérifié qu'un sous-arbre
+ * déclaré ne contient pas, lui, une surface OPAQUE et CLAIRE emboîtée
+ * (`bg-anime-accent`, l'ambre `--color-accent`, non redéfini en nuit). Un
+ * bouton d'état actif dans `MangaReader.tsx` (lignes 86/109 : le conteneur
+ * du sélecteur de mode et le bouton réglages) posait `text-surface-text` —
+ * correct sur le fond navy fixe du conteneur, mais le même texte se
+ * retrouvait aussi sur l'ambre de l'état actif, à l'intérieur du même
+ * sous-arbre déclaré : forcé à l'encre de nuit (crème) par l'ancêtre, sur un
+ * fond clair. Mesuré : 10.56:1 (jour, correct, sans déclaration) -> 1.53:1
+ * (nuit forcée sur l'ambre). `text-on-accent` (jeton pensé pour une surface
+ * accent pleine, near-black dans les deux éditions) répare ça : 11.29:1.
+ * Aucun balayage textuel ne peut voir « quel fond gagne sur CET élément » —
+ * strictement le même type de limite que le troisième et le quatrième angle
+ * mort ci-dessus, sur une famille de classes différente (`bg-anime-accent`
+ * n'est pas dans `DARK_BG`, il n'a aucune raison d'y être : ce n'est pas un
+ * fond sombre fixe, c'est un fond CLAIR fixe emboîté dans un sombre). Le
+ * filet reste la lecture à la déclaration, pas ce test. */
 
-function scan() {
+function scan(exceptions: Record<string, string> = EXCEPTIONS) {
   const coupables: string[] = [];
   for (const rel of walk(SRC)) {
     if (rel.includes('__tests__') || rel.includes('.test.')) continue;
@@ -376,7 +338,7 @@ function scan() {
     if (!lignesSombres.length) continue;
     if (!TOKEN_TEXT.test(texte)) continue;
     if (DECLARE.test(texte)) continue;
-    if (rel in EXCEPTIONS) continue;
+    if (rel in exceptions) continue;
 
     coupables.push(
       `${rel} — fond sombre fixe ligne(s) ${lignesSombres.map(([i]) => i).join(', ')}\n` +
@@ -396,13 +358,131 @@ describe('surfaces sombres non déclarées', () => {
     expect(scan().join('\n\n')).toBe('');
   });
 
-  it("aucune exception ne survit à la correction du fichier qu'elle couvre", () => {
-    // Si un fichier est déclaré ou nettoyé mais reste listé, l'entrée doit
-    // partir — sinon le garde-fou se relâche en silence.
-    const perimees = Object.keys(EXCEPTIONS).filter((rel) => {
-      const texte = stripComments(readFileSync(join(SRC, rel), 'utf8'));
-      return DECLARE.test(texte) || !TOKEN_TEXT.test(texte);
+  it('chaque exception est nécessaire : sans elle, le balayage la signale à nouveau', () => {
+    // Revue finale (Finding 4) : l'ancien critère (« périmée si le fichier
+    // se déclare ou perd TOKEN_TEXT ») ne posait jamais la question qui
+    // compte — sans cette entrée, le balayage signalerait-il encore le
+    // fichier ? C'est cette question qui aurait immédiatement vu que sept
+    // des huit entrées étaient mortes (le seuil d'opacité de DARK_BG les
+    // délistait déjà, indépendamment de tout EXCEPTIONS). Recalculer le
+    // balayage SANS chaque entrée, une à la fois, est la seule façon de
+    // savoir si elle porte encore quelque chose.
+    const inutiles = Object.keys(EXCEPTIONS).filter((rel) => {
+      const { [rel]: _omise, ...reste } = EXCEPTIONS;
+      return !scan(reste).some((msg) => msg.startsWith(`${rel} —`));
     });
-    expect(perimees).toEqual([]);
+    expect(inutiles).toEqual([]);
+  });
+});
+
+/* ────────────────────────────────────────────────────────────────────────
+ * Revue finale (Finding 5) — DEUXIÈME BALAYAGE, SENS INVERSE.
+ *
+ * Tout ce qui précède ne détecte que les surfaces sombres NON déclarées. Ça
+ * ne vérifie JAMAIS la direction opposée : qu'une déclaration EXISTANTE
+ * repose bien sur un fond réellement opaque et sombre. C'est exactement
+ * l'assertion manquante qui aurait attrapé le Finding 1 automatiquement
+ * (TraditionalMode.tsx : bg-navy-900/40, composite clair sur le papier du
+ * matin — une déclaration nuisible, pas correctrice) sans attendre une
+ * revue humaine. Ce détecteur a été faux cinq fois de suite, TOUJOURS dans
+ * le sens de la sur-déclaration (tâches 4, 5 et cette revue) : cette
+ * asymétrie mérite son propre test, pas seulement un commentaire.
+ *
+ * Le principe : pour chaque `data-bs-theme="dark"` du dépôt, chercher un
+ * fond reconnu opaque-et-sombre à proximité (même familles que DARK_BG,
+ * même seuil d'opacité) — MOINS les utilitaires préfixés par un variant
+ * Tailwind QUELCONQUE, pas seulement `dark:`. `hover:bg-navy-900` ne
+ * colore l'élément qu'au survol : ce n'est pas SON fond de base, et le
+ * confondre avec un fond permanent est exactement le bug qui aurait
+ * laissé passer `GraphDebuggerPage.tsx` (voir plus bas). Un simple `(?<!:)`
+ * (pas de caractère `:` juste avant le motif) exclut TOUT préfixe de
+ * variant en une fois — plus général que le lookbehind `(?<!dark:)` de
+ * `DARK_BG`, dont le rôle est différent (ce dernier doit laisser passer un
+ * `dark:bg-navy-950` théma-réactif comme un faux positif du balayage
+ * DIRECT ; ici, on veut le fond RÉEL de l'élément déclaré, jamais un état
+ * conditionnel). Ne remplace pas `DARK_BG` : un nouveau motif dédié, pour
+ * ne rien changer au comportement déjà revu du balayage direct. */
+const OPAQUE_DARK_BG =
+  /(?<!:)(?:bg-navy-(7|8|9)\d\d(?:\/(?:6\d|7\d|8\d|9\d|100))?(?![\w/])|bg-\[#0[0-9a-f]{5}\](?:\/(?:6\d|7\d|8\d|9\d|100))?(?![\w/])|bg-cyberpunk-bg|bg-anime-dark-(bg|card)|bg-surface-bg)/i;
+
+/** Cherche la valeur de l'attribut `className` le plus proche d'un offset
+ *  (avant ou après). PAS un découpage par limites de balise `<...>` : un
+ *  gestionnaire d'événement intercalé (`onClick={() => ...}`) contient lui
+ *  aussi un `>` littéral dans sa flèche, ce qui romprait un découpage naïf
+ *  avant d'atteindre `className` — vérifié sur `GraphDebuggerPage.tsx`, où
+ *  `onClick` précède `className` de deux attributs. Chercher directement le
+ *  motif `className=` dans une fenêtre de caractères, sans jamais raisonner
+ *  sur des balises, évite ce piège.
+ *
+ *  Deux passes séparées, pas une seule regex bornée à la fenêtre : la
+ *  LOCALISATION du marqueur `className=` doit être bornée (pour rester
+ *  « proche » de l'attribut), mais sa VALEUR peut dépasser cette fenêtre —
+ *  mesuré sur `Modal.tsx`, où le littéral de gabarit du panneau fait plus de
+ *  190 caractères après le marqueur. Une regex unique bornée à la fenêtre
+ *  aurait coupé le gabarit avant son backtick fermant et échoué à matcher du
+ *  tout — c'est le bug qui a fait échouer ce test sur Modal.tsx en premier
+ *  jet : la LOCALISATION était juste, l'EXTRACTION était tronquée. */
+function classeVoisine(texte: string, offset: number): string | null {
+  const FENETRE = 800; // marge large sur l'écart mesuré le plus grand (Modal.tsx : 410 caractères)
+  const debut = Math.max(0, offset - FENETRE);
+  const fin = Math.min(texte.length, offset + FENETRE);
+  const marqueur = /className=/g;
+  let meilleure: { position: number; distance: number } | null = null;
+  let m: RegExpExecArray | null;
+  while ((m = marqueur.exec(texte.slice(debut, fin)))) {
+    const position = debut + m.index;
+    const distance = Math.abs(position - offset);
+    if (!meilleure || distance < meilleure.distance) meilleure = { position, distance };
+  }
+  if (!meilleure) return null;
+  const valeurRe = /^className=(?:"([^"]*)"|\{`([^`]*)`\}|\{'([^']*)'\})/;
+  const mv = valeurRe.exec(texte.slice(meilleure.position, meilleure.position + 4000));
+  return mv ? (mv[1] ?? mv[2] ?? mv[3] ?? '') : null;
+}
+
+/** Sites où une déclaration existe mais où aucun fond de la famille
+ *  `OPAQUE_DARK_BG` n'est reconnu à proximité — vérifiés à la lecture, avec
+ *  la mesure de contraste qui justifie de garder la déclaration malgré
+ *  l'étiquette fausse. */
+const DECLARATION_EXCEPTIONS: Record<string, string> = {
+  'pages/admin/GraphDebuggerPage.tsx':
+    "lignes 224, 253 : `bg-black` sur <Button> (variant par défaut « primary ») ne rend JAMAIS — Card.tsx même physique que les fantômes de la tâche 5, mais ici sur <Button> : sa règle .bg-brand-primary est émise APRÈS .bg-black dans dist/assets/*.css (spécificité égale), donc le bleu gagne toujours. Le seul fond navy présent (`hover:bg-navy-900`) est préfixé `hover:` — état conditionnel, pas le fond de base, exclu à raison par OPAQUE_DARK_BG. La déclaration reste : sur le bleu réel (rgb(37 99 235), luminance 0.1532), elle fait lire à text-surface-text l'encre de nuit (crème) plutôt que l'encre du jour — 3.54:1 -> 4.58:1 (mesuré, compositing WCAG exact). Inoffensif en nuit (déjà déclarée par ailleurs). Commentaire au site corrigé (l'ancien affirmait à tort que bg-black était « sombre dans les deux éditions »).",
+};
+
+function scanDeclarations(exceptions: Record<string, string> = DECLARATION_EXCEPTIONS) {
+  const suspects: string[] = [];
+  for (const rel of walk(SRC)) {
+    if (rel.includes('__tests__') || rel.includes('.test.')) continue;
+    if (rel in exceptions) continue;
+    const texte = stripComments(readFileSync(join(SRC, rel), 'utf8'));
+    const declareGlobal = /data-bs-theme="dark"/g;
+    let m: RegExpExecArray | null;
+    while ((m = declareGlobal.exec(texte))) {
+      const classe = classeVoisine(texte, m.index);
+      if (classe === null || !OPAQUE_DARK_BG.test(classe)) {
+        const ligne = texte.slice(0, m.index).split('\n').length;
+        suspects.push(
+          `${rel} — data-bs-theme="dark" ligne ${ligne} sans fond opaque-et-sombre ` +
+            `reconnu à proximité (className vu : ${classe ?? '<introuvable>'}).\n` +
+            `  Vérifier que ce conteneur est réellement sombre (compositer et mesurer),\n` +
+            `  ou l'inscrire dans DECLARATION_EXCEPTIONS avec la raison et la mesure.`,
+        );
+      }
+    }
+  }
+  return suspects;
+}
+
+describe('déclarations sombres sans fond opaque confirmé', () => {
+  it('chaque data-bs-theme="dark" repose sur un fond reconnu opaque-et-sombre', () => {
+    expect(scanDeclarations().join('\n\n')).toBe('');
+  });
+
+  it('chaque exception de déclaration est nécessaire : sans elle, le second balayage la signale', () => {
+    const inutiles = Object.keys(DECLARATION_EXCEPTIONS).filter((rel) => {
+      const { [rel]: _omise, ...reste } = DECLARATION_EXCEPTIONS;
+      return !scanDeclarations(reste).some((msg) => msg.startsWith(`${rel} —`));
+    });
+    expect(inutiles).toEqual([]);
   });
 });
