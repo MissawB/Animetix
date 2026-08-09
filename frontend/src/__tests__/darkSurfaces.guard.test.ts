@@ -251,6 +251,21 @@ const EXCEPTIONS: Record<string, string> = {
     'ligne 40 : même motif — bg-navy-900/40 sur <Card>, bg-surface-card gagne toujours dans dist/assets/*.css — voir commentaire ci-dessus',
   'pages/explore/MarketWikiPage.tsx':
     'ligne 138 : même motif — bg-navy-900/40 sur <Card>, bg-surface-card gagne toujours dans dist/assets/*.css — voir commentaire ci-dessus',
+
+  // Tâche 6 — le fond sombre fixe ne porte AUCUN texte tokenisé nested :
+  // TOKEN_TEXT matche ailleurs dans le fichier (fil d'Ariane, badges),
+  // pas à l'intérieur de CE conteneur-ci. Lu ligne par ligne avant
+  // d'excepter — pas une exception de convenance.
+  //
+  // Note : `pages/media/StaffDetailPage.tsx` a le même genre de conteneur
+  // sans texte nested à sa ligne 106 (avatar de repli, une icône Users
+  // seule), mais n'a PAS d'entrée ici — le fichier porte déjà
+  // data-bs-theme="dark" (ligne 119, un conteneur voisin réellement
+  // tokenisé), donc `scan()` saute tout le fichier avant même de consulter
+  // EXCEPTIONS. Y ajouter une entrée ferait échouer le second test de ce
+  // fichier (exception « périmée » car DECLARE matche déjà).
+  'pages/media/CharacterDetailPage.tsx':
+    "ligne 110 : bg-navy-900/50 (archétype/alignement/popularité) ne contient que des spans sans classe couleur (opacity-30 uniquement) ou coloriés en text-anime-accent/text-blue-400 — aucun d'eux ne matche TOKEN_TEXT (text-surface-*, *-ink, text-on-accent, rgb(var(--color-). Le seul token de la ligne, border-surface-text/5, est une bordure, pas une couleur de texte. Le TOKEN_TEXT du fichier vient d'ailleurs (ex. ligne 52, hors de ce conteneur) — rien à déclarer ici.",
 };
 
 /* LIMITE CONNUE, ASSUMÉE. Ce balayage raisonne au FICHIER, pas au conteneur :

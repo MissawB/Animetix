@@ -116,7 +116,16 @@ const StaffDetailPage: React.FC = () => {
               </Badge>
             </div>
 
-            <div className="p-6 bg-navy-900/50 rounded-2xl border border-surface-text/5 space-y-6">
+            {/* Fond sombre fixe (`bg-navy-900/50`) dans les deux éditions. Les
+                paragraphes origine/anniversaire n'ont pas de classe couleur
+                propre : ils héritent la valeur CALCULÉE de color, pas un
+                jeton — d'où text-surface-text posé ici, sur le même
+                conteneur que data-bs-theme="dark", pour que la substitution
+                ait lieu dans le sous-arbre déclaré. */}
+            <div
+              data-bs-theme="dark"
+              className="p-6 bg-navy-900/50 rounded-2xl border border-surface-text/5 space-y-6 text-surface-text"
+            >
               <div className="flex items-center gap-4">
                 <div className="p-3 bg-surface-text/5 rounded-xl text-surface-muted">
                   <MapPin className="w-5 h-5" />
