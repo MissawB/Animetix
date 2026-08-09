@@ -132,10 +132,29 @@ _Aucun item ouvert._
         4. **6 fichiers** passaient un `bg-navy-*` en `className` à `<Card>`,
            qui compose `bg-surface-card … ${className}` (`Card.tsx:32`) et
            gagne toujours la cascade — des **conteneurs fantômes**, jamais
-           sombres à l'écran quelle que soit l'édition.
+           sombres à l'écran quelle que soit l'édition ;
+        5. **le critère du plan ignorait l'opacité** — et c'est le seul des cinq
+           qui a produit une vraie régression, passée à travers toutes les
+           revues. Un fond sombre **translucide** posé sur une page claire n'est
+           pas une surface sombre : `bg-navy-900/20` compose en `rgb(190 190 189)`,
+           un gris **clair**. Le déclarer a fait tomber son texte de **9.83:1**
+           (l'encre du jour, parfaitement lisible) à **1.65:1**. Sept
+           déclarations ont dû être annulées.
+      - **Le seuil, mesuré** : la bascule est entre **55 % et 60 %** d'opacité
+        pour un navy sur papier. En dessous, déclarer NUIT ; au-dessus, déclarer
+        AIDE. Ne pas confondre avec la question distincte « le résultat est-il
+        suffisant ? », qui demande ~95 % pour que `surface-muted` atteigne 4.5.
+        Le garde-fou connaît désormais ce seuil.
+      - **Bilan** : **12 déclarations sur 8 fichiers**, pour 23 signalements
+        initiaux. Autrement dit, les deux tiers de la liste de départ étaient du
+        bruit produit par le détecteur lui-même.
       - Le `bg-navy-*` mort sur ces six `Card` reste un **bug préexistant,
         séparé de ce chantier et non corrigé ici** : quelqu'un voulait un
-        panneau navy, la cascade l'en a toujours empêché en silence.
+        panneau navy, la cascade l'en a toujours empêché en silence. Même
+        remarque pour `GraphDebuggerPage:210/239`, où `bg-brand-primary` gagne
+        sur `bg-black` : la déclaration y est conservée parce qu'elle corrige
+        accidentellement un défaut de contraste préexistant (3.59 → 4.53), ce
+        qui reste à traiter proprement.
       - Débloque le sous-projet voisin des classes arbitraires `-[#hex]`
         ci-dessous, qui sait maintenant sur quelle surface repose chaque
         classe.
