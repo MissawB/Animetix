@@ -4,6 +4,7 @@ import threading
 import time
 from typing import Any, Callable, Dict, List, Optional
 
+from adapters.inference.call_conventions import optional_kwargs
 from adapters.inference.capability_registry import CapabilityRegistry
 from core.domain.entities.ai_schemas import InferenceResponse, TokenLogProb
 from core.domain.exceptions import InferenceError
@@ -156,16 +157,15 @@ class FallbackInferenceAdapter(InferencePort):
             try:
                 logger.info(f"🔄 [Fallback] Trying {adapter_name}...")
 
-                # Signature check for backward compatibility (optional but safer)
-                import inspect  # noqa: E402
-
-                sig = inspect.signature(adapter.generate)
                 call_kwargs: Dict[str, Any] = {
                     "thinking_budget": thinking_budget,
                     "thinking_mode": thinking_mode,
                 }
-                if "include_logprobs" in sig.parameters:
-                    call_kwargs["include_logprobs"] = include_logprobs
+                call_kwargs.update(
+                    optional_kwargs(
+                        adapter, "generate", include_logprobs=include_logprobs
+                    )
+                )
                 call_kwargs.update(kwargs)
 
                 result = adapter.generate(prompt, system_prompt, **call_kwargs)
@@ -230,16 +230,15 @@ class FallbackInferenceAdapter(InferencePort):
                 continue
             start_time = time.time()
             try:
-                # Signature check for backward compatibility
-                import inspect  # noqa: E402
-
-                sig = inspect.signature(adapter.stream_generate)
                 call_kwargs: Dict[str, Any] = {
                     "thinking_budget": thinking_budget,
                     "thinking_mode": thinking_mode,
                 }
-                if "include_logprobs" in sig.parameters:
-                    call_kwargs["include_logprobs"] = include_logprobs
+                call_kwargs.update(
+                    optional_kwargs(
+                        adapter, "stream_generate", include_logprobs=include_logprobs
+                    )
+                )
                 call_kwargs.update(kwargs)
 
                 # Tentative de premier token pour valider l'adaptateur
@@ -305,7 +304,6 @@ class FallbackInferenceAdapter(InferencePort):
     ):
         """Streaming async avec repli intelligent (miroir async de stream_generate)."""
         import asyncio  # noqa: E402
-        import inspect  # noqa: E402
 
         capable_adapters = self._capabilities.for_method("stream_generate")
         if not capable_adapters:
@@ -321,13 +319,15 @@ class FallbackInferenceAdapter(InferencePort):
                 continue
             start_time = time.time()
             try:
-                sig = inspect.signature(adapter.astream_generate)
                 call_kwargs: Dict[str, Any] = {
                     "thinking_budget": thinking_budget,
                     "thinking_mode": thinking_mode,
                 }
-                if "include_logprobs" in sig.parameters:
-                    call_kwargs["include_logprobs"] = include_logprobs
+                call_kwargs.update(
+                    optional_kwargs(
+                        adapter, "astream_generate", include_logprobs=include_logprobs
+                    )
+                )
                 call_kwargs.update(kwargs)
 
                 agen = adapter.astream_generate(prompt, system_prompt, **call_kwargs)
