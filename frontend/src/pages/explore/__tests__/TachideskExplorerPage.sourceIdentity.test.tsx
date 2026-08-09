@@ -63,6 +63,27 @@ const requestedUrls = () =>
 const requestBodies = () =>
   vi.mocked(global.fetch).mock.calls.map(([, init]) => String(init?.body ?? ''));
 
+/** Sources envoyées par un POST d'import, décodées depuis le corps.
+ *
+ *  On décode au lieu de chercher une sous-chaîne : la version précédente
+ *  cherchait `"sourceId":"2"`, le nom que le service émettait le jour où ce
+ *  test a été écrit. `f3be1cac` a ensuite corrigé un vrai bug — la route
+ *  rendait 400 — en passant le corps à `source_id`, le champ que la vue lit ;
+ *  l'assertion, elle, est restée sur l'ancien nom et ne pouvait plus être
+ *  vraie. Elle n'affirmait donc plus rien sur la source, seulement sur une
+ *  orthographe disparue. Lire le champ que le backend lit vraiment fait
+ *  échouer ce test si la source est fausse, et non si elle est renommée. */
+const importedSourceIds = () =>
+  requestBodies()
+    .map((b) => {
+      try {
+        return (JSON.parse(b) as { source_id?: string }).source_id;
+      } catch {
+        return undefined;
+      }
+    })
+    .filter((s): s is string => typeof s === 'string');
+
 const renderExplorer = () =>
   render(
     <QueryClientProvider client={queryClient}>
@@ -115,10 +136,8 @@ describe('TachideskExplorerPage — identité de la source en multi-source', () 
 
     // L'import écrit `external_id = suwayomi:<source>:<id>` côté backend : la
     // source envoyée EST l'identité que l'œuvre gardera en bibliothèque.
-    await waitFor(() =>
-      expect(requestBodies().some((b) => b.includes('"sourceId":"2"'))).toBe(true),
-    );
-    expect(requestBodies().some((b) => b.includes('"sourceId":"1"'))).toBe(false);
+    await waitFor(() => expect(importedSourceIds()).toContain('2'));
+    expect(importedSourceIds()).not.toContain('1');
     await waitFor(() =>
       expect(mockNavigate).toHaveBeenCalledWith('/media/manga/suwayomi:2:1861/1/'),
     );
