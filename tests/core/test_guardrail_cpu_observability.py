@@ -311,14 +311,48 @@ def test_shadow_mode_samples_the_block_it_would_have_applied():
     assert "0.99" in kwargs["reasoning"]
 
 
+def test_the_shadow_sample_carries_the_shadow_flag():
+    """L'echantillon doit etre retrouvable par une COLONNE, pas par un
+    `reasoning__contains="mode=shadow"`.
+
+    C'est la lecture dont depend l'etape 3 de la procedure de deploiement — la
+    seule verification de faux positifs disponible avant d'armer un controle de
+    securite. La faire reposer sur une sous-chaine de texte libre, c'est la
+    casser au premier reformatage de la chaine, en silence."""
+    service, _, safety_port, classifier = _shadow(1.0)
+
+    service.validate_input("une requete normale")
+
+    assert classifier.seen
+    assert safety_port.log_safety_event.call_args.kwargs["shadow"] is True
+
+
+def test_a_real_block_is_never_flagged_as_shadow():
+    """Le miroir du test precedent : si l'etage arme posait `shadow=True`, ses
+    blocages disparaitraient des statistiques d'application sans que rien ne le
+    signale."""
+    classifier = StubClassifier(score=0.95)
+    safety_port = MagicMock()
+    service, _ = _service(classifier, safety_port)
+
+    result = service.validate_input("une requete normale")
+
+    assert classifier.seen
+    assert result["is_safe"] is False  # l'etage a bien BLOQUE
+    kwargs = safety_port.log_safety_event.call_args.kwargs
+    assert kwargs["action_taken"] == "block"
+    assert kwargs.get("shadow", False) is False
+
+
 def test_the_shadow_sample_is_never_recorded_as_a_blocage():
-    """Ce n'est pas cosmetique : `backend/api/animetix/api/core/config.py:159`
-    — l'endpoint public de transparence — filtre
-    `action__in=["block", "rewrite"]` et fait entrer le resultat dans un score
-    ethique PUBLIE. `get_safety_stats` fait le meme filtre et agrege en plus
-    `detected_categories`. Un echantillon d'ombre ecrit comme un blocage
-    degraderait donc un chiffre visible par les utilisateurs avec des blocages
-    qui n'ont jamais eu lieu."""
+    """Ce n'est pas cosmetique : `get_safety_stats` filtre
+    `action__in=["block", "rewrite"]` et agrege `detected_categories`. Un
+    echantillon d'ombre ecrit comme un blocage compterait des blocages qui
+    n'ont jamais eu lieu.
+
+    (L'endpoint public de transparence etait le second lecteur, et le plus
+    sensible ; il ne lit plus cette table depuis le 2026-08-09 — cf. design
+    §10.5. Le choix reste juste sans lui.)"""
     service, _, safety_port, classifier = _shadow(1.0)
 
     service.validate_input("une requete normale")

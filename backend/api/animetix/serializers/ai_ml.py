@@ -62,6 +62,9 @@ class AISafetyEventSerializer(serializers.ModelSerializer):
             "id",
             "event_type",
             "action",
+            # Observation ou application : en mode ombre, `action="none"` ne
+            # distingue pas un echantillon d'un evenement anodin.
+            "shadow",
             "detected_categories",
             "input_text",
             "output_text",

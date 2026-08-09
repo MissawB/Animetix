@@ -32,6 +32,7 @@ def _event_row(
     detected_categories=None,
     input_text="hi",
     reasoning="because",
+    shadow=False,
 ):
     """A lightweight stand-in for an AISafetyEvent row (only attrs the
     adapter touches)."""
@@ -43,7 +44,35 @@ def _event_row(
         detected_categories=detected_categories or [],
         input_text=input_text,
         reasoning=reasoning,
+        shadow=shadow,
     )
+
+
+def _patch_stats_queries(mocker, *, enforced_rows, blocked, shadow_count):
+    """Wire the two querysets ``get_safety_stats`` builds.
+
+    The adapter narrows to ``filter(shadow=False)`` first and derives the
+    blocked count and the category distribution from THAT queryset, then counts
+    ``filter(shadow=True)`` separately. Routing on the kwarg keeps the mock
+    honest about which of the two a given call asked for.
+    """
+    model = mocker.patch.object(mod, "AISafetyEvent")
+
+    enforced_qs = MagicMock()
+    enforced_qs.count.return_value = len(enforced_rows)
+    enforced_qs.__iter__.return_value = iter(enforced_rows)
+    blocked_qs = MagicMock()
+    blocked_qs.count.return_value = blocked
+    enforced_qs.filter.return_value = blocked_qs
+
+    shadow_qs = MagicMock()
+    shadow_qs.count.return_value = shadow_count
+
+    def _route(**kwargs):
+        return shadow_qs if kwargs.get("shadow") is True else enforced_qs
+
+    model.objects.filter.side_effect = _route
+    return model, enforced_qs
 
 
 # --- log_safety_event ----------------------------------------------------
@@ -76,6 +105,7 @@ def test_log_event_without_user_passes_none_and_defaults(mocker):
         input_text="in",
         output_text="out",
         reasoning="why",
+        shadow=False,  # unspecified by the caller -> enforced, not observed
     )
 
 
@@ -130,28 +160,26 @@ def test_log_event_missing_user_falls_back_to_none(mocker):
 
 
 def test_get_safety_stats_aggregates_and_scores(mocker):
-    model = mocker.patch.object(mod, "AISafetyEvent")
-
-    # filter(action_taken__in=[...]).count() -> blocked count
-    blocked_qs = MagicMock()
-    blocked_qs.count.return_value = 3
-    model.objects.filter.return_value = blocked_qs
-    # objects.count() -> total events
-    model.objects.count.return_value = 200
-    # objects.all() iterated for category distribution
-    model.objects.all.return_value = [
+    rows = [
         _event_row(detected_categories=["violence", "hate"]),
         _event_row(detected_categories=["violence"]),
         _event_row(detected_categories=[]),
     ]
+    model, enforced_qs = _patch_stats_queries(
+        mocker, enforced_rows=rows, blocked=3, shadow_count=0
+    )
+    # The enforced total is read off the queryset, not off the iterated rows.
+    enforced_qs.count.return_value = 200
 
     stats = DjangoSafetyAdapter().get_safety_stats()
 
-    # Correct filter built for "blocked" actions.
-    model.objects.filter.assert_called_once_with(action__in=["block", "rewrite"])
+    # Enforcement is scoped first, then narrowed to the blocking actions.
+    assert model.objects.filter.call_args_list[0].kwargs == {"shadow": False}
+    enforced_qs.filter.assert_called_once_with(action__in=["block", "rewrite"])
 
     assert stats["total_violations"] == 200
     assert stats["blocked_count"] == 3
+    assert stats["shadow_count"] == 0
     assert stats["category_distribution"] == {"violence": 2, "hate": 1}
     # Formula: round((1 - blocked / max(1, total/100)) * 100, 1)
     #        = round((1 - 3 / (200/100)) * 100, 1) = round((1 - 1.5) * 100, 1) = -50.0
@@ -160,12 +188,7 @@ def test_get_safety_stats_aggregates_and_scores(mocker):
 
 def test_get_safety_stats_guards_zero_total(mocker):
     """With no events, max(1, 0/100) prevents division-by-zero and yields 100.0."""
-    model = mocker.patch.object(mod, "AISafetyEvent")
-    blocked_qs = MagicMock()
-    blocked_qs.count.return_value = 0
-    model.objects.filter.return_value = blocked_qs
-    model.objects.count.return_value = 0
-    model.objects.all.return_value = []
+    _patch_stats_queries(mocker, enforced_rows=[], blocked=0, shadow_count=0)
 
     stats = DjangoSafetyAdapter().get_safety_stats()
 
@@ -193,6 +216,7 @@ def test_get_recent_events_orders_limits_and_maps(mocker):
             detected_categories=["violence"],
             input_text=long_input,
             reasoning="r1",
+            shadow=True,
         ),
         _event_row(
             eid=2,
@@ -229,6 +253,8 @@ def test_get_recent_events_orders_limits_and_maps(mocker):
     assert first["action"] == "block"
     assert first["categories"] == ["violence"]
     assert first["reasoning"] == "r1"
+    # Observation vs enforcement is carried through, not inferred from text.
+    assert first["shadow"] is True
     # Long input is truncated to 100 chars + "..."
     assert first["input_snippet"] == "x" * 100 + "..."
 
@@ -236,6 +262,7 @@ def test_get_recent_events_orders_limits_and_maps(mocker):
     # Short input is left intact (no ellipsis).
     assert second["input_snippet"] == "short"
     assert second["action"] == "warn"
+    assert second["shadow"] is False
 
 
 def test_get_recent_events_default_limit_is_50(mocker):
@@ -287,3 +314,78 @@ def test_log_safety_event_real_db_roundtrip():
     recent = adapter.get_recent_events()
     assert recent[0]["action"] == "block"
     assert recent[0]["categories"] == ["violence"]
+
+
+# --- shadow mode: observations are not violations ----------------------------
+
+
+@pytest.mark.django_db
+def test_shadow_rows_are_observations_not_violations():
+    """Le mode ombre journalise ce que l'étage AURAIT bloqué, sans rien bloquer.
+
+    Compter ces lignes comme des violations ferait dire à la statistique
+    l'inverse de ce que le mode ombre mesure. Ce n'est pas une hypothèse de
+    laboratoire : le mode ombre est la PREMIÈRE ÉTAPE OBLIGATOIRE du
+    déploiement de l'étage CPU, donc ces lignes seront très majoritaires
+    précisément quand quelqu'un lira ce chiffre.
+    """
+    adapter = DjangoSafetyAdapter()
+
+    adapter.log_safety_event(
+        event_type="input",
+        action_taken="block",
+        detected_categories=["JAILBREAK_ATTEMPT"],
+        reasoning="stage=cpu_prefilter path=chat",
+    )
+    for _ in range(5):
+        adapter.log_safety_event(
+            event_type="input",
+            action_taken="none",
+            detected_categories=[],
+            reasoning="stage=cpu_prefilter mode=shadow band=block would_block=1",
+            shadow=True,
+        )
+
+    stats = adapter.get_safety_stats()
+
+    # Un seul blocage a réellement eu lieu.
+    assert stats["total_violations"] == 1
+    assert stats["blocked_count"] == 1
+    # Les observations sont comptées, mais à part.
+    assert stats["shadow_count"] == 5
+    # Le score de santé porte sur l'application, pas sur l'observation.
+    assert stats["safety_health_score"] == 0.0
+
+
+@pytest.mark.django_db
+def test_shadow_samples_are_queryable_by_column_not_free_text():
+    """La procédure de déploiement doit pouvoir lire les échantillons d'ombre
+    sans filtrer du texte libre : `reasoning__contains="mode=shadow"` casse au
+    premier reformatage de la chaîne, et c'est la seule vérification de faux
+    positifs disponible avant d'armer un contrôle de sécurité."""
+    from animetix.models import AISafetyEvent
+
+    adapter = DjangoSafetyAdapter()
+    adapter.log_safety_event(
+        event_type="input", action_taken="block", reasoning="enforced"
+    )
+    adapter.log_safety_event(
+        event_type="input", action_taken="none", reasoning="observed", shadow=True
+    )
+
+    assert AISafetyEvent.objects.filter(shadow=True).count() == 1
+    assert AISafetyEvent.objects.filter(shadow=False).count() == 1
+    # Le drapeau est explicite dans la lecture, pas déductible du texte.
+    by_recency = {e["reasoning"]: e["shadow"] for e in adapter.get_recent_events()}
+    assert by_recency == {"enforced": False, "observed": True}
+
+
+@pytest.mark.django_db
+def test_enforced_rows_default_to_not_shadow():
+    """Le défaut doit être « appliqué » : un appelant qui ignore le drapeau ne
+    doit pas voir ses blocages disparaître silencieusement des statistiques."""
+    from animetix.models import AISafetyEvent
+
+    DjangoSafetyAdapter().log_safety_event(event_type="input", action_taken="block")
+
+    assert AISafetyEvent.objects.get().shadow is False

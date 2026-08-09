@@ -90,13 +90,13 @@ gcloud run services update animetix-web --region europe-west9 \
                                                    #    et tout échantillonner
 
 # 2. quelques jours plus tard, lire les échantillons :
-#    AISafetyEvent.objects.filter(reasoning__contains="mode=shadow")
+#    AISafetyEvent.objects.filter(shadow=True)
 
 gcloud run services update animetix-web --region europe-west9 \
   --remove-env-vars GUARDRAIL_CPU_STAGE            # 3. armer (retour au défaut)
 ```
 
-**Avant l'étape 3, trancher le `safety_compliance` du score éthique publié** (design §10.5) : armer l'étage remplit une table qui n'avait aucun écrivain, et dont le compte alimente un tiers du `ethics_score` public via un dénominateur qui n'a pas de sens. Le score chuterait parce que le garde-fou fonctionne.
+**✅ Le `safety_compliance` du score éthique est réglé** _(2026-08-09, design §10.5)_ — il n'était plus une conformité mais un ratio entre deux populations sans rapport, et il est désormais retenu, donc sorti du composite `ethics_score`. Armer l'étage ne fera plus chuter le score publié. Aucune action avant l'étape 3.
 
 Si un texte légitime apparaît dans l'échantillon, poser `off` au lieu de retirer
 la variable, et relancer le banc. Une mise à jour de variable d'environnement

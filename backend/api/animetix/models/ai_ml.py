@@ -81,11 +81,28 @@ class AISafetyEvent(models.Model):
     output_text = models.TextField(null=True, blank=True)
     reasoning = models.TextField(null=True, blank=True)
 
+    # Observation, pas application. En mode ombre, un contrôle classe et
+    # journalise ce qu'il AURAIT fait sans rien décider : ces lignes ne sont pas
+    # des violations, et les compter comme telles fait dire à la statistique
+    # l'inverse de ce que le mode ombre mesure.
+    #
+    # Une COLONNE, et pas un `reasoning__contains="mode=shadow"` : la lecture des
+    # échantillons est l'étape 3 de la procédure de déploiement de l'étage CPU —
+    # la seule vérification de faux positifs disponible avant d'armer un contrôle
+    # de sécurité. Adossée à une sous-chaîne de texte libre, elle se casse au
+    # premier reformatage de la chaîne, en silence.
+    #
+    # Le défaut est `False` : un appelant qui ignore ce champ décrit une action
+    # réellement appliquée. Indexé parce que les deux lectures qui comptent
+    # (statistiques d'application, revue des échantillons) filtrent dessus.
+    shadow = models.BooleanField(default=False, db_index=True)
+
     user = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
-        return f"Safety {self.event_type} - {self.action} ({self.created_at})"
+        mode = " [ombre]" if self.shadow else ""
+        return f"Safety {self.event_type} - {self.action}{mode} ({self.created_at})"
 
 
 class DriftBaseline(models.Model):

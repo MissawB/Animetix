@@ -708,7 +708,7 @@ GUARDRAIL_FAIL_CLOSED = env.bool("GUARDRAIL_FAIL_CLOSED", default=False)
 # │   1. poser GUARDRAIL_CPU_STAGE=shadow sur le service Cloud Run ;         │
 # │   2. laisser tourner plusieurs jours de trafic reel ;                    │
 # │   3. lire les echantillons —                                             │
-# │      AISafetyEvent.objects.filter(reasoning__contains="mode=shadow")     │
+# │      AISafetyEvent.objects.filter(shadow=True)                           │
 # │      = les textes que l'etage AURAIT bloques ;                           │
 # │   4. si rien de legitime ne s'y trouve, SUPPRIMER la variable (le defaut │
 # │      `on` reprend la main). Sinon, la passer a `off` et relancer le banc.│

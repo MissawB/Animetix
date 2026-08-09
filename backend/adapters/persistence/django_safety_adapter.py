@@ -17,6 +17,7 @@ class DjangoSafetyAdapter(SafetyPort):
         output_text: str = "",
         reasoning: str = "",
         user_id: Optional[int] = None,
+        shadow: bool = False,
     ) -> Any:
 
         user = None
@@ -34,24 +35,35 @@ class DjangoSafetyAdapter(SafetyPort):
             input_text=input_text,
             output_text=output_text,
             reasoning=reasoning,
+            shadow=shadow,
         )
 
     def get_safety_stats(self) -> Dict[str, Any]:
-        total_blocked = AISafetyEvent.objects.filter(
-            action__in=["block", "rewrite"]
-        ).count()
-        total_events = AISafetyEvent.objects.count()
+        """Statistiques de ce que la modération a APPLIQUÉ.
+
+        Les lignes d'ombre sont exclues de bout en bout — total, blocages et
+        distribution des catégories. Elles décrivent ce qu'un contrôle AURAIT
+        fait ; les mêler à l'application rendrait le chiffre faux exactement
+        quand on s'en sert, puisque le mode ombre est la première étape du
+        déploiement d'un nouvel étage et produit alors l'essentiel du volume.
+        Elles restent comptées à part, sous ``shadow_count``.
+        """
+        enforced = AISafetyEvent.objects.filter(shadow=False)
+
+        total_blocked = enforced.filter(action__in=["block", "rewrite"]).count()
+        total_events = enforced.count()
+        shadow_count = AISafetyEvent.objects.filter(shadow=True).count()
 
         # Categories distribution
         categories: Dict[str, int] = {}
-        events = AISafetyEvent.objects.all()
-        for event in events:
+        for event in enforced:
             for cat in event.detected_categories:
                 categories[cat] = categories.get(cat, 0) + 1
 
         return {
             "total_violations": total_events,
             "blocked_count": total_blocked,
+            "shadow_count": shadow_count,
             "safety_health_score": round(
                 (1 - (total_blocked / max(1, total_events / 100))) * 100, 1
             ),  # Simulated formula
@@ -66,6 +78,7 @@ class DjangoSafetyAdapter(SafetyPort):
                 "timestamp": e.created_at.isoformat(),
                 "event_type": e.event_type,
                 "action": e.action,
+                "shadow": e.shadow,
                 "categories": e.detected_categories,
                 "input_snippet": (
                     e.input_text[:100] + "..."

@@ -348,9 +348,16 @@ class GuardrailService:
         `detected_categories`). Écrire l'échantillon sous `action="block"` avec
         `["JAILBREAK_ATTEMPT"]` compterait donc des blocages qui n'ont jamais eu
         lieu : le mode ombre corromprait la mesure qu'il prétend éclairer. D'où
-        `action_taken="none"` et une liste de catégories vide — le détail vit
-        dans `reasoning`, `TextField` libre, où `mode=shadow` rend les lignes
-        retrouvables.
+        `action_taken="none"` et une liste de catégories vide.
+
+        **`shadow=True` porte la distinction, et c'est une COLONNE** — pas un
+        `reasoning__contains="mode=shadow"`. La lecture des échantillons est
+        l'étape 3 de la procédure de déploiement, donc la seule vérification de
+        faux positifs disponible avant d'armer : adossée à une sous-chaîne de
+        texte libre, elle se casserait au premier reformatage de la chaîne
+        ci-dessous, sans rien dire. `get_safety_stats` exclut ces lignes de ses
+        chiffres d'application et les compte à part. Le détail lisible reste
+        dans `reasoning`, qui est un `TextField` libre.
 
         L'endpoint PUBLIC de transparence (`api/core/config.py`) était le second
         lecteur, et le plus sensible : son `safety_compliance` entrait dans un
@@ -361,17 +368,14 @@ class GuardrailService:
         reste juste sans lui, et le redeviendrait d'autant plus si ce champ
         était rétabli.
 
-        **Réserve connue, non corrigée ici.** `get_safety_stats` compte AUSSI
+        **Réserve levée le 2026-08-09.** `get_safety_stats` comptait
         `total_violations = AISafetyEvent.objects.count()`, sans filtre : en
-        mode ombre, ces lignes gonflent ce total et donc son
-        `safety_health_score`. C'est latent — cette méthode n'a aucun appelant
-        aujourd'hui (vérifié) et le lecteur public, lui, filtre bien sur
-        `action`. Mais `_log_cpu_block` et cette méthode sont les deux seuls
-        écrivains de cette table : en mode ombre, ses « violations » seraient
-        majoritairement des non-violations. Le corriger proprement demande une
-        COLONNE (un booléen `shadow`, ou un `stage`), pas un `reasoning__contains`
-        — filtrer sur du texte libre serait un correctif plus fragile que le
-        défaut qu'il masque.
+        mode ombre, ces lignes auraient gonflé ce total et son
+        `safety_health_score`, alors que `_log_cpu_block` et cette méthode sont
+        les deux seuls écrivains de la table — ses « violations » auraient donc
+        été majoritairement des non-violations. La méthode se restreint
+        désormais à `filter(shadow=False)` de bout en bout et rend le volume
+        d'ombre à part, sous `shadow_count`.
 
         Garde interne, contrairement à `_log_cpu_block` : le site d'appel de
         celui-là doit garantir que le blocage est rendu malgré la panne, alors
@@ -403,6 +407,7 @@ class GuardrailService:
                     f"path={path} score={score_text} "
                     f"model={getattr(verdict, 'model_id', 'unknown')}"
                 ),
+                shadow=True,
             )
         except Exception as e:
             logger.warning("⚠️ [Guardrail] CPU shadow sampling failed: %s", e)
