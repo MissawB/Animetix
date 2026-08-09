@@ -18,6 +18,131 @@ function walk(dir: string, prefix = ''): string[] {
   return out;
 }
 
+// Retire les commentaires en ligne et les commentaires bloc (donc aussi les
+// commentaires JSX qui utilisent la même syntaxe entre accolades — celles-ci
+// restent, seul le contenu du commentaire est effacé) AVANT toute détection.
+// Chaque caractère effacé est remplacé par un espace ; les retours à la
+// ligne sont conservés, donc les numéros de ligne rapportés par `scan()`
+// restent exacts.
+//
+// Nécessaire : nos propres commentaires FR expliquant une déclaration
+// répètent la même chaîne que le code qu'ils décrivent (l'attribut
+// `data-bs-theme="dark"`, un fond `bg-navy-900`…) — c'est la CONVENTION du
+// chantier, pas un accident. `Modal.tsx:138` mentionne l'attribut en
+// commentaire ; `DifficultySelector.tsx:50` fait de même pour un token. Sans
+// ce retrait, `DECLARE` et `DARK_BG` matchent le commentaire au lieu du JSX
+// — bug qui a fait échouer en silence la première tentative de mutation sur
+// `Modal.tsx` (retirer l'attribut réel ne suffisait pas : le commentaire
+// juste au-dessus « déclarait » quand même le fichier).
+//
+// Un marqueur de commentaire à l'intérieur d'une chaîne (simple ou double
+// guillemet, ou gabarit entre accents graves — y compris une expression
+// interpolée imbriquée) n'EST PAS un commentaire — sinon les URLs
+// (`https://…`) et les gabarits WebSocket du dépôt (protocole + `//` + hôte,
+// interpolés) seraient tronqués à tort. D'où le suivi d'état ci-dessous
+// plutôt qu'un simple `.replace()` global : une regex ne sait pas qu'elle
+// est « dans » une chaîne.
+function stripComments(texte: string): string {
+  let out = '';
+  let i = 0;
+  const n = texte.length;
+  // Profondeur d'accolades ouverte DANS chaque expression `${…}` imbriquée :
+  // une pile car un template littéral peut en contenir un autre.
+  const gabarits: number[] = [];
+  let mode: 'normal' | 'simple' | 'double' | 'gabarit' = 'normal';
+
+  while (i < n) {
+    const c = texte[i];
+    const deux = texte.slice(i, i + 2);
+
+    if (mode === 'normal') {
+      if (deux === '//') {
+        while (i < n && texte[i] !== '\n') {
+          out += ' ';
+          i++;
+        }
+        continue;
+      }
+      if (deux === '/*') {
+        out += '  ';
+        i += 2;
+        while (i < n && texte.slice(i, i + 2) !== '*/') {
+          out += texte[i] === '\n' ? '\n' : ' ';
+          i++;
+        }
+        if (i < n) {
+          out += '  ';
+          i += 2;
+        }
+        continue;
+      }
+      if (c === "'" || c === '"' || c === '`') {
+        mode = c === "'" ? 'simple' : c === '"' ? 'double' : 'gabarit';
+        out += c;
+        i++;
+        continue;
+      }
+      if (c === '}' && gabarits.length) {
+        if (gabarits[gabarits.length - 1] > 0) gabarits[gabarits.length - 1]--;
+        else {
+          gabarits.pop();
+          mode = 'gabarit';
+        }
+        out += c;
+        i++;
+        continue;
+      }
+      if (c === '{' && gabarits.length) {
+        gabarits[gabarits.length - 1]++;
+        out += c;
+        i++;
+        continue;
+      }
+      out += c;
+      i++;
+      continue;
+    }
+
+    if (mode === 'simple' || mode === 'double') {
+      const guillemet = mode === 'simple' ? "'" : '"';
+      if (c === '\\') {
+        out += c + (texte[i + 1] ?? '');
+        i += 2;
+        continue;
+      }
+      if (c === guillemet) {
+        mode = 'normal';
+      }
+      out += c;
+      i++;
+      continue;
+    }
+
+    // mode === 'gabarit' : template littéral (backticks)
+    if (c === '\\') {
+      out += c + (texte[i + 1] ?? '');
+      i += 2;
+      continue;
+    }
+    if (c === '`') {
+      mode = 'normal';
+      out += c;
+      i++;
+      continue;
+    }
+    if (deux === '${') {
+      gabarits.push(0);
+      mode = 'normal';
+      out += deux;
+      i += 2;
+      continue;
+    }
+    out += c;
+    i++;
+  }
+  return out;
+}
+
 /** Fonds sombres codés en dur, qui ne bougent pas avec le thème.
  *  Le lookbehind négatif `(?<!dark:)` exclut les utilitaires PRÉFIXÉS
  *  `dark:` : `dark:bg-navy-950` ne s'applique que sous un ancêtre qui porte
@@ -73,7 +198,10 @@ function scan() {
   const coupables: string[] = [];
   for (const rel of walk(SRC)) {
     if (rel.includes('__tests__') || rel.includes('.test.')) continue;
-    const texte = readFileSync(join(SRC, rel), 'utf8');
+    // stripComments AVANT toute détection : voir sa doc — sinon un
+    // commentaire qui MENTIONNE `data-bs-theme="dark"` ou `bg-navy-900`
+    // (notre propre convention de chantier) fausse DECLARE et DARK_BG.
+    const texte = stripComments(readFileSync(join(SRC, rel), 'utf8'));
 
     const lignesSombres = texte
       .split('\n')
@@ -110,7 +238,7 @@ describe.skip('surfaces sombres non déclarées', () => {
     // Si un fichier est déclaré ou nettoyé mais reste listé, l'entrée doit
     // partir — sinon le garde-fou se relâche en silence.
     const perimees = Object.keys(EXCEPTIONS).filter((rel) => {
-      const texte = readFileSync(join(SRC, rel), 'utf8');
+      const texte = stripComments(readFileSync(join(SRC, rel), 'utf8'));
       return DECLARE.test(texte) || !TOKEN_TEXT.test(texte);
     });
     expect(perimees).toEqual([]);
