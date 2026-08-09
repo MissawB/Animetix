@@ -50,7 +50,9 @@ def test_transparency_reflects_real_data(api_client):
             hallucination_detected=(i < 4),
         )
 
-    # Safety: 2 blocked over 20 evaluated interactions → compliance 0.9
+    # Safety events exist, but they no longer produce a compliance figure: no
+    # table counts the traffic that actually went through moderation, so the
+    # metric is withheld rather than divided by an unrelated population.
     AISafetyEvent.objects.create(event_type="output", action="block")
     AISafetyEvent.objects.create(event_type="output", action="rewrite")
     AISafetyEvent.objects.create(event_type="input", action="none")
@@ -64,12 +66,40 @@ def test_transparency_reflects_real_data(api_client):
     assert gm["community_satisfaction"] == 0.75
     assert data["ethics_audit"]["hallucination_rate"] == 0.2
     assert data["model_uptime"] == 80.0
-    assert data["ethics_audit"]["safety_compliance"] == 0.9
-    # ethics_score = mean(1-halluc=0.8, satisfaction=0.75, compliance=0.9) * 100
-    assert data["ethics_score"] == pytest.approx(81.7, abs=0.1)
+    assert data["ethics_audit"]["safety_compliance"] is None
+    # ethics_score = mean(1-halluc=0.8, satisfaction=0.75) * 100
+    assert data["ethics_score"] == pytest.approx(77.5, abs=0.1)
     assert len(data["evolution_timeline"]) == 1
     assert 0.0 <= data["evolution_timeline"][0]["accuracy"] <= 1.0
     assert gm["last_training"] is not None
+
+
+@pytest.mark.django_db
+def test_guardrail_blocks_do_not_deflate_the_published_ethics_score(api_client):
+    """Blocages du garde-fou et évaluations RAG sont deux populations sans
+    rapport : leur ratio n'est pas une conformité.
+
+    Le cas reproduit ici est le cas NOMINAL dès que le pré-filtre CPU est armé —
+    il bloque sur six sites d'appel dont le chemin recherche, à fort volume,
+    tandis que les `AIREvalResult` sont des évaluations hors ligne à très faible
+    volume. Le ratio se clampe alors à 0,0 et le score éthique publié perd un
+    tiers *parce que le garde-fou fonctionne*. Tant qu'aucun dénominateur ne
+    compte le trafic réellement modéré, la conformité est retenue.
+    """
+    for i in range(20):
+        AIREvalResult.objects.create(faithfulness=0.9, hallucination_detected=(i < 4))
+    for _ in range(50):
+        AISafetyEvent.objects.create(event_type="input", action="block")
+
+    resp = api_client.get(reverse("api_transparency"))
+    assert resp.status_code == 200
+    data = resp.json()
+
+    assert data["ethics_audit"]["safety_compliance"] is None
+    # Le composite ne retient que les signaux à dénominateur honnête : ici le
+    # seul disponible est 1 - taux d'hallucination = 0,8. Avant correction, la
+    # conformité clampée à 0,0 entrait dans la moyenne et rendait 40,0.
+    assert data["ethics_score"] == pytest.approx(80.0, abs=0.1)
 
 
 @pytest.mark.django_db

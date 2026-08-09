@@ -456,7 +456,13 @@ Une fois l'étage armé, chaque blocage sur les six sites d'appel — **dont le 
 
 **L'inversion mérite d'être notée, parce qu'elle est instructive.** Le §7.1 et la tâche 10 ont raisonné avec soin pour tenir les lignes **d'ombre** hors de ce chiffre, et ont eu raison. Personne n'a posé la même question aux lignes **armées**. Un défaut voisin et purement latent (`get_safety_stats.total_violations`, sans aucun appelant) a été documenté ; celui-ci, qui a un **appelant public vivant**, ne l'était pas.
 
-Ce n'est pas un bloquant de fusion — rien n'est déployé — mais **cela se tranche avant d'armer**, pas après : soit `recent_blocked` se rapporte à un dénominateur qui a un sens (le trafic réellement modéré), soit `safety_compliance` sort du composite tant que son dénominateur est faux. Suivi en item ouvert dans `TODO.md`.
+Ce n'est pas un bloquant de fusion — rien n'est déployé — mais **cela se tranche avant d'armer**, pas après : soit `recent_blocked` se rapporte à un dénominateur qui a un sens (le trafic réellement modéré), soit `safety_compliance` sort du composite tant que son dénominateur est faux.
+
+**Tranché le 2026-08-09, avant la fusion : la seconde branche.** `safety_compliance` est **retenu** (`None`) et sort donc du composite, qui ne moyenne plus que des signaux à dénominateur honnête. La première branche a été écartée sur un fait, pas sur une préférence : **aucune table ne compte le trafic réellement modéré**. `AISafetyEvent` n'est écrit que sur blocage et sur échantillon d'ombre, et les compteurs de bandes du §7.1 sont des métriques Prometheus **de processus**, qu'un endpoint Django ne peut pas interroger sur une fenêtre de 30 jours. Fabriquer un dénominateur plausible aurait reproduit le défaut qu'on corrige.
+
+Le champ **reste dans la charge utile** : `None` est un état déjà porté par le contrat (le seuil `MIN_EVAL_SAMPLE` le produit déjà) et déjà géré par le front, qui affiche « — ». Le jour où les interactions passées par la modération seront comptées, le rétablissement n'aura pas à retoucher le contrat.
+
+Vérifié par un test qui a **d'abord échoué sur le clamp** (`assert 0.0 is None`) : `test_guardrail_blocks_do_not_deflate_the_published_ethics_score` pose 50 blocages contre 20 évals — la charge utile rendait `ethics_score` 40,0, elle rend 80,0. **Effet de bord assumé, et souhaitable** : le 100 % de conformité affiché jusqu'ici était fabriqué (numérateur structurellement vide), et la page publique affiche désormais « — » plutôt qu'un chiffre faux.
 
 ### 10.6 Ce que la suite doit lire, et ce qui n'est PAS encore fait
 

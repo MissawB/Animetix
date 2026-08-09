@@ -342,18 +342,24 @@ class GuardrailService:
         seconde variable pour que la première serve. Le réglage reste là comme
         soupape si le volume gêne.
 
-        **La ligne n'est PAS un blocage, et c'est structurel.** Deux lecteurs
-        filtrent `action__in=["block", "rewrite"]` :
-        `django_safety_adapter.get_safety_stats` (qui agrège en plus
-        `detected_categories`) et surtout
-        `backend/api/animetix/api/core/config.py:159`, l'endpoint PUBLIC de
-        transparence, dont le résultat entre dans un score éthique **publié**.
-        Écrire l'échantillon sous `action="block"` avec `["JAILBREAK_ATTEMPT"]`
-        dégraderait donc un chiffre visible par les utilisateurs avec des
-        blocages qui n'ont jamais eu lieu : le mode ombre corromprait la mesure
-        qu'il prétend éclairer. D'où `action_taken="none"` et une liste de
-        catégories vide — le détail vit dans `reasoning`, `TextField` libre, où
-        `mode=shadow` rend les lignes retrouvables.
+        **La ligne n'est PAS un blocage, et c'est structurel.**
+        `django_safety_adapter.get_safety_stats` filtre
+        `action__in=["block", "rewrite"]` (et agrège en plus
+        `detected_categories`). Écrire l'échantillon sous `action="block"` avec
+        `["JAILBREAK_ATTEMPT"]` compterait donc des blocages qui n'ont jamais eu
+        lieu : le mode ombre corromprait la mesure qu'il prétend éclairer. D'où
+        `action_taken="none"` et une liste de catégories vide — le détail vit
+        dans `reasoning`, `TextField` libre, où `mode=shadow` rend les lignes
+        retrouvables.
+
+        L'endpoint PUBLIC de transparence (`api/core/config.py`) était le second
+        lecteur, et le plus sensible : son `safety_compliance` entrait dans un
+        `ethics_score` publié. Il ne lit plus cette table depuis le 2026-08-09 —
+        son dénominateur comptait des `AIREvalResult`, une population sans
+        rapport, donc la conformité est retenue tant qu'aucune table ne compte
+        le trafic réellement modéré (design §10.5). Le choix `action="none"`
+        reste juste sans lui, et le redeviendrait d'autant plus si ce champ
+        était rétabli.
 
         **Réserve connue, non corrigée ici.** `get_safety_stats` compte AUSSI
         `total_violations = AISafetyEvent.objects.count()`, sans filtre : en

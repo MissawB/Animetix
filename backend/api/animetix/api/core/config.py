@@ -109,7 +109,6 @@ class TransparencyDataView(APIView):
         from ...models import (  # noqa: E402
             AIFeedback,
             AIREvalResult,
-            AISafetyEvent,
             VectorRecord,
         )
 
@@ -151,19 +150,37 @@ class TransparencyDataView(APIView):
             if row["m"] is not None and row["a"] is not None
         ]
 
-        # 4. Conformité sécurité sur la même fenêtre (blocages Guardrail /
-        # interactions évaluées), masquée sous le même seuil.
+        # 4. Conformité sécurité : RETENUE, faute de dénominateur.
+        #
+        # Ce chiffre valait `1 - blocages_garde_fou / évaluations_RAG`. Les deux
+        # populations n'ont aucun rapport : le numérateur compte des `AISafetyEvent`
+        # produits par le trafic utilisateur, le dénominateur des `AIREvalResult`,
+        # une table d'évaluation HORS LIGNE à très faible volume. Le ratio n'a
+        # jamais mesuré une conformité.
+        #
+        # Il ne s'est pas vu parce qu'il était masqué par un zéro : `AISafetyEvent`
+        # n'avait AUCUN écrivain, donc le numérateur valait 0 et la conformité
+        # valait structurellement 1,0 — un 100 % fabriqué, publié depuis toujours
+        # sur une page de transparence, et pesant UN TIERS du composite
+        # `ethics_score`. Le pré-filtre CPU d'entrée lui donne six écrivains, dont
+        # le chemin recherche à fort volume : dès que les blocages cumulés sur la
+        # fenêtre dépassent le nombre d'évals de la même fenêtre, le ratio se
+        # clampe à 0,0 et le score publié perd un tiers PARCE QUE le garde-fou
+        # fonctionne. Un contrôle de sécurité qui travaille ne doit pas dégrader
+        # le score éthique qu'il protège.
+        #
+        # Retenir vaut mieux que corriger l'échelle : aucune table ne compte le
+        # trafic réellement modéré (`AISafetyEvent` n'est écrit que sur blocage,
+        # et sur échantillon d'ombre), et les compteurs de bandes sont des
+        # métriques Prometheus de processus, non interrogeables sur 30 jours.
+        # Inventer un dénominateur plausible reproduirait le défaut d'origine.
+        # `None` est un état déjà porté par le contrat (cf. le seuil d'échantillon
+        # ci-dessus) et déjà géré par le front, qui affiche alors « — ».
+        #
+        # Pour le rétablir : compter les interactions passées par la modération,
+        # puis rapporter les blocages À CE nombre. Le champ reste dans la charge
+        # utile pour que ce rétablissement n'ait pas à retoucher le contrat.
         safety_compliance = None
-        if enough_evals:
-            try:
-                recent_blocked = AISafetyEvent.objects.filter(
-                    created_at__gte=cutoff, action__in=["block", "rewrite"]
-                ).count()
-                safety_compliance = round(
-                    max(0.0, 1 - recent_blocked / recent_total), 4
-                )
-            except Exception:
-                logger.warning("Transparency: safety stats unavailable", exc_info=True)
 
         # 5. Score éthique composite à partir des seuls signaux fiables du moment.
         ethics_parts = []
