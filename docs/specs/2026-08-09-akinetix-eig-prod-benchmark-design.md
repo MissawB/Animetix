@@ -8,7 +8,7 @@
 La sélection par gain d'information attendu (EIG) est en service depuis le 2026-08-06.
 Les seuls chiffres qui l'accompagnent vivent dans un message de commit (`6d125775`) :
 
-```
+```text
 legacy :  18.5 tours,  67.5 % de reussite  (n=200, items=500)
    eig :  18.1 tours,  69.0 % de reussite  (n=200, items=500)
 ```
@@ -104,11 +104,23 @@ sous test) :
 
 | Module | Rôle |
 |---|---|
-| `catalog.py` | charge le substrat (SQL, repli JSON), tranche par difficulté |
+| `catalog.py` | charge le substrat (SQL, repli JSON **bruyant**), tranche par difficulté |
 | `oracle.py` | les trois régimes de réponse, purs et déterministes à RNG donné |
-| `policies.py` | copie figée de l'heuristique legacy (split-balance tronquée à 200) |
+| `policies.py` | les deux bras substitués : `legacy` (tronqué à 200) et `full` (même critère, tout le pool) |
 | `paired.py` | McNemar exact, Wilcoxon signé, IC de la différence appariée |
-| `bench.py` | boucle appariée + CLI + sortie JSON |
+| `bench.py` | boucle appariée à N bras + CLI + sortie JSON |
+
+### Le troisième bras, ajouté après la première mesure
+
+La première version de ce banc ne comparait que `legacy` et `eig`, et concluait à un gain
+du critère d'information. **C'était une confusion** : l'ancienne heuristique cumulait un
+critère (équilibre du partage) **et** une troncature aux 200 premiers attributs, alors que
+le pool réel en compte jusqu'à 688. Le bras `full` — le **même critère**, sans la troncature
+— sépare les deux contributions. Résultat : `full` et `eig` ne se distinguent nulle part.
+
+Le catalogue **Game** fournit en prime un témoin naturel : ses **37 attributs** passent sous
+le plafond de 200, donc la troncature n'y opère pas et les trois bras y sont le même
+algorithme. Ils y rendent le même chiffre — ce qui vaut confirmation indépendante.
 
 `backend/scripts/benchmark_akinetix_eig.py` est **remplacé** : il n'était pas testable, pas
 testé, et son substrat est celui qu'on corrige.

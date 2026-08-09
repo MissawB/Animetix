@@ -12,6 +12,7 @@ Spec : docs/specs/2026-08-09-akinetix-eig-prod-benchmark-design.md
 
 import json
 import os
+import sys
 from dataclasses import dataclass
 from typing import Dict, List, Optional, Sequence
 
@@ -84,7 +85,15 @@ def load_fine_attributes(root: Optional[str] = None) -> Dict:
 
 
 def _load_from_sql(media_type: str) -> Optional[List[Dict]]:
-    """Chemin de production. Rend None si Django ou la base est indisponible."""
+    """Chemin de production. Rend None si Django ou la base est indisponible.
+
+    Le repli est BRUYANT a dessein. Le 2026-08-09, trois bancs lances en
+    parallele ont sature la base : deux lignes sont silencieusement passees sur
+    le JSON, dont les attributs different (``micro_tags`` y est plein), et le
+    resultat n'etait comparable a rien. Seul le champ `source` du JSON de sortie
+    l'a revele apres coup -- une ligne sur stderr le dit maintenant tout de
+    suite.
+    """
     try:
         import django
 
@@ -94,8 +103,21 @@ def _load_from_sql(media_type: str) -> Optional[List[Dict]]:
 
         repository = get_container().core.catalog_service().sql_repository
         rows = repository.get_catalog_by_type(media_type, limit=CATALOG_LIMIT)
-        return list(rows) if rows else None
-    except Exception:  # pragma: no cover - depend de l'environnement
+        if rows:
+            return list(rows)
+        print(
+            f"[substrat] SQL n'a rien rendu pour {media_type} : repli sur le JSON, "
+            "dont les attributs DIFFERENT (micro_tags). Resultat non comparable.",
+            file=sys.stderr,
+        )
+        return None
+    except Exception as exc:  # pragma: no cover - depend de l'environnement
+        print(
+            f"[substrat] SQL indisponible pour {media_type} ({type(exc).__name__}: "
+            f"{str(exc)[:120]}) : repli sur le JSON, dont les attributs DIFFERENT. "
+            "Resultat non comparable.",
+            file=sys.stderr,
+        )
         return None
 
 

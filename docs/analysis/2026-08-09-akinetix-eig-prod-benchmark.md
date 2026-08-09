@@ -1,151 +1,222 @@
-# Akinetix — la sélection EIG mesurée sur le catalogue servi
+# Akinetix — ce que la sélection EIG a réellement apporté
 
 **2026-08-09.** Banc : [`scripts/benchmark/akinetix_eig/`](../../scripts/benchmark/akinetix_eig/).
 Protocole : [`docs/specs/2026-08-09-akinetix-eig-prod-benchmark-design.md`](../specs/2026-08-09-akinetix-eig-prod-benchmark-design.md).
 Chiffres bruts : [`2026-08-09-akinetix-eig-prod-benchmark.json`](2026-08-09-akinetix-eig-prod-benchmark.json).
 
+## Le résultat, en une phrase
+
+Le changement du 2026-08-06 a produit un gain **large et solide** — jusqu'à
+**55,3 % → 73,3 %** de réussite à Impossible. Mais ce gain **ne vient pas du critère de
+gain d'information**. Il vient de ce que l'ancienne heuristique ne regardait que **les 200
+premiers attributs** d'un pool qui en compte jusqu'à 688. À pool égal, le critère
+d'information ne bat pas le critère d'équilibre qu'il a remplacé : **aucune différence
+significative, dans aucune des dix-huit cellules mesurées.**
+
 ## Ce que ce rapport remplace
 
-La sélection par gain d'information attendu est en service depuis le 2026-08-06. Les seuls
-chiffres qui l'accompagnaient vivaient dans un message de commit (`6d125775`) : `18.5 → 18.1`
-tours et `67.5 % → 69.0 %` de réussite, sur n = 200, **catalogue synthétique**, **sans aucun
-test statistique**. L'erreur type d'une proportion voisine de 0,68 sur n = 200 vaut ≈ 3,3
-points ; l'écart annoncé en faisait 1,5. **Ce gain n'était pas établi.**
+Deux états antérieurs, tous deux insuffisants.
 
-Il l'est maintenant, et il est plus grand que ce que le banc synthétique laissait voir.
+**Le commit `6d125775`** annonçait `67,5 % → 69,0 %` sur n = 200, catalogue **synthétique**,
+**sans aucun test statistique** — 1,5 point d'écart quand l'erreur type en vaut 3,3.
+
+**La première version de ce rapport** (même journée) mesurait sur le catalogue servi et
+concluait par des tests appariés, mais ne comparait que deux bras. Elle notait la
+troncature comme une réserve sans la chiffrer, et créditait donc l'EIG d'un gain dont ce
+document montre qu'il ne lui revient pas. La réserve était juste ; il fallait la mesurer.
 
 ## Protocole
 
-**Substrat** : le catalogue que le endpoint sert, par le chemin de production —
-`sql_repository.get_catalog_by_type("Anime", limit=2000)` — tranché par les
-`AKINETIX_DIFFICULTY_RANK` réels. Les deux substrats ne sont pas interchangeables :
-`micro_tags` est **vide côté SQL** et plein côté JSON, donc `_item_tags` ne reçoit en
-production que les `tags` AniList. Toutes les lignes ci-dessous sont `source = sql`.
+**Substrat** : le catalogue servi, par le chemin de production —
+`sql_repository.get_catalog_by_type(media_type, limit=2000)` — tranché par les
+`AKINETIX_DIFFICULTY_RANK` réels. **Toutes les lignes publiées ici ont `source = sql`**,
+vérifié ligne par ligne (voir « Un incident » plus bas).
 
-**Appariement** : chaque partie est jouée par **les deux politiques**, sur la même cible et
-la même graine d'oracle, dans une seule boucle. L'ancien banc lançait deux passes séparées
-et comptait sur une consommation identique du RNG pour que les cibles coïncident.
+**Trois bras**, joués sur **les mêmes cibles et les mêmes graines d'oracle**, dans une
+seule boucle :
+
+| Bras | Critère | Pool scoré |
+|---|---|---|
+| `legacy` | équilibre du partage `1 − \|p_oui − 0,5\|·2` | **200 premiers attributs** |
+| `full` | le **même** critère | **tout le pool** |
+| `eig` | gain d'information attendu (en service) | tout le pool |
+
+`full` est le témoin : il isole ce qui revient au critère de ce qui revient à la
+troncature.
 
 **Tests** : McNemar exact sur les réussites appariées, Wilcoxon signé sur les tours, IC à
-95 % sur la différence appariée de moyenne. n = 300 parties par ligne, graine 42.
+95 % sur la différence appariée. **n = 300 parties par cellule.**
 
 **Oracles** : `truthful` répond selon le catalogue, sans bruit — mal spécifié vis-à-vis du
 moteur, qui suppose 10 % d'erreur. `noisy` applique exactement le bruit 0,9/0,1 que le
-moteur suppose : le moteur y corrige sa propre copie, c'est une **borne haute**, et c'est le
-régime de l'ancien banc. `dk` est la part de questions auxquelles le joueur répond « je ne
-sais pas ».
+moteur suppose : le moteur y corrige sa propre copie, **borne haute**. `dk` est la part de
+questions auxquelles le joueur répond « je ne sais pas ».
 
-## Résultats — par difficulté (oracle sans ignorance)
+## Le gain est réel — et c'est la troncature
 
-| Difficulté | Pool | legacy | EIG | McNemar | Δ tours (IC 95 %) |
-|---|---|---|---|---|---|
-| Easy `truthful` | 150 / 347 | 100 % — 8,71 t | 100 % — 8,95 t | p = 1 | **−0,24** [−0,36 ; −0,12] |
-| Normal `truthful` | 500 / 504 | 99,0 % — 11,56 t | **100 %** — 10,89 t | p = 0,25 | +0,68 [+0,33 ; +1,02] |
-| Hard `truthful` | 1200 / 605 | 97,0 % — 14,55 t | **100 %** — 12,23 t | p = 0,0039 | +2,32 [+1,79 ; +2,85] |
-| Impossible `truthful` | 2000 / 688 | 93,7 % — 17,09 t | **100 %** — 13,30 t | p = 3,8·10⁻⁶ | +3,79 [+3,20 ; +4,38] |
-| Easy `noisy` | 150 / 347 | 89,7 % — 12,86 t | 88,0 % — 12,01 t | p = 0,58 | +0,85 [+0,31 ; +1,39] |
-| Normal `noisy` | 500 / 504 | 79,3 % — 16,80 t | 87,0 % — 15,44 t | p = 0,0076 | +1,36 [+0,71 ; +2,01] |
-| Hard `noisy` | 1200 / 605 | 67,7 % — 19,13 t | 82,7 % — 17,31 t | p = 8,6·10⁻⁶ | +1,82 [+1,07 ; +2,57] |
-| Impossible `noisy` | 2000 / 688 | 55,3 % — 21,52 t | 73,3 % — 18,58 t | p = 6,9·10⁻⁷ | +2,94 [+2,27 ; +3,61] |
+| Difficulté | Pool | legacy | full | eig | legacy vs eig | **full vs eig** |
+|---|---|---|---|---|---|---|
+| Easy `truthful` | 150 / 347 | 100 % — 8,71 t | 100 % — 8,82 t | 100 % — 8,95 t | p = 1 ; −0,24 t | p = 1 ; **−0,13 t** |
+| Normal `truthful` | 500 / 504 | 99,0 % — 11,56 t | 100 % — 10,80 t | 100 % — 10,89 t | p = 0,25 ; +0,68 t | p = 1 ; **−0,09 t** |
+| Hard `truthful` | 1200 / 605 | 97,0 % — 14,55 t | 100 % — 12,16 t | 100 % — 12,23 t | p = 0,0039 ; +2,32 t | p = 1 ; **−0,07 t** |
+| Impossible `truthful` | 2000 / 688 | 93,7 % — 17,09 t | 100 % — 13,08 t | 100 % — 13,30 t | p = 3,8·10⁻⁶ ; +3,79 t | p = 1 ; **−0,22 t** |
+| Easy `noisy` | 150 / 347 | 89,7 % — 12,86 t | 92,0 % — 12,63 t | 88,0 % — 12,01 t | p = 0,58 ; +0,85 t | p = 0,11 ; **+0,62 t** |
+| Normal `noisy` | 500 / 504 | 79,3 % — 16,80 t | 90,7 % — 14,94 t | 87,0 % — 15,44 t | p = 0,0076 ; +1,36 t | p = 0,14 ; **−0,50 t** |
+| Hard `noisy` | 1200 / 605 | 67,7 % — 19,13 t | 82,0 % — 17,77 t | 82,7 % — 17,31 t | p = 8,6·10⁻⁶ ; +1,82 t | p = 0,90 ; **+0,46 t** |
+| Impossible `noisy` | 2000 / 688 | 55,3 % — 21,52 t | 76,7 % — 18,88 t | 73,3 % — 18,58 t | p = 6,9·10⁻⁷ ; +2,94 t | p = 0,33 ; **+0,30 t** |
 
 _Pool = œuvres / attributs distincts. Δ tours positif = l'EIG devine plus vite._
 
-**Sous l'oracle véridique, l'EIG gagne 100 % des parties à toutes les difficultés**, là où
-l'ancienne heuristique tombe à 93,7 % sur le catalogue entier. Et sur les quatre lignes
-`truthful`, **b10 = 0** : l'EIG ne perd **aucune** partie que l'ancienne gagnait. Sous
-`noisy` l'EIG perd bien quelques parties que l'ancienne remportait (b10 entre 28 et 32),
-mais en gagne deux à trois fois plus (b01 entre 73 et 86 à Hard et Impossible).
+Lire la dernière colonne : **`full` et `eig` ne se distinguent nulle part.** Six p-valeurs
+sur huit dépassent 0,3, dont quatre valent exactement 1 (zéro paire discordante : les deux
+bras gagnent et perdent **exactement les mêmes parties**).
 
-## Résultats — grille d'ignorance du joueur (Normal, 500 œuvres)
+L'écart `legacy` − `eig` suit en revanche la fraction du pool que la troncature masquait :
+elle en cachait 42 % à Easy, 60 % à Normal, 67 % à Hard, **71 % à Impossible** — et l'écart
+va de −0,24 tour à +3,79.
 
-| Oracle | legacy | EIG | McNemar | Δ tours (IC 95 %) |
-|---|---|---|---|---|
-| `truthful` dk 0 | 99,0 % — 11,56 t | 100 % — 10,89 t | p = 0,25 | +0,68 [+0,33 ; +1,02] |
-| `truthful` dk 0,1 | 98,7 % — 13,17 t | 100 % — 12,12 t | p = 0,125 | +1,05 [+0,63 ; +1,48] |
-| `truthful` dk 0,2 | 97,3 % — 15,55 t | 100 % — 13,77 t | p = 0,0078 | +1,78 [+1,29 ; +2,28] |
-| `truthful` dk 0,3 | 94,3 % — 17,82 t | 100 % — 15,79 t | p = 1,5·10⁻⁵ | +2,04 [+1,55 ; +2,53] |
-| `noisy` dk 0 | 79,3 % — 16,80 t | 87,0 % — 15,44 t | p = 0,0076 | +1,36 [+0,71 ; +2,01] |
-| `noisy` dk 0,1 | 77,0 % — 18,39 t | 83,0 % — 17,15 t | p = 0,036 | +1,25 [+0,60 ; +1,90] |
-| `noisy` dk 0,2 | 67,0 % — 19,42 t | 77,0 % — 18,35 t | p = 0,0026 | +1,07 [+0,41 ; +1,72] |
-| `noisy` dk 0,3 | 58,0 % — 21,24 t | 71,0 % — 19,84 t | p = 0,0002 | +1,40 [+0,80 ; +1,99] |
+## Trois graines, pour écarter l'artefact
 
-**L'écart grandit avec l'ignorance du joueur.** Plus le joueur répond « je ne sais pas »,
-plus chaque question qui compte doit être bien choisie — et plus l'ancienne heuristique
-décroche : de 99,0 % à 94,3 % en `truthful`, de 79,3 % à 58,0 % en `noisy`, quand l'EIG
-tient 100 % / 71 %.
+À Normal, chaque cellule rejouée sur les graines 42, 43 et 44 :
 
-## Le résultat qui va contre l'EIG
+| Oracle | legacy vs eig (moyenne, min, max) | **full vs eig** |
+|---|---|---|
+| `truthful` dk 0 | +0,47 t [+0,27 ; +0,68] | −0,09 t [−0,14 ; −0,05] |
+| `truthful` dk 0,2 | +1,65 t [+1,34 ; +1,82] | −0,17 t [−0,27 ; −0,12] |
+| `noisy` dk 0 | +1,33 t [+1,26 ; +1,37] | +0,02 t [−0,50 ; +0,39] |
+| `noisy` dk 0,2 | +1,12 t [+0,93 ; +1,35] | −0,02 t [−0,18 ; +0,24] |
 
-**À Easy, sous l'oracle véridique, l'EIG est plus lent** : 8,95 tours contre 8,71,
-soit −0,24 tour [−0,36 ; −0,12], Wilcoxon p = 9,9·10⁻⁵. C'est significatif, et dans le
-mauvais sens. Les deux politiques gagnent 100 % des parties, donc rien n'est perdu — mais
-le banc ne doit pas publier que les bonnes lignes.
+L'écart `legacy` − `eig` est stable d'une graine à l'autre. Celui de `full` − `eig` **change
+de signe** selon la graine — sous `noisy` dk 0, `full` mène 90,7 % contre 87,0 % en s42, et
+**perd** 85,0 % contre 89,0 % en s43. C'est la signature du bruit, pas d'un effet.
 
-Ce n'est pas une spéculation sur la cause : rejouées à `VARIETY_BAND = 1.0` (argmax pur au
-lieu du tirage parmi les attributs à EIG ≥ 0,9 × max), les mêmes parties passent à
-**8,80 tours**. La bande de variété coûte donc **+0,15 tour** [+0,03 ; +0,27], p = 0,014 —
-soit environ **les deux tiers** de l'écart. Le reste (≈ 0,09 tour) ne lui est pas
-imputable et n'a pas été testé séparément.
+## Le témoin qui ne devait rien à personne : Game
 
-C'est le prix assumé de la variété : sans la bande, la première question serait identique à
-chaque partie. À Normal, la même bande ne coûte plus rien de mesurable (+0,09 tour,
-p = 0,17). **Le compromis se paie là où le pool est petit.**
+Le catalogue **Game** n'expose que **37 attributs distincts** pour 500 œuvres — **moins que
+le plafond de 200**. La troncature n'y opère donc **pas du tout**, et les trois bras y sont
+strictement le même algorithme sur le même pool :
 
-## Pourquoi l'écart grandit avec le pool
+| Catalogue | Pool | legacy | full | eig | full vs eig |
+|---|---|---|---|---|---|
+| Game `truthful` | 500 / **37** | 47,0 % — 23,20 t | 47,0 % — 23,20 t | 47,0 % — 23,20 t | p = 1 (b10 = b01 = 0) |
+| Game `noisy` | 500 / 37 | 27,7 % — 24,21 t | 27,7 % — 24,21 t | 28,7 % — 24,29 t | p = 0,75 |
+| Manga `truthful` | 500 / 328 | 99,7 % — 11,30 t | 100 % — 10,89 t | 100 % — 11,00 t | p = 1 |
+| Manga `noisy` | 500 / 328 | 82,7 % — 15,88 t | 86,7 % — 15,46 t | 85,0 % — 15,41 t | p = 0,58 |
 
-L'ancienne heuristique scorait **les 200 premiers attributs** de la liste triée. Le pool
-réel en compte 347 à Easy, 504 à Normal, 605 à Hard, 688 à Impossible — elle en voyait donc
-**58 %, 40 %, 33 % puis 29 %**. L'EIG score le pool entier, à coût O(1) par attribut après
-agrégation. L'écart de tours suit exactement cette pente : −0,24 → +0,68 → +2,32 → +3,79.
+Sur Game `truthful`, les trois politiques rendent **le même chiffre à la deuxième décimale**.
+Ce n'est pas une coïncidence statistique : quand le pool tient sous le plafond, les trois
+bras posent les mêmes questions.
 
-Une part du gain mesuré ici est donc la **levée d'une troncature**, pas la supériorité
-intrinsèque du critère d'information sur le critère d'équilibre. Le banc ne sépare pas les
-deux contributions.
+## L'écart grandit avec l'ignorance du joueur
+
+À Normal, contre `legacy` (grille complète, n = 300) :
+
+| Oracle | legacy | eig | McNemar |
+|---|---|---|---|
+| `truthful` dk 0 → 0,3 | 99,0 % → 94,3 % | **100 % à chaque taux** | 0,25 → 1,5·10⁻⁵ |
+| `noisy` dk 0 → 0,3 | 79,3 % → 58,0 % | 87,0 % → 71,0 % | 0,0076 → 0,0002 |
+
+Plus le joueur hésite, moins il reste de questions utiles, et plus il coûte cher d'en
+ignorer 60 %. Là encore, le mérite revient au pool, pas au critère.
+
+## Comment le moteur perd, et ce que ça a changé
+
+Sous l'oracle bruité, l'EIG ne gagne que 73 à 87 %. Décomposition des défaites :
+
+| | gagnée | **devinette confiante et fausse** | épuisement des 25 tours |
+|---|---|---|---|
+| Normal `noisy` dk 0 | 86,5 % | **8,0 %** | 5,5 % |
+| Normal `noisy` dk 0,2 | 79,0 % | **9,5 %** | 11,5 % |
+| Impossible `noisy` dk 0 | 74,7 % | **10,0 %** | 15,3 % |
+| Impossible `noisy` dk 0,2 | 66,0 % | 4,7 % | **29,3 %** |
+
+Aucun de ces deux modes d'échec n'est un problème de **choix de question** : la sélection
+n'est plus le facteur limitant. Une partie sur dix se terminait sur un nom **faux**,
+prononcé dès l'étape 5 dès que le posterior dépassait 0,8, alors qu'il restait une
+vingtaine de tours. **Corrigé** : refuser un titre l'élimine du posterior et relance le
+questionnement (jusqu'à `MAX_GUESSES = 3` dans le budget de 25 tours).
+
+## Le coût de la bande de variété, mesuré
+
+L'EIG tire au hasard parmi les attributs à `EIG ≥ 0,9 × max`, pour ne pas ouvrir chaque
+partie par la même question. Rejouées à `VARIETY_BAND = 1.0` (argmax pur), les mêmes
+parties passent de 8,95 à **8,80 tours** à Easy : la bande coûte **+0,15 tour**
+[+0,03 ; +0,27], p = 0,014. À Normal elle ne coûte plus rien de mesurable (+0,09 t,
+p = 0,17). **C'est un prix assumé, et il se paie là où le pool est petit** — c'est aussi ce
+qui explique l'essentiel du −0,13 tour de `full` sur `eig` à Easy.
+
+## Un incident, et ce qu'il dit du banc
+
+Trois bancs lancés en parallèle ont saturé la base : deux lignes (Impossible) sont
+**silencieusement** passées sur le substrat JSON, dont les attributs diffèrent — `micro_tags`
+y est plein, il est vide côté SQL. Leurs chiffres n'étaient comparables à rien
+(Impossible `truthful` legacy y donnait 86,3 % contre 93,7 % en SQL).
+
+Seul le champ `source`, enregistré dans la sortie JSON, l'a révélé. Les deux lignes ont été
+**rejouées sur SQL** et ce sont celles publiées ici ; la consolidation **rejette** toute
+ligne non-SQL par assertion. Le repli est désormais **bruyant sur stderr**. Un banc qui ne
+dit pas d'où vient son catalogue ne mesure rien — et un repli silencieux est un piège même
+quand la traçabilité existe.
 
 ## Ce que cette mesure ne dit pas
 
-1. **Aucun chiffre ne vient de parties réelles.** Il n'y en a pas : 26 `GameplaySession` en
-   base de dev, dont **2** en akinetix, toutes deux de juin 2026 — donc antérieures au
-   changement, portant la trace de l'ancienne heuristique (questions `genre:` uniquement plus
-   trois attributs fins, 23 et 25 tours, deux défaites). Rien n'a été calibré là-dessus.
-2. **Le bruit de couverture du catalogue n'est reproduit par aucun régime.** Le joueur répond
-   sur l'œuvre qu'il a en tête, pas sur sa fiche AniList : quand il répond OUI à un tag
-   qu'AniList n'a pas saisi, le moteur **pénalise la bonne cible**. Ce bruit est
-   **asymétrique** — faux négatifs de catalogue ≫ faux positifs — alors que les deux régimes
-   testés sont symétriques ou nuls. Le mesurer demanderait des parties réelles.
-3. **Les taux d'ignorance sont une grille, pas une mesure.** `dk ∈ {0 ; 0,1 ; 0,2 ; 0,3}` est
-   déclaré d'avance faute de données ; l'ignorance réelle dépend de l'espace de noms (un
-   joueur connaît le genre, rarement le studio), ce que la grille traite uniformément.
+1. **Aucun chiffre ne vient de parties réelles.** 26 `GameplaySession` en base de dev, dont
+   **2** en akinetix, toutes deux de juin 2026 — antérieures au changement, portant la trace
+   de l'ancienne heuristique (questions `genre:` uniquement plus trois attributs fins, 23 et
+   25 tours, deux défaites). Rien n'a été calibré là-dessus.
+2. **Le bruit de couverture du catalogue n'est reproduit par aucun régime.** Le joueur
+   répond sur l'œuvre qu'il a en tête, pas sur sa fiche AniList : répondre OUI à un tag
+   qu'AniList n'a pas saisi fait **pénaliser la bonne cible**. Ce bruit est **asymétrique**,
+   les deux régimes testés sont symétriques ou nuls.
+3. **Les taux d'ignorance sont une grille déclarée, pas une mesure.** L'ignorance réelle
+   dépend de l'espace de noms — un joueur connaît le genre, rarement le studio — ce que la
+   grille traite uniformément.
 4. **La cible est toujours dans le pool.** Elle est tirée parmi les œuvres que le moteur
-   retient. Un joueur qui pense à une œuvre hors tranche perd à coup sûr, avec les deux
-   politiques ; ce cas n'entre pas dans les chiffres.
-5. **Un seul type de média** (Anime) et **une seule graine** (42) par cellule.
+   retient ; un joueur pensant à une œuvre hors tranche perd avec toutes les politiques.
+5. **Une seule graine** hors des cellules de Normal, et **quatre types de média** sur les
+   cinq servis (Movie, avec ses 2672 attributs, n'a pas été mesuré).
+6. **Absence de preuve n'est pas preuve d'absence.** `full` et `eig` ne se distinguent pas
+   à n = 300 ; un écart réel de l'ordre de 0,2 tour resterait sous le seuil de détection.
+   Ce qui est établi, c'est qu'il n'y a **pas** d'écart de la taille annoncée.
 
-## Trouvailles annexes
+## Faut-il revenir en arrière ?
 
-- **L'espace `theme:` est vide.** 0 œuvre sur 2000 porte une clé `metadata` sur le chemin
-  SQL (0 sur 2181 côté JSON) : la branche thème de `_item_attribute_set` est du code mort
-  pour ce catalogue.
-- **L'espace `fine:` est quasi vide** : 11 attributs distincts en tout, et 690 œuvres
-  couvertes sur 2181. À Normal, 146 œuvres sur 500. Le pool réel est porté par les **tags**
-  et les **studios**.
-- **La première question d'une partie ignore les attributs fins.** `_start_classical_game`
-  appelle `_propose_classical_question` **sans** passer `fine_attributes`, alors que tous les
-  tours suivants les passent — l'ouverture est donc choisie sur un pool amputé de l'espace
-  `fine:`. Comportement antérieur au changement, non corrigé ici, à consigner.
+**Non**, et pas par attachement au travail fait :
+
+- l'EIG **n'est jamais pire** — sur les dix-huit cellules, aucune ne le met en défaut de
+  façon significative ;
+- il coûte **O(1) par attribut** après agrégation, donc scorer tout le pool reste tenable
+  là où le critère d'équilibre demandait le même parcours ;
+- il repose sur le **modèle de vraisemblance que le moteur utilise déjà** pour mettre à jour
+  son posterior, là où `1 − |p_oui − 0,5|·2` est une heuristique sans justification ;
+- et il porte un paramètre que l'équilibre ne sait pas exprimer : la **répondabilité**
+  (cf. `expected_information_gain(..., p_answer=)`), seule voie mesurée pour pénaliser une
+  question que le joueur ne saura pas trancher.
+
+Ce qui doit changer, c'est **le récit**, pas le code. Le mérite du 2026-08-06 est d'avoir
+supprimé une troncature à 200 attributs — un défaut d'implémentation, pas un progrès
+algorithmique.
 
 ## Reproduire
 
 ```bash
 python scripts/benchmark/akinetix_eig/bench.py --sweep \
     --difficulties Easy Normal Hard Impossible --regimes truthful noisy \
-    --dont-know-grid 0 --games 300 --seed 42 --json diff.json
+    --dont-know-grid 0 --policies legacy full eig --games 300 --seeds 42 --json diff.json
 
-python scripts/benchmark/akinetix_eig/bench.py --sweep \
-    --difficulties Normal --regimes truthful noisy \
-    --dont-know-grid 0 0.1 0.2 0.3 --games 300 --seed 42 --json dk.json
+python scripts/benchmark/akinetix_eig/bench.py --sweep --difficulties Normal \
+    --regimes truthful noisy --dont-know-grid 0 0.2 --policies legacy full eig \
+    --games 300 --seeds 42 43 44 --json seeds.json
+
+python scripts/benchmark/akinetix_eig/bench.py --sweep --media-types Game Manga \
+    --difficulties Normal --regimes truthful noisy --dont-know-grid 0 \
+    --policies legacy full eig --games 300 --seeds 42 --json media.json
 ```
 
+Ne pas lancer plusieurs bancs en parallèle : ils se disputent la base et provoquent le
+repli JSON décrit plus haut. Vérifier `source` dans la sortie avant de publier un chiffre.
+
 Le banc est stochastique et reste hors CI ; ses fonctions pures sont testées dans
-`tests/benchmark/test_akinetix_eig_bench.py` (23 tests), dont une preuve que la mémoïsation
-utilisée pour tenir la grille ne déplace **aucun** tour.
+`tests/benchmark/test_akinetix_eig_bench.py` (25 tests), dont une preuve que la mémoïsation
+utilisée pour tenir la grille ne déplace **aucun** tour, et une preuve que la troncature
+seule peut masquer la meilleure question.
