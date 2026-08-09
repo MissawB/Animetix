@@ -177,3 +177,25 @@ describe('MangaReaderPage — reading progress wiring', () => {
     ).toHaveLength(0);
   });
 });
+
+describe('MangaReaderPage — pastille de navigation, fond sombre fixe déclaré', () => {
+  // jsdom ne calcule pas la cascade CSS : il ne peut pas nous dire que le
+  // texte des boutons rend en encre claire. L'invariant qu'on PEUT vérifier
+  // ici est l'appariement : le conteneur qui porte le fond navy fixe doit
+  // porter data-bs-theme="dark" ET sa propre classe text-surface-text, sur
+  // le MÊME élément — sinon `color` hérite la valeur déjà calculée de
+  // l'édition ambiante depuis un ancêtre, et data-bs-theme="dark" posé ici
+  // ne change rien pour les boutons qui n'ont pas de classe de couleur à eux.
+  it('porte data-bs-theme="dark" et text-surface-text sur le même conteneur', async () => {
+    mockApiClient.mockResolvedValue({});
+    renderReader();
+    await screen.findByTestId('reader');
+
+    const nextButton = screen.getByText(/Chapitre Suivant/i);
+    const container = nextButton.closest('[data-bs-theme="dark"]');
+
+    expect(container).not.toBeNull();
+    expect(container).toHaveClass('bg-navy-900/90');
+    expect(container).toHaveClass('text-surface-text');
+  });
+});
