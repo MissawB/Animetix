@@ -1,0 +1,534 @@
+[
+  {
+    "substrate": "Anime/Easy (sql, n=150)",
+    "source": "sql",
+    "media_type": "Anime",
+    "difficulty": "Easy",
+    "pool_items": 150,
+    "pool_attributes": 347,
+    "oracle": "truthful+dk0",
+    "games": 300,
+    "seed": 42,
+    "max_steps": 25,
+    "legacy": {
+      "win_rate": 1.0,
+      "mean_turns": 8.71
+    },
+    "eig": {
+      "win_rate": 1.0,
+      "mean_turns": 8.95
+    },
+    "mcnemar": {
+      "b10": 0,
+      "b01": 0,
+      "n_discordant": 0,
+      "p_value": 1.0
+    },
+    "wilcoxon_turns": {
+      "statistic": 6141.0,
+      "p_value": 9.8690672216927e-05,
+      "n_nonzero": 188
+    },
+    "turns_diff_ci": {
+      "diff": -0.24,
+      "lo": -0.3590118152702203,
+      "hi": -0.12098818472977968,
+      "stderr": 0.06072031391337771
+    },
+    "sweep": "difficulty"
+  },
+  {
+    "substrate": "Anime/Easy (sql, n=150)",
+    "source": "sql",
+    "media_type": "Anime",
+    "difficulty": "Easy",
+    "pool_items": 150,
+    "pool_attributes": 347,
+    "oracle": "noisy+dk0",
+    "games": 300,
+    "seed": 42,
+    "max_steps": 25,
+    "legacy": {
+      "win_rate": 0.8966666666666666,
+      "mean_turns": 12.863333333333333
+    },
+    "eig": {
+      "win_rate": 0.88,
+      "mean_turns": 12.013333333333334
+    },
+    "mcnemar": {
+      "b10": 29,
+      "b01": 24,
+      "n_discordant": 53,
+      "p_value": 0.5831321542611763
+    },
+    "wilcoxon_turns": {
+      "statistic": 11465.5,
+      "p_value": 0.009280475058871827,
+      "n_nonzero": 238
+    },
+    "turns_diff_ci": {
+      "diff": 0.85,
+      "lo": 0.3124844094973199,
+      "hi": 1.3875155905026801,
+      "stderr": 0.2742426482156531
+    },
+    "sweep": "difficulty"
+  },
+  {
+    "substrate": "Anime/Normal (sql, n=500)",
+    "source": "sql",
+    "media_type": "Anime",
+    "difficulty": "Normal",
+    "pool_items": 500,
+    "pool_attributes": 504,
+    "oracle": "truthful+dk0",
+    "games": 300,
+    "seed": 42,
+    "max_steps": 25,
+    "legacy": {
+      "win_rate": 0.99,
+      "mean_turns": 11.563333333333333
+    },
+    "eig": {
+      "win_rate": 1.0,
+      "mean_turns": 10.886666666666667
+    },
+    "mcnemar": {
+      "b10": 0,
+      "b01": 3,
+      "n_discordant": 3,
+      "p_value": 0.25
+    },
+    "wilcoxon_turns": {
+      "statistic": 9658.0,
+      "p_value": 0.0604222785648141,
+      "n_nonzero": 212
+    },
+    "turns_diff_ci": {
+      "diff": 0.6766666666666666,
+      "lo": 0.3332564845776768,
+      "hi": 1.0200768487556564,
+      "stderr": 0.17520927657601523
+    },
+    "sweep": "difficulty"
+  },
+  {
+    "substrate": "Anime/Normal (sql, n=500)",
+    "source": "sql",
+    "media_type": "Anime",
+    "difficulty": "Normal",
+    "pool_items": 500,
+    "pool_attributes": 504,
+    "oracle": "noisy+dk0",
+    "games": 300,
+    "seed": 42,
+    "max_steps": 25,
+    "legacy": {
+      "win_rate": 0.7933333333333333,
+      "mean_turns": 16.803333333333335
+    },
+    "eig": {
+      "win_rate": 0.87,
+      "mean_turns": 15.44
+    },
+    "mcnemar": {
+      "b10": 23,
+      "b01": 46,
+      "n_discordant": 69,
+      "p_value": 0.007620521855025698
+    },
+    "wilcoxon_turns": {
+      "statistic": 11904.5,
+      "p_value": 0.0003454671661563218,
+      "n_nonzero": 253
+    },
+    "turns_diff_ci": {
+      "diff": 1.3633333333333333,
+      "lo": 0.7119455254993801,
+      "hi": 2.0147211411672865,
+      "stderr": 0.3323407182826292
+    },
+    "sweep": "difficulty"
+  },
+  {
+    "substrate": "Anime/Hard (sql, n=1200)",
+    "source": "sql",
+    "media_type": "Anime",
+    "difficulty": "Hard",
+    "pool_items": 1200,
+    "pool_attributes": 605,
+    "oracle": "truthful+dk0",
+    "games": 300,
+    "seed": 42,
+    "max_steps": 25,
+    "legacy": {
+      "win_rate": 0.97,
+      "mean_turns": 14.553333333333333
+    },
+    "eig": {
+      "win_rate": 1.0,
+      "mean_turns": 12.233333333333333
+    },
+    "mcnemar": {
+      "b10": 0,
+      "b01": 9,
+      "n_discordant": 9,
+      "p_value": 0.00390625
+    },
+    "wilcoxon_turns": {
+      "statistic": 6283.0,
+      "p_value": 4.252793508472093e-11,
+      "n_nonzero": 224
+    },
+    "turns_diff_ci": {
+      "diff": 2.32,
+      "lo": 1.7863614928844833,
+      "hi": 2.8536385071155164,
+      "stderr": 0.27226454444669207
+    },
+    "sweep": "difficulty"
+  },
+  {
+    "substrate": "Anime/Hard (sql, n=1200)",
+    "source": "sql",
+    "media_type": "Anime",
+    "difficulty": "Hard",
+    "pool_items": 1200,
+    "pool_attributes": 605,
+    "oracle": "noisy+dk0",
+    "games": 300,
+    "seed": 42,
+    "max_steps": 25,
+    "legacy": {
+      "win_rate": 0.6766666666666666,
+      "mean_turns": 19.13
+    },
+    "eig": {
+      "win_rate": 0.8266666666666667,
+      "mean_turns": 17.30666666666667
+    },
+    "mcnemar": {
+      "b10": 28,
+      "b01": 73,
+      "n_discordant": 101,
+      "p_value": 8.635781314660544e-06
+    },
+    "wilcoxon_turns": {
+      "statistic": 10598.5,
+      "p_value": 2.637681427703124e-06,
+      "n_nonzero": 253
+    },
+    "turns_diff_ci": {
+      "diff": 1.8233333333333333,
+      "lo": 1.073919987013848,
+      "hi": 2.5727466796528184,
+      "stderr": 0.38235374812218637
+    },
+    "sweep": "difficulty"
+  },
+  {
+    "substrate": "Anime/Impossible (sql, n=2000)",
+    "source": "sql",
+    "media_type": "Anime",
+    "difficulty": "Impossible",
+    "pool_items": 2000,
+    "pool_attributes": 688,
+    "oracle": "truthful+dk0",
+    "games": 300,
+    "seed": 42,
+    "max_steps": 25,
+    "legacy": {
+      "win_rate": 0.9366666666666666,
+      "mean_turns": 17.086666666666666
+    },
+    "eig": {
+      "win_rate": 1.0,
+      "mean_turns": 13.3
+    },
+    "mcnemar": {
+      "b10": 0,
+      "b01": 19,
+      "n_discordant": 19,
+      "p_value": 3.814697265625e-06
+    },
+    "wilcoxon_turns": {
+      "statistic": 4682.5,
+      "p_value": 7.944057829354458e-23,
+      "n_nonzero": 253
+    },
+    "turns_diff_ci": {
+      "diff": 3.7866666666666666,
+      "lo": 3.1965819293068893,
+      "hi": 4.376751404026444,
+      "stderr": 0.3010636415100904
+    },
+    "sweep": "difficulty"
+  },
+  {
+    "substrate": "Anime/Impossible (sql, n=2000)",
+    "source": "sql",
+    "media_type": "Anime",
+    "difficulty": "Impossible",
+    "pool_items": 2000,
+    "pool_attributes": 688,
+    "oracle": "noisy+dk0",
+    "games": 300,
+    "seed": 42,
+    "max_steps": 25,
+    "legacy": {
+      "win_rate": 0.5533333333333333,
+      "mean_turns": 21.516666666666666
+    },
+    "eig": {
+      "win_rate": 0.7333333333333333,
+      "mean_turns": 18.576666666666668
+    },
+    "mcnemar": {
+      "b10": 32,
+      "b01": 86,
+      "n_discordant": 118,
+      "p_value": 6.904732386830466e-07
+    },
+    "wilcoxon_turns": {
+      "statistic": 5400.5,
+      "p_value": 9.498572848977236e-15,
+      "n_nonzero": 229
+    },
+    "turns_diff_ci": {
+      "diff": 2.94,
+      "lo": 2.2700874524868966,
+      "hi": 3.6099125475131033,
+      "stderr": 0.341792116078114
+    },
+    "sweep": "difficulty"
+  },
+  {
+    "substrate": "Anime/Normal (sql, n=500)",
+    "source": "sql",
+    "media_type": "Anime",
+    "difficulty": "Normal",
+    "pool_items": 500,
+    "pool_attributes": 504,
+    "oracle": "truthful+dk0.1",
+    "games": 300,
+    "seed": 42,
+    "max_steps": 25,
+    "legacy": {
+      "win_rate": 0.9866666666666667,
+      "mean_turns": 13.17
+    },
+    "eig": {
+      "win_rate": 1.0,
+      "mean_turns": 12.116666666666667
+    },
+    "mcnemar": {
+      "b10": 0,
+      "b01": 4,
+      "n_discordant": 4,
+      "p_value": 0.125
+    },
+    "wilcoxon_turns": {
+      "statistic": 11071.5,
+      "p_value": 0.014527827766794836,
+      "n_nonzero": 232
+    },
+    "turns_diff_ci": {
+      "diff": 1.0533333333333332,
+      "lo": 0.6254401586409267,
+      "hi": 1.4812265080257396,
+      "stderr": 0.21831284423081965
+    },
+    "sweep": "dont_know"
+  },
+  {
+    "substrate": "Anime/Normal (sql, n=500)",
+    "source": "sql",
+    "media_type": "Anime",
+    "difficulty": "Normal",
+    "pool_items": 500,
+    "pool_attributes": 504,
+    "oracle": "truthful+dk0.2",
+    "games": 300,
+    "seed": 42,
+    "max_steps": 25,
+    "legacy": {
+      "win_rate": 0.9733333333333334,
+      "mean_turns": 15.55
+    },
+    "eig": {
+      "win_rate": 1.0,
+      "mean_turns": 13.766666666666667
+    },
+    "mcnemar": {
+      "b10": 0,
+      "b01": 8,
+      "n_discordant": 8,
+      "p_value": 0.0078125
+    },
+    "wilcoxon_turns": {
+      "statistic": 9220.5,
+      "p_value": 2.0022515367710742e-06,
+      "n_nonzero": 238
+    },
+    "turns_diff_ci": {
+      "diff": 1.7833333333333334,
+      "lo": 1.2906023337215304,
+      "hi": 2.2760643329451367,
+      "stderr": 0.2513933671488791
+    },
+    "sweep": "dont_know"
+  },
+  {
+    "substrate": "Anime/Normal (sql, n=500)",
+    "source": "sql",
+    "media_type": "Anime",
+    "difficulty": "Normal",
+    "pool_items": 500,
+    "pool_attributes": 504,
+    "oracle": "truthful+dk0.3",
+    "games": 300,
+    "seed": 42,
+    "max_steps": 25,
+    "legacy": {
+      "win_rate": 0.9433333333333334,
+      "mean_turns": 17.823333333333334
+    },
+    "eig": {
+      "win_rate": 1.0,
+      "mean_turns": 15.786666666666667
+    },
+    "mcnemar": {
+      "b10": 0,
+      "b01": 17,
+      "n_discordant": 17,
+      "p_value": 1.52587890625e-05
+    },
+    "wilcoxon_turns": {
+      "statistic": 6787.0,
+      "p_value": 1.5961490636505212e-11,
+      "n_nonzero": 234
+    },
+    "turns_diff_ci": {
+      "diff": 2.0366666666666666,
+      "lo": 1.5454294445293073,
+      "hi": 2.5279038888040257,
+      "stderr": 0.25063123578436697
+    },
+    "sweep": "dont_know"
+  },
+  {
+    "substrate": "Anime/Normal (sql, n=500)",
+    "source": "sql",
+    "media_type": "Anime",
+    "difficulty": "Normal",
+    "pool_items": 500,
+    "pool_attributes": 504,
+    "oracle": "noisy+dk0.1",
+    "games": 300,
+    "seed": 42,
+    "max_steps": 25,
+    "legacy": {
+      "win_rate": 0.77,
+      "mean_turns": 18.393333333333334
+    },
+    "eig": {
+      "win_rate": 0.83,
+      "mean_turns": 17.14666666666667
+    },
+    "mcnemar": {
+      "b10": 24,
+      "b01": 42,
+      "n_discordant": 66,
+      "p_value": 0.03558272445223169
+    },
+    "wilcoxon_turns": {
+      "statistic": 11043.0,
+      "p_value": 0.0005573560585039164,
+      "n_nonzero": 243
+    },
+    "turns_diff_ci": {
+      "diff": 1.2466666666666666,
+      "lo": 0.5974406117384763,
+      "hi": 1.8958927215948569,
+      "stderr": 0.3312377831266277
+    },
+    "sweep": "dont_know"
+  },
+  {
+    "substrate": "Anime/Normal (sql, n=500)",
+    "source": "sql",
+    "media_type": "Anime",
+    "difficulty": "Normal",
+    "pool_items": 500,
+    "pool_attributes": 504,
+    "oracle": "noisy+dk0.2",
+    "games": 300,
+    "seed": 42,
+    "max_steps": 25,
+    "legacy": {
+      "win_rate": 0.67,
+      "mean_turns": 19.42
+    },
+    "eig": {
+      "win_rate": 0.77,
+      "mean_turns": 18.35333333333333
+    },
+    "mcnemar": {
+      "b10": 32,
+      "b01": 62,
+      "n_discordant": 94,
+      "p_value": 0.002587308956921308
+    },
+    "wilcoxon_turns": {
+      "statistic": 10457.5,
+      "p_value": 0.002783004408370982,
+      "n_nonzero": 232
+    },
+    "turns_diff_ci": {
+      "diff": 1.0666666666666667,
+      "lo": 0.40895602399508624,
+      "hi": 1.724377309338247,
+      "stderr": 0.33556665442427575
+    },
+    "sweep": "dont_know"
+  },
+  {
+    "substrate": "Anime/Normal (sql, n=500)",
+    "source": "sql",
+    "media_type": "Anime",
+    "difficulty": "Normal",
+    "pool_items": 500,
+    "pool_attributes": 504,
+    "oracle": "noisy+dk0.3",
+    "games": 300,
+    "seed": 42,
+    "max_steps": 25,
+    "legacy": {
+      "win_rate": 0.58,
+      "mean_turns": 21.24
+    },
+    "eig": {
+      "win_rate": 0.71,
+      "mean_turns": 19.843333333333334
+    },
+    "mcnemar": {
+      "b10": 34,
+      "b01": 73,
+      "n_discordant": 107,
+      "p_value": 0.00020637467419230582
+    },
+    "wilcoxon_turns": {
+      "statistic": 6841.0,
+      "p_value": 8.032060023255059e-06,
+      "n_nonzero": 206
+    },
+    "turns_diff_ci": {
+      "diff": 1.3966666666666667,
+      "lo": 0.7999618422918496,
+      "hi": 1.9933714910414837,
+      "stderr": 0.3044412369259271
+    },
+    "sweep": "dont_know"
+  }
+]

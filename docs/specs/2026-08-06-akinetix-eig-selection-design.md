@@ -109,6 +109,13 @@ catalogue, oracle répondant avec le bruit du modèle), compare le nombre moyen 
 pour deviner et le taux de réussite ≤ 25 tours, ancienne heuristique vs EIG. Script
 hors CI (non déterministe par nature) ; résultat consigné dans le commit final.
 
+> **Remplacé le 2026-08-09.** Ce script tournait sur un catalogue **synthétique** dont
+> les attributs étaient tirés indépendamment, et ne conduisait aucun test statistique —
+> l'écart qu'il rapportait n'était pas distinguable du bruit. Il a été remplacé par
+> `scripts/benchmark/akinetix_eig/`, qui tourne sur le catalogue servi et conclut par des
+> tests appariés. Voir [`2026-08-09-akinetix-eig-prod-benchmark-design.md`](2026-08-09-akinetix-eig-prod-benchmark-design.md)
+> et le rapport [`docs/analysis/2026-08-09-akinetix-eig-prod-benchmark.md`](../analysis/2026-08-09-akinetix-eig-prod-benchmark.md).
+
 ## Hors périmètre
 
 - Mode RL/expert (`akinetix_rl_*`) — y compris le fait que ses vues facturent des Berrix
