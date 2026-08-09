@@ -85,6 +85,14 @@ def test_unknown_method_yields_nothing():
 
 
 def test_signature_is_computed_once_per_class(monkeypatch):
+    """La classe est définie ICI : `_PARAM_CACHE` est global au module, donc
+    une classe partagée avec les autres tests serait déjà amorcée et ce test
+    compterait zéro appel."""
+
+    class OnlyUsedHere:
+        def generate(self, prompt, include_logprobs=False):
+            return prompt
+
     calls = []
     real_signature = inspect.signature
 
@@ -95,7 +103,7 @@ def test_signature_is_computed_once_per_class(monkeypatch):
     monkeypatch.setattr(
         "adapters.inference.call_conventions.inspect.signature", counting_signature
     )
-    a, b = Declares(), Declares()
+    a, b = OnlyUsedHere(), OnlyUsedHere()
     optional_kwargs(a, "generate", include_logprobs=True)
     optional_kwargs(b, "generate", include_logprobs=True)
     optional_kwargs(a, "generate", include_logprobs=False)
