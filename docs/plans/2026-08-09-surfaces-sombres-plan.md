@@ -37,6 +37,19 @@ que ces surfaces sont déjà.
   sous-projet.
 - **Rien ne doit changer en édition de nuit.** C'est le critère de vérification
   le plus simple du chantier.
+- **Déclarer un conteneur bascule aussi les utilitaires `dark:` qu'il
+  contient**, et pas seulement les tokens. La variante `dark:` de Tailwind
+  s'active sur un ancêtre `[data-bs-theme="dark"]` **à n'importe quel niveau** :
+  un `bg-gray-50 dark:bg-black/20` situé dans un conteneur déclaré prendra
+  désormais sa branche sombre dans les DEUX éditions. C'est en général une
+  amélioration — une teinte pensée pour du clair laisse place à celle pensée
+  pour du sombre, sur une surface qui est sombre — mais c'est un **changement
+  d'apparence en édition du matin**, et il se vérifie, il ne se suppose pas.
+  Six fichiers de ce plan en contiennent : `AISafetyAuditPage` (11),
+  `SeichijunreiMapPage` (11), `GraphDebuggerPage` (7),
+  `ObservabilityConsolePage` (7), `EconomicAuditPage` (7), `ClubChat` (6),
+  `Layout` (1). Pour chaque conteneur déclaré, lister les `dark:` qui passent
+  sous lui et dire ce que chacun devient.
 - Commits via `git -c core.autocrlf=false commit`, jamais `--no-verify`.
 - Référence de la suite : `npx vitest run --project unit` → **1242 / 1242**.
   Toute régression est imputable à ce chantier.
