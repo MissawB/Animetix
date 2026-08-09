@@ -219,6 +219,38 @@ const EXCEPTIONS: Record<string, string> = {
   // élargi ci-dessus (tokens d'encre + signal `rgb(var(--color-`) le
   // reconnaît maintenant ; le fichier est déclaré (voir
   // `CognitionHubPage.tsx` lignes 109/239) et cette entrée retirée.
+  //
+  // Tâche 5 (deuxième revue) — CONTENEURS FANTÔMES. Les six entrées
+  // ci-dessous passent un `bg-navy-*` en `className` à `<Card>`
+  // (`components/ui/Card.tsx:32` compose
+  // `bg-surface-card … ${className}`). L'ORDRE dans l'attribut `className`
+  // ne compte pas pour la cascade CSS — seul l'ordre des RÈGLES dans la
+  // feuille de style compilée compte, à spécificité égale (les deux sont
+  // des sélecteurs à une classe, 0-0-1-0). Vérifié en construisant le
+  // dépôt (`npm run build`) et en lisant `dist/assets/*.css` : la règle
+  // `.bg-navy-*` de chaque fichier ci-dessous apparaît AVANT la règle de
+  // base `.bg-surface-card,.bg-surface-card\/80{…}` — donc `bg-surface-card`
+  // gagne TOUJOURS, et le `bg-navy-*` ne s'affiche jamais, dans aucune
+  // édition. Ces conteneurs sont déjà théma-réactifs (via `bg-surface-card`)
+  // et déjà appariés à du texte théma-réactif : il n'y a pas de bug de
+  // contraste ici, et poser `data-bs-theme="dark"` les rendrait sombres EN
+  // PERMANENCE en édition du matin — une régression visuelle que ce
+  // chantier n'a pas le droit de produire. Le `bg-navy-*` lui-même est un
+  // bug préexistant et mort (quelqu'un voulait ces panneaux navy, la
+  // cascade l'en empêche silencieusement) — hors périmètre, non corrigé
+  // ici, à traiter séparément.
+  'components/labs/SynapticConfigPanel.tsx':
+    'lignes 65, 131 : bg-navy-950/40 passé en className à <Card>, qui compose bg-surface-card … ${className} (Card.tsx:32) — dans dist/assets/*.css, .bg-navy-950\\/40 précède la règle de base .bg-surface-card, donc bg-surface-card gagne toujours ; conteneur fantôme, jamais sombre — voir commentaire ci-dessus',
+  'components/labs/SynapticWeightMatrix.tsx':
+    'ligne 27 : même motif — bg-navy-950/40 sur <Card>, bg-surface-card gagne toujours dans dist/assets/*.css — voir commentaire ci-dessus',
+  'components/labs/SynapticSimulationPanel.tsx':
+    'ligne 23 : même motif — bg-navy-950/40 sur <Card>, bg-surface-card gagne toujours dans dist/assets/*.css — voir commentaire ci-dessus',
+  'components/XaiReportDisplay.tsx':
+    'ligne 60 : même motif — bg-navy-950/50 sur <Card>, bg-surface-card gagne toujours dans dist/assets/*.css — voir commentaire ci-dessus',
+  'features/social/components/GameHistoryPanel.tsx':
+    'ligne 40 : même motif — bg-navy-900/40 sur <Card>, bg-surface-card gagne toujours dans dist/assets/*.css — voir commentaire ci-dessus',
+  'pages/explore/MarketWikiPage.tsx':
+    'ligne 138 : même motif — bg-navy-900/40 sur <Card>, bg-surface-card gagne toujours dans dist/assets/*.css — voir commentaire ci-dessus',
 };
 
 /* LIMITE CONNUE, ASSUMÉE. Ce balayage raisonne au FICHIER, pas au conteneur :
@@ -230,7 +262,27 @@ const EXCEPTIONS: Record<string, string> = {
  * texte. Le filet contre ce cas est la lecture exigée à l'étape 1 de chaque
  * tâche, pas ce test. Écrit ici pour que personne ne prenne ce garde-fou pour
  * plus fort qu'il n'est — c'est exactement la confusion qui a laissé passer
- * trois bugs sur le chantier précédent. */
+ * trois bugs sur le chantier précédent.
+ *
+ * QUATRIÈME ANGLE MORT (tâche 5, deuxième revue) : ce balayage lit des
+ * CHAÎNES DE CLASSES, pas la CASCADE CSS qui en résulte. Il ne peut pas
+ * savoir qu'une classe de fond perd face au fond par défaut d'un composant
+ * wrapper (`<Card>`, `<Button>`, ou similaire qui compose sa propre classe
+ * de fond APRÈS le `className` reçu — ou, plus précisément, dont la RÈGLE
+ * compilée apparaît plus tard dans la feuille de style, à spécificité
+ * égale : c'est l'ordre des règles qui tranche, jamais l'ordre dans
+ * l'attribut `className`). Un tel fond est un CONTENEUR FANTÔME : la
+ * classe existe dans le JSX, la règle existe dans le CSS, mais elle ne
+ * s'applique jamais visuellement. Six fichiers de la tâche 5 en étaient —
+ * voir les entrées `EXCEPTIONS` « conteneurs fantômes ».
+ *
+ * En cas de doute, aucune lecture de classes ne tranche : `npm run build`
+ * puis lire `dist/assets/*.css`. Chercher la position de la règle de fond
+ * suspecte (`.bg-navy-…{`) et celle de la règle de fond du composant
+ * wrapper (`.bg-surface-card,…{`) — à spécificité de sélecteur égale
+ * (les deux sont de simples classes), celle qui apparaît EN DERNIER dans
+ * le fichier gagne. C'est la méthode qui a débusqué les six fantômes de
+ * cette tâche. */
 
 function scan() {
   const coupables: string[] = [];
@@ -263,13 +315,14 @@ function scan() {
   return coupables;
 }
 
-// SKIP jusqu'à la tâche 7 : ce garde-fou décrit encore 7 fichiers à traiter
+// SKIP jusqu'à la tâche 7 : ce garde-fou décrit encore 4 fichiers à traiter
 // (tâche 6 — 23 au départ, 20 après la tâche 3, 14 après les déclarations de
 // la tâche 4, 11 après la correction du faux positif `dark:` du même jour,
 // 7 après les déclarations/exceptions de la tâche 5, TOKEN_TEXT élargi en
-// revue de la tâche 5 — tokens d'encre + signal `rgb(var(--color-` — sans
-// changer le compte : CognitionHubPage.tsx sort par déclaration au lieu
-// d'EXCEPTIONS, aucun autre fichier ne devient positif). Le `.skip` part quand
+// première revue de la tâche 5 sans changer le compte, 4 après la seconde
+// revue — 4 déclarations de tâche 5 annulées (conteneurs fantômes sous
+// <Card>, jamais sombres) et 3 fichiers en plus exceptés pour le même
+// motif). Le `.skip` part quand
 // la liste est vide — pas avant.
 describe.skip('surfaces sombres non déclarées', () => {
   it('tout conteneur sombre portant du texte tokenisé se déclare', () => {

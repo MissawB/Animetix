@@ -62,13 +62,7 @@ export const SynapticConfigPanel: React.FC<SynapticConfigPanelProps> = ({
       {/* Plasticity Config Card */}
       <Card
         padding="lg"
-        // `bg-navy-950/40` : sombre dans les deux éditions. Le `<h3>` et les
-        // `<label>` (τ+, τ-) n'ont aucune classe couleur — ils hériteraient
-        // sinon l'encre de la page ambiante (matin), pas un token. `text-
-        // surface-text` posé ici substitue le bon jeton DANS ce sous-arbre
-        // déclaré.
-        data-bs-theme="dark"
-        className="bg-navy-950/40 border-surface-text/10 rounded-[2rem] shadow-2xl relative overflow-hidden text-surface-text"
+        className="bg-navy-950/40 border-surface-text/10 rounded-[2rem] shadow-2xl relative overflow-hidden"
       >
         <div className="absolute top-0 right-0 p-6 opacity-5">
           <Sliders className="w-24 h-24" />
@@ -134,15 +128,7 @@ export const SynapticConfigPanel: React.FC<SynapticConfigPanelProps> = ({
       {/* Archetype Drift Config Card */}
       <Card
         padding="lg"
-        // `bg-navy-950/40` : même conteneur que la carte Plasticity ci-dessus.
-        // Le `<select>` porte déjà sa propre `text-surface-text` et les
-        // boutons leur propre `text-surface-muted`, mais le `<h3>` et les
-        // `<label>` (Drift Mode, Select Archetype, Intensity Multiplier,
-        // Active Override Features) n'ont aucune classe couleur — ils
-        // hériteraient l'encre de la page ambiante. `text-surface-text` posé
-        // ici couvre ce qui reste sans classe propre dans le sous-arbre.
-        data-bs-theme="dark"
-        className="bg-navy-950/40 border-surface-text/10 rounded-[2rem] shadow-2xl relative overflow-hidden text-surface-text"
+        className="bg-navy-950/40 border-surface-text/10 rounded-[2rem] shadow-2xl relative overflow-hidden"
       >
         <h3 className="text-xs font-black uppercase opacity-40 mb-6 tracking-widest flex items-center gap-2">
           <Compass className="w-4 h-4 text-red-500" /> Archetype Drift Override
