@@ -11,7 +11,7 @@ Le changement du 2026-08-06 a produit un gain **large et solide** — jusqu'à
 gain d'information**. Il vient de ce que l'ancienne heuristique ne regardait que **les 200
 premiers attributs** d'un pool qui en compte jusqu'à 688. À pool égal, le critère
 d'information ne bat pas le critère d'équilibre qu'il a remplacé : **aucune différence
-significative, dans aucune des dix-huit cellules mesurées.**
+significative, dans aucune des **24 comparaisons** mesurées.**
 
 ## Ce que ce rapport remplace
 
@@ -267,7 +267,7 @@ quand la traçabilité existe.
 
 **Non**, et pas par attachement au travail fait :
 
-- l'EIG **n'est jamais pire** — sur les dix-huit cellules, aucune ne le met en défaut de
+- l'EIG **n'est jamais pire** — sur les 24 comparaisons, aucune ne le met en défaut de
   façon significative ;
 - il coûte **O(1) par attribut** après agrégation, donc scorer tout le pool reste tenable
   là où le critère d'équilibre demandait le même parcours ;
