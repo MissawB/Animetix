@@ -1,5 +1,5 @@
 import logging
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Tuple
 
 from ...ports.inference_port import InferencePort
 
@@ -24,34 +24,48 @@ class GraphHealerService:
         self.repository = repository
         self.inference_engine = inference_engine
 
-    def ensure_graph_integrity(self, media_ids: List[str]):
+    def ensure_graph_integrity(self, media_refs: List[Tuple[str, str]]):
         """
-        Vérifie si les nœuds et relations pour ces IDs existent dans Neo4j.
+        Vérifie si les nœuds et relations pour ces médias existent dans Neo4j.
         Sinon, déclenche une reconstruction partielle.
+
+        `media_refs` est une liste de couples `(external_id, media_type)`. Un id
+        seul ne désigne aucun média : la clé est `(external_id, media_type)`
+        côté SQL (`unique_together`) comme côté graphe
+        (`MERGE (m:Media {id, type})`), et les identifiants AniList repartent de
+        zéro pour chaque type — un « Anime 1 » et un « Manga 1 » coexistent.
         """
         if not self.neo4j or not self.neo4j.driver:
             logger.warning("⚠️ Self-Healing skipped: Neo4j not available.")
             return
 
-        missing_ids = self._identify_missing_nodes(media_ids)
-        if not missing_ids:
+        missing = self._identify_missing_nodes(media_refs)
+        if not missing:
             return
 
         logger.info(
-            f"🕸️ Self-Healing: {len(missing_ids)} nodes missing in KG. Healing starts..."
+            f"🕸️ Self-Healing: {len(missing)} nodes missing in KG. Healing starts..."
         )
-        for mid in missing_ids:
+        for media_id, media_type in missing:
             try:
-                self.heal_node(mid)
+                self.heal_node(media_id, media_type)
             except Exception as e:
-                logger.error(f"❌ Failed to heal node {mid}: {e}")
+                logger.error(f"❌ Failed to heal node {media_type}/{media_id}: {e}")
 
-    def heal_node(self, media_id: str):
-        """Reconstruit un nœud spécifique et ses relations via extraction IA."""
+    def heal_node(self, media_id: str, media_type: str):
+        """Reconstruit un nœud spécifique et ses relations via extraction IA.
+
+        `media_type` est obligatoire : le port ne sait retrouver un média que
+        par `(media_type, external_id)`. Cette méthode appelait autrefois un
+        `repository.get_media_by_id(media_id)` qui n'existait sur aucune classe
+        du dépôt — tout appel levait un `AttributeError`.
+        """
         # 1. Get source of truth from SQL/pgvector
-        media_data = self.repository.get_media_by_id(media_id)
+        media_data = self.repository.get_media_item(media_type, media_id)
         if not media_data:
-            logger.error(f"Cannot heal {media_id}: No data found in repository.")
+            logger.error(
+                f"Cannot heal {media_type}/{media_id}: No data found in repository."
+            )
             return
 
         # 2. Extract base relations (Sync from metadata)
@@ -69,12 +83,24 @@ class GraphHealerService:
             self.neo4j.sync_ai_extracted_graph(media_id, extracted)
             logger.info(f"✅ Healed {media_id} with IA extraction.")
 
-    def _identify_missing_nodes(self, media_ids: List[str]) -> List[str]:
-        """Retourne les IDs qui n'existent pas dans Neo4j."""
-        query = "MATCH (m:Media) WHERE m.id IN $ids RETURN m.id as id"
-        existing = self.neo4j.execute_query(query, {"ids": [str(i) for i in media_ids]})
-        existing_ids = {r["id"] for r in existing}
-        return [mid for mid in media_ids if str(mid) not in existing_ids]
+    def _identify_missing_nodes(
+        self, media_refs: List[Tuple[str, str]]
+    ) -> List[Tuple[str, str]]:
+        """Retourne les couples `(external_id, media_type)` absents de Neo4j.
+
+        La comparaison porte sur le couple, pas sur l'id seul : sinon un
+        `Manga 1` présent ferait passer un `Anime 1` absent pour sain.
+        """
+        query = "MATCH (m:Media) WHERE m.id IN $ids RETURN m.id AS id, m.type AS type"
+        existing = self.neo4j.execute_query(
+            query, {"ids": [str(media_id) for media_id, _ in media_refs]}
+        )
+        present = {(str(row["id"]), row["type"]) for row in existing}
+        return [
+            (media_id, media_type)
+            for media_id, media_type in media_refs
+            if (str(media_id), media_type) not in present
+        ]
 
     def audit_graph_quality(self) -> Dict[str, Any]:
         """Effectue un diagnostic complet de l'état du Knowledge Graph."""
@@ -142,11 +168,13 @@ class GraphHealerService:
         logger.info("✅ Temporal contradictions resolved.")
 
         # 3. Réparer les nœuds Media sans relations de base (re-sync)
-        query_no_base = "MATCH (m:Media) WHERE NOT (m)-[:PRODUCED_BY|HAS_THEME]->() RETURN m.id as id LIMIT 20"
+        # `m.type` est remonté avec l'id : `heal_node` en a besoin, et ces
+        # nœuds-là sont déjà dans le graphe, donc leur type y est.
+        query_no_base = "MATCH (m:Media) WHERE NOT (m)-[:PRODUCED_BY|HAS_THEME]->() RETURN m.id as id, m.type as type LIMIT 20"
         to_resync = self.neo4j.execute_query(query_no_base)
 
         for record in to_resync:
-            self.heal_node(record["id"])
+            self.heal_node(record["id"], record["type"])
 
         logger.info(f"✅ Re-synced {len(to_resync)} incomplete media nodes.")
 

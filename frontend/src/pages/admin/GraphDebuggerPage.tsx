@@ -24,6 +24,10 @@ import { GraphAudit } from '../../types';
 const GraphDebuggerPage: React.FC = () => {
   const { t } = useTranslation();
   const [healingId, setHealingId] = useState('');
+  const [healingType, setHealingType] = useState('Anime');
+  // Doit refléter `MediaItem.MEDIA_TYPES` (backend/api/animetix/models/catalog.py) :
+  // le backend rejette tout couple (type, id) qu'il ne sait pas retrouver.
+  const MEDIA_TYPES = ['Anime', 'Manga', 'Character', 'Game', 'Actor', 'Movie'];
 
   const {
     data: audit,
@@ -41,8 +45,15 @@ const GraphDebuggerPage: React.FC = () => {
   });
 
   const healMutation = useMutation({
-    mutationFn: (mediaId: string) =>
-      graphService.postDebugger({ action: 'heal', media_id: mediaId }),
+    // `media_type` accompagne l'id : la clé d'un média est (type, id) côté
+    // backend — les identifiants repartent de zéro pour chaque type, donc un
+    // id seul ne désigne aucun nœud, et la vue refuse la requête sans lui.
+    mutationFn: ({ mediaId, mediaType }: { mediaId: string; mediaType: string }) =>
+      graphService.postDebugger({
+        action: 'heal',
+        media_id: mediaId,
+        media_type: mediaType,
+      }),
     onSuccess: () => {
       setHealingId('');
       refetch();
@@ -275,12 +286,28 @@ const GraphDebuggerPage: React.FC = () => {
                       value={healingId}
                       onChange={(e) => setHealingId(e.target.value)}
                       aria-label="Identifiant du média à réparer"
-                      placeholder="Media ID (ex: anime-123)"
+                      placeholder="Media ID (ex: 123)"
                       className="w-full bg-gray-50 dark:bg-black/20 border-2 border-surface-text/5 rounded-2xl px-6 py-4 text-sm font-bold focus:border-purple-500 outline-none transition-all"
                     />
                   </div>
+                  <div className="relative">
+                    <select
+                      value={healingType}
+                      onChange={(e) => setHealingType(e.target.value)}
+                      aria-label="Type du média à réparer"
+                      className="w-full bg-gray-50 dark:bg-black/20 border-2 border-surface-text/5 rounded-2xl px-6 py-4 text-sm font-bold focus:border-purple-500 outline-none transition-all"
+                    >
+                      {MEDIA_TYPES.map((type) => (
+                        <option key={type} value={type}>
+                          {type}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                   <Button
-                    onClick={() => healMutation.mutate(healingId)}
+                    onClick={() =>
+                      healMutation.mutate({ mediaId: healingId, mediaType: healingType })
+                    }
                     disabled={!healingId || healMutation.isPending}
                     fullWidth
                     className="bg-surface-text text-surface-bg hover:scale-105 py-4 rounded-xl font-black italic uppercase tracking-wider transition-all"

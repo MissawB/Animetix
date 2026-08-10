@@ -120,6 +120,7 @@ class GraphDebuggerView(APIView):
     def post(self, request):
         action = request.data.get("action")
         media_id = request.data.get("media_id")
+        media_type = request.data.get("media_type")
 
         if action == "cleanup":
             self.healer.check_and_fix_broken_relations()
@@ -133,10 +134,20 @@ class GraphDebuggerView(APIView):
                 {"status": "success", "message": f"Merged {merged} duplicate entities."}
             )
 
-        if action == "heal" and media_id:
-            self.healer.heal_node(media_id)
+        # `media_type` est exigé, pas deviné : la clé d'un média est
+        # (type, external_id) — côté SQL (`unique_together`) comme côté graphe
+        # (`MERGE (m:Media {id, type})`). Les identifiants AniList repartent de
+        # zéro pour chaque type, donc guérir « le premier trouvé » pour un id
+        # seul reconstruirait le mauvais nœud.
+        if action == "heal" and media_id and media_type:
+            self.healer.heal_node(media_id, media_type)
             return Response(
-                {"status": "success", "message": f"Node {media_id} healed."}
+                {
+                    "status": "success",
+                    "message": f"Node {media_type}/{media_id} healed.",
+                }
             )
 
-        return Response({"error": "Invalid action or missing media_id"}, status=400)
+        return Response(
+            {"error": "Invalid action, or missing media_id / media_type"}, status=400
+        )

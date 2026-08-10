@@ -44,14 +44,12 @@ SOURCE_ROOTS = (
 # Câblages cassés déjà connus, chacun suivi dans TODO.md. La liste doit
 # RÉTRÉCIR : y ajouter une entrée demande de justifier pourquoi un service
 # appelle une méthode que son collaborateur n'a pas.
-KNOWN_BROKEN = {
-    # `heal_node` appelle `self.repository.get_media_by_id(media_id)`, qui
-    # n'existe sur AUCUNE classe du dépôt. Le port n'expose que
-    # `get_media_item(media_type, external_id)` : il faut un type de média, que
-    # `heal_node` n'a pas. Ce n'est donc pas un renommage mais une décision de
-    # port. Atteignable par POST {"action": "heal"} sur `GraphDebuggerView`.
-    ("graph_healer_service", "repository", "get_media_by_id"),
-}
+#
+# Vide depuis le 2026-08-10 : la seule entrée (`graph_healer_service` appelant
+# un `repository.get_media_by_id` inexistant) a été soldée en exigeant le
+# `media_type`, le port ne sachant retrouver un média que par
+# `(media_type, external_id)`.
+KNOWN_BROKEN: set = set()
 
 _MODULE_CACHE: dict = {}
 

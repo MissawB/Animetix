@@ -4,16 +4,10 @@
 
 ## 🔴 Critiques
 
-- [ ] **`GraphDebuggerView` — `heal_node` appelle une méthode qui n'existe nulle part** _(trouvé 2026-08-10 par la garde `tests/api/test_container_wiring_guard.py`)_
-  - `backend/core/domain/services/graph_healer_service.py:52` appelle `self.repository.get_media_by_id(media_id)`. Ce nom n'est défini sur **aucune** classe du dépôt (`grep -rn "def get_media_by_id" backend/` ne rend rien). Atteignable par `POST {"action": "heal", "media_id": …}` sur `GraphDebuggerView` (`backend/api/animetix/api/graph.py:136`), et depuis `ensure_graph_integrity` → `heal_node`.
-  - **Ce n'est pas un renommage** : le port n'expose que `get_media_item(media_type, external_id)`, qui exige un type de média — or `heal_node` ne connaît que l'id (il lit `media_data["media_type"]` *après* coup). Il faut trancher au niveau du port : soit y ajouter une recherche par id seul (balayage des types), soit exiger `media_type` de l'appelant.
-  - Sévérité moindre que les vues labs : `GraphDebuggerView` est `IsAdminUser`. Mais `tests/core/test_graph_healer_service.py:24` **invente** la méthode sur un `MagicMock` (`mock_repo.get_media_by_id.return_value = …`), donc la suite la déclare verte pour toujours.
-  - Inscrit dans `KNOWN_BROKEN` de la garde : la réparer impose de retirer l'entrée (un second test échoue sinon).
-
-- [x] **Auditer les autres providers du conteneur** _(fait 2026-08-10)_
+- [x] **Auditer les autres providers du conteneur** _(fait 2026-08-10, soldé)_
   - Cinq services étaient branchés sur une classe qui n'avait pas les méthodes appelées (`voice_cloning`, `native_speech_llm` par kwarg, `spatial_computing`, `cinematic_volumetric_reconstruction`, `graph_healer`) : **toutes** leurs requêtes levaient, avec une suite verte de bout en bout. Cause commune : les tests remplaçaient le service ENTIER par un `MagicMock`, qui répond à n'importe quel nom de méthode et avale n'importe quel kwarg.
-  - Les 157 providers sont désormais contrôlés statiquement par `tests/api/test_container_wiring_guard.py`. Reste seulement `graph_healer_service` ci-dessus.
-  - Cas à traquer manuellement, hors portée de la garde : les constructeurs permissifs (`self.inference_engine = inference_engine or vision_service`), qui ne lèvent pas à la construction ; et les appels **vue → service**, que la garde ne voit pas (les vues ne sont pas des providers) — c'est par là que sont passées les deux premières occurrences.
+  - Les 157 providers sont contrôlés statiquement par `tests/api/test_container_wiring_guard.py`, dont le `KNOWN_BROKEN` est désormais **vide**.
+  - Cas à traquer manuellement, hors portée de la garde : les constructeurs permissifs (`self.inference_engine = inference_engine or vision_service`), qui ne lèvent pas à la construction ; et les appels **vue → service**, que la garde ne voit pas (les vues ne sont pas des providers) — c'est par là que sont passées les deux premières occurrences. Parade au niveau des tests : `MagicMock(spec=LePort)`, qui refuse tout nom absent du port.
 
 - [ ] **`spatial_audio_service.VoiceCloningService` est du code mort depuis le recâblage** _(trouvé 2026-08-10)_
   - Le conteneur sert désormais `core/domain/services/voice_cloning_service.py` (la classe qui a bien `clone`). L'homonyme de `spatial_audio_service.py` n'a plus aucun appelant en production ; seul `tests/core/test_spatial_audio_service.py` l'instancie encore directement, donc la suite reste verte et ne signalera jamais son abandon.

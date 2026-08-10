@@ -30,7 +30,7 @@ describe('GraphDebuggerPage', () => {
         <MemoryRouter>
           <GraphDebuggerPage />
         </MemoryRouter>
-      </QueryClientProvider>
+      </QueryClientProvider>,
     );
     expect(screen.getByText(/Auditing Knowledge Graph.../i)).toBeInTheDocument();
   });
@@ -42,9 +42,7 @@ describe('GraphDebuggerPage', () => {
       temporal_conflicts: 3,
       orphan_entities: 45,
       duplicate_entities: 14,
-      details: [
-        { t1: 'Sequel Anime', y1: 2024, t2: 'Prequel Anime', y2: 2025 }
-      ]
+      details: [{ t1: 'Sequel Anime', y1: 2024, t2: 'Prequel Anime', y2: 2025 }],
     };
 
     mockApiClient.mockResolvedValue(mockAudit);
@@ -54,17 +52,17 @@ describe('GraphDebuggerPage', () => {
         <MemoryRouter>
           <GraphDebuggerPage />
         </MemoryRouter>
-      </QueryClientProvider>
+      </QueryClientProvider>,
     );
 
     await waitFor(() => {
       expect(screen.queryByText(/Auditing Knowledge Graph.../i)).not.toBeInTheDocument();
       expect(screen.getByText('GRAPH')).toBeInTheDocument();
       expect(screen.getByText('HEALER')).toBeInTheDocument();
-      
+
       // Check for stats counts
       expect(screen.getByText('12')).toBeInTheDocument(); // isolated nodes
-      expect(screen.getByText('3')).toBeInTheDocument();  // conflicts
+      expect(screen.getByText('3')).toBeInTheDocument(); // conflicts
       expect(screen.getByText('45')).toBeInTheDocument(); // orphans
       expect(screen.getByText('14')).toBeInTheDocument(); // duplicates
 
@@ -81,7 +79,7 @@ describe('GraphDebuggerPage', () => {
       temporal_conflicts: 0,
       orphan_entities: 0,
       duplicate_entities: 0,
-      details: []
+      details: [],
     };
 
     mockApiClient.mockResolvedValue(mockAudit);
@@ -91,7 +89,7 @@ describe('GraphDebuggerPage', () => {
         <MemoryRouter>
           <GraphDebuggerPage />
         </MemoryRouter>
-      </QueryClientProvider>
+      </QueryClientProvider>,
     );
 
     await waitFor(() => {
@@ -103,7 +101,48 @@ describe('GraphDebuggerPage', () => {
     await waitFor(() => {
       expect(mockApiClient).toHaveBeenCalledWith('/api/v1/graph/debugger/', {
         method: 'POST',
-        body: JSON.stringify({ action: 'cleanup' })
+        body: JSON.stringify({ action: 'cleanup' }),
+      });
+    });
+  });
+
+  it('sends the media type along with the id when reconstructing a node', async () => {
+    // La clé d'un média est (type, id) côté backend : un id seul ne désigne
+    // rien, et la vue refuse désormais la requête sans `media_type`.
+    const mockAudit = {
+      status: 'success',
+      isolated_nodes: 0,
+      temporal_conflicts: 0,
+      orphan_entities: 0,
+      duplicate_entities: 0,
+      details: [],
+    };
+    mockApiClient.mockResolvedValue(mockAudit);
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter>
+          <GraphDebuggerPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('RECONSTRUCT NODE')).toBeInTheDocument();
+    });
+
+    fireEvent.change(screen.getByLabelText('Identifiant du média à réparer'), {
+      target: { value: '42' },
+    });
+    fireEvent.change(screen.getByLabelText('Type du média à réparer'), {
+      target: { value: 'Manga' },
+    });
+    fireEvent.click(screen.getByText('RECONSTRUCT NODE'));
+
+    await waitFor(() => {
+      expect(mockApiClient).toHaveBeenCalledWith('/api/v1/graph/debugger/', {
+        method: 'POST',
+        body: JSON.stringify({ action: 'heal', media_id: '42', media_type: 'Manga' }),
       });
     });
   });
@@ -115,7 +154,7 @@ describe('GraphDebuggerPage', () => {
       temporal_conflicts: 0,
       orphan_entities: 0,
       duplicate_entities: 5,
-      details: []
+      details: [],
     };
 
     mockApiClient.mockResolvedValue(mockAudit);
@@ -125,7 +164,7 @@ describe('GraphDebuggerPage', () => {
         <MemoryRouter>
           <GraphDebuggerPage />
         </MemoryRouter>
-      </QueryClientProvider>
+      </QueryClientProvider>,
     );
 
     await waitFor(() => {
@@ -137,7 +176,7 @@ describe('GraphDebuggerPage', () => {
     await waitFor(() => {
       expect(mockApiClient).toHaveBeenCalledWith('/api/v1/graph/debugger/', {
         method: 'POST',
-        body: JSON.stringify({ action: 'merge_duplicates' })
+        body: JSON.stringify({ action: 'merge_duplicates' }),
       });
     });
   });
