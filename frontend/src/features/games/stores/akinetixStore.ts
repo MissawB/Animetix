@@ -10,6 +10,9 @@ interface AkinetixStore {
   restartGame: (mediaType?: string, difficulty?: string) => Promise<void>;
   submitAnswer: (answer: string) => Promise<void>;
   submitConfirmation: (isCorrect: boolean, actualTarget?: string) => Promise<void>;
+  /** Refuse la proposition. Rend `true` si la partie a repris, `false` si le
+   *  moteur a épuisé ses propositions et qu'il faut nommer la cible. */
+  rejectGuess: () => Promise<boolean>;
 }
 
 export const useAkinetixStore = create<AkinetixStore>((set, get) => ({
@@ -69,5 +72,22 @@ export const useAkinetixStore = create<AkinetixStore>((set, get) => ({
       // Don't reload on error (e.g. cheat detected) so user sees the message
       set({ error: message, isLoading: false });
     }
-  }
+  },
+
+  rejectGuess: async () => {
+    // Pas de skeleton global : la partie reprend sur la même carte, comme
+    // entre deux questions.
+    set({ error: null });
+    try {
+      const state = await akinetixService.rejectGuess();
+      if (!state) return false;
+      set({ gameState: state });
+      return true;
+    } catch {
+      // 400 « must specify the character » : le moteur a épuisé ses
+      // propositions, c'est au joueur de nommer sa cible. Ce n'est pas une
+      // erreur à afficher, c'est la suite normale du jeu.
+      return false;
+    }
+  },
 }));

@@ -65,6 +65,28 @@ class QuestionFormatter:
             "Est-ce sorti {} ?",
             "L'œuvre est-elle sortie {} ?",
         ],
+        # Fragment prêt lui aussi : "adaptée d'un manga" / "une création originale".
+        "origin": [
+            "Est-ce {} ?",
+            "Dirais-tu que c'est {} ?",
+            "L'œuvre est-elle {} ?",
+        ],
+        # "une série télévisée" / "un film".
+        "format": [
+            "Est-ce {} ?",
+            "On est bien sur {} ?",
+        ],
+        # "moins de 13 épisodes" / "entre 13 et 26 épisodes" / "plus de 26".
+        "length": [
+            "Est-ce que ça fait {} ?",
+            "L'œuvre compte-t-elle {} ?",
+        ],
+        # Famille de machines, pas modèle exact : "Nintendo", "PC", "mobile".
+        "platform": [
+            "Est-ce sorti sur {} ?",
+            "Peut-on y jouer sur {} ?",
+            "Le titre est-il disponible sur {} ?",
+        ],
     }
 
     FINE_TEMPLATES = [

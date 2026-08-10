@@ -1,40 +1,13 @@
-export interface PaperBenchmarkRow {
-  label: string;
-  value: string;
-  /** Vrai sur la ligne que l'entrée met en avant : le résultat retenu du moteur. */
-  measured?: boolean;
-}
+import type {
+  PaperApplication,
+  PaperBenchmark,
+  PaperBenchmarkRow,
+  PaperStatus,
+  ResearchPaper,
+} from './paperTypes';
 
-/** Mesure chiffrée reliant le papier à ce qu'il change dans le moteur. */
-export interface PaperBenchmark {
-  /** Protocole de la mesure, formulé pour le lecteur (quoi, combien, quelle graine). */
-  protocol: string;
-  rows: PaperBenchmarkRow[];
-}
-
-/**
- * État de l'entrée dans le moteur.
- *
- * Absent = le concept tourne en production, qui reste la règle d'entrée du
- * registre. `wired` est l'exception explicite : le code est au dépôt et mesuré,
- * mais aucun déploiement ne le porte encore. Sans cet état, une entrée mesurée
- * hors production affirmerait tacitement le contraire — le colophon promet que
- * chaque entrée cite ce qu'elle fait EN PRODUCTION, et c'est cette promesse qui
- * rend la page crédible.
- */
-export type PaperStatus = 'wired';
-
-export interface ResearchPaper {
-  id: string;
-  title: string;
-  source: string;
-  url: string;
-  keyConcept: string;
-  implementation: string;
-  category: 'reasoning' | 'agents' | 'multimodal' | 'rag' | 'mlops' | 'advanced';
-  status?: PaperStatus;
-  benchmark?: PaperBenchmark;
-}
+// Re-exportes ici : les consommateurs importent le registre, pas ses formes.
+export type { PaperApplication, PaperBenchmark, PaperBenchmarkRow, PaperStatus, ResearchPaper };
 
 export const researchPapers: ResearchPaper[] = [
   // --- RAISONNEMENT & MÉMOIRE ---
@@ -138,17 +111,9 @@ export const researchPapers: ResearchPaper[] = [
       "Sélection séquentielle de la question au gain d'information attendu (EIG) maximal, dérivé des distributions prédictives du modèle — au moment de l'inférence, sans fine-tuning.",
     implementation:
       "Fonde la sélection de questions d'Akinetix : le pool d'attributs étant fini, l'EIG se calcule exactement en forme fermée, sans LLM, avec un tirage parmi les quasi-optimaux pour varier les parties.",
-    benchmark: {
-      protocol:
-        '200 parties simulées contre un oracle bruité, catalogue de 500 œuvres, graine fixée',
-      rows: [
-        { label: 'Heuristique précédente', value: '18,5 questions · 67,5 % devinées' },
-        {
-          label: 'Sélection EIG (en production)',
-          value: '18,1 questions · 69,0 % devinées',
-          measured: true,
-        },
-      ],
+    application: {
+      to: '/research/papers/bed-llm/',
+      label: 'Comment ce papier est utilisé ici',
     },
   },
 

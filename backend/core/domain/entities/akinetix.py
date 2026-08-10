@@ -8,6 +8,12 @@ class AkinetixQuestion(BaseModel):
 
     q: str
     a: str
+    # Attribut technique derrière la question (``genre:Action``, ``studio:MAPPA``…).
+    # Le texte seul ne permet pas de retrouver l'espace de noms, or c'est LUI qui
+    # décide si le joueur pouvait raisonnablement répondre : tout ce qu'on sait
+    # aujourd'hui du taux d'ignorance vient d'une grille simulée, faute de trace.
+    # Optionnel : les parties d'avant le 2026-08-09 n'en portent pas.
+    attr: Optional[str] = None
 
 
 class AkinetixGameState(BaseModel):
@@ -25,6 +31,10 @@ class AkinetixGameState(BaseModel):
     user_target_name: Optional[str] = None
     probs: List[float] = Field(default_factory=list)
     asked_attrs: List[str] = Field(default_factory=list)
+    # Titres déjà proposés et refusés par le joueur. Une devinette fausse ne
+    # finit plus la partie tant qu'il reste du budget : le titre est éliminé du
+    # posterior et le questionnement reprend (cf. AkinetixEngine.reject_guess).
+    rejected_guesses: List[str] = Field(default_factory=list)
     is_daily: bool = False
     # Progression 0..1 : à quel point l'IA est proche de deviner (confiance du
     # meilleur candidat, normalisée par le seuil de décision). 1.0 = sûre.

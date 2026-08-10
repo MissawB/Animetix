@@ -252,3 +252,7 @@ class AkinetixAnswerSerializer(serializers.Serializer):
 class AkinetixConfirmSerializer(serializers.Serializer):
     correct = serializers.BooleanField()
     actual_target = serializers.CharField(required=False, allow_blank=True)
+    # Refuser une proposition relance le questionnement tant qu'il reste du
+    # budget ; `give_up` est la sortie explicite du joueur qui veut arrêter là
+    # et revendiquer sa victoire. Absent = on continue à jouer.
+    give_up = serializers.BooleanField(required=False, default=False)

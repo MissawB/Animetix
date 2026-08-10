@@ -2,6 +2,7 @@ import '@testing-library/jest-dom';
 import React from 'react';
 import { describe, it, expect } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import ResearchPapersPage from '../ResearchPapersPage';
 import type { ResearchPaper } from '../../data/papers';
 
@@ -53,6 +54,10 @@ const papers: ResearchPaper[] = [
     keyConcept: 'Self-play agents',
     implementation: 'Powers the VS battle mode.',
     category: 'agents',
+    application: {
+      to: '/research/papers/agentic/',
+      label: 'Comment ce papier est utilisé ici',
+    },
     benchmark: {
       protocol: '100 simulated games, fixed seed',
       rows: [
@@ -73,16 +78,23 @@ vi.mock('../../data/papers', () => ({
   },
 }));
 
+const renderPage = () =>
+  render(
+    <MemoryRouter>
+      <ResearchPapersPage />
+    </MemoryRouter>,
+  );
+
 describe('ResearchPapersPage', () => {
   it('renders header and all papers initially', () => {
-    render(<ResearchPapersPage />);
+    renderPage();
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/PAPIERS DE/i);
     expect(screen.getByText('Deep Reasoning Networks')).toBeInTheDocument();
     expect(screen.getByText('Agentic Game Playing')).toBeInTheDocument();
   });
 
   it('filters the list by search query (title match)', () => {
-    render(<ResearchPapersPage />);
+    renderPage();
     const input = screen.getByLabelText('Rechercher un concept ou un papier');
     fireEvent.change(input, { target: { value: 'Agentic' } });
     expect(screen.getByText('Agentic Game Playing')).toBeInTheDocument();
@@ -90,7 +102,7 @@ describe('ResearchPapersPage', () => {
   });
 
   it('filters by key concept and shows empty state when nothing matches', () => {
-    render(<ResearchPapersPage />);
+    renderPage();
     const input = screen.getByLabelText('Rechercher un concept ou un papier');
 
     fireEvent.change(input, { target: { value: 'self-play' } });
@@ -101,19 +113,27 @@ describe('ResearchPapersPage', () => {
   });
 
   it('filters by category tab selection', () => {
-    render(<ResearchPapersPage />);
+    renderPage();
     fireEvent.click(screen.getByText('Agents & Jeux'));
     expect(screen.getByText('Agentic Game Playing')).toBeInTheDocument();
     expect(screen.queryByText('Deep Reasoning Networks')).not.toBeInTheDocument();
   });
 
   it('renders the benchmark block only for papers that carry one', () => {
-    render(<ResearchPapersPage />);
+    renderPage();
     expect(screen.getByText(/Mesuré/)).toBeInTheDocument();
     expect(screen.getByText(/100 simulated games, fixed seed/)).toBeInTheDocument();
     expect(screen.getByText('Ancienne politique')).toBeInTheDocument();
     expect(screen.getByText('15 questions · 80 % devinées')).toBeInTheDocument();
     // p1 n'a pas de mesure : un seul bloc « Mesuré » dans tout le registre.
     expect(screen.getAllByText(/Mesuré/)).toHaveLength(1);
+  });
+
+  it('links to the application page only for papers that carry one', () => {
+    renderPage();
+    const link = screen.getByRole('link', { name: /Comment ce papier est utilisé ici/ });
+    expect(link).toHaveAttribute('href', '/research/papers/agentic/');
+    // p1 n'en a pas : le renvoi ne doit pas se propager a tout le registre.
+    expect(screen.getAllByRole('link', { name: /Comment ce papier/ })).toHaveLength(1);
   });
 });

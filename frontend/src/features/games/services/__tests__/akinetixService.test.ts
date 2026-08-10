@@ -49,12 +49,43 @@ describe('akinetixService', () => {
     });
   });
 
-  it('submitConfirmation POSTs correctness and target', async () => {
+  it('submitConfirmation POSTs correctness and target, and gives up', async () => {
+    // `give_up` distingue « je revendique ma victoire » de « ce n'est pas ça,
+    // continue » : sans lui le backend relancerait le questionnement.
     mocked.mockResolvedValue(undefined);
     await akinetixService.submitConfirmation(true, 'Naruto');
     expect(mocked).toHaveBeenCalledWith('/api/v1/game/akinetix/confirm/', {
       method: 'POST',
-      body: JSON.stringify({ correct: true, actual_target: 'Naruto' }),
+      body: JSON.stringify({ correct: true, actual_target: 'Naruto', give_up: true }),
     });
+  });
+
+  it('rejectGuess normalises the resumed state', async () => {
+    mocked.mockResolvedValue({
+      status: 'resumed',
+      current_question: 'Une autre question ?',
+      game_over: false,
+      ai_guess: null,
+      confidence: 0.4,
+      rejected_guesses: ['Naruto'],
+      guesses_left: 2,
+    });
+    const state = await akinetixService.rejectGuess();
+    expect(mocked).toHaveBeenCalledWith('/api/v1/game/akinetix/confirm/', {
+      method: 'POST',
+      body: JSON.stringify({ correct: false }),
+    });
+    expect(state).not.toBeNull();
+    expect(state?.currentQuestion).toBe('Une autre question ?');
+    expect(state?.gameOver).toBe(false);
+    expect(state?.rejectedGuesses).toEqual(['Naruto']);
+    expect(state?.guessesLeft).toBe(2);
+  });
+
+  it('rejectGuess returns null when the engine did not resume', async () => {
+    // Reponse terminale : le moteur a epuise ses propositions, c'est au joueur
+    // de nommer sa cible. Rendre un etat ici relancerait une partie fantome.
+    mocked.mockResolvedValue({ status: 'confirmed', was_won: false });
+    expect(await akinetixService.rejectGuess()).toBeNull();
   });
 });
