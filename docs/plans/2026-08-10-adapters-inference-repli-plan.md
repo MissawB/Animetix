@@ -669,10 +669,27 @@ Dans `backend/adapters/inference/fallback_adapter.py`, supprimer `_get_ordered_a
         méthode demandée ne doit pas faire disparaître le seul qui
         l'implémente. Si plus rien de sain ne reste, on sert quand même — mais
         en le disant.
+
+        `_refresh_health_if_stale` a son propre filet : si AUCUN moteur ne
+        s'est déclaré sain, il admet tout le monde dans `_online_adapters`
+        (`:89-91`) pour ne jamais laisser la liste de routage vide. Ce filet
+        est correct pour lui-même, mais s'y fier ici masquerait justement le
+        cas qu'on veut détecter : `_online_adapters` contiendrait alors tout
+        le monde, et on ne verrait jamais le dégradé total. `_cached_statuses`
+        n'est pas repeint par ce filet : on s'en sert pour savoir si un moteur
+        est *réellement* en ligne avant de faire confiance à
+        `_online_adapters`.
         """
         candidates = self._capabilities.for_method(method_name) or self.adapters
         self._refresh_health_if_stale()
-        healthy = [a for a in candidates if a in self._online_adapters]
+        genuinely_online = any(
+            s.get("status") == "online" for s in self._cached_statuses
+        )
+        healthy = (
+            [a for a in candidates if a in self._online_adapters]
+            if genuinely_online
+            else []
+        )
         if healthy:
             return healthy, False
         if candidates and self.obs_service:

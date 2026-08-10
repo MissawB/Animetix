@@ -134,7 +134,14 @@ def _route(self, method_name: str) -> tuple[list[InferencePort], bool]:
     """Adaptateurs à essayer pour `method_name`, et si on sert en dégradé."""
     candidates = self._capabilities.for_method(method_name) or self.adapters
     self._refresh_health_if_stale()
-    healthy = [a for a in candidates if a in self._online_adapters]
+    genuinely_online = any(
+        s.get("status") == "online" for s in self._cached_statuses
+    )
+    healthy = (
+        [a for a in candidates if a in self._online_adapters]
+        if genuinely_online
+        else []
+    )
     if healthy:
         return healthy, False
     return candidates, True   # plus rien de sain : dernier recours, marqué
@@ -149,7 +156,13 @@ mais une méthode que seuls B et C implémentent, doit router vers `[B, C]` en
 dégradé — pas vers rien.
 
 Le filet existant (`:89-90`, « tous offline → on les autorise tous ») survit,
-mais devient explicite et **marqué** au lieu d'être silencieux.
+mais devient explicite et **marqué** au lieu d'être silencieux. Piège à ne pas
+reproduire : ce filet admet TOUT le monde dans `_online_adapters` dès que plus
+rien ne s'est déclaré sain — précisément le cas qu'on cherche à détecter. S'y
+fier seul rendrait donc le dégradé total invisible (`healthy` ne serait jamais
+vide). C'est `_cached_statuses` qui porte la vraie réponse : ce filet ne le
+repeint pas, donc `genuinely_online` y lit l'état réel avant de faire
+confiance à `_online_adapters`.
 
 ### 2. La marque de dégradation
 
