@@ -1,6 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Search, ArrowUpRight, ArrowRight, X } from 'lucide-react';
+import { Search, ArrowUpRight, X } from 'lucide-react';
 import { researchPapers, type ResearchPaper } from '../data/papers';
 import { CorpusStrip, type CorpusDot } from '../components/CorpusStrip';
 import { parseArxivDate, type PaperDate } from '../data/arxiv';
@@ -325,25 +324,6 @@ const ResearchPapersPage: React.FC = () => {
                               ))}
                             </dl>
                           </div>
-                        )}
-                        {/* Le dossier prolonge la mesure au lieu de la répéter :
-                            il vit donc sous le même filet, en bas de la preuve,
-                            pas en tête de l'entrée. Un lien texte souligné plutôt
-                            qu'un bouton plein — le registre n'a aucune surface
-                            pleine, et en introduire une pour un seul papier
-                            ferait de cette entrée une réclame. */}
-                        {paper.dossier && (
-                          <Link
-                            to={paper.dossier.to}
-                            className="group mt-4 inline-flex items-baseline gap-1.5 border-b border-shu pb-0.5 text-sm font-semibold text-accent-ink transition-opacity hover:opacity-70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-shu"
-                          >
-                            {paper.dossier.label}
-                            <ArrowRight
-                              className="h-3.5 w-3.5 shrink-0 transition-transform group-hover:translate-x-0.5"
-                              aria-hidden
-                            />
-                            <span className="sr-only">— {paper.title}</span>
-                          </Link>
                         )}
                       </div>
                     </li>

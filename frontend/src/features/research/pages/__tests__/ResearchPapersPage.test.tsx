@@ -2,7 +2,6 @@ import '@testing-library/jest-dom';
 import React from 'react';
 import { describe, it, expect } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
 import ResearchPapersPage from '../ResearchPapersPage';
 import type { ResearchPaper } from '../../data/papers';
 
@@ -54,10 +53,6 @@ const papers: ResearchPaper[] = [
     keyConcept: 'Self-play agents',
     implementation: 'Powers the VS battle mode.',
     category: 'agents',
-    dossier: {
-      to: '/research/papers/agentic/',
-      label: 'Méthode, témoins et réfutations',
-    },
     benchmark: {
       protocol: '100 simulated games, fixed seed',
       rows: [
@@ -78,12 +73,7 @@ vi.mock('../../data/papers', () => ({
   },
 }));
 
-const renderPage = () =>
-  render(
-    <MemoryRouter>
-      <ResearchPapersPage />
-    </MemoryRouter>,
-  );
+const renderPage = () => render(<ResearchPapersPage />);
 
 describe('ResearchPapersPage', () => {
   it('renders header and all papers initially', () => {
@@ -127,13 +117,5 @@ describe('ResearchPapersPage', () => {
     expect(screen.getByText('15 questions · 80 % devinées')).toBeInTheDocument();
     // p1 n'a pas de mesure : un seul bloc « Mesuré » dans tout le registre.
     expect(screen.getAllByText(/Mesuré/)).toHaveLength(1);
-  });
-
-  it('links to the dossier only for papers that carry one', () => {
-    renderPage();
-    const link = screen.getByRole('link', { name: /Méthode, témoins et réfutations/ });
-    expect(link).toHaveAttribute('href', '/research/papers/agentic/');
-    // p1 n'en a pas : le lien ne doit pas se propager a tout le registre.
-    expect(screen.getAllByRole('link', { name: /Méthode, témoins/ })).toHaveLength(1);
   });
 });

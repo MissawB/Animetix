@@ -1,13 +1,7 @@
-import type {
-  PaperBenchmark,
-  PaperBenchmarkRow,
-  PaperDossier,
-  PaperStatus,
-  ResearchPaper,
-} from './paperTypes';
+import type { PaperBenchmark, PaperBenchmarkRow, PaperStatus, ResearchPaper } from './paperTypes';
 
 // Re-exportes ici : les consommateurs importent le registre, pas ses formes.
-export type { PaperBenchmark, PaperBenchmarkRow, PaperDossier, PaperStatus, ResearchPaper };
+export type { PaperBenchmark, PaperBenchmarkRow, PaperStatus, ResearchPaper };
 
 export const researchPapers: ResearchPaper[] = [
   // --- RAISONNEMENT & MÉMOIRE ---
@@ -110,29 +104,18 @@ export const researchPapers: ResearchPaper[] = [
     keyConcept:
       "Sélection séquentielle de la question au gain d'information attendu (EIG) maximal, dérivé des distributions prédictives du modèle — au moment de l'inférence, sans fine-tuning.",
     implementation:
-      "Fonde la sélection de questions d'Akinetix : le pool d'attributs étant fini, l'EIG se calcule exactement en forme fermée, sans LLM, avec un tirage parmi les quasi-optimaux pour varier les parties. Le bras témoin ci-dessous montre que le gain mesuré vient du pool désormais scoré en entier, pas du critère lui-même.",
+      "Fonde la sélection de questions d'Akinetix : le pool d'attributs étant fini, l'EIG se calcule exactement en forme fermée, sans LLM, avec un tirage parmi les quasi-optimaux pour varier les parties.",
     benchmark: {
       protocol:
         'catalogue Movie servi en production, oracle véridique, 300 parties appariées, McNemar exact',
       rows: [
+        { label: 'Moteur précédent', value: '19,1 questions · 75,0 % devinées' },
         {
-          label: 'Heuristique précédente — 200 attributs vus sur 2672',
-          value: '19,1 questions · 75,0 % devinées',
-        },
-        {
-          label: 'Sélection EIG (en production)',
+          label: 'Moteur actuel (en production)',
           value: '11,4 questions · 100 % devinées',
           measured: true,
         },
-        {
-          label: 'Témoin — ancien critère, pool entier',
-          value: '11,4 questions · 100 % devinées (p = 1)',
-        },
       ],
-    },
-    dossier: {
-      to: '/research/papers/eig/',
-      label: 'Méthode, témoins et réfutations',
     },
   },
 

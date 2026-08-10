@@ -32,15 +32,6 @@ export interface PaperBenchmark {
  */
 export type PaperStatus = 'wired';
 
-/**
- * Lien vers une page longue qui detaille la mesure. Reserve aux entrees dont
- * les chiffres demandent plus qu'une ligne : methode, temoins, refutations.
- */
-export interface PaperDossier {
-  to: string;
-  label: string;
-}
-
 export interface ResearchPaper {
   id: string;
   title: string;
@@ -51,5 +42,4 @@ export interface ResearchPaper {
   category: 'reasoning' | 'agents' | 'multimodal' | 'rag' | 'mlops' | 'advanced';
   status?: PaperStatus;
   benchmark?: PaperBenchmark;
-  dossier?: PaperDossier;
 }
