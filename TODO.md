@@ -4,13 +4,19 @@
 
 ## 🔴 Critiques
 
-_Aucun item ouvert._
+- [ ] **`VoiceCloningLabView` plante à coup sûr — mauvais service branché au conteneur DI** _(trouvé 2026-08-10, en marge de l'audit `adapters/inference/`)_
+  - `backend/api/animetix/api/labs/audio.py:291` appelle `self.voice_cloning_service.clone(...)`, mais `backend/api/animetix/containers/core_services.py:322-324` lie `voice_cloning_service` à `spatial_audio_service.VoiceCloningService`, qui n'a **pas** de méthode `clone` (il a `generate_character_voice`). La classe qui a `clone` (`backend/core/domain/services/voice_cloning_service.py`) n'est branchée nulle part dans le conteneur. Tout appel à cette vue lève un `AttributeError` garanti.
+  - Non corrigé — hors périmètre du chantier qui l'a trouvé.
 
 ## 🟠 Élevés
 
 ### Audit dette 2026-08-05
 
-- [ ] **Complexité concentrée dans `adapters/inference/` (~3 700 lignes)** — 81 fonctions au-dessus du seuil C901, hotspot net : `google_genai_adapter` (825L), `fallback_adapter` (821L), `unified_inference_adapter` (754L), `brain_api_adapter` (716L), `brain_service` (596L). Logique retry/fallback/signature-sniffing dupliquée entre eux (symptôme : `inspect.signature` à chaque appel dans `fallback_adapter:236`). C'est le sous-système des incidents prod passés (brain served nothing, tag non baké, generate() stub) — candidat n°1 du prochain cycle dette. Côté API : `api/core/manga.py` (850L) et `api/social.py` (756L) dépassent aussi le seuil des 500L appliqué au front.
+- [/] **Complexité `adapters/inference/` — orchestrateur et chemin brain soldés** _(2026-08-10 ; design + plan : `docs/plans/2026-08-10-adapters-inference-repli-*.md`)_
+  - **Fait** : le repli distingue une panne d'un vide (`result_policy`), un moteur dégradé sort de la rotation tant qu'un sain sert, une capacité absente n'est plus comptée comme une panne, `rerank_documents` et `generate_structured` passent désormais par le même registre de capacités (`_route`) que les quatre autres chemins au lieu d'itérer `self.adapters` brut, `BrainAPIAdapter` appelle enfin `raise_for_status()`.
+  - **Conséquence** : onze méthodes lèvent désormais `InferenceError` au lieu de rendre un vide silencieux quand tous les moteurs échouent (les 17 de `EMPTY_IS_FAILURE` moins les 6 qui avaient déjà leur garde) — c'est l'effet recherché, cesser de déguiser une panne en réponse. Deux vues changent de code HTTP observable : `SpeechToSpeechLabView` (rendait 200 ou 400) et `Generate3DDataView` (rendait 200) rendront désormais 500 ; leurs gardes défensifs internes (`if not response_audio`, `if not depth_map`) deviennent du code mort, l'exception partant avant eux.
+  - **Reste** : `brain_service.py` (30 routes du même moule — inerte tant que l'image brain n'est pas reconstruite et redéployée à la main) ; `google_genai_adapter.py` (`config_args` recopié 3×, 6 extractions JSON par regex là où `unified` a son propre `_extract_json_object`) ; les jumeaux `stream_generate`/`astream_generate` d'`unified` (~100 lignes, parsing des logprobs 3×) ; `api/core/manga.py` (850L) et `api/social.py` (756L), qui dépassent le seuil des 500L appliqué au front — **jamais dans le périmètre de ce cycle** (cadré sur `adapters/inference/`), pas oubliés en route.
+  - **Note** : le chiffre « 81 fonctions au-dessus du seuil C901 » de l'audit n'est reproduit par aucun outil installé — il n'y a ni `C90` dans `ruff.select`, ni flake8, ni radon dans les dépendances.
 
 - [/] **Fine-tune otaku — dataset assaini ✅ (PR #87) ; reste le réentraînement (bloqué GPU)** _(2026-07-13→17 ; détail cf. HISTORY 2026-07-17)_
   - **Reste** : réentraîner sur le dataset propre (`MissawB/otaku-expert-dataset`) **dès qu'un GPU est dispo** (cf. dette GPU), puis re-servir via `LLM_MODEL_NAME=otaku-qwen:7b` (déjà baké, aucun rebuild).
