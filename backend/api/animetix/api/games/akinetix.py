@@ -120,9 +120,9 @@ class AkinetixGameStartView(CpuGameAPIView):
 
         # Difficulty bounds the candidate pool to the top-N most popular works
         # (Easy = famous, Impossible = whole catalogue). Catalogue is pop-sorted.
-        from ...services import akinetix_pool_limit  # noqa: E402
+        from ...services import AKINETIX_DIFFICULTY_RANK  # noqa: E402
 
-        limit = akinetix_pool_limit(media_type, difficulty)
+        limit = AKINETIX_DIFFICULTY_RANK.get(difficulty)
         db = cat_data["db"][:limit] if limit else cat_data["db"]
 
         game_state = akinetix_service.start_new_game(db)
@@ -185,9 +185,9 @@ class AkinetixGameAnswerView(CpuGameAPIView):
             )
 
         # Same difficulty slice as at start: state.probs is sized on that pool.
-        from ...services import akinetix_pool_limit  # noqa: E402
+        from ...services import AKINETIX_DIFFICULTY_RANK  # noqa: E402
 
-        limit = akinetix_pool_limit(media_type, port.get("akinetix_difficulty", ""))
+        limit = AKINETIX_DIFFICULTY_RANK.get(port.get("akinetix_difficulty", ""))
         db = cat_data["db"][:limit] if limit else cat_data["db"]
 
         new_state = akinetix_service.process_answer(db, state, answer)
@@ -248,10 +248,10 @@ class AkinetixGameConfirmView(CpuGameAPIView):
         if not is_correct and not serializer.validated_data.get("give_up", False):
             cat_data = catalog_service.load_data(media_type)
             if cat_data:
-                from ...services import akinetix_pool_limit  # noqa: E402
+                from ...services import AKINETIX_DIFFICULTY_RANK  # noqa: E402
 
-                limit = akinetix_pool_limit(
-                    media_type, port.get("akinetix_difficulty", "")
+                limit = AKINETIX_DIFFICULTY_RANK.get(
+                    port.get("akinetix_difficulty", "")
                 )
                 db = cat_data["db"][:limit] if limit else cat_data["db"]
                 # `reject_guess` mute l'état en place et le rend : `state`

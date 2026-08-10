@@ -26,43 +26,6 @@ AKINETIX_DIFFICULTY_RANK = {
     "Impossible": 2000,
 }
 
-# Dérogation propre à Akinetix classique. Le rang ci-dessus est partagé par six
-# jeux aux mécaniques différentes (Emoji, Qui est-ce ?, Animinator…) et n'est
-# donc pas touché ; seul Akinetix, qui devine par questions sur les attributs,
-# dépend de la taille du catalogue ET de son pouvoir discriminant.
-#
-# Le catalogue de jeux vidéo ne compte que **500 entrées** : sans dérogation,
-# « Normal », « Difficile » et « Impossible » servent EXACTEMENT le même vivier,
-# soit trois réglages pour un seul jeu. C'est la seule raison de cette table.
-#
-# Elle en a eu une autre, qui ne tient plus. Le 2026-08-09, Game plafonnait à
-# 47,6 % de réussite — deux jeux sur trois y étant décrits par les deux ou trois
-# mêmes attributs — et les bornes servaient à ramener le joueur sous un plafond
-# gagnable. Depuis que le moteur lit les thèmes et les plateformes qui dormaient
-# dans les fiches (`akinetix.attributes`), le plafond mesuré vaut :
-#
-#     40 œuvres → 100 %      150 œuvres → 96,0 %
-#     75 œuvres →  98,7 %    500 œuvres → 93,6 %
-#
-# La difficulté redevient donc une affaire de taille de vivier, comme partout
-# ailleurs, et l'échelle n'a plus besoin d'être aussi resserrée.
-AKINETIX_POOL_OVERRIDES = {
-    "Game": {"Easy": 60, "Normal": 150, "Hard": 300, "Impossible": 500},
-}
-
-
-def akinetix_pool_limit(media_type, difficulty):
-    """Taille du vivier de candidats pour Akinetix, dérogation comprise.
-
-    Rend ``None`` pour une difficulté inconnue, comme le ``.get()`` qu'elle
-    remplace : l'appelant sert alors le catalogue entier.
-    """
-    overrides = AKINETIX_POOL_OVERRIDES.get(media_type)
-    if overrides and difficulty in overrides:
-        return overrides[difficulty]
-    return AKINETIX_DIFFICULTY_RANK.get(difficulty)
-
-
 # Legacy bridges removed. Directly use the DI Container (get_container()) for all domain services.
 
 

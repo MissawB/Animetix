@@ -541,37 +541,3 @@ def test_confirm_distinguishes_a_wrong_guess_from_a_spent_budget(api_client):
             "created_at"
         )
         assert session.details["outcome"] == expected
-
-
-# --------------------------------------------------------------------------- #
-# Vivier de candidats : Game n'a que 37 attributs distincts, donc un plafond
-# de reussite de 47,6 % a 500 oeuvres, mesure independamment de l'algorithme.
-# --------------------------------------------------------------------------- #
-def test_the_shared_rank_is_untouched_for_the_five_other_games():
-    """Six jeux partagent AKINETIX_DIFFICULTY_RANK : la derogation ne doit pas
-    deborder sur eux."""
-    from animetix.services import AKINETIX_DIFFICULTY_RANK, akinetix_pool_limit
-
-    for media_type in ("Anime", "Manga", "Movie", "Character"):
-        for difficulty, expected in AKINETIX_DIFFICULTY_RANK.items():
-            assert akinetix_pool_limit(media_type, difficulty) == expected
-
-
-def test_game_gets_a_pool_it_can_actually_discriminate():
-    from animetix.services import akinetix_pool_limit
-
-    limits = [
-        akinetix_pool_limit("Game", d) for d in ("Easy", "Normal", "Hard", "Impossible")
-    ]
-    assert limits == [60, 150, 300, 500]
-    # Le curseur doit VRAIMENT changer quelque chose : avant, le catalogue Game
-    # ne comptant que 500 entrees, trois difficultes sur quatre servaient le
-    # meme pool.
-    assert len(set(limits)) == 4
-
-
-def test_an_unknown_difficulty_falls_through_as_before():
-    from animetix.services import akinetix_pool_limit
-
-    assert akinetix_pool_limit("Anime", "Nightmare") is None
-    assert akinetix_pool_limit("Game", "Nightmare") is None
