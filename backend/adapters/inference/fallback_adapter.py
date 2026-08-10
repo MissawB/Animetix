@@ -657,18 +657,21 @@ class FallbackInferenceAdapter(InferencePort):
         )
         return Outcome(True, value)
 
-    def _fallback_call(
+    def _fallback_outcome(
         self,
         method_name: str,
         *args,
         validate: Optional[Callable[[Any], bool]] = None,
         **kwargs,
-    ):
-        """Essaie les moteurs dans l'ordre, et rend le premier qui SERT.
+    ) -> Outcome:
+        """Essaie les moteurs dans l'ordre et rend l'`Outcome` final.
 
-        « Sert » se lit dans `result_policy` : pour dix-sept méthodes, un
-        résultat vide est une panne déguisée et la chaîne continue ; pour les
-        autres, un vide est une réponse et la chaîne s'arrête.
+        Mécanique pure, sans politique : `ok=True` avec la valeur dès qu'un
+        moteur sert, sinon `ok=False` avec la DERNIÈRE erreur rencontrée dans
+        la chaîne. Décider quoi faire de cet échec — lever, ou combler avec
+        un défaut — appartient à l'appelant (`_fallback_call` pour la
+        majorité des méthodes, `generate_structured` et `rerank_documents`
+        directement pour composer leur propre message avec la cause).
         """
         adapters, _degraded = self._route(method_name)
         empty_is_failure = method_name in EMPTY_IS_FAILURE
@@ -691,16 +694,41 @@ class FallbackInferenceAdapter(InferencePort):
                         method_name,
                         last_error,
                     )
-                return outcome.value
+                return outcome
             if outcome.error:
                 last_error = outcome.error
 
-        if empty_is_failure:
+        return Outcome(False, error=last_error)
+
+    def _fallback_call(
+        self,
+        method_name: str,
+        *args,
+        validate: Optional[Callable[[Any], bool]] = None,
+        **kwargs,
+    ):
+        """Essaie les moteurs dans l'ordre, et rend le premier qui SERT.
+
+        Habillage de politique, mince, par-dessus `_fallback_outcome` : «
+        sert » se lit dans `result_policy` : pour dix-sept méthodes, un
+        résultat vide est une panne déguisée et la chaîne continue ; pour les
+        autres, un vide est une réponse et la chaîne s'arrête. À
+        l'épuisement, on lève `InferenceError` (avec indice + dernière
+        erreur) pour les premières, on rend le défaut déclaré pour les
+        secondes.
+        """
+        outcome = self._fallback_outcome(
+            method_name, *args, validate=validate, **kwargs
+        )
+        if outcome.ok:
+            return outcome.value
+
+        if method_name in EMPTY_IS_FAILURE:
             hint = FAILURE_HINT.get(method_name)
             raise InferenceError(
                 f"Aucun moteur d'inférence n'a servi {method_name}"
                 + (f" : {hint}" if hint else "")
-                + f". Dernière erreur : {last_error or 'aucune'}."
+                + f". Dernière erreur : {outcome.error or 'aucune'}."
             )
         return default_for(method_name)
 
@@ -903,18 +931,20 @@ class FallbackInferenceAdapter(InferencePort):
         if not documents:
             return []
 
-        scores = self._fallback_call(
+        outcome = self._fallback_outcome(
             "rerank_documents",
             query,
             documents,
             validate=lambda s: len(s) == len(documents),
         )
-        if scores is None:
+        if not outcome.ok:
             logger.warning(
-                "⚠️ Tous les rerankers ont échoué. Repli sur un score neutre (0.0)."
+                "⚠️ Tous les rerankers ont échoué. Repli sur un score neutre "
+                "(0.0). Dernière erreur : %s",
+                outcome.error or "aucune",
             )
             return [0.0] * len(documents)
-        return scores
+        return outcome.value
 
     def generate_structured(
         self,
@@ -924,12 +954,12 @@ class FallbackInferenceAdapter(InferencePort):
         max_retries: int = 3,
     ) -> Any:
         """Génération structurée avec repli."""
-        result = self._fallback_call(
+        outcome = self._fallback_outcome(
             "generate_structured", prompt, response_model, system_prompt, max_retries
         )
-        if result is None:
+        if not outcome.ok:
             raise InferenceError(
-                "Échec critique : aucun adaptateur n'a servi la génération "
-                "structurée."
+                "Échec critique : Tous les adaptateurs ont échoué pour la "
+                f"génération structurée. Dernière erreur: {outcome.error or 'aucune'}"
             )
-        return result
+        return outcome.value
