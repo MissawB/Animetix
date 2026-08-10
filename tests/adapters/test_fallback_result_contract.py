@@ -123,16 +123,29 @@ def test_no_objects_found_is_an_answer_and_stops_the_chain():
 
 
 def test_a_zero_similarity_is_an_answer_not_a_void():
+    """L'assertion sur la seule VALEUR ne suffit pas : `calculate_visual_similarity`
+    n'est pas dans `EMPTY_IS_FAILURE`, donc `default_for(...)` rend aussi `0.0` en
+    cas d'ÉPUISEMENT de la chaîne. Si la propriété régressait -- `0.0` traité comme
+    un vide qui fait continuer la chaîne -- `Never` serait consulté, lèverait un
+    `AssertionError` (une `Exception` comme une autre pour `_attempt`, donc avalée),
+    la chaîne s'épuiserait quand même, et `default_for` rendrait à nouveau `0.0` :
+    l'assertion sur la valeur passerait dans les deux cas. Seul `never.calls`
+    distingue « `Distant` a répondu et a arrêté la chaîne » de « tout le monde a
+    échoué et le défaut a comblé le vide »."""
+
     class Distant(BaseFake):
         def calculate_visual_similarity(self, query, item_id, media_type):
             return 0.0
 
     class Never(BaseFake):
         def calculate_visual_similarity(self, query, item_id, media_type):
+            self.calls.append("asked")
             raise AssertionError("le moteur suivant n'aurait pas dû être consulté")
 
-    fb = FallbackInferenceAdapter([Distant("d"), Never("n")])
+    never = Never("n")
+    fb = FallbackInferenceAdapter([Distant("d"), never])
     assert fb.calculate_visual_similarity("q", "i", "anime") == 0.0
+    assert never.calls == []
 
 
 def test_moderation_filler_survives_exhaustion_without_a_source_key():

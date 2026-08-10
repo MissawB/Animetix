@@ -3,6 +3,7 @@ from unittest.mock import MagicMock
 import pytest
 from adapters.inference.fallback_adapter import FallbackInferenceAdapter
 from core.domain.entities.ai_schemas import InferenceResponse
+from core.domain.exceptions import InferenceError
 from core.ports.inference_port import InferencePort
 
 
@@ -15,8 +16,14 @@ def mock_adapter_1():
 
 @pytest.fixture
 def mock_adapter_2():
+    # Les deux moteurs sont SAINS : ces tests portent sur le repli entre
+    # moteurs qui servent, pas sur le routage online/offline. Un `mock_adapter_2`
+    # offline empêchait `_route` (exclusion stricte, tâche 3) de jamais le
+    # consulter, quel que soit le sort de `mock_adapter_1` -- les tests
+    # passaient, mais pas pour la raison qu'ils prétendaient vérifier. Le
+    # comportement offline a sa propre couverture dédiée plus bas.
     adapter = MagicMock(spec=InferencePort)
-    adapter.health_check.return_value = {"status": "offline"}
+    adapter.health_check.return_value = {"status": "online"}
     return adapter
 
 
@@ -78,3 +85,31 @@ def test_rerank_documents_fallback_failure(
 ):
     mock_adapter_1.rerank_documents.side_effect = Exception("Fail")
     assert fallback_adapter.rerank_documents("query", ["doc1", "doc2"]) == [0.0, 0.0]
+
+
+def test_offline_adapter_is_never_tried_even_when_the_online_one_fails_at_call_time():
+    """Exclusion stricte (tâche 3, docstring de `_route`) : un adaptateur qui
+    s'est déclaré `offline` à la dernière sonde de santé ne reprend pas de
+    trafic tant qu'un autre s'est déclaré `online` -- même quand CET APPEL
+    précis, sur le moteur online, échoue. C'est un choix assumé, pas un oubli,
+    et il a un prix : une fenêtre d'aveuglement bornée par
+    `FALLBACK_HEALTH_TTL_SECONDS` (10s par défaut). `_report_failure`
+    raccourcit cette fenêtre en invalidant le cache de santé dès qu'un moteur
+    « online » se contredit à l'appel, donc le PROCHAIN `_route` resondera
+    immédiatement -- mais l'appel EN COURS, lui, échoue bel et bien sans
+    jamais consulter le moteur dégradé qui aurait pu servir."""
+    online = MagicMock(spec=InferencePort)
+    online.health_check.return_value = {"status": "online"}
+    online.clone_voice.side_effect = RuntimeError("online engine crashed")
+
+    offline = MagicMock(spec=InferencePort)
+    offline.health_check.return_value = {"status": "offline"}
+    offline.clone_voice.return_value = b"would have worked"
+
+    fb = FallbackInferenceAdapter(adapters=[online, offline])
+
+    with pytest.raises(InferenceError):
+        fb.clone_voice("text", b"ref")
+
+    online.clone_voice.assert_called_once()
+    offline.clone_voice.assert_not_called()

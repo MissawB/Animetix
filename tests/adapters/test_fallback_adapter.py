@@ -263,13 +263,15 @@ def test_fallback_call_none_result_falls_through():
 
 
 def test_get_image_embedding_raises_when_every_backend_fails():
-    """`_fallback_call` avale l'exception de chaque adaptateur et rend `None` ;
-    la méthode le transformait en `[]`. Un appelant sans garde-fou
-    (`AdvancedVisionService.get_unified_embedding`, `get_style_embedding_with_lora`,
-    `get_character_face_embedding`) recevait alors « l'image s'est encodée en
-    rien » sans une erreur -- la panne silencieuse que cette branche existe pour
-    tuer. Ses deux jumelles (`get_text_embedding_clip`, `get_character_embedding`)
-    lèvent déjà ; celle-ci n'avait jamais été alignée.
+    """`get_image_embedding` est dans `result_policy.EMPTY_IS_FAILURE` : quand
+    tous les adaptateurs échouent, `_attempt` classe chaque échec puis
+    `_fallback_call` lève `InferenceError` lui-même, au lieu de rendre `None`.
+    Un appelant sans garde-fou local (`AdvancedVisionService.
+    get_unified_embedding`, `get_style_embedding_with_lora`,
+    `get_character_face_embedding`) recevait autrefois « l'image s'est encodée
+    en rien » sans une erreur -- la panne silencieuse que cette entrée de la
+    table existe pour tuer, ici comme pour ses seize jumelles de
+    `EMPTY_IS_FAILURE`.
     """
 
     class A(BaseFake):
@@ -396,10 +398,12 @@ def test_process_manga_page_raises_when_every_backend_fails():
 def test_process_manga_page_raises_when_the_only_backend_returns_an_empty_dict():
     """Jumelle de `test_get_image_embedding_raises_when_the_only_backend_
     returns_an_empty_vector` : un adaptateur qui rend `{}` sans lever est la
-    même panne, autrement déguisée -- `_fallback_call` la traite comme un
-    SUCCÈS (`res is not None`), donc seul le `if not result` de
-    `process_manga_page` peut encore l'attraper. C'est ce chemin, pas
-    `_fallback_call`, qui fait vivre le 503 de `MangaTranslateLabView`."""
+    même panne, autrement déguisée. `process_manga_page` est dans
+    `result_policy.EMPTY_IS_FAILURE` : `_attempt` classe ce `{}` (taille
+    nulle) comme un échec, la chaîne s'épuise, et c'est `_fallback_call`
+    lui-même qui lève `InferenceError` -- ce chemin, et non plus un `if not
+    result` écrit à la main dans la façade, qui fait vivre le 503 de
+    `MangaTranslateLabView`."""
 
     class A(BaseFake):
         def process_manga_page(self, image_data):
@@ -776,10 +780,12 @@ def test_remaining_delegated_methods_pass_through_results():
 def test_translate_manga_page_raises_when_no_adapter_serves_the_capacity():
     """LE cas mesuré (registre de capacités : `translate_manga_page` n'est
     servi que par `BrainAPIAdapter`) : si aucun adaptateur en rotation ne
-    surcharge la méthode, `_fallback_call` retombe sur le défaut
-    `InferencePort` (`InferenceNotImplementedError`, avalée en silence), puis
-    rend `None`. Avant ce correctif, la méthode déguisait ça en `{}` -- une
-    traduction "réussie" et vide. L'appelant doit recevoir une exception."""
+    surcharge la méthode, chaque appel retombe sur le défaut `InferencePort`
+    (`InferenceNotImplementedError`, avalée en silence par `_attempt`) et la
+    chaîne s'épuise sans le moindre succès. `translate_manga_page` est dans
+    `result_policy.EMPTY_IS_FAILURE` : `_fallback_call` lève `InferenceError`
+    lui-même plutôt que de rendre `None`/`{}` -- une traduction "réussie" et
+    vide que l'appelant ne pourrait pas distinguer d'un vrai résultat."""
 
     class A(BaseFake):
         pass  # ne surcharge rien : hérite du défaut InferencePort
