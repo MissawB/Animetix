@@ -8,6 +8,75 @@ from django.urls import reverse
 from rest_framework.test import APIClient
 
 
+def _wav_bytes(size_bytes: int = 100) -> bytes:
+    """Un en-tête WAV réel : `validate_file_mime_type` renifle les octets."""
+    return (
+        b"RIFF"
+        + (size_bytes + 36).to_bytes(4, "little")
+        + b"WAVEfmt \x10\x00\x00\x00\x01\x00\x01\x00\x22\x56\x00\x00\x44\xac\x00\x00\x02\x00\x10\x00data"
+        + size_bytes.to_bytes(4, "little")
+        + b"\x00" * size_bytes
+    )
+
+
+@pytest.fixture
+def mock_engine():
+    """Ne remplace QUE le moteur d'inférence, jamais le service lui-même.
+
+    Les tests qui font `container.core.voice_cloning_service.override(MagicMock())`
+    ne peuvent rien prouver sur le câblage : un MagicMock répond à `.clone`
+    comme à n'importe quel autre nom. C'est exactement pour ça que le conteneur
+    a pu pointer pendant des mois sur une classe sans méthode `clone` avec une
+    suite verte. En n'écartant que le moteur, la VRAIE classe fournie par le
+    conteneur est instanciée et appelée.
+    """
+    engine = MagicMock()
+    container = get_container()
+    with container.inference.inference_engine.override(engine):
+        # Le service est un Singleton : purger le cache pour qu'il soit
+        # reconstruit avec le moteur mocké, et le repurger après.
+        container.core.voice_cloning_service.reset()
+        yield engine
+    container.core.voice_cloning_service.reset()
+
+
+def test_the_wired_service_supports_the_clone_call_its_callers_make(mock_engine):
+    """LE test de cette tâche.
+
+    `VoiceCloningLabView` et le consumer `speech_to_speech_live` appellent tous
+    deux `.clone(...)` sur ce provider. Ce test instancie ce que le conteneur
+    sert réellement et fait cet appel-là — avec les 5 paramètres positionnels
+    que le consumer passe.
+    """
+    mock_engine.clone_voice.return_value = b"cloned_wav"
+    service = get_container().core.voice_cloning_service()
+
+    assert service.clone(b"reference", "Bonjour", 0, "rvc_v2", 0.75) == b"cloned_wav"
+    mock_engine.clone_voice.assert_called_once()
+
+
+@pytest.mark.django_db
+def test_voice_cloning_endpoint_reaches_the_inference_engine(mock_engine):
+    """Le chemin HTTP complet sans mocker le service : c'est la seule façon de
+    prouver que la vue et le conteneur s'accordent sur le nom de la méthode."""
+    mock_engine.clone_voice.return_value = b"cloned_wav"
+    client = APIClient()
+    client.force_authenticate(
+        user=User.objects.create_user(username="cloner", password="pw")
+    )
+
+    audio_file = io.BytesIO(_wav_bytes())
+    audio_file.name = "ref.wav"
+    response = client.post(
+        reverse("api_voice_cloning"),
+        {"target_text": "Bonjour", "reference_audio": audio_file, "pitch": 0},
+        format="multipart",
+    )
+
+    assert response.status_code == 200, response.data
+    mock_engine.clone_voice.assert_called_once()
+
+
 @pytest.mark.django_db
 def test_voice_cloning_api_endpoint():
     user = User.objects.create_user(username="testuser", password="password")

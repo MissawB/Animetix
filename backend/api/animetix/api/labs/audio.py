@@ -230,7 +230,7 @@ class SpeechToSpeechLabView(APIView):
         try:
             audio_bytes = audio_file.read()
             result = self.native_speech_llm_service.process_voice_interaction(
-                audio_bytes, persona=persona
+                audio_bytes, persona_prompt=persona
             )
 
             if result.get("status") == "success":

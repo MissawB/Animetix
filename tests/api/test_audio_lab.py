@@ -87,6 +87,35 @@ def test_speech_to_speech_lab_view(dummy_audio):
     ).decode("utf-8")
 
 
+def test_speech_to_speech_forwards_the_persona_to_the_engine(dummy_audio):
+    """`test_speech_to_speech_lab_view` ci-dessus écarte le service entier
+    derrière un MagicMock, qui avale n'importe quel nom de paramètre : la vue
+    passait `persona=` à une méthode dont l'argument s'appelle `persona_prompt`,
+    TypeError garanti en production, suite verte. Ici on ne mocke que le moteur,
+    donc le vrai `NativeSpeechLLMService` est appelé et la persona doit
+    effectivement atteindre le moteur.
+    """
+    factory = RequestFactory()
+    request = factory.post(
+        "/api/v1/labs/audio/s2s/", {"audio": dummy_audio, "persona": "Saber"}
+    )
+
+    engine = MagicMock()
+    engine.speech_to_speech.return_value = b"voice_output_bytes"
+    container = get_container()
+    with container.inference.inference_engine.override(engine):
+        container.core.native_speech_llm_service.reset()
+        try:
+            with patch("animetix.api.labs.audio.deduct_berrix"):
+                view = SpeechToSpeechLabView.as_view(permission_classes=[])
+                response = view(request)
+        finally:
+            container.core.native_speech_llm_service.reset()
+
+    assert response.status_code == 200, response.data
+    assert engine.speech_to_speech.call_args.kwargs["system_prompt"] == "Saber"
+
+
 # --- Les Berrix du soundscape : contrôle avant, débit après ------------------
 #
 # `SoundscapeGenerationService.generate_soundscape_for_video` appelle

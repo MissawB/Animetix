@@ -319,10 +319,16 @@ class CoreServicesContainer(containers.DeclarativeContainer):
         input_dimension=2,
     )
 
+    # Deux classes portent le nom `VoiceCloningService`. Ce provider pointait sur
+    # celle de `spatial_audio_service`, qui n'expose que `generate_character_voice` ;
+    # or ses DEUX consommateurs (`VoiceCloningLabView` et le consumer
+    # `speech_to_speech_live`) appellent `.clone(...)`. C'est bien celle de
+    # `voice_cloning_service` qu'il faut servir : sa signature
+    # `(reference_audio, target_text, pitch, model, index_rate)` est exactement
+    # celle des 5 arguments positionnels passés par le consumer.
     voice_cloning_service = providers.Singleton(
-        LazyClass("core.domain.services.spatial_audio_service", "VoiceCloningService"),
-        inference_engine=inference.inference_engine,
-        lnn_simulator=liquid_neural_network,
+        LazyClass("core.domain.services.voice_cloning_service", "VoiceCloningService"),
+        inference_port=inference.inference_engine,
     )
 
     native_speech_llm_service = providers.Singleton(
