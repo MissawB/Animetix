@@ -39,7 +39,7 @@ class FallbackInferenceAdapter(InferencePort):
         # Short-TTL health cache (shared by routing and public health_check).
         self._clock = clock
         self._health_ttl = (
-            float(os.getenv("FALLBACK_HEALTH_TTL_SECONDS", "30.0"))
+            float(os.getenv("FALLBACK_HEALTH_TTL_SECONDS", "10.0"))
             if health_ttl is None
             else float(health_ttl)
         )
@@ -117,6 +117,19 @@ class FallbackInferenceAdapter(InferencePort):
         n'est pas repeint par ce filet : on s'en sert pour savoir si un moteur
         est *réellement* en ligne avant de faire confiance à
         `_online_adapters`.
+
+        L'exclusion est STRICTE, délibérément : un moteur `degraded` ne
+        reprend pas de trafic tant qu'un autre se déclare sain — même si ce
+        sain vient d'échouer À CET APPEL. Le prix, c'est une fenêtre
+        d'aveuglement : la santé est en cache `_health_ttl` secondes (10s par
+        défaut), donc entre deux sondes, un moteur qui répond "online" mais
+        échoue en réalité à chaque appel (le cas même que
+        `UnifiedInferenceAdapter._downgrade_if_model_unserved` documente :
+        sonde "online", génération 404) absorbe tout le trafic sans repli
+        possible sur le dégradé. `_report_failure` réduit cette fenêtre : un
+        échec à l'appel invalide le cache de santé (`_last_health_ts = None`),
+        donc le `_route` suivant resonde immédiatement au lieu d'attendre la
+        fin du TTL.
         """
         candidates = self._capabilities.for_method(method_name) or self.adapters
         self._refresh_health_if_stale()
@@ -148,13 +161,35 @@ class FallbackInferenceAdapter(InferencePort):
         latency: float,
         prompt_hint: str = "",
     ):
-        """Helper centralisé pour le logging et le monitoring des échecs."""
+        """Helper centralisé pour le logging et le monitoring des échecs.
+
+        Un moteur qui échoue ICI — à l'appel, pas à la sonde — vient de
+        contredire sa propre santé en cache : `_route` l'a laissé passer
+        parce que sa dernière sonde disait "online", et l'appel prouve que ce
+        verdict n'est plus une information, c'est une supposition périmée.
+        On invalide donc le cache (`_last_health_ts = None`) pour que le
+        prochain `_refresh_health_if_stale` resonde immédiatement au lieu
+        d'attendre la fin du TTL — sinon `_route` continuerait, jusqu'à
+        `FALLBACK_HEALTH_TTL_SECONDS`, à exclure le moteur dégradé qui aurait
+        pu servir pendant que le moteur "sain" échoue à chaque appel. C'est
+        exactement le scénario que le docstring de
+        `UnifiedInferenceAdapter._downgrade_if_model_unserved` décrit : une
+        sonde qui dit "online" alors que chaque génération part en 404.
+
+        Coût assumé : pendant une panne franche, chaque appel raté déclenche
+        un cycle de sonde au suivant. C'est voulu — la sonde est ce qui met
+        fin à l'aveuglement — et le double-verrou de `_refresh_health_if_stale`
+        empêche la ruée concurrente sur des appels simultanés.
+        """
         adapter_name = adapter.__class__.__name__
         error_msg = f"❌ [Fallback] {adapter_name}.{method} failed after {latency:.2f}s: {error}"
         if prompt_hint:
             error_msg += f" | Prompt hint: {prompt_hint[:50]}..."
 
         logger.error(error_msg)
+
+        with self._health_lock:
+            self._last_health_ts = None
 
         if self.obs_service:
             self.obs_service.log_error(

@@ -123,3 +123,64 @@ def test_rerank_documents_goes_through_the_capability_registry():
     assert fb.rerank_documents("q", ["d1", "d2"]) == [0.9, 0.1]
     # Le moteur qui n'implémente pas la méthode n'a jamais été appelé.
     assert silent.calls == []
+
+
+def test_call_failure_invalidates_the_health_cache():
+    """L'exclusion est stricte : un moteur `degraded` ne reprend pas de
+    trafic tant qu'un autre se déclare sain, même si ce sain vient
+    d'échouer À CET APPEL. `_report_failure` rembourse cette fenêtre
+    d'aveuglement en invalidant le cache de santé, pour que `_route` ne
+    continue pas d'exclure le moteur dégradé jusqu'à la fin du TTL."""
+
+    class FlakyGenerate(BaseFake):
+        def generate(self, prompt, system_prompt="sys", **kwargs):
+            self.calls.append(prompt)
+            raise RuntimeError("le moteur ment sur sa propre sonde")
+
+    flaky = FlakyGenerate("flaky", online=True)
+    # TTL volontairement très long : sans l'invalidation de _report_failure,
+    # la sonde suivante ne se produirait jamais dans ce test.
+    fb = FallbackInferenceAdapter([flaky], health_ttl=999.0)
+
+    adapters, degraded = fb._route("generate")
+    assert adapters == [flaky]
+    assert degraded is False
+
+    result = fb.generate("Q")  # échoue à l'appel -> invalide le cache
+    assert result.is_error
+
+    flaky._online = False  # le moteur admet enfin ce que l'appel a prouvé
+    adapters, degraded = fb._route("generate")
+    assert degraded is True  # la resonde a eu lieu malgré le TTL de 999s
+    assert adapters == [flaky]
+
+
+def test_soft_failure_also_invalidates_the_health_cache():
+    """`_report_failure` est l'entonnoir des échecs À L'APPEL, exception OU
+    résultat vide/`is_error` : l'invalidation ne doit pas se limiter au
+    chemin `except`."""
+
+    class SoftFailGenerate(BaseFake):
+        def generate(self, prompt, system_prompt="sys", **kwargs):
+            self.calls.append(prompt)
+            return InferenceResponse.failure("panne douce, pas d'exception")
+
+    soft = SoftFailGenerate("soft", online=True)
+    fb = FallbackInferenceAdapter([soft], health_ttl=999.0)
+
+    fb.generate("Q")  # échec doux, aucune exception levée
+
+    soft._online = False
+    adapters, degraded = fb._route("generate")
+    assert degraded is True
+    assert adapters == [soft]
+
+
+def test_health_ttl_default_is_10s_and_env_still_wins(monkeypatch):
+    monkeypatch.delenv("FALLBACK_HEALTH_TTL_SECONDS", raising=False)
+    fb = FallbackInferenceAdapter([BaseFake("only")])
+    assert fb._health_ttl == 10.0
+
+    monkeypatch.setenv("FALLBACK_HEALTH_TTL_SECONDS", "42")
+    fb2 = FallbackInferenceAdapter([BaseFake("only")])
+    assert fb2._health_ttl == 42.0

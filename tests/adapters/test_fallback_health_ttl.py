@@ -67,10 +67,10 @@ def test_refresh_reprobes_after_ttl():
     assert a.health_calls == 2
 
 
-def test_health_ttl_defaults_to_30_without_env(monkeypatch):
+def test_health_ttl_defaults_to_10_without_env(monkeypatch):
     monkeypatch.delenv("FALLBACK_HEALTH_TTL_SECONDS", raising=False)
     fb = FallbackInferenceAdapter([SpyAdapter("A")])
-    assert fb._health_ttl == 30.0
+    assert fb._health_ttl == 10.0
 
 
 def test_health_ttl_reads_env(monkeypatch):

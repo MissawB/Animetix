@@ -656,6 +656,17 @@ class UnifiedInferenceAdapter(
         claim this file made and `FallbackInferenceAdapter` did not honour: its
         ordering was `online + offline`, which merely put the sick engine LAST
         and therefore handed it every request as soon as it was alone.
+
+        The exclusion `_route` performs is strict: a degraded engine gets
+        nothing back while a healthy one exists, even if that healthy one
+        fails on this exact call. The price is a blind window bounded by
+        `_health_ttl` (10s by default) -- between two probes, an engine that
+        reports "online" here but genuinely 404s on every generation (this
+        method's own scenario) absorbs all the traffic with no fallback to
+        the degraded set. `FallbackInferenceAdapter._report_failure` shortens
+        that window: a call-time failure invalidates the cached health
+        (`_last_health_ts = None`), so the next `_route` re-probes
+        immediately instead of waiting out the TTL.
         """
         served = {m.get("name") for m in probe.get("models", []) if isinstance(m, dict)}
         # An empty list means the enrichment could not parse the body (it is

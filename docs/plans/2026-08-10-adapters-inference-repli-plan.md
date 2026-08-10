@@ -679,6 +679,19 @@ Dans `backend/adapters/inference/fallback_adapter.py`, supprimer `_get_ordered_a
         n'est pas repeint par ce filet : on s'en sert pour savoir si un moteur
         est *réellement* en ligne avant de faire confiance à
         `_online_adapters`.
+
+        L'exclusion est STRICTE, délibérément : un moteur `degraded` ne
+        reprend pas de trafic tant qu'un autre se déclare sain — même si ce
+        sain vient d'échouer À CET APPEL. Le prix, c'est une fenêtre
+        d'aveuglement : la santé est en cache `_health_ttl` secondes (10s par
+        défaut), donc entre deux sondes, un moteur qui répond "online" mais
+        échoue en réalité à chaque appel (le cas même que
+        `UnifiedInferenceAdapter._downgrade_if_model_unserved` documente :
+        sonde "online", génération 404) absorbe tout le trafic sans repli
+        possible sur le dégradé. `_report_failure` réduit cette fenêtre : un
+        échec à l'appel invalide le cache de santé (`_last_health_ts = None`),
+        donc le `_route` suivant resonde immédiatement au lieu d'attendre la
+        fin du TTL.
         """
         candidates = self._capabilities.for_method(method_name) or self.adapters
         self._refresh_health_if_stale()
@@ -702,6 +715,20 @@ Dans `backend/adapters/inference/fallback_adapter.py`, supprimer `_get_ordered_a
             )
         return list(candidates), True
 ```
+
+**Le prix de l'exclusion stricte, et sa contrepartie.** Avant `_route`, un
+moteur offline restait essayé en dernier recours quand le sain échouait à
+l'appel — l'exclusion stricte supprime ce filet-là sans le remplacer : les
+six boucles n'itèrent plus que sur `healthy`. Deux volets remboursent la
+fenêtre d'aveuglement que ça ouvre, plutôt que de rouvrir l'exclusion :
+
+1. `_report_failure` (l'entonnoir unique des échecs à l'appel, exception ou
+   résultat vide/`is_error`) pose `self._last_health_ts = None` sous
+   `self._health_lock` — le `_route` suivant resonde immédiatement au lieu
+   d'attendre la fin du TTL.
+2. Le TTL par défaut (`FALLBACK_HEALTH_TTL_SECONDS`, `__init__`) passe de
+   30 s à 10 s — il ne borne plus que la détection d'un moteur qui *guérit*,
+   le volet 1 couvrant le cas aigu.
 
 - [ ] **Step 5: Route every caller through `_route`**
 

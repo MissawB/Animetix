@@ -918,7 +918,7 @@ def test_generate_image_worker_raises_on_task_failure():
             fb.generate_image("x")
 
 
-def test_offline_adapter_tried_after_online_one():
+def test_offline_adapter_never_tried_while_an_online_one_serves():
     order = []
 
     class Online(BaseFake):
@@ -933,8 +933,8 @@ def test_offline_adapter_tried_after_online_one():
 
     online = Online("Online", online=True)
     offline = Offline("Offline", online=False)
-    # Pass offline FIRST in the list; _get_ordered_adapters must still try the
-    # online one first.
+    # Passe offline EN PREMIER dans la liste : _route l'exclut quand même,
+    # il ne le met pas juste en dernier (exclusion stricte, pas un tri).
     fb = FallbackInferenceAdapter([offline, online])
     assert fb.get_text_embedding("hi") == [1.0]
     assert order == ["online"]

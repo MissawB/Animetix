@@ -164,6 +164,35 @@ vide). C'est `_cached_statuses` qui porte la vraie réponse : ce filet ne le
 repeint pas, donc `genuinely_online` y lit l'état réel avant de faire
 confiance à `_online_adapters`.
 
+**L'exclusion est STRICTE**, et assumée comme telle : un moteur `degraded` ne
+reprend rien tant qu'un autre se déclare sain, même si ce sain vient
+d'échouer À CET APPEL précis. Avant `_route`, un moteur offline restait
+essayé en dernier recours quand le sain échouait — l'exclusion supprime ce
+filet-là sans le remplacer, et rien d'autre dans les six boucles n'itère plus
+que `healthy`. Le prix est une fenêtre d'aveuglement bornée par le TTL de
+santé : entre deux sondes, un moteur qui répond "online" mais échoue en
+réalité à chaque appel — le scénario même que documente le docstring de
+`UnifiedInferenceAdapter._downgrade_if_model_unserved` (sonde "online",
+génération 404) — absorbe tout le trafic sans repli possible sur le dégradé.
+
+Deux volets remboursent cette fenêtre plutôt que de rouvrir l'exclusion :
+
+1. **`_report_failure` invalide le cache de santé.** Un échec À L'APPEL
+   contredit la sonde qui l'a laissé passer — le verdict en cache n'est plus
+   une information, c'est une supposition périmée. `_report_failure` pose
+   donc `self._last_health_ts = None` (sous `self._health_lock`), pour
+   toutes les six boucles qui y convergent, que l'échec soit une exception
+   ou un résultat vide/`is_error`. Le `_route` suivant resonde immédiatement
+   au lieu d'attendre la fin du TTL. Coût assumé : pendant une panne franche,
+   chaque appel raté déclenche un cycle de sonde au suivant — c'est voulu (la
+   sonde est ce qui met fin à l'aveuglement), et le double-verrou existant de
+   `_refresh_health_if_stale` empêche la ruée concurrente.
+2. **Le TTL par défaut passe de 30 s à 10 s** (`FALLBACK_HEALTH_TTL_SECONDS`,
+   `fallback_adapter.py:41-44`). Avec le volet 1 qui couvre le cas aigu, le
+   TTL ne borne plus que la détection d'un moteur qui *guérit* — 10 s garde
+   ça court sans transformer les sondes en trafic significatif (elles sont
+   paresseuses : aucune sonde tant que personne n'appelle).
+
 ### 2. La marque de dégradation
 
 Un champ additif, rétrocompatible :
@@ -364,8 +393,19 @@ Barrière finale : le hook pre-push complet
 Exclure les moteurs dégradés réduit la disponibilité si les sondes de santé sont
 instables : un faux négatif sort un moteur qui marchait. Le filet « plus rien de
 sain → on réessaie tout, marqué » est ce qui borne ce risque, et c'est pourquoi
-il reste en place plutôt que d'être supprimé. Le TTL de 30 s
-(`FALLBACK_HEALTH_TTL_SECONDS`) borne la durée d'une exclusion erronée.
+il reste en place plutôt que d'être supprimé.
+
+Le risque symétrique — un moteur *dit* sain mais échoue à chaque appel réel —
+est celui que le docstring de `_downgrade_if_model_unserved` documente déjà
+(sonde "online", génération 404). L'exclusion stricte de `_route` ne le
+détecte pas toute seule : entre deux sondes, ce moteur absorbe tout le trafic
+sans repli sur le dégradé. Deux volets bornent cette fenêtre au lieu de la
+laisser ouverte pour tout le TTL : `_report_failure` invalide le cache de
+santé dès qu'un appel échoue (exception ou résultat vide/`is_error`), donc la
+sonde suivante a lieu immédiatement plutôt qu'en fin de TTL ; et le TTL par
+défaut (`FALLBACK_HEALTH_TTL_SECONDS`) passe de 30 s à 10 s, pour la partie de
+la fenêtre que l'invalidation ne couvre pas (la toute première sonde erronée,
+avant le premier appel raté).
 
 ## Reliquats à consigner dans le TODO
 
