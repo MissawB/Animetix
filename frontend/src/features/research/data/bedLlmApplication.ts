@@ -214,3 +214,70 @@ export const openDecisions = [
     body: "Le papier choisit la prochaine question ; il ne dit pas quand s'arrêter. Le moteur propose un titre dès qu'un candidat dépasse 60 % de confiance, après cinq questions au minimum, et dispose de 25 questions et de trois propositions par partie. Refuser une proposition élimine ce titre et relance le questionnement.",
   },
 ];
+
+/**
+ * Ce que le moteur livré atteint, par difficulté.
+ *
+ * `minimum` est le plancher théorique : log2(nombre de candidates), soit le
+ * nombre de questions parfaites qu'il faudrait au mieux, avec des réponses
+ * sûres. `asked` est ce que le moteur pose réellement contre un joueur qui ne
+ * se trompe jamais. L'écart entre les deux est la seule mesure de qualité qui
+ * ne dépende d'aucune autre implémentation.
+ */
+export interface DeliveredResult {
+  id: string;
+  difficulty: string;
+  candidates: number;
+  minimum: number;
+  asked: number;
+  overhead: string;
+  noisyWinRate: string;
+}
+
+export const deliveredResults: DeliveredResult[] = [
+  {
+    id: 'facile',
+    difficulty: 'Facile',
+    candidates: 150,
+    minimum: 7.23,
+    asked: 8.42,
+    overhead: '+16,5 %',
+    noisyWinRate: '97,0 %',
+  },
+  {
+    id: 'normal',
+    difficulty: 'Normal',
+    candidates: 500,
+    minimum: 8.97,
+    asked: 10.44,
+    overhead: '+16,4 %',
+    noisyWinRate: '94,7 %',
+  },
+  {
+    id: 'difficile',
+    difficulty: 'Difficile',
+    candidates: 1200,
+    minimum: 10.23,
+    asked: 11.75,
+    overhead: '+14,9 %',
+    noisyWinRate: '92,3 %',
+  },
+  {
+    id: 'impossible',
+    difficulty: 'Impossible',
+    candidates: 2000,
+    minimum: 10.97,
+    asked: 12.72,
+    overhead: '+16,0 %',
+    noisyWinRate: '87,3 %',
+  },
+];
+
+/** Coût d'une sélection, mesuré sur le catalogue servi. */
+export const SELECTION_COST = {
+  normalAttributes: 512,
+  normalMs: 8.5,
+  impossibleAttributes: 696,
+  impossibleMs: 14.9,
+  modelCalls: 0,
+};

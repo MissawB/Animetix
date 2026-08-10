@@ -1,10 +1,12 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, ArrowUpRight } from 'lucide-react';
-import { CandidateTable, EntropyLedger } from '../components/WorkedTurn';
+import { CandidateTable, DeliveredTable, EntropyLedger } from '../components/WorkedTurn';
 import {
+  SELECTION_COST,
   WORKED_TURN,
   bits,
+  deliveredResults,
   applicationMappings,
   candidateQuestions,
   openDecisions,
@@ -230,18 +232,71 @@ const BedLlmApplicationPage: React.FC = () => (
         </dl>
       </section>
 
-      {/* ── Où c'est dans le code ───────────────────────────────────────── */}
-      <section className="mt-20 border-t border-surface-text/10 pt-8">
-        <SectionLabel id="code-heading">Où c&apos;est écrit</SectionLabel>
+      {/* ── Ce que ça donne, mesuré ─────────────────────────────────────── */}
+      <section className="mt-20" aria-labelledby="results-heading">
+        <SectionLabel id="results-heading">Ce que ça donne</SectionLabel>
         <Lede>
-          Le calcul tient dans un module sans état ni dépendance :{' '}
-          <code className="font-mono text-[13px] text-surface-text">
-            backend/core/domain/services/akinetix/eig.py
-          </code>{' '}
-          pour l&apos;entropie, les agrégats et le gain ;{' '}
-          <code className="font-mono text-[13px] text-surface-text">akinetix/attributes.py</code>{' '}
-          pour les dix axes de questions. Le moteur ne fait que les appeler.
+          Une théorie de l&apos;information donne un plancher : identifier une œuvre parmi{' '}
+          <span className="font-mono">N</span> demande au moins{' '}
+          <span className="font-mono">log₂(N)</span> questions parfaites. C&apos;est la seule
+          référence qui ne dépende d&apos;aucune autre implémentation — et donc la seule mesure de
+          qualité que ce moteur puisse revendiquer seul.
         </Lede>
+        <div className="mt-8">
+          <DeliveredTable rows={deliveredResults} />
+        </div>
+        <p className="mt-6 max-w-2xl border-l-2 border-shu pl-3.5 text-sm leading-relaxed">
+          Le moteur reste{' '}
+          <strong className="font-semibold">entre 15 et 17 % au-dessus du plancher</strong>, et cet
+          écart ne se dégrade pas quand le catalogue grandit : de 150 à 2000 candidates, il vaut
+          toujours la même chose. Contre un joueur qui se trompe une fois sur dix, il identifie
+          encore l&apos;œuvre dans {deliveredResults[deliveredResults.length - 1].noisyWinRate} des
+          parties sur le catalogue entier.
+        </p>
+
+        <h3 className="mt-12 font-mono text-[11px] uppercase tracking-[0.18em] text-[#6B7280] dark:text-[#767C8C]">
+          Ce que coûte une question
+        </h3>
+        <dl className="mt-6 flex flex-wrap gap-x-12 gap-y-4">
+          <div>
+            <dt className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#6B7280] dark:text-[#767C8C]">
+              Attributs évalués par tour
+            </dt>
+            <dd className="mt-1 font-mono text-lg tabular-nums">
+              {SELECTION_COST.normalAttributes}
+              <span className="ml-2 text-sm text-[#6B7280] dark:text-[#767C8C]">
+                tous, jamais un échantillon
+              </span>
+            </dd>
+          </div>
+          <div>
+            <dt className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#6B7280] dark:text-[#767C8C]">
+              Temps de sélection
+            </dt>
+            <dd className="mt-1 font-mono text-lg tabular-nums">
+              {bits(SELECTION_COST.normalMs, 1)}&nbsp;ms
+              <span className="ml-2 text-sm text-[#6B7280] dark:text-[#767C8C]">
+                {bits(SELECTION_COST.impossibleMs, 1)}&nbsp;ms sur 2000 œuvres
+              </span>
+            </dd>
+          </div>
+          <div>
+            <dt className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#6B7280] dark:text-[#767C8C]">
+              Appels de modèle
+            </dt>
+            <dd className="mt-1 font-mono text-lg tabular-nums text-accent-ink">
+              {SELECTION_COST.modelCalls}
+            </dd>
+          </div>
+        </dl>
+        <p className="mt-6 max-w-2xl text-sm leading-relaxed text-[#6B7280] dark:text-[#767C8C]">
+          C&apos;est la conséquence directe de la forme fermée : évaluer un attribut de plus coûte
+          deux additions. Le moteur n&apos;a donc jamais à choisir quels attributs examiner, et une
+          partie entière tient dans le temps d&apos;un aller-retour réseau.
+        </p>
+      </section>
+
+      <section className="mt-20 border-t border-surface-text/10 pt-8">
         <a
           href="https://arxiv.org/abs/2508.21184"
           target="_blank"

@@ -1,5 +1,10 @@
 import React from 'react';
-import { WORKED_TURN, bits, type CandidateQuestion } from '../data/bedLlmApplication';
+import {
+  WORKED_TURN,
+  bits,
+  type CandidateQuestion,
+  type DeliveredResult,
+} from '../data/bedLlmApplication';
 
 /**
  * Un tour réel, avec ses chiffres — l'élément central de la page.
@@ -10,6 +15,27 @@ import { WORKED_TURN, bits, type CandidateQuestion } from '../data/bedLlmApplica
  * plus courte que le calcul est exact et non estimé, et elle ne demande aucune
  * confiance envers la page.
  */
+
+/**
+ * Une cellule chiffrée qui garde son intitulé sous ~700 px, là où les colonnes
+ * disparaissent : un nombre sans étiquette ne veut rien dire.
+ */
+const Figure: React.FC<{
+  label: string;
+  children: React.ReactNode;
+  emphasis?: boolean;
+}> = ({ label, children, emphasis }) => (
+  <p
+    className={`font-mono text-sm tabular-nums ${
+      emphasis ? 'font-semibold text-surface-text' : 'text-[#6B7280] dark:text-[#767C8C]'
+    }`}
+  >
+    <span className="mr-1.5 text-[10px] font-normal uppercase tracking-[0.14em] text-[#6B7280] dark:text-[#767C8C] md:hidden">
+      {label}
+    </span>
+    {children}
+  </p>
+);
 
 /** Barre d'entropie : le budget d'information restant, en bits. */
 const EntropyBar: React.FC<{ bits: number; total: number; tone: 'full' | 'left' }> = ({
@@ -127,6 +153,52 @@ export const CandidateTable: React.FC<{ rows: CandidateQuestion[] }> = ({ rows }
           </span>
           {bits(row.bits, 4)}
         </p>
+      </div>
+    ))}
+  </div>
+);
+
+/**
+ * Ce que le moteur atteint, mesuré contre le plancher théorique.
+ *
+ * Comparer un moteur à `log2(N)` plutôt qu'à une version antérieure a un
+ * avantage : la référence ne bouge pas et n'appartient à personne. L'écart
+ * qu'on lit ici ne dépend d'aucune autre implémentation.
+ */
+export const DeliveredTable: React.FC<{ rows: DeliveredResult[] }> = ({ rows }) => (
+  <div>
+    <div className="hidden md:grid md:grid-cols-[7rem_6rem_7rem_7rem_6rem_1fr] md:gap-x-4 md:border-b md:border-surface-text/15 md:pb-2">
+      {[
+        'Difficulté',
+        'Candidates',
+        'Minimum',
+        'Questions',
+        'Écart',
+        'Réussite (joueur faillible)',
+      ].map((label) => (
+        <p
+          key={label}
+          className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#6B7280] dark:text-[#767C8C]"
+        >
+          {label}
+        </p>
+      ))}
+    </div>
+    {rows.map((row) => (
+      <div
+        key={row.id}
+        className="grid grid-cols-2 gap-x-4 gap-y-1 border-t border-surface-text/10 py-3 md:grid-cols-[7rem_6rem_7rem_7rem_6rem_1fr] md:items-baseline"
+      >
+        <p className="col-span-2 font-semibold md:col-span-1">{row.difficulty}</p>
+        <Figure label="candidates">{row.candidates}</Figure>
+        <Figure label="minimum théorique">{bits(row.minimum, 2)}</Figure>
+        <Figure label="questions posées" emphasis>
+          {bits(row.asked, 2)}
+        </Figure>
+        <Figure label="écart">{row.overhead}</Figure>
+        <Figure label="réussite, joueur faillible" emphasis>
+          {row.noisyWinRate}
+        </Figure>
       </div>
     ))}
   </div>
