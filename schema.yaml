@@ -1186,6 +1186,39 @@ paths:
       responses:
         '200':
           description: No response body
+  /api/v1/explore/suwayomi/downloads/:
+    get:
+      operationId: api_v1_explore_suwayomi_downloads_retrieve
+      description: 'GET : statut, public. POST : empile une sélection, réservé aux
+        comptes.'
+      tags:
+      - api
+      security:
+      - {}
+      responses:
+        '200':
+          description: No response body
+    post:
+      operationId: api_v1_explore_suwayomi_downloads_create
+      description: 'GET : statut, public. POST : empile une sélection, réservé aux
+        comptes.'
+      tags:
+      - api
+      security:
+      - {}
+      responses:
+        '200':
+          description: No response body
+  /api/v1/explore/suwayomi/downloads/stop/:
+    post:
+      operationId: api_v1_explore_suwayomi_downloads_stop_create
+      tags:
+      - api
+      security:
+      - {}
+      responses:
+        '200':
+          description: No response body
   /api/v1/explore/suwayomi/extensions/:
     get:
       operationId: api_v1_explore_suwayomi_extensions_retrieve
@@ -2387,6 +2420,99 @@ paths:
       responses:
         '200':
           description: No response body
+  /api/v1/library/export/:
+    get:
+      operationId: api_v1_library_export_retrieve
+      description: Rend la bibliothèque de l'utilisateur sous forme de fichier.
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+  /api/v1/library/import/:
+    post:
+      operationId: api_v1_library_import_create
+      description: |-
+        Restaure une bibliothèque exportée.
+
+        Fusionne et ne recule jamais : aucune suppression, et chaque valeur ne peut
+        qu'avancer. C'est ce qui rend l'import rejouable sans dégât, et évite de
+        devoir demander « remplacer ou fusionner ? ».
+
+        L'entrée est un fichier fourni par l'utilisateur : rien n'est présumé sur
+        sa forme au-delà de « c'est un objet ». Toute valeur du mauvais type est
+        normalisée ou ignorée AVANT d'écrire quoi que ce soit ; ce qui reste
+        inexploitable au niveau du fichier (racine, `works`, `categories`) rend
+        400, jamais un 500 issu d'une exception non attrapée.
+
+        Règle de lecture du fichier : ce qui casse au niveau de la STRUCTURE
+        (« works » ou « categories » qui n'est pas une liste d'objets — je ne
+        peux même pas dire ce que c'est) rend 400. Ce qui casse au niveau d'une
+        VALEUR-FEUILLE dans une œuvre par ailleurs bien formée (un `external_id`
+        qui est un entier, un `number` illisible...) est traité comme absent et
+        l'œuvre est simplement listée dans `skipped` — jamais silencieusement
+        perdue : `{"external_id": 42}` rend `external_id=None`, ne résout nulle
+        part, et finit dans `skipped` avec `title: "?"`.
+
+        `skipped` et `partial` répondent à deux questions différentes. `skipped`
+        veut dire « rien n'a été restauré pour cette œuvre » (non résolue).
+        `partial` veut dire « l'œuvre EST rattachée (favori, catégories), mais
+        une partie de sa progression ne l'est pas » — le cas d'une œuvre dont le
+        `MediaItem` existe localement (retrouvée sur une autre instance) mais
+        dont les `MangaChapter` n'ont pas encore été créés : ils le sont
+        PARESSEUSEMENT, à l'ouverture de la liste des chapitres, jamais par un
+        job de fond. Mettre une telle œuvre dans `skipped` mentirait (le favori
+        EST restauré) ; ne rien dire du tout mentirait aussi (le rapport
+        annoncerait « restaurée » alors qu'une progression entière a disparu).
+        Réparable par l'utilisateur : ouvrir la liste des chapitres crée les
+        lignes manquantes, un second import applique alors ce qui manquait —
+        l'import est rejouable par construction.
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+  /api/v1/library/migrate/:
+    post:
+      operationId: api_v1_library_migrate_create
+      description: |-
+        Déplace une œuvre de la bibliothèque vers son équivalent sur une autre
+        source, en emportant favori, catégories, trackers et progression.
+
+        Ne CRÉE PAS la cible : le front appelle d'abord
+        `explore/suwayomi/import/` (`SuwayomiImportView`), le chemin déjà
+        emprunté quand on ouvre une œuvre depuis l'explorateur. Dupliquer ici la
+        création du `MediaItem` maintiendrait deux chemins de création
+        divergents pour la même chose.
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+  /api/v1/library/orphans/:
+    get:
+      operationId: api_v1_library_orphans_retrieve
+      description: Les œuvres de la bibliothèque dont la source n'est plus installée.
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+  /api/v1/library/source-health/:
+    get:
+      operationId: api_v1_library_source_health_retrieve
+      description: |-
+        Sonde UNE œuvre : sa source la sert-elle encore ?
+
+        Coûteuse (elle force une récupération à la source), donc jamais en
+        balayage : appelée seulement quand l'utilisateur ouvre une œuvre dont la
+        liste de chapitres est vide — et bornée aux œuvres DE SA bibliothèque
+        (voir plus bas) : rien d'autre ne justifie de forcer cet aller-retour.
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
   /api/v1/market/wiki/:
     get:
       operationId: api_v1_market_wiki_retrieve
@@ -2535,6 +2661,32 @@ paths:
       - api
       security:
       - {}
+      responses:
+        '200':
+          description: No response body
+  /api/v1/media/Manga/{media_id}/chapters/{chapter_number}/bookmark/:
+    put:
+      operationId: api_v1_media_Manga_chapters_bookmark_update
+      description: |-
+        Pose ou retire le signet d'un chapitre.
+
+        Route distincte de la progression, et ce n'est pas un détail : le `PUT` de
+        progression est un remplacement (`parse_bool(..., False)` sur une clé
+        absente) et le lecteur l'appelle à chaque tournement de page. Un signet
+        embarqué dans cette charge serait remis à zéro sans le moindre signal.
+      parameters:
+      - in: path
+        name: chapter_number
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: media_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - api
       responses:
         '200':
           description: No response body
@@ -4086,6 +4238,8 @@ components:
           $ref: '#/components/schemas/EventTypeEnum'
         action:
           $ref: '#/components/schemas/ActionEnum'
+        shadow:
+          type: boolean
         detected_categories: {}
         input_text:
           type: string
@@ -4134,9 +4288,8 @@ components:
           maxLength: 50
         xp_reward:
           type: integer
-          maximum: 9223372036854775807
-          minimum: -9223372036854775808
-          format: int64
+          maximum: 2147483647
+          minimum: -2147483648
         rarity:
           type: string
           maxLength: 20
@@ -4274,14 +4427,12 @@ components:
           maxLength: 500
         chaos_level:
           type: integer
-          maximum: 9223372036854775807
-          minimum: -9223372036854775808
-          format: int64
+          maximum: 2147483647
+          minimum: -2147483648
         universe_balance:
           type: integer
-          maximum: 9223372036854775807
-          minimum: -9223372036854775808
-          format: int64
+          maximum: 2147483647
+          minimum: -2147483648
         art_style:
           type: string
           maxLength: 100
@@ -4860,14 +5011,12 @@ components:
           maxLength: 500
         chaos_level:
           type: integer
-          maximum: 9223372036854775807
-          minimum: -9223372036854775808
-          format: int64
+          maximum: 2147483647
+          minimum: -2147483648
         universe_balance:
           type: integer
-          maximum: 9223372036854775807
-          minimum: -9223372036854775808
-          format: int64
+          maximum: 2147483647
+          minimum: -2147483648
         art_style:
           type: string
           maxLength: 100
@@ -5009,43 +5158,36 @@ components:
           readOnly: true
         xp:
           type: integer
-          maximum: 9223372036854775807
-          minimum: -9223372036854775808
-          format: int64
+          maximum: 2147483647
+          minimum: -2147483648
         current_streak:
           type: integer
-          maximum: 9223372036854775807
-          minimum: -9223372036854775808
-          format: int64
+          maximum: 2147483647
+          minimum: -2147483648
         max_streak:
           type: integer
-          maximum: 9223372036854775807
-          minimum: -9223372036854775808
-          format: int64
+          maximum: 2147483647
+          minimum: -2147483648
         last_win_date:
           type: string
           format: date
           nullable: true
         total_wins:
           type: integer
-          maximum: 9223372036854775807
-          minimum: -9223372036854775808
-          format: int64
+          maximum: 2147483647
+          minimum: -2147483648
         total_games:
           type: integer
-          maximum: 9223372036854775807
-          minimum: -9223372036854775808
-          format: int64
+          maximum: 2147483647
+          minimum: -2147483648
         ranked_points:
           type: integer
-          maximum: 9223372036854775807
-          minimum: -9223372036854775808
-          format: int64
+          maximum: 2147483647
+          minimum: -2147483648
         ranked_max_points:
           type: integer
-          maximum: 9223372036854775807
-          minimum: -9223372036854775808
-          format: int64
+          maximum: 2147483647
+          minimum: -2147483648
         rank:
           type: string
           readOnly: true
@@ -5061,9 +5203,8 @@ components:
           $ref: '#/components/schemas/TierEnum'
         wallet_balance:
           type: integer
-          maximum: 9223372036854775807
-          minimum: -9223372036854775808
-          format: int64
+          maximum: 2147483647
+          minimum: -2147483648
         personalization_settings: {}
         has_api_key:
           type: string
@@ -5080,43 +5221,36 @@ components:
           readOnly: true
         xp:
           type: integer
-          maximum: 9223372036854775807
-          minimum: -9223372036854775808
-          format: int64
+          maximum: 2147483647
+          minimum: -2147483648
         current_streak:
           type: integer
-          maximum: 9223372036854775807
-          minimum: -9223372036854775808
-          format: int64
+          maximum: 2147483647
+          minimum: -2147483648
         max_streak:
           type: integer
-          maximum: 9223372036854775807
-          minimum: -9223372036854775808
-          format: int64
+          maximum: 2147483647
+          minimum: -2147483648
         last_win_date:
           type: string
           format: date
           nullable: true
         total_wins:
           type: integer
-          maximum: 9223372036854775807
-          minimum: -9223372036854775808
-          format: int64
+          maximum: 2147483647
+          minimum: -2147483648
         total_games:
           type: integer
-          maximum: 9223372036854775807
-          minimum: -9223372036854775808
-          format: int64
+          maximum: 2147483647
+          minimum: -2147483648
         ranked_points:
           type: integer
-          maximum: 9223372036854775807
-          minimum: -9223372036854775808
-          format: int64
+          maximum: 2147483647
+          minimum: -2147483648
         ranked_max_points:
           type: integer
-          maximum: 9223372036854775807
-          minimum: -9223372036854775808
-          format: int64
+          maximum: 2147483647
+          minimum: -2147483648
         rank:
           type: string
           readOnly: true
@@ -5132,9 +5266,8 @@ components:
           $ref: '#/components/schemas/TierEnum'
         wallet_balance:
           type: integer
-          maximum: 9223372036854775807
-          minimum: -9223372036854775808
-          format: int64
+          maximum: 2147483647
+          minimum: -2147483648
         personalization_settings: {}
         has_api_key:
           type: string

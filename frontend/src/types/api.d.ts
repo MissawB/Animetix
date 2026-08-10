@@ -1001,6 +1001,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/explore/suwayomi/downloads/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description GET : statut, public. POST : empile une sélection, réservé aux comptes. */
+        get: operations["api_v1_explore_suwayomi_downloads_retrieve"];
+        put?: never;
+        /** @description GET : statut, public. POST : empile une sélection, réservé aux comptes. */
+        post: operations["api_v1_explore_suwayomi_downloads_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/explore/suwayomi/downloads/stop/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["api_v1_explore_suwayomi_downloads_stop_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/explore/suwayomi/extensions/": {
         parameters: {
             query?: never;
@@ -2633,6 +2667,142 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/library/export/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Rend la bibliothèque de l'utilisateur sous forme de fichier. */
+        get: operations["api_v1_library_export_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/library/import/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Restaure une bibliothèque exportée.
+         *
+         *     Fusionne et ne recule jamais : aucune suppression, et chaque valeur ne peut
+         *     qu'avancer. C'est ce qui rend l'import rejouable sans dégât, et évite de
+         *     devoir demander « remplacer ou fusionner ? ».
+         *
+         *     L'entrée est un fichier fourni par l'utilisateur : rien n'est présumé sur
+         *     sa forme au-delà de « c'est un objet ». Toute valeur du mauvais type est
+         *     normalisée ou ignorée AVANT d'écrire quoi que ce soit ; ce qui reste
+         *     inexploitable au niveau du fichier (racine, `works`, `categories`) rend
+         *     400, jamais un 500 issu d'une exception non attrapée.
+         *
+         *     Règle de lecture du fichier : ce qui casse au niveau de la STRUCTURE
+         *     (« works » ou « categories » qui n'est pas une liste d'objets — je ne
+         *     peux même pas dire ce que c'est) rend 400. Ce qui casse au niveau d'une
+         *     VALEUR-FEUILLE dans une œuvre par ailleurs bien formée (un `external_id`
+         *     qui est un entier, un `number` illisible...) est traité comme absent et
+         *     l'œuvre est simplement listée dans `skipped` — jamais silencieusement
+         *     perdue : `{"external_id": 42}` rend `external_id=None`, ne résout nulle
+         *     part, et finit dans `skipped` avec `title: "?"`.
+         *
+         *     `skipped` et `partial` répondent à deux questions différentes. `skipped`
+         *     veut dire « rien n'a été restauré pour cette œuvre » (non résolue).
+         *     `partial` veut dire « l'œuvre EST rattachée (favori, catégories), mais
+         *     une partie de sa progression ne l'est pas » — le cas d'une œuvre dont le
+         *     `MediaItem` existe localement (retrouvée sur une autre instance) mais
+         *     dont les `MangaChapter` n'ont pas encore été créés : ils le sont
+         *     PARESSEUSEMENT, à l'ouverture de la liste des chapitres, jamais par un
+         *     job de fond. Mettre une telle œuvre dans `skipped` mentirait (le favori
+         *     EST restauré) ; ne rien dire du tout mentirait aussi (le rapport
+         *     annoncerait « restaurée » alors qu'une progression entière a disparu).
+         *     Réparable par l'utilisateur : ouvrir la liste des chapitres crée les
+         *     lignes manquantes, un second import applique alors ce qui manquait —
+         *     l'import est rejouable par construction.
+         */
+        post: operations["api_v1_library_import_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/library/migrate/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Déplace une œuvre de la bibliothèque vers son équivalent sur une autre
+         *     source, en emportant favori, catégories, trackers et progression.
+         *
+         *     Ne CRÉE PAS la cible : le front appelle d'abord
+         *     `explore/suwayomi/import/` (`SuwayomiImportView`), le chemin déjà
+         *     emprunté quand on ouvre une œuvre depuis l'explorateur. Dupliquer ici la
+         *     création du `MediaItem` maintiendrait deux chemins de création
+         *     divergents pour la même chose.
+         */
+        post: operations["api_v1_library_migrate_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/library/orphans/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Les œuvres de la bibliothèque dont la source n'est plus installée. */
+        get: operations["api_v1_library_orphans_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/library/source-health/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Sonde UNE œuvre : sa source la sert-elle encore ?
+         *
+         *     Coûteuse (elle force une récupération à la source), donc jamais en
+         *     balayage : appelée seulement quand l'utilisateur ouvre une œuvre dont la
+         *     liste de chapitres est vide — et bornée aux œuvres DE SA bibliothèque
+         *     (voir plus bas) : rien d'autre ne justifie de forcer cet aller-retour.
+         */
+        get: operations["api_v1_library_source_health_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/market/wiki/": {
         parameters: {
             query?: never;
@@ -2753,6 +2923,30 @@ export interface paths {
         /** @description Détails d'un chapitre (incluant les pages). */
         get: operations["api_v1_media_Manga_chapters_retrieve_2"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/media/Manga/{media_id}/chapters/{chapter_number}/bookmark/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * @description Pose ou retire le signet d'un chapitre.
+         *
+         *     Route distincte de la progression, et ce n'est pas un détail : le `PUT` de
+         *     progression est un remplacement (`parse_bool(..., False)` sur une clé
+         *     absente) et le lecteur l'appelle à chaque tournement de page. Un signet
+         *     embarqué dans cette charge serait remis à zéro sans le moindre signal.
+         */
+        put: operations["api_v1_media_Manga_chapters_bookmark_update"];
         post?: never;
         delete?: never;
         options?: never;
@@ -4014,6 +4208,7 @@ export interface components {
             readonly id: number;
             event_type: components["schemas"]["EventTypeEnum"];
             action: components["schemas"]["ActionEnum"];
+            shadow?: boolean;
             detected_categories?: unknown;
             input_text?: string | null;
             output_text?: string | null;
@@ -4033,7 +4228,6 @@ export interface components {
             name: string;
             description: string;
             icon: string;
-            /** Format: int64 */
             xp_reward?: number;
             rarity?: string;
         };
@@ -4086,9 +4280,7 @@ export interface components {
             scenario_text: string;
             /** Format: uri */
             image_url?: string | null;
-            /** Format: int64 */
             chaos_level?: number;
-            /** Format: int64 */
             universe_balance?: number;
             art_style?: string;
             creator?: number | null;
@@ -4385,9 +4577,7 @@ export interface components {
             scenario_text?: string;
             /** Format: uri */
             image_url?: string | null;
-            /** Format: int64 */
             chaos_level?: number;
-            /** Format: int64 */
             universe_balance?: number;
             art_style?: string;
             creator?: number | null;
@@ -4456,28 +4646,20 @@ export interface components {
         PatchedProfile: {
             readonly id?: number;
             readonly user?: components["schemas"]["User"];
-            /** Format: int64 */
             xp?: number;
-            /** Format: int64 */
             current_streak?: number;
-            /** Format: int64 */
             max_streak?: number;
             /** Format: date */
             last_win_date?: string | null;
-            /** Format: int64 */
             total_wins?: number;
-            /** Format: int64 */
             total_games?: number;
-            /** Format: int64 */
             ranked_points?: number;
-            /** Format: int64 */
             ranked_max_points?: number;
             readonly rank?: string;
             unlocked_badges?: unknown;
             custom_username_color?: string | null;
             readonly avatar?: string;
             tier?: components["schemas"]["TierEnum"];
-            /** Format: int64 */
             wallet_balance?: number;
             personalization_settings?: unknown;
             readonly has_api_key?: string;
@@ -4485,28 +4667,20 @@ export interface components {
         Profile: {
             readonly id: number;
             readonly user: components["schemas"]["User"];
-            /** Format: int64 */
             xp?: number;
-            /** Format: int64 */
             current_streak?: number;
-            /** Format: int64 */
             max_streak?: number;
             /** Format: date */
             last_win_date?: string | null;
-            /** Format: int64 */
             total_wins?: number;
-            /** Format: int64 */
             total_games?: number;
-            /** Format: int64 */
             ranked_points?: number;
-            /** Format: int64 */
             ranked_max_points?: number;
             readonly rank: string;
             unlocked_badges?: unknown;
             custom_username_color?: string | null;
             readonly avatar: string;
             tier?: components["schemas"]["TierEnum"];
-            /** Format: int64 */
             wallet_balance?: number;
             personalization_settings?: unknown;
             readonly has_api_key: string;
@@ -6093,6 +6267,60 @@ export interface operations {
         };
     };
     api_v1_explore_seichijunrei_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    api_v1_explore_suwayomi_downloads_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    api_v1_explore_suwayomi_downloads_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    api_v1_explore_suwayomi_downloads_stop_create: {
         parameters: {
             query?: never;
             header?: never;
@@ -7975,6 +8203,96 @@ export interface operations {
             };
         };
     };
+    api_v1_library_export_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    api_v1_library_import_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    api_v1_library_migrate_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    api_v1_library_orphans_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    api_v1_library_source_health_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     api_v1_market_wiki_retrieve: {
         parameters: {
             query?: never;
@@ -8117,6 +8435,27 @@ export interface operations {
         };
     };
     api_v1_media_Manga_chapters_retrieve_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                chapter_number: string;
+                media_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    api_v1_media_Manga_chapters_bookmark_update: {
         parameters: {
             query?: never;
             header?: never;
