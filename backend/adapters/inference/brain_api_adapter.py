@@ -45,6 +45,44 @@ class BrainAPIAdapter(ReachabilityHealthCheckMixin, InferencePort):
     def _get_headers(self) -> Dict[str, str]:
         return {"X-API-Key": self.api_key} if self.api_key else {}
 
+    @staticmethod
+    def _b64(data: bytes) -> str:
+        return base64.b64encode(data).decode("utf-8")
+
+    def _post(
+        self,
+        path: str,
+        body: Dict[str, Any],
+        key: Optional[str] = None,
+        *,
+        what: str,
+    ) -> Any:
+        """Le seul point de sortie HTTP de cet adaptateur.
+
+        `safe_http_request` ne vérifie pas le code de retour, et cette classe ne
+        l'a jamais fait non plus : un brain qui 404 — le tag de modèle non baké
+        de l'incident prod — traversait jusqu'à `data["clé"]` et ressortait en
+        `KeyError`, indiscernable d'un changement de format côté serveur.
+
+        L'exception est re-levée TELLE QUELLE, jamais enveloppée : les
+        appelants de `FallbackInferenceAdapter` distinguent une panne de
+        transport d'un `InferenceNotImplementedError`, et les tests de cet
+        adaptateur attendent l'exception d'origine.
+        """
+        try:
+            response = safe_http_request(
+                "POST",
+                f"{self.api_url}{path}",
+                json=body,
+                headers=self._get_headers(),
+            )
+            response.raise_for_status()
+            data = response.json()
+            return data if key is None else data[key]
+        except Exception as e:
+            logger.error(f"BrainAPI {what} failed: {e}")
+            raise
+
     def generate(
         self,
         prompt: str,
@@ -71,13 +109,7 @@ class BrainAPIAdapter(ReachabilityHealthCheckMixin, InferencePort):
             payload["model"] = self.model
 
         try:
-            response = safe_http_request(
-                "POST",
-                f"{self.api_url}/generate",
-                json=payload,
-                headers=self._get_headers(),
-            )
-            data = response.json()
+            data = self._post("/generate", payload, what="Generation")
 
             self._log_usage(
                 engine="brain:api",
@@ -194,32 +226,19 @@ class BrainAPIAdapter(ReachabilityHealthCheckMixin, InferencePort):
 
     def get_text_embedding(self, text: str) -> List[float]:
         """Appelle l'API Brain pour générer un embedding."""
-        try:
-            response = safe_http_request(
-                "POST",
-                f"{self.api_url}/v1/embeddings",  # Note: Verify if it's /v1/embeddings or just /embeddings
-                json={"text": text},
-                headers=self._get_headers(),
-            )
-            data = response.json()
-            self._log_usage(engine="brain:embeddings", units=1)
-            return data["embedding"]
-        except Exception as e:
-            logger.error(f"BrainAPI Embedding failed: {e}")
-            raise
+        embedding = self._post(
+            "/v1/embeddings", {"text": text}, key="embedding", what="Embedding"
+        )
+        self._log_usage(engine="brain:embeddings", units=1)
+        return embedding
 
     def generate_image(self, prompt: str, style: str = "") -> str:
-        try:
-            response = safe_http_request(
-                "POST",
-                f"{self.api_url}/vision/generate",
-                json={"prompt": prompt, "style": style},
-                headers=self._get_headers(),
-            )
-            return response.json()["image_url_or_b64"]
-        except Exception as e:
-            logger.error(f"BrainAPI Image Generation failed: {e}")
-            raise
+        return self._post(
+            "/vision/generate",
+            {"prompt": prompt, "style": style},
+            key="image_url_or_b64",
+            what="Image Generation",
+        )
 
     def generate_sprite(self, prompt: str, style: str = "") -> str:
         """Génère un sprite de personnage via Brain API."""
@@ -257,16 +276,13 @@ class BrainAPIAdapter(ReachabilityHealthCheckMixin, InferencePort):
         self, image_data: bytes, model_id: Optional[str] = None
     ) -> List[float]:
         try:
-            img_b64 = base64.b64encode(image_data).decode("utf-8")
-            response = safe_http_request(
-                "POST",
-                f"{self.api_url}/vision/embedding",
-                json={"image": img_b64, "model_id": model_id},
-                headers=self._get_headers(),
+            vector = self._post(
+                "/vision/embedding",
+                {"image": self._b64(image_data), "model_id": model_id},
+                key="embedding",
+                what="Image Embedding",
             )
-            vector = response.json().get("embedding")
         except Exception as e:
-            logger.error(f"BrainAPI Image Embedding failed: {e}")
             raise InferenceError(
                 f"BrainAPI image embedding failed (model_id={model_id}): {e}"
             ) from e
@@ -278,15 +294,13 @@ class BrainAPIAdapter(ReachabilityHealthCheckMixin, InferencePort):
         """Tour TEXTE du même CLIP -- jamais `get_text_embedding` (l'encodeur de
         phrases générique) : les deux vivent dans des espaces différents."""
         try:
-            response = safe_http_request(
-                "POST",
-                f"{self.api_url}/vision/embedding/text",
-                json={"text": text, "model_id": model_id},
-                headers=self._get_headers(),
+            vector = self._post(
+                "/vision/embedding/text",
+                {"text": text, "model_id": model_id},
+                key="embedding",
+                what="CLIP Text Embedding",
             )
-            vector = response.json().get("embedding")
         except Exception as e:
-            logger.error(f"BrainAPI CLIP Text Embedding failed: {e}")
             raise InferenceError(
                 f"BrainAPI CLIP text embedding failed (model_id={model_id}): {e}"
             ) from e
@@ -298,16 +312,13 @@ class BrainAPIAdapter(ReachabilityHealthCheckMixin, InferencePort):
         """Embedding CCIP -- « est-ce le MÊME personnage ? ». Pas de `model_id` :
         CCIP est un modèle unique."""
         try:
-            img_b64 = base64.b64encode(image_data).decode("utf-8")
-            response = safe_http_request(
-                "POST",
-                f"{self.api_url}/vision/character/embedding",
-                json={"image": img_b64},
-                headers=self._get_headers(),
+            vector = self._post(
+                "/vision/character/embedding",
+                {"image": self._b64(image_data)},
+                key="embedding",
+                what="CCIP Embedding",
             )
-            vector = response.json().get("embedding")
         except Exception as e:
-            logger.error(f"BrainAPI CCIP Embedding failed: {e}")
             raise InferenceError(f"BrainAPI CCIP embedding failed: {e}") from e
         return self._checked_vector(vector, "BrainAPI CCIP embedding")
 
@@ -317,22 +328,16 @@ class BrainAPIAdapter(ReachabilityHealthCheckMixin, InferencePort):
         candidate_labels: List[str],
         model_id: Optional[str] = None,
     ) -> Dict[str, float]:
-        try:
-            img_b64 = base64.b64encode(image_data).decode("utf-8")
-            response = safe_http_request(
-                "POST",
-                f"{self.api_url}/vision/classify",
-                json={
-                    "image": img_b64,
-                    "candidate_labels": candidate_labels,
-                    "model_id": model_id,
-                },
-                headers=self._get_headers(),
-            )
-            return response.json()["labels"]
-        except Exception as e:
-            logger.error(f"BrainAPI Image Classify failed: {e}")
-            raise
+        return self._post(
+            "/vision/classify",
+            {
+                "image": self._b64(image_data),
+                "candidate_labels": candidate_labels,
+                "model_id": model_id,
+            },
+            key="labels",
+            what="Image Classify",
+        )
 
     def detect_objects(
         self,
@@ -340,314 +345,211 @@ class BrainAPIAdapter(ReachabilityHealthCheckMixin, InferencePort):
         candidate_queries: List[str],
         model_id: Optional[str] = None,
     ) -> List[Dict]:
-        try:
-            img_b64 = base64.b64encode(image_data).decode("utf-8")
-            response = safe_http_request(
-                "POST",
-                f"{self.api_url}/vision/detect",
-                json={
-                    "image": img_b64,
-                    "candidate_labels": candidate_queries,
-                    "model_id": model_id,
-                },
-                headers=self._get_headers(),
-            )
-            return response.json()["objects"]
-        except Exception as e:
-            logger.error(f"BrainAPI Object Detection failed: {e}")
-            raise
+        return self._post(
+            "/vision/detect",
+            {
+                "image": self._b64(image_data),
+                "candidate_labels": candidate_queries,
+                "model_id": model_id,
+            },
+            key="objects",
+            what="Object Detection",
+        )
 
     def get_video_temporal_embeddings(self, video_data: bytes) -> List[Dict[str, Any]]:
-        try:
-            vid_b64 = base64.b64encode(video_data).decode("utf-8")
-            response = safe_http_request(
-                "POST",
-                f"{self.api_url}/video/embeddings",
-                json={"video": vid_b64},
-                headers=self._get_headers(),
-            )
-            return response.json()["embeddings"]
-        except Exception as e:
-            logger.error(f"BrainAPI Video Embeddings failed: {e}")
-            raise
+        return self._post(
+            "/video/embeddings",
+            {"video": self._b64(video_data)},
+            key="embeddings",
+            what="Video Embeddings",
+        )
 
     def localize_video_actions(
         self, video_data: bytes, action_queries: List[str]
     ) -> List[Dict[str, Any]]:
-        try:
-            vid_b64 = base64.b64encode(video_data).decode("utf-8")
-            response = safe_http_request(
-                "POST",
-                f"{self.api_url}/video/localize",
-                json={"video": vid_b64, "queries": action_queries},
-                headers=self._get_headers(),
-            )
-            return response.json()["actions"]
-        except Exception as e:
-            logger.error(f"BrainAPI Video Localization failed: {e}")
-            raise
+        return self._post(
+            "/video/localize",
+            {"video": self._b64(video_data), "queries": action_queries},
+            key="actions",
+            what="Video Localization",
+        )
 
     def transform_image_to_anime(
         self, image_data: bytes, studio_style: str, prompt: str = ""
     ) -> str:
-        try:
-            img_b64 = base64.b64encode(image_data).decode("utf-8")
-            response = safe_http_request(
-                "POST",
-                f"{self.api_url}/vision/transform/anime",
-                json={"image": img_b64, "studio_style": studio_style, "prompt": prompt},
-                headers=self._get_headers(),
-            )
-            return response.json()["image_url_or_b64"]
-        except Exception as e:
-            logger.error(f"BrainAPI Image Transform failed: {e}")
-            raise
+        return self._post(
+            "/vision/transform/anime",
+            {
+                "image": self._b64(image_data),
+                "studio_style": studio_style,
+                "prompt": prompt,
+            },
+            key="image_url_or_b64",
+            what="Image Transform",
+        )
 
     def transform_video_to_anime(
         self, video_data: bytes, studio_style: str, prompt: str = ""
     ) -> str:
-        try:
-            vid_b64 = base64.b64encode(video_data).decode("utf-8")
-            response = safe_http_request(
-                "POST",
-                f"{self.api_url}/video/transform/anime",
-                json={"video": vid_b64, "studio_style": studio_style, "prompt": prompt},
-                headers=self._get_headers(),
-            )
-            return response.json()["video_url_or_b64"]
-        except Exception as e:
-            logger.error(f"BrainAPI Video Transform failed: {e}")
-            raise
+        return self._post(
+            "/video/transform/anime",
+            {
+                "video": self._b64(video_data),
+                "studio_style": studio_style,
+                "prompt": prompt,
+            },
+            key="video_url_or_b64",
+            what="Video Transform",
+        )
 
     def generate_soundscape(
         self, video_metadata: Dict[str, Any], prompt: Optional[str] = None
     ) -> str:
-        try:
-            response = safe_http_request(
-                "POST",
-                f"{self.api_url}/audio/generate/soundscape",
-                json={"video_metadata": video_metadata, "prompt": prompt},
-                headers=self._get_headers(),
-            )
-            return response.json()["audio_url_or_b64"]
-        except Exception as e:
-            logger.error(f"BrainAPI Soundscape failed: {e}")
-            raise
+        return self._post(
+            "/audio/generate/soundscape",
+            {"video_metadata": video_metadata, "prompt": prompt},
+            key="audio_url_or_b64",
+            what="Soundscape",
+        )
 
     def clone_voice(
         self, text: str, reference_audio: bytes, language: str = "fr"
     ) -> bytes:
-        try:
-            ref_b64 = base64.b64encode(reference_audio).decode("utf-8")
-            response = safe_http_request(
-                "POST",
-                f"{self.api_url}/audio/clone-voice",
-                json={"text": text, "reference_audio": ref_b64, "language": language},
-                headers=self._get_headers(),
-            )
-            return base64.b64decode(response.json()["audio_b64"])
-        except Exception as e:
-            logger.error(f"BrainAPI Voice Cloning failed: {e}")
-            raise
+        audio_b64 = self._post(
+            "/audio/clone-voice",
+            {
+                "text": text,
+                "reference_audio": self._b64(reference_audio),
+                "language": language,
+            },
+            key="audio_b64",
+            what="Voice Cloning",
+        )
+        return base64.b64decode(audio_b64)
 
     def speech_to_speech(self, audio_input: bytes, system_prompt: str = "") -> bytes:
-        try:
-            aud_b64 = base64.b64encode(audio_input).decode("utf-8")
-            response = safe_http_request(
-                "POST",
-                f"{self.api_url}/audio/speech-to-speech",
-                json={"audio": aud_b64, "system_prompt": system_prompt},
-                headers=self._get_headers(),
-            )
-            return base64.b64decode(response.json()["audio_b64"])
-        except Exception as e:
-            logger.error(f"BrainAPI Speech-to-Speech failed: {e}")
-            raise
+        audio_b64 = self._post(
+            "/audio/speech-to-speech",
+            {"audio": self._b64(audio_input), "system_prompt": system_prompt},
+            key="audio_b64",
+            what="Speech-to-Speech",
+        )
+        return base64.b64decode(audio_b64)
 
     def estimate_depth(self, image_data: bytes) -> bytes:
-        try:
-            img_b64 = base64.b64encode(image_data).decode("utf-8")
-            response = safe_http_request(
-                "POST",
-                f"{self.api_url}/vision/depth",
-                json={"image": img_b64},
-                headers=self._get_headers(),
-            )
-            return base64.b64decode(response.json()["depth_b64"])
-        except Exception as e:
-            logger.error(f"BrainAPI Depth Estimation failed: {e}")
-            raise
+        depth_b64 = self._post(
+            "/vision/depth",
+            {"image": self._b64(image_data)},
+            key="depth_b64",
+            what="Depth Estimation",
+        )
+        return base64.b64decode(depth_b64)
 
     def generate_3d_scene(
         self, image_data: bytes, depth_map: bytes, mode: str = "gaussian_splatting"
     ) -> Dict[str, Any]:
-        try:
-            img_b64 = base64.b64encode(image_data).decode("utf-8")
-            depth_b64 = base64.b64encode(depth_map).decode("utf-8")
-            response = safe_http_request(
-                "POST",
-                f"{self.api_url}/vision/generate-3d",
-                json={"image": img_b64, "depth_map": depth_b64},
-                headers=self._get_headers(),
-            )
-            return response.json()["scene_data"]
-        except Exception as e:
-            logger.error(f"BrainAPI 3D Generation failed: {e}")
-            raise
+        return self._post(
+            "/vision/generate-3d",
+            {"image": self._b64(image_data), "depth_map": self._b64(depth_map)},
+            key="scene_data",
+            what="3D Generation",
+        )
 
     def process_manga_page(self, image_data: bytes) -> Dict[str, Any]:
-        try:
-            img_b64 = base64.b64encode(image_data).decode("utf-8")
-            response = safe_http_request(
-                "POST",
-                f"{self.api_url}/vision/manga/process",
-                json={"image": img_b64},
-                headers=self._get_headers(),
-            )
-            return response.json()
-        except Exception as e:
-            logger.error(f"BrainAPI Manga Processing failed: {e}")
-            raise
+        return self._post(
+            "/vision/manga/process",
+            {"image": self._b64(image_data)},
+            what="Manga Processing",
+        )
 
     def translate_manga_page(
         self, image_data: bytes, target_lang: str = "Français"
     ) -> Dict[str, Any]:
-        try:
-            img_b64 = base64.b64encode(image_data).decode("utf-8")
-            response = safe_http_request(
-                "POST",
-                f"{self.api_url}/vision/manga/translate",
-                json={"image": img_b64, "target_lang": target_lang},
-                headers=self._get_headers(),
-            )
-            return response.json()
-        except Exception as e:
-            logger.error(f"BrainAPI Manga Translation failed: {e}")
-            raise
+        return self._post(
+            "/vision/manga/translate",
+            {"image": self._b64(image_data), "target_lang": target_lang},
+            what="Manga Translation",
+        )
 
     def inpaint_text_bubbles(
         self, image_data: bytes, text_placements: List[Dict]
     ) -> str:
-        try:
-            img_b64 = base64.b64encode(image_data).decode("utf-8")
-            response = safe_http_request(
-                "POST",
-                f"{self.api_url}/vision/manga/inpaint",
-                json={"image": img_b64, "text_placements": text_placements},
-                headers=self._get_headers(),
-            )
-            return response.json()["image_url_or_b64"]
-        except Exception as e:
-            logger.error(f"BrainAPI Manga In-painting failed: {e}")
-            raise
+        return self._post(
+            "/vision/manga/inpaint",
+            {"image": self._b64(image_data), "text_placements": text_placements},
+            key="image_url_or_b64",
+            what="Manga In-painting",
+        )
 
     def generate_image_description(
         self,
         image_data: bytes,
         prompt: str = "Décris cette image d'anime de manière très détaillée.",
     ) -> str:
-        try:
-            img_b64 = base64.b64encode(image_data).decode("utf-8")
-            response = safe_http_request(
-                "POST",
-                f"{self.api_url}/vision/describe",
-                json={"image": img_b64, "prompt": prompt},
-                headers=self._get_headers(),
-            )
-            return response.json()["description"]
-        except Exception as e:
-            logger.error(f"BrainAPI Image Description failed: {e}")
-            raise
+        return self._post(
+            "/vision/describe",
+            {"image": self._b64(image_data), "prompt": prompt},
+            key="description",
+            what="Image Description",
+        )
 
     def generate_video_description(
         self,
         video_data: bytes,
         prompt: str = "Décris cette vidéo d'anime de manière très détaillée.",
     ) -> str:
-        try:
-            vid_b64 = base64.b64encode(video_data).decode("utf-8")
-            response = safe_http_request(
-                "POST",
-                f"{self.api_url}/video/describe",
-                json={"video": vid_b64, "prompt": prompt},
-                headers=self._get_headers(),
-            )
-            return response.json()["description"]
-        except Exception as e:
-            logger.error(f"BrainAPI Video Description failed: {e}")
-            raise
+        return self._post(
+            "/video/describe",
+            {"video": self._b64(video_data), "prompt": prompt},
+            key="description",
+            what="Video Description",
+        )
 
     def rerank_documents(self, query: str, documents: List[str]) -> List[float]:
-        try:
-            response = safe_http_request(
-                "POST",
-                f"{self.api_url}/v1/rerank",
-                json={"query": query, "documents": documents},
-                headers=self._get_headers(),
-            )
-            return response.json()["scores"]
-        except Exception as e:
-            logger.error(f"BrainAPI Document Rerank failed: {e}")
-            raise
+        return self._post(
+            "/v1/rerank",
+            {"query": query, "documents": documents},
+            key="scores",
+            what="Document Rerank",
+        )
 
     def get_diagnostics(self, prompt: str, completion: str) -> Dict[str, Any]:
-        try:
-            response = safe_http_request(
-                "POST",
-                f"{self.api_url}/diagnostics",
-                json={"prompt": prompt, "completion": completion},
-                headers=self._get_headers(),
-            )
-            return response.json()["diagnostics"]
-        except Exception as e:
-            logger.error(f"BrainAPI Diagnostics failed: {e}")
-            raise
+        return self._post(
+            "/diagnostics",
+            {"prompt": prompt, "completion": completion},
+            key="diagnostics",
+            what="Diagnostics",
+        )
 
     def calculate_uncertainty(self, prompt: str, completion: str) -> Dict[str, float]:
-        try:
-            response = safe_http_request(
-                "POST",
-                f"{self.api_url}/uncertainty",
-                json={"prompt": prompt, "completion": completion},
-                headers=self._get_headers(),
-            )
-            return response.json()["uncertainty_metrics"]
-        except Exception as e:
-            logger.error(f"BrainAPI Uncertainty failed: {e}")
-            raise
+        return self._post(
+            "/uncertainty",
+            {"prompt": prompt, "completion": completion},
+            key="uncertainty_metrics",
+            what="Uncertainty",
+        )
 
     def visual_rerank(
         self, query: str, image_urls: List[str], system_prompt: str = ""
     ) -> List[Dict[str, Any]]:
-        try:
-            response = safe_http_request(
-                "POST",
-                f"{self.api_url}/vision/rerank",
-                json={
-                    "query": query,
-                    "image_urls": image_urls,
-                    "system_prompt": system_prompt,
-                },
-                headers=self._get_headers(),
-            )
-            return response.json()["reranked_items"]
-        except Exception as e:
-            logger.error(f"BrainAPI Visual Rerank failed: {e}")
-            raise
+        return self._post(
+            "/vision/rerank",
+            {
+                "query": query,
+                "image_urls": image_urls,
+                "system_prompt": system_prompt,
+            },
+            key="reranked_items",
+            what="Visual Rerank",
+        )
 
     def get_multimodal_late_interaction(self, image_data: bytes) -> List[List[float]]:
-        try:
-            img_b64 = base64.b64encode(image_data).decode("utf-8")
-            response = safe_http_request(
-                "POST",
-                f"{self.api_url}/vision/late-interaction",
-                json={"image": img_b64},
-                headers=self._get_headers(),
-            )
-            return response.json()["embeddings"]
-        except Exception as e:
-            logger.error(f"BrainAPI Late Interaction failed: {e}")
-            raise
+        return self._post(
+            "/vision/late-interaction",
+            {"image": self._b64(image_data)},
+            key="embeddings",
+            what="Late Interaction",
+        )
 
     def moderate_content(self, text: str, categories: List[str]) -> Dict[str, Any]:
         try:
