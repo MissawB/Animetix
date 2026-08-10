@@ -563,7 +563,7 @@ def test_game_gets_a_pool_it_can_actually_discriminate():
     limits = [
         akinetix_pool_limit("Game", d) for d in ("Easy", "Normal", "Hard", "Impossible")
     ]
-    assert limits == [40, 75, 150, 500]
+    assert limits == [60, 150, 300, 500]
     # Le curseur doit VRAIMENT changer quelque chose : avant, le catalogue Game
     # ne comptant que 500 entrees, trois difficultes sur quatre servaient le
     # meme pool.

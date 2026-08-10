@@ -6,7 +6,8 @@ import numpy as np
 
 from ..entities.akinetix import AkinetixGameState, AkinetixQuestion
 from .akinetix import eig
-from .akinetix.question_formatter import QuestionFormatter, is_valid_micro_tag
+from .akinetix.attributes import item_attribute_set, item_era, item_tags
+from .akinetix.question_formatter import QuestionFormatter
 from .akinetix_rl_env import AkinetixRLEnvironment
 from .catalog_service import CatalogService
 
@@ -240,74 +241,35 @@ class AkinetixEngine:
         items = [
             item for item in catalog_db if self._has_attributes(item, fine_attributes)
         ]
-        attrs = set()
+        # Le pool est l'UNION de ce que les items satisfont, pas une seconde
+        # dérivation : le construire à part est ce qui a laissé l'espace
+        # `theme:` vide sans que rien ne le signale, et ce qui peuplait le pool
+        # d'attributs `fine:` à valeur fausse que personne ne porte.
+        attrs: set = set()
         for item in items:
-            char_id = str(item.get("id"))
-            if char_id in fine_attributes:
-                for k in fine_attributes[char_id].keys():
-                    attrs.add(f"fine:{k}")
-            if item.get("genres"):
-                attrs.update([f"genre:{g}" for g in (item.get("genres") or [])])
-            for t in self._item_tags(item):
-                attrs.add(f"tag:{t}")
-            if item.get("studios"):
-                attrs.update([f"studio:{s}" for s in (item.get("studios") or [])])
-            meta = item.get("metadata", {})
-            if isinstance(meta, dict) and meta.get("themes"):
-                attrs.update([f"theme:{t}" for t in (meta.get("themes") or [])])
-            era = self._item_era(item)
-            if era:
-                attrs.add(f"era:{era}")
-        return items, sorted(list(attrs))
+            attrs |= self._item_attribute_set(item, fine_attributes)
+        return items, sorted(attrs)
 
     @staticmethod
     def _item_era(item: Dict) -> Optional[str]:
-        """Tranche temporelle d'une œuvre (à partir de ``year``), formulée pour
-        une question naturelle. Nouvel axe : « Est-ce sorti dans les années X ? »."""
-        year = item.get("year")
-        if year is None:
-            return None
-        try:
-            y = int(year)
-        except (TypeError, ValueError):
-            return None
-        if y < 1990:
-            return "avant 1990"
-        if y < 2000:
-            return "dans les années 1990"
-        if y < 2010:
-            return "dans les années 2000"
-        if y < 2020:
-            return "dans les années 2010"
-        return "dans les années 2020"
+        """Tranche temporelle (cf. `akinetix.attributes`)."""
+        return item_era(item)
 
-    def _item_tags(self, item: Dict) -> List[str]:
-        """Tags thématiques valides d'une œuvre.
+    @staticmethod
+    def _item_tags(item: Dict) -> List[str]:
+        """Tags thématiques valides (cf. `akinetix.attributes`)."""
+        return item_tags(item)
 
-        Fusionne le champ riche ``tags`` (tags AniList, ~380 valeurs) avec
-        ``micro_tags`` et écarte les entrées polluées/erreurs (pipeline de
-        tagging lancé sans unité de calcul). Le moteur n'utilisait que
-        ``micro_tags``, cassé, d'où des questions de tag quasi inexistantes.
+    @staticmethod
+    def _has_attributes(item: Dict, fine_attributes: Dict) -> bool:
+        """Une fiche entre au catalogue si elle satisfait au moins un attribut.
+
+        L'ancienne liste énumérait quatre champs à la main et ignorait les
+        autres : une fiche décrite uniquement par sa source d'adaptation ou ses
+        plateformes en aurait été écartée, alors qu'elle est parfaitement
+        devinable.
         """
-        raw = list(item.get("tags") or []) + list(item.get("micro_tags") or [])
-        return [t for t in raw if is_valid_micro_tag(t)]
-
-    def _has_attributes(self, item: Dict, fine_attributes: Dict) -> bool:
-        char_id = str(item.get("id"))
-        if char_id in fine_attributes:
-            return True
-        return any(
-            [
-                item.get("genres"),
-                item.get("micro_tags"),
-                item.get("studios"),
-                (
-                    item.get("metadata", {}).get("themes")
-                    if isinstance(item.get("metadata"), dict)
-                    else False
-                ),
-            ]
-        )
+        return bool(item_attribute_set(item, fine_attributes))
 
     def _update_classical_probs(
         self,
@@ -337,53 +299,23 @@ class AkinetixEngine:
             new_probs / total if total > 1e-9 else np.full(len(items), 1.0 / len(items))
         )
 
-    def _item_attribute_set(self, item: Dict, fine_attributes: Dict) -> set:
-        """All attribute keys an item satisfies, for O(1) membership lookups."""
-        attrs = set()
-        for g in item.get("genres") or []:
-            attrs.add(f"genre:{g}")
-        for t in self._item_tags(item):
-            attrs.add(f"tag:{t}")
-        for s in item.get("studios") or []:
-            attrs.add(f"studio:{s}")
-        meta = item.get("metadata", {})
-        if isinstance(meta, dict):
-            for th in meta.get("themes") or []:
-                attrs.add(f"theme:{th}")
-        item_fine = fine_attributes.get(str(item.get("id")), {})
-        if isinstance(item_fine, dict):
-            for k, v in item_fine.items():
-                if v:
-                    attrs.add(f"fine:{k}")
-        era = self._item_era(item)
-        if era:
-            attrs.add(f"era:{era}")
-        return attrs
+    @staticmethod
+    def _item_attribute_set(item: Dict, fine_attributes: Dict) -> set:
+        """Tous les attributs qu'une fiche satisfait (cf. `akinetix.attributes`)."""
+        return item_attribute_set(item, fine_attributes)
 
     def _check_attribute_instance(
         self, item: Dict, attribute: str, fine_attributes: Dict
     ) -> bool:
+        """Une fiche satisfait-elle cet attribut ?
+
+        Une simple appartenance à l'ensemble dérivé : la table à six branches
+        qui vivait ici en était un second exemplaire, à maintenir en parallèle
+        du proposeur de question et du constructeur de pool.
+        """
         if ":" not in attribute:
             return False
-        attr_type, attr_val = attribute.split(":", 1)
-        if attr_type == "fine":
-            return fine_attributes.get(str(item.get("id")), {}).get(attr_val, False)
-        if attr_type == "genre":
-            return attr_val in (item.get("genres") or [])
-        if attr_type == "tag":
-            return attr_val in self._item_tags(item)
-        if attr_type == "studio":
-            return attr_val in (item.get("studios") or [])
-        if attr_type == "theme":
-            meta = item.get("metadata", {})
-            return (
-                attr_val in (meta.get("themes") or [])
-                if isinstance(meta, dict)
-                else False
-            )
-        if attr_type == "era":
-            return self._item_era(item) == attr_val
-        return False
+        return attribute in self._item_attribute_set(item, fine_attributes)
 
     def _propose_classical_question(
         self,

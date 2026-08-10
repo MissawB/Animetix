@@ -148,6 +148,19 @@ attributs (BioShock Infinite, Uncharted 4, Watch Dogs, Dead Space 2…). Réduir
 n'y change presque rien — 150 œuvres plafonnent encore à 56,0 %, et il faut descendre à
 **40** pour atteindre 90 %.
 
+> **Suite du 2026-08-10 — le problème de données en était un d'accès.** Le moteur cherchait
+> les thèmes sous `metadata.themes` ; le catalogue de jeux les porte **à la racine**, sur
+> 498 fiches sur 500. En lisant les deux emplacements, et en ajoutant les familles de
+> plateformes, le pool de Game passe de **37 à 63 attributs** et son plafond de **47,6 % à
+> 93,6 %**. Mesuré au banc à configuration identique : **47,0 % → 94,7 %** sous oracle
+> véridique (23,2 → 13,5 questions) et **28,7 % → 72,7 %** sous oracle bruité. Les lignes
+> Game des deux tableaux ci-dessus sont donc **périmées** ; celles d'Anime, Manga et Movie
+> restent valides.
+>
+> Trois autres axes ont été tirés des mêmes fiches — source d'adaptation, format, longueur —
+> et **n'ont rien changé de mesurable** sur Anime ni Movie, déjà à 100 %. On n'ajoute pas
+> d'information à qui n'en manque pas.
+
 Ce que ça a changé : le catalogue Game ne comptant que 500 entrées, « Normal », « Difficile »
 et « Impossible » servaient **exactement le même pool**. Akinetix a désormais sa propre table
 de tranches pour Game (40 / 75 / 150 / 500) — le curseur a un effet réel et « Facile » est

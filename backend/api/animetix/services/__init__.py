@@ -29,26 +29,25 @@ AKINETIX_DIFFICULTY_RANK = {
 # Dérogation propre à Akinetix classique. Le rang ci-dessus est partagé par six
 # jeux aux mécaniques différentes (Emoji, Qui est-ce ?, Animinator…) et n'est
 # donc pas touché ; seul Akinetix, qui devine par questions sur les attributs,
-# dépend du POUVOIR DISCRIMINANT du catalogue et pas seulement de sa taille.
+# dépend de la taille du catalogue ET de son pouvoir discriminant.
 #
-# Mesuré le 2026-08-09 (`scripts/benchmark/akinetix_eig/ceiling.py`) : deux
-# œuvres à ensemble d'attributs identique sont indistinguables par n'importe
-# quelle suite de questions, donc le taux de réussite est borné par
-# (signatures distinctes / œuvres). Sur Anime, Manga et Movie ce plafond vaut
-# 98 à 100 % à toutes les difficultés — le rang partagé leur convient. Sur
-# **Game**, le catalogue ne porte que 37 attributs distincts (2 à 3 par jeu) :
+# Le catalogue de jeux vidéo ne compte que **500 entrées** : sans dérogation,
+# « Normal », « Difficile » et « Impossible » servent EXACTEMENT le même vivier,
+# soit trois réglages pour un seul jeu. C'est la seule raison de cette table.
 #
-#     40 œuvres → plafond 90,0 %      150 œuvres → plafond 56,0 %
-#     75 œuvres → plafond 70,7 %      500 œuvres → plafond 47,6 %
+# Elle en a eu une autre, qui ne tient plus. Le 2026-08-09, Game plafonnait à
+# 47,6 % de réussite — deux jeux sur trois y étant décrits par les deux ou trois
+# mêmes attributs — et les bornes servaient à ramener le joueur sous un plafond
+# gagnable. Depuis que le moteur lit les thèmes et les plateformes qui dormaient
+# dans les fiches (`akinetix.attributes`), le plafond mesuré vaut :
 #
-# Le banc y mesurait 47,0 % contre un oracle PARFAIT : le moteur était déjà à
-# la borne. Et comme le catalogue Game ne compte que 500 entrées, « Normal »,
-# « Difficile » et « Impossible » servaient exactement le même pool — trois
-# réglages pour un seul jeu. Les bornes ci-dessous rendent au curseur un effet
-# réel et mettent « Facile » à un niveau gagnable. **Ce n'est pas un correctif
-# de fond** : la vraie limite est que Game n'a presque pas d'attributs.
+#     40 œuvres → 100 %      150 œuvres → 96,0 %
+#     75 œuvres →  98,7 %    500 œuvres → 93,6 %
+#
+# La difficulté redevient donc une affaire de taille de vivier, comme partout
+# ailleurs, et l'échelle n'a plus besoin d'être aussi resserrée.
 AKINETIX_POOL_OVERRIDES = {
-    "Game": {"Easy": 40, "Normal": 75, "Hard": 150, "Impossible": 500},
+    "Game": {"Easy": 60, "Normal": 150, "Hard": 300, "Impossible": 500},
 }
 
 
