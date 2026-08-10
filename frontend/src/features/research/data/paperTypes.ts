@@ -32,6 +32,15 @@ export interface PaperBenchmark {
  */
 export type PaperStatus = 'wired';
 
+/**
+ * Renvoi vers une page qui detaille l'APPLICATION du papier dans le moteur.
+ * Reserve aux entrees dont le « comment » ne tient pas en trois lignes.
+ */
+export interface PaperApplication {
+  to: string;
+  label: string;
+}
+
 export interface ResearchPaper {
   id: string;
   title: string;
@@ -42,4 +51,5 @@ export interface ResearchPaper {
   category: 'reasoning' | 'agents' | 'multimodal' | 'rag' | 'mlops' | 'advanced';
   status?: PaperStatus;
   benchmark?: PaperBenchmark;
+  application?: PaperApplication;
 }

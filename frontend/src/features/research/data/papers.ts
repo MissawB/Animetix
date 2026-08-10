@@ -1,7 +1,13 @@
-import type { PaperBenchmark, PaperBenchmarkRow, PaperStatus, ResearchPaper } from './paperTypes';
+import type {
+  PaperApplication,
+  PaperBenchmark,
+  PaperBenchmarkRow,
+  PaperStatus,
+  ResearchPaper,
+} from './paperTypes';
 
 // Re-exportes ici : les consommateurs importent le registre, pas ses formes.
-export type { PaperBenchmark, PaperBenchmarkRow, PaperStatus, ResearchPaper };
+export type { PaperApplication, PaperBenchmark, PaperBenchmarkRow, PaperStatus, ResearchPaper };
 
 export const researchPapers: ResearchPaper[] = [
   // --- RAISONNEMENT & MÉMOIRE ---
@@ -105,6 +111,10 @@ export const researchPapers: ResearchPaper[] = [
       "Sélection séquentielle de la question au gain d'information attendu (EIG) maximal, dérivé des distributions prédictives du modèle — au moment de l'inférence, sans fine-tuning.",
     implementation:
       "Fonde la sélection de questions d'Akinetix : le pool d'attributs étant fini, l'EIG se calcule exactement en forme fermée, sans LLM, avec un tirage parmi les quasi-optimaux pour varier les parties.",
+    application: {
+      to: '/research/papers/bed-llm/',
+      label: 'Comment ce papier est utilisé ici',
+    },
   },
 
   // --- AGENTS & THÉORIE DES JEUX ---
