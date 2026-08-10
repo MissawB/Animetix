@@ -3,6 +3,8 @@ from unittest.mock import MagicMock
 
 import pytest
 from animetix.containers import get_container
+from animetix.models import Profile, WalletTransaction
+from core.domain.exceptions import InferenceError
 from django.contrib.auth.models import User
 from django.urls import reverse
 from rest_framework.test import APIClient
@@ -75,6 +77,69 @@ def test_voice_cloning_endpoint_reaches_the_inference_engine(mock_engine):
 
     assert response.status_code == 200, response.data
     mock_engine.clone_voice.assert_called_once()
+
+
+# --- Les Berrix du clonage vocal : contrôle avant, débit après ---------------
+#
+# Même invariant que `SoundscapeGenerationView`. Non observable jusqu'ici : la
+# vue levait un `AttributeError` avant d'atteindre l'inférence, donc elle
+# débitait 100 Bx *systématiquement* pour rendre 500.
+
+
+@pytest.fixture
+def rich_client(db):
+    client = APIClient()
+    user = User.objects.create_user(username="cloner_rich", password="pw")
+    Profile.objects.filter(user=user).update(wallet_balance=500)
+    client.force_authenticate(user=user)
+    return client, user
+
+
+def _post_clone(client):
+    audio_file = io.BytesIO(_wav_bytes())
+    audio_file.name = "ref.wav"
+    return client.post(
+        reverse("api_voice_cloning"),
+        {"target_text": "Bonjour", "reference_audio": audio_file, "pitch": 0},
+        format="multipart",
+    )
+
+
+@pytest.mark.django_db
+def test_a_failed_voice_clone_costs_nothing(rich_client, mock_engine):
+    client, user = rich_client
+    mock_engine.clone_voice.side_effect = InferenceError(
+        "Aucun moteur d'inférence n'a servi clone_voice"
+    )
+
+    res = _post_clone(client)
+
+    assert res.status_code == 500
+    assert Profile.objects.get(user=user).wallet_balance == 500
+    assert WalletTransaction.objects.filter(user=user).count() == 0
+
+
+@pytest.mark.django_db
+def test_a_successful_voice_clone_is_charged_once(rich_client, mock_engine):
+    client, user = rich_client
+    mock_engine.clone_voice.return_value = b"cloned_wav"
+
+    res = _post_clone(client)
+
+    assert res.status_code == 200
+    assert Profile.objects.get(user=user).wallet_balance == 400
+    assert WalletTransaction.objects.filter(user=user).count() == 1
+
+
+@pytest.mark.django_db
+def test_a_zero_balance_never_reaches_the_cloning_engine(rich_client, mock_engine):
+    client, user = rich_client
+    Profile.objects.filter(user=user).update(wallet_balance=0)
+
+    res = _post_clone(client)
+
+    assert res.status_code == 402
+    mock_engine.clone_voice.assert_not_called()
 
 
 @pytest.mark.django_db

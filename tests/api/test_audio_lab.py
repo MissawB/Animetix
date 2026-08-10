@@ -75,7 +75,10 @@ def test_speech_to_speech_lab_view(dummy_audio):
     container = get_container()
     container.core.native_speech_llm_service.override(mock_service)
     try:
-        with patch("animetix.api.labs.audio.deduct_berrix"):
+        with (
+            patch("animetix.api.labs.audio.deduct_berrix"),
+            patch("animetix.api.labs.audio.ensure_berrix"),
+        ):
             # Bypass permissions for testing
             view = SpeechToSpeechLabView.as_view(permission_classes=[])
             response = view(request)
@@ -106,7 +109,10 @@ def test_speech_to_speech_forwards_the_persona_to_the_engine(dummy_audio):
     with container.inference.inference_engine.override(engine):
         container.core.native_speech_llm_service.reset()
         try:
-            with patch("animetix.api.labs.audio.deduct_berrix"):
+            with (
+                patch("animetix.api.labs.audio.deduct_berrix"),
+                patch("animetix.api.labs.audio.ensure_berrix"),
+            ):
                 view = SpeechToSpeechLabView.as_view(permission_classes=[])
                 response = view(request)
         finally:
@@ -182,6 +188,69 @@ def test_a_successful_soundscape_is_charged_once(
     assert res.json()["audio_url"] == "http://storage.com/ambient.wav"
     assert Profile.objects.get(user=user).wallet_balance == 450
     assert WalletTransaction.objects.filter(user=user).count() == 1
+
+
+# --- Les Berrix du speech-to-speech : même invariant que le soundscape --------
+#
+# Ces trois tests ne discriminaient rien tant que la vue levait un `TypeError`
+# avant d'atteindre l'inférence : elle débitait *systématiquement* pour rendre
+# 500. Le câblage corrigé, l'ordre contrôle/débit devient enfin observable.
+
+
+@pytest.fixture
+def mock_s2s_engine():
+    """Ne mocke que le moteur : le vrai `NativeSpeechLLMService` est exercé."""
+    engine = MagicMock()
+    container = get_container()
+    with container.inference.inference_engine.override(engine):
+        container.core.native_speech_llm_service.reset()
+        yield engine
+    container.core.native_speech_llm_service.reset()
+
+
+@pytest.mark.django_db
+def test_a_failed_s2s_costs_nothing(rich_client, mock_s2s_engine, dummy_audio):
+    client, user = rich_client
+    mock_s2s_engine.speech_to_speech.side_effect = InferenceError(
+        "Aucun moteur d'inférence n'a servi speech_to_speech"
+    )
+
+    res = client.post(
+        reverse("api_audio_s2s"), {"audio": dummy_audio}, format="multipart"
+    )
+
+    assert res.status_code == 500
+    assert Profile.objects.get(user=user).wallet_balance == 500
+    assert WalletTransaction.objects.filter(user=user).count() == 0
+
+
+@pytest.mark.django_db
+def test_a_successful_s2s_is_charged_once(rich_client, mock_s2s_engine, dummy_audio):
+    client, user = rich_client
+    mock_s2s_engine.speech_to_speech.return_value = b"voice_output_bytes"
+
+    res = client.post(
+        reverse("api_audio_s2s"), {"audio": dummy_audio}, format="multipart"
+    )
+
+    assert res.status_code == 200
+    assert Profile.objects.get(user=user).wallet_balance == 490
+    assert WalletTransaction.objects.filter(user=user).count() == 1
+
+
+@pytest.mark.django_db
+def test_a_zero_balance_never_reaches_the_s2s_engine(
+    rich_client, mock_s2s_engine, dummy_audio
+):
+    client, user = rich_client
+    Profile.objects.filter(user=user).update(wallet_balance=0)
+
+    res = client.post(
+        reverse("api_audio_s2s"), {"audio": dummy_audio}, format="multipart"
+    )
+
+    assert res.status_code == 402
+    mock_s2s_engine.speech_to_speech.assert_not_called()
 
 
 @pytest.mark.django_db

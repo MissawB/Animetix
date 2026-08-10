@@ -295,19 +295,27 @@ class CoreServicesContainer(containers.DeclarativeContainer):
         vector_store=persistence.vector_store,
     )
 
+    # `SpatialComputingService` appelle `estimate_depth` puis `generate_3d_scene`
+    # sur son `inference_engine`. On lui passait `vision_service`
+    # (`AdvancedVisionService`), qui n'a ni l'une ni l'autre, ni de
+    # `__getattr__` : c'est le port d'inférence qu'il lui faut.
     spatial_computing_service = providers.Singleton(
         LazyClass(
             "core.domain.services.spatial_computing_service", "SpatialComputingService"
         ),
-        inference_engine=vision_service,
+        inference_engine=inference.inference_engine,
     )
 
+    # Même défaut que ci-dessus : ce service appelle `estimate_depth` /
+    # `generate_3d_scene`, et son constructeur résout `inference_engine or
+    # vision_service`. Ne lui passer que `vision_service` ne levait rien à la
+    # construction — la panne n'arrivait qu'au premier appel.
     cinematic_volumetric_reconstruction_service = providers.Singleton(
         LazyClass(
             "core.domain.services.cinematic_volumetric_reconstruction_service",
             "CinematicVolumetricReconstructionService",
         ),
-        vision_service=vision_service,
+        inference_engine=inference.inference_engine,
     )
 
     liquid_neural_network = providers.Singleton(

@@ -12,7 +12,7 @@ logger = get_logger("animetix." + __name__)
 
 from core.domain.services.berrix_economy import FEATURE_BX_COSTS  # noqa: E402
 
-from animetix.api.billing import deduct_berrix  # noqa: E402
+from animetix.api.billing import deduct_berrix, ensure_berrix  # noqa: E402
 
 
 class SpatialLabDataView(APIView):
@@ -63,18 +63,27 @@ class Generate3DDataView(APIView):
         if not image_file:
             return Response({"error": "Image file is required."}, status=400)
 
-        # Déduction des Berrix (150 Bx pour reconstruction 3D Gaussian Splatting)
-        deduct_berrix(
-            request.user, FEATURE_BX_COSTS["image_to_3d"], f"Image-to-3D: {title}"
-        )
+        # Contrôle AVANT (une lecture, aucune écriture), débit APRÈS. 150 Bx est
+        # le deuxième plus gros tarif du catalogue : ni une panne du moteur, ni
+        # un `{"status": "error"}` (que ce service rend sans lever) ne doivent
+        # être facturés.
+        cost = FEATURE_BX_COSTS["image_to_3d"]
+        ensure_berrix(request.user, cost)
 
         try:
             image_bytes = image_file.read()
             result = self.spatial_service.reconstruct_3d_scene(image_bytes, title)
-            return Response(result)
         except Exception:
             logger.exception("Error in Generate3DDataView")
             return Response({"error": "Internal server error"}, status=500)
+
+        if not isinstance(result, dict) or result.get("status") != "success":
+            return Response(result)
+
+        # Hors du `try` : un `except Exception` qui l'engloberait avalerait un
+        # échec de facturation et rendrait 500 après avoir déjà produit la scène.
+        deduct_berrix(request.user, cost, f"Image-to-3D: {title}")
+        return Response(result)
 
 
 class CinematicReconstructionView(APIView):
@@ -100,19 +109,24 @@ class CinematicReconstructionView(APIView):
         if not video_file:
             return Response({"error": "Video file is required."}, status=400)
 
-        # Déduction des Berrix (500 Bx pour reconstruction volumétrique dynamique)
-        deduct_berrix(
-            request.user,
-            FEATURE_BX_COSTS["cinematic_3d"],
-            f"Cinematic 3D Reconstruction: {title}",
-        )
+        # Contrôle AVANT, débit APRÈS. 500 Bx est le plus gros tarif du
+        # catalogue, et ce service avale ses propres exceptions pour rendre
+        # `{"status": "error"}` : facturer avant le travail garantissait de
+        # faire payer le plein tarif pour une reconstruction ratée.
+        cost = FEATURE_BX_COSTS["cinematic_3d"]
+        ensure_berrix(request.user, cost)
 
         try:
             video_bytes = video_file.read()
             result = self.cinematic_service.reconstruct_dynamic_cinematic_scene(
                 video_bytes, title
             )
-            return Response(result)
         except Exception:
             logger.exception("Error in CinematicReconstructionView")
             return Response({"error": "Internal server error"}, status=500)
+
+        if not isinstance(result, dict) or result.get("status") != "success":
+            return Response(result)
+
+        deduct_berrix(request.user, cost, f"Cinematic 3D Reconstruction: {title}")
+        return Response(result)

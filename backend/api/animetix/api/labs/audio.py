@@ -220,29 +220,32 @@ class SpeechToSpeechLabView(APIView):
         if not audio_file:
             return Response({"error": "Audio file is required."}, status=400)
 
-        # Déduction des Berrix (10 Bx pour un tour de parole S2S)
-        deduct_berrix(
-            request.user,
-            FEATURE_BX_COSTS["speech_to_speech"],
-            f"Speech-to-Speech: {persona}",
-        )
+        # Contrôle AVANT (une lecture, aucune écriture), débit APRÈS : comme
+        # pour le soundscape, une panne de `speech_to_speech` ne doit pas
+        # facturer 10 Bx pour un 500.
+        cost = FEATURE_BX_COSTS["speech_to_speech"]
+        ensure_berrix(request.user, cost)
 
         try:
             audio_bytes = audio_file.read()
             result = self.native_speech_llm_service.process_voice_interaction(
                 audio_bytes, persona_prompt=persona
             )
-
-            if result.get("status") == "success":
-                # Convert audio bytes to base64 for JSON transport
-                import base64  # noqa: E402
-
-                encoded_audio = base64.b64encode(result["audio_data"]).decode("utf-8")
-                return Response({"status": "success", "audio_data": encoded_audio})
-            return Response(result, status=400)
         except Exception:
             logger.exception("Error in SpeechToSpeechLabView")
             return Response({"error": "Internal server error"}, status=500)
+
+        if result.get("status") != "success":
+            return Response(result, status=400)
+
+        # Convert audio bytes to base64 for JSON transport
+        import base64  # noqa: E402
+
+        encoded_audio = base64.b64encode(result["audio_data"]).decode("utf-8")
+        # Hors du `try` : un `except Exception` qui l'engloberait avalerait un
+        # échec de facturation et rendrait 500 après avoir déjà produit l'audio.
+        deduct_berrix(request.user, cost, f"Speech-to-Speech: {persona}")
+        return Response({"status": "success", "audio_data": encoded_audio})
 
 
 class VoiceCloningLabView(APIView):
@@ -264,11 +267,6 @@ class VoiceCloningLabView(APIView):
         if not target_text or not ref_audio_file:
             return Response({"error": "Missing text or audio"}, status=400)
 
-        # Déduction des Berrix (100 Bx pour clonage vocal multi-passes)
-        deduct_berrix(
-            request.user, FEATURE_BX_COSTS["voice_clone"], "Voice Cloning (Audio)"
-        )
-
         # Validation: Pitch must be an integer
         try:
             pitch = int(request.data.get("pitch", 0))
@@ -284,26 +282,36 @@ class VoiceCloningLabView(APIView):
                 {"error": "Reference audio file too large (Max 5MB)."}, status=400
             )
 
+        audio_bytes = ref_audio_file.read()
+
+        # Validation: MIME Type
+        if not validate_file_mime_type(audio_bytes, ALLOWED_AUDIO_MIMES):
+            return Response(
+                {"error": "Invalid file type. Only wav and mp3 are allowed."},
+                status=400,
+            )
+
+        # Contrôle AVANT (une lecture, aucune écriture), débit APRÈS. Le débit
+        # avait lieu avant même ces trois validations : un pitch invalide ou un
+        # fichier trop gros facturait 100 Bx pour rendre 400.
+        cost = FEATURE_BX_COSTS["voice_clone"]
+        ensure_berrix(request.user, cost)
+
         try:
-            audio_bytes = ref_audio_file.read()
-
-            # Validation: MIME Type
-            if not validate_file_mime_type(audio_bytes, ALLOWED_AUDIO_MIMES):
-                return Response(
-                    {"error": "Invalid file type. Only wav and mp3 are allowed."},
-                    status=400,
-                )
-
             result_audio = self.voice_cloning_service.clone(
                 reference_audio=audio_bytes, target_text=target_text, pitch=pitch
-            )
-            # Return as base64 for pure SPA handling
-            import base64  # noqa: E402
-
-            encoded = base64.b64encode(result_audio).decode("utf-8")
-            return Response(
-                {"status": "success", "audio_data": f"data:audio/wav;base64,{encoded}"}
             )
         except Exception:
             logger.exception("Voice Cloning Error")
             return Response({"error": "Internal server error"}, status=500)
+
+        # Return as base64 for pure SPA handling
+        import base64  # noqa: E402
+
+        encoded = base64.b64encode(result_audio).decode("utf-8")
+        # Hors du `try` : un `except Exception` qui l'engloberait avalerait un
+        # échec de facturation et rendrait 500 après avoir déjà produit l'audio.
+        deduct_berrix(request.user, cost, "Voice Cloning (Audio)")
+        return Response(
+            {"status": "success", "audio_data": f"data:audio/wav;base64,{encoded}"}
+        )
