@@ -2,15 +2,29 @@ import logging
 import os
 import threading
 import time
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Callable, Dict, List, NamedTuple, Optional
 
 from adapters.inference.call_conventions import optional_kwargs
 from adapters.inference.capability_registry import CapabilityRegistry
+from adapters.inference.result_policy import (
+    EMPTY_IS_FAILURE,
+    FAILURE_HINT,
+    default_for,
+    is_empty,
+)
 from core.domain.entities.ai_schemas import InferenceResponse, TokenLogProb
 from core.domain.exceptions import InferenceError
 from core.ports.inference_port import InferenceNotImplementedError, InferencePort
 
 logger = logging.getLogger("animetix.inference.fallback")
+
+
+class Outcome(NamedTuple):
+    """Issue d'un appel à UN adaptateur : servi, ou pas — et pourquoi."""
+
+    ok: bool
+    value: Any = None
+    error: str = ""
 
 
 class FallbackInferenceAdapter(InferencePort):
@@ -549,58 +563,128 @@ class FallbackInferenceAdapter(InferencePort):
                 logger.debug(f"Could not decrement worker queue length: {cache_err}")
             raise e
 
-    def _fallback_call(self, method_name: str, *args, **kwargs):
-        ordered_adapters, _degraded = self._route(method_name)
-        last_error = ""  # Initialize last_error
-        for adapter in ordered_adapters:
-            if not hasattr(adapter, method_name) or not callable(
-                getattr(adapter, method_name)
-            ):
-                continue
-            start_time = time.time()
-            try:
-                method = getattr(adapter, method_name)
-                res = method(*args, **kwargs)
-                latency = time.time() - start_time
+    def _attempt(
+        self,
+        adapter: InferencePort,
+        method_name: str,
+        args: tuple,
+        kwargs: dict,
+        *,
+        empty_is_failure: bool,
+        validate: Optional[Callable[[Any], bool]] = None,
+    ) -> Outcome:
+        """Appelle UN adaptateur et classe l'issue, une fois pour toutes.
 
-                if res is not None:
-                    logger.info(
-                        f"✅ [Fallback] {adapter.__class__.__name__}.{method_name} success in {latency:.2f}s"
+        C'est le seul endroit où l'on décide si une exception est une panne ou
+        une capacité absente, et si un résultat vide est une réponse. Les six
+        boucles d'avant en décidaient chacune à sa façon : `_fallback_call`
+        traitait `InferenceNotImplementedError` en `debug`, tandis que
+        `generate`, `rerank_documents` et `generate_structured` la recevaient
+        dans un `except Exception` nu et la remontaient en `❌ CRASH` avec une
+        alerte d'observabilité.
+        """
+        method = getattr(adapter, method_name, None)
+        if method is None or not callable(method):
+            return Outcome(False)
+
+        start_time = time.time()
+        try:
+            value = method(*args, **kwargs)
+        except (InferenceNotImplementedError, NotImplementedError) as e:
+            # Capacité absente : ce n'est pas une panne de ce moteur.
+            logger.debug(
+                "⚙️ [Fallback] %s.%s n'implémente pas cette capacité : %s",
+                adapter.__class__.__name__,
+                method_name,
+                e,
+            )
+            return Outcome(False, error=str(e))
+        except Exception as e:  # noqa: BLE001 - on reporte puis on passe au suivant
+            self._report_failure(
+                adapter, method_name, f"CRASH: {e}", time.time() - start_time
+            )
+            return Outcome(False, error=str(e))
+
+        latency = time.time() - start_time
+
+        # `None` a toujours été un échec, pour toute méthode.
+        if value is None:
+            self._report_failure(adapter, method_name, "Résultat None", latency)
+            return Outcome(False, error="Résultat None")
+
+        # Un vide de TAILLE nulle n'est une panne que là où la table le déclare.
+        if empty_is_failure and is_empty(value):
+            self._report_failure(adapter, method_name, "Résultat vide", latency)
+            return Outcome(False, error="Résultat vide")
+
+        if validate is not None and not validate(value):
+            self._report_failure(adapter, method_name, "Résultat invalide", latency)
+            return Outcome(False, error="Résultat invalide")
+
+        logger.info(
+            "✅ [Fallback] %s.%s success in %.2fs",
+            adapter.__class__.__name__,
+            method_name,
+            latency,
+        )
+        return Outcome(True, value)
+
+    def _fallback_call(
+        self,
+        method_name: str,
+        *args,
+        validate: Optional[Callable[[Any], bool]] = None,
+        **kwargs,
+    ):
+        """Essaie les moteurs dans l'ordre, et rend le premier qui SERT.
+
+        « Sert » se lit dans `result_policy` : pour dix-sept méthodes, un
+        résultat vide est une panne déguisée et la chaîne continue ; pour les
+        autres, un vide est une réponse et la chaîne s'arrête.
+        """
+        adapters, _degraded = self._route(method_name)
+        empty_is_failure = method_name in EMPTY_IS_FAILURE
+        last_error = ""
+        for adapter in adapters:
+            outcome = self._attempt(
+                adapter,
+                method_name,
+                args,
+                kwargs,
+                empty_is_failure=empty_is_failure,
+                validate=validate,
+            )
+            if outcome.ok:
+                if last_error:
+                    logger.warning(
+                        "⚠️ [Fallback] %s a pris le relais pour %s après un échec. "
+                        "Dernière raison : %s",
+                        adapter.__class__.__name__,
+                        method_name,
+                        last_error,
                     )
-                    if last_error:
-                        # If there was a previous error, log a warning about fallback
-                        logger.warning(
-                            f"⚠️ [Fallback] Successfully fell back to {adapter.__class__.__name__} for {method_name} after previous failures. Last failure reason: {last_error}"
-                        )
-                    return res
+                return outcome.value
+            if outcome.error:
+                last_error = outcome.error
 
-                self._report_failure(adapter, method_name, "Résultat None", latency)
-                last_error = "Résultat None"  # Update last_error for subsequent checks
-            except (InferenceNotImplementedError, NotImplementedError) as e:
-                logger.debug(
-                    f"⚙️ [Fallback] {adapter.__class__.__name__}.{method_name} raised "
-                    f"InferenceNotImplementedError/NotImplementedError (not implemented): {e}"
-                )
-                last_error = str(e)  # Update last_error
-                continue
-            except Exception as e:
-                latency = time.time() - start_time
-                self._report_failure(adapter, method_name, f"CRASH: {str(e)}", latency)
-                last_error = str(e)  # Update last_error
-                continue
-        return None
+        if empty_is_failure:
+            hint = FAILURE_HINT.get(method_name)
+            raise InferenceError(
+                f"Aucun moteur d'inférence n'a servi {method_name}"
+                + (f" : {hint}" if hint else "")
+                + f". Dernière erreur : {last_error or 'aucune'}."
+            )
+        return default_for(method_name)
 
     # --- Text Modality ---
     def get_text_embedding(self, text: str) -> List[float]:
-        return self._fallback_call("get_text_embedding", text) or []
+        return self._fallback_call("get_text_embedding", text)
 
     def moderate_content(self, text: str, categories: List[str]) -> Dict[str, Any]:
-        return self._fallback_call("moderate_content", text, categories) or {
-            "is_safe": True
-        }
+        return self._fallback_call("moderate_content", text, categories)
 
     def get_diagnostics(self, prompt: str, completion: str) -> Dict[str, Any]:
-        return self._fallback_call("get_diagnostics", prompt, completion) or {}
+        return self._fallback_call("get_diagnostics", prompt, completion)
 
     def calculate_uncertainty(self, prompt: str, completion: str) -> Dict[str, float]:
         if self._last_completion == completion and self._last_logprobs:
@@ -621,7 +705,7 @@ class FallbackInferenceAdapter(InferencePort):
                     "perplexity": round(perplexity, 4),
                     "confidence": round(confidence, 4),
                 }
-        return self._fallback_call("calculate_uncertainty", prompt, completion) or {}
+        return self._fallback_call("calculate_uncertainty", prompt, completion)
 
     # --- Vision Modality ---
     def calculate_visual_similarity(
@@ -630,41 +714,27 @@ class FallbackInferenceAdapter(InferencePort):
         res = self._fallback_call(
             "calculate_visual_similarity", query, item_id, media_type
         )
-        return float(res) if res is not None else 0.0
+        return float(res)
 
     def get_image_embedding(
         self, image_data: bytes, model_id: Optional[str] = None
     ) -> List[float]:
         """Embedding image. Même règle que ses deux jumelles ci-dessous : une
-        panne se lève, elle ne se déguise pas en `[]`.
+        panne se lève, elle ne se déguise pas en `[]` — et le repli a lieu
+        AVANT la levée : voir `result_policy.EMPTY_IS_FAILURE`.
         """
-        vector = self._fallback_call("get_image_embedding", image_data, model_id)
-        if not vector:
-            raise InferenceError(
-                f"Aucun moteur d'inférence n'a servi get_image_embedding "
-                f"({model_id}) : impossible d'encoder cette image."
-            )
-        return vector
+        return self._fallback_call("get_image_embedding", image_data, model_id)
 
     def get_text_embedding_clip(self, text: str, model_id: str) -> List[float]:
-        """Tour TEXTE du modèle CLIP demandé. Échoue fort, jamais `[]`."""
-        vector = self._fallback_call("get_text_embedding_clip", text, model_id)
-        if not vector:
-            raise InferenceError(
-                f"Aucun moteur d'inférence n'a servi get_text_embedding_clip "
-                f"({model_id}) : la recherche texte sur cet espace est impossible."
-            )
-        return vector
+        """Tour TEXTE du modèle CLIP demandé. Échoue fort, jamais `[]` — et le
+        repli a lieu AVANT la levée : voir `result_policy.EMPTY_IS_FAILURE`."""
+        return self._fallback_call("get_text_embedding_clip", text, model_id)
 
     def get_character_embedding(self, image_data: bytes) -> List[float]:
-        """Embedding CCIP. Même règle : une panne se lève, elle ne se déguise pas."""
-        vector = self._fallback_call("get_character_embedding", image_data)
-        if not vector:
-            raise InferenceError(
-                "Aucun moteur d'inférence n'a servi get_character_embedding "
-                "(CCIP) : impossible d'encoder ce personnage."
-            )
-        return vector
+        """Embedding CCIP. Même règle : une panne se lève, elle ne se déguise
+        pas — et le repli a lieu AVANT la levée : voir
+        `result_policy.EMPTY_IS_FAILURE`."""
+        return self._fallback_call("get_character_embedding", image_data)
 
     def classify_image(
         self,
@@ -672,11 +742,8 @@ class FallbackInferenceAdapter(InferencePort):
         candidate_labels: List[str],
         model_id: Optional[str] = None,
     ) -> Dict[str, float]:
-        return (
-            self._fallback_call(
-                "classify_image", image_data, candidate_labels, model_id
-            )
-            or {}
+        return self._fallback_call(
+            "classify_image", image_data, candidate_labels, model_id
         )
 
     def detect_objects(
@@ -685,42 +752,30 @@ class FallbackInferenceAdapter(InferencePort):
         candidate_queries: List[str],
         model_id: Optional[str] = None,
     ) -> List[Dict]:
-        return (
-            self._fallback_call(
-                "detect_objects", image_data, candidate_queries, model_id
-            )
-            or []
+        return self._fallback_call(
+            "detect_objects", image_data, candidate_queries, model_id
         )
 
     def get_video_temporal_embeddings(self, video_data: bytes) -> List[Dict[str, Any]]:
-        return self._fallback_call("get_video_temporal_embeddings", video_data) or []
+        return self._fallback_call("get_video_temporal_embeddings", video_data)
 
     def localize_video_actions(
         self, video_data: bytes, action_queries: List[str]
     ) -> List[Dict[str, Any]]:
-        return (
-            self._fallback_call("localize_video_actions", video_data, action_queries)
-            or []
-        )
+        return self._fallback_call("localize_video_actions", video_data, action_queries)
 
     def transform_image_to_anime(
         self, image_data: bytes, studio_style: str, prompt: str = ""
     ) -> str:
-        return (
-            self._fallback_call(
-                "transform_image_to_anime", image_data, studio_style, prompt
-            )
-            or ""
+        return self._fallback_call(
+            "transform_image_to_anime", image_data, studio_style, prompt
         )
 
     def transform_video_to_anime(
         self, video_data: bytes, studio_style: str, prompt: str = ""
     ) -> str:
-        return (
-            self._fallback_call(
-                "transform_video_to_anime", video_data, studio_style, prompt
-            )
-            or ""
+        return self._fallback_call(
+            "transform_video_to_anime", video_data, studio_style, prompt
         )
 
     def process_manga_page(self, image_data: bytes) -> Dict[str, Any]:
@@ -728,90 +783,63 @@ class FallbackInferenceAdapter(InferencePort):
         lève, elle ne se déguise pas en `{}`. Un OCR qui trouve vraiment
         « aucun texte » rend toujours un dict non vide (`status`/`text`/
         `layout` -- voir MangaOcrMixin, MangaOCRAdapter) : seul un échec
-        total de `_fallback_call` produit un dict vide.
+        total de `_fallback_call` produit un dict vide -- et le repli a lieu
+        AVANT la levée : voir `result_policy.EMPTY_IS_FAILURE`.
         """
-        result = self._fallback_call("process_manga_page", image_data)
-        if not result:
-            raise InferenceError(
-                "Aucun moteur d'inférence n'a servi process_manga_page : "
-                "impossible d'analyser cette planche."
-            )
-        return result
+        return self._fallback_call("process_manga_page", image_data)
 
     def translate_manga_page(
         self, image_data: bytes, target_lang: str = "Français"
     ) -> Dict[str, Any]:
-        """Même règle : un échec total se lève, il ne se déguise pas en `{}`."""
-        result = self._fallback_call("translate_manga_page", image_data, target_lang)
-        if not result:
-            raise InferenceError(
-                "Aucun moteur d'inférence n'a servi translate_manga_page : "
-                "impossible de traduire cette planche."
-            )
-        return result
+        """Même règle : un échec total se lève, il ne se déguise pas en `{}`
+        — et le repli a lieu AVANT la levée : voir
+        `result_policy.EMPTY_IS_FAILURE`."""
+        return self._fallback_call("translate_manga_page", image_data, target_lang)
 
     def inpaint_text_bubbles(
         self, image_data: bytes, text_placements: List[Dict]
     ) -> str:
-        """Même règle : un in-painting réussi rend toujours une image non vide."""
-        result = self._fallback_call(
-            "inpaint_text_bubbles", image_data, text_placements
-        )
-        if not result:
-            raise InferenceError(
-                "Aucun moteur d'inférence n'a servi inpaint_text_bubbles : "
-                "impossible de réincruster le texte traduit."
-            )
-        return result
+        """Même règle : un in-painting réussi rend toujours une image non
+        vide — et le repli a lieu AVANT la levée : voir
+        `result_policy.EMPTY_IS_FAILURE`."""
+        return self._fallback_call("inpaint_text_bubbles", image_data, text_placements)
 
     def generate_image_description(self, image_data: bytes, prompt: str = "") -> str:
-        return (
-            self._fallback_call("generate_image_description", image_data, prompt) or ""
-        )
+        return self._fallback_call("generate_image_description", image_data, prompt)
 
     def generate_video_description(self, video_data: bytes, prompt: str = "") -> str:
-        return (
-            self._fallback_call("generate_video_description", video_data, prompt) or ""
-        )
+        return self._fallback_call("generate_video_description", video_data, prompt)
 
     def visual_rerank(
         self, query: str, image_urls: List[str], system_prompt: str = ""
     ) -> List[Dict[str, Any]]:
-        return (
-            self._fallback_call("visual_rerank", query, image_urls, system_prompt) or []
-        )
+        return self._fallback_call("visual_rerank", query, image_urls, system_prompt)
 
     def get_multimodal_late_interaction(self, image_data: bytes) -> List[List[float]]:
-        return self._fallback_call("get_multimodal_late_interaction", image_data) or []
+        return self._fallback_call("get_multimodal_late_interaction", image_data)
 
     # --- Audio Modality ---
     def generate_soundscape(
         self, video_metadata: Dict[str, Any], prompt: Optional[str] = None
     ) -> str:
-        return self._fallback_call("generate_soundscape", video_metadata, prompt) or ""
+        return self._fallback_call("generate_soundscape", video_metadata, prompt)
 
     def clone_voice(
         self, text: str, reference_audio: bytes, language: str = "fr"
     ) -> bytes:
-        return (
-            self._fallback_call("clone_voice", text, reference_audio, language) or b""
-        )
+        return self._fallback_call("clone_voice", text, reference_audio, language)
 
     def speech_to_speech(self, audio_input: bytes, system_prompt: str = "") -> bytes:
-        return (
-            self._fallback_call("speech_to_speech", audio_input, system_prompt) or b""
-        )
+        return self._fallback_call("speech_to_speech", audio_input, system_prompt)
 
     # --- Spatial 3D Modality ---
     def estimate_depth(self, image_data: bytes) -> bytes:
-        return self._fallback_call("estimate_depth", image_data) or b""
+        return self._fallback_call("estimate_depth", image_data)
 
     def generate_3d_scene(
         self, image_data: bytes, depth_map: bytes, mode: str = "gaussian_splatting"
     ) -> Dict[str, Any]:
-        return (
-            self._fallback_call("generate_3d_scene", image_data, depth_map, mode) or {}
-        )
+        return self._fallback_call("generate_3d_scene", image_data, depth_map, mode)
 
     def health_check(self) -> dict:
         self._refresh_health_if_stale()

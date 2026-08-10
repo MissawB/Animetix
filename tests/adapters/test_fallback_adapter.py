@@ -803,7 +803,15 @@ def test_inpaint_text_bubbles_raises_when_every_backend_fails():
         fb.inpaint_text_bubbles(b"img", [])
 
 
-def test_remaining_delegated_methods_return_defaults_when_all_fail():
+def test_remaining_delegated_methods_raise_when_all_fail_and_empty_is_a_failure():
+    """`estimate_depth`, `clone_voice`, `generate_3d_scene` et
+    `transform_image_to_anime` sont dans `result_policy.EMPTY_IS_FAILURE`, au
+    même titre que `get_image_embedding` : un échec total doit se lever, pas
+    se déguiser en `b""`/`{}`/`""`. Avant le câblage de la table (`_attempt` +
+    `_fallback_call`), seules six façades gardaient cette garde écrite à la
+    main ; ces quatre-là laissaient passer un remplissage silencieux sur un
+    crash total -- cette assertion documentait le bug, pas le contrat."""
+
     class A(BaseFake):
         def estimate_depth(self, image_data):
             raise RuntimeError("x")
@@ -818,10 +826,14 @@ def test_remaining_delegated_methods_return_defaults_when_all_fail():
             raise RuntimeError("x")
 
     fb = FallbackInferenceAdapter([A("A")])
-    assert fb.estimate_depth(b"i") == b""  # bytes default
-    assert fb.clone_voice("t", b"r") == b""
-    assert fb.generate_3d_scene(b"i", b"d") == {}  # dict default
-    assert fb.transform_image_to_anime(b"i", "s") == ""  # str default
+    with pytest.raises(InferenceError, match="estimate_depth"):
+        fb.estimate_depth(b"i")
+    with pytest.raises(InferenceError, match="clone_voice"):
+        fb.clone_voice("t", b"r")
+    with pytest.raises(InferenceError, match="generate_3d_scene"):
+        fb.generate_3d_scene(b"i", b"d")
+    with pytest.raises(InferenceError, match="transform_image_to_anime"):
+        fb.transform_image_to_anime(b"i", "s")
 
 
 # === generate_image: paid chain + self-hosted worker failover ================
