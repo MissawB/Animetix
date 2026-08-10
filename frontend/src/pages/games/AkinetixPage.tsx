@@ -20,8 +20,16 @@ import { Badge } from '../../components/ui/Badge';
 
 const AkinetixPage: React.FC = () => {
   const { t } = useTranslation();
-  const { gameState, isLoading, error, loadGame, restartGame, submitAnswer, submitConfirmation } =
-    useAkinetixStore();
+  const {
+    gameState,
+    isLoading,
+    error,
+    loadGame,
+    restartGame,
+    submitAnswer,
+    submitConfirmation,
+    rejectGuess,
+  } = useAkinetixStore();
   const location = useLocation();
   const navState = location.state as { mediaType?: string; difficulty?: string } | null;
   const mediaType = navState?.mediaType;
@@ -220,6 +228,27 @@ const AkinetixPage: React.FC = () => {
                   )}
                 </div>
 
+                {/* Une proposition refusée écarte le titre et relance la partie :
+                    le joueur doit voir que son « non » a servi à quelque chose. */}
+                {!gameState.gameOver && gameState.rejectedGuesses.length > 0 && (
+                  <div className="-mt-8 mb-10 text-sm text-surface-muted animate-fade-in">
+                    {t('games.akinetix.ruled_out', 'Écarté :')}{' '}
+                    <span className="font-bold text-accent-ink">
+                      {gameState.rejectedGuesses.join(', ')}
+                    </span>
+                    {typeof gameState.guessesLeft === 'number' && (
+                      <>
+                        {' — '}
+                        {t('games.akinetix.guesses_left', {
+                          count: gameState.guessesLeft,
+                          defaultValue: '{{count}} proposition restante',
+                          defaultValue_other: '{{count}} propositions restantes',
+                        })}
+                      </>
+                    )}
+                  </div>
+                )}
+
                 {/* Action Buttons */}
                 <div className="w-full max-w-2xl mx-auto">
                   {!gameState.gameOver ? (
@@ -316,7 +345,13 @@ const AkinetixPage: React.FC = () => {
                       <Button
                         variant="outline"
                         size="lg"
-                        onClick={() => setShowActualTargetInput(true)}
+                        onClick={async () => {
+                          // Refuser relance le questionnement tant que le
+                          // moteur a du budget ; on ne demande son personnage
+                          // au joueur que lorsqu'il n'en a plus.
+                          const resumed = await rejectGuess();
+                          if (!resumed) setShowActualTargetInput(true);
+                        }}
                         className="py-6 !border-shu/50 !text-accent-ink hover:!bg-shu/10 font-black uppercase tracking-widest"
                       >
                         {t('games.akinetix.ai_wrong', "NON, L'IA S'EST TROMPÉE")}

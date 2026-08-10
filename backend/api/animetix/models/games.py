@@ -134,6 +134,13 @@ class GameplaySession(models.Model):
     target_item = models.CharField(max_length=255)
     history = models.JSONField()
     was_won = models.BooleanField(default=False)
+    # Contexte de fin de partie : difficulté, mode de défaite, titres proposés
+    # puis refusés, nombre de questions posées. Sans ces champs, `was_won` ne
+    # distingue pas un moteur qui s'est trompé de nom d'un moteur à court de
+    # tours — deux défaites qui n'appellent pas le même correctif. Tout ce que
+    # l'on sait aujourd'hui de cette répartition vient d'une **simulation**.
+    # Nullable : les parties antérieures au 2026-08-09 n'en portent pas.
+    details = models.JSONField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):

@@ -72,12 +72,31 @@ def expected_information_gain(
     h_total: float,
     p_tp: float = P_TRUE_POSITIVE,
     p_fp: float = P_FALSE_POSITIVE,
+    p_answer: float = 1.0,
 ) -> float:
     """EIG exact d'une question binaire bruitée, en forme fermée.
 
     EIG = H(prior) - E_réponse[H(posterior | réponse)], avec
     P(oui|membre) = p_tp et P(oui|non-membre) = p_fp.
+
+    ``p_answer`` est la probabilité que le joueur donne une réponse
+    *informative*. Le moteur mappe « je ne sais pas » sur une vraisemblance
+    0,5/0,5 : cette réponse laisse le posterior **inchangé**, donc son gain
+    vaut exactement zéro. Avec une probabilité d'ignorance q indépendante de
+    l'hypothèse, E[H(post)] = q·H + (1-q)·E_binaire[H(post)], d'où
+    EIG = (1-q) · EIG_binaire — le facteur est exact, pas une approximation.
+
+    **À savoir avant d'y toucher** : un ``p_answer`` identique pour tous les
+    attributs multiplie tous les scores par la même constante et ne change
+    **aucun** choix. Ce paramètre n'a d'effet que s'il **varie** d'un attribut
+    à l'autre — typiquement par espace de noms (un joueur connaît le genre de
+    son œuvre, rarement le studio). C'est aussi pourquoi l'EIG binaire reste
+    exact tant que le style de réponse ne dépend pas de la question posée.
     """
+    if not 0.0 <= p_answer <= 1.0:
+        raise ValueError(f"p_answer hors [0,1] : {p_answer}")
+    if p_answer == 0.0:
+        return 0.0
     m = min(max(mass, 0.0), 1.0)
     h_in = max(h_partial, 0.0)
     h_out = max(h_total - h_in, 0.0)
@@ -92,7 +111,7 @@ def expected_information_gain(
         ) + _posterior_entropy_part(lik_other, 1.0 - m, h_out, evidence)
         expected_posterior_entropy += evidence * h_post
 
-    return max(h_total - expected_posterior_entropy, 0.0)
+    return p_answer * max(h_total - expected_posterior_entropy, 0.0)
 
 
 def select_question(

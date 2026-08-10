@@ -44,6 +44,10 @@ export interface AkinetixState extends GameState {
   aiGuess: string | null;
   /** Progression 0..1 : à quel point l'IA est proche de deviner. */
   confidence: number;
+  /** Titres déjà proposés et refusés : une devinette fausse relance la partie. */
+  rejectedGuesses: string[];
+  /** Propositions restantes avant que le moteur ne s'avoue vaincu. */
+  guessesLeft: number | null;
 }
 
 export interface EmojiState {
@@ -81,14 +85,7 @@ export interface VisionState extends GameState {
 }
 
 export type ClassicHintKey =
-  | 'year'
-  | 'origin'
-  | 'tags'
-  | 'genres'
-  | 'studio'
-  | 'letter'
-  | 'words'
-  | 'desc';
+  'year' | 'origin' | 'tags' | 'genres' | 'studio' | 'letter' | 'words' | 'desc';
 
 export interface ClassicHint {
   label: string;

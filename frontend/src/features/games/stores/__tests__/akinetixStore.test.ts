@@ -9,6 +9,7 @@ vi.mock('../../services/akinetixService', () => ({
     startGame: vi.fn(),
     submitAnswer: vi.fn(),
     submitConfirmation: vi.fn(),
+    rejectGuess: vi.fn(),
   },
 }));
 
@@ -20,7 +21,7 @@ const makeState = (overrides: Partial<AkinetixState> = {}): AkinetixState =>
     history: [],
     aiGuess: null,
     ...overrides,
-  } as AkinetixState);
+  }) as AkinetixState;
 
 describe('useAkinetixStore', () => {
   beforeEach(() => {
@@ -136,5 +137,42 @@ describe('useAkinetixStore', () => {
     expect(mockedService.startGame).not.toHaveBeenCalled();
     expect(useAkinetixStore.getState().error).toBe('cheat detected');
     expect(useAkinetixStore.getState().isLoading).toBe(false);
+  });
+  it('rejectGuess resumes the game without restarting it', async () => {
+    // Une devinette fausse n'est plus une fin de partie : le nouvel etat
+    // remplace l'ancien SANS passer par startGame, sinon on perdrait tout
+    // l'historique de questions deja posees.
+    const resumed = makeState({
+      currentQuestion: 'Une autre question ?',
+      rejectedGuesses: ['Naruto'],
+      guessesLeft: 2,
+    });
+    mockedService.rejectGuess.mockResolvedValue(resumed);
+
+    const didResume = await useAkinetixStore.getState().rejectGuess();
+
+    expect(didResume).toBe(true);
+    expect(useAkinetixStore.getState().gameState).toEqual(resumed);
+    expect(mockedService.startGame).not.toHaveBeenCalled();
+    expect(useAkinetixStore.getState().error).toBeNull();
+  });
+
+  it('rejectGuess reports exhaustion without touching the state', async () => {
+    const before = makeState({ currentQuestion: 'avant' });
+    useAkinetixStore.setState({ gameState: before });
+    mockedService.rejectGuess.mockResolvedValue(null);
+
+    expect(await useAkinetixStore.getState().rejectGuess()).toBe(false);
+    expect(useAkinetixStore.getState().gameState).toEqual(before);
+  });
+
+  it('rejectGuess treats a rejected request as exhaustion, not as an error', async () => {
+    // Le 400 « must specify the character » est la suite NORMALE du jeu : le
+    // moteur n'a plus de proposition. L'afficher comme une erreur ferait
+    // croire a une panne.
+    mockedService.rejectGuess.mockRejectedValue(new Error('must specify the character'));
+
+    expect(await useAkinetixStore.getState().rejectGuess()).toBe(false);
+    expect(useAkinetixStore.getState().error).toBeNull();
   });
 });

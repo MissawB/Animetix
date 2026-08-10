@@ -116,7 +116,11 @@ const FROZEN: Record<string, number> = {
   // ci-dessus).
   'features/media/library/MigrationCandidateList.tsx': 3,
   'features/media/library/MigrationDialog.tsx': 1,
-  'features/research/pages/ResearchPapersPage.tsx': 1,
+  // Le point sélectionné de la bande de corpus, en classe SVG arbitraire
+  // (`fill-[#E8442B]`). Déplacé le 2026-08-10 de `ResearchPapersPage` vers ce
+  // composant : le compte n'a pas changé, son fichier si — et c'est ce garde
+  // qui l'a signalé, l'extraction n'ayant rien touché d'autre.
+  'features/research/components/CorpusStrip.tsx': 1,
   'pages/auth/AccountSettingsPage.tsx': 1,
   'pages/auth/AIUsagePage.tsx': 3,
   'pages/auth/LoginPage.tsx': 2,
