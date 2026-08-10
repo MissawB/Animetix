@@ -651,8 +651,11 @@ class UnifiedInferenceAdapter(
         prod ran unnoticed for two weeks (`qwen3.5:9b` pinned on an image that
         only baked `qwen2.5:7b-instruct`), because this probe reported "online"
         throughout. FallbackAdapter routes only to adapters whose status is
-        "online", so degrading here takes the engine out of rotation instead of
-        sending it traffic it cannot serve.
+        "online", so degrading here takes the engine out of rotation whenever a
+        healthy engine can serve the same method. Until 2026-08-10 that was a
+        claim this file made and `FallbackInferenceAdapter` did not honour: its
+        ordering was `online + offline`, which merely put the sick engine LAST
+        and therefore handed it every request as soon as it was alone.
         """
         served = {m.get("name") for m in probe.get("models", []) if isinstance(m, dict)}
         # An empty list means the enrichment could not parse the body (it is

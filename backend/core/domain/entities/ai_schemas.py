@@ -297,6 +297,14 @@ class InferenceMetadata(BaseModel):
     usage: Optional[Dict[str, int]] = None
     thinking: Optional[str] = None
     diagnostics: Optional[Dict[str, Any]] = None
+    degraded: bool = Field(
+        default=False,
+        description=(
+            "Vrai quand l'orchestrateur n'avait plus aucun moteur sain et a servi "
+            "depuis l'ensemble dégradé. La réponse est réelle, mais produite par un "
+            "moteur qui s'est lui-même déclaré malade."
+        ),
+    )
 
 
 class InferenceResponse(BaseModel):

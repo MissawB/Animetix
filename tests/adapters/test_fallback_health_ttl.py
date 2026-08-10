@@ -1,6 +1,6 @@
 """TTL cache for FallbackInferenceAdapter health checks.
 
-Health is re-probed at most once per TTL window. Routing (`_online_adapters`)
+Health is re-probed at most once per TTL window. Routing (`_route`)
 and the public `health_check()` both read the cached state. Uses real
 InferencePort subclasses (not mocks) and an injectable monotonic clock.
 """
@@ -93,18 +93,22 @@ def test_recovered_adapter_rejoins_online_segment_after_ttl():
     a = SpyAdapter("A", online=True)
     b = SpyAdapter("B", online=False)  # offline at init
     fb = FallbackInferenceAdapter([a, b], health_ttl=30.0, clock=clock)
-    # At init, only A is online -> A first, B last.
-    assert fb._get_ordered_adapters([a, b]) == [a, b]
+    # At init, only A is healthy -> B is out of rotation entirely.
+    assert fb._route("generate") == ([a], False)
     assert b not in fb._online_adapters
 
     b._online = True  # B recovers
     clock.advance(31.0)  # cross the TTL boundary
-    ordered = fb._get_ordered_adapters([a, b])
-    assert set(ordered[:2]) == {a, b}  # both online now
+    adapters, degraded = fb._route("generate")
+    assert set(adapters) == {a, b}  # both online now
+    assert degraded is False
     assert b in fb._online_adapters
 
 
-def test_failed_adapter_drops_to_offline_segment_after_ttl():
+def test_failed_adapter_is_dropped_from_routing_after_ttl():
+    """Changement délibéré du 2026-08-10 : un moteur malade ne reçoit plus de
+    trafic tant qu'un moteur sain sert la même méthode. Avant, l'ordre
+    `online + offline` le mettait simplement en dernier."""
     clock = FakeClock()
     a = SpyAdapter("A", online=True)
     b = SpyAdapter("B", online=True)
@@ -113,8 +117,7 @@ def test_failed_adapter_drops_to_offline_segment_after_ttl():
 
     b._online = False  # B dies
     clock.advance(31.0)
-    ordered = fb._get_ordered_adapters([a, b])
-    assert ordered == [a, b]  # A (online) before B (offline)
+    assert fb._route("generate") == ([a], False)
     assert b not in fb._online_adapters
 
 

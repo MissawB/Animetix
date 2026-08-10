@@ -93,15 +93,52 @@ class FallbackInferenceAdapter(InferencePort):
             self._cached_statuses = statuses
             self._last_health_ts = self._clock()
 
-    def _get_ordered_adapters(
-        self, adapters: List[InferencePort]
-    ) -> List[InferencePort]:
-        # Rafraîchit l'état de santé (throttlé par TTL) avant de router.
+    def _route(self, method_name: str) -> tuple[List[InferencePort], bool]:
+        """Adaptateurs à essayer pour `method_name`, et si on sert en dégradé.
+
+        Un moteur qui s'est déclaré `degraded` ou `offline` ne reçoit plus de
+        trafic tant qu'un moteur SAIN sert la même méthode. C'est ce que le
+        docstring de `UnifiedInferenceAdapter._downgrade_if_model_unserved`
+        affirmait déjà, et que le tri `online + offline` d'avant ne faisait
+        pas : il mettait le moteur malade en dernier, donc lui donnait tout le
+        trafic dès qu'il était seul.
+
+        Le filtrage est PAR APPEL : un moteur sain qui n'implémente pas la
+        méthode demandée ne doit pas faire disparaître le seul qui
+        l'implémente. Si plus rien de sain ne reste, on sert quand même — mais
+        en le disant.
+
+        `_refresh_health_if_stale` a son propre filet : si AUCUN moteur ne
+        s'est déclaré sain, il admet tout le monde dans `_online_adapters`
+        (`:89-91`) pour ne jamais laisser la liste de routage vide. Ce filet
+        est correct pour lui-même, mais s'y fier ici masquerait justement le
+        cas qu'on veut détecter : `_online_adapters` contiendrait alors tout
+        le monde, et on ne verrait jamais le dégradé total. `_cached_statuses`
+        n'est pas repeint par ce filet : on s'en sert pour savoir si un moteur
+        est *réellement* en ligne avant de faire confiance à
+        `_online_adapters`.
+        """
+        candidates = self._capabilities.for_method(method_name) or self.adapters
         self._refresh_health_if_stale()
-        # Tente d'abord les adaptateurs en ligne, puis les autres en dernier recours
-        online = [a for a in adapters if a in self._online_adapters]
-        offline = [a for a in adapters if a not in self._online_adapters]
-        return online + offline
+        genuinely_online = any(
+            s.get("status") == "online" for s in self._cached_statuses
+        )
+        healthy = (
+            [a for a in candidates if a in self._online_adapters]
+            if genuinely_online
+            else []
+        )
+        if healthy:
+            return healthy, False
+        if candidates and self.obs_service:
+            self.obs_service.log_error(
+                error_type="DegradedRouting",
+                message=(
+                    f"Aucun moteur sain pour {method_name} : "
+                    "service assuré depuis l'ensemble dégradé."
+                ),
+            )
+        return list(candidates), True
 
     def _report_failure(
         self,
@@ -142,11 +179,7 @@ class FallbackInferenceAdapter(InferencePort):
         **kwargs,
     ) -> InferenceResponse:
         last_error = ""
-        capable_adapters = self._capabilities.for_method("generate")
-        if not capable_adapters:
-            capable_adapters = self.adapters
-
-        ordered_adapters = self._get_ordered_adapters(capable_adapters)
+        ordered_adapters, degraded = self._route("generate")
         for adapter in ordered_adapters:
             if not hasattr(adapter, "generate") or not callable(
                 getattr(adapter, "generate")
@@ -194,6 +227,14 @@ class FallbackInferenceAdapter(InferencePort):
                     self.obs_service.log_inference(
                         model_id=adapter_name, latency=latency, tokens=total_tokens
                     )
+                if degraded:
+                    result = result.model_copy(
+                        update={
+                            "metadata": result.metadata.model_copy(
+                                update={"degraded": True}
+                            )
+                        }
+                    )
                 return result
 
             except Exception as e:
@@ -218,11 +259,7 @@ class FallbackInferenceAdapter(InferencePort):
         **kwargs,
     ):
         """Streaming avec repli intelligent."""
-        capable_adapters = self._capabilities.for_method("stream_generate")
-        if not capable_adapters:
-            capable_adapters = self.adapters
-
-        ordered_adapters = self._get_ordered_adapters(capable_adapters)
+        ordered_adapters, degraded = self._route("stream_generate")
         for adapter in ordered_adapters:
             if not hasattr(adapter, "stream_generate") or not callable(
                 getattr(adapter, "stream_generate")
@@ -248,6 +285,15 @@ class FallbackInferenceAdapter(InferencePort):
 
                 # Validation du premier chunk (InferenceResponse)
                 if first_chunk and not first_chunk.is_error:
+                    if degraded:
+                        first_chunk = first_chunk.model_copy(
+                            update={
+                                "metadata": first_chunk.metadata.model_copy(
+                                    update={"degraded": True}
+                                )
+                            }
+                        )
+
                     # Les deux valeurs sont figées par défaut : ce générateur est
                     # RENDU au lieu d'être consommé ici, donc il survit à la
                     # boucle. Le `return` juste dessous garantit aujourd'hui
@@ -305,12 +351,8 @@ class FallbackInferenceAdapter(InferencePort):
         """Streaming async avec repli intelligent (miroir async de stream_generate)."""
         import asyncio  # noqa: E402
 
-        capable_adapters = self._capabilities.for_method("stream_generate")
-        if not capable_adapters:
-            capable_adapters = self.adapters
-
-        ordered_adapters = await asyncio.to_thread(
-            self._get_ordered_adapters, capable_adapters
+        ordered_adapters, degraded = await asyncio.to_thread(
+            self._route, "stream_generate"
         )
         for adapter in ordered_adapters:
             if not hasattr(adapter, "astream_generate") or not callable(
@@ -339,6 +381,14 @@ class FallbackInferenceAdapter(InferencePort):
                         f"✅ [Async Stream Fallback] {adapter.__class__.__name__} "
                         f"success in {latency:.2f}s"
                     )
+                    if degraded:
+                        first_chunk = first_chunk.model_copy(
+                            update={
+                                "metadata": first_chunk.metadata.model_copy(
+                                    update={"degraded": True}
+                                )
+                            }
+                        )
                     yield first_chunk
                     try:
                         async for chunk in agen:
@@ -465,11 +515,7 @@ class FallbackInferenceAdapter(InferencePort):
             raise e
 
     def _fallback_call(self, method_name: str, *args, **kwargs):
-        capable_adapters = self._capabilities.for_method(method_name)
-        if not capable_adapters:
-            capable_adapters = self.adapters
-
-        ordered_adapters = self._get_ordered_adapters(capable_adapters)
+        ordered_adapters, _degraded = self._route(method_name)
         last_error = ""  # Initialize last_error
         for adapter in ordered_adapters:
             if not hasattr(adapter, method_name) or not callable(
@@ -762,7 +808,7 @@ class FallbackInferenceAdapter(InferencePort):
             return []
 
         last_error = ""
-        ordered_adapters = self._get_ordered_adapters(self.adapters)
+        ordered_adapters, _ = self._route("rerank_documents")
         for adapter in ordered_adapters:
             if not hasattr(adapter, "rerank_documents") or not callable(
                 getattr(adapter, "rerank_documents")
@@ -806,7 +852,7 @@ class FallbackInferenceAdapter(InferencePort):
     ) -> Any:
         """Génération structurée avec repli."""
         last_error = ""
-        ordered_adapters = self._get_ordered_adapters(self.adapters)
+        ordered_adapters, _ = self._route("generate_structured")
         for adapter in ordered_adapters:
             start_time = time.time()
             try:
