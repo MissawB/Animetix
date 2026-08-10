@@ -78,6 +78,26 @@
 
 ## 🟡 Moyens
 
+### SEO — le sitemap est livré, l'indexation ne l'est pas _(2026-08-10 ; design [`docs/specs/2026-08-10-sitemap-design.md`](docs/specs/2026-08-10-sitemap-design.md))_
+
+> **Livré** : `/sitemap.xml` et ses quatre sections (pages statiques en fr+en, Anime/Manga/Movie limités aux 2 000 plus populaires), alternates hreflang croisés, ligne `Sitemap:` dans le `robots.txt` du Worker, et la ligne `django_site` alignée sur `animetix.xyz` (migration `0063`). **Rien n'est déployé.**
+
+- [ ] **Deux déploiements manuels et distincts, avec un piège vert connu** — `wrangler deploy` depuis `scripts/deploy/cloudflare/animetix-proxy/` pour la ligne `Sitemap:`, **et** `gh workflow run ci.yml -f deploy_to_prod=true` pour la route elle-même. Tant que le web n'est pas déployé, `/sitemap.xml` retombe dans le catch-all i18n et le `robots.txt` pointera vers une **302** — le mode « vert pour une fonctionnalité morte » déjà rencontré sur le brain. Vérification **après** déploiement, jamais avant : `curl.exe -sI https://animetix.xyz/sitemap.xml` doit rendre **200**. Vérifier aussi que la migration `0063` est bien **appliquée en prod** : le conteneur joue `migrate` au démarrage, mais la base distante a déjà accumulé du retard de migrations (épisode `django_site` manquant, fake-appliqué). Si elle manque, `get_current_site()` rend `example.com`, Google rejette le fichier **entier**, et rien ne le signale — 200 OK, XML valide, zéro indexation.
+
+- [ ] **Aucune page n'a de titre ni de description propre — c'est ça qui borne le gain, pas le sitemap** — tout le site sert le `<title>Animetix - Quiz Anime &amp; Manga</title>` de [`frontend/index.html:11`](frontend/index.html#L11) ; il n'existe aucun gestionnaire de `<head>` (`grep -ri helmet frontend/src` ne rend rien) et pas une balise `<meta name="description">`. Le sitemap va donc présenter **~6 000 fiches au titre identique** à un moteur qui déduplique sur le titre. À faire : un gestionnaire de head, un titre et une description par route, un `<link rel="canonical">`. C'est ce chantier qui convertit le sitemap en indexation ; sans lui, il ne fait que déclarer des URLs.
+
+- [ ] **Les alternates hreflang ne vivent que dans le sitemap** — Google accepte les deux emplacements, mais le HTML sert de garde : une page atteinte par un lien externe n'annonce pas sa version anglaise. À poser dans le `<head>` en même temps que le point ci-dessus.
+
+- [ ] **Deux routes servent la même fiche** — `MediaRoutes.tsx` déclare `/media/:mediaId/` **et** `/media/:mediaType/:itemId/`. La première n'est produite par aucun lien connu de l'application, mais elle reste servie : un lien externe l'empruntant crée une seconde URL pour la même œuvre, qui se cannibalisent. Le sitemap ne déclare que la forme à deux segments ; reste à trancher le sort de l'autre (redirection côté SPA, ou retrait).
+
+- [ ] **Pas de données structurées, pas de cartes de partage** — aucune balise Open Graph ni Twitter card (partager un lien Animetix n'affiche ni titre ni vignette), et aucun JSON-LD `schema.org` sur les fiches (`TVSeries` / `Book` / `Movie`, plus `BreadcrumbList`). Ce sont les deux gains les moins chers **une fois** le gestionnaire de head en place — pas avant, ils vivent au même endroit.
+
+- [ ] **Personnages, staff et chapitres restent hors du sitemap** — décision du 2026-08-10, **conditionnelle** : ce sont le plus gros volume du catalogue (41 Mo de personnages bruts) et les fiches les plus pauvres. À rouvrir **après** le chantier des métadonnées, pas avant. Le coût de l'ouverture est faible et connu : le plafond est un setting (`SITEMAP_MEDIA_LIMIT`), et un type de média supplémentaire vaut une sous-classe de deux lignes plus une entrée dans `SITEMAPS` (`backend/api/animetix/sitemaps.py`).
+
+- [ ] **Le sitemap n'est soumis à rien, et rien ne mesure ce que Googlebot voit** — action externe : déclarer `https://animetix.xyz/sitemap.xml` dans la Google Search Console (et Bing Webmaster Tools), puis relever ce qui est **réellement indexé**. C'est la seule vérification disponible du rendu côté client : Googlebot exécute le JS, mais avec un délai et sans garantie, et l'application est une SPA sans aucun pré-rendu. Tant que ce relevé n'existe pas, « le site est indexable » est une hypothèse, pas un fait.
+
+- [ ] **Les pages statiques n'ont pas de `lastmod`** — les fiches en ont un (`MediaItem.updated_at`), les pages statiques non : leur date de dernière modification vit dans git, pas en base. Peu prioritaire — Google l'ignore quand il ne lui fait pas confiance — mais c'est le seul champ manquant du format.
+
 ### Import Suwayomi cassé côté service — camelCase contre snake_case _(trouvé et corrigé 2026-08-07)_
 
 - [x] **`exploreService.importSuwayomiManga` envoyait `{sourceId, mangaUrl}`, la vue lit `source_id` / `suwayomi_manga_id`** — _(corrigé 2026-08-07, `f3be1cac`)_ **Le bug était réel, et daté.** Reproduit d'abord — une requête portant le payload exact du front rend `400` — puis situé par git : avant le commit `07a0ff37` du 2026-07-25 (« split domain types & extract feature services »), les appels **inline** envoyaient `{ source_id, suwayomi_manga_id }`. C'est l'extraction du service qui a renommé les clés. **Treize jours** de régression sur les deux chemins concernés : lire un chapitre depuis l'explorateur, et confirmer une file de téléchargement.

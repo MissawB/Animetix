@@ -225,6 +225,7 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "django.contrib.sites",
+    "django.contrib.sitemaps",
     # THIRD PARTY
     "animetix",
     "channels",
@@ -235,6 +236,16 @@ INSTALLED_APPS = [
 ]
 
 SITE_ID = 1
+
+# Domaine canonique. Il alimente la ligne django_site (migration 0063), donc les
+# URLs absolues du sitemap : sans lui, get_current_site() rend le "example.com"
+# posé par la migration initiale de Django et Google rejette le fichier entier.
+SITE_DOMAIN = env("SITE_DOMAIN", default="animetix.xyz")
+
+# Nombre d'œuvres déclarées au sitemap par type de média (les plus populaires).
+# Volontairement bas : aucune fiche n'a encore de <title> propre, inonder
+# l'index de pages au titre identique gaspillerait le budget de crawl.
+SITEMAP_MEDIA_LIMIT = env.int("SITEMAP_MEDIA_LIMIT", default=2000)
 
 AUTHENTICATION_BACKENDS = [
     "django.contrib.auth.backends.ModelBackend",
