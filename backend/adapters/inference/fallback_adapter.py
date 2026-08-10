@@ -286,6 +286,16 @@ class FallbackInferenceAdapter(InferencePort):
                     )
                 return result
 
+            except (InferenceNotImplementedError, NotImplementedError) as e:
+                # Capacité absente : moteur suivant, sans alerte de panne.
+                logger.debug(
+                    "⚙️ [Fallback] %s.generate n'implémente pas cette capacité : %s",
+                    adapter_name,
+                    e,
+                )
+                last_error = str(e)
+                continue
+
             except Exception as e:
                 latency = time.time() - start_time
                 last_error = str(e)
@@ -368,6 +378,15 @@ class FallbackInferenceAdapter(InferencePort):
                     "StopIteration (Pas de réponse)",
                     time.time() - start_time,
                     prompt,
+                )
+                continue
+            except (InferenceNotImplementedError, NotImplementedError) as e:
+                # Capacité absente : moteur suivant, sans alerte de panne.
+                logger.debug(
+                    "⚙️ [Fallback] %s.stream_generate n'implémente pas cette "
+                    "capacité : %s",
+                    adapter.__class__.__name__,
+                    e,
                 )
                 continue
             except Exception as e:
@@ -457,6 +476,15 @@ class FallbackInferenceAdapter(InferencePort):
                     "StopAsyncIteration (Pas de réponse)",
                     time.time() - start_time,
                     prompt,
+                )
+                continue
+            except (InferenceNotImplementedError, NotImplementedError) as e:
+                # Capacité absente : moteur suivant, sans alerte de panne.
+                logger.debug(
+                    "⚙️ [Fallback] %s.astream_generate n'implémente pas cette "
+                    "capacité : %s",
+                    adapter.__class__.__name__,
+                    e,
                 )
                 continue
             except Exception as e:
@@ -866,45 +894,27 @@ class FallbackInferenceAdapter(InferencePort):
         return self.adapters[0] if self.adapters else None
 
     def rerank_documents(self, query: str, documents: List[str]) -> List[float]:
-        """Ré-ordonne les documents avec repli si nécessaire."""
+        """Ré-ordonne les documents avec repli si nécessaire.
+
+        Le contrôle de longueur reste DANS la boucle : un score de mauvaise
+        taille doit faire tomber sur le moteur suivant, pas sortir de la
+        chaîne.
+        """
         if not documents:
             return []
 
-        last_error = ""
-        ordered_adapters, _ = self._route("rerank_documents")
-        for adapter in ordered_adapters:
-            if not hasattr(adapter, "rerank_documents") or not callable(
-                getattr(adapter, "rerank_documents")
-            ):
-                continue
-
-            adapter_name = adapter.__class__.__name__
-            start_time = time.time()
-            try:
-                logger.info(f"🔄 [Fallback] Trying {adapter_name}.rerank_documents...")
-                scores = adapter.rerank_documents(query, documents)
-                latency = time.time() - start_time
-
-                if scores and len(scores) == len(documents):
-                    logger.info(
-                        f"✅ [Fallback] {adapter_name}.rerank_documents success in {latency:.2f}s!"
-                    )
-                    return scores
-
-                last_error = "Résultat vide ou taille incorrecte"
-                self._report_failure(adapter, "rerank_documents", last_error, latency)
-            except Exception as e:
-                latency = time.time() - start_time
-                last_error = str(e)
-                self._report_failure(
-                    adapter, "rerank_documents", f"CRASH: {last_error}", latency
-                )
-                continue
-
-        logger.warning(
-            f"⚠️ All rerankers failed. Falling back to default scoring (0.0). Last error: {last_error}"
+        scores = self._fallback_call(
+            "rerank_documents",
+            query,
+            documents,
+            validate=lambda s: len(s) == len(documents),
         )
-        return [0.0] * len(documents)
+        if scores is None:
+            logger.warning(
+                "⚠️ Tous les rerankers ont échoué. Repli sur un score neutre (0.0)."
+            )
+            return [0.0] * len(documents)
+        return scores
 
     def generate_structured(
         self,
@@ -914,44 +924,12 @@ class FallbackInferenceAdapter(InferencePort):
         max_retries: int = 3,
     ) -> Any:
         """Génération structurée avec repli."""
-        last_error = ""
-        ordered_adapters, _ = self._route("generate_structured")
-        for adapter in ordered_adapters:
-            start_time = time.time()
-            try:
-                # Vérifier si l'adaptateur supporte la génération structurée
-                if not hasattr(adapter, "generate_structured"):
-                    continue
-
-                logger.info(
-                    f"🔄 [Fallback Structured] Trying {adapter.__class__.__name__}..."
-                )
-                result = adapter.generate_structured(
-                    prompt, response_model, system_prompt, max_retries
-                )
-                latency = time.time() - start_time
-
-                if result is not None:
-                    logger.info(
-                        f"✅ [Fallback Structured] {adapter.__class__.__name__} success in {latency:.2f}s"
-                    )
-                    return result
-
-                self._report_failure(
-                    adapter, "generate_structured", "Résultat None", latency, prompt
-                )
-            except Exception as e:
-                latency = time.time() - start_time
-                last_error = str(e)
-                self._report_failure(
-                    adapter,
-                    "generate_structured",
-                    f"CRASH: {last_error}",
-                    latency,
-                    prompt,
-                )
-                continue
-
-        raise Exception(
-            f"Échec critique : Tous les adaptateurs ont échoué pour la génération structurée. Dernière erreur: {last_error}"
+        result = self._fallback_call(
+            "generate_structured", prompt, response_model, system_prompt, max_retries
         )
+        if result is None:
+            raise InferenceError(
+                "Échec critique : aucun adaptateur n'a servi la génération "
+                "structurée."
+            )
+        return result

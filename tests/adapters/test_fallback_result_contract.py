@@ -7,6 +7,7 @@ façades levaient trop tard — quand le repli n'avait déjà plus lieu.
 
 import pytest
 from adapters.inference.fallback_adapter import FallbackInferenceAdapter
+from core.domain.entities.ai_schemas import InferenceResponse
 from core.domain.exceptions import InferenceError
 from core.ports.inference_port import InferenceNotImplementedError, InferencePort
 
@@ -209,3 +210,60 @@ def test_a_real_crash_is_still_reported():
     fb = FallbackInferenceAdapter([Broken("a"), Working("b")], obs_service=obs)
     fb.get_diagnostics("p", "c")
     assert any(e["type"] == "InferenceAdapterFailure" for e in obs.errors)
+
+
+# === generate / rerank / structured : même classement des issues =============
+
+
+def test_generate_does_not_alert_on_a_missing_capability():
+    obs = _Obs()
+
+    class NoCredentials(BaseFake):
+        def generate(self, prompt, system_prompt="sys", **kwargs):
+            raise InferenceNotImplementedError("Google GenAI client not initialized")
+
+    class Working(BaseFake):
+        def generate(self, prompt, system_prompt="sys", **kwargs):
+            return InferenceResponse(text="ok")
+
+    fb = FallbackInferenceAdapter(
+        [NoCredentials("gemini"), Working("brain")], obs_service=obs
+    )
+    assert fb.generate("Q").text == "ok"
+    assert obs.errors == []
+
+
+def test_rerank_does_not_alert_on_a_missing_capability():
+    obs = _Obs()
+
+    class NoRerank(BaseFake):
+        def rerank_documents(self, query, documents):
+            raise InferenceNotImplementedError("pas de reranker ici")
+
+    class Working(BaseFake):
+        def rerank_documents(self, query, documents):
+            return [0.9, 0.1]
+
+    fb = FallbackInferenceAdapter([NoRerank("a"), Working("b")], obs_service=obs)
+    assert fb.rerank_documents("q", ["d1", "d2"]) == [0.9, 0.1]
+    assert obs.errors == []
+
+
+def test_structured_does_not_alert_on_a_missing_capability():
+    obs = _Obs()
+
+    class NoStructured(BaseFake):
+        def generate_structured(
+            self, prompt, response_model, system_prompt="sys", max_retries=3
+        ):
+            raise InferenceNotImplementedError("pas de mode structuré")
+
+    class Working(BaseFake):
+        def generate_structured(
+            self, prompt, response_model, system_prompt="sys", max_retries=3
+        ):
+            return {"ok": True}
+
+    fb = FallbackInferenceAdapter([NoStructured("a"), Working("b")], obs_service=obs)
+    assert fb.generate_structured("p", dict) == {"ok": True}
+    assert obs.errors == []
