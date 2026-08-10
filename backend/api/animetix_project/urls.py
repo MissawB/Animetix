@@ -25,7 +25,10 @@ router.register(r"curation", api_views.DataCurationTicketViewSet, basename="cura
 
 from animetix.api.admin_api import AdEventLoggingAPIView  # noqa: E402
 from animetix.api.mlops import AdaptersView, DPOFeedbackLoopView  # noqa: E402
+from animetix.sitemaps import SITEMAPS  # noqa: E402
 from django.contrib.admin.views.decorators import staff_member_required  # noqa: E402
+from django.contrib.sitemaps import views as sitemap_views  # noqa: E402
+from django.views.decorators.cache import cache_page  # noqa: E402
 from django_prometheus import exports as prometheus_exports  # noqa: E402
 from drf_spectacular.views import (  # noqa: E402
     SpectacularAPIView,
@@ -35,10 +38,30 @@ from drf_spectacular.views import (  # noqa: E402
 
 from animetix_project.health import healthz  # noqa: E402
 
+SITEMAP_CACHE_SECONDS = 60 * 60 * 24
+
 urlpatterns = [
     # Outside i18n_patterns: the deploy smoke test must hit it without a
     # locale redirect (an unknown path 302s to /fr/... via the i18n catch-all).
     path("healthz/", healthz, name="healthz"),
+    # Sitemap — hors i18n_patterns pour la même raison que healthz : à
+    # l'intérieur, le catch-all SPA renverrait un 302 vers /fr/sitemap.xml, que
+    # Google lit comme « pas de sitemap » (c'est déjà ce qui a fait sortir
+    # robots.txt et ads.txt vers le Worker Cloudflare).
+    path(
+        "sitemap.xml",
+        cache_page(SITEMAP_CACHE_SECONDS)(sitemap_views.index),
+        {"sitemaps": SITEMAPS},
+        name="sitemap-index",
+    ),
+    # Le nom de cette route n'est pas décoratif : la vue d'index le reverse pour
+    # fabriquer les liens vers chaque section. La renommer lève NoReverseMatch.
+    path(
+        "sitemap-<section>.xml",
+        cache_page(SITEMAP_CACHE_SECONDS)(sitemap_views.sitemap),
+        {"sitemaps": SITEMAPS},
+        name="django.contrib.sitemaps.views.sitemap",
+    ),
     path("admin/", admin.site.urls),
     path("favicon.ico", RedirectView.as_view(url="/static/animetix/img/logo/logo.png")),
     path(

@@ -31,11 +31,16 @@ const ADS_TXT = "google.com, pub-7900304271811221, DIRECT, f08c47fec0942fa0\n";
 // robots.txt served from the edge for the same reason as ads.txt (the SPA
 // catch-all otherwise 302s it to /fr/, which crawlers read as "no robots.txt").
 // Everything is crawlable except the Django admin and the JSON API.
+// The Sitemap line points at the origin (Django serves /sitemap.xml outside
+// i18n_patterns, so it answers 200 rather than 302 to /fr/); the Worker proxies
+// that path through untouched.
 const ROBOTS_TXT = [
   "User-agent: *",
   "Disallow: /admin/",
   "Disallow: /api/",
   "Allow: /",
+  "",
+  "Sitemap: https://animetix.xyz/sitemap.xml",
   "",
 ].join("\n");
 

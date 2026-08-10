@@ -1,0 +1,222 @@
+"""Sitemap XML — routage, domaine canonique, contenu, et garde anti-dérive.
+
+Le test le plus important est le premier : la route doit répondre **200**. Placée
+par erreur dans ``i18n_patterns``, elle répondrait 302 vers ``/fr/sitemap.xml``,
+ce qu'un robot lit comme « pas de sitemap » — panne totale, aucun symptôme.
+"""
+
+import re
+from pathlib import Path
+
+import pytest
+from animetix.models import MediaItem
+from animetix.sitemaps import EXCLUDED_PATHS, EXCLUDED_PREFIXES, STATIC_PATHS
+from django.core.cache import cache
+from django.test import override_settings
+
+ROUTES_DIR = (
+    Path(__file__).resolve().parents[2] / "frontend" / "src" / "features"
+).resolve()
+
+
+@pytest.fixture(autouse=True)
+def _clear_sitemap_cache():
+    """Les vues sont enveloppées dans cache_page : sans purge, un test lit la
+    réponse fabriquée par le précédent (donc avec ses fixtures à lui)."""
+    cache.clear()
+    yield
+    cache.clear()
+
+
+def _locs(body: str) -> list[str]:
+    return re.findall(r"<loc>([^<]+)</loc>", body)
+
+
+# --- Routage ---------------------------------------------------------------
+
+
+@pytest.mark.django_db
+def test_sitemap_index_answers_200_and_not_a_locale_redirect(client):
+    response = client.get("/sitemap.xml")
+
+    assert response.status_code == 200, (
+        "302 ici = la route est tombée dans i18n_patterns et le catch-all SPA "
+        "la renvoie vers /fr/sitemap.xml"
+    )
+    assert response["Content-Type"].startswith("application/xml")
+
+
+@pytest.mark.django_db
+def test_index_lists_every_section(client):
+    body = client.get("/sitemap.xml").content.decode()
+
+    assert sorted(_locs(body)) == [
+        "https://animetix.xyz/sitemap-anime.xml",
+        "https://animetix.xyz/sitemap-manga.xml",
+        "https://animetix.xyz/sitemap-movie.xml",
+        "https://animetix.xyz/sitemap-static.xml",
+    ]
+
+
+@pytest.mark.django_db
+def test_every_section_answers_200(client):
+    for section in ("static", "anime", "manga", "movie"):
+        cache.clear()
+        assert client.get(f"/sitemap-{section}.xml").status_code == 200, section
+
+
+# --- Domaine canonique -----------------------------------------------------
+
+
+@pytest.mark.django_db
+def test_urls_carry_the_canonical_domain_not_the_django_default(client):
+    """La migration 0063 aligne django_site sur SITE_DOMAIN.
+
+    Sans elle, get_current_site() rend example.com et Google rejette le fichier
+    entier — 200 OK, XML valide, zéro indexation.
+    """
+    body = client.get("/sitemap-static.xml").content.decode()
+    urls = _locs(body)
+
+    assert urls
+    assert all(u.startswith("https://animetix.xyz/") for u in urls)
+    assert "example.com" not in body
+
+
+# --- Section statique ------------------------------------------------------
+
+
+@pytest.mark.django_db
+def test_static_section_serves_both_locales_with_alternates(client):
+    body = client.get("/sitemap-static.xml").content.decode()
+    urls = _locs(body)
+
+    assert "https://animetix.xyz/fr/explore/" in urls
+    assert "https://animetix.xyz/en/explore/" in urls
+    assert 'hreflang="en"' in body
+    assert 'hreflang="x-default"' in body
+
+
+@pytest.mark.django_db
+def test_static_section_declares_every_path_in_both_locales(client):
+    urls = _locs(client.get("/sitemap-static.xml").content.decode())
+
+    assert len(urls) == 2 * len(STATIC_PATHS)
+
+
+@pytest.mark.django_db
+def test_static_section_excludes_consoles_and_session_routes(client):
+    body = client.get("/sitemap-static.xml").content.decode()
+
+    for forbidden in ("/admin/", "/dev/", "/error/", "/auth/", ":roomCode", "/play/"):
+        assert forbidden not in body, forbidden
+
+
+# --- Sections catalogue ----------------------------------------------------
+
+
+@pytest.mark.django_db
+def test_media_section_is_ordered_by_popularity_and_capped():
+    from django.test import Client
+
+    for i in range(5):
+        MediaItem.objects.create(
+            external_id=f"a{i}",
+            media_type="Anime",
+            title=f"Anime {i}",
+            popularity=float(i),
+        )
+    MediaItem.objects.create(
+        external_id="m1", media_type="Manga", title="Manga", popularity=99.0
+    )
+
+    with override_settings(SITEMAP_MEDIA_LIMIT=3):
+        urls = _locs(Client().get("/sitemap-anime.xml").content.decode())
+
+    # 3 œuvres × 2 langues, les plus populaires d'abord, aucun manga.
+    # (Django alterne fr/en œuvre par œuvre, d'où le filtre plutôt qu'un urls[:3].)
+    assert len(urls) == 6
+    assert [u for u in urls if "/fr/" in u] == [
+        "https://animetix.xyz/fr/media/Anime/a4/",
+        "https://animetix.xyz/fr/media/Anime/a3/",
+        "https://animetix.xyz/fr/media/Anime/a2/",
+    ]
+    assert "/media/Manga/" not in "".join(urls)
+
+
+@pytest.mark.django_db
+def test_media_section_publishes_lastmod(client):
+    MediaItem.objects.create(
+        external_id="a1", media_type="Anime", title="A", popularity=1.0
+    )
+
+    body = client.get("/sitemap-anime.xml").content.decode()
+
+    assert "<lastmod>" in body
+
+
+@pytest.mark.django_db
+def test_empty_catalog_still_answers_200(client):
+    """Un déploiement dont la base catalogue n'est pas encore peuplée ne doit pas
+    servir une 500 aux robots."""
+    assert client.get("/sitemap-movie.xml").status_code == 200
+
+
+# --- Garde anti-dérive -----------------------------------------------------
+
+
+def _declared_react_routes() -> set[str]:
+    """Chemins littéraux déclarés par le routeur React.
+
+    Les routes paramétrées (``:id``) sont ignorées : elles ne peuvent pas être
+    énumérées sans requêter la base, et le catalogue a ses propres sections.
+    """
+    paths: set[str] = set()
+    for route_file in ROUTES_DIR.glob("*/routes/*.tsx"):
+        for match in re.finditer(
+            r'<Route\s+path="([^"]+)"', route_file.read_text(encoding="utf-8")
+        ):
+            path = match.group(1)
+            if ":" in path or path == "*":
+                continue
+            paths.add(path)
+    return paths
+
+
+def test_route_files_are_where_the_guard_expects_them():
+    """Sans cette vérification, un déplacement de dossier rendrait la garde
+    ci-dessous vacuously verte (zéro fichier lu, zéro route manquante)."""
+    assert ROUTES_DIR.is_dir()
+    assert len(_declared_react_routes()) > 100
+
+
+def test_no_public_route_is_silently_absent_from_the_sitemap():
+    """Toute route publique nouvelle doit atterrir dans STATIC_PATHS ou dans
+    EXCLUDED_PATHS *avec sa raison*. C'est le seul mécanisme qui empêche la liste
+    Python de se périmer à la prochaine page ajoutée."""
+    declared = set(STATIC_PATHS) | set(EXCLUDED_PATHS)
+    unclassified = sorted(
+        path
+        for path in _declared_react_routes() - declared
+        if not any(path.startswith(prefix) for prefix in EXCLUDED_PREFIXES)
+    )
+
+    assert not unclassified, (
+        "routes React ni déclarées ni exclues — ajouter chacune à STATIC_PATHS "
+        f"ou à EXCLUDED_PATHS (avec sa raison) dans animetix/sitemaps.py : {unclassified}"
+    )
+
+
+def test_sitemap_lists_no_route_the_router_does_not_serve():
+    """L'inverse : une entrée qui ne correspond à aucune route servirait un 404
+    aux robots. ``/`` est déclarée par AppRouter lui-même, hors dossier routes."""
+    routed = _declared_react_routes() | {"/"}
+    dangling = sorted(set(STATIC_PATHS) - routed)
+
+    assert not dangling, dangling
+
+
+def test_no_path_is_both_declared_and_excluded():
+    overlap = sorted(set(STATIC_PATHS) & set(EXCLUDED_PATHS))
+
+    assert not overlap, overlap
