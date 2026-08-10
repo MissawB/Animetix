@@ -56,6 +56,12 @@ DEFAULT_WHEN_EXHAUSTED: Dict[str, Any] = {
     "get_diagnostics": {},
     "calculate_uncertainty": {},
     "calculate_visual_similarity": 0.0,
+    # « Aucune image produite ». Ce n'est PAS un vide silencieux : la façade
+    # `FallbackInferenceAdapter.generate_image` lit ce retour en `if res:` et,
+    # sur une valeur fausse, bascule sur le worker auto-hébergé. `""` garde
+    # donc exactement le flux d'aujourd'hui (`default_for` rendait `None`,
+    # faute de déclaration) tout en le rendant explicite.
+    "generate_image": "",
     # Remplissage DÉLIBÉRÉ : `inference_port` documente que l'absence de clé
     # "source" signale une preuve manquante, et `GuardrailService.
     # _is_model_verdict` s'en sert pour refaire le contrôle sémantique.

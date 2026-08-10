@@ -204,9 +204,16 @@ class InferenceMetadata(BaseModel):
 ```
 
 Porté par `generate`, `stream_generate`, `astream_generate` quand `_route` a rendu
-`True`. Pour les autres méthodes — un embedding est une `List[float]`, il ne peut
-rien porter — la marque passe par `obs_service.log_error(error_type=
-"DegradedRouting")`.
+`True` — un embedding est une `List[float]`, il ne peut rien porter.
+
+**Correction au libellé d'origine** (le code livré ne fait pas ce que ce
+paragraphe annonçait) : `obs_service.log_error(error_type="DegradedRouting")`
+n'est **pas** réservé aux méthodes incapables de porter un drapeau. `_route`
+l'émet pour **toute** méthode dès qu'il sert depuis l'ensemble dégradé, y
+compris `generate` — qui pose donc en plus `metadata.degraded`. Les deux
+signaux coexistent volontairement : le drapeau va à l'appelant, la trace
+d'observabilité va à l'opérateur, et celui-ci doit voir le dégradé même sur
+les méthodes qui savaient déjà le dire à leur appelant.
 
 `health_check()` ne gagne **pas** de champ : il rend déjà `status: "offline"`
 exactement quand aucun adaptateur ne s'est déclaré en ligne (`:737`), c'est-à-dire
@@ -268,8 +275,17 @@ vide. `_is_empty` couvre `[]`, `{}`, `""`, `b""` et laisse passer `0.0`.
 ### 4. `_attempt` — un seul classement des issues
 
 ```python
-def _attempt(self, adapter, method_name, args, kwargs, validate=None) -> Outcome
+def _attempt(
+    self, adapter, method_name, args, kwargs,
+    *, empty_is_failure: bool, validate=None,
+) -> Outcome
 ```
+
+`empty_is_failure` est **obligatoire et par mot-clé** dans le code livré : la
+lecture de la table (`method_name in EMPTY_IS_FAILURE`) appartient à l'appelant,
+pas à `_attempt`. Un défaut implicite y aurait réintroduit exactement le silence
+que ce chantier supprime — un appelant distrait aurait traité un vide comme une
+réponse sans que rien ne le signale.
 
 Chronomètre, appelle, et classe l'issue en une seule place :
 
@@ -285,25 +301,63 @@ validation propre (`len(scores) == len(documents)`, `:779`). Il doit rester
 **dans** la boucle : un score de mauvaise taille doit faire tomber sur le moteur
 suivant, comme aujourd'hui.
 
-`_fallback_call` devient le pilote générique synchrone ; `rerank_documents` et
-`generate_structured` cessent d'être des copies et deviennent des appelants.
+**Correction apportée pendant la tâche 5 — le pilote générique n'est pas
+`_fallback_call`, c'est `_fallback_outcome`.** Le design d'origine faisait de
+`_fallback_call` à la fois la mécanique (parcourir les moteurs) et la politique
+(lever, ou rendre un défaut), avec `rerank_documents` et `generate_structured`
+comme appelants. Impossible en l'état : ces deux méthodes ont chacune leur
+propre politique d'épuisement — un `[0.0] * len(documents)` pour l'une, une
+`InferenceError` au message propre pour l'autre — et un `_fallback_call` qui
+lève ou comble tout seul leur aurait fait **perdre la cause** de l'échec.
+
+D'où deux niveaux dans le code livré :
+
+- `_fallback_outcome(method_name, *args, validate=None, **kwargs) -> Outcome` :
+  mécanique pure, sans politique. Parcourt les moteurs rendus par `_route`, lit
+  `method_name in EMPTY_IS_FAILURE` pour le passer à `_attempt`, et rend
+  `Outcome(ok=True, value=...)` dès qu'un moteur sert, sinon
+  `Outcome(ok=False, error=<DERNIÈRE erreur de la chaîne>)`.
+- `_fallback_call(...)` : habillage de politique, mince, par-dessus le
+  précédent. Sur `ok=False`, il lève `InferenceError` avec l'indice de
+  `FAILURE_HINT` **et** `outcome.error` pour les méthodes de `EMPTY_IS_FAILURE`,
+  et rend `default_for(method_name)` pour les autres.
+
+`rerank_documents` et `generate_structured` appellent donc `_fallback_outcome`
+**directement**, et composent leur message d'épuisement avec `outcome.error`.
+C'est tout l'intérêt de la séparation : la cause sous-jacente survit jusqu'au
+message rendu à l'opérateur au lieu d'être remplacée par un « tous les moteurs
+ont échoué » sans cause. Les vingt-quatre autres méthodes de façade passent par
+`_fallback_call`.
+
 `generate`, `stream_generate` et `astream_generate` gardent leur corps — les
 sémantiques générateur / générateur async sont réellement différentes — mais
-partagent `_route`, `_attempt` et le calcul de kwargs.
+partagent `_route`, `_report_failure` et le calcul de kwargs.
 
 ### 5. `call_conventions.py` — la signature calculée une fois
 
 ```python
-def call_kwargs(adapter, method_name: str, **candidates) -> dict
+def optional_kwargs(adapter, method_name: str, **candidates) -> dict
 ```
+
+(Le nom `call_kwargs` de la première rédaction n'a jamais existé dans le code :
+le module expose `optional_kwargs`.)
 
 Rend les kwargs que cette méthode accepte réellement, avec un cache dont la clé
 est la **fonction non liée** (`getattr(type(adapter), method_name, None)`).
 
 **Piège à ne pas rater** : quand la fonction n'est pas résolvable — un `Mock`, un
 attribut posé sur l'instance — on retombe sur un `inspect.signature` en direct,
-sans cache. Une clé sur `type(adapter)` ferait partager une seule entrée à tous
-les `Mock` des tests, et changerait leur comportement en silence.
+sans cache.
+
+**Correction au motif donné ici** (vérifié le 2026-08-10) : ce ne sont **pas**
+les `Mock` que protège cette absence de cache. `unittest.mock` fabrique une
+sous-classe par instance — `type(MagicMock()) is not type(MagicMock())` — donc
+une clé sur `type(adapter)` ne les ferait jamais partager une entrée. Le cas
+réellement empoisonnable est **deux instances de la même vraie classe**, chacune
+portant `generate` sur l'instance : la seconde relirait la signature de la
+première et se verrait passer un kwarg qu'elle n'accepte pas. C'est ce que garde
+`test_instance_attributes_do_not_share_a_cache_entry`, vérifié par mutation ; la
+version « deux `MagicMock` » de ce test était verte dans les deux mondes.
 
 ### 6. `brain_api_adapter._post` — un seul point de sortie HTTP
 

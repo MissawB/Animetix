@@ -466,11 +466,25 @@ class FallbackInferenceAdapter(InferencePort):
                     return
 
                 error_hint = first_chunk.text if first_chunk else "Premier chunk vide"
-                self._report_failure(
-                    adapter, "astream_generate", error_hint, latency, prompt
+                # Comme `_route` ci-dessus : `_report_failure` prend
+                # `_health_lock`, que `_refresh_health_if_stale` garde pendant
+                # TOUTES les sondes — dont un `httpx.get(timeout=5.0)`. Appelé
+                # tel quel ici, il gèlerait la boucle d'événements (donc tous
+                # les WebSocket/SSE du worker) le temps qu'un thread
+                # concurrent finisse sa sonde. On le sort du thread de boucle.
+                await asyncio.to_thread(
+                    self._report_failure,
+                    adapter,
+                    "astream_generate",
+                    error_hint,
+                    latency,
+                    prompt,
                 )
             except StopAsyncIteration:
-                self._report_failure(
+                # Même raison que ci-dessus : `_health_lock` peut être tenu
+                # pendant une sonde réseau.
+                await asyncio.to_thread(
+                    self._report_failure,
                     adapter,
                     "astream_generate",
                     "StopAsyncIteration (Pas de réponse)",
@@ -488,7 +502,10 @@ class FallbackInferenceAdapter(InferencePort):
                 )
                 continue
             except Exception as e:
-                self._report_failure(
+                # Même raison que ci-dessus : `_health_lock` peut être tenu
+                # pendant une sonde réseau.
+                await asyncio.to_thread(
+                    self._report_failure,
                     adapter,
                     "astream_generate",
                     f"CRASH: {str(e)}",

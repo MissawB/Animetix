@@ -8,8 +8,13 @@ from animetix.api.labs import (
     SpeechToSpeechLabView,
 )
 from animetix.containers import get_container
+from animetix.models import Profile, WalletTransaction
+from core.domain.exceptions import InferenceError
+from django.contrib.auth.models import User
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import RequestFactory
+from django.urls import reverse
+from rest_framework.test import APIClient
 
 
 @pytest.fixture
@@ -43,7 +48,10 @@ def test_soundscape_generation_view(dummy_video):
     container = get_container()
     container.core.soundscape_service.override(mock_service)
     try:
-        with patch("animetix.api.labs.audio.deduct_berrix"):
+        with (
+            patch("animetix.api.labs.audio.deduct_berrix"),
+            patch("animetix.api.labs.audio.ensure_berrix"),
+        ):
             # Bypass permissions for testing
             view = SoundscapeGenerationView.as_view(permission_classes=[])
             response = view(request)
@@ -77,3 +85,89 @@ def test_speech_to_speech_lab_view(dummy_audio):
     assert response.data["audio_data"] == base64.b64encode(
         b"voice_output_bytes"
     ).decode("utf-8")
+
+
+# --- Les Berrix du soundscape : contrôle avant, débit après ------------------
+#
+# `SoundscapeGenerationService.generate_soundscape_for_video` appelle
+# `generate_image_description` puis `generate_soundscape`, toutes deux dans
+# `EMPTY_IS_FAILURE` depuis ce cycle : une panne totale du moteur ne rend plus
+# 200 avec `audio_url: ""`, elle lève. Ces trois tests traversent le vrai
+# chemin HTTP avec un vrai `Profile` en base, sinon rien ne prouve qu'aucune
+# ligne de portefeuille n'est écrite.
+
+
+@pytest.fixture
+def rich_client(db):
+    client = APIClient()
+    user = User.objects.create_user(username="listener", password="pw")
+    Profile.objects.filter(user=user).update(wallet_balance=500)
+    client.force_authenticate(user=user)
+    return client, user
+
+
+@pytest.fixture
+def mock_soundscape():
+    mock = MagicMock()
+    container = get_container()
+    container.core.soundscape_service.override(mock)
+    yield mock
+    container.core.soundscape_service.reset_last_overriding()
+
+
+@pytest.mark.django_db
+def test_a_failed_soundscape_costs_nothing(rich_client, mock_soundscape, dummy_video):
+    """LE test de cette tâche. Le débit passait AVANT le travail : une panne du
+    moteur d'inférence débitait 50 Bx puis rendait 500. Avec `ensure_berrix`
+    avant / `deduct_berrix` après, aucune écriture n'a lieu — donc aucun
+    remboursement compensatoire à inventer, et aucune ligne fantôme dans
+    l'historique de l'utilisateur."""
+    client, user = rich_client
+    mock_soundscape.generate_soundscape_for_video.side_effect = InferenceError(
+        "Aucun moteur d'inférence n'a servi generate_image_description"
+    )
+
+    res = client.post(
+        reverse("api_audio_soundscape"), {"video": dummy_video}, format="multipart"
+    )
+
+    assert res.status_code == 500
+    assert Profile.objects.get(user=user).wallet_balance == 500
+    assert WalletTransaction.objects.filter(user=user).count() == 0
+
+
+@pytest.mark.django_db
+def test_a_successful_soundscape_is_charged_once(
+    rich_client, mock_soundscape, dummy_video
+):
+    client, user = rich_client
+    mock_soundscape.generate_soundscape_for_video.return_value = (
+        "http://storage.com/ambient.wav"
+    )
+
+    res = client.post(
+        reverse("api_audio_soundscape"), {"video": dummy_video}, format="multipart"
+    )
+
+    assert res.status_code == 200
+    assert res.json()["audio_url"] == "http://storage.com/ambient.wav"
+    assert Profile.objects.get(user=user).wallet_balance == 450
+    assert WalletTransaction.objects.filter(user=user).count() == 1
+
+
+@pytest.mark.django_db
+def test_a_zero_balance_never_reaches_the_soundscape_service(
+    rich_client, mock_soundscape, dummy_video
+):
+    """Ne discrimine PAS l'ordre contrôle/débit : `deduct_berrix` refusait déjà
+    un solde nul avant d'écrire. Documente l'invariant « aucun appel moteur
+    sans solde », qui doit survivre à toute réorganisation future."""
+    client, user = rich_client
+    Profile.objects.filter(user=user).update(wallet_balance=0)
+
+    res = client.post(
+        reverse("api_audio_soundscape"), {"video": dummy_video}, format="multipart"
+    )
+
+    assert res.status_code == 402
+    mock_soundscape.generate_soundscape_for_video.assert_not_called()

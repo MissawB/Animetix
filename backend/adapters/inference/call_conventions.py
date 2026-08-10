@@ -28,10 +28,15 @@ def _accepted(adapter: Any, method_name: str) -> FrozenSet[str]:
     unbound: Optional[Callable[..., Any]] = getattr(type(adapter), method_name, None)
     if unbound is None or not callable(unbound):
         # Non résolvable sur la classe : attribut posé sur l'instance, Mock,
-        # functools.partial. On répond en direct et on NE MET PAS en cache —
-        # une clé sur `type(adapter)` ferait partager une seule entrée à tous
-        # les `unittest.mock.Mock` et changerait en silence ce que les tests
-        # exercent.
+        # functools.partial. On répond en direct et on NE MET PAS en cache : la
+        # signature est alors une propriété de l'INSTANCE, pas de la classe.
+        # Une clé sur `type(adapter)` ferait relire à deux instances de la même
+        # classe la signature de celle qui a amorcé l'entrée, et pourrait donc
+        # passer un kwarg que la seconde n'accepte pas (`TypeError` à l'appel).
+        # Note : les `unittest.mock.Mock` ne sont PAS ce cas — `mock` fabrique
+        # une sous-classe par instance, donc deux mocks ne partagent jamais un
+        # `type` (vérifié 2026-08-10). Ils passent ici pour l'autre raison :
+        # `getattr(type(mock), name)` ne résout rien.
         bound = getattr(adapter, method_name, None)
         return _params_of(bound) if bound is not None else frozenset()
 

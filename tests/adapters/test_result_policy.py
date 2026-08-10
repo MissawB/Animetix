@@ -4,7 +4,11 @@ Ces tests gardent surtout la COHÉRENCE de la table : une méthode ne peut pas
 être dans les deux camps, ni nommer une méthode qui n'existe pas sur le port.
 """
 
+import ast
+import inspect
+
 import pytest
+from adapters.inference import fallback_adapter
 from adapters.inference.result_policy import (
     DEFAULT_WHEN_EXHAUSTED,
     EMPTY_IS_FAILURE,
@@ -40,6 +44,45 @@ def test_every_declared_method_exists_on_the_port():
 
 def test_hints_only_describe_failing_methods():
     assert set(FAILURE_HINT) <= EMPTY_IS_FAILURE
+
+
+def _method_names_routed_through_fallback_call() -> set[str]:
+    """Les littéraux passés en 1er argument à `_fallback_call`, lus à la source.
+
+    Lire le MODULE plutôt que la table est le seul moyen d'attraper le sens
+    manquant : une méthode qu'on route sans l'avoir déclarée. Un appel dont le
+    nom de méthode n'est pas un littéral serait invisible ici — il n'y en a
+    aucun aujourd'hui, et en introduire un se verrait à la relecture.
+    """
+    tree = ast.parse(inspect.getsource(fallback_adapter))
+    names: set[str] = set()
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call) or not node.args:
+            continue
+        func = node.func
+        if not (isinstance(func, ast.Attribute) and func.attr == "_fallback_call"):
+            continue
+        first = node.args[0]
+        assert isinstance(
+            first, ast.Constant
+        ), f"_fallback_call appelé avec un nom de méthode non littéral : {ast.dump(first)}"
+        names.add(first.value)
+    return names
+
+
+def test_every_routed_method_is_declared():
+    """Le sens inverse de `test_every_declared_method_exists_on_the_port`.
+
+    Celui-là prouve « déclaré ⊆ port » ; celui-ci prouve « routé ⊆ déclaré ».
+    Sans lui, une méthode passée à `_fallback_call` sans entrée dans la table
+    reçoit `default_for(...) is None` à l'épuisement — le vide silencieux que
+    tout ce module existe pour supprimer. C'est exactement ce qui était arrivé
+    à `generate_image`.
+    """
+    routed = _method_names_routed_through_fallback_call()
+    assert routed, "aucun appel à _fallback_call trouvé : le scan a dû casser"
+    declared = EMPTY_IS_FAILURE | set(DEFAULT_WHEN_EXHAUSTED)
+    assert sorted(routed - declared) == []
 
 
 def test_default_for_returns_a_fresh_mutable():

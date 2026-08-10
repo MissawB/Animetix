@@ -16,7 +16,7 @@ logger = get_logger("animetix." + __name__)
 
 from core.domain.services.berrix_economy import FEATURE_BX_COSTS  # noqa: E402
 
-from animetix.api.billing import deduct_berrix  # noqa: E402
+from animetix.api.billing import deduct_berrix, ensure_berrix  # noqa: E402
 
 
 class AudioLabDataView(APIView):
@@ -175,22 +175,28 @@ class SoundscapeGenerationView(APIView):
         if not video_file:
             return Response({"error": "Video file is required."}, status=400)
 
-        # Déduction des Berrix (50 Bx pour génération audio)
-        deduct_berrix(
-            request.user,
-            FEATURE_BX_COSTS["soundscape"],
-            "Génération de Soundscape Immersif",
-        )
+        cost = FEATURE_BX_COSTS["soundscape"]
+        # Contrôle AVANT (une lecture, aucune écriture) pour refuser tout de
+        # suite une demande impayable ; débit APRÈS, une fois l'audio produit.
+        # `generate_image_description` et `generate_soundscape` lèvent
+        # désormais quand aucun moteur ne sert : débiter avant le travail
+        # ferait payer 50 Bx pour un 500, et laisserait une ligne de débit
+        # dans l'historique qu'aucun résultat ne justifie.
+        ensure_berrix(request.user, cost)
 
         try:
             video_bytes = video_file.read()
             result_url = self.soundscape_service.generate_soundscape_for_video(
                 video_bytes
             )
-            return Response({"status": "success", "audio_url": result_url})
         except Exception:
             logger.exception("Error in SoundscapeGenerationView")
             return Response({"error": "Internal server error"}, status=500)
+
+        # Hors du `try` : un `except Exception` qui l'engloberait avalerait un
+        # échec de facturation et rendrait 500 après avoir déjà produit l'audio.
+        deduct_berrix(request.user, cost, "Génération de Soundscape Immersif")
+        return Response({"status": "success", "audio_url": result_url})
 
 
 class SpeechToSpeechLabView(APIView):

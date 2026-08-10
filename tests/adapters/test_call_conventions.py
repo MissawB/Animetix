@@ -62,12 +62,49 @@ def test_signature_is_computed_once_per_class(monkeypatch):
     assert len(calls) == 1
 
 
-def test_mocks_do_not_share_a_cache_entry():
-    """Une clé sur `type(adapter)` ferait partager UNE entrée à tous les Mock du
-    dépôt, et changerait en silence ce que les tests exercent."""
-    permissive = MagicMock()
+def test_instance_attributes_do_not_share_a_cache_entry():
+    """Une méthode posée sur l'INSTANCE ne doit pas être mise en cache sur la
+    classe : deux instances de la même classe peuvent porter deux signatures.
+
+    Ce que l'assertion distingue : sous une clé de cache posée sur
+    `type(adapter)`, `permissive` amorcerait l'entrée avec sa propre signature
+    — qui DÉCLARE `include_logprobs` — et `strict`, de la même classe, la
+    relirait au lieu de lire la sienne. `optional_kwargs` rendrait alors
+    `{"include_logprobs": True}` pour une méthode qui ne l'accepte pas (donc
+    `TypeError` à l'appel), et le `== {}` ci-dessous vire au rouge. Vérifié par
+    mutation le 2026-08-10.
+
+    `permissive` doit DÉCLARER le kwarg pour que ce soit vrai : avec une amorce
+    dont la signature ne le contient pas, l'entrée partagée serait inoffensive
+    et le test passerait dans les deux mondes.
+    """
+
+    class SameClass:
+        pass
+
+    permissive = SameClass()
+    permissive.generate = lambda prompt, include_logprobs=False: prompt
     optional_kwargs(permissive, "generate", include_logprobs=True)
 
+    strict = SameClass()
+    strict.generate = lambda prompt, system_prompt="s": prompt
+    assert optional_kwargs(strict, "generate", include_logprobs=True) == {}
+
+
+def test_a_mock_reads_its_own_signature():
+    """Les `Mock` ne sont PAS le cas dangereux, contrairement à ce que
+    `call_conventions` affirmait : `unittest.mock` fabrique une sous-classe par
+    instance (`type(MagicMock()) is not type(MagicMock())`, vérifié le
+    2026-08-10), donc une clé sur le type ne les ferait jamais se partager une
+    entrée. Ce test ne garde donc pas le cache — il garde le fait qu'un mock
+    dont on pose `generate` sur l'instance est bien lu à sa propre signature,
+    ce dont dépendent les mocks d'adaptateurs du reste de la suite."""
     strict = MagicMock()
     strict.generate = lambda prompt, system_prompt="s": prompt
     assert optional_kwargs(strict, "generate", include_logprobs=True) == {}
+
+    permissive = MagicMock()
+    permissive.generate = lambda prompt, include_logprobs=False: prompt
+    assert optional_kwargs(permissive, "generate", include_logprobs=True) == {
+        "include_logprobs": True
+    }
