@@ -80,14 +80,24 @@ export const MangaReader: React.FC = () => {
   return (
     <div className="w-full h-full flex flex-col relative">
       <div className="flex justify-center items-center gap-4 mb-12 relative">
-        <div className="bg-navy-900/80 backdrop-blur-md p-1.5 rounded-2xl flex gap-1 border border-surface-text/10">
+        {/* Fond navy fixe : il ne suit pas le thème, donc les tokens de ses
+            boutons doivent lire l'édition de nuit. */}
+        <div
+          data-bs-theme="dark"
+          className="bg-navy-900/80 backdrop-blur-md p-1.5 rounded-2xl flex gap-1 border border-surface-text/10"
+        >
           {(['traditional', 'webtoon', 'translate'] as const).map((m) => (
             <button
               key={m}
               onClick={() => setMode(m)}
               className={`px-6 py-2.5 rounded-xl flex items-center gap-2 text-xs font-black uppercase tracking-widest transition-all ${
                 mode === m
-                  ? 'bg-anime-accent text-surface-text shadow-lg'
+                  ? /* Revue finale (Finding 2) : bg-anime-accent (l'ambre --color-accent)
+                       n'est PAS redéfini en édition de nuit — sous le conteneur déclaré
+                       ci-dessus, text-surface-text lisait quand même l'encre de nuit,
+                       forcée, sur cet ambre : 10.56:1 -> 1.53:1 (mesuré). text-on-accent
+                       est le jeton pensé pour une surface accent pleine : 11.29:1 ici. */
+                    'bg-anime-accent text-on-accent shadow-lg'
                   : 'text-surface-muted hover:text-surface-text hover:bg-surface-text/5'
               }`}
             >
@@ -98,11 +108,18 @@ export const MangaReader: React.FC = () => {
         </div>
 
         <div className="relative">
+          {/* Fond navy fixe (état inactif) : il ne suit pas le thème, donc
+              les tokens de ce bouton doivent lire l'édition de nuit. La
+              déclaration reste nécessaire pour CET état (bg-navy-900/80) —
+              revue finale (Finding 2) : seul l'état actif (bg-anime-accent,
+              ambre non théma-réactif) avait besoin de text-on-accent au lieu
+              de text-surface-text, voir plus bas. */}
           <button
+            data-bs-theme="dark"
             onClick={() => setShowSettings(!showSettings)}
             className={`p-3.5 rounded-2xl hover:bg-surface-text/5 border transition-all ${
               showSettings
-                ? 'bg-anime-accent text-surface-text border-anime-accent'
+                ? 'bg-anime-accent text-on-accent border-anime-accent'
                 : 'text-surface-muted hover:text-surface-text border-surface-text/10 bg-navy-900/80 backdrop-blur-md'
             }`}
             title="Paramètres du lecteur"
@@ -113,7 +130,13 @@ export const MangaReader: React.FC = () => {
           {/* Settings Panel Popover */}
           <AnimatePresence>
             {showSettings && (
-              <div className="absolute right-0 top-16 bg-[#090912]/95 backdrop-blur-2xl border border-surface-text/10 p-6 rounded-2xl w-80 shadow-2xl z-50 text-surface-text space-y-5">
+              // Fond sombre fixe : il ne suit pas le thème, donc les tokens
+              // de ce panneau (et de ses enfants) doivent lire l'édition de
+              // nuit.
+              <div
+                data-bs-theme="dark"
+                className="absolute right-0 top-16 bg-[#090912]/95 backdrop-blur-2xl border border-surface-text/10 p-6 rounded-2xl w-80 shadow-2xl z-50 text-surface-text space-y-5"
+              >
                 <div className="flex items-center justify-between border-b border-surface-text/5 pb-3">
                   <h3 className="text-xs font-black uppercase tracking-wider text-anime-accent flex items-center gap-2">
                     <SettingsIcon className="w-4 h-4" /> Options de lecture
@@ -126,6 +149,17 @@ export const MangaReader: React.FC = () => {
                   </button>
                 </div>
 
+                {/* Revue finale (Finding 2, complément) : les cinq groupes de bascules
+                    ci-dessous (sens de lecture, affichage, découpage large, espacement)
+                    portent tous le même motif que le sélecteur de mode et le bouton
+                    réglages plus haut — `bg-anime-accent` (ambre fixe, jamais redéfini
+                    en nuit) associé à `text-surface-text` sur leur état actif, à
+                    l'intérieur du panneau déclaré sombre à la ligne 137. Même mesure
+                    exacte (mêmes jetons CSS, donc mêmes chiffres) : 10.56:1 (jour, sans
+                    déclaration) -> 1.53:1 (nuit forcée sur l'ambre) -> 11.29:1 avec
+                    text-on-accent. Balayé pour tout le fichier ET tout `src` — aucun
+                    autre site n'associe un fond accent opaque fixe à du texte tokenisé
+                    à l'intérieur d'un sous-arbre déclaré (voir le rapport). */}
                 {/* Reading Direction */}
                 <div className="space-y-2">
                   <label
@@ -142,7 +176,7 @@ export const MangaReader: React.FC = () => {
                       onClick={() => setReadingDirection('rtl')}
                       className={`py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all ${
                         readingDirection === 'rtl'
-                          ? 'bg-anime-accent text-surface-text'
+                          ? 'bg-anime-accent text-on-accent'
                           : 'text-surface-muted hover:text-surface-text'
                       }`}
                     >
@@ -152,7 +186,7 @@ export const MangaReader: React.FC = () => {
                       onClick={() => setReadingDirection('ltr')}
                       className={`py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all ${
                         readingDirection === 'ltr'
-                          ? 'bg-anime-accent text-surface-text'
+                          ? 'bg-anime-accent text-on-accent'
                           : 'text-surface-muted hover:text-surface-text'
                       }`}
                     >
@@ -179,7 +213,7 @@ export const MangaReader: React.FC = () => {
                           onClick={() => setPageLayout('single')}
                           className={`py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all ${
                             pageLayout === 'single'
-                              ? 'bg-anime-accent text-surface-text'
+                              ? 'bg-anime-accent text-on-accent'
                               : 'text-surface-muted hover:text-surface-text'
                           }`}
                         >
@@ -189,7 +223,7 @@ export const MangaReader: React.FC = () => {
                           onClick={() => setPageLayout('double')}
                           className={`py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all ${
                             pageLayout === 'double'
-                              ? 'bg-anime-accent text-surface-text'
+                              ? 'bg-anime-accent text-on-accent'
                               : 'text-surface-muted hover:text-surface-text'
                           }`}
                         >
@@ -233,7 +267,7 @@ export const MangaReader: React.FC = () => {
                           onClick={() => setGapSize(size)}
                           className={`py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all ${
                             gapSize === size
-                              ? 'bg-anime-accent text-surface-text'
+                              ? 'bg-anime-accent text-on-accent'
                               : 'text-surface-muted hover:text-surface-text'
                           }`}
                         >

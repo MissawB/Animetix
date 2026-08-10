@@ -134,13 +134,24 @@ export const Modal: React.FC<ModalProps> = ({
             tabIndex={-1}
             role="dialog"
             aria-modal="true"
+            // Le panneau est sombre dans les DEUX éditions (`bg-navy-900/95`
+            // en matin, `#0a0a14` en nuit). L'attribut `data-bs-theme="dark"`
+            // déclare la tonalité au compilateur CSS, mais color est hérité comme
+            // valeur CALCULÉE : un enfant sans classe couleur propre hérite de
+            // la valeur résolue du parent page (matin), pas un nouveau token.
+            // La classe `text-surface-text` établit la base sur le panneau lui-même,
+            // à l'intérieur de la subtree déclarée : les douze composants qui
+            // rendent ici voient ainsi #f1f0e7 (nuit) au lieu de #16150F (matin).
+            // Les éléments avec leur classe couleur propre (`<h2>` titre, button
+            // close) passent outre ce défaut.
+            data-bs-theme="dark"
             aria-labelledby={title ? titleId : undefined}
             aria-describedby={ariaDescription ? descriptionId : undefined}
             initial={{ scale: 0.95, opacity: 0, y: 10 }}
             animate={{ scale: 1, opacity: 1, y: 0 }}
             exit={{ scale: 0.95, opacity: 0, y: 10 }}
             transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-            className={`relative w-full ${sizeClasses[size]} bg-navy-900/95 dark:bg-[#0a0a14] border border-surface-text/10 rounded-3xl shadow-2xl overflow-hidden focus:outline-none ${contentClassName}`}
+            className={`relative w-full ${sizeClasses[size]} bg-navy-900/95 dark:bg-[#0a0a14] text-surface-text border border-surface-text/10 rounded-3xl shadow-2xl overflow-hidden focus:outline-none ${contentClassName}`}
             onClick={(e) => e.stopPropagation()}
           >
             {ariaDescription && (

@@ -148,7 +148,17 @@ const MangaReaderPage: React.FC = () => {
 
         {/* Bottom Navigation (Quick Chapter Switch) */}
         <footer className="fixed bottom-8 left-1/2 -translate-x-1/2 z-50">
-          <div className="bg-navy-900/90 backdrop-blur-2xl border border-surface-text/10 px-8 py-4 rounded-full shadow-2xl flex items-center gap-8">
+          {/* Fond navy fixe : il ne suit pas le thème. Les boutons n'ont pas
+              de classe de couleur propre ; ils héritent de la VALEUR DÉJÀ
+              CALCULÉE de text-surface-text posé plus haut sur la page (ligne
+              ~75) — `color` hérite en valeur calculée, pas en jeton, donc
+              redéclarer --color-text ici ne change rien pour eux. Il faut
+              donc reposer text-surface-text SUR ce conteneur pour que la
+              substitution ait lieu dans le sous-arbre déclaré. */}
+          <div
+            data-bs-theme="dark"
+            className="bg-navy-900/90 backdrop-blur-2xl border border-surface-text/10 px-8 py-4 rounded-full shadow-2xl flex items-center gap-8 text-surface-text"
+          >
             <button
               onClick={() => navigate(`/media/manga/${mediaId}/${parseFloat(chapterId!) - 1}/`)}
               disabled={parseFloat(chapterId!) <= 1}

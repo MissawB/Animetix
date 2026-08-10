@@ -40,7 +40,14 @@ const MangaDetailDrawerComponent: React.FC<MangaDetailDrawerProps> = ({
       animate={{ x: 0, opacity: 1 }}
       exit={{ x: 400, opacity: 0 }}
       transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-      className="w-[400px] border-l border-surface-text/5 bg-[#080811]/90 backdrop-blur-2xl p-8 flex flex-col h-full overflow-hidden"
+      // Fond sombre fixe (`bg-[#080811]/90`) dans les deux éditions. Le titre
+      // de l'œuvre (h2 plus bas) n'a pas de classe couleur propre : il hérite
+      // la valeur CALCULÉE de color, pas un jeton — d'où text-surface-text
+      // posé ici, sur le même conteneur que data-bs-theme="dark", pour que la
+      // substitution ait lieu dans le sous-arbre déclaré (même geste que
+      // Modal.tsx / MangaReaderPage.tsx).
+      data-bs-theme="dark"
+      className="w-[400px] border-l border-surface-text/5 bg-[#080811]/90 backdrop-blur-2xl p-8 flex flex-col h-full overflow-hidden text-surface-text"
     >
       <div className="flex items-center justify-between mb-6">
         <h3 className="text-sm font-black uppercase tracking-widest text-blue-500 flex items-center gap-2">

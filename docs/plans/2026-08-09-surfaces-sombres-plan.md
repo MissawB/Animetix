@@ -35,8 +35,32 @@ que ces surfaces sont déjà.
 - **Ne convertir aucune couleur.** Ni les `-[#hex]`, ni les `text-white/NN` :
   ces derniers sont corrects sur un fond sombre déclaré. C'est un autre
   sous-projet.
+- **Déclarer un conteneur ne corrige que le texte dont la classe de couleur est
+  À L'INTÉRIEUR.** `color` s'hérite en valeur **calculée** : un
+  `text-surface-text` posé sur la racine de la page substitue son `var()`
+  là-haut, dans l'édition courante, et un descendant sans classe de couleur
+  hérite de la valeur déjà résolue. Redéfinir `--color-text` sous lui n'y change
+  rien — rien ne relance la substitution. Pour un conteneur dont le texte
+  **hérite** au lieu de déclarer sa couleur, il faut donc lui poser aussi sa
+  propre classe (`text-surface-text` ou `text-surface-muted`) : c'est la seule
+  exception à « ne changer aucune classe », et elle est nécessaire, pas
+  cosmétique. Pour chaque conteneur déclaré, dire si son texte porte sa propre
+  classe ou s'il hérite.
 - **Rien ne doit changer en édition de nuit.** C'est le critère de vérification
   le plus simple du chantier.
+- **Déclarer un conteneur bascule aussi les utilitaires `dark:` qu'il
+  contient**, et pas seulement les tokens. La variante `dark:` de Tailwind
+  s'active sur un ancêtre `[data-bs-theme="dark"]` **à n'importe quel niveau** :
+  un `bg-gray-50 dark:bg-black/20` situé dans un conteneur déclaré prendra
+  désormais sa branche sombre dans les DEUX éditions. C'est en général une
+  amélioration — une teinte pensée pour du clair laisse place à celle pensée
+  pour du sombre, sur une surface qui est sombre — mais c'est un **changement
+  d'apparence en édition du matin**, et il se vérifie, il ne se suppose pas.
+  Six fichiers de ce plan en contiennent : `AISafetyAuditPage` (11),
+  `SeichijunreiMapPage` (11), `GraphDebuggerPage` (7),
+  `ObservabilityConsolePage` (7), `EconomicAuditPage` (7), `ClubChat` (6),
+  `Layout` (1). Pour chaque conteneur déclaré, lister les `dark:` qui passent
+  sous lui et dire ce que chacun devient.
 - Commits via `git -c core.autocrlf=false commit`, jamais `--no-verify`.
 - Référence de la suite : `npx vitest run --project unit` → **1242 / 1242**.
   Toute régression est imputable à ce chantier.
@@ -222,6 +246,17 @@ const DECLARE = /data-bs-theme="dark"/;
 const EXCEPTIONS: Record<string, string> = {
   // rempli par les tâches 3 à 6
 };
+
+/* LIMITE CONNUE, ASSUMÉE. Ce balayage raisonne au FICHIER, pas au conteneur :
+ * il constate qu'un fichier contient un fond sombre fixe, du texte tokenisé et
+ * une déclaration, sans vérifier que la déclaration couvre BIEN CE conteneur-là.
+ * Un fichier à deux conteneurs sombres dont un seul est déclaré passe donc.
+ *
+ * Décider de l'imbrication demanderait d'analyser le JSX, pas de le lire en
+ * texte. Le filet contre ce cas est la lecture exigée à l'étape 1 de chaque
+ * tâche, pas ce test. Écrit ici pour que personne ne prenne ce garde-fou pour
+ * plus fort qu'il n'est — c'est exactement la confusion qui a laissé passer
+ * trois bugs sur le chantier précédent. */
 
 function scan() {
   const coupables: string[] = [];

@@ -106,6 +106,16 @@ const SynapseNode: React.FC<{
             style={{ backgroundColor: node.hex }}
           />
           <span
+            // `bg-[#020202]/80` : sombre dans les deux éditions. `color:
+            // node.hex` (style, pas classe) vaut `rgb(var(--color-*-ink))`
+            // pour 3 des 7 synapses — un token théma-réactif calibré pour le
+            // fond CLAIR en édition du matin (mesuré 1.9-2.15:1 sur ce fond
+            // fixe, sous le seuil 3:1). `data-bs-theme="dark"` posé ici fait
+            // lire la valeur de nuit du token, prévue pour un fond sombre
+            // (3.42-7.63:1 mesurés). Sans effet sur les 4 synapses à hex
+            // littéral (`META` : latent/debate/graph-map/strategy) — un hex
+            // fixe ne dépend d'aucune variable CSS, il ne peut pas bouger.
+            data-bs-theme="dark"
             className="relative flex h-full w-full items-center justify-center rounded-full border-2 bg-[#020202]/80 text-4xl font-bold leading-none transition-transform duration-500 group-hover:scale-110"
             style={{ borderColor: node.soft, color: node.hex }}
             aria-hidden
@@ -236,6 +246,12 @@ const CognitionHubPage: React.FC = () => {
                 className="absolute inset-0 animate-pulse rounded-full bg-kon/40 blur-[40px]"
               />
               <span
+                // `bg-[#020202]/90` : sombre dans les deux éditions.
+                // `text-info-ink` (classe, cette fois) est le même token
+                // `--color-info-ink` que ci-dessus, sur le même fond fixe —
+                // même défaut, même correctif : `data-bs-theme="dark"` fait
+                // lire la valeur de nuit du token.
+                data-bs-theme="dark"
                 className="relative flex h-full w-full items-center justify-center rounded-full border border-kon/40 bg-[#020202]/90 text-5xl font-bold leading-none text-info-ink"
                 aria-hidden
               >

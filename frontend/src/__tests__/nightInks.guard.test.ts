@@ -78,13 +78,27 @@ const FROZEN: Record<string, number> = {
   //    panneau teinté — et le `text-white/50` voisin, 1.16:1. Converti.
   //  - `MigrationDialog` et `MigrationCandidateList` vivent dans `Modal`, dont
   //    le fond est `bg-navy-900/95 dark:bg-[#0a0a14]` : SOMBRE DANS LES DEUX
-  //    ÉDITIONS, et sans `data-bs-theme` pour le dire. L'or y mesure 9.85:1 et
-  //    le blanc 8.83:1 — ces littéraux sont CORRECTS. Les tokeniser les ferait
-  //    tomber à 2.49 et 1.05 : la conversion serait la régression.
+  //    ÉDITIONS. Au moment de cette mesure, `Modal` n'avait pas encore
+  //    `data-bs-theme="dark"` — le fond était sombre par construction, mais
+  //    rien ne le déclarait. L'or y mesure 9.85:1 et le blanc 8.83:1 — ces
+  //    littéraux sont CORRECTS. Les tokeniser les ferait tomber à 2.49 et
+  //    1.05 : la conversion serait la régression.
   //
   // D'où la règle pour qui reprendra ce chantier : mesurer sur la surface
   // réelle avant de convertir. Une classe identique est juste ici et fausse
   // trois lignes plus loin, selon le conteneur qui la porte.
+  //
+  // Mise à jour — chantier « surfaces sombres » (2026-08-09, tâche 1) :
+  // `Modal.tsx` porte maintenant `data-bs-theme="dark"` (voir
+  // `components/ui/Modal.tsx:147`, garde-fou `darkSurfaces.guard.test.ts`).
+  // Les deux entrées ci-dessous ne sont donc plus des littéraux tolérés en
+  // attendant que quelqu'un les reprenne : ils sont posés sur une surface
+  // sombre DÉCLARÉE, au même titre que les encres invariantes shu/kon de la
+  // raison (a) — le chantier voisin de migration des classes arbitraires
+  // peut les convertir en confiance (`rgb(var(--color-*))` sans suffixe
+  // alpha concaténé), mais leur littéral actuel n'est pas un défaut à
+  // corriger en urgence, seulement une classe `-[#hex]` sur un fond qui,
+  // lui, est désormais correct par construction plutôt que par coïncidence.
   'components/forge/CyberButton.tsx': 2,
   'components/forge/ForgeReactorPanel.tsx': 2,
   'components/forge/ForgeResultDisplay.tsx': 7,
@@ -96,8 +110,10 @@ const FROZEN: Record<string, number> = {
   'features/manga-reader/components/ChapterList.tsx': 2,
   'features/manga-reader/components/ChapterReadBadge.tsx': 1,
   'features/manga-reader/offline/QueueBadge.tsx': 1,
-  // Les deux suivants rendent DANS `Modal`, sombre dans les deux éditions :
-  // leurs littéraux sont corrects, pas différés (voir la note ci-dessus).
+  // Les deux suivants rendent DANS `Modal`, DÉCLARÉE `data-bs-theme="dark"`
+  // depuis le chantier « surfaces sombres » : leurs littéraux sont
+  // légitimement scopés à cette surface, pas différés (voir la note
+  // ci-dessus).
   'features/media/library/MigrationCandidateList.tsx': 3,
   'features/media/library/MigrationDialog.tsx': 1,
   // Le point sélectionné de la bande de corpus, en classe SVG arbitraire
