@@ -108,32 +108,32 @@ class BrainAPIAdapter(ReachabilityHealthCheckMixin, InferencePort):
         if self.model and "model" not in payload:
             payload["model"] = self.model
 
-        try:
-            data = self._post("/generate", payload, what="Generation")
+        # _post journalise déjà "BrainAPI Generation failed" et relève tel
+        # quel : pas de try/except ici, un second log dupliquerait la ligne
+        # sur chaque échec et fausserait tout comptage d'erreurs basé sur les
+        # logs.
+        data = self._post("/generate", payload, what="Generation")
 
-            self._log_usage(
-                engine="brain:api",
-                input_tokens=data.get("usage", {}).get("prompt_tokens", 0),
-                output_tokens=data.get("usage", {}).get("completion_tokens", 0),
-                allocated_budget=thinking_budget,
-            )
+        self._log_usage(
+            engine="brain:api",
+            input_tokens=data.get("usage", {}).get("prompt_tokens", 0),
+            output_tokens=data.get("usage", {}).get("completion_tokens", 0),
+            allocated_budget=thinking_budget,
+        )
 
-            logprobs = None
-            if "logprobs" in data and data["logprobs"] is not None:
-                logprobs = [
-                    TokenLogProb(token=lp["token"], logprob=lp["logprob"])
-                    for lp in data["logprobs"]
-                ]
+        logprobs = None
+        if "logprobs" in data and data["logprobs"] is not None:
+            logprobs = [
+                TokenLogProb(token=lp["token"], logprob=lp["logprob"])
+                for lp in data["logprobs"]
+            ]
 
-            metadata = InferenceMetadata(
-                logprobs=logprobs,
-                usage=data.get("usage"),
-                thinking=data.get("thinking"),
-            )
-            return InferenceResponse(text=data["text"], metadata=metadata)
-        except Exception as e:
-            logger.error(f"BrainAPI Generation failed: {e}")
-            raise
+        metadata = InferenceMetadata(
+            logprobs=logprobs,
+            usage=data.get("usage"),
+            thinking=data.get("thinking"),
+        )
+        return InferenceResponse(text=data["text"], metadata=metadata)
 
     def stream_generate(
         self,
