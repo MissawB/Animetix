@@ -41,9 +41,10 @@ connexion échoue, elle **journalise un avertissement et laisse `_driver` à `No
 **La carte du monde ne se génère jamais dans une requête.** Le partitionnement enchaîne un appel LLM
 par communauté ; en production cela renvoyait un 503 après 43 s, si bien que le cache n'était jamais
 peuplé et que tout le monde recevait un 202 « generating » à perpétuité. Le constat est écrit dans le
-docstring de la vue elle-même
-([`api/graph.py:77-88`](../../backend/api/animetix/api/graph.py)) : *« **Lecture seule.** […] On ne
-génère JAMAIS ici. »*
+code de la vue elle-même. Son docstring ouvre sur *« **Lecture seule.** La carte se génère hors
+requête »* ([`api/graph.py:82`](../../backend/api/animetix/api/graph.py)), et le commentaire de la
+branche « cache froid », dix-sept lignes plus bas, referme la règle : *« On ne génère JAMAIS ici. »*
+([`api/graph.py:99`](../../backend/api/animetix/api/graph.py)).
 
 ## Où ça vit
 

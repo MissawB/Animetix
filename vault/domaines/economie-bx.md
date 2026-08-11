@@ -109,10 +109,27 @@ print(sorted(set(FEATURE_BX_COSTS)-set(FEATURE_COMPUTE_USD)))"
 ```
 
 → **31** fonctionnalités, **aucune** sous son plancher, **aucune** sans ancre USD. La table va de 6 Bx
-(RAG, companion, recherche vidéo, Vision, Animinator) à 500 Bx (`style_transfer`, `cinematic_3d`),
-avec une prime de marque assumée sur `creative_fusion` (78 alors que le plancher est à 50).
+(`agentic_rag`, `companion`, `video_rag`, `vision_clip`, `animinator`, **`emoji_stream`**) à 500 Bx
+(`style_transfer`, `cinematic_3d`) — les deux bouts relevés par
+`min/max` sur `FEATURE_BX_COSTS`. `emoji_stream` mérite d'être nommé : la route qui le facture
+(`stream/emoji/`) n'est référencée nulle part dans `frontend/src`
+(`grep -rn "stream/emoji\|stream/paradox" frontend/src` → aucune ligne). Voir [[jeux]].
 Un test tient cette propriété
 ([`tests/core/test_berrix_economy.py`](../../tests/core/test_berrix_economy.py)).
+
+En recalculant le plancher entrée par entrée : **8 fonctionnalités sont exactement au plancher**, et
+**23 sont au-dessus** — les marges volontaires les plus larges étant `voice_clone` (100 Bx pour un
+plancher de 13), `vn_script` et `multiverse_synth` (100 pour 52), `singularity_mid` (50 pour 21).
+
+**Attention à deux commentaires périmés du dépôt.** `berrix_economy.py:110` annonce
+« *creative_fusion bumped to 78 (brand premium above floor 50)* » et `archetypist.py:47` parle de
+« *50 Bx pour marge minimale* ». Sous les ancres d'aujourd'hui, **il n'y a aucune prime** :
+`FEATURE_COMPUTE_USD["creative_fusion"] = 0.03`
+([`berrix_economy.py:64`](../../backend/core/domain/services/berrix_economy.py)), donc
+`ceil(0,03 / (0,00043 × 0,9)) = ceil(77,52) = 78`. Le plancher **est** 78, et 78 est facturé.
+Le « 50 » décrit un jeu d'ancres antérieur. Détail méthodologique qui explique pourquoi le script
+ci-dessus ne le voit pas : il ne teste que `v < plancher`, donc une valeur **égale** au plancher mais
+décrite comme au-dessus passe en silence.
 
 ### Le robinet grand ouvert : `refill_quota`
 
@@ -237,10 +254,13 @@ recherche par image débite **après** l'encodage et la recherche
 ([`api/core/media.py:242-246`](../../backend/api/animetix/api/core/media.py)), la traduction manga a
 quatre tests dédiés
 ([`tests/api/test_manga_translate_billing.py`](../../tests/api/test_manga_translate_billing.py)).
-Mais il n'est pas universel : Vision Quest débite avant le `try`
-([`api/games/vision.py:141-145`](../../backend/api/animetix/api/games/vision.py)), et le commit
-`acc4c68a` note le même défaut sur deux vues du labo audio, ouvert dans `TODO.md`. Vérifier le
-contrat, vue par vue, avant de supposer.
+Mais il n'est pas universel : Vision Quest débite **avant** le `try`
+([`api/games/vision.py:141-145`](../../backend/api/animetix/api/games/vision.py)) — c'est le cas
+ouvert que je connaisse. Les deux vues du labo audio que le commit `acc4c68a` signalait au même titre
+sont, elles, **corrigées** : [TODO.md:20](../../TODO.md) et [:310](../../TODO.md) enregistrent le
+déplacement (`ensure_berrix` avant le travail, `deduct_berrix` après le succès), la seconde précisant
+« *Correction appliquée aux **deux** vues du lab* ». Vérifier le contrat, vue par vue, avant de
+supposer — dans les deux sens.
 
 **Une recherche impossible ne doit rien coûter.** C'est la même règle vue d'ailleurs :
 `get_collection_count() > 0` avant tout débit, sinon 503. Voir [[recherche-rag]].

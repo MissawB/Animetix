@@ -139,8 +139,11 @@ La machinerie de sécurité économique du domaine est en place. Ce qui reste ab
   no production writer; the UI correctly shows it as upcoming* »
   ([README.md:277](../../README.md)).
 - **Les collections thématiques de texte** (`anime_thematic`, `manga_thematic`, `character_vibe`…) :
-  écrites uniquement par les six scripts hors-ligne `backend/pipeline/*/vectorize_*.py`, qui lisent
-  `data/processed/*.json`. **Aucune commande `MediaItem → vecteur texte`** parmi celles que j'ai
+  écrites uniquement par des scripts hors-ligne qui lisent `data/processed/*.json`.
+  `ls backend/pipeline/*/vectorize_*.py` en rend **sept** : `vectorize_actors.py`,
+  `vectorize_anime.py`, `vectorize_characters.py`, `vectorize_combat.py`,
+  `vectorize_vg_characters.py`, `vectorize_games.py`, `vectorize_manga.py`.
+  **Aucune commande `MediaItem → vecteur texte`** parmi celles que j'ai
   listées dans `backend/api/animetix/management/commands/` ; `build_visual_index.py` ne fait que des
   vecteurs d'image. Je n'ai pas inspecté les scripts hors de `backend/`.
 

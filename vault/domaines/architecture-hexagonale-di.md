@@ -59,7 +59,7 @@ endroit où ça l'est — voir « Ce qui marche vraiment ».
 - [`backend/core/ports/`](../../backend/core/ports/) — les contrats.
 - [`backend/core/domain/services/`](../../backend/core/domain/services/) — la logique métier
   (88 fichiers `.py` à la racine du dossier).
-- [`backend/api/animetix/apps.py:21-63`](../../backend/api/animetix/apps.py) — la liste `wire()`,
+- [`backend/api/animetix/apps.py:23-62`](../../backend/api/animetix/apps.py) — la liste `wire()`,
   qui décide quels modules reçoivent l'injection.
 - [`tests/api/test_container_wiring_guard.py`](../../tests/api/test_container_wiring_guard.py) — la
   garde qui vérifie que le câblage tient.
@@ -105,7 +105,7 @@ le câblage.
 
 ### L'injection dans les vues : réellement constructeur, réellement complète
 
-`apps.py` câble **40 modules** ([`apps.py:22-63`](../../backend/api/animetix/apps.py)).
+`apps.py` câble **40 modules** ([`apps.py:23-62`](../../backend/api/animetix/apps.py)).
 **36 modules** de `backend/api/animetix/` utilisent `@inject`
 (`grep -rln "@inject" backend/api/ --include=*.py | wc -l` → 36). La différence est vérifiée par
 comparaison d'ensembles, pas par soustraction : **aucun module `@inject` n'est absent de la liste**,
@@ -207,7 +207,7 @@ lequel importerait Django) : je ne l'ai pas mesuré.
 
 ### Les trois tripwires passent
 
-```
+```bash
 python -m pytest tests/test_di_hygiene.py tests/test_import_hygiene.py \
   tests/api/test_container_wiring_guard.py -q
 ```

@@ -133,23 +133,43 @@ d'état/démarrage de Vision (qui plantent, voir ci-dessus).
 (`world_boss.py:194`, `:264`), Paradox *start* (`paradox.py:74`), Vision *guess*
 (`vision.py:104`), et deux vues fonction de Vs Battle (`vs_battle.py:85`, `:173`).
 
-**Le prix est une constante, pas une estimation.** Six modes de jeu débitent des Bx, tous par un
+**Le prix est une constante, pas une estimation.** Les modes payants débitent tous par un
 `FEATURE_BX_COSTS[...]` lu dans
 [`berrix_economy.py:95-139`](../../backend/core/domain/services/berrix_economy.py) :
 
-| mode | clé | Bx |
-| --- | --- | --- |
-| Vision Quest | `vision_clip` | 6 |
-| Animinator | `animinator` | 6 |
-| The Paradox | `paradox` | 8 |
-| Vs Battle | `vs_battle` | 12 |
-| Akinetix RL | `akinetix_rl` | 12 |
-| The Forge (fusion) | `creative_fusion` | 78 |
+| mode | clé | Bx | où le débit a lieu |
+| --- | --- | --- | --- |
+| Vision Quest | `vision_clip` | 6 | `api/games/vision.py:143` |
+| Animinator | `animinator` | 6 | `api/games/animinator.py:77` |
+| The Paradox | `paradox` | 8 | `api/games/paradox.py:118` **et** `api/streams.py:89` |
+| Vs Battle | `vs_battle` | 12 | `api/games/vs_battle.py:120` |
+| Akinetix RL | `akinetix_rl` | 12 | `api/games/akinetix_rl.py:67` |
+| Emoji Decode | `emoji_stream` | 6 | `api/streams.py:54` **uniquement** |
+| The Forge (fusion) | `creative_fusion` | 78 | `api/games/archetypist.py:50` |
 
-Détail qui compte : **Paradox est mixte.** `ParadoxGameStartView` est authentifié et débite
-(`paradox.py:74`, `:116-120`), tandis que `ParadoxGameStateView` et `ParadoxGameGuessView` sont
-explicitement `AllowAny` (`paradox.py:23`, `:180`). Le coût est donc payé une fois à l'ouverture de
-la partie, pas à chaque coup.
+Relevé par `grep -rn "FEATURE_BX_COSTS\[" backend/api/ --include=*.py`, qui rend **34 lignes** sur
+tout le backend, dont **6** dans `api/games/`. `streams.py:29` n'y apparaît qu'une fois — c'est le
+helper partagé `_charge_bx_or_402`, dont les clés sont passées en chaîne aux lignes 54 et 89, hors de
+portée de ce grep. C'est pour ça que le chemin SSE ne se voit pas en cherchant `FEATURE_BX_COSTS`.
+
+**Emoji apparaît deux fois dans cette note, et ce n'est pas une contradiction.** Les cinq vues du jeu
+Emoji héritent toutes de `CpuGameAPIView` (`emoji.py:84`, `:125`, `:163`, `:267`, `:307`) et ne
+débitent rien : c'est bien un mode gratuit, comme écrit plus haut. Mais il existe **un second chemin**
+— la vue SSE `EmojiStreamView` (`streams.py:35`), routée sur `stream/emoji/`
+([`ai_ml_urls.py:213`](../../backend/api/animetix/urls/domains/ai_ml_urls.py)) — qui facture 6 Bx
+([`streams.py:54`](../../backend/api/animetix/api/streams.py)). Or
+`grep -rn "stream/emoji\|stream/paradox" frontend/src` ne rend **aucune ligne** : rien dans le
+frontend n'appelle ces deux routes. Elles sont servies, facturantes, et injoignables par un joueur.
+
+Même situation pour Paradox : `ParadoxStreamView` (`streams.py:66`, débit en `:89`, routée en
+[`ai_ml_urls.py:215-218`](../../backend/api/animetix/urls/domains/ai_ml_urls.py)) est un **second**
+site de débit `paradox`, également sans consommateur frontend.
+
+Détail qui compte : **Paradox est mixte** sur son chemin HTTP normal. `ParadoxGameStartView` est
+authentifié et débite (`paradox.py:74`, `:116-120`), tandis que `ParadoxGameStateView` et
+`ParadoxGameGuessView` sont explicitement `AllowAny` (`paradox.py:23`, `:180`). Le coût est donc payé
+une fois à l'ouverture de la partie, pas à chaque coup — **sur le flux qu'un joueur emprunte
+réellement**. Dans le code, ce raisonnement ne couvre pas le second site de débit ci-dessus.
 
 Les plafonds effectifs viennent de
 [`settings.py:308-314`](../../backend/api/animetix_project/settings.py) : `anon 100/day`,
