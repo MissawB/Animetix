@@ -7,14 +7,15 @@ def _depot(tmp_path: Path) -> Path:
     fichiers = {
         "backend/core/domain/game.py": "from adapters.inference import moteur\n",
         "backend/core/ports/__init__.py": "",
-        "backend/adapters/inference/moteur.py": "import os\nfrom core.ports import Port\n",
+        "backend/adapters/inference/moteur.py": "import os\nfrom core.ports import Port\nimport adapters\n",
         "backend/adapters/inference/__pycache__/moteur.cpython-312.pyc": "binaire",
         "backend/api/animetix/api/explore.py": "from ..containers import Container\n",
         "backend/api/animetix/containers/__init__.py": "",
         "backend/api/animetix/migrations/0001_initial.py": "import django\n",
         "backend/core/casse.py": "def (\n",
-        # core/domain/jeux ne contient aucun .py directement : "core.domain.jeux"
-        # est un prefixe de paquet indexable mais sans note associee.
+        # backend/adapters ne contient aucun .py directement : seul
+        # backend/adapters/inference/ existe, donc "backend/adapters" est un prefixe
+        # indexable mais sans note associee, ce qui cree une arete morte si non elagee.
         "backend/core/domain/jeux/classique.py": "from core.domain import regles\n",
     }
     for chemin, contenu in fichiers.items():
