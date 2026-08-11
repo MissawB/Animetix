@@ -35,6 +35,20 @@ def find_project_root():
     return current
 
 
+def job_retry_args(job):
+    """Plafond de relances declare pour ce job, s'il en declare un.
+
+    Cloud Run relance 3 fois par defaut. Sur un job qui echoue tard, ca refait
+    tout le travail deja abouti — pour animetix-maintenance-mlops, tue chaque
+    nuit par l'OOM killer, ca regenerait la carte du monde 4 fois, soit autant
+    de fois un appel LLM par communaute. Un job qui ne declare rien garde le
+    defaut : ce reglage ne doit pas bouger silencieusement pour tout le monde.
+    """
+    if "max_retries" not in job:
+        return []
+    return [f"--max-retries={job['max_retries']}"]
+
+
 def delete_stale_scheduler_trigger(job_name, scheduler_region, project_id):
     """Retire le declencheur d'un job declare sans planification.
 
@@ -217,6 +231,7 @@ def main():
                 f"--memory={job['memory']}",
                 f"--cpu={job['cpu']}",
                 f"--task-timeout={job.get('timeout', '3600s')}",
+                *job_retry_args(job),
                 f"--env-vars-file={temp_yaml_path}",
                 f"--set-secrets={secrets}",
                 f"--project={project_id}",

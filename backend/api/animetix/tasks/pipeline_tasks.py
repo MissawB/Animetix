@@ -206,6 +206,23 @@ def run_daily_maintenance_workflow():
     """
     logger.info("🚀 Starting Daily Maintenance & MLOps Workflow...")
 
+    # 0. Lore World Map (graph communities). EN PREMIER, délibérément : c'est
+    # la seule étape de ce workflow dont un utilisateur voit le produit, et un
+    # `try/except` ne protège pas d'un SIGKILL. Mesuré le 2026-08-11 : le job
+    # se faisait tuer par l'OOM killer (signal 9, conteneur de 4 Gio) avant
+    # d'arriver ici, et sur 30 jours de logs ni "Generating the Lore World
+    # Map" ni "Daily Maintenance Workflow Finished" n'apparaissaient une seule
+    # fois — la carte servie par /graph/map/ n'était donc jamais régénérée.
+    # Le partitionnement enchaîne un appel LLM par communauté et ne peut pas
+    # tenir dans une requête HTTP : l'endpoint ne fait que lire ce cache.
+    try:
+        from django.core.management import call_command  # noqa: E402
+
+        logger.info("Generating the Lore World Map...")
+        call_command("generate_world_map")
+    except Exception as e:
+        logger.error(f"❌ Error in World Map generation: {e}", exc_info=True)
+
     # 1. Graph Healer Agent
     try:
         from mlops import graph_healer  # noqa: E402
@@ -273,16 +290,7 @@ def run_daily_maintenance_workflow():
     except Exception as e:
         logger.error(f"❌ Error in Regression Benchmark: {e}", exc_info=True)
 
-    # 8. Lore World Map (graph communities). Must be pre-computed here: the
-    # partitioning chains one LLM call per community and cannot fit inside an
-    # HTTP request — the /graph/map/ endpoint only reads this cache.
-    try:
-        from django.core.management import call_command  # noqa: E402
-
-        logger.info("Generating the Lore World Map...")
-        call_command("generate_world_map")
-    except Exception as e:
-        logger.error(f"❌ Error in World Map generation: {e}", exc_info=True)
+    # (la carte du monde est générée en étape 0, voir en tête de la fonction)
 
     logger.info("🎉 Daily Maintenance Workflow Finished.")
     return "SUCCESS"
