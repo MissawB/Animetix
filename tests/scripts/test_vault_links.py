@@ -66,5 +66,21 @@ def test_une_url_externe_est_ignoree(tmp_path):
     assert verifier(racine) == []
 
 
+def test_un_wikilien_ambigu_est_signale(tmp_path):
+    racine = _vault(tmp_path, "Voir [[NOTES]].\n")
+    (tmp_path / "docs" / "NOTES.md").write_text("# a\n", encoding="utf-8", newline="\n")
+    (tmp_path / "vault" / "carte" / "NOTES.md").write_text(
+        "# b\n", encoding="utf-8", newline="\n"
+    )
+    casses = verifier(racine)
+    assert len(casses) == 1
+    assert "ambigu" in casses[0]
+
+
+def test_un_nom_unique_reste_accepte(tmp_path):
+    racine = _vault(tmp_path, "Voir [[backend-core-domain]].\n")
+    assert verifier(racine) == []
+
+
 def test_le_vault_reel_na_aucun_lien_casse():
     assert verifier(RACINE_DEPOT) == []
