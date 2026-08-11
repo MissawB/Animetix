@@ -183,8 +183,20 @@ Et le multiplicateur, qui rend chacun des trois beaucoup plus cher qu'il n'en a 
 charge **deux modèles** avant même de lancer uvicorn
 ([`Dockerfile.brain:242`](../../deploy/Dockerfile.brain)). Une sonde qui « ne fait que vérifier la
 santé » paie donc un démarrage complet — c'est ce qui transforme le mécanisme 2 en dépense réelle.
-Ce n'est pas un déclencheur autonome : **aucun appelant extérieur de `/health` n'a été identifié
-dans ce dépôt**, il est atteint par la chaîne d'inférence elle-même.
+
+Ce n'est pas un déclencheur **périodique** pour autant. `grep -rn "/health" backend/` rend trois
+appelants, et aucun ne tourne sur une cadence :
+
+- [`brain_api_adapter.py:575`](../../backend/adapters/inference/brain_api_adapter.py) — la sonde de
+  la chaîne d'inférence. C'est elle le vrai moteur de la dépense, via le mécanisme 2.
+- [`brain_service.py:327`](../../backend/adapters/inference/brain_service.py) — la définition de la
+  route, côté serveur.
+- [`compare_models_wandb.py:204-212`](../../backend/pipeline/evaluation/compare_models_wandb.py) —
+  un appelant extérieur bien réel : il compose `BRAIN_URL + "/health"` et fait un `GET` avec un
+  en-tête `X-API-Key`. Mais c'est un outil d'évaluation lancé à la main (`if __name__ ==
+  "__main__"`, et `grep -rn compare_models_wandb` ne trouve **aucun** import ni aucune entrée de
+  planning) : il réveille le GPU quand on l'exécute, pas sur un rythme. Il n'entre donc pas dans le
+  calcul du coût récurrent.
 
 La mesure est datée et sourcée : commit `2bcda453` (2026-08-11), relevé dans les logs Cloud Run des
 30 juillet et 2 août — **~35 démarrages d'instance GPU par jour** sur `animetix-brain`, ~5 min 30
