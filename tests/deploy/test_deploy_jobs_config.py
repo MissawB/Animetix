@@ -29,19 +29,52 @@ def test_every_job_has_the_keys_deploy_jobs_indexes():
         assert job["args"].split(",")[0].endswith("manage.py"), job["args"]
 
 
-def test_health_monitoring_runs_once_a_day_inside_the_gpu_warm_window():
+def test_daily_ingestion_is_unscheduled_until_it_can_persist():
+    """Le raffinage nocturne ne produisait RIEN, en brulant 4 h de GPU.
+
+    Mesure du 2026-08-11 sur les logs des 1er au 3 aout. `run_refinement()`
+    sauvegarde tous les 10 personnages dans `backend/data/processed/`, un
+    repertoire qu'aucune etape ne cree (`ingest_characters` fait son
+    `os.makedirs`, pas `refine_characters`) : la sauvegarde levait
+    FileNotFoundError ~50 s apres le demarrage. `run_daily_ingestion_workflow`
+    avale l'exception, le job tourne jusqu'au timeout d'une heure, et Cloud Run
+    relance -- 4 tentatives par nuit, toutes journalisant le meme
+    "Raffinement LLM de 3000 personnages", le compte ne descendant jamais.
+
+    Deux defauts de fond interdisent de se contenter d'un `makedirs` : le
+    chemin est faux d'un niveau (`BASE_DIR` vaut `<repo>/backend` alors que les
+    donnees vivent a la racine, `data/processed/`, et que c'est `/app/data`
+    que le Dockerfile cree), et le disque d'un job Cloud Run est ephemere --
+    rien ne renvoie le resultat vers gs://animetix-deploy-assets.
+
+    Ce job reste donc a la demande tant qu'il n'a pas de destination
+    persistante. Le rebrancher sans cela rallume ~110 $/mois de GPU pour zero
+    resultat.
+    """
+    job = next((j for j in _jobs() if j["name"] == "animetix-data-ingestion"), None)
+    assert job is not None, "data ingestion job is not defined"
+    assert job["schedule"] == "", (
+        "le pipeline de raffinage ne persiste toujours rien : le replanifier "
+        "brulerait 4 h de GPU par nuit pour un resultat jete"
+    )
+
+
+def test_health_monitoring_runs_once_a_day():
     """La surveillance horaire réveillait un L4 24 fois par jour.
 
     ``run_hourly_monitoring_workflow`` appelle ``monitor_inference_health()``,
     qui envoie un vrai ``POST /generate`` au brain (prompt "ping"). Mesuré le
     2026-08-11 : chaque appel démarrait une instance GPU, chargeait deux
     modèles Ollama et restait facturée ~5 min 30 s — soit ~2,2 h de L4 par
-    jour uniquement pour un test de vivacité.
+    jour uniquement pour un test de vivacité. D'où l'exigence : une fois par
+    jour, jamais à l'heure.
 
-    Deux exigences, donc : une fois par jour, et **dans la fenêtre où le batch
-    nocturne tient déjà le GPU allumé** (03:00-06:00 Europe/Paris, mesuré dans
-    les logs), pour que la sonde ne coûte quasiment aucun GPU supplémentaire.
-    Le fuseau des schedulers est Europe/Paris (`deploy_jobs.py`).
+    L'heure choisie (04:00 Europe/Paris) visait au départ la fenêtre où le
+    batch nocturne tenait déjà le GPU allumé. Cette fenêtre a disparu avec la
+    déplanification de `animetix-data-ingestion` (voir le test au-dessus), donc
+    l'heure exacte n'est plus qu'une convention : la sonde paie désormais son
+    propre démarrage, soit ~5 min 30 s de L4 par jour. On ne verrouille donc
+    plus que la cadence, seule chose qui porte le coût.
     """
     job = next((j for j in _jobs() if j["name"] == "animetix-health-monitoring"), None)
     assert job is not None, "health monitoring job is not defined"
@@ -49,10 +82,6 @@ def test_health_monitoring_runs_once_a_day_inside_the_gpu_warm_window():
     minute, hour, day_of_month, month, day_of_week = job["schedule"].split()
     assert (day_of_month, month, day_of_week) == ("*", "*", "*"), job["schedule"]
     assert hour.isdigit(), f"doit tourner a une heure fixe, pas {hour!r}"
-    assert 3 <= int(hour) < 6, (
-        f"{job['schedule']!r} tombe hors de la fenetre chaude 03:00-06:00 : "
-        "la sonde paierait un demarrage de GPU a elle seule"
-    )
     assert minute.isdigit(), job["schedule"]
 
 

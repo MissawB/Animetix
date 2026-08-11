@@ -65,7 +65,23 @@ gcp_services:
         cpu: "1"
       - name: "animetix-data-ingestion"
         args: "backend/api/manage.py,run_scheduled_task,daily-data-ingestion"
-        schedule: "0 3 * * *"
+        # Deplanifie le 2026-08-11 : ce job ne produisait RIEN en brulant ~4 h
+        # de GPU par nuit (~110 $/mois). refine_characters sauvegarde tous les
+        # 10 personnages dans backend/data/processed/, repertoire qu'aucune
+        # etape ne cree -> FileNotFoundError ~50 s apres le demarrage, avalee
+        # par le workflow ; le job tournait ensuite jusqu'au timeout d'une
+        # heure et Cloud Run relancait 3 fois. Resultat : 4 tentatives par
+        # nuit journalisant toutes "Raffinement LLM de 3000 personnages", le
+        # compte ne descendant jamais.
+        #
+        # NE PAS se contenter d'ajouter un makedirs pour le rebrancher : le
+        # chemin est faux d'un niveau (BASE_DIR = <repo>/backend alors que les
+        # donnees vivent a la racine data/processed/, et que le Dockerfile cree
+        # /app/data), et le disque d'un job Cloud Run est ephemere -- rien ne
+        # renvoie le resultat vers gs://animetix-deploy-assets. Il lui faut une
+        # destination persistante d'abord. Lancement manuel entre-temps :
+        #   gcloud run jobs execute animetix-data-ingestion --region=europe-west9
+        schedule: ""
         memory: "4Gi"
         cpu: "2"
       - name: "animetix-maintenance-mlops"

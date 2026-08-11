@@ -35,6 +35,47 @@ def find_project_root():
     return current
 
 
+def delete_stale_scheduler_trigger(job_name, scheduler_region, project_id):
+    """Retire le declencheur d'un job declare sans planification.
+
+    Sans ca, passer un job a `schedule: ""` ne l'arretait pas : on sautait
+    Cloud Scheduler, donc le `<job>-trigger` deja cree continuait de tourner
+    pendant que le manifeste annoncait "a la demande". Le manifeste est la
+    source de verite, y compris pour retirer une planification.
+    """
+    trigger_name = f"{job_name}-trigger"
+    existing = run_command(
+        [
+            "gcloud",
+            "scheduler",
+            "jobs",
+            "describe",
+            trigger_name,
+            f"--location={scheduler_region}",
+            f"--project={project_id}",
+        ],
+        check=False,
+    )
+    if existing.returncode != 0:
+        print(f"Job '{job_name}' has no schedule and no trigger — nothing to remove.")
+        return
+
+    print(f"Job '{job_name}' has no schedule — removing trigger '{trigger_name}'.")
+    run_command(
+        [
+            "gcloud",
+            "scheduler",
+            "jobs",
+            "delete",
+            trigger_name,
+            f"--location={scheduler_region}",
+            f"--project={project_id}",
+            "--quiet",
+        ],
+        check=False,
+    )
+
+
 def load_config():
     root = find_project_root()
     config_path = os.path.join(root, "deploy", "deployments.yaml")
@@ -184,10 +225,7 @@ def main():
             run_command(deploy_cmd)
 
             if not job.get("schedule"):
-                print(
-                    f"Job '{job_name}' has no schedule — on-demand only, "
-                    "skipping Cloud Scheduler."
-                )
+                delete_stale_scheduler_trigger(job_name, scheduler_region, project_id)
                 continue
 
             # 3. Check and Create/Update Cloud Scheduler Job
