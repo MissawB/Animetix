@@ -1,0 +1,48 @@
+<!-- GENERE par scripts/vault/generate_map.py - ne pas editer a la main. Toute modification sera ecrasee a la prochaine generation. -->
+
+# backend/api/animetix/management/commands
+
+Couche **backend** - 22 fichiers, 2530 lignes.
+
+## Fichiers
+
+- `backend/api/animetix/management/commands/__init__.py` (1 l.)
+- `backend/api/animetix/management/commands/backfill_akinetix_attributes.py` (155 l.)
+- `backend/api/animetix/management/commands/build_visual_index.py` (188 l.)
+- `backend/api/animetix/management/commands/check_db_status.py` (86 l.)
+- `backend/api/animetix/management/commands/expand_akinetix_fine_attributes.py` (97 l.)
+- `backend/api/animetix/management/commands/export_rlhf_data.py` (54 l.)
+- `backend/api/animetix/management/commands/generate_drift_baselines.py` (61 l.)
+- `backend/api/animetix/management/commands/generate_offline_db.py` (140 l.)
+- `backend/api/animetix/management/commands/generate_world_map.py` (45 l.)
+- `backend/api/animetix/management/commands/index_voice_datasets.py` (139 l.)
+- `backend/api/animetix/management/commands/precompute_vsbattle_sheets.py` (154 l.)
+- `backend/api/animetix/management/commands/reconcile_db.py` (145 l.)
+- `backend/api/animetix/management/commands/restore_brain_service.py` (29 l.)
+- `backend/api/animetix/management/commands/run_data_quality_tests.py` (175 l.)
+- `backend/api/animetix/management/commands/run_rag_ablation.py` (107 l.)
+- `backend/api/animetix/management/commands/run_red_teaming.py` (79 l.)
+- `backend/api/animetix/management/commands/run_scheduled_task.py` (54 l.)
+- `backend/api/animetix/management/commands/seed_achievements.py` (136 l.)
+- `backend/api/animetix/management/commands/sync_bigquery_recommendations.py` (118 l.)
+- `backend/api/animetix/management/commands/sync_catalog.py` (412 l.)
+- `backend/api/animetix/management/commands/sync_covers.py` (108 l.)
+- `backend/api/animetix/management/commands/sync_gold_ground_truth.py` (47 l.)
+
+## Depend de
+
+- [[backend-api-animetix]]
+- [[backend-api-animetix-api]]
+- [[backend-api-animetix-models]]
+- [[backend-api-animetix-services]]
+- [[backend-api-animetix-tasks]]
+- [[backend-core-domain-services]]
+- [[backend-core-domain-services-akinetix]]
+- [[backend-core-utils]]
+- [[backend-pipeline]]
+- [[backend-pipeline-mlops]]
+- [[backend-scripts]]
+
+## Utilise par
+
+- (rien)

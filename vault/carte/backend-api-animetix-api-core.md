@@ -1,0 +1,38 @@
+<!-- GENERE par scripts/vault/generate_map.py - ne pas editer a la main. Toute modification sera ecrasee a la prochaine generation. -->
+
+# backend/api/animetix/api/core
+
+Couche **backend** - 12 fichiers, 3610 lignes.
+
+## Fichiers
+
+- `backend/api/animetix/api/core/__init__.py` (15 l.)
+- `backend/api/animetix/api/core/accounts.py` (115 l.)
+- `backend/api/animetix/api/core/config.py` (238 l.)
+- `backend/api/animetix/api/core/library_backup.py` (601 l.)
+- `backend/api/animetix/api/core/library_coercion.py` (129 l.)
+- `backend/api/animetix/api/core/library_migration.py` (327 l.)
+- `backend/api/animetix/api/core/library_progress.py` (109 l.)
+- `backend/api/animetix/api/core/manga.py` (850 l.)
+- `backend/api/animetix/api/core/media.py` (436 l.)
+- `backend/api/animetix/api/core/suwayomi.py` (502 l.)
+- `backend/api/animetix/api/core/suwayomi_downloads.py` (181 l.)
+- `backend/api/animetix/api/core/suwayomi_filters.py` (107 l.)
+
+## Depend de
+
+- [[backend-adapters-persistence]]
+- [[backend-api-animetix]]
+- [[backend-api-animetix-api]]
+- [[backend-api-animetix-models]]
+- [[backend-api-animetix-serializers]]
+- [[backend-api-animetix-services]]
+- [[backend-api-animetix_project]]
+- [[backend-core]]
+- [[backend-core-domain-services]]
+- [[backend-core-ports]]
+- [[backend-core-utils]]
+
+## Utilise par
+
+- [[backend-api-animetix]]

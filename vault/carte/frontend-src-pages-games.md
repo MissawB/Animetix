@@ -1,0 +1,57 @@
+<!-- GENERE par scripts/vault/generate_map.py - ne pas editer a la main. Toute modification sera ecrasee a la prochaine generation. -->
+
+# frontend/src/pages/games
+
+Couche **frontend** - 28 fichiers, 8182 lignes.
+
+## Fichiers
+
+- `frontend/src/pages/games/AkinetixLobbyPage.tsx` (253 l.)
+- `frontend/src/pages/games/AkinetixPage.tsx` (381 l.)
+- `frontend/src/pages/games/AkinetixRLPage.tsx` (385 l.)
+- `frontend/src/pages/games/AniminatorPage.tsx` (246 l.)
+- `frontend/src/pages/games/BlindtestLobbyPage.tsx` (349 l.)
+- `frontend/src/pages/games/BlindtestPage.tsx` (421 l.)
+- `frontend/src/pages/games/ClassicGamePage.tsx` (375 l.)
+- `frontend/src/pages/games/ClassicLobbyPage.tsx` (255 l.)
+- `frontend/src/pages/games/CodeMangaEntry.tsx` (146 l.)
+- `frontend/src/pages/games/CodeMangaRoom.tsx` (366 l.)
+- `frontend/src/pages/games/CovertestLobbyPage.tsx` (355 l.)
+- `frontend/src/pages/games/CovertestPage.tsx` (289 l.)
+- `frontend/src/pages/games/DuelArenaPage.tsx` (310 l.)
+- `frontend/src/pages/games/DuelLobbyPage.tsx` (167 l.)
+- `frontend/src/pages/games/EmojiPage.tsx` (440 l.)
+- `frontend/src/pages/games/ForgePage.tsx` (476 l.)
+- `frontend/src/pages/games/ForgeVNPage.tsx` (162 l.)
+- `frontend/src/pages/games/GamesHubPage.tsx` (273 l.)
+- `frontend/src/pages/games/ParadoxGamePage.tsx` (164 l.)
+- `frontend/src/pages/games/QuiEstCePage.tsx` (303 l.)
+- `frontend/src/pages/games/QuizWhoDuelArenaPage.tsx` (436 l.)
+- `frontend/src/pages/games/QuizWhoDuelLobbyPage.tsx` (128 l.)
+- `frontend/src/pages/games/TheaterPage.tsx` (193 l.)
+- `frontend/src/pages/games/UndercoverEntry.tsx` (251 l.)
+- `frontend/src/pages/games/UndercoverRoom.tsx` (292 l.)
+- `frontend/src/pages/games/VisionPage.tsx` (190 l.)
+- `frontend/src/pages/games/VsBattlePage.tsx` (262 l.)
+- `frontend/src/pages/games/WorldBossPage.tsx` (314 l.)
+
+## Depend de
+
+- [[frontend-src-components-forge]]
+- [[frontend-src-components-games]]
+- [[frontend-src-components-ui]]
+- [[frontend-src-features-games-components]]
+- [[frontend-src-features-games-hooks]]
+- [[frontend-src-features-games-services]]
+- [[frontend-src-features-games-stores]]
+- [[frontend-src-features-games-world_boss]]
+- [[frontend-src-hooks]]
+- [[frontend-src-pages-games-components]]
+- [[frontend-src-pages-games-hooks]]
+- [[frontend-src-store]]
+- [[frontend-src-types]]
+- [[frontend-src-utils]]
+
+## Utilise par
+
+- [[frontend-src-features-games-routes]]

@@ -1,0 +1,25 @@
+<!-- GENERE par scripts/vault/generate_map.py - ne pas editer a la main. Toute modification sera ecrasee a la prochaine generation. -->
+
+# backend/core
+
+Couche **backend** - 3 fichiers, 147 lignes.
+
+## Fichiers
+
+- `backend/core/__init__.py` (1 l.)
+- `backend/core/config.py` (69 l.)
+- `backend/core/constants.py` (77 l.)
+
+## Depend de
+
+- [[backend-core-ports]]
+
+## Utilise par
+
+- [[backend-adapters-inference]]
+- [[backend-adapters-persistence]]
+- [[backend-api-animetix]]
+- [[backend-api-animetix-api-core]]
+- [[backend-api-animetix-api-labs]]
+- [[backend-core-domain-services]]
+- [[backend-core-utils]]

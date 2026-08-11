@@ -1,0 +1,33 @@
+<!-- GENERE par scripts/vault/generate_map.py - ne pas editer a la main. Toute modification sera ecrasee a la prochaine generation. -->
+
+# frontend/src/pages/explore/tachidesk/components
+
+Couche **frontend** - 9 fichiers, 1397 lignes.
+
+## Fichiers
+
+- `frontend/src/pages/explore/tachidesk/components/CatalogPagination.tsx` (137 l.)
+- `frontend/src/pages/explore/tachidesk/components/CatalogToolbar.tsx` (137 l.)
+- `frontend/src/pages/explore/tachidesk/components/ErrorPanel.tsx` (26 l.)
+- `frontend/src/pages/explore/tachidesk/components/ExplorerHeader.tsx` (88 l.)
+- `frontend/src/pages/explore/tachidesk/components/ExtensionRow.tsx` (144 l.)
+- `frontend/src/pages/explore/tachidesk/components/ExtensionsTab.tsx` (138 l.)
+- `frontend/src/pages/explore/tachidesk/components/MangaDetailDrawer.tsx` (194 l.)
+- `frontend/src/pages/explore/tachidesk/components/MangaDetailModal.tsx` (453 l.)
+- `frontend/src/pages/explore/tachidesk/components/MangaGrid.tsx` (80 l.)
+
+## Depend de
+
+- [[frontend-src-components-ui]]
+- [[frontend-src-features-explore-services]]
+- [[frontend-src-features-manga-reader-components]]
+- [[frontend-src-features-manga-reader-offline]]
+- [[frontend-src-features-manga-reader-progress]]
+- [[frontend-src-pages-explore-tachidesk]]
+- [[frontend-src-pages-explore-tachidesk-globalSearch]]
+- [[frontend-src-store]]
+
+## Utilise par
+
+- [[frontend-src-pages-explore]]
+- [[frontend-src-pages-explore-tachidesk-globalSearch]]
