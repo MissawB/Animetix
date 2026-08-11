@@ -15,9 +15,9 @@ et rend la réponse du premier qui sert vraiment.
 ## Pourquoi c'est comme ça
 
 Le projet ne dépend d'aucun fournisseur d'IA en particulier. Il définit un **port** —
-[`InferencePort`](../../backend/core/ports/inference_port.py), 36 méthodes au 2026-08-11
-(`grep -c "    def " backend/core/ports/inference_port.py`), qui couvrent texte, vision, audio et
-3D — et chaque moteur (Ollama local, l'API « brain » maison,
+[`InferencePort`](../../backend/core/ports/inference_port.py), **35 méthodes publiques** au
+2026-08-11, réparties en quatre modalités (`TextInferencePort` 10, `VisionInferencePort` 19,
+`AudioInferencePort` 3, `Spatial3DInferencePort` 2, plus `health_check`) — et chaque moteur (Ollama local, l'API « brain » maison,
 Gemini, des poids Transformers chargés en mémoire) en est une implémentation. Le
 `FallbackInferenceAdapter` implémente ce même port et ne fait qu'une chose : déléguer.
 
@@ -40,7 +40,19 @@ d'atteindre le seul backend qui marche.
 100 % du trafic dès qu'il était seul. La refonte complète est décrite dans
 [le plan de repli des adaptateurs](../../docs/plans/2026-08-10-adapters-inference-repli-plan.md).
 
-**Une capacité absente n'est pas une panne.** Aucun moteur n'implémente les 36 méthodes du port. Un `CapabilityRegistry`
+**Une capacité absente n'est pas une panne.** Aucun moteur n'implémente les 35 méthodes du port.
+Comptées **directement sur la classe, hors mixins** : `brain_api` 33, `google_genai` 20,
+`unified_inference_adapter` 11, `local_text_adapter` 3. Les mixins
+(`ClipVisionMixin`, `CcipVisionMixin`, `DepthEstimationMixin`…) en ajoutent, donc ces chiffres
+sont un plancher, pas la couverture effective — la seule autorité reste le `CapabilityRegistry`,
+qui la calcule à l'exécution.
+
+Pour recompter après un refactoring — un `grep` sur `def` ne donne pas ce nombre, il rate les
+`async def` et ramasse `__init__` et les fonctions imbriquées :
+
+```bash
+python -c "import ast,pathlib; t=ast.parse(pathlib.Path('backend/core/ports/inference_port.py').read_text(encoding='utf-8')); print(len({n.name for c in t.body if isinstance(c,ast.ClassDef) for n in c.body if isinstance(n,(ast.FunctionDef,ast.AsyncFunctionDef)) and not n.name.startswith('_')}))"
+``` Un `CapabilityRegistry`
 ([`capability_registry.py`](../../backend/adapters/inference/capability_registry.py)) calcule une
 fois pour toutes quel moteur sait faire quoi, et `InferenceNotImplementedError` fait passer au
 suivant sans lever d'alerte de panne. Décision issue de
@@ -96,14 +108,16 @@ qui charge des poids dans le processus web est écarté par construction.
   conteneur ([`inference_config.py:29-35`](../../backend/core/utils/inference_config.py) et
   [`:75-88`](../../backend/core/utils/inference_config.py)). Il n'y a pas de mode dégradé sans
   brain.
-- Le service brain tourne sur un **NVIDIA L4**, région `europe-west1`, `min_instances: 0`
-  ([`deployments.yaml:22-27`](../../deploy/deployments.yaml)).
+- Le service brain tourne sur un **NVIDIA L4** avec `min_instances: 0`
+  ([`deployments.yaml:22-27`](../../deploy/deployments.yaml)), en région `europe-west1`
+  ([`deployments.yaml:11`](../../deploy/deployments.yaml)).
 - L'étage de modération tourne sur un modèle **séparé et plus petit** — `qwen2.5:1.5b-instruct`
   ([`local_models.py:31`](../../backend/core/utils/local_models.py)) — épinglé sur un second
   `BrainAPIAdapter` ([`containers/inference.py:100-105`](../../backend/api/animetix/containers/inference.py)).
-  Ce moteur n'est **pas** dans la chaîne de repli de production, mais il est bien atteint en prod :
-  le conteneur `agentic` le branche directement sur le `GuardrailService`
-  ([`agentic.py:264-271`](../../backend/api/animetix/containers/agentic.py)). Voir
+  Ce moteur n'est **pas** dans la chaîne de repli de production, mais il est bien **câblé pour la
+  prod** : le conteneur `agentic` le branche directement sur le `GuardrailService`
+  ([`agentic.py:264-271`](../../backend/api/animetix/containers/agentic.py)). Câblé n'est pas
+  servi — le modèle qu'il demande n'est pas dans l'image déployée, voir ci-dessous. Voir aussi
   [la spec de l'étage SLM](../../docs/specs/2026-08-01-slm-moderation-tier-design.md).
 
 **Aujourd'hui, la production ne sert rien du tout** : la facturation GCP est coupée depuis le
@@ -115,8 +129,10 @@ déployée, pas un service qui répond à l'instant où tu lis.
 ### Ce qui est câblé nulle part, ou câblé mais pas servi
 
 **Le fine-tune « otaku » est dans l'image et n'est pas servi — délibérément.**
-[`Dockerfile.brain:151`](../../deploy/Dockerfile.brain) enregistre bien le tag `otaku-qwen:7b`
-auprès d'Ollama, mais `LLM_OLLAMA_MODEL` pointe sur le modèle **de base**. La raison est écrite en
+Le tag `otaku-qwen:7b` est déclaré en [`Dockerfile.brain:151`](../../deploy/Dockerfile.brain)
+(`ARG OLLAMA_MODEL`) et réellement enregistré auprès d'Ollama en
+[`:205`](../../deploy/Dockerfile.brain) (`ollama create "$OLLAMA_MODEL"`) ; mais
+`LLM_OLLAMA_MODEL` pointe sur le modèle **de base**. La raison est écrite en
 commentaire dans [`local_models.py:13-25`](../../backend/core/utils/local_models.py) : servi à
 l'identique, le fine-tune produit du texte corrompu (des chiffres injectés au milieu des mots,
 des personnages inventés — « Izanagi Eikichi1 » comme héros de Chainsaw Man) là où le modèle de
@@ -124,15 +140,31 @@ base répond « Denji » proprement. Deux hypothèses ont été écartées avant
 tokenizer et contamination du jeu de données. Basculer dessus ne demande pas de rebuild, juste
 `LLM_MODEL_NAME`.
 
-**L'étage de modération 1.5B n'est très probablement jamais arrivé en production.** Le job CI
-`deploy-brain-to-prod` existe ([`ci.yml:500-508`](../../.github/workflows/ci.yml)) mais n'a jamais
-abouti : les huit déclenchements manuels du workflow, inspectés un par un
-(`gh run view <id> --json jobs`), donnent six `skipped`, un `failure` (2026-07-31) et un
-`cancelled` (2026-08-01, après 2 h 28). Jamais `success`. Le déploiement web du même jour, lui, a
-réussi. **Non vérifié :** si l'image brain en production a été
-reconstruite à la main via
-[`scripts/deploy/gcp/deploy_brain.py`](../../scripts/deploy/gcp/deploy_brain.py) depuis — la
-facturation coupée empêche d'interroger la révision servie. Voir [[ops/prod-revisions]].
+**L'étage de modération 1.5B est câblé, et le modèle qu'il demande n'est pas dans l'image
+déployée.** C'est le même piège que l'incident `qwen3.5:9b` décrit plus bas, une deuxième fois, et
+la chronologie le prouve :
+
+- Le tag `qwen2.5:1.5b-instruct` est entré dans l'image par un seul commit :
+  `git log -S "ARG GUARDRAIL_MODEL" -- deploy/Dockerfile.brain` n'en rend qu'un, `4d0936cf`
+  (*feat(brain): bake a 1.5B moderator alongside the main model*), du **2026-08-01 19:03**.
+- L'image servie en production a été construite depuis `1b0845bc`, du **2026-08-01 12:00**
+  (voir [[infra-gcp-deploiement]]). `git merge-base --is-ancestor 4d0936cf 1b0845bc` sort en **1** :
+  la cuisson du modérateur n'est **pas** un ancêtre du code déployé. L'inverse sort en 0 — elle est
+  arrivée sept heures **après**.
+- Et le job CI `deploy-brain-to-prod` ([`ci.yml:500-508`](../../.github/workflows/ci.yml)) n'a
+  jamais abouti : les huit déclenchements manuels du workflow, inspectés un par un
+  (`gh run view <id> --json jobs`), donnent six `skipped`, un `failure` (2026-07-31) et un
+  `cancelled` (2026-08-01, après 2 h 28). Jamais `success`.
+
+Conclusion : sur la révision brain que la production a servie en dernier, un appel de modération à
+`qwen2.5:1.5b-instruct` renvoie un **404 Ollama** — exactement comme `qwen3.5:9b` en son temps, et
+avec la même invisibilité, puisque `/health` continue de répondre `online`. Le câblage DI est
+correct ; c'est l'image qui est en retard.
+
+**Non vérifié :** si l'image brain en production a été reconstruite à la main via
+[`scripts/deploy/gcp/deploy_brain.py`](../../scripts/deploy/gcp/deploy_brain.py) après le
+2026-08-01 — la facturation coupée empêche d'interroger la révision servie. C'est la seule porte
+de sortie qui rendrait le modérateur fonctionnel. Voir [[ops/prod-revisions]].
 
 **En production, quatre moteurs déclarés ne reçoivent jamais rien via la chaîne** :
 `unified_inference_adapter`, `compact_reasoning_adapter`, `local_text_adapter` et

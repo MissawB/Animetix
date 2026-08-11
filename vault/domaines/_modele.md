@@ -6,6 +6,11 @@ maj: AAAA-MM-JJ
 
 # Titre du domaine
 
+> `statut` décrit l'état du domaine **à la date portée par `maj`**, pas la qualité de sa
+> conception : un domaine bien écrit dont la production est arrêtée est `cassé`, et il
+> redeviendra `vivant` sans qu'une ligne de code change. Une note dont `maj` est ancienne ne dit
+> donc rien de l'état d'aujourd'hui.
+
 ## En une phrase
 
 Ce que ce domaine fait, sans jargon, en une phrase qu'on comprend sans connaître le projet.

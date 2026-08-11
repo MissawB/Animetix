@@ -14,11 +14,16 @@ production est une commande tapée à la main.
 
 ## Pourquoi c'est comme ça
 
-**Deux services séparés, deux régions.** `animetix-web` (2 vCPU / 4 Gio, `europe-west9`) sert
-Django et le frontend ; `animetix-brain` (NVIDIA L4, 4 vCPU / 16 Gio, `europe-west1`) sert
-l'inférence ([`deployments.yaml:9-28`](../../deploy/deployments.yaml),
-[`ci.yml:399-402`](../../.github/workflows/ci.yml) et
-[`ci.yml:516-519`](../../.github/workflows/ci.yml)). La séparation n'est pas esthétique : les
+**Deux services séparés, deux régions.** `animetix-web` sert Django et le frontend en
+`europe-west9` ([`ci.yml:399-402`](../../.github/workflows/ci.yml)) ; `animetix-brain` sert
+l'inférence sur NVIDIA L4, 4 vCPU / 16 Gio, en `europe-west1`
+([`deployments.yaml:9-28`](../../deploy/deployments.yaml),
+[`ci.yml:516-519`](../../.github/workflows/ci.yml)). Attention : `deployments.yaml` **ne décrit pas
+le service web** — il ne contient que `brain` et `jobs`. Le gabarit du web (2 vCPU / 4 Gio,
+`maxScale 3`) n'est relevé nulle part dans le dépôt ; la seule trace écrite est le relevé du
+2026-08-11 dans
+[RUNBOOK_BILLING_RESTORE.md:41](../../docs/RUNBOOK_BILLING_RESTORE.md), pris depuis le service en
+place. La séparation n'est pas esthétique : les
 poids des modèles ne rentrent pas dans les 4 Gio du web, et un GPU allumé en permanence pour
 servir des pages HTML coûterait un ordre de grandeur de plus.
 
@@ -100,8 +105,9 @@ en succès, la plus récente le 2026-08-10 (`gh run list --workflow=deploy_to_hf
 « pousser ne déploie rien » est vrai pour GCP et **faux** en général.
 
 **Les jobs planifiés ne sont pas déployés par la CI.** Aucun fichier de `.github/` ne mentionne
-`deploy_jobs.py` (`grep -rn "deploy_jobs" .github/` : aucun résultat ; les seules occurrences de
-`deploy_brain` dans `.github/` sont l'entrée `inputs.deploy_brain`). Les jobs Cloud Run et leurs
+`deploy_jobs.py` (`grep -rn "deploy_jobs" .github/` : aucun résultat ; `deploy_brain` y apparaît
+trois fois — `ci.yml:17`, `:503`, `:508` — mais toutes désignent la même case à cocher du
+workflow, jamais le script). Les jobs Cloud Run et leurs
 déclencheurs Cloud Scheduler viennent d'une exécution manuelle de
 [`scripts/deploy/gcp/deploy_jobs.py`](../../scripts/deploy/gcp/deploy_jobs.py), qui lit
 [`deploy/deployments.yaml`](../../deploy/deployments.yaml).
@@ -116,7 +122,8 @@ d'interroger Cloud Scheduler.
 workflow ont été inspectés un par un (`gh run view <id> --json jobs`) : `Deploy Brain to
 Production` y est **six fois `skipped`, une fois `failure` (2026-07-31), une fois `cancelled`**
 (run `30718267408`, 2026-08-01, après 2 h 28). Jamais `success`. Le déploiement web, lui, a réussi
-trois fois sur la même période — la dernière le 2026-08-01.
+trois fois sur la même période : runs `29442900708` (2026-07-15), `30692743025` et `30694943451`
+(tous deux le 2026-08-01).
 
 ### L'état réel de la production, aujourd'hui
 
@@ -130,8 +137,13 @@ passe par la console, `gcloud billing` ne sait pas le faire. Tout ceci est relev
 
 **La production tourne sur du code du 1er août.** L'image servie est
 `web:1b0845bc78cbd9cd77845abc9ef88fb54d5adcdf` (runbook, §3) ; ce commit date du 2026-08-01
-(`git log -1 --format=%ad --date=short 1b0845bc`). Le dépôt a **431 commits d'avance** sur ce que
-la prod a servi en dernier (`git rev-list --count 1b0845bc..HEAD`, mesuré le 2026-08-11).
+(`git log -1 --format=%ad --date=short 1b0845bc`). Au 2026-08-11 — la date de `maj:` de cette note
+— le dépôt avait **plus de 400 commits d'avance** sur ce que la prod a servi en dernier. Le compte
+exact bouge à chaque commit ; le recalculer plutôt que de croire ce chiffre :
+
+```bash
+git rev-list --count 1b0845bc..HEAD
+```
 
 **Ce qui répondait quand même pendant la panne** : `/ads.txt` et `/robots.txt`, en 200 — ils sont
 servis par le Worker Cloudflare, qui ne dépend d'aucune ressource GCP (runbook, tableau §1).
@@ -146,7 +158,8 @@ section 4.1 (ligne 84) répète la même chose.
 **COST_AUDIT.md est la source fausse.** Pas sur le fait technique — `min_instances: 0` est bien
 dans le manifeste ([`deployments.yaml:26`](../../deploy/deployments.yaml)) — mais sur la conclusion,
 parce qu'elle confond *aucune charge utilisateur* et *au repos*. Le dépôt réveillait lui-même le
-GPU, en continu, pour zéro utilisateur. Quatre mécanismes, tous lisibles dans le code :
+GPU, en continu, pour zéro utilisateur. **Trois déclencheurs et un multiplicateur**, tous lisibles
+dans le code :
 
 1. **La sonde de vivacité envoyait une vraie génération.** `animetix-health-monitoring` tournait
    **toutes les heures** et exécute `monitor_inference_health()`, qui fait un
@@ -159,15 +172,19 @@ GPU, en continu, pour zéro utilisateur. Quatre mécanismes, tous lisibles dans 
    n'importe quel job planifié qui instanciait le moteur allumait un L4 sans faire la moindre
    inférence ([`fallback_adapter.py:64-69`](../../backend/adapters/inference/fallback_adapter.py),
    qui conserve le commentaire expliquant pourquoi il ne faut pas le remettre).
-3. **`/health` est servi par le service GPU lui-même**, sans clé d'API
-   ([`brain_service.py:327-330`](../../backend/adapters/inference/brain_service.py)), et le
-   conteneur charge **deux modèles** avant même de lancer uvicorn
-   ([`Dockerfile.brain:242`](../../deploy/Dockerfile.brain)). Un simple `GET /health` coûte donc un
-   démarrage complet, pas une réponse à zéro frais.
-4. **Un job nocturne brûlait ~4 h de GPU par nuit en ne produisant rien.**
+3. **Un job nocturne brûlait ~4 h de GPU par nuit en ne produisant rien.**
    `animetix-data-ingestion` échouait sur un `FileNotFoundError` avalé ~50 s après le démarrage,
    puis tournait jusqu'au timeout d'une heure, avec 3 relances Cloud Run — soit 4 tentatives par
    nuit, ~110 $/mois ([`deployments.yaml:66-86`](../../deploy/deployments.yaml)).
+
+Et le multiplicateur, qui rend chacun des trois beaucoup plus cher qu'il n'en a l'air :
+**`/health` est servi par le service GPU lui-même**, sans clé d'API
+([`brain_service.py:327-330`](../../backend/adapters/inference/brain_service.py)), et le conteneur
+charge **deux modèles** avant même de lancer uvicorn
+([`Dockerfile.brain:242`](../../deploy/Dockerfile.brain)). Une sonde qui « ne fait que vérifier la
+santé » paie donc un démarrage complet — c'est ce qui transforme le mécanisme 2 en dépense réelle.
+Ce n'est pas un déclencheur autonome : **aucun appelant extérieur de `/health` n'a été identifié
+dans ce dépôt**, il est atteint par la chaîne d'inférence elle-même.
 
 La mesure est datée et sourcée : commit `2bcda453` (2026-08-11), relevé dans les logs Cloud Run des
 30 juillet et 2 août — **~35 démarrages d'instance GPU par jour** sur `animetix-brain`, ~5 min 30
@@ -190,7 +207,9 @@ Relevé du 2026-08-11 dans [RUNBOOK_BILLING_RESTORE.md](../../docs/RUNBOOK_BILLI
 - **Connecteur VPC : déjà supprimé**, la liste est vide. L'économie du 2026-07-22 est acquise.
 - 6 buckets GCS, 10,7 Gio au total, ~0,25 €/mois — dont **10,6 Gio de déchets de build** dans
   `gs://animetix_cloudbuild`, que les cinq autres buckets réunis (0,11 Gio) ne pèsent pas.
-- Memorystore Redis et Artifact Registry : non vérifiables, API bloquées par la coupure.
+- **Memorystore Redis : migré vers Upstash le 2026-07-22**, donc a priori plus facturé par GCP —
+  mais le runbook lui-même marque cette ligne « à reconfirmer au rallumage », l'API étant bloquée
+  par la coupure. Artifact Registry : non vérifiable pour la même raison.
 
 À comparer avec le tableau de [COST_AUDIT.md](../../docs/COST_AUDIT.md) §2, qui annonce « Databases
 $80-200 », « Vector Store $30-60 » et « Cloud Storage $15-50 » : un ordre de grandeur au-dessus du
