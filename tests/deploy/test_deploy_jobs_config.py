@@ -29,6 +29,33 @@ def test_every_job_has_the_keys_deploy_jobs_indexes():
         assert job["args"].split(",")[0].endswith("manage.py"), job["args"]
 
 
+def test_health_monitoring_runs_once_a_day_inside_the_gpu_warm_window():
+    """La surveillance horaire réveillait un L4 24 fois par jour.
+
+    ``run_hourly_monitoring_workflow`` appelle ``monitor_inference_health()``,
+    qui envoie un vrai ``POST /generate`` au brain (prompt "ping"). Mesuré le
+    2026-08-11 : chaque appel démarrait une instance GPU, chargeait deux
+    modèles Ollama et restait facturée ~5 min 30 s — soit ~2,2 h de L4 par
+    jour uniquement pour un test de vivacité.
+
+    Deux exigences, donc : une fois par jour, et **dans la fenêtre où le batch
+    nocturne tient déjà le GPU allumé** (03:00-06:00 Europe/Paris, mesuré dans
+    les logs), pour que la sonde ne coûte quasiment aucun GPU supplémentaire.
+    Le fuseau des schedulers est Europe/Paris (`deploy_jobs.py`).
+    """
+    job = next((j for j in _jobs() if j["name"] == "animetix-health-monitoring"), None)
+    assert job is not None, "health monitoring job is not defined"
+
+    minute, hour, day_of_month, month, day_of_week = job["schedule"].split()
+    assert (day_of_month, month, day_of_week) == ("*", "*", "*"), job["schedule"]
+    assert hour.isdigit(), f"doit tourner a une heure fixe, pas {hour!r}"
+    assert 3 <= int(hour) < 6, (
+        f"{job['schedule']!r} tombe hors de la fenetre chaude 03:00-06:00 : "
+        "la sonde paierait un demarrage de GPU a elle seule"
+    )
+    assert minute.isdigit(), job["schedule"]
+
+
 def test_character_index_build_is_wired_on_demand():
     job = next(
         (j for j in _jobs() if j["name"] == "animetix-build-character-index"), None

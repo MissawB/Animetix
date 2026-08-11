@@ -61,7 +61,12 @@ class FallbackInferenceAdapter(InferencePort):
         self._cached_statuses: List[Dict[str, Any]] = []
         self._health_lock = threading.Lock()
 
-        self._refresh_health_if_stale()
+        # PAS de sondage ici : `_route` et `health_check` sondent au premier
+        # usage réel. Sonder à la construction réveillait le service GPU
+        # `animetix-brain` ~35 fois par jour (mesure du 2026-08-11), y compris
+        # depuis des jobs planifiés qui ne faisaient ensuite aucune inférence :
+        # chaque réveil chargeait deux modèles sur un L4 pour ~5 min 30 s
+        # facturées. Voir docs/RUNBOOK_BILLING_RESTORE.md.
         self._capabilities = CapabilityRegistry(self.adapters)
 
     def _refresh_health_if_stale(self) -> None:

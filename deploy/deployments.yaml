@@ -75,7 +75,17 @@ gcp_services:
         cpu: "2"
       - name: "animetix-health-monitoring"
         args: "backend/api/manage.py,run_scheduled_task,hourly-health-monitoring"
-        schedule: "0 * * * *"
+        # Quotidien, et volontairement a 04:00 : le batch nocturne
+        # (dpo-optimization + data-ingestion a 03:00, maintenance-mlops a
+        # 05:00) tient deja le GPU allume de 03:00 a ~06:00, donc la sonde ne
+        # paie pas son propre demarrage. En horaire, cette tache reveillait un
+        # L4 24 fois par jour -- elle envoie un vrai POST /generate au brain
+        # (monitor_inference_health), pas un simple ping HTTP -- soit ~2,2 h de
+        # GPU par jour pour un test de vivacite. Mesure du 2026-08-11, cf.
+        # docs/RUNBOOK_BILLING_RESTORE.md. Le fuseau des schedulers est
+        # Europe/Paris. La cle de tache reste "hourly-..." : la renommer
+        # imposerait de redeployer le job avec de nouveaux args.
+        schedule: "0 4 * * *"
         memory: "2Gi"
         cpu: "1"
       - name: "animetix-lora-sensor"

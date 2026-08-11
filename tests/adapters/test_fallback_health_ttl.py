@@ -47,11 +47,55 @@ class SpyAdapter(InferencePort):
         raise NotImplementedError
 
 
+def test_construction_probes_nothing():
+    """Construire l'orchestrateur ne doit sonder AUCUN moteur.
+
+    Mesuré en prod le 2026-08-11 : le sondage au constructeur réveillait le
+    service GPU `animetix-brain` ~35 fois par jour, chaque réveil chargeant
+    deux modèles sur un L4 pour ~5 min 30 s facturées — y compris depuis des
+    jobs planifiés qui ne faisaient ensuite aucune inférence. La santé se
+    sonde au premier usage réel, pas à la construction.
+    """
+    a = SpyAdapter("A", online=True)
+    b = SpyAdapter("B", online=True)
+
+    FallbackInferenceAdapter([a, b], health_ttl=30.0, clock=FakeClock())
+
+    assert a.health_calls == 0
+    assert b.health_calls == 0
+
+
+def test_first_routing_probes_lazily():
+    """Le premier appel qui a besoin de la santé la sonde, une seule fois."""
+    clock = FakeClock()
+    a = SpyAdapter("A", online=True)
+    fb = FallbackInferenceAdapter([a], health_ttl=30.0, clock=clock)
+    assert a.health_calls == 0
+
+    assert fb._route("generate") == ([a], False)
+    assert a.health_calls == 1
+
+    # Toujours dans la fenêtre TTL : pas de nouvelle sonde.
+    fb._route("generate")
+    assert a.health_calls == 1
+
+
+def test_first_public_health_check_probes_lazily():
+    """`health_check()` public sonde aussi au premier appel, pas avant."""
+    a = SpyAdapter("A", online=True)
+    fb = FallbackInferenceAdapter([a], health_ttl=30.0, clock=FakeClock())
+    assert a.health_calls == 0
+
+    assert fb.health_check()["status"] == "online"
+    assert a.health_calls == 1
+
+
 def test_refresh_is_cached_within_ttl():
     clock = FakeClock()
     a = SpyAdapter("A", online=True)
     fb = FallbackInferenceAdapter([a], health_ttl=30.0, clock=clock)
-    # __init__ forced one probe.
+    # Première sonde : c'est elle qui ouvre la fenêtre TTL.
+    fb._refresh_health_if_stale()
     assert a.health_calls == 1
     # Within TTL: no re-probe.
     fb._refresh_health_if_stale()
@@ -62,6 +106,7 @@ def test_refresh_reprobes_after_ttl():
     clock = FakeClock()
     a = SpyAdapter("A", online=True)
     fb = FallbackInferenceAdapter([a], health_ttl=30.0, clock=clock)
+    fb._refresh_health_if_stale()  # amorce
     clock.advance(31.0)
     fb._refresh_health_if_stale()
     assert a.health_calls == 2
@@ -84,6 +129,7 @@ def test_all_offline_allows_all_adapters():
     a = SpyAdapter("A", online=False)
     b = SpyAdapter("B", online=False)
     fb = FallbackInferenceAdapter([a, b], health_ttl=30.0, clock=clock)
+    fb._refresh_health_if_stale()
     # Safety net: every adapter offline -> all kept online for routing.
     assert fb._online_adapters == {a, b}
 
@@ -113,6 +159,7 @@ def test_failed_adapter_is_dropped_from_routing_after_ttl():
     a = SpyAdapter("A", online=True)
     b = SpyAdapter("B", online=True)
     fb = FallbackInferenceAdapter([a, b], health_ttl=30.0, clock=clock)
+    fb._refresh_health_if_stale()  # amorce
     assert b in fb._online_adapters
 
     b._online = False  # B dies
@@ -125,11 +172,12 @@ def test_public_health_check_is_cached_within_ttl():
     clock = FakeClock()
     a = SpyAdapter("A", online=True)
     fb = FallbackInferenceAdapter([a], health_ttl=30.0, clock=clock)
-    assert a.health_calls == 1  # init probe
     result = fb.health_check()
     assert result["status"] == "online"
     assert result["adapters"] == [{"status": "online"}]
+    assert a.health_calls == 1  # sondé par ce premier appel
     # No extra probe within TTL.
+    fb.health_check()
     assert a.health_calls == 1
 
 
