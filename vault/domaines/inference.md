@@ -152,9 +152,11 @@ la chronologie le prouve :
   la cuisson du modérateur n'est **pas** un ancêtre du code déployé. L'inverse sort en 0 — elle est
   arrivée sept heures **après**.
 - Et le job CI `deploy-brain-to-prod` ([`ci.yml:500-508`](../../.github/workflows/ci.yml)) n'a
-  jamais abouti : les huit déclenchements manuels du workflow, inspectés un par un
-  (`gh run view <id> --json jobs`), donnent six `skipped`, un `failure` (2026-07-31) et un
-  `cancelled` (2026-08-01, après 2 h 28). Jamais `success`.
+  **jamais** abouti. Vérifié sur la **totalité** des 47 déclenchements manuels de `ci.yml`
+  (`gh run list --workflow=ci.yml --event=workflow_dispatch --limit 100`, puis `gh run view <id>
+  --json jobs` sur chacun) : 35 sont antérieurs à la création du job et ne le contiennent pas ;
+  sur les 12 qui le contiennent, **10 `skipped`, 1 `failure` (2026-07-31), 1 `cancelled`**
+  (2026-08-01, après 2 h 28). Zéro `success`.
 
 Conclusion : sur la révision brain que la production a servie en dernier, un appel de modération à
 `qwen2.5:1.5b-instruct` renvoie un **404 Ollama** — exactement comme `qwen3.5:9b` en son temps, et

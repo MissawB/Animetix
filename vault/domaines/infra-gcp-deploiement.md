@@ -100,9 +100,17 @@ candidate` → test de fumée sur `/healthz/` (30 tentatives espacées de 10 s) 
 **Nuance importante : un `push` sur `main` déploie quand même quelque chose.**
 [`deploy_to_hf.yml`](../../.github/workflows/deploy_to_hf.yml) se déclenche sur `push: branches:
 [main]` filtré par chemins (`backend/**`, `frontend/**`, `requirements*.txt`, `deploy/**`) et
-pousse un miroir du code sur des Spaces Hugging Face. Vérifié : ses cinq dernières exécutions sont
-en succès, la plus récente le 2026-08-10 (`gh run list --workflow=deploy_to_hf.yml`). Donc
-« pousser ne déploie rien » est vrai pour GCP et **faux** en général.
+pousse un miroir du code sur des Spaces Hugging Face.
+
+Vérifié — et le relevé est plus intéressant que prévu.
+`gh run list --workflow=deploy_to_hf.yml --limit 20 --json conclusion,createdAt` rend **20 runs :
+8 `success` et 12 `failure`**, et la coupure est nette dans le temps. Les 8 verts vont du
+2026-08-01 au 2026-08-10 ; les 12 rouges sont tous du 2026-07-30 ou avant, dont dix d'affilée le
+seul 30 juillet. Le miroir était donc **cassé jusqu'au 2026-08-01**, puis réparé — un `push` le
+déploie bel et bien aujourd'hui. Ne pas lire le taux d'échec brut (12/20) comme un service
+instable : c'est une panne datée et résolue, pas un aléa.
+
+Donc « pousser ne déploie rien » est vrai pour GCP et **faux** en général.
 
 **Les jobs planifiés ne sont pas déployés par la CI.** Aucun fichier de `.github/` ne mentionne
 `deploy_jobs.py` (`grep -rn "deploy_jobs" .github/` : aucun résultat ; `deploy_brain` y apparaît
@@ -118,12 +126,18 @@ correctifs de coût GPU du 2026-08-11 — déplanification de `animetix-data-ing
 script n'est pas rejoué. **Non vérifié :** s'il l'a été depuis ; la facturation coupée empêche
 d'interroger Cloud Scheduler.
 
-**Le brain n'a jamais été déployé avec succès depuis la CI.** Les huit déclenchements manuels du
-workflow ont été inspectés un par un (`gh run view <id> --json jobs`) : `Deploy Brain to
-Production` y est **six fois `skipped`, une fois `failure` (2026-07-31), une fois `cancelled`**
-(run `30718267408`, 2026-08-01, après 2 h 28). Jamais `success`. Le déploiement web, lui, a réussi
-trois fois sur la même période : runs `29442900708` (2026-07-15), `30692743025` et `30694943451`
-(tous deux le 2026-08-01).
+**Le brain n'a jamais été déployé avec succès depuis la CI.** Vérifié de façon exhaustive, pas sur
+un échantillon : `gh run list --workflow=ci.yml --event=workflow_dispatch --limit 100` rend
+**47 déclenchements manuels**, chacun inspecté par `gh run view <id> --json jobs`. Sur les 47,
+**35 ne contiennent pas le job** (ils sont antérieurs à sa création) ; sur les **12** qui le
+contiennent, `Deploy Brain to Production` est **10 fois `skipped`, 1 fois `failure`** (run
+`30611630223`, 2026-07-31) **et 1 fois `cancelled`** (run `30718267408`, 2026-08-01, après
+2 h 28). **Zéro `success`.**
+
+Le déploiement web, lui, a réussi trois fois sur la fenêtre récente (les 8 derniers
+déclenchements) : runs `29442900708` (2026-07-15), `30692743025` et `30694943451` (tous deux le
+2026-08-01). Ce chiffre-là est bien un échantillon, pas un total — sur les 47 runs, `Deploy to
+Production` a réussi plus souvent.
 
 ### L'état réel de la production, aujourd'hui
 
@@ -184,8 +198,9 @@ charge **deux modèles** avant même de lancer uvicorn
 ([`Dockerfile.brain:242`](../../deploy/Dockerfile.brain)). Une sonde qui « ne fait que vérifier la
 santé » paie donc un démarrage complet — c'est ce qui transforme le mécanisme 2 en dépense réelle.
 
-Ce n'est pas un déclencheur **périodique** pour autant. `grep -rn "/health" backend/` rend trois
-appelants, et aucun ne tourne sur une cadence :
+Ce n'est pas un déclencheur **périodique** pour autant. `grep -rn "/health" backend/` rend
+**5 lignes dans 4 fichiers** ; trois concernent le `/health` du brain, et aucune n'est appelée sur
+une cadence :
 
 - [`brain_api_adapter.py:575`](../../backend/adapters/inference/brain_api_adapter.py) — la sonde de
   la chaîne d'inférence. C'est elle le vrai moteur de la dépense, via le mécanisme 2.
@@ -194,9 +209,16 @@ appelants, et aucun ne tourne sur une cadence :
 - [`compare_models_wandb.py:204-212`](../../backend/pipeline/evaluation/compare_models_wandb.py) —
   un appelant extérieur bien réel : il compose `BRAIN_URL + "/health"` et fait un `GET` avec un
   en-tête `X-API-Key`. Mais c'est un outil d'évaluation lancé à la main (`if __name__ ==
-  "__main__"`, et `grep -rn compare_models_wandb` ne trouve **aucun** import ni aucune entrée de
-  planning) : il réveille le GPU quand on l'exécute, pas sur un rythme. Il n'entre donc pas dans le
-  calcul du coût récurrent.
+  "__main__"`). Et
+  `grep -rn compare_models_wandb --include=*.py --include=*.yaml --include=*.yml .` rend **une
+  seule ligne** — `compare_models_wandb.py:154`, une chaîne de message de log dans le fichier
+  lui-même : personne ne l'importe, aucun manifeste ne le planifie. Il réveille donc le GPU quand
+  on l'exécute, pas sur un rythme, et n'entre pas dans le calcul du coût récurrent. Il compte pour
+  **deux** des cinq lignes du grep précédent (`:207` et `:208`).
+
+La cinquième ligne, `alert_service.py:79`, ne concerne pas ce service : c'est un
+`link="/admin/health"`, une route d'administration du service **web**, sans rapport avec le brain.
+Elle est nommée ici pour que le lecteur qui lance la commande retrouve son compte.
 
 La mesure est datée et sourcée : commit `2bcda453` (2026-08-11), relevé dans les logs Cloud Run des
 30 juillet et 2 août — **~35 démarrages d'instance GPU par jour** sur `animetix-brain`, ~5 min 30
