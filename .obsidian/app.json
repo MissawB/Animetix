@@ -1,0 +1,22 @@
+{
+  "alwaysUpdateLinks": true,
+  "newLinkFormat": "shortest",
+  "useMarkdownLinks": false,
+  "showUnsupportedFiles": false,
+  "attachmentFolderPath": "docs/images",
+  "userIgnoreFilters": [
+    ".claude/",
+    ".git/",
+    ".venv/",
+    ".venv-tools/",
+    "winvenv/",
+    "backend/api/media/",
+    "backend/api/wandb/",
+    "checkpoints/",
+    "data/",
+    "frontend/dist/",
+    "frontend/node_modules/",
+    "node_modules/",
+    "wandb/"
+  ]
+}
