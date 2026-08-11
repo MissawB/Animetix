@@ -244,9 +244,11 @@ deux sont importés côte à côte dans le même fichier d'URLs
 ([`billing_urls.py:4-5`](../../backend/api/animetix/urls/domains/billing_urls.py)).
 
 **Ne pose pas `REWARDED_ADS_PROVIDER` en production tant que la SSV n'est pas écrite.** Le
-comportement *fail-closed* est volontaire, mais il transforme la recharge en 402 permanent. Le
-`TODO.md` porte l'avertissement ; ni cette variable ni `VITE_REWARDED_PROVIDER` ne figurent dans
-[`.env.example`](../../.env.example).
+comportement *fail-closed* est volontaire, mais il transforme la recharge en 402 permanent.
+[TODO.md:37](../../TODO.md) porte l'interdiction, dans une liste « **Ne jamais** » : « *définir
+`REWARDED_ADS_PROVIDER` en prod tant que le vrai réseau + la vérif SSV ne sont pas branchés* ».
+Ni cette variable ni `VITE_REWARDED_PROVIDER` ne figurent dans
+[`.env.example`](../../.env.example) (`grep -n "REWARDED" .env.example` ne rend rien).
 
 **Débiter avant de travailler, c'est facturer les pannes.** Le contrat officiel est l'inverse
 (`ensure_berrix` avant, `deduct_berrix` après), et il est appliqué aux endroits qui comptent — la
@@ -256,11 +258,23 @@ quatre tests dédiés
 ([`tests/api/test_manga_translate_billing.py`](../../tests/api/test_manga_translate_billing.py)).
 Mais il n'est pas universel : Vision Quest débite **avant** le `try`
 ([`api/games/vision.py:141-145`](../../backend/api/animetix/api/games/vision.py)) — c'est le cas
-ouvert que je connaisse. Les deux vues du labo audio que le commit `acc4c68a` signalait au même titre
-sont, elles, **corrigées** : [TODO.md:20](../../TODO.md) et [:310](../../TODO.md) enregistrent le
-déplacement (`ensure_berrix` avant le travail, `deduct_berrix` après le succès), la seconde précisant
-« *Correction appliquée aux **deux** vues du lab* ». Vérifier le contrat, vue par vue, avant de
-supposer — dans les deux sens.
+ouvert que je connaisse.
+
+Les deux vues du labo audio que le commit `acc4c68a` signalait au même titre sont, elles,
+**corrigées**, et c'est vérifiable dans le fichier plutôt que dans le suivi :
+[`labs/audio.py`](../../backend/api/animetix/api/labs/audio.py) porte `ensure_berrix` en `:227`
+(`SpeechToSpeechLabView`) et `:298` (`VoiceCloningLabView`), et les `deduct_berrix` correspondants
+en `:247` et `:314`. Le déplacement vient du commit `3245ae73`, dont le message généralise le motif :
+« *Schema de `SoundscapeGenerationView` applique partout : `ensure_berrix` avant, `deduct_berrix`
+apres.* »
+
+**Ne cherche pas cette correction dans `TODO.md` : le même commit y a supprimé l'entrée qui la
+suivait.** `git show 3245ae73 -- TODO.md` montre la disparition de la ligne « *Les Berrix du labo
+audio sont débités avant le travail* », qui nommait `VoiceCloningLabView` (100 Bx) et
+`SpeechToSpeechLabView` (10 Bx). Un `grep` sur `TODO.md` aujourd'hui ne rend donc rien — non parce
+que le problème n'a jamais existé, mais parce qu'il a été soldé.
+
+Vérifier le contrat vue par vue, avant de supposer — dans les deux sens.
 
 **Une recherche impossible ne doit rien coûter.** C'est la même règle vue d'ailleurs :
 `get_collection_count() > 0` avant tout débit, sinon 503. Voir [[recherche-rag]].
