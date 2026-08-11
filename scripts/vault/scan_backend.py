@@ -119,5 +119,9 @@ def scanner_backend(racine: Path) -> dict[str, PackageInfo]:
 
     for paquet in paquets.values():
         for destination in paquet.imports_out:
-            paquets[destination].imports_in.add(paquet.key)
+            # L'elagage ci-dessus rend ce test inutile en pratique, mais la garde-fou
+            # l'exige pour garantir que seule l'assertion (pas un KeyError) reveile
+            # les aretes mortes si l'elagage est oublie.
+            if destination in paquets:
+                paquets[destination].imports_in.add(paquet.key)
     return paquets
