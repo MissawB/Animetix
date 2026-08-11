@@ -146,7 +146,10 @@ de bord vivant, mais **aucune note n'en dépend** : le vault reste lisible sans 
   les fichiers, les imports internes entrants et sortants, les services exposés par le container DI.
 - Frontend — analyse des imports de `frontend/src/{features,pages,components}` : une note par
   feature.
-- API — les routes Django déclarées sous `backend/api/animetix`.
+
+L'extraction des routes Django a été écartée du générateur : l'URLconf est déjà découpé par domaine
+sous `backend/api/animetix/urls/domains/`, et les notes de domaine y renvoient directement. Une
+seconde vue générée n'apporterait rien que le relevé des sites d'injection ne donne déjà.
 
 Contraintes : sortie **déterministe** (tri stable, aucune date dans le corps) pour que les diffs
 git aient un sens ; en-tête « généré — ne pas éditer » sur chaque fichier ; le script réécrit le
