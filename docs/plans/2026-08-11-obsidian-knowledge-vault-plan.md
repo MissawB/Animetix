@@ -348,6 +348,9 @@ def _depot(tmp_path: Path) -> Path:
         "backend/api/animetix/containers/__init__.py": "",
         "backend/api/animetix/migrations/0001_initial.py": "import django\n",
         "backend/core/casse.py": "def (\n",
+        # core/domain/jeux ne contient aucun .py directement : "core.domain.jeux"
+        # est un prefixe de paquet indexable mais sans note associee.
+        "backend/core/domain/jeux/classique.py": "from core.domain import regles\n",
     }
     for chemin, contenu in fichiers.items():
         cible = tmp_path / chemin
@@ -404,6 +407,13 @@ def test_pas_d_arete_vers_soi_meme(tmp_path):
     paquets = scanner_backend(_depot(tmp_path))
     for cle, paquet in paquets.items():
         assert cle not in paquet.imports_out
+
+
+def test_aucune_arete_ne_pointe_vers_un_paquet_sans_note(tmp_path):
+    """Garde-fou : chaque cle sortante doit avoir sa propre note generee."""
+    paquets = scanner_backend(_depot(tmp_path))
+    for paquet in paquets.values():
+        assert paquet.imports_out <= paquets.keys()
 ```
 
 - [ ] **Step 2 : Lancer le test pour vérifier qu'il échoue**
@@ -524,17 +534,23 @@ def scanner_backend(racine: Path) -> dict[str, PackageInfo]:
             if destination and destination != cle:
                 paquet.imports_out.add(destination)
 
+    # L'index enregistre aussi les prefixes de paquet, y compris des repertoires
+    # qui ne contiennent aucun .py directement (uniquement des sous-paquets).
+    # Ces cles n'ont pas de note : sans cet elagage, la carte generee contient
+    # des wikiliens morts et le verificateur de liens echoue.
+    for paquet in paquets.values():
+        paquet.imports_out &= paquets.keys()
+
     for paquet in paquets.values():
         for destination in paquet.imports_out:
-            if destination in paquets:
-                paquets[destination].imports_in.add(paquet.key)
+            paquets[destination].imports_in.add(paquet.key)
     return paquets
 ```
 
 - [ ] **Step 4 : Lancer les tests**
 
 Run : `.venv/Scripts/python.exe -m pytest tests/scripts/test_vault_scan_backend.py -v`
-Expected : 9 PASS
+Expected : 10 PASS
 
 - [ ] **Step 5 : Vérifier sur le dépôt réel**
 
@@ -588,12 +604,15 @@ def _depot(tmp_path: Path) -> Path:
             "export { MangaReader } from './components/MangaReader';\n"
             "import { useBx } from '../../hooks/useBx';\n"
             "import axios from 'axios';\n"
+            "import './styles/lecteur.css';\n"
         ),
         "frontend/src/features/manga-reader/components/MangaReader.tsx": "export const MangaReader = () => null;\n",
         "frontend/src/hooks/useBx.ts": "export const useBx = () => 0;\n",
         "frontend/src/features/manga-reader/index.test.ts": "import './index';\n",
         "frontend/src/features/manga-reader/__tests__/a.tsx": "import '../index';\n",
         "frontend/node_modules/paquet/index.ts": "export {};\n",
+        # Un asset relatif reel : ne doit creer ni paquet ni arete.
+        "frontend/src/features/manga-reader/styles/lecteur.css": ".a{}\n",
     }
     for chemin, contenu in fichiers.items():
         cible = tmp_path / chemin
@@ -640,6 +659,18 @@ def test_les_aretes_inverses_sont_calculees(tmp_path):
 def test_la_couche_est_frontend(tmp_path):
     paquets = scanner_frontend(_depot(tmp_path))
     assert paquets["frontend/src/hooks"].kind == "frontend"
+
+
+def test_un_asset_non_typescript_ne_cree_pas_de_paquet(tmp_path):
+    paquets = scanner_frontend(_depot(tmp_path))
+    assert "frontend/src/features/manga-reader/styles" not in paquets
+
+
+def test_aucune_arete_ne_pointe_vers_un_paquet_sans_note(tmp_path):
+    """Garde-fou : chaque cle sortante doit avoir sa propre note generee."""
+    paquets = scanner_frontend(_depot(tmp_path))
+    for paquet in paquets.values():
+        assert paquet.imports_out <= paquets.keys()
 ```
 
 - [ ] **Step 2 : Lancer le test pour vérifier qu'il échoue**
@@ -681,7 +712,10 @@ def _fichiers(racine: Path) -> list[Path]:
 
 def _resoudre(source: Path, cible: str) -> Path | None:
     brut = (source.parent / cible).resolve()
-    candidats = [brut] if brut.is_file() else []
+    # Le motif attrape toute chaine relative entre quotes, y compris './x.css'
+    # ou './data.json'. N'accepter le chemin brut que s'il porte une extension
+    # que l'on cartographie, sinon on cree des paquets sans note.
+    candidats = [brut] if brut.suffix in EXTENSIONS and brut.is_file() else []
     candidats += [Path(str(brut) + extension) for extension in EXTENSIONS]
     candidats += [brut / f"index{extension}" for extension in EXTENSIONS]
     for candidat in candidats:
@@ -709,17 +743,21 @@ def scanner_frontend(racine: Path) -> dict[str, PackageInfo]:
             if destination != cle:
                 paquet.imports_out.add(destination)
 
+    # Meme garde que cote backend : une arete vers un repertoire sans note
+    # produirait un wikilien mort dans la carte generee.
+    for paquet in paquets.values():
+        paquet.imports_out &= paquets.keys()
+
     for paquet in paquets.values():
         for destination in paquet.imports_out:
-            if destination in paquets:
-                paquets[destination].imports_in.add(paquet.key)
+            paquets[destination].imports_in.add(paquet.key)
     return paquets
 ```
 
 - [ ] **Step 4 : Lancer les tests**
 
 Run : `.venv/Scripts/python.exe -m pytest tests/scripts/test_vault_scan_frontend.py -v`
-Expected : 7 PASS
+Expected : 9 PASS
 
 - [ ] **Step 5 : Vérifier sur le dépôt réel**
 
