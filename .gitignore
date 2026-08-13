@@ -167,6 +167,11 @@ backend/api/animetix/static/animetix/data/
 .obsidian/workspace-mobile.json
 .obsidian/cache
 .obsidian/appearance.json
+# graph.json melange de la config utile (couleurs par couche, filtre) et de
+# l'etat local (zoom, panneau ouvert/ferme) : Obsidian y ecrit a chaque usage du
+# graphe, donc le versionner rend le fichier perpetuellement "modifie".
+# Les reglages a reproduire sont documentes dans vault/00-commence-ici.md.
+.obsidian/graph.json
 # Tout sous-repertoire de .obsidian/ : plugins, themes, snippets — tous locaux.
 # Cette regle rattrape aussi un accident vecu le 2026-08-13 : ouvrir `.obsidian/`
 # comme coffre au lieu de la racine du depot fait creer par Obsidian un coffre

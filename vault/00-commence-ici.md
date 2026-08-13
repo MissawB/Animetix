@@ -66,3 +66,28 @@ Vérifier qu'aucun lien n'est mort (tourne aussi dans la suite pytest) :
 ```bash
 python -m pytest tests/scripts/test_vault_links.py
 ```
+
+### Rendre le graphe lisible
+
+Les réglages du graphe ne sont **pas** versionnés — Obsidian y écrit aussi le zoom et l'état du
+panneau, ce qui rendrait le fichier perpétuellement modifié. Sur une machine neuve, le graphe
+s'ouvre donc avec ses réglages par défaut : environ 300 nœuds, sans couleurs, orphelins compris.
+Trois réglages suffisent à le rendre lisible, tous dans le panneau latéral de la vue graphe :
+
+1. **Filtre** → mettre `-path:vault/carte` dans le champ de recherche. La carte générée (178
+   notes, une par répertoire de code) sort de la vue ; elle reste atteignable en cliquant un
+   wikilien depuis une note de domaine. On passe d'environ 300 nœuds à 85.
+2. **Affichage** → décocher *Afficher les nœuds orphelins*.
+3. **Groupes de couleurs** → un groupe par couche, ce qui fait apparaître la structure du vault :
+
+   | Requête | Couleur | Ce que c'est |
+   | --- | --- | --- |
+   | `path:vault/parcours` | orange | les portes d'entrée |
+   | `path:vault/domaines` | bleu | les 17 notes de référence |
+   | `path:docs` | vert | specs, plans, analyses |
+   | `path:vault/ops` | rouge | le local non publié |
+   | `path:vault/carte` | gris | la carte, si tu retires le filtre |
+
+Si le graphe affiche des milliers de nœuds, ce sont les exclusions d'indexation qui ne s'appliquent
+pas : elles vivent dans `.obsidian/app.json`, lui **bien versionné**, et se règlent dans
+*Paramètres → Fichiers et liens → Filtres de fichiers exclus*.
