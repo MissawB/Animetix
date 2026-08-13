@@ -2,7 +2,7 @@
 
 # backend/pipeline/mlops
 
-Couche **backend** - 31 fichiers, 7920 lignes.
+Couche **backend** - 31 fichiers, 7919 lignes.
 
 ## Fichiers
 
@@ -11,7 +11,7 @@ Couche **backend** - 31 fichiers, 7920 lignes.
 - `backend/pipeline/mlops/creators_db.py` (17 l.)
 - `backend/pipeline/mlops/dpo_dataset_compiler.py` (1093 l.)
 - `backend/pipeline/mlops/dpo_feedback_loop.py` (25 l.)
-- `backend/pipeline/mlops/evaluation_metrics.py` (373 l.)
+- `backend/pipeline/mlops/evaluation_metrics.py` (372 l.)
 - `backend/pipeline/mlops/fandom_lore_scraper.py` (300 l.)
 - `backend/pipeline/mlops/finetuning_dataset.py` (871 l.)
 - `backend/pipeline/mlops/french_market_db.py` (24 l.)
