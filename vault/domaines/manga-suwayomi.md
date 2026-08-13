@@ -147,7 +147,15 @@ par Cloudflare relèvent de l'instance locale, pas du dépôt — voir
 ## Voir aussi
 
 - [Design : format de sauvegarde de la bibliothèque manga](../../docs/specs/2026-08-06-manga-library-backup-format.md)
-  — la seule spec dédiée à ce domaine.
+  — la spec la plus récente de ce domaine.
+- Le gestionnaire d'extensions Suwayomi, sa vérification et ses tests :
+  [design](../../docs/specs/2026-06-20-suwayomi-extensions-verification-design.md) et
+  [plan](../../docs/plans/2026-06-20-suwayomi-extensions-verification-plan.md).
+- Le classement et le tri de la bibliothèque :
+  [design](../../docs/specs/2026-06-21-library-categorization-design.md) et
+  [plan](../../docs/plans/2026-06-21-library-categorization.md). À lire en gardant en tête que le
+  CRUD de catégories **de Suwayomi** a, lui, été écarté volontairement — état mono-utilisateur et
+  serveur injoignable en production ([`HISTORY.md:101`](../../docs/HISTORY.md)).
 - [`docs/HISTORY.md`](../../docs/HISTORY.md) — les deux chantiers écartés et leur raison, aux
   lignes 98 et 101.
 - [[ghost-labs]] — le laboratoire manga (OCR, segmentation, traduction), qui est un chemin séparé

@@ -35,6 +35,19 @@ annonce et ce que la production sert est écrit noir sur blanc.
 Le frontmatter porte un champ `statut` (`vivant`, `partiel`, `dormant`, `cassé`) et un champ `maj`
 donnant la date de dernière vérification. Une note non datée est une note à ne pas croire.
 
+## Écrire une note de domaine
+
+Le squelette est dans [[_modele]] : mêmes titres, même ordre, et un frontmatter complet. La
+section qui demande le plus de discipline est « Ce qui marche vraiment » — toute affirmation y est
+adossée à une vérification, et ce qui n'a pas été constaté est préfixé par « **Non vérifié :** »
+plutôt que lissé.
+
+## Pour présenter le projet
+
+[ANIMETIX_SUBMISSION.md](../docs/ANIMETIX_SUBMISSION.md) est la présentation d'ensemble, écrite
+pour un lecteur extérieur. C'est le document à donner à quelqu'un qui découvre le projet — ce
+vault, lui, s'adresse à qui doit y travailler.
+
 ## Ce que ce vault ne fait pas
 
 Il ne remplace pas le code, et il n'a pas autorité sur lui. Quand une note et le code se
@@ -44,12 +57,12 @@ contredisent, le code a raison et la note est un bug — signale-le en corrigean
 
 Régénérer la carte après un renommage ou un déplacement de module :
 
-```
+```bash
 python -m scripts.vault.generate_map
 ```
 
 Vérifier qu'aucun lien n'est mort (tourne aussi dans la suite pytest) :
 
-```
+```bash
 python -m pytest tests/scripts/test_vault_links.py
 ```

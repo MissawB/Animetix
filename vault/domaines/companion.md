@@ -120,7 +120,8 @@ consommation — mène à des tableaux de bord faux. Voir [[economie-bx]].
 ## Voir aussi
 
 - [Design : mémoire long terme du companion](../../docs/specs/2026-06-23-companion-longterm-memory-design.md)
-  — la conception du compresseur épisodique.
+  — la conception du compresseur épisodique, et
+  [le plan qui l'a branchée](../../docs/plans/2026-06-23-companion-longterm-memory.md).
 - [[economie-bx]] — d'où vient le prix de 6 Bx, et pourquoi un commentaire ne fait pas foi.
 - [[garde-fous-moderation]] — ce que fait `validate_input`, et ce qu'il coûte.
 - [[inference]] — le moteur qui produit la réponse, et les cas où il n'en produit pas.

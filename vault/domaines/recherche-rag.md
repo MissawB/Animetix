@@ -225,7 +225,9 @@ rien.
 - [Design : boosters cognitifs du RAG + banc d'ablation](../../docs/specs/2026-06-22-rag-cognitive-boosters-ablation-design.md)
   et [son plan](../../docs/plans/2026-06-22-rag-cognitive-boosters-ablation.md).
 - [Design : suppression du text-to-SQL](../../docs/plans/2026-07-05-remove-text-to-sql-design.md)
-  — l'ancien chemin de recherche, et pourquoi il a été retiré.
+  — l'ancien chemin de recherche, et pourquoi il a été retiré ; le
+  [plan de suppression](../../docs/plans/2026-07-05-remove-text-to-sql-plan.md) dit ce qui a
+  réellement été démonté.
 - [[inference]] — d'où viennent les embeddings et les réponses générées.
 - [[economie-bx]] — les 6 Bx que ces recherches débitent, et quand.
 - [[graphe-de-connaissances]] — l'autre moitié de la récupération, celle qui, elle, est écrite.

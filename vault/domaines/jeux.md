@@ -250,7 +250,9 @@ frontière URL.
 - [Design : mesurer la sélection EIG sur le substrat de production](../../docs/specs/2026-08-09-akinetix-eig-prod-benchmark-design.md)
   et [l'analyse chiffrée qui en est sortie](../../docs/analysis/2026-08-09-akinetix-eig-prod-benchmark.md).
 - [Design : sécuriser les endpoints IA](../../docs/plans/2026-07-05-secure-ai-endpoints-design.md)
-  — d'où vient la règle « GPU ⇒ login + Bx ».
+  — d'où vient la règle « GPU ⇒ login + Bx » — et
+  [son plan](../../docs/plans/2026-07-05-secure-ai-endpoints-plan.md), qui détaille le throttling
+  effectivement posé.
 - [README.md, section « Project Status & Known Limitations »](../../README.md) — la liste des modes
   et labs cassés, tenue à jour et fiable.
 - [[economie-bx]] — ce que coûte une partie, et d'où vient la monnaie.

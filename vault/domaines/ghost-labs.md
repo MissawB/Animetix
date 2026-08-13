@@ -110,6 +110,31 @@ leur chemin serveur**. Si un client atteint la route par un autre moyen que l'in
 Le cas symétrique — une route facturante sans aucun appelant frontend — est documenté pour les flux
 SSE dans [[jeux]].
 
+### Le Cognitive Sandbox : plusieurs agents qui débattent, et un arbitre qui n'arbitre pas
+
+Le README range sous « Ghost Labs → Cognitive Sandbox » un **Swarm Consensus Arena** : plusieurs
+agents LLM aux personas distinctes débattent d'une question sur plusieurs tours, puis convergent
+vers un consensus sémantique pondéré ([README.md:90](../../README.md)).
+
+Le code correspondant est un paquet dédié,
+[`backend/core/domain/services/swarm/`](../../backend/core/domain/services/swarm/), dont les cinq
+modules nomment les étapes : `debate.py`, `decider.py`, `revision.py`, `sentinel.py`, `journal.py`
+— plus [`swarm_consensus.py`](../../backend/core/domain/services/swarm_consensus.py) à la racine
+des services.
+
+**La Minority Sentinel tourne en mode ombre.** Elle réexamine les agents dissidents, mais
+« *elle journalise ses verdicts sans altérer le résultat* » ([README.md:90](../../README.md)), ce
+que la section des limitations confirme : « *it logs its verdicts but does not overturn a
+consensus* » ([README.md:278](../../README.md)). Le module `journal.py` porte ce rôle de
+journalisation.
+
+Autrement dit : le mécanisme le plus intéressant du bac à sable — celui qui permettrait à une
+minorité compétente de renverser une majorité — est **écrit, branché, et volontairement sans
+effet**. C'est un choix de déploiement progressif, pas une panne.
+
+**Non vérifié :** je n'ai pas lu les cinq modules ni exécuté un débat. Ce qui précède croise ce que
+le README affirme et ce que l'arborescence du code montre.
+
 ### Un changement de comportement récent : la panne ne se déguise plus en succès
 
 Onze méthodes du moteur d'inférence lèvent désormais `InferenceError` au lieu de rendre un vide
@@ -146,6 +171,13 @@ remarquablement honnête — c'est une qualité rare — mais elle décrit l'ét
 
 - [`README.md`, section « Project Status & Known Limitations »](../../README.md) — la liste des
   labs cassés et dormants, à croiser avec `git log`.
+- La Minority Sentinel :
+  [design](../../docs/specs/2026-08-06-minority-sentinel-design.md) — « renverser le consensus
+  quand une minorité compétente tient bon » — et
+  [plan](../../docs/plans/2026-08-06-minority-sentinel-plan.md). À lire en sachant que le
+  mécanisme est livré en mode ombre.
+- [Guide de localisation des ressources audio](../../docs/AUDIO_LOCALIZATION_GUIDE.md) — pour le
+  laboratoire voix et les doublages.
 - [[architecture-hexagonale-di]] — la garde de câblage, ce qu'elle attrape et ce qu'elle rate.
 - [[inference]] — le moteur derrière tous les labs, et le passage du vide silencieux à l'erreur.
 - [[economie-bx]] — les 19 sites de débit et le contrat de facturation.

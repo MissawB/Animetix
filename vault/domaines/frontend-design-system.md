@@ -118,7 +118,13 @@ et la graisse dans Montserrat/Inter.
   et son [plan](../../docs/plans/2026-08-08-hex-hors-tailwind-plan.md).
 - [Design : surfaces sombres](../../docs/plans/2026-08-09-surfaces-sombres-design.md) et son
   [plan](../../docs/plans/2026-08-09-surfaces-sombres-plan.md).
-- [Plan : internationalisation du frontend](../../docs/plans/2026-07-06-frontend-i18n-plan.md).
-- [Plan : découper les composants trop gros](../../docs/plans/2026-07-06-refactor-god-components-plan.md).
+- Internationalisation du frontend :
+  [spec](../../docs/plans/2026-07-06-frontend-i18n-design.md) et
+  [plan](../../docs/plans/2026-07-06-frontend-i18n-plan.md).
+- Découpage des composants trop gros :
+  [design](../../docs/specs/2026-07-06-refactor-god-components-design.md) et
+  [plan](../../docs/plans/2026-07-06-refactor-god-components-plan.md).
+- [`frontend/README.md`](../../frontend/README.md) — la porte d'entrée du SPA : scripts npm,
+  structure, conventions locales.
 - [[tests-qualite]] — pourquoi une suite verte ne couvre pas le chargement réel.
 - [[explore-recommandations]] et [[jeux]] — les surfaces qui consomment ce système.

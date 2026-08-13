@@ -262,6 +262,8 @@ ce fichier déclare ses classes par chaîne et non par `LazyClass`. Si on veut l
 - [Design : unifier le namespace d'import](../../docs/plans/2026-07-05-unify-import-namespace-design.md)
   — pourquoi `backend/__init__.py` lève, et ce que la double identité avait cassé.
 - [Plan : unifier le namespace d'import](../../docs/plans/2026-07-05-unify-import-namespace-plan.md)
+- [DIAGRAMMES.md](../../docs/DIAGRAMMES.md) — les diagrammes d'architecture, à lire à côté
+  d'`ARCHITECTURE.md` : ils montrent la forme voulue, cette note dit ce que le câblage fait.
 - [ARCHITECTURE.md](../../docs/ARCHITECTURE.md) — la vue d'ensemble annoncée. Sa §4bis (stratégie
   async/sync, les trois « bords » asynchrones) est la partie la plus utile et la plus précise.
 - [Design : sécuriser les endpoints IA](../../docs/plans/2026-07-05-secure-ai-endpoints-design.md)

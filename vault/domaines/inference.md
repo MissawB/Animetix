@@ -251,6 +251,24 @@ la regex. Ne pas citer la regex comme une protection existante.
 - [Spec : validation des variables d'environnement d'inférence](../../docs/specs/2026-06-23-inference-env-vars-validation-design.md)
 - [Spec : étage SLM de modération](../../docs/specs/2026-08-01-slm-moderation-tier-design.md)
 - [Spec : streaming asynchrone](../../docs/specs/2026-06-23-async-stream-inference-design.md)
+
+Les plans d'implémentation correspondants, tous de la vague de refonte de juin 2026 — utiles quand
+on veut savoir *comment* un de ces designs a été mis en œuvre, pas seulement ce qu'il décidait :
+[registre de capacités](../../docs/plans/2026-06-23-fallback-capability-registry.md) ·
+[validation des variables d'environnement](../../docs/plans/2026-06-23-inference-env-vars-validation.md) ·
+[streaming asynchrone](../../docs/plans/2026-06-23-async-stream-inference-plan.md) ·
+[base LazyLocalModelAdapter](../../docs/plans/2026-06-23-lazy-local-model-adapter-base.md), qui
+dédoublonne les adaptateurs.
+
+Le passage de `UnifiedInferenceAdapter` des mixins à la composition, pilote de cette même vague :
+[design](../../docs/specs/2026-06-23-unified-inference-composition-pilot-design.md) et
+[plan](../../docs/plans/2026-06-23-unified-inference-composition-pilot.md).
+
+L'assainissement du jeu de données du fine-tune otaku — le dossier qui explique pourquoi le modèle
+affiné est cuit dans l'image sans être servi :
+[design](../../docs/specs/2026-07-17-otaku-dataset-sanitation-design.md) et
+[plan](../../docs/plans/2026-07-17-otaku-dataset-sanitation-plan.md).
+
 - [EXPLICATION_IA.md](../../docs/EXPLICATION_IA.md) — la vision d'ensemble annoncée du cycle
   cognitif en six phases. À lire en sachant qu'elle décrit l'intention : elle nomme des modèles
   (DeepSeek-R1, Llama 3, Jina-v3, SDXL) qui ne sont pas ceux que

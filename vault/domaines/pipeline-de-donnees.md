@@ -144,4 +144,8 @@ descendait jamais. Lire la progression, pas le démarrage.
 - [[graphe-de-connaissances]] — la carte du monde qui n'a jamais été générée en production.
 - [[infra-gcp-deploiement]] — les jobs, leurs planifications, et le coût GPU mesuré.
 - [[tests-qualite]] — comment un mock a pu fabriquer une dépendance manquante.
+- [Audit des générateurs annexes](../../docs/analysis/2026-07-17-annex-generators-audit.md) — passe
+  au crible les générateurs de `backend/pipeline/mlops/ft_dataset/` sur deux critères : un nombre
+  émis sans être conditionné par la question, et une sortie identique en masse. C'est la méthode
+  qui a servi à assainir le jeu de données du fine-tune (voir [[inference]]).
 - Entrée 🟠 du [TODO](../../TODO.md) : le coût GPU et l'état de chaque correctif.

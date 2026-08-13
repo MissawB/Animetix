@@ -138,6 +138,10 @@ masqué une régression pendant trois jours.
 ## Voir aussi
 
 - [`tests/README.md`](../../tests/README.md) — la convention de rangement.
+- [Design : extension de la couverture du frontend](../../docs/specs/2026-06-23-frontend-coverage-design.md)
+  — le versant vitest, dont les pièges propres sont décrits dans [[frontend-design-system]].
+- [`scripts/README.md`](../../scripts/README.md) — les scripts du dépôt, dont ceux que
+  `tests/scripts/` couvre.
 - [[architecture-hexagonale-di]] — la garde de câblage et ses limites.
 - [[securite-conformite]] — les cinq interdictions de motif.
 - [[ghost-labs]] — le cas le plus complet de « suite verte, production cassée ».

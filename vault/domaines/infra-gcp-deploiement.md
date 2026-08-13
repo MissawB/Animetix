@@ -302,5 +302,9 @@ le faire. Détails d'accès et identifiants dans [[ops/facturation-gcp]].
   ci-dessus.** Ses notes d'audit §2 et §4.1 sur le coût GPU sont fausses, et son tableau de coûts
   fixes est une estimation a priori.
 - [ARCHITECTURE.md](../../docs/ARCHITECTURE.md) — la vue d'ensemble annoncée du système.
+- [Design : mode maintenance](../../docs/specs/2026-07-10-maintenance-mode-design.md) — un drapeau
+  en base, basculable depuis l'admin Django. Le choix est motivé par une contrainte de ce domaine,
+  citée dans la spec elle-même : « *effet immédiat, aucun redéploiement — contrainte : les
+  env-updates Cloud Run réutilisent l'ancienne image* ».
 - [[inference]] — ce que le service GPU sert, et pourquoi son `/health` ne prouve pas ce qu'on croit.
 - [[ops/facturation-gcp]] — comptes, identifiants et accès (local, non publié).
