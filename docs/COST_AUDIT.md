@@ -38,7 +38,7 @@ Estimation based on a production deployment on **Google Cloud Platform (GCP)** o
 
 | Resource | Service | Est. Monthly Cost | Role |
 | :--- | :--- | :--- | :--- |
-| **GPU Inference (`animetix-brain`)** | Cloud Run GPU (serverless, on-demand) | **$0 idle → $450-1200 under load** | Inference for Ghost Labs & SLMs |
+| **GPU Inference (`animetix-brain`)** | Cloud Run GPU (serverless, on-demand) | ~~**$0 idle**~~ → **measured ~210 h/month with zero users** (see the 2026-08-11 correction below) | Inference for Ghost Labs & SLMs |
 | **Cloud Run / GKE** | Django Backend | **$40 - $150** | API, Celery Workers, WebSockets |
 | **Databases** | Cloud SQL + Neo4j Aura | **$80 - $200** | Relational and Graph persistence |
 | **Vector Store** | pgvector (Postgres extension) | **$30 - $60** | RAG Engine (Lore & Semantics) |
@@ -49,6 +49,16 @@ Estimation based on a production deployment on **Google Cloud Platform (GCP)** o
 > ⚠️ **Audit note (2026-06-22): GPU cost posture corrected — the brain already scales to zero.**
 > The `animetix-brain` GPU service runs on **Cloud Run (serverless)**, deployed by the versioned script [`scripts/deploy/gcp/deploy_brain.py`](../scripts/deploy/gcp/deploy_brain.py) (NVIDIA L4, secrets, VPC egress, GCS-FUSE model volume). Cloud Run's default `minInstances=0` means the GPU **already scales to zero → $0 when idle** (cold-start latency on the first request); the earlier "$450-1200 fixed" framing was inaccurate — this cost is load-driven, not a permanent floor.
 > The residual gap was that the scaling bounds were *implicit*: `--min-instances`/`--max-instances` were unset, so scale-to-zero was undocumented and `max` defaulted to 100 (uncapped). **Fixed 2026-06-22** by making `--min-instances=0` and `--max-instances=3` explicit in the deploy script (the ceiling is aligned with the `restore_brain_service` default). The GPU cost floor is now auditable from git.
+
+> 🛑 **Correction (2026-08-11): "$0 when idle" was true of the configuration and false in fact — the GPU was never left idle.**
+> Measured on Cloud Run logs (30 July → 3 August, a period with essentially no users): **31–35 L4 instance starts per day**, each billed **~5 min 30 s** (5 sampled instance lifetimes, 5m23→5m36), **plus ~4 h straight every night** — about **7 h/day, ~210 h/month**. `minInstances=0` was never the binding constraint; what mattered was **who kept waking the service**:
+> - `/health` is served **by the GPU service itself**, so every liveness probe cold-starts an L4 and loads two Ollama models onto the GPU;
+> - `FallbackInferenceAdapter.__init__` probed **every** adapter's `health_check()`, so any scheduled job woke the GPU without running a single inference;
+> - the hourly monitor sent a real `POST /generate` ("ping") — 24 wake-ups/day, ~2.2 h of L4 for a liveness test;
+> - `cpu-throttling: false` means instance-based billing, so the idle minutes after each probe are billed in full (4 vCPU + 16 GiB + L4);
+> - the nightly ingestion job held the GPU 4 h/night **producing nothing** (it crashed on every save and was retried 4×).
+>
+> Fixed in `2bcda453`, `f96d0590`, `c72e3eeb`, `e8f02555` — none of it deployed yet (see TODO.md 🟠). **Method note for whoever audits this next: do not infer GPU cost from `minInstances`.** Count `textPayload:"Starting new instance"` per day and reconstruct instance lifetimes from `labels.instanceId` (first and last log). A manifest describes intent; only the logs describe the bill.
 
 ---
 
