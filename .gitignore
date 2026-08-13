@@ -160,11 +160,20 @@ coverage.xml
 backend/api/animetix/static/animetix/data/
 
 # --- Obsidian ---
-# La config du vault est versionnee ; l'etat local de l'app ne l'est pas.
+# La config du vault est versionnee (app.json = exclusions d'indexation,
+# graph.json = reglages du graphe, core-plugins.json = plugins actives) ;
+# l'etat local et les gouts personnels ne le sont pas.
 .obsidian/workspace.json
 .obsidian/workspace-mobile.json
 .obsidian/cache
-.obsidian/plugins/
+.obsidian/appearance.json
+# Tout sous-repertoire de .obsidian/ : plugins, themes, snippets — tous locaux.
+# Cette regle rattrape aussi un accident vecu le 2026-08-13 : ouvrir `.obsidian/`
+# comme coffre au lieu de la racine du depot fait creer par Obsidian un coffre
+# COMPLET a l'interieur (.obsidian/.obsidian/, un dossier de coffre, une note
+# d'accueil) — 15 fichiers qu'un `git add -A` aurait publies.
+# Le coffre, c'est la RACINE du depot ; .obsidian/ n'en est que la configuration.
+.obsidian/*/
 # Notes operationnelles : acces, montants GCP, incidents, failles mesurees.
 # Le depot est public, ce dossier ne doit jamais y entrer.
 vault/ops/
