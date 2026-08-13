@@ -261,23 +261,20 @@ def run_daily_maintenance_workflow():
     except Exception as e:
         logger.error(f"❌ Error in Latent Space Viz: {e}", exc_info=True)
 
-    # 5. Speculative Draft Distillation
-    try:
-        from mlops import distillation  # noqa: E402
-
-        logger.info("Running speculative draft model distillation...")
-        distillation.run_distillation()
-    except Exception as e:
-        logger.error(f"❌ Error in Distillation: {e}", exc_info=True)
-
-    # 6. Evaluation metrics (RAGAS / custom judge, Legacy Retrieval)
+    # 5. Evaluation metrics (RAGAS / custom judge)
+    #
+    # L'étape « Speculative Draft Distillation » qui occupait ce numéro
+    # importait `mlops.distillation`, absent du dépôt : elle ne pouvait que
+    # lever ImportError et journaliser une traceback, chaque nuit. Idem pour
+    # `legacy_retrieval_metrics()`, dont tout le corps dépendait de
+    # `pipeline.mlops.evaluation_metrics_evaluator`, absent lui aussi. Les deux
+    # sont supprimées (constat du 2026-08-11) ; un garde interdit leur retour,
+    # cf. tests/pipeline_logic/test_pipeline_module_references_exist.py.
     try:
         from mlops import evaluation_metrics  # noqa: E402
 
         logger.info("Running RAGAS and custom judge performance comparison...")
         evaluation_metrics.ragas_performance_comparison()
-        logger.info("Running legacy retrieval metrics...")
-        evaluation_metrics.legacy_retrieval_metrics()
     except Exception as e:
         logger.error(f"❌ Error in Evaluation Metrics: {e}", exc_info=True)
 

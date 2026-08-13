@@ -363,11 +363,10 @@ def ragas_performance_comparison():
     return {"status": "completed"}
 
 
-def legacy_retrieval_metrics():
-    """Métriques simples de recherche (Hit Rate, MRR)."""
-    # Importation différée pour éviter des dépendances circulaires
-    from pipeline.mlops.evaluation_metrics_evaluator import RAGEvaluator  # noqa: E402
-
-    evaluator = RAGEvaluator()
-    metrics = evaluator.calculate_retrieval_metrics("anime_thematic")
-    return metrics
+# `legacy_retrieval_metrics()` vivait ici : Hit Rate / MRR via un `RAGEvaluator`
+# importé de `pipeline.mlops.evaluation_metrics_evaluator`, module **absent du
+# dépôt**. Tout son corps en dépendait, donc elle levait ModuleNotFoundError à
+# chaque appel — soit chaque nuit depuis le workflow de maintenance, où le
+# `try/except` avalait la traceback. Supprimée le 2026-08-11. La réintroduire
+# suppose d'écrire d'abord l'évaluateur ; un garde vérifie que les modules
+# importés existent (tests/pipeline_logic/test_pipeline_module_references_exist.py).

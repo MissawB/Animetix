@@ -160,7 +160,12 @@ def _maintenance_specs():
             "finetuning_dataset": MagicMock(),
             "train_expert_model": MagicMock(),
             "latent_space_viz": MagicMock(),
-            "distillation": MagicMock(),
+            # Pas de "distillation" ici : le module n'existe pas dans le dépôt.
+            # L'injecter fabriquait la dépendance manquante, donc ce test
+            # passait alors que la prod levait ImportError chaque nuit. Étape
+            # supprimée le 2026-08-11 ; un garde vérifie désormais que les
+            # modules importés existent bien
+            # (tests/pipeline_logic/test_pipeline_module_references_exist.py).
             "evaluation_metrics": MagicMock(),
             "rlhf_pipeline": MagicMock(),
         },
@@ -182,10 +187,45 @@ def test_maintenance_workflow_wires_all_steps(inject_modules):
     mlops.finetuning_dataset.run_generate_instruction_dataset.assert_called_once()
     mlops.train_expert_model.run_expert_training.assert_called_once()
     mlops.latent_space_viz.run_visualization.assert_called_once()
-    mlops.distillation.run_distillation.assert_called_once()
     mlops.evaluation_metrics.ragas_performance_comparison.assert_called_once()
-    mlops.evaluation_metrics.legacy_retrieval_metrics.assert_called_once()
     mods["evaluation"].regression_benchmark.run_regression_test.assert_called_once()
+
+
+def test_maintenance_workflow_generates_the_world_map_first(
+    inject_modules, monkeypatch
+):
+    """La carte du monde doit être produite avant les étapes lourdes.
+
+    En prod, le job se faisait tuer par l'OOM killer (SIGKILL, que le
+    ``try/except`` de chaque étape n'attrape pas) avant d'atteindre l'ancienne
+    étape 8 : sur 30 jours de logs, ``generate_world_map`` n'a jamais tourné,
+    alors que ``/graph/map/`` ne fait que lire le cache qu'il remplit.
+    """
+    order = []
+    monkeypatch.setattr(
+        "django.core.management.call_command",
+        lambda name, *a, **k: order.append(name),
+    )
+    specs = _maintenance_specs()
+    # On enregistre l'ordre reel des etapes : se contenter de verifier que la
+    # carte est generee ne prouverait rien, chaque etape etant enveloppee dans
+    # un try/except -- elle serait appelee meme en derniere position.
+    specs["mlops"]["graph_healer"].run_graph_healer.side_effect = lambda *a, **k: (
+        order.append("graph_healer")
+    )
+    specs["mlops"]["train_expert_model"].run_expert_training.side_effect = (
+        lambda *a, **k: order.append("train_expert_model")
+    )
+    specs["evaluation"]["regression_benchmark"].run_regression_test.side_effect = (
+        lambda *a, **k: order.append("regression_benchmark")
+    )
+    inject_modules(specs)
+
+    assert pt.run_daily_maintenance_workflow() == "SUCCESS"
+
+    assert (
+        order[0] == "generate_world_map"
+    ), f"la carte doit etre produite en premier, ordre observe : {order}"
 
 
 def test_maintenance_workflow_continues_after_failure(inject_modules):
