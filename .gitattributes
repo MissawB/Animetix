@@ -21,6 +21,14 @@ data/artifacts/*.json filter=lfs diff=lfs merge=lfs -text
 data/guardrail/corpus/*.jsonl text eol=lf
 data/guardrail/splits.json text eol=lf
 
+# Tout le Markdown : LF impose.
+# Le depot entier est un coffre Obsidian, et Obsidian ecrit en LF. Sans cette
+# regle, `core.autocrlf` stocke du CRLF, et la moindre note OUVERTE dans
+# Obsidian ressort "modifiee" avec un diff VIDE. Mesure du 2026-08-13 : quatre
+# fichiers signales (TODO.md, backend/GEMINI.md et deux notes du vault) apres
+# une simple session de lecture, zero ligne de contenu changee.
+*.md text eol=lf
+
 # Carte generee du vault : LF impose, meme raison que ci-dessus.
 # `generate_map.py` ecrit en LF explicite (newline="\n"). Sans cette regle,
 # `core.autocrlf` recrit les 178 notes en CRLF a l'extraction, et la premiere
