@@ -3676,7 +3676,11 @@ export interface paths {
         put?: never;
         /**
          * @description Réinitialise l'utilisation quotidienne de quota de l'utilisateur
-         *     et crédite un bonus de secours de 1000 Bx.
+         *     et crédite un bonus de secours, au plus une fois par période.
+         *
+         *     Le cooldown est porté par la base (date du dernier `daily_grant`) et non
+         *     par un throttle : un throttle vit dans le cache, donc un vidage de cache
+         *     rouvrirait le robinet. Ici, seule une transaction efface le droit.
          */
         post: operations["api_v1_profiles_refill_quota_create"];
         delete?: never;

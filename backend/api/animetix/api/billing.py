@@ -1,6 +1,7 @@
 from animetix_project.logging_config import get_logger
 from core.domain.services.berrix_economy import MINING_REWARD_BX, ad_reward_bx
 from core.domain.services.rewarded_ad_verifier import verify_rewarded_ad
+from django.conf import settings
 from django.core.cache import cache
 from django.db import transaction
 from rest_framework import permissions, status
@@ -9,6 +10,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from ..models import Profile, WalletTransaction
+from .throttles import BxCreditThrottle
 
 logger = get_logger(__name__)
 
@@ -129,16 +131,22 @@ class WalletWatchAdView(APIView):
     """
 
     permission_classes = [permissions.IsAuthenticated]
+    throttle_classes = [BxCreditThrottle]
 
     def post(self, request):
         user = request.user
 
         # SSV : la récompense doit venir d'un réseau rewarded dédié (jamais
-        # AdSense) et être vérifiée avant crédit. En mode stub (aucun réseau
-        # configuré), le jeton est absent et le crédit est autorisé (dev) ;
-        # dès qu'un vrai réseau est configuré, un jeton signé valide est requis.
+        # AdSense) et être vérifiée avant crédit. Dès qu'un vrai réseau est
+        # configuré, un jeton signé valide est requis.
+        #
+        # En mode stub (aucun réseau configuré), le crédit n'est autorisé QUE
+        # en développement. `REWARDED_ADS_PROVIDER` ne peut pas servir
+        # d'interrupteur : on a de bonnes raisons de ne pas le poser en
+        # production tant qu'AdSense n'est pas validé, donc le stub y est
+        # l'état normal — et il créditait sans aucune preuve de visionnage.
         reward_token = request.data.get("reward_token")
-        if not verify_rewarded_ad(reward_token):
+        if not verify_rewarded_ad(reward_token, stub_autorise=settings.DEBUG):
             return Response(
                 {"error": "Rewarded ad verification failed"},
                 status=status.HTTP_402_PAYMENT_REQUIRED,

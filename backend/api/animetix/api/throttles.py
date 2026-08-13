@@ -25,6 +25,30 @@ class BurstUserRateThrottle(UserRateThrottle):
     scope = "user_burst"
 
 
+class BxCreditThrottle(SimpleRateThrottle):
+    """Plafond dédié aux endpoints qui CRÉDITENT des Bx.
+
+    Les défauts DRF (`user 1000/day`, `user_burst 120/min`) sont partagés entre
+    toutes les vues : ils autorisaient 120 crédits par minute sur un endpoint
+    créateur de monnaie. Un scope à part rend la limite explicite et
+    indépendante du trafic de lecture.
+
+    Défense en profondeur seulement : un throttle vit dans le cache, donc un
+    vidage de cache le remet à zéro. La vraie limite de `refill_quota` est son
+    cooldown en base (cf. `berrix_economy.DAILY_GRANT_COOLDOWN_HOURS`).
+
+    Même choix que CpuGameThrottle : SimpleRateThrottle et non
+    ScopedRateThrottle, qui réécrirait le scope depuis `view.throttle_scope`.
+    """
+
+    scope = "bx_credit"
+
+    def get_cache_key(self, request, view):
+        if not (request.user and request.user.is_authenticated):
+            return None  # ces vues exigent déjà un compte
+        return self.cache_format % {"scope": self.scope, "ident": request.user.pk}
+
+
 class CpuGameThrottle(SimpleRateThrottle):
     """Throttle par minute pour les jeux CPU AllowAny.
 

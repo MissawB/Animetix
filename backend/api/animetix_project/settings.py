@@ -312,6 +312,9 @@ REST_FRAMEWORK = {
         "user_burst": "120/min",
         "cpu_game": "60/min",
         "gpu": "30/hour",
+        # Endpoints qui CREDITENT des Bx. Distinct des defauts, qui sont
+        # partages entre toutes les vues et autorisaient 120 credits/minute.
+        "bx_credit": "10/hour",
     },
 }
 

@@ -73,8 +73,16 @@ class TestWalletAPI:
         assert response.data["pagination"]["total_count"] == 15
         assert all(t["type"] == "ad_passive" for t in response.data["history"])
 
-    def test_watch_ad_credits_margin_safe_reward(self, api_client, test_user):
+    def test_watch_ad_credits_margin_safe_reward(self, api_client, test_user, settings):
         from core.domain.services.berrix_economy import ad_reward_bx
+
+        # Precondition rendue explicite : le mode stub (aucun reseau rewarded
+        # configure) ne credite plus qu'en developpement. Ce test s'appuyait
+        # implicitement sur l'ancien comportement, ou le stub creditait partout
+        # -- y compris en production, ou c'est justement l'etat normal puisqu'on
+        # ne pose pas REWARDED_ADS_PROVIDER tant qu'AdSense n'est pas valide.
+        # Ce que le test verifie reste le MONTANT (41 aux valeurs par defaut).
+        settings.DEBUG = True
 
         api_client.force_authenticate(user=test_user)
         start = test_user.profile.wallet_balance

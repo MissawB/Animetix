@@ -31,6 +31,13 @@ AD_REVENUE_USD = _f("BERRIX_AD_REVENUE_USD", 0.02)  # net $ per rewarded ad
 MINING_REWARD_BX = _i(
     "BERRIX_MINING_REWARD_BX", 10
 )  # loss-leader (no real revenue), capped
+# Delai minimal entre deux credits `daily_grant` pour un meme compte. Le type de
+# transaction porte ce nom depuis l'origine, mais rien ne le faisait respecter :
+# l'endpoint creditait 1000 Bx a chaque POST, sans lire la date du dernier
+# credit. Les throttles DRF par defaut (user 1000/day) sont partages entre
+# toutes les vues et n'ont jamais ete concus comme une limite economique.
+DAILY_GRANT_COOLDOWN_HOURS = _i("BERRIX_DAILY_GRANT_COOLDOWN_HOURS", 24)
+DAILY_GRANT_BX = _i("BERRIX_DAILY_GRANT_BX", 1000)
 
 
 def bx_cost_for_usd(usd_compute: float) -> int:

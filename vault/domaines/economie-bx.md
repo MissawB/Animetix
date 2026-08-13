@@ -1,7 +1,7 @@
 ---
 domaine: economie-bx
 statut: partiel
-maj: 2026-08-11
+maj: 2026-08-13
 ---
 
 # Économie des Berrix (Bx)
@@ -131,13 +131,22 @@ Le « 50 » décrit un jeu d'ancres antérieur. Détail méthodologique qui expl
 ci-dessus ne le voit pas : il ne teste que `v < plancher`, donc une valeur **égale** au plancher mais
 décrite comme au-dessus passe en silence.
 
-### Le robinet grand ouvert : `refill_quota`
+### Le robinet `refill_quota` — refermé le 2026-08-13
 
-C'est le fait le plus important du domaine, et il n'est écrit nulle part ailleurs dans le dépôt.
+C'est le fait le plus important du domaine. Il n'était écrit nulle part ailleurs dans le dépôt
+jusqu'à ce que la rédaction de cette note le mette au jour.
 
-L'action `refill_quota` du `ProfileViewSet` supprime les lignes `AITokenUsage` du jour **et crédite
-1000 Bx** — plus de vingt fois une pub *rewarded* — en `POST`, `IsAuthenticated`, **sans aucun
-cooldown** ([`api/social.py:334-371`](../../backend/api/animetix/api/social.py)) :
+**L'état d'aujourd'hui.** `refill_quota` n'accorde plus qu'**un crédit par 24 h**, et refuse les
+suivants en `429` avec la date du prochain crédit
+([`api/social.py:337`](../../backend/api/animetix/api/social.py)). Le verrou lit la date du dernier
+`daily_grant` **en base** — délibérément pas un throttle, qui vit dans le cache et rouvrirait le
+robinet à chaque vidage. Le type de transaction portait déjà ce nom depuis l'origine ; il dit enfin
+la vérité. Durée réglable par `BERRIX_DAILY_GRANT_COOLDOWN_HOURS`
+([`berrix_economy.py`](../../backend/core/domain/services/berrix_economy.py)).
+
+**Ce que c'était avant**, parce que le motif est instructif : l'action supprimait les lignes
+`AITokenUsage` du jour **et créditait 1000 Bx** — plus de vingt fois une pub *rewarded* — à chaque
+`POST`, en `IsAuthenticated`, **sans aucun cooldown** :
 
 ```python
 amount = 1000
@@ -156,10 +165,18 @@ que `permission_classes` : les seules bornes sont donc les plafonds DRF par déf
 
 Comparé au reste : le minage a un verrou de 175 s par utilisateur
 ([`api/billing.py:80-91`, `:110-112`](../../backend/api/animetix/api/billing.py)) et rapporte 10 Bx ;
-la pub rapporte 41 Bx. `refill_quota` rapporte **1000 Bx, sans verrou**, et réinitialise en prime le
-quota de jetons. Toute la discipline de plancher de marge décrite plus haut est contournable par
-cet unique appel. **Non vérifié :** que quiconque en ait abusé — la production ne répond pas et je
-n'ai aucune donnée de trafic.
+la pub rapporte 41 Bx. `refill_quota` rapportait **1000 Bx sans verrou**, et réinitialisait en prime
+le quota de jetons : toute la discipline de plancher de marge décrite plus haut était contournable
+par cet unique appel — **120 000 Bx/minute** en rafale, **1 000 000 Bx/jour**, bornes qui ne
+venaient que des plafonds DRF génériques. Elle est aujourd'hui de 1000 Bx/jour.
+
+**Non vérifié :** que quiconque en ait abusé — la production ne répond pas et je n'ai aucune donnée
+de trafic. C'est d'ailleurs la seule raison pour laquelle le trou n'a rien coûté : la coupure de
+facturation, pas une protection.
+
+**Ce que ça dit de la méthode.** Aucun test ne couvrait « appeler deux fois de suite ». Le défaut
+n'a pas été trouvé par la suite, ni par une revue de code, mais en **rédigeant cette note** — en
+cherchant à écrire d'où vient la monnaie. C'est l'argument le plus concret pour ce vault.
 
 ### Les pubs *rewarded* : la plomberie existe, le réseau n'existe pas
 
@@ -167,17 +184,26 @@ n'ai aucune donnée de trafic.
   `case 'gam':` est en commentaire et le `default:` rend le stub
   ([`rewardedAdProvider.ts:83-91`](../../frontend/src/features/billing/rewarded/rewardedAdProvider.ts)).
   Le stub est un minuteur d'engagement de 15 s, sans aucune pub, qui résout `rewardToken: null`.
-- Côté backend, `verify_rewarded_ad(None)` rend `True` en mode stub
-  ([`rewarded_ad_verifier.py:37-39`](../../backend/core/domain/services/rewarded_ad_verifier.py)), et
-  `False` dès qu'un réseau est configuré — **même avec un jeton**, parce que la vérification de
-  signature n'est pas écrite et que le choix est de refuser plutôt que de créditer à l'aveugle
-  ([`:47-55`](../../backend/core/domain/services/rewarded_ad_verifier.py)).
+- Côté backend, `verify_rewarded_ad(None, stub_autorise=...)` rend `True` en mode stub **uniquement
+  si l'appelant déclare être en développement** ; la vue lui passe `settings.DEBUG`
+  ([`rewarded_ad_verifier.py`](../../backend/core/domain/services/rewarded_ad_verifier.py),
+  [`api/billing.py`](../../backend/api/animetix/api/billing.py)). Dès qu'un réseau est configuré,
+  c'est `False` — **même avec un jeton**, parce que la vérification de signature n'est pas écrite et
+  que le choix est de refuser plutôt que de créditer à l'aveugle.
 
 Conséquence pratique, et c'est la seule qui compte : **poser `REWARDED_ADS_PROVIDER` en production
-casserait la recharge** (402 systématique) au lieu de l'activer. Et tant qu'il n'est pas posé,
-`POST /api/v1/billing/wallet/watch-ad/` crédite 41 Bx **sans preuve d'aucune pub** et **sans
-cooldown** ([`WalletWatchAdView`, `api/billing.py:126-172`](../../backend/api/animetix/api/billing.py)) —
-un second robinet, plus étroit que `refill_quota` mais réel.
+casserait la recharge** (402 systématique) au lieu de l'activer.
+
+**Le second robinet est fermé depuis le 2026-08-13.** Tant que la variable n'était pas posée — donc
+en production, où c'est l'état voulu jusqu'à la validation AdSense —
+`POST /api/v1/billing/wallet/watch-ad/` créditait 41 Bx **sans preuve d'aucune pub** et **sans
+cooldown**. Deux verrous depuis : le mode stub ne crédite plus hors développement, et la vue porte
+un throttle dédié aux endpoints créditeurs (`bx_credit`, `10/hour`,
+[`api/throttles.py`](../../backend/api/animetix/api/throttles.py)) — distinct des plafonds DRF
+génériques, qui sont partagés entre toutes les vues et n'ont jamais été une limite économique.
+
+Le défaut de `verify_rewarded_ad` est `stub_autorise=False` : un appelant qui oublie l'argument
+échoue fermé plutôt que de créditer.
 
 ### Il n'y a aucun moyen de payer, et le code le confirme
 

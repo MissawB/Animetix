@@ -337,19 +337,50 @@ class ProfileViewSet(viewsets.ModelViewSet):
     def refill_quota(self, request):
         """
         Réinitialise l'utilisation quotidienne de quota de l'utilisateur
-        et crédite un bonus de secours de 1000 Bx.
+        et crédite un bonus de secours, au plus une fois par période.
+
+        Le cooldown est porté par la base (date du dernier `daily_grant`) et non
+        par un throttle : un throttle vit dans le cache, donc un vidage de cache
+        rouvrirait le robinet. Ici, seule une transaction efface le droit.
         """
+        from datetime import timedelta  # noqa: E402
+
+        from core.domain.services.berrix_economy import (  # noqa: E402
+            DAILY_GRANT_BX,
+            DAILY_GRANT_COOLDOWN_HOURS,
+        )
         from django.utils import timezone  # noqa: E402
 
         from ..models import AITokenUsage, WalletTransaction  # noqa: E402
+
+        cooldown = timedelta(hours=DAILY_GRANT_COOLDOWN_HOURS)
+        dernier = (
+            WalletTransaction.objects.filter(
+                user=request.user, transaction_type="daily_grant"
+            )
+            .order_by("-created_at")
+            .first()
+        )
+        if dernier is not None and timezone.now() - dernier.created_at < cooldown:
+            prochain = dernier.created_at + cooldown
+            return Response(
+                {
+                    "status": "cooldown",
+                    "prochain_credit": prochain.isoformat(),
+                    "message": (
+                        "Recharge déjà utilisée. Prochain crédit possible "
+                        f"le {prochain:%d/%m/%Y à %H:%M} UTC."
+                    ),
+                },
+                status=status.HTTP_429_TOO_MANY_REQUESTS,
+            )
 
         today = timezone.now().date()
         deleted_count, _ = AITokenUsage.objects.filter(
             user=request.user, created_at__date=today
         ).delete()
 
-        # Bonus de secours
-        amount = 1000
+        amount = DAILY_GRANT_BX
         profile = request.user.profile
         profile.wallet_balance += amount
         profile.save()
@@ -366,7 +397,7 @@ class ProfileViewSet(viewsets.ModelViewSet):
                 "status": "refilled",
                 "deleted_records": deleted_count,
                 "new_balance": profile.wallet_balance,
-                "message": "Votre quota a été réinitialisé et 1000 Bx ont été injectés.",
+                "message": f"Votre quota a été réinitialisé et {amount} Bx ont été injectés.",
             }
         )
 
