@@ -6,8 +6,17 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import PricingPage from '../PricingPage';
 import { useAuthStore } from '../../../store/authStore';
 import { socialService } from '../../../features/social/services/socialService';
+import { apiClient } from '../../../utils/apiClient';
+import { useToastStore } from '../../../store/toastStore';
 
 vi.mock('../../../store/authStore');
+vi.mock('../../../utils/apiClient', () => ({ apiClient: vi.fn() }));
+vi.mock('../../../store/toastStore', () => {
+  const addToast = vi.fn();
+  const store = () => ({ addToast });
+  store.getState = () => ({ addToast });
+  return { useToastStore: store };
+});
 vi.mock('../../../features/social/services/socialService', () => ({
   socialService: {
     updateAccountSettings: vi.fn().mockResolvedValue({ status: 'updated' }),
@@ -35,6 +44,9 @@ const renderWithQueryClient = (ui: React.ReactElement) => {
 describe('PricingPage (Espace Sponsors)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    // Defaut : tout appel reseau reussit. Sans cela, le mock rend `undefined`
+    // et les composants qui enchainent sur la promesse plantent au montage.
+    vi.mocked(apiClient).mockResolvedValue({} as never);
   });
 
   const mockGuest = () => {
@@ -91,5 +103,61 @@ describe('PricingPage (Espace Sponsors)', () => {
     });
     expect(screen.queryByText(/Pub récompensée/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/VISIONNEZ LA PUB/i)).not.toBeInTheDocument();
+  });
+
+  // La recharge est limitée à une fois par 24 h côté backend, qui répond 429
+  // avec un message explicite. `apiClient` affiche DÉJÀ ce message ; ajouter ici
+  // un toast « Erreur » le double et le contredit — un délai n'est pas une
+  // erreur.
+  describe('recharge de quota refusée', () => {
+    const erreur = (status: number, message: string) =>
+      Object.assign(new Error(message), { status });
+
+    /** Cible la route de recharge par son URL : d'autres composants de la page
+     *  appellent aussi `apiClient`, donc un `mockRejectedValueOnce` serait
+     *  consommé par le mauvais appel selon l'ordre de montage. */
+    const refillRejette = (err: Error) =>
+      vi
+        .mocked(apiClient)
+        .mockImplementation((url: string) =>
+          url.includes('refill_quota')
+            ? Promise.reject(err)
+            : (Promise.resolve({}) as ReturnType<typeof apiClient>),
+        );
+
+    it('ne double pas le message quand le backend impose un délai (429)', async () => {
+      mockUser();
+      const { addToast } = useToastStore.getState();
+      refillRejette(
+        erreur(429, 'Recharge déjà utilisée. Prochain crédit possible le 14/08/2026 à 09:00 UTC.'),
+      );
+
+      renderWithQueryClient(<PricingPage />);
+      fireEvent.click(screen.getByText('RECHARGER MON QUOTA'));
+
+      await waitFor(() => expect(apiClient).toHaveBeenCalled());
+      await waitFor(() =>
+        expect(addToast).not.toHaveBeenCalledWith(
+          expect.stringMatching(/Erreur lors de la recharge/i),
+          'error',
+        ),
+      );
+    });
+
+    it('signale toujours les vraies erreurs', async () => {
+      mockUser();
+      const { addToast } = useToastStore.getState();
+      refillRejette(erreur(500, 'Boom'));
+
+      renderWithQueryClient(<PricingPage />);
+      fireEvent.click(screen.getByText('RECHARGER MON QUOTA'));
+
+      await waitFor(() =>
+        expect(addToast).toHaveBeenCalledWith(
+          expect.stringMatching(/Erreur lors de la recharge/i),
+          'error',
+        ),
+      );
+    });
   });
 });

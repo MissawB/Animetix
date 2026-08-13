@@ -30,6 +30,11 @@ export const PricingPage: React.FC = () => {
     },
     onError: (error) => {
       console.error('Failed to refill quota:', error);
+      // 429 = la recharge est limitée à une fois par 24 h. Ce n'est pas une
+      // erreur, et le backend renvoie déjà un message qui dit quand revenir —
+      // message qu'`apiClient` affiche. Un second toast « Erreur » le doublerait
+      // et le contredirait.
+      if ((error as { status?: number }).status === 429) return;
       addToast(t('billing.pricing.refill_error', 'Erreur lors de la recharge de quota.'), 'error');
     },
   });
