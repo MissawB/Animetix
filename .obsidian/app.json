@@ -5,8 +5,12 @@
   "showUnsupportedFiles": false,
   "attachmentFolderPath": "docs/images",
   "userIgnoreFilters": [
+    ".agents/",
     ".claude/",
     ".git/",
+    ".pytest_cache/",
+    ".superpowers/",
+    "docs/superpowers/",
     ".venv/",
     ".venv-tools/",
     "winvenv/",
