@@ -1,0 +1,50 @@
+<!-- GENERE par scripts/vault/generate_map.py - ne pas editer a la main. Toute modification sera ecrasee a la prochaine generation. -->
+
+# backend/api/animetix/api
+
+Couche **backend** - 19 fichiers, 3759 lignes.
+
+## Fichiers
+
+- `backend/api/animetix/api/__init__.py` (1 l.)
+- `backend/api/animetix/api/admin_api.py` (296 l.)
+- `backend/api/animetix/api/billing.py` (256 l.)
+- `backend/api/animetix/api/cognition.py` (388 l.)
+- `backend/api/animetix/api/companion.py` (131 l.)
+- `backend/api/animetix/api/dependencies.py` (19 l.)
+- `backend/api/animetix/api/developer.py` (153 l.)
+- `backend/api/animetix/api/explore.py` (133 l.)
+- `backend/api/animetix/api/forge_vn.py` (194 l.)
+- `backend/api/animetix/api/graph.py` (153 l.)
+- `backend/api/animetix/api/mlops.py` (561 l.)
+- `backend/api/animetix/api/monitoring.py` (104 l.)
+- `backend/api/animetix/api/multiverse.py` (130 l.)
+- `backend/api/animetix/api/observability.py` (49 l.)
+- `backend/api/animetix/api/open_data.py` (89 l.)
+- `backend/api/animetix/api/social.py` (757 l.)
+- `backend/api/animetix/api/sse.py` (39 l.)
+- `backend/api/animetix/api/streams.py` (262 l.)
+- `backend/api/animetix/api/throttles.py` (44 l.)
+
+## Depend de
+
+- [[backend-adapters-persistence]]
+- [[backend-api-animetix]]
+- [[backend-api-animetix-models]]
+- [[backend-api-animetix-serializers]]
+- [[backend-api-animetix_project]]
+- [[backend-core-domain-services]]
+- [[backend-core-ports]]
+- [[backend-pipeline-mlops]]
+
+## Utilise par
+
+- [[backend-api-animetix]]
+- [[backend-api-animetix-api-core]]
+- [[backend-api-animetix-api-games]]
+- [[backend-api-animetix-api-labs]]
+- [[backend-api-animetix-consumers]]
+- [[backend-api-animetix-management-commands]]
+- [[backend-api-animetix-urls-domains]]
+- [[backend-api-animetix-views]]
+- [[backend-api-animetix_project]]

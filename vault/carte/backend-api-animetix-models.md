@@ -1,0 +1,41 @@
+<!-- GENERE par scripts/vault/generate_map.py - ne pas editer a la main. Toute modification sera ecrasee a la prochaine generation. -->
+
+# backend/api/animetix/models
+
+Couche **backend** - 7 fichiers, 1149 lignes.
+
+## Fichiers
+
+- `backend/api/animetix/models/__init__.py` (93 l.)
+- `backend/api/animetix/models/ai_ml.py` (279 l.)
+- `backend/api/animetix/models/catalog.py` (95 l.)
+- `backend/api/animetix/models/games.py` (205 l.)
+- `backend/api/animetix/models/manga.py` (149 l.)
+- `backend/api/animetix/models/social.py` (238 l.)
+- `backend/api/animetix/models/system.py` (90 l.)
+
+## Depend de
+
+- [[backend-adapters-persistence]]
+- [[backend-api-animetix-services]]
+- [[backend-core-domain-entities]]
+- [[backend-core-domain-services]]
+- [[backend-core-utils]]
+
+## Utilise par
+
+- [[backend-adapters-infrastructure]]
+- [[backend-adapters-persistence]]
+- [[backend-api-animetix]]
+- [[backend-api-animetix-api]]
+- [[backend-api-animetix-api-core]]
+- [[backend-api-animetix-api-games]]
+- [[backend-api-animetix-api-labs]]
+- [[backend-api-animetix-consumers]]
+- [[backend-api-animetix-management-commands]]
+- [[backend-api-animetix-serializers]]
+- [[backend-api-animetix-tasks]]
+- [[backend-core-domain-services]]
+- [[backend-core-domain-services-explore]]
+- [[backend-pipeline]]
+- [[backend-pipeline-mlops]]

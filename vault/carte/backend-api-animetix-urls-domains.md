@@ -1,0 +1,23 @@
+<!-- GENERE par scripts/vault/generate_map.py - ne pas editer a la main. Toute modification sera ecrasee a la prochaine generation. -->
+
+# backend/api/animetix/urls/domains
+
+Couche **backend** - 5 fichiers, 974 lignes.
+
+## Fichiers
+
+- `backend/api/animetix/urls/domains/ai_ml_urls.py` (329 l.)
+- `backend/api/animetix/urls/domains/billing_urls.py` (37 l.)
+- `backend/api/animetix/urls/domains/games_urls.py` (256 l.)
+- `backend/api/animetix/urls/domains/manga_urls.py` (209 l.)
+- `backend/api/animetix/urls/domains/social_urls.py` (143 l.)
+
+## Depend de
+
+- [[backend-api-animetix]]
+- [[backend-api-animetix-api]]
+- [[backend-api-animetix-views]]
+
+## Utilise par
+
+- [[backend-api-animetix-urls]]

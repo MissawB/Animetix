@@ -1,0 +1,52 @@
+<!-- GENERE par scripts/vault/generate_map.py - ne pas editer a la main. Toute modification sera ecrasee a la prochaine generation. -->
+
+# backend/core/utils
+
+Couche **backend** - 9 fichiers, 1200 lignes.
+
+## Fichiers
+
+- `backend/core/utils/gemini_models.py` (15 l.)
+- `backend/core/utils/inference_config.py` (88 l.)
+- `backend/core/utils/json_utils.py` (97 l.)
+- `backend/core/utils/lazy_import.py` (100 l.)
+- `backend/core/utils/local_models.py` (49 l.)
+- `backend/core/utils/model_registry.py` (293 l.)
+- `backend/core/utils/radix_cache.py` (75 l.)
+- `backend/core/utils/scrubbing.py` (75 l.)
+- `backend/core/utils/security.py` (408 l.)
+
+## Depend de
+
+- [[backend-core]]
+- [[backend-core-domain]]
+
+## Utilise par
+
+- [[backend-adapters-inference]]
+- [[backend-adapters-inference-components]]
+- [[backend-adapters-persistence]]
+- [[backend-api-animetix-api-core]]
+- [[backend-api-animetix-api-games]]
+- [[backend-api-animetix-api-labs]]
+- [[backend-api-animetix-consumers]]
+- [[backend-api-animetix-containers]]
+- [[backend-api-animetix-management-commands]]
+- [[backend-api-animetix-models]]
+- [[backend-api-animetix-serializers]]
+- [[backend-api-animetix-templatetags]]
+- [[backend-core-domain-services]]
+- [[backend-core-domain-services-creative]]
+- [[backend-core-domain-services-rag]]
+- [[backend-core-domain-services-rag-agents]]
+- [[backend-pipeline]]
+- [[backend-pipeline-actors]]
+- [[backend-pipeline-anime]]
+- [[backend-pipeline-characters]]
+- [[backend-pipeline-evaluation]]
+- [[backend-pipeline-games]]
+- [[backend-pipeline-manga]]
+- [[backend-pipeline-mlops]]
+- [[backend-pipeline-mlops-ft_dataset]]
+- [[backend-pipeline-movies]]
+- [[backend-scripts]]
