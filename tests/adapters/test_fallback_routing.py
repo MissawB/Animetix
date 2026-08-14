@@ -103,6 +103,58 @@ def test_degraded_routing_is_reported_to_observability():
     assert any(e["type"] == "DegradedRouting" for e in obs.errors)
 
 
+class _ObsCompteur:
+    def __init__(self):
+        self.errors = []
+
+    def log_error(self, error_type, message):
+        self.errors.append({"type": error_type, "message": message})
+
+    def log_inference(self, model_id, latency, tokens, metadata=None):
+        pass
+
+
+def _degradations(obs):
+    return [e for e in obs.errors if e["type"] == "DegradedRouting"]
+
+
+def test_le_degrade_est_signale_a_la_transition_pas_a_chaque_appel():
+    """Sinon c'est une ligne d'erreur par appel d'inference.
+
+    Dans tout environnement ou aucun moteur ne se declare sain — dev local, CI,
+    credentials absents — l'etat degrade est PERMANENT. Journaliser a chaque
+    appel produit exactement le bruit que ce cycle existait pour retirer, et
+    noie la transition, qui est le seul evenement interessant.
+    """
+    obs = _ObsCompteur()
+    fb = FallbackInferenceAdapter([BaseFake("seul", online=False)], obs_service=obs)
+
+    for _ in range(5):
+        fb.get_text_embedding("hi")
+
+    assert len(_degradations(obs)) == 1
+
+
+def test_une_nouvelle_degradation_est_signalee_apres_un_retablissement():
+    """La transition doit rester detectable : signaler une fois, pas une seule fois."""
+    moteur = BaseFake("seul", online=False)
+    obs = _ObsCompteur()
+    fb = FallbackInferenceAdapter([moteur], obs_service=obs)
+
+    fb.get_text_embedding("hi")
+    assert len(_degradations(obs)) == 1
+
+    moteur._online = True
+    fb._last_health_ts = None  # force une nouvelle sonde
+    fb.get_text_embedding("hi")
+    assert len(_degradations(obs)) == 1  # sain : rien de neuf a dire
+
+    moteur._online = False
+    fb._last_health_ts = None
+    fb.get_text_embedding("hi")
+    assert len(_degradations(obs)) == 2
+
+
 def test_rerank_documents_goes_through_the_capability_registry():
     """`rerank_documents` itérait `self.adapters` brut, sans passer par
     `_capabilities.for_method` — deux politiques de routage dans la même

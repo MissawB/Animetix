@@ -67,3 +67,45 @@ def test_a_200_still_serves(adapter):
         "adapters.inference.brain_api_adapter.safe_http_request", return_value=ok
     ):
         assert adapter.classify_image(b"img", ["cat"]) == {"cat": 0.9}
+
+
+def test_un_500_qui_porte_une_cle_moderation_n_est_pas_cru(adapter):
+    """`moderate_content` etait le dernier appel HTTP hors de `_post`.
+
+    Sans `raise_for_status`, un corps d'erreur — page de proxy, reponse
+    degradee d'une passerelle — qui contient fortuitement une cle `moderation`
+    etait servi comme un verdict. Un verdict de moderation decide si on bloque
+    un utilisateur : le croire depuis une reponse 500 est la pire des issues.
+
+    Le repli vers l'implementation de base reste attendu ; c'est le fait de
+    faire CONFIANCE au corps d'un 500 qui doit disparaitre.
+    """
+    corps_trompeur = _response(
+        500, {"moderation": {"is_safe": False, "reason": "corps 500"}}
+    )
+    with (
+        patch(
+            "adapters.inference.brain_api_adapter.safe_http_request",
+            return_value=corps_trompeur,
+        ),
+        patch.object(
+            BrainAPIAdapter,
+            "generate_structured",
+            return_value={"is_safe": True, "reason": "repli"},
+        ),
+    ):
+        verdict = adapter.moderate_content("bonjour", ["spoiler"])
+
+    assert verdict["reason"] != "corps 500"
+    assert verdict["is_safe"] is True
+
+
+def test_un_200_de_moderation_est_toujours_servi(adapter):
+    ok = _response(200, {"moderation": {"is_safe": False, "reason": "spoiler"}})
+    with patch(
+        "adapters.inference.brain_api_adapter.safe_http_request", return_value=ok
+    ):
+        assert adapter.moderate_content("fin de l'arc", ["spoiler"]) == {
+            "is_safe": False,
+            "reason": "spoiler",
+        }

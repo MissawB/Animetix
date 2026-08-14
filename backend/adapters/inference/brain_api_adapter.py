@@ -57,7 +57,12 @@ class BrainAPIAdapter(ReachabilityHealthCheckMixin, InferencePort):
         *,
         what: str,
     ) -> Any:
-        """Le seul point de sortie HTTP de cet adaptateur.
+        """Le seul point de sortie HTTP pour les appels de données.
+
+        Seule exception, délibérée : `health_check`, qui est un ping GET de
+        vivacité porté par `_http_ping_health` et dont la sémantique est autre
+        (il lit le verdict que le brain porte sur lui-même). Tout le reste —
+        génération, embeddings, classification, modération — passe ici.
 
         `safe_http_request` ne vérifie pas le code de retour, et cette classe ne
         l'a jamais fait non plus : un brain qui 404 — le tag de modèle non baké
@@ -552,19 +557,20 @@ class BrainAPIAdapter(ReachabilityHealthCheckMixin, InferencePort):
         )
 
     def moderate_content(self, text: str, categories: List[str]) -> Dict[str, Any]:
+        body: Dict[str, Any] = {"text": text, "categories": categories}
+        if self.model:
+            body["model"] = self.model
         try:
-            body: Dict[str, Any] = {"text": text, "categories": categories}
-            if self.model:
-                body["model"] = self.model
-            response = safe_http_request(
-                "POST",
-                f"{self.api_url}/moderate",
-                json=body,
-                headers=self._get_headers(),
-            )
-            return response.json()["moderation"]
-        except Exception as e:
-            logger.error(f"BrainAPI Moderation failed: {e}")
+            # Passe par `_post` comme les autres appels : c'est ce qui apporte
+            # `raise_for_status`. Sans lui, un corps d'erreur contenant
+            # fortuitement une clé `moderation` — page de proxy, réponse
+            # dégradée d'une passerelle — était servi comme un verdict. Or un
+            # verdict de modération décide si on bloque un utilisateur.
+            return self._post("/moderate", body, "moderation", what="Moderation")
+        except Exception:
+            # `_post` a déjà journalisé. Le repli sur l'implémentation de base
+            # est délibéré et inchangé : une modération indisponible ne doit pas
+            # faire échouer l'appel, elle doit être refaite par le modèle.
             return super().moderate_content(text, categories)
 
     def health_check(self) -> dict:

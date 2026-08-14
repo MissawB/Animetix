@@ -2,7 +2,7 @@ import logging
 import os
 import threading
 import time
-from typing import Any, Callable, Dict, List, NamedTuple, Optional
+from typing import Any, Callable, Dict, List, NamedTuple, Optional, Set
 
 from adapters.inference.call_conventions import optional_kwargs
 from adapters.inference.capability_registry import CapabilityRegistry
@@ -60,6 +60,13 @@ class FallbackInferenceAdapter(InferencePort):
         self._last_health_ts: Optional[float] = None
         self._cached_statuses: List[Dict[str, Any]] = []
         self._health_lock = threading.Lock()
+
+        # Méthodes dont l'état dégradé a déjà été signalé. L'état dégradé est
+        # PERMANENT dans tout environnement où aucun moteur ne se déclare sain
+        # (dev local, CI, credentials absents) : sans cette mémoire, `_route`
+        # écrivait une ligne d'erreur par appel d'inférence. On signale la
+        # TRANSITION ; le retour à un moteur sain réarme le signal.
+        self._degraded_reported: Set[str] = set()
 
         # PAS de sondage ici : `_route` et `health_check` sondent au premier
         # usage réel. Sonder à la construction réveillait le service GPU
@@ -161,13 +168,22 @@ class FallbackInferenceAdapter(InferencePort):
             else []
         )
         if healthy:
+            # Retour à la normale : réarme le signal pour que la prochaine
+            # dégradation soit de nouveau annoncée.
+            self._degraded_reported.discard(method_name)
             return healthy, False
-        if candidates and self.obs_service:
+        if (
+            candidates
+            and self.obs_service
+            and method_name not in self._degraded_reported
+        ):
+            self._degraded_reported.add(method_name)
             self.obs_service.log_error(
                 error_type="DegradedRouting",
                 message=(
                     f"Aucun moteur sain pour {method_name} : "
-                    "service assuré depuis l'ensemble dégradé."
+                    "service assuré depuis l'ensemble dégradé. "
+                    "Ce message ne sera pas répété tant que l'état ne change pas."
                 ),
             )
         return list(candidates), True
