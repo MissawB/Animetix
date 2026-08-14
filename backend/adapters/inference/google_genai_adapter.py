@@ -49,6 +49,40 @@ class GoogleGenAIAdapter(
     Supports local fallback mixins for specialized vision tasks.
     """
 
+    def _build_generation_config(
+        self,
+        *,
+        cache_name: Optional[str],
+        system_prompt: str,
+        thinking_budget: int,
+        thinking_mode: bool,
+        include_logprobs: bool,
+    ) -> "types.GenerateContentConfig":
+        """Construit la configuration d'appel, pour les trois chemins.
+
+        `generate`, `stream_generate` et `agenerate` portaient ce bloc en triple
+        exemplaire — identique à l'octet près pour les deux premiers, à une
+        ligne près pour le troisième (la résolution du cache y est awaitée).
+        Cette résolution reste donc chez l'appelant, qui passe `cache_name`.
+
+        Le `system_prompt` n'est envoyé que s'il n'y a PAS de cache : le contenu
+        mis en cache le porte déjà, le renvoyer serait le payer deux fois.
+        """
+        config_args: Dict[str, Any] = {"temperature": 0.7}
+        if cache_name:
+            config_args["cached_content"] = cache_name
+        else:
+            config_args["system_instruction"] = system_prompt
+
+        if thinking_mode or thinking_budget > 0:
+            config_args["thinking_config"] = types.ThinkingConfig(include_thoughts=True)
+
+        if include_logprobs:
+            config_args["response_logprobs"] = True
+            config_args["logprobs"] = 5
+
+        return types.GenerateContentConfig(**config_args)
+
     def __init__(
         self,
         api_key: Optional[str] = None,
@@ -238,21 +272,13 @@ class GoogleGenAIAdapter(
                 "Google GenAI client is not initialized."
             )
 
-        config_args: Dict[str, Any] = {"temperature": 0.7}
-        cache_name = self._get_or_create_cache(system_prompt)
-        if cache_name:
-            config_args["cached_content"] = cache_name
-        else:
-            config_args["system_instruction"] = system_prompt
-
-        if thinking_mode or thinking_budget > 0:
-            config_args["thinking_config"] = types.ThinkingConfig(include_thoughts=True)
-
-        if include_logprobs:
-            config_args["response_logprobs"] = True
-            config_args["logprobs"] = 5
-
-        config = types.GenerateContentConfig(**config_args)
+        config = self._build_generation_config(
+            cache_name=self._get_or_create_cache(system_prompt),
+            system_prompt=system_prompt,
+            thinking_budget=thinking_budget,
+            thinking_mode=thinking_mode,
+            include_logprobs=include_logprobs,
+        )
 
         try:
             response = self.client.models.generate_content(
@@ -294,21 +320,13 @@ class GoogleGenAIAdapter(
             raise InferenceNotImplementedError(
                 "Google GenAI client is not initialized."
             )
-        config_args: Dict[str, Any] = {"temperature": 0.7}
-        cache_name = self._get_or_create_cache(system_prompt)
-        if cache_name:
-            config_args["cached_content"] = cache_name
-        else:
-            config_args["system_instruction"] = system_prompt
-
-        if thinking_mode or thinking_budget > 0:
-            config_args["thinking_config"] = types.ThinkingConfig(include_thoughts=True)
-
-        if include_logprobs:
-            config_args["response_logprobs"] = True
-            config_args["logprobs"] = 5
-
-        config = types.GenerateContentConfig(**config_args)
+        config = self._build_generation_config(
+            cache_name=self._get_or_create_cache(system_prompt),
+            system_prompt=system_prompt,
+            thinking_budget=thinking_budget,
+            thinking_mode=thinking_mode,
+            include_logprobs=include_logprobs,
+        )
 
         try:
             response_stream = self.client.models.generate_content_stream(
@@ -344,21 +362,18 @@ class GoogleGenAIAdapter(
             raise InferenceNotImplementedError(
                 "Google GenAI client is not initialized."
             )
-        config_args: Dict[str, Any] = {"temperature": 0.7}
-        cache_name = await asyncio.to_thread(self._get_or_create_cache, system_prompt)
-        if cache_name:
-            config_args["cached_content"] = cache_name
-        else:
-            config_args["system_instruction"] = system_prompt
-
-        if thinking_mode or thinking_budget > 0:
-            config_args["thinking_config"] = types.ThinkingConfig(include_thoughts=True)
-
-        if include_logprobs:
-            config_args["response_logprobs"] = True
-            config_args["logprobs"] = 5
-
-        config = types.GenerateContentConfig(**config_args)
+        # Seule différence des trois sites : la résolution du cache est awaitée
+        # ici. Elle reste donc à l'appelant, et le reste — identique à l'octet
+        # près sur les trois — passe par le constructeur commun.
+        config = self._build_generation_config(
+            cache_name=await asyncio.to_thread(
+                self._get_or_create_cache, system_prompt
+            ),
+            system_prompt=system_prompt,
+            thinking_budget=thinking_budget,
+            thinking_mode=thinking_mode,
+            include_logprobs=include_logprobs,
+        )
 
         try:
             response_stream = await self.client.aio.models.generate_content_stream(
