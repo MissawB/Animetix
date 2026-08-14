@@ -1,13 +1,12 @@
 import asyncio
 import base64
-import json
 import logging
 import os
-import re
 import time
 from typing import Any, Dict, List, Optional
 
 # Focused Mixin imports
+from adapters.inference.components.json_extraction import find_json
 from adapters.inference.depth_estimation import DepthEstimationMixin
 from adapters.inference.reachability_health_mixin import ReachabilityHealthCheckMixin
 from core.config import get_config
@@ -421,9 +420,8 @@ class GoogleGenAIAdapter(
                     return response.parsed
                 text = response.text
                 if text:
-                    match = re.search(r"\{.*\}", text, re.DOTALL)
-                    if match:
-                        data = json.loads(match.group(0))
+                    data = find_json(text)
+                    if data is not None:
                         if hasattr(response_model, "model_validate"):
                             return response_model.model_validate(data)
                         return data
@@ -516,9 +514,8 @@ class GoogleGenAIAdapter(
                 config=types.GenerateContentConfig(temperature=0.1),
             )
             text = response.text
-            match = re.search(r"\[.*\]", text, re.DOTALL)
-            if match:
-                segments = json.loads(match.group(0))
+            segments = find_json(text, array=True)
+            if segments is not None:
                 self._log_usage(
                     engine=f"google_genai:{self.model_name}:video_temporal", units=1
                 )
@@ -554,9 +551,8 @@ class GoogleGenAIAdapter(
                     config=types.GenerateContentConfig(temperature=0.1),
                 )
                 text = response.text
-                match = re.search(r"\[.*\]", text, re.DOTALL)
-                if match:
-                    localizations = json.loads(match.group(0))
+                localizations = find_json(text, array=True)
+                if localizations is not None:
                     for loc in localizations:
                         loc["action"] = query
                         all_actions.append(loc)
@@ -586,9 +582,8 @@ class GoogleGenAIAdapter(
         )
         try:
             res_text = self.generate_image_description(image_data, prompt=prompt)
-            match = re.search(r"\[.*\]", res_text, re.DOTALL)
-            if match:
-                objects = json.loads(match.group(0))
+            objects = find_json(res_text, array=True)
+            if objects is not None:
                 # Conversion box format if needed
                 for obj in objects:
                     if "box_2d" in obj:
@@ -609,9 +604,9 @@ class GoogleGenAIAdapter(
         prompt = f"Parmi ces labels : {', '.join(candidate_labels)}, lequel correspond le mieux à cette image ? Réponds au format JSON : {{'label': score}}."
         try:
             res_text = self.generate_image_description(image_data, prompt=prompt)
-            match = re.search(r"\{.*\}", res_text, re.DOTALL)
-            if match:
-                return json.loads(match.group(0))
+            scores = find_json(res_text)
+            if scores is not None:
+                return scores
         except Exception as e:
             logger.error(f"Google GenAI Classification failed: {e}")
             raise InferenceError(f"Google GenAI Classification failed: {e}") from e
@@ -664,9 +659,8 @@ class GoogleGenAIAdapter(
                 engine=f"google_genai:{self.model_name}:visual_rerank",
                 units=len(image_urls),
             )
-            match = re.search(r"\{.*\}", text_response, re.DOTALL)
-            if match:
-                data = json.loads(match.group(0))
+            data = find_json(text_response)
+            if data is not None:
                 scores = data.get("scores", [])
                 final_results = []
                 for item in scores:
@@ -694,9 +688,8 @@ class GoogleGenAIAdapter(
                 prompt,
                 system_prompt="Tu es un système de réordonnancement (reranker) expert.",
             )
-            match = re.search(r"\[.*\]", response.text)
-            if match:
-                scores = json.loads(match.group(0))
+            scores = find_json(response.text, array=True)
+            if scores is not None:
                 if len(scores) == len(documents):
                     return [float(s) for s in scores]
         except Exception as e:

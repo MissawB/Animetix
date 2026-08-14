@@ -12,6 +12,7 @@ from adapters.inference.audio_mixin import AudioMixin
 from adapters.inference.ccip_vision import CcipVisionMixin
 from adapters.inference.clip_vision import ClipVisionMixin
 from adapters.inference.components.context import InferenceComponentContext
+from adapters.inference.components.json_extraction import extract_json_object
 from adapters.inference.components.manga_ocr_component import MangaOcrComponent
 from adapters.inference.components.rerank_component import RerankComponent
 from adapters.inference.depth_estimation import DepthEstimationMixin
@@ -285,19 +286,14 @@ class UnifiedInferenceAdapter(
     @staticmethod
     def _extract_json_object(text: str) -> Dict[str, Any]:
         """Extrait le premier objet JSON d'une sortie LLM (tolère les ``` et le
-        texte parasite autour)."""
-        cleaned = text.strip()
-        if cleaned.startswith("```"):
-            fence = cleaned.split("```")
-            if len(fence) >= 2:
-                cleaned = fence[1]
-            if cleaned.lstrip().lower().startswith("json"):
-                cleaned = cleaned.lstrip()[4:]
-        start = cleaned.find("{")
-        end = cleaned.rfind("}")
-        if start == -1 or end == -1 or end < start:
-            raise InferenceError("Réponse LLM non-JSON")
-        return json.loads(cleaned[start : end + 1])
+        texte parasite autour).
+
+        L'implémentation vit dans `components/json_extraction` : elle était en
+        double avec les six extractions par expression régulière de
+        `google_genai_adapter`. Cette méthode reste comme point d'entrée pour ne
+        pas casser ses appelants.
+        """
+        return extract_json_object(text)
 
     @staticmethod
     def _coerce_structured(response_model: type, data: Any) -> Any:
