@@ -44,9 +44,7 @@ class AniminatorDomainService:
 
         return "\n".join(facts) if facts else ""
 
-    def ask_oracle(
-        self, media_type: str, title: str, full_data: Dict, question: str
-    ) -> str:
+    def ask_oracle(self, media_type: str, title: str, question: str) -> str:
         """Pose une question à l'Oracle avec augmentation par le graphe."""
         facts = self._fetch_graph_facts(title, question)
         if facts:

@@ -28,7 +28,7 @@ def test_select_secret_empty(animinator_service):
 
 def test_ask_oracle(animinator_service, mock_llm_service):
     mock_llm_service.ask_oracle.return_value = "Yes"
-    res = animinator_service.ask_oracle("Anime", "Naruto", {}, "Is it a ninja?")
+    res = animinator_service.ask_oracle("Anime", "Naruto", "Is it a ninja?")
     assert res == "Yes"
     mock_llm_service.ask_oracle.assert_called_once_with(
         "Anime", "Naruto", "Is it a ninja?"

@@ -39,7 +39,7 @@ def auth_client(db):
 
 def _oracle_service():
     svc = MagicMock()
-    svc.ask_oracle_stream.return_value = iter(["Il ", "est ", "un ninja."])
+    svc.ask_oracle.return_value = "Il est un ninja."
     return svc
 
 
@@ -130,7 +130,13 @@ def test_ask_new_game_seeds_secret_and_returns_answer(auth_client):
     deduct.assert_called_once()
     # A secret was chosen from the catalog pool and stored in the session.
     assert auth_client.session["animinator_secret"] in ("Naruto", "Luffy")
-    oracle.ask_oracle_stream.assert_called_once()
+    # `ask_oracle` et NON `ask_oracle_stream` : la vue consommait le flux et
+    # accumulait par `+=`, or toute la chaine produit des `InferenceResponse`,
+    # pas des chaines -> TypeError, donc 500 a chaque appel reel, sur un
+    # endpoint deja facture. Le faux oracle rendait des `str` et masquait tout.
+    # `llm_service.generate` fait la conversion ; `stream_generate` ne l'a
+    # jamais faite. Cette assertion interdit le retour en arriere.
+    oracle.ask_oracle.assert_called_once()
 
 
 @pytest.mark.django_db
@@ -182,7 +188,7 @@ def test_ask_insufficient_berrix_returns_402_not_500(auth_client):
 def test_ask_oracle_failure_returns_500(auth_client):
     _seed_ask_session(auth_client, secret="Naruto")
     oracle = MagicMock()
-    oracle.ask_oracle_stream.side_effect = RuntimeError("oracle down")
+    oracle.ask_oracle.side_effect = RuntimeError("oracle down")
     _override_core(
         catalog_service=_catalog_service(_catalog_data()), animinator_service=oracle
     )

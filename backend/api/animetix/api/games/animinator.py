@@ -79,12 +79,13 @@ class AniminatorAskView(APIView):
         )
 
         try:
-            # On collecte le flux complet en synchrone pour renvoyer une réponse JSON (puisque le frontend l'attend ainsi)
-            full_response = ""
-            for token in animinator_service.ask_oracle_stream(
-                media_type, secret, question
-            ):
-                full_response += token
+            # Le frontend attend un JSON complet, pas un flux : on demande donc
+            # directement une génération. L'ancienne version consommait
+            # `ask_oracle_stream` et accumulait par `+=` — or toute la chaîne
+            # produit des `InferenceResponse`, pas des chaînes, ce qui levait un
+            # TypeError à CHAQUE appel réel. Le test ne le voyait pas : son faux
+            # oracle rendait des `str`.
+            full_response = animinator_service.ask_oracle(media_type, secret, question)
 
             # Sécurisation de la réponse générée par l'IA
             sanitized_response = sanitize_html_content(full_response)
