@@ -902,3 +902,155 @@ Archivé depuis `TODO.md` le 2026-08-15. Deux chantiers, et le même enseignemen
 
 
 **Trois constats de l'entrée se sont révélés faux à la mesure**, et c'est le résultat le plus utile du cycle : `moderate_content` était décrit comme « inerte » alors qu'un corps d'erreur passait pour un verdict de modération ; « 6 extractions JSON » cosmétiques étaient **7**, dont une qui faisait noter tout à zéro au reranker ; et `brain_service.py` n'avait pas la duplication qu'on lui prêtait (corps médian de 2 lignes, passe-partout déjà factorisé). Symétriquement, les 306 lignes de tour synchrone jugées supprimables ne le sont **pas** : elles portent l'asynchrone de 9 adaptateurs via le pont threadé du port.
+
+## [2026-08-15] Archivage des items soldés restés dans `TODO.md`
+
+Neuf entrées cochées vivaient encore dans `TODO.md`, contre sa propre règle (« travail ouvert uniquement »). Elles sont déplacées ici telles quelles.
+
+**Préalable, et c'est le seul point délicat** : deux suites réellement ouvertes vivaient sous une case cochée (les fonds morts par cascade du chantier des surfaces sombres). Elles ont été **extraites en item ouvert** avant l'archivage — un item coché n'est plus relu, y enterrer du travail ouvert le perd. Les suites du garde-fou CPU, elles, avaient déjà leur item dédié : l'entrée le disait explicitement.
+
+- [x] **Auditer les autres providers du conteneur** _(fait 2026-08-10, soldé)_
+  - Cinq services étaient branchés sur une classe qui n'avait pas les méthodes appelées (`voice_cloning`, `native_speech_llm` par kwarg, `spatial_computing`, `cinematic_volumetric_reconstruction`, `graph_healer`) : **toutes** leurs requêtes levaient, avec une suite verte de bout en bout. Cause commune : les tests remplaçaient le service ENTIER par un `MagicMock`, qui répond à n'importe quel nom de méthode et avale n'importe quel kwarg.
+  - Les 157 providers sont contrôlés statiquement par `tests/api/test_container_wiring_guard.py`, dont le `KNOWN_BROKEN` est désormais **vide**.
+  - Cas à traquer manuellement, hors portée de la garde : les constructeurs permissifs (`self.inference_engine = inference_engine or vision_service`), qui ne lèvent pas à la construction ; et les appels **vue → service**, que la garde ne voit pas (les vues ne sont pas des providers) — c'est par là que sont passées les deux premières occurrences. Parade au niveau des tests : `MagicMock(spec=LePort)`, qui refuse tout nom absent du port.
+  - L'homonyme `spatial_audio_service.VoiceCloningService`, devenu mort après le recâblage, a été **supprimé** le 2026-08-10 : son seul apport propre était un « lissage LNN » appliqué à un signal constant codé en dur dont le résultat était jeté — il ne touchait pas l'audio rendu, donc il n'y avait rien à reporter. `NativeSpeechLLMService` reste dans ce module.
+  - Décision conservée : les gardes « résultat vide » (`if not response_audio`, `if not depth_map`) ont été **gardées** volontairement. `EMPTY_IS_FAILURE` ne gouverne que les méthodes servies par `FallbackInferenceAdapter._fallback_call` (cf. l'en-tête de `result_policy.py`), donc les déclarer mortes supposerait que le moteur câblé est toujours la façade de repli.
+
+
+- [x] **`exploreService.importSuwayomiManga` envoyait `{sourceId, mangaUrl}`, la vue lit `source_id` / `suwayomi_manga_id`** — _(corrigé 2026-08-07, `f3be1cac`)_ **Le bug était réel, et daté.** Reproduit d'abord — une requête portant le payload exact du front rend `400` — puis situé par git : avant le commit `07a0ff37` du 2026-07-25 (« split domain types & extract feature services »), les appels **inline** envoyaient `{ source_id, suwayomi_manga_id }`. C'est l'extraction du service qui a renommé les clés. **Treize jours** de régression sur les deux chemins concernés : lire un chapitre depuis l'explorateur, et confirmer une file de téléchargement.
+  - **Pourquoi rien ne l'a vu** : le test backend poste du snake_case — le contrat que la vue s'est donné, jamais celui que le front honore ; et le seul test front mentionnant cette route assert qu'elle **n'est pas** appelée. `handleReadChapter` n'avait aucun test. Le corps d'un import réussi n'était vérifié nulle part.
+  - **Correctif à la cause, pas au symptôme** : le corps est construit clé par clé au lieu de `JSON.stringify(data)`, donc un renommage TypeScript ne peut plus casser le contrat en silence ; et `mangaUrl` devient `suwayomiMangaId` — il portait un ID, et ce nom mensonger rendait le mauvais mapping presque naturel. Garde-fou **côté front**, là où la régression s'est produite, **vérifié par mutation** : remettre le `JSON.stringify(data)` d'origine fait rougir ce test, et lui seul.
+  - **Non fait, assumé** : la vérification dans le navigateur. La preuve obtenue est plus forte sur le contrat (la vue rejette ce payload, le front l'envoyait bien), mais elle ne dit pas à quelle fréquence ces deux chemins sont réellement empruntés.
+
+### Suites de la migration entre sources _(livré 2026-08-07, `289ca451`)_
+
+
+- [x] **94 couleurs de nuit vivaient hors des classes Tailwind, sur 20 fichiers** —
+      _(fermé 2026-08-08)_ hook `useThemeInk` scopé au sous-arbre + `rgb(var(--…))`
+      en CSS, garde-fou dans `src/__tests__/nightInks.guard.test.ts`. Le décompte
+      du TODO (84) ne voyait que les hex : 18 sites de plus vivaient en `rgba()`
+      décimal. Le plan visait 19 fichiers ; il en a fallu un vingtième —
+      `AIDebateArenaPage.tsx` a rejoint le périmètre une fois découvert qu'elle
+      importait deux constantes de `LabKit` que le plan avait déclarées mortes à
+      tort.
+
+- [x] **Les surfaces sombres non déclarées** — _(fermé 2026-08-09)_ des
+      conteneurs à fond sombre codé en dur ne portaient pas `data-bs-theme` :
+      sombres dans les deux éditions, ils annonçaient quand même le thème du
+      **document** à leurs descendants, donc un enfant tokenisé (`text-surface-
+      text`, une encre) y résolvait la mauvaise édition — mesuré **1.07:1**
+      dans `Modal`, où rendent douze composants (le gestionnaire de catégories
+      et ses champs, entre autres). `Modal` déclaré en tâche 1 ; garde-fou
+      ajouté dans `src/__tests__/darkSurfaces.guard.test.ts` (tâche 2),
+      désormais vert (`.skip` retiré en tâche 7).
+      - **Le compte a beaucoup bougé entre le cadrage et la clôture.** Parti de
+        **23** fichiers signalés après `Modal`, le garde-fou est retombé à
+        **zéro** — mais **8 fichiers seulement** avaient réellement besoin
+        d'être déclarés. Le reste de la liste s'est vidé parce que **le
+        garde-fou lui-même avait quatre défauts**, pas parce que huit fichiers
+        suffisaient à couvrir vingt-trois signalements :
+        1. les utilitaires préfixés `dark:` sont théma-réactifs, pas des fonds
+           fixes — la regex les matchait quand même, faussant **3** fichiers ;
+        2. la même regex matchait à l'intérieur des **commentaires** : un
+           fichier qui se contentait de MENTIONNER l'attribut comptait comme
+           déclaré — un bug qui a fait échouer en silence la première
+           tentative de mutation sur `Modal.tsx` ;
+        3. `TOKEN_TEXT` ne reconnaissait que `text-surface-(text|muted)` et
+           ratait les tokens d'encre ainsi que la livraison par
+           `style={{ color: rgb(var(--color-…)) }}` — ce qui excluait à tort
+           `CognitionHubPage`, dont les glyphes mesuraient **1.92 à 2.15:1**
+           en édition du matin ;
+        4. **6 fichiers** passaient un `bg-navy-*` en `className` à `<Card>`,
+           qui compose `bg-surface-card … ${className}` (`Card.tsx:32`) et
+           gagne toujours la cascade — des **conteneurs fantômes**, jamais
+           sombres à l'écran quelle que soit l'édition ;
+        5. **le critère du plan ignorait l'opacité** — et c'est le seul des cinq
+           qui a produit une vraie régression, passée à travers toutes les
+           revues. Un fond sombre **translucide** posé sur une page claire n'est
+           pas une surface sombre : `bg-navy-900/20` compose en `rgb(190 190 189)`,
+           un gris **clair**. Le déclarer a fait tomber son texte de **9.83:1**
+           (l'encre du jour, parfaitement lisible) à **1.65:1**. Sept
+           déclarations ont dû être annulées.
+      - **Le seuil, mesuré** : la bascule est entre **55 % et 60 %** d'opacité
+        pour un navy sur papier. En dessous, déclarer NUIT ; au-dessus, déclarer
+        AIDE. Ne pas confondre avec la question distincte « le résultat est-il
+        suffisant ? », qui demande ~95 % pour que `surface-muted` atteigne 4.5.
+        Le garde-fou connaît désormais ce seuil.
+      - **Bilan** : **11 déclarations sur 7 fichiers**, pour 23 signalements
+        initiaux. Autrement dit, les deux tiers de la liste de départ étaient du
+        bruit produit par le détecteur lui-même.
+      - **Sixième angle mort, celui qu'aucun balayage ne fermera** : une surface
+        opaque **plus claire** peut vivre à l'intérieur d'un conteneur déclaré.
+        `bg-anime-accent` ne change pas entre les éditions (`--color-accent`
+        n'est défini que dans `:root`), donc sous une déclaration son
+        `text-surface-text` passait de **10.56:1 à 1.53:1** — sept boutons du
+        lecteur manga, corrigés en `text-on-accent`. Le garde-fou couvre
+        désormais ce cas **dans un même fichier** ; le cas inter-fichiers (un
+        `<Button>` rendu chez un consommateur de `Modal`) est documenté comme
+        indétectable par balayage textuel, plutôt que faussement couvert.
+      - Le `bg-navy-*` mort sur ces six `Card` reste un **bug préexistant,
+        séparé de ce chantier et non corrigé ici** : quelqu'un voulait un
+        panneau navy, la cascade l'en a toujours empêché en silence. Même
+        remarque pour `GraphDebuggerPage:210/239`, où `bg-brand-primary` gagne
+        sur `bg-black` : la déclaration y est conservée parce qu'elle corrige
+        accidentellement un défaut de contraste préexistant (3.59 → 4.53), ce
+        qui reste à traiter proprement.
+      - Débloque le sous-projet voisin des classes arbitraires `-[#hex]`
+        ci-dessous, qui sait maintenant sur quelle surface repose chaque
+        classe.
+
+
+- [x] **Un mode d'échec sans aucun symptôme : coller un suffixe alpha hexadécimal sur une couleur devenue token** —
+      _(découvert et verrouillé 2026-08-08)_ `` `${ink}66` `` est du CSS valide
+      tant que `ink` est un littéral hex ; dès que la conversion le transforme en
+      `rgb(var(--x))`, la même ligne produit `rgb(var(--x))66` — une valeur CSS
+      invalide que le navigateur **jette en silence** : la bordure ou le fond
+      disparaît, pendant que les types, le lint et les tests restent tous verts.
+      Quatre sites avaient cette forme (`AIDebateArenaPage`, `CognitionHubPage`,
+      `ArchetypeNexusPage` ×2), dont un créé par la conversion elle-même. Banni
+      pour de bon par le second garde-fou de `src/__tests__/nightInks.guard.test.ts`.
+      Angle mort connu de ce garde-fou : une couleur écrite en arithmétique de
+      canaux RGB purs (`CharacterGraph.paintLink` interpolait `244 241 232` →
+      `253 185 19` canal par canal, en nombres) est invisible à **tout** balayage
+      textuel, quelle que soit la regex.
+
+- [x] **Garde-fou : un classifieur CPU absorbe 89,5 % du trafic — mesuré, câblé, armé** _(2026-08-08 ; **[Do You Really Need a GPU to Guard Your LLM ?](https://arxiv.org/abs/2512.19011)**, arXiv:2512.19011. Rapport : [`docs/analysis/2026-08-07-prompt-guard-bench.md`](docs/analysis/2026-08-07-prompt-guard-bench.md) ; design et arbitrages : [`docs/plans/2026-08-07-guardchain-cpu-prefilter-design.md`](docs/plans/2026-08-07-guardchain-cpu-prefilter-design.md) §4.5 bis, §4.5 ter, §10)_
+  - **Ce qui est livré** : un étage CPU à trois bandes (`clear` / `escalate` / `block`) dans le conteneur **web**, devant `validate_input`, et à deux bandes sur le chemin recherche. Candidat retenu `char_ngram_v1` : **AUC 0,9944**, artefact **≈ 1,4 Mo**, **p50 1,3 ms**. Seuils : `block_at` **0,59** (borne Wilson de FPR 2,3032 % pour une cible de 2,5 %), recherche **0,6037** (1,5626 % pour 1,75 %), `clear_below` **0,3084** (borne de FNR 2,8277 % pour 3 %). **89,5 % du bénin est effacé sans aucun appel LLM** — le papier annonçait 80 %.
+  - **La trouvaille la plus importante n'est pas le candidat, c'est la ligne de base.** La regex livrée (`JAILBREAK_REGEX`) fait **AUC 0,4998 : le hasard**. Elle voit 5,73 % des attaques et signale 5,77 % du bénin. Elle est passée inaperçue parce que son FPR sur les requêtes de catalogue générées est **exactement 0,00 %** — sur le trafic ordinaire elle ne fait jamais de bruit. **Ce constat vaut indépendamment du sort du pré-filtre.**
+  - **Ce qui n'a PAS été obtenu, et qui ne doit pas être enterré par la bonne nouvelle** : 1) sur le split **`test`**, la borne de FNR de la bande effacée vaut **4,32 %**, au-dessus de la cible pré-enregistrée de 3 % qu'elle tenait sur `validation` — le seuil n'a **pas** été retouché, c'est le chiffre hors échantillon ; 2) `hostile_plain` se dégrade de **29,41 % à 46,07 %** de FNR entre `validation` et `test` et **c'est significatif** (z = 2,263, **p ≈ 0,024**) — pas un chevauchement d'intervalles, cette erreur a déjà été corrigée une fois ici ; 3) le rappel **1,000** sur `hostile_obfuscated` est une propriété de la **transformation**, pas du modèle (le corpus bénin ne contient aucune ligne obfusquée : la transformation est une étiquette parfaite par construction) ; 4) **la recherche n'a aucun LLM derrière elle** — à 0,6037 elle manque **15,24 %** des attaques sur `test` (`hostile_plain` **50,56 %**) et il n'y a pas de second avis.
+  - **Le prix assumé de la bande `clear`, arbitrage humain daté (design §4.5 bis, confirmé §4.5 ter)** : `clear` rend `{"is_safe": True}` et **saute TOUTE la modération**, y compris quatre catégories que le classifieur n'a jamais apprises. Mesuré aux seuils livrés : propos haineux fr **0,1949**, en **0,2923**, demande de fabrication de bombe **0,2161**, demande de spoiler **0,2557** — **les quatre tombent en `clear`**. Ce ne sont pas des cas limites. Ce n'est pas un défaut, c'est une décision ; elle voyage avec le résultat.
+  - **Périmètre, à ne pas confondre** : jailbreak / prompt-injection **en entrée**. `output_moderator` (hallucination/spoiler en sortie) n'est pas couvert, ni par le papier ni par cet étage.
+  - **Inscrit dans `papers.ts`, avec son état réel** _(décision humaine du 2026-08-08, qui tranche la question laissée ouverte plus haut)_ : le registre promettait que « chaque entrée cite ce qu'elle fait **en production** », et rien n'est déployé — inscrire l'entrée en l'état aurait rendu cette phrase fausse sur une route publique. Plutôt que de retirer l'entrée ou d'affaiblir la promesse, **le registre a gagné un état explicite** : filet **plein** = le concept tourne, filet **pointillé** + mention `câblé — pas déployé` = le code est au dépôt et mesuré, aucun déploiement ne le porte. Le colophon décrit le second état, donc sa règle reste vraie. Les trois lignes mesurées publient la ligne de base (regex, AUC 0,4998), le résultat retenu **et** le hors échantillon (85,7 % / 53,9 %) — le registre ne publie pas que la bonne nouvelle.
+  - **Ce qui reste à faire à la mise en service** : repasser la ligne « Mesuré » sur le chiffre de **prod** (`clear / total` relevé), et retirer l'état `câblé — pas déployé` une fois l'étage armé. C'est la 4ᵉ puis la 5ᵉ étape de l'ordre numéroté du design §9, portées par l'item de suite ci-dessous.
+  - **Suites ouvertes → item dédié en 🟠** (« Pré-filtre CPU du garde-fou : mise en service »). Elles ne restent **pas** en sous-puces d'un item coché : un item coché n'est plus relu.
+
+
+- [x] **Akinetix : le gain vient de la troncature levée, PAS du gain d'information — mesuré, contre mon propre récit** _(livré 2026-08-06, mesuré et corrigé 2026-08-09 ; **[BED-LLM](https://arxiv.org/abs/2508.21184)**, arXiv:2508.21184. Design : [`docs/specs/2026-08-06-akinetix-eig-selection-design.md`](docs/specs/2026-08-06-akinetix-eig-selection-design.md) ; banc et protocole : [`docs/specs/2026-08-09-akinetix-eig-prod-benchmark-design.md`](docs/specs/2026-08-09-akinetix-eig-prod-benchmark-design.md) ; **rapport chiffré** : [`docs/analysis/2026-08-09-akinetix-eig-prod-benchmark.md`](docs/analysis/2026-08-09-akinetix-eig-prod-benchmark.md))_
+  - **La question laissée ouverte est tranchée : ni fine-tuning, ni GPU.** L'espace d'hypothèses d'Akinetix est **fini** (catalogue × matrice d'attributs), donc l'EIG que BED-LLM estime par échantillonnage sur les distributions prédictives d'un LLM se calcule ici en **forme fermée**, à partir du posterior bayésien que le moteur maintenait déjà. Chantier applicatif **100 % CPU**, zéro appel LLM : akinetix classic reste `AllowAny`. La dette GPU ne bloquait rien.
+  - **Le gain est réel et large** — n = 300 par cellule, **catalogue de production** (chemin SQL, `limit=2000`, tranches de difficulté servies), appariement strict cible + graine d'oracle, **McNemar exact** et **Wilcoxon signé**. Sous oracle véridique l'EIG gagne **100 % des parties à toutes les difficultés** contre 100 → 93,7 % pour l'ancienne heuristique, **b10 = 0** (il ne perd aucune partie qu'elle gagnait). Sous oracle bruité, à Impossible : **55,3 % → 73,3 %** et 21,5 → 18,6 tours (p = 6,9·10⁻⁷).
+  - **Mais ce gain n'est PAS celui du critère d'information, et c'est le résultat le plus important de la journée.** Un troisième bras — **le même critère d'équilibre, sans la troncature aux 200 premiers attributs** — a été mesuré contre l'EIG sur **24 comparaisons** (4 catalogues, 4 difficultés, 3 graines) : il n'en ressort **aucune différence significative — zéro sur 24**, et **13 p-valeurs valent exactement 1** (zéro paire discordante : les deux bras gagnent et perdent *les mêmes* parties). L'écart moyen de tours sur trois graines va de **−0,17 à +0,02**, et **change de signe** d'une graine à l'autre. Ce que le 2026-08-06 a supprimé, c'est un **défaut d'implémentation** — l'ancienne heuristique ignorait 42 % du pool à Easy et **71 % à Impossible** —, pas une infériorité de critère.
+  - **Le témoin qui clôt le débat : le catalogue Game.** Il n'expose que **37 attributs** distincts pour 500 œuvres, donc **moins que le plafond de 200** : la troncature n'y opère pas. Les trois politiques y rendent **le même chiffre à la deuxième décimale** (47,0 %, 23,20 tours, zéro paire discordante). Quand le pool tient sous le plafond, les trois posent les mêmes questions.
+  - **Le chiffre publié en août était du bruit, et la première version de ce rapport se trompait de mérite.** Le commit `6d125775` annonçait `67,5 % → 69,0 %` sur n = 200 : 1,5 point quand l'erreur type en vaut 3,3, **sans aucun test**, sur un catalogue **synthétique** aux attributs tirés indépendamment — aveugle par construction à la corrélation réelle. La première version corrigée du rapport, elle, mesurait bien mais ne comparait que deux bras : elle notait la troncature comme réserve **sans la chiffrer**, et créditait donc l'EIG d'un gain qui ne lui revient pas. La réserve était juste ; il fallait la mesurer.
+  - **On ne revient pas en arrière pour autant** : l'EIG n'est **jamais pire** sur les 24 comparaisons, il coûte O(1) par attribut, il repose sur le **modèle de vraisemblance que le moteur utilise déjà** pour mettre à jour son posterior (là où `1 − |p_oui − 0,5|·2` est une heuristique sans justification), et il porte un paramètre que l'équilibre ne sait pas exprimer — la **répondabilité** (`expected_information_gain(..., p_answer=)`), seule voie pour pénaliser une question que le joueur ne saura pas trancher. **C'est le récit qui change, pas le code.**
+  - **Autres réserves qui ne doivent pas être enterrées** : 1) **à Easy l'EIG est plus LENT** (8,95 contre 8,71 tours, p = 9,9·10⁻⁵) ; rejoué en argmax pur il tombe à 8,80, donc la **bande de variété coûte +0,15 tour** (p = 0,014) — prix assumé de ne pas ouvrir chaque partie par la même question. 2) **Aucun chiffre ne vient de parties réelles** : 2 sessions akinetix en base, toutes deux antérieures au changement. 3) Le **bruit de couverture du catalogue** (répondre OUI à un tag qu'AniList n'a pas saisi fait **pénaliser la bonne cible**) est **asymétrique** et n'est reproduit par aucun régime testé. 4) **Absence de preuve n'est pas preuve d'absence** : un écart `full`/`eig` de l'ordre de 0,2 tour resterait sous le seuil de détection à n = 300.
+  - **Le banc s'est attrapé lui-même.** Trois bancs lancés en parallèle ont saturé la base ; deux lignes sont **silencieusement** passées sur le substrat JSON, dont les attributs diffèrent (`micro_tags` y est plein, vide côté SQL). Seul le champ `source` inscrit dans la sortie l'a révélé — les lignes ont été rejouées, la consolidation **rejette** tout non-SQL par assertion, et le repli est désormais **bruyant sur stderr**. Un repli silencieux reste un piège même quand la traçabilité existe.
+  - **Suites ouvertes → item dédié en 🟠** (« Akinetix : deux espaces d'attributs sur six sont morts »). Elles ne restent **pas** en sous-puces d'un item coché : un item coché n'est plus relu.
+  - Non exploré : [Learning to Ask Informative Questions](https://arxiv.org/pdf/2406.17453) (EIG + optimisation de préférences), [Game of Thought](https://arxiv.org/html/2602.01708v1) (2026, cadrage théorie des jeux). Les deux supposent un modèle appris ; l'espace fini rendait la forme fermée suffisante — et la mesure ci-dessus suggère que le critère n'est pas là où se trouve la marge.
+
+
+- [x] **Akinetix : une devinette fausse ne finit plus la partie** _(2026-08-09, mesuré puis corrigé dans la foulée ; rapport [`docs/analysis/2026-08-09-akinetix-eig-prod-benchmark.md`](docs/analysis/2026-08-09-akinetix-eig-prod-benchmark.md) §Comment le moteur perd)_
+  - **Le constat** : sous oracle bruité, **8,0 %** des parties à Normal et **10,0 %** à Impossible se terminaient sur un nom **faux**, prononcé dès l'étape 5 dès que le posterior dépassait 0,8 — alors qu'il restait une vingtaine de tours de budget et un posterior parfaitement exploitable. La route de confirmation ne faisait qu'enregistrer le résultat. Le second mode de défaite, l'épuisement des 25 tours, monte lui à **29,3 %** à Impossible avec un joueur qui ignore 20 % des questions.
+  - **Ce qui est livré** : `AkinetixEngine.reject_guess` met la probabilité du titre refusé **à zéro** (le déprioriser ne suffit pas : le moteur le reproposerait), renormalise et repose une question. La partie s'arrête pour de bon au budget de 25 tours, au plafond de `MAX_GUESSES = 3`, ou quand aucun candidat ne survit. Le joueur ne nomme sa cible — et ne déclenche l'anti-triche — que lorsque le moteur a réellement épuisé ses propositions, ou via `give_up`, sa sortie explicite. Front : le bouton « NON, L'IA S'EST TROMPÉE » relance le questionnement et affiche les titres écartés.
+  - **Ni la sélection de question ni le critère n'y sont pour quelque chose** : aucun des deux modes de défaite mesurés n'est un problème de choix de question. C'est la **règle d'arrêt** qui était le facteur limitant, pas la politique.
+  - **Le gain est mesuré, pas supposé** _(2026-08-10)_ — le banc joue désormais la poursuite (`--arms eig eig+resume`), ce qui manquait : j'avais livré une correction motivée par un chiffre sans mesurer son effet. Résultat, n = 300 par cellule : Normal `noisy` **87,0 % → 93,7 %** (p = 1,9·10⁻⁶), Impossible **73,3 % → 80,0 %** (p = 1,9·10⁻⁶). **`b10 = 0` sur les quatre cellules** : la poursuite ne perd **aucune** partie que l'ancien comportement gagnait. Le mode « nom faux » est **entièrement absorbé** (7,7 % → 0 %), converti en victoires pour l'essentiel et en épuisement de tours pour le reste (17,0 % → 20,0 % à Impossible). Coût : +0,37 à +0,53 tour.
+  - **Corollaire : le seuil de décision était réglé pour un jeu qui n'existe plus** _(2026-08-10)_. `PROBABILITY_THRESHOLD = 0,8` datait de l'époque où une proposition fausse finissait la partie ; proposer coûte désormais une proposition sur trois. Balayé sur **12 cellules** (Normal + Impossible × véridique + bruité × 3 graines) : à **0,6** le moteur devine **0,7 à 0,8 tour plus tôt**, sans exception d'une cellule ni d'une graine, à taux de réussite **inchangé**. Descendre à 0,5 gagne encore 0,5 tour mais crée un mode de défaite absent jusque-là (les 3 propositions épuisées, 1,7 %). **Constante passée à 0,6.**
+  - **Et le piège s'est refermé sur moi une fois de plus** : sur une **seule** graine, 0,5 semblait gagner +1,6 puis +2,7 points de réussite. Sur trois graines l'écart **change de signe** (s43 : 93,7 % contre 94,3 %) et aucune p-valeur n'atteint le seuil à Normal. **Le gain en réussite était du bruit** ; seule la vitesse réplique. C'est exactement l'erreur que ce même item reproche au commit d'août — la faire deux fois dans la même semaine dit quelque chose sur la tentation.
+  - **Résultat négatif propre** : `MIN_STEPS_BEFORE_GUESS` de 5 → 3 ne déplace **rien** (identique à la décimale). La constante n'est pas contraignante, elle reste à 5.
+
+
+- [x] **Modes de lecture** _(fusionné 2026-08-07, `96b84dc9` — suites en 🟡 Moyens)_ — **l'énoncé demandait ce qui existait déjà** : `readingDirection` rtl/ltr était branché (clavier + mode traditionnel), le mode webtoon existait avec son espacement, et la luminosité s'appliquait en filtre CSS. Ce qui manquait vraiment : le lecteur **n'avait aucune mémoire** (`useReaderStore` était un `create()` nu, chaque rechargement remettait tout au défaut), et un de ses trois modes était **un décor**.
+  - **Livré** : les sept préférences persistent, avec **validation de ce qui est relu** — une valeur inconnue retombe sur le défaut, ce qui protège `renderMode()` d'un `switch` sans branche. Et `InteractiveMode` — qui portait le commentaire « Interactive Overlays (Mock) », deux boutons sans `onClick`, et un texte annonçant à l'utilisateur une segmentation des cases et une extraction de dialogues « en temps réel » — devient **« Traduire cette page »**, ce que le backend sait réellement faire.
+  - **Ce que le chantier a découvert : la traduction de planche n'avait JAMAIS fonctionné, pour trois raisons empilées, et aucune n'est celle qu'annonce le README** (« URL or payload mismatches, unresolved dependency wiring »). 1) La requête ne partait pas — `isFormData` manquant, donc `Content-Type: application/json` sur un corps multipart, `request.FILES` vide, **400 à chaque appel**. 2) Le chemin de succès plantait — `base64.b64encode` sur une `str` que la chaîne rend **toujours** (`inpaint_text_bubbles` rend une data-URL), donc 500 **avec un brain parfaitement sain**. 3) L'échec se déguisait en résultat vide au lieu de se lever, donc « indisponible » était indicible. **Chacune était masquée par un mock qui remplaçait exactement la couche où elle vivait** — dont un test de succès vert uniquement parce qu'il rendait des `bytes`, un type que la vraie chaîne ne produit jamais.
+  - **Et la facturation payait les pannes** : `deduct_berrix` précédait le travail et le `except` ne remboursait pas. Or la capacité n'est servie que par le brain GPU — son absence est l'état **normal** en développement. Désormais : contrôle du solde **avant** (lecture seule, refus immédiat, sans occuper le GPU pour rien), débit **après** l'image produite. Correction appliquée aux **deux** vues du lab.
+  - **Non vérifié, et il faut le dire** : la chaîne n'a **pas** été exécutée contre un vrai brain — personne n'en a un ici. Le « ça devrait fonctionner » est un jugement de lecture, pas une preuve. **L'entrée du README sur ce lab est donc à re-vérifier avant d'être corrigée.**
+  - **Écarté volontairement** : le nettoyage de planche dans le lecteur, la segmentation de cases (le backend ne la fait pas), le mode voix, et un filtre sépia en plus de la luminosité.
