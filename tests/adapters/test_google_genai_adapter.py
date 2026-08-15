@@ -24,7 +24,9 @@ from core.ports.inference_port import InferenceNotImplementedError
 from pydantic import BaseModel
 
 CLIENT = "adapters.inference.google_genai_adapter.genai.Client"
-HTTP = "adapters.inference.google_genai_adapter.safe_http_request"
+# visual_rerank vit desormais dans le mixin vision : un patch de NOM doit
+# viser le module ou la methode le resout, pas celui qui l'expose.
+HTTP = "adapters.inference.google_genai_vision.safe_http_request"
 
 
 class DummyModel(BaseModel):
