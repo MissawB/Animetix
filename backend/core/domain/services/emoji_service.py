@@ -109,43 +109,14 @@ class EmojiDomainService:
             return None
         return random.choice(valid_choices)
 
-    def generate_emojis_stream(self, media_type: str, title: str, description: str):
-        """Version streaming de la génération d'emojis avec Thought Steps."""
-        yield {"type": "thought", "content": f"Analyse du synopsis de {title}..."}
-
-        # Simulation d'étapes de réflexion pour l'UX
-        import time  # noqa: E402
-
-        yield {
-            "type": "thought",
-            "content": "Identification des thèmes clés et des objets iconiques...",
-        }
-        time.sleep(0.5)
-        yield {
-            "type": "thought",
-            "content": "Traduction sémantique en symboles universels...",
-        }
-
-        prompt, system = self.llm_service.prompt_manager.get_prompt(
-            "emoji_generation", title=title, description=description[:1000]
-        )
-
-        full_response = ""
-        for token in self.llm_service.inference_engine.stream_generate(
-            prompt, system_prompt=system
-        ):
-            full_response += token.text
-            # Note: on ne stream pas les tokens un par un ici car on veut la liste finale,
-            # mais on pourrait si on voulait un effet machine à écrire sur les emojis.
-
-        # Extraction finale
-        emojis = self._parse_emojis(full_response)
-        yield {"type": "result", "content": emojis}
-
     async def agenerate_emojis_stream(
         self, media_type: str, title: str, description: str
     ):
-        """Variante async de generate_emojis_stream (consomme astream_generate)."""
+        """Diffuse les emojis indice par indice (consomme astream_generate).
+
+        Seule variante : la jumelle synchrone `generate_emojis_stream` a ete
+        supprimee le 2026-08-15, sans appelant en production.
+        """
         import asyncio  # noqa: E402
 
         yield {"type": "thought", "content": f"Analyse du synopsis de {title}..."}
@@ -179,7 +150,7 @@ class EmojiDomainService:
 
         Retourne la chaîne d'emojis brute du LLM si elle est non vide, sinon une
         liste de repli ``["❓", "❓", "❓"]`` — d'où le type de retour ``List[str] | str``.
-        (La variante streaming ``generate_emojis_stream`` parse, elle, en ``List[str]``.)
+        (La variante streaming ``agenerate_emojis_stream`` parse, elle, en ``List[str]``.)
         """
         try:
             res = self.llm_service.generate_emojis(media_type, title, description)

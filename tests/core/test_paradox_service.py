@@ -28,24 +28,6 @@ async def test_agenerate_logic_stream_consumes_inferenceresponse(
     assert result[0]["content"].scenario == "S"
 
 
-def test_generate_logic_stream_consumes_inferenceresponse(
-    paradox_service, mock_llm_service
-):
-    mock_llm_service.prompt_manager.get_prompt.return_value = ("p", "s")
-    mock_llm_service.stream_generate.return_value = iter(
-        [InferenceResponse(text='{"reasoning": "R", "scenario": "S"}')]
-    )
-    events = list(
-        paradox_service.generate_logic_stream(
-            "Anime", {"title": "A"}, {"title": "B"}, {"title": "I"}, "Français"
-        )
-    )
-    result = [e for e in events if e["type"] == "result"]
-    assert result
-    assert result[0]["content"].reasoning == "R"
-    assert result[0]["content"].scenario == "S"
-
-
 @pytest.fixture
 def mock_llm_service():
     return MagicMock()

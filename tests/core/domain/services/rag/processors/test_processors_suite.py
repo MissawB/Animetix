@@ -369,29 +369,6 @@ def test_agentic_rag_service_propagates_language(monkeypatch):
     )
 
 
-def test_response_synthesizer_respects_language():
-    from unittest.mock import MagicMock  # noqa: E402
-
-    from core.domain.services.rag.agents.synthesizer import (  # noqa: E402
-        ResponseSynthesizer,
-    )
-
-    mock_engine = MagicMock()
-    mock_prompt_mgr = MagicMock()
-    mock_prompt_mgr.get_prompt.return_value = ("formatted_prompt", "system_prompt")
-
-    synthesizer = ResponseSynthesizer(mock_engine, mock_prompt_mgr)
-    list(synthesizer.synthesize_stream("query", "context", language="English"))
-
-    mock_prompt_mgr.get_prompt.assert_called_with(
-        "synthesizer_final",
-        query="query",
-        context="context",
-        feedback=None,
-        language="English",
-    )
-
-
 def test_fallback_processor_english():
     from unittest.mock import MagicMock  # noqa: E402
 
@@ -416,3 +393,42 @@ def test_fallback_processor_english():
     args = mock_engine.astream_generate.call_args[0]
     assert "Answer the following question" in args[0]
     assert "You are an expert assistant" in args[1]
+
+
+@pytest.mark.asyncio
+async def test_response_synthesizer_respects_language():
+    """La langue demandee doit atteindre le gestionnaire de prompts.
+
+    Cette assertion existait sur `synthesize_stream`, la variante synchrone,
+    supprimee le 2026-08-15 faute d'appelant en production. Elle ne portait pas
+    sur le streaming mais sur la propagation de `language` : la reecrire sur la
+    variante async conserve la couverture au lieu de la perdre avec le code
+    mort.
+    """
+    from unittest.mock import MagicMock  # noqa: E402
+
+    from core.domain.services.rag.agents.synthesizer import (  # noqa: E402
+        ResponseSynthesizer,
+    )
+
+    async def _astream(*args, **kwargs):
+        yield InferenceResponse(text="ok")
+
+    mock_engine = MagicMock()
+    mock_engine.astream_generate.side_effect = _astream
+    mock_prompt_mgr = MagicMock()
+    mock_prompt_mgr.get_prompt.return_value = ("formatted_prompt", "system_prompt")
+
+    synthesizer = ResponseSynthesizer(mock_engine, mock_prompt_mgr)
+    async for _ in synthesizer.asynthesize_stream(
+        "query", "context", language="English"
+    ):
+        pass
+
+    mock_prompt_mgr.get_prompt.assert_called_with(
+        "synthesizer_final",
+        query="query",
+        context="context",
+        feedback=None,
+        language="English",
+    )
