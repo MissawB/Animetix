@@ -231,29 +231,7 @@ class UnifiedInferenceAdapter(
                     raw_content = choice["message"]["content"]
 
                     # Extraction des logprobs si présentes
-                    parsed_logprobs = None
-                    if (
-                        "logprobs" in choice
-                        and choice["logprobs"]
-                        and "content" in choice["logprobs"]
-                    ):
-                        parsed_logprobs = []
-                        for lp in choice["logprobs"]["content"]:
-                            top_lp = None
-                            if "top_logprobs" in lp and lp["top_logprobs"]:
-                                # Conversion vers List[Dict[str, float]] attendue par le schéma
-                                top_lp = [
-                                    {item["token"]: item["logprob"]}
-                                    for item in lp["top_logprobs"]
-                                ]
-
-                            parsed_logprobs.append(
-                                TokenLogProb(
-                                    token=lp["token"],
-                                    logprob=lp["logprob"],
-                                    top_logprobs=top_lp,
-                                )
-                            )
+                    parsed_logprobs = self._parse_logprobs(choice)
                 else:
                     raw_content = str(data)
                     parsed_logprobs = None
@@ -282,6 +260,40 @@ class UnifiedInferenceAdapter(
         raise InferenceError(
             f"Le service d'inférence ({self.model_name}) est indisponible. Dernier essai: {last_error}"
         )
+
+    @staticmethod
+    def _parse_logprobs(choice: Dict[str, Any]) -> Optional[List[TokenLogProb]]:
+        """Lit les logprobs d'un `choice` OpenAI-compatible, ou rend `None`.
+
+        Ce bloc était écrit **trois fois** dans cette classe — `generate`,
+        `stream_generate`, `astream_generate` — et les trois étaient identiques
+        au niveau de l'arbre syntaxique (vérifié : 1993 caractères d'AST
+        chacun ; le texte, lui, diffère, `black` reformatant selon la
+        profondeur d'indentation).
+
+        `None` et `[]` ne veulent pas dire la même chose : `None` signifie que
+        la réponse ne porte pas de logprobs (on n'en a pas demandé, ou le
+        serveur n'en rend pas), `[]` qu'elle en porte mais sans aucun token.
+        """
+        bloc = choice.get("logprobs")
+        if not bloc or "content" not in bloc:
+            return None
+        tokens: List[TokenLogProb] = []
+        for lp in bloc["content"]:
+            alternatives = lp.get("top_logprobs")
+            tokens.append(
+                TokenLogProb(
+                    token=lp["token"],
+                    logprob=lp["logprob"],
+                    # Forme imposée par le schéma : une liste de {token: logprob}.
+                    top_logprobs=(
+                        [{item["token"]: item["logprob"]} for item in alternatives]
+                        if alternatives
+                        else None
+                    ),
+                )
+            )
+        return tokens
 
     @staticmethod
     def _extract_json_object(text: str) -> Dict[str, Any]:
@@ -466,33 +478,7 @@ class UnifiedInferenceAdapter(
                                     delta = choice.get("delta", {})
 
                                     # Extraction des logprobs par token si présentes dans le chunk
-                                    parsed_logprobs = None
-                                    if (
-                                        "logprobs" in choice
-                                        and choice["logprobs"]
-                                        and "content" in choice["logprobs"]
-                                    ):
-                                        parsed_logprobs = []
-                                        for lp in choice["logprobs"]["content"]:
-                                            top_lp = None
-                                            if (
-                                                "top_logprobs" in lp
-                                                and lp["top_logprobs"]
-                                            ):
-                                                # Conversion vers List[Dict[str, float]] attendue par le schéma
-                                                top_lp = [
-                                                    {item["token"]: item["logprob"]}
-                                                    for item in lp["top_logprobs"]
-                                                ]
-
-                                            parsed_logprobs.append(
-                                                TokenLogProb(
-                                                    token=lp["token"],
-                                                    logprob=lp["logprob"],
-                                                    top_logprobs=top_lp,
-                                                )
-                                            )
-
+                                    parsed_logprobs = self._parse_logprobs(choice)
                                     if "content" in delta:
                                         self._last_completion += delta["content"]
                                         if parsed_logprobs:
@@ -566,28 +552,7 @@ class UnifiedInferenceAdapter(
                             choice = chunk["choices"][0]
                             delta = choice.get("delta", {})
 
-                            parsed_logprobs = None
-                            if (
-                                "logprobs" in choice
-                                and choice["logprobs"]
-                                and "content" in choice["logprobs"]
-                            ):
-                                parsed_logprobs = []
-                                for lp in choice["logprobs"]["content"]:
-                                    top_lp = None
-                                    if "top_logprobs" in lp and lp["top_logprobs"]:
-                                        top_lp = [
-                                            {item["token"]: item["logprob"]}
-                                            for item in lp["top_logprobs"]
-                                        ]
-                                    parsed_logprobs.append(
-                                        TokenLogProb(
-                                            token=lp["token"],
-                                            logprob=lp["logprob"],
-                                            top_logprobs=top_lp,
-                                        )
-                                    )
-
+                            parsed_logprobs = self._parse_logprobs(choice)
                             if "content" in delta:
                                 self._last_completion += delta["content"]
                                 if parsed_logprobs:
