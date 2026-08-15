@@ -103,7 +103,9 @@ def test_chapter_completed_pushes_to_trackers_once_on_transition(reader, mocker)
     # Mocked where it is *used* (animetix.api.core.manga), not where it is
     # defined: the view imports it at module level, so patching there is what
     # actually intercepts the call.
-    push_mock = mocker.patch("animetix.api.core.manga.push_manga_progress_to_trackers")
+    push_mock = mocker.patch(
+        "animetix.api.core.manga.progress.push_manga_progress_to_trackers"
+    )
     client, *_ = reader
     put_url = reverse(
         "api_manga_chapter_progress",
@@ -124,7 +126,7 @@ def test_chapter_completed_pushes_to_trackers_once_on_transition(reader, mocker)
 @pytest.mark.django_db
 def test_tracker_push_failure_does_not_break_the_response(reader, mocker):
     mocker.patch(
-        "animetix.api.core.manga.push_manga_progress_to_trackers",
+        "animetix.api.core.manga.progress.push_manga_progress_to_trackers",
         side_effect=RuntimeError("tracker down"),
     )
     client, user, _manga, chapter = reader

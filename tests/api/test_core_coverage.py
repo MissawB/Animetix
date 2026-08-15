@@ -449,7 +449,9 @@ def test_manga_chapter_list(factory):
     real_container = get_container()
     real_container.core.manga_service.override(mock_manga_service)
     try:
-        with patch("animetix.api.core.manga.MangaChapterSerializer") as mock_ser:
+        with patch(
+            "animetix.api.core.manga.chapters.MangaChapterSerializer"
+        ) as mock_ser:
             mock_ser.return_value.data = [{"number": 1.0}]
             response = _drive(MangaChapterListView, request, media_id="m1")
     finally:
@@ -465,7 +467,9 @@ def test_manga_chapter_detail_found(factory):
     real_container = get_container()
     real_container.core.manga_service.override(mock_manga_service)
     try:
-        with patch("animetix.api.core.manga.MangaChapterSerializer") as mock_ser:
+        with patch(
+            "animetix.api.core.manga.chapters.MangaChapterSerializer"
+        ) as mock_ser:
             mock_ser.return_value.data = {"number": 1.0}
             response = _drive(
                 MangaChapterDetailView, request, media_id="m1", chapter_number="1"
