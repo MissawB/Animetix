@@ -138,4 +138,42 @@ describe('MediaMeta', () => {
       document.head.querySelector('meta[property="og:image"][data-seo="server"]'),
     ).not.toBeNull();
   });
+
+  it('retient les dernieres metadonnees connues pendant une navigation fiche vers fiche', async () => {
+    // Sequence, pas etat : useMediaDetail indexe sa requete sur
+    // [mediaType, itemId] sans placeholderData ni keepPreviousData -- passer
+    // de la fiche A a la fiche B fait donc repasser `item` par `undefined`
+    // le temps du refetch, alors que MediaMeta reste monte en continu (il
+    // est hisse au-dessus des retours anticipes de MediaDetailPage).
+    const { rerender } = render(<MediaMeta item={asMediaDetail(ITEM)} />);
+    await waitFor(() => expect(document.title).toBe('One Piece — Animetix'));
+
+    rerender(<MediaMeta item={undefined} />);
+    // L'etat exact du chargement de B : a aucun moment la tete ne doit se
+    // retrouver sans titre ni sans description -- perime vaut mieux qu'absent.
+    expect(document.title).toBe('One Piece — Animetix');
+    expect(document.head.querySelector('meta[name="description"]')?.getAttribute('content')).toBe(
+      'Gol D. Roger etait connu comme le Roi des Pirates.',
+    );
+    expect(document.head.querySelector('meta[property="og:title"]')?.getAttribute('content')).toBe(
+      'One Piece — Animetix',
+    );
+
+    const ITEM_B = asMediaDetail({
+      ...ITEM,
+      id: '22',
+      title: 'Naruto',
+      description: 'Un ninja nomme Naruto qui reve de devenir Hokage.',
+      image: 'https://cdn.example.org/naruto.jpg',
+    });
+    rerender(<MediaMeta item={ITEM_B} />);
+    await waitFor(() => expect(document.title).toBe('Naruto — Animetix'));
+    expect(document.head.querySelector('meta[name="description"]')?.getAttribute('content')).toBe(
+      'Un ninja nomme Naruto qui reve de devenir Hokage.',
+    );
+    // Une seule balise de chaque : celle de A a bien ete remplacee, pas
+    // simplement completee par une seconde.
+    expect(document.head.querySelectorAll('title')).toHaveLength(1);
+    expect(document.head.querySelectorAll('meta[name="description"]')).toHaveLength(1);
+  });
 });

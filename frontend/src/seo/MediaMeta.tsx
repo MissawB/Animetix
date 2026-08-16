@@ -1,4 +1,4 @@
-import { useEffect, type FC } from 'react';
+import { useEffect, useState, type FC } from 'react';
 import { removeServerTags } from './serverTags';
 import type { MediaDetail } from '../types';
 
@@ -32,22 +32,44 @@ interface Props {
 }
 
 export const MediaMeta: FC<Props> = ({ item }) => {
-  const title = item ? `${item.title} — Animetix` : '';
-  const description = item
-    ? (item.description ?? '')
+  // Retient la derniere oeuvre effectivement rendue. `useMediaDetail`
+  // indexe sa requete sur `[mediaType, itemId]` sans `placeholderData` ni
+  // `keepPreviousData` (et le QueryClient global n'en pose pas non plus) :
+  // une navigation fiche -> fiche (ex. carrousel d'oeuvres liees) fait donc
+  // repasser `item` par `undefined` le temps du refetch, alors meme que ce
+  // composant reste monte en continu (il est hisse au-dessus des retours
+  // anticipes de `MediaDetailPage`, precisement pour eviter le demontage).
+  // Sans cette retention, `item` undefined ferait rendre `null` ici, et
+  // React 19 retirerait du DOM les balises hissees pour l'oeuvre precedente
+  // -- alors que rien de nouveau n'est encore la pour les remplacer. C'est
+  // l'invariant de ce module applique au remplacement qui arrive plus tard :
+  // perime pendant une seconde vaut mieux qu'absent.
+  //
+  // `useState` + mise a jour conditionnelle pendant le rendu plutot qu'un
+  // `useRef` mute en render : c'est le motif documente par React pour
+  // « retenir une valeur precedente » (Video/prevSrc dans la doc React) ;
+  // lire/ecrire un ref pendant le rendu est interdit par la regle
+  // `react-hooks/refs` de ce depot (regles du compilateur React).
+  const [lastKnown, setLastKnown] = useState<MediaDetail | undefined>(item);
+  if (item && item !== lastKnown) setLastKnown(item);
+  const effective = item ?? lastKnown;
+
+  const title = effective ? `${effective.title} — Animetix` : '';
+  const description = effective
+    ? (effective.description ?? '')
         .replace(/<[^>]+>/g, ' ')
         .replace(/\s+/g, ' ')
         .trim()
     : '';
   const hasDescription = description.length > 0;
   const truncatedDescription = description.slice(0, 155);
-  const hasImage = Boolean(item?.image);
+  const hasImage = Boolean(effective?.image);
 
   useEffect(() => {
-    // Tant que l'oeuvre n'est pas chargee, les balises de Django sont les
-    // seules correctes : on ne retire que ce qu'on est en mesure de
-    // reposer immediatement.
-    if (!item) return;
+    // Tant qu'aucune oeuvre (ni la courante, ni une precedente retenue)
+    // n'est disponible, les balises de Django sont les seules correctes :
+    // on ne retire que ce qu'on est en mesure de reposer immediatement.
+    if (!effective) return;
     const selectors = OWNED_SERVER_SELECTORS.filter((selector) => {
       // Une description vide n'est jamais une sortie legitime (meme defaut
       // corrige sur PageMeta) : si l'oeuvre n'en fournit pas, on ne pose ni
@@ -65,9 +87,9 @@ export const MediaMeta: FC<Props> = ({ item }) => {
       return true;
     });
     removeServerTags(selectors);
-  }, [item, hasDescription, hasImage]);
+  }, [effective, hasDescription, hasImage]);
 
-  if (!item) return null;
+  if (!effective) return null;
 
   return (
     <>
@@ -75,7 +97,7 @@ export const MediaMeta: FC<Props> = ({ item }) => {
       {hasDescription ? <meta name="description" content={truncatedDescription} /> : null}
       <meta property="og:title" content={title} />
       {hasDescription ? <meta property="og:description" content={truncatedDescription} /> : null}
-      {hasImage ? <meta property="og:image" content={item.image} /> : null}
+      {hasImage ? <meta property="og:image" content={effective.image} /> : null}
     </>
   );
 };
