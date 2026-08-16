@@ -68,10 +68,15 @@ export const useUIStore = create<UIState>((set) => ({
     soundManager.play('click');
     const code: Language = lang === 'English' ? 'en' : 'fr';
     set({ currentLang: lang });
+    const { pathname, search, hash } = window.location;
+    const href = languageHref(window.location, code);
+    // La langue choisie est déjà celle de l'URL courante : un aller-retour
+    // réseau gratuit, et toute partie en cours perdue, pour ne rien changer.
+    if (href === `${pathname}${search}${hash}`) return;
     // Rechargement, pas navigation : `AppRouter` calcule `basename` dans un
     // useMemo à dépendances vides, donc figé au montage. Changer de préfixe
     // sans recharger décalerait toutes les routes.
-    window.location.assign(languageHref(window.location, code));
+    window.location.assign(href);
   },
 
   playClick: () => soundManager.play('click'),

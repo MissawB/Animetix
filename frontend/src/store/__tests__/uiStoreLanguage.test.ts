@@ -35,4 +35,21 @@ describe('selecteur de langue', () => {
     useUIStore.getState().setCurrentLang('English');
     expect(useUIStore.getState().currentLang).toBe('English');
   });
+
+  it('ne recharge pas quand la langue choisie est deja celle de l URL courante', () => {
+    // Choisir "Francais" alors que l'URL est deja /fr/... ne doit couter ni
+    // aller-retour reseau ni partie en cours perdue.
+    const assign = vi.fn();
+    vi.stubGlobal('location', {
+      pathname: '/fr/explore/',
+      search: '?tab=chapters',
+      hash: '#top',
+      assign,
+    });
+
+    useUIStore.getState().setCurrentLang('Français');
+
+    expect(assign).not.toHaveBeenCalled();
+    expect(useUIStore.getState().currentLang).toBe('Français');
+  });
 });
