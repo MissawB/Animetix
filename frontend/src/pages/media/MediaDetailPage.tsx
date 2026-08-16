@@ -16,6 +16,7 @@ import { CharacterGrid } from './components/CharacterGrid';
 import { CharacterGraph } from './components/CharacterGraph';
 import { RelatedCarousel } from './components/RelatedCarousel';
 import { MediaDetail } from '../../types';
+import { MediaMeta } from '../../seo/MediaMeta';
 
 /** Bande technique façon achevé d'imprimer : le registre factuel de l'œuvre. */
 const Colophon: React.FC<{ item: MediaDetail }> = ({ item }) => {
@@ -252,6 +253,7 @@ const MediaDetailPage: React.FC = () => {
 
   return (
     <AnimatedPage>
+      <MediaMeta item={item} />
       <DetailHero item={item} mediaType={mediaType || 'Anime'} itemId={itemId || ''} />
 
       <div className="relative z-10 mx-auto max-w-7xl space-y-12 px-4 pb-24 sm:px-6">
