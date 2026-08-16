@@ -3224,7 +3224,7 @@
     },
     "/about/": {
       "title": "À propos du moteur et du projet — Animetix",
-      "description": "La mission du projet, la pile qui le fait tourner — graphe Neo4j, recherche vectorielle, modèles génératifs — et la personne seule derrière tout ça."
+      "description": "La mission du projet, la pile qui le fait tourner — graphe Neo4j, recherche vectorielle, modèles génératifs — et la seule personne derrière tout ça."
     },
     "/contact/": {
       "title": "Contact et signalement de bug — Animetix",
@@ -3332,15 +3332,15 @@
     },
     "/lab/": {
       "title": "Research Labs, les laboratoires d'IA — Animetix",
-      "description": "Essaims d'agents, arbres de pensée, voix de synthèse, diffusion d'images : une trentaine de protocoles s'exécutent directement dans le navigateur."
+      "description": "Essaims d'agents, arbres de pensée, voix de synthèse, diffusion d'images : une trentaine de protocoles utilisables directement dans le navigateur."
     },
     "/research/papers/": {
-      "title": "Papiers de recherche du moteur — Animetix",
+      "title": "Les publications derrière le moteur — Animetix",
       "description": "Un résumé par publication fondatrice : l'idée d'origine d'abord, puis ce qu'elle fait concrètement une fois câblée dans le produit."
     },
     "/guide/archetypes/": {
       "title": "Guide de l'IA neuro-symbolique — Animetix",
-      "description": "Comment Animetix lit vos goûts : ingestion des métadonnées, stockage hybride SQL, graphe et vecteurs, puis RAG. Le cycle cognitif en six phases."
+      "description": "Comment Animetix lit vos goûts : ingestion des métadonnées, stockage hybride SQL, graphe et vecteurs, puis RAG. Le cycle cognitif, étape par étape."
     },
     "/developer/": {
       "title": "Portail développeur et API REST — Animetix",

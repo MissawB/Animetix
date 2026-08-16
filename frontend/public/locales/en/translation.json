@@ -3236,7 +3236,7 @@
     },
     "/pricing/": {
       "title": "Berrix Wallet, your AI energy — Animetix",
-      "description": "AI features run on Berrix, credits you earn by playing rather than buying. Check your balance, recharge it, and read back the whole ledger."
+      "description": "AI features run on Berrix, credits you earn by playing rather than buying. Check your balance, recharge it, and read through the full ledger."
     },
     "/sponsors/": {
       "title": "Support the project and its servers — Animetix",
@@ -3252,15 +3252,15 @@
     },
     "/explore/market/": {
       "title": "Market wiki of publishers and broadcasters — Animetix",
-      "description": "Who publishes, who broadcasts, who funds: structured records on the manga and animation industry, on the Japanese side and the French import side."
+      "description": "Who publishes, who broadcasts, who funds: structured records on manga and animation, covering both the Japanese industry and the French import market."
     },
     "/explore/seichijunrei/": {
       "title": "Seichi Junrei, the real-world places — Animetix",
-      "description": "A world map pinned with the real places that inspired anime scenes. Click a pin and the work, the city and the details of the spot come up."
+      "description": "A world map dotted with the real places that inspired anime scenes. Click a marker and the work, the city and the details of the spot come up."
     },
     "/search/": {
       "title": "Universal search — Animetix",
-      "description": "Search the whole catalogue by title or theme, or flip to expert mode and ask a genuine question about a universe, a relationship or a story arc."
+      "description": "Search the whole catalogue by title or theme, or flip to expert mode and ask a real question, in plain language, about a universe or a story arc."
     },
     "/graph/": {
       "title": "The connection graph of any work — Animetix",
@@ -3288,7 +3288,7 @@
     },
     "/blindtest/": {
       "title": "Anime blindtest on openings — Animetix",
-      "description": "Is a few seconds of an opening enough? Set up the session, drop the needle and chain theme after theme until your ear finally gives in."
+      "description": "Is a few seconds of an opening enough? Set up the session, drop the needle and run through theme after theme until your ear finally gives in."
     },
     "/covertest/": {
       "title": "Covertest, the blurred cover — Animetix",
@@ -3336,11 +3336,11 @@
     },
     "/research/papers/": {
       "title": "The papers the engine is built on — Animetix",
-      "description": "One summary per founding publication: the original idea first, then what it actually does once it is wired into the product itself."
+      "description": "One summary per foundational paper: the original idea first, then what it actually does once it is wired into the product itself."
     },
     "/guide/archetypes/": {
       "title": "Guide to neuro-symbolic AI — Animetix",
-      "description": "How Animetix reads your taste: metadata ingestion, hybrid SQL, graph and vector storage, then retrieval. The cognitive cycle, in six phases."
+      "description": "How Animetix reads your taste: metadata ingestion, hybrid SQL, graph and vector storage, then retrieval. The cognitive cycle, step by step."
     },
     "/developer/": {
       "title": "Developer portal and REST API — Animetix",
