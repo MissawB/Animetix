@@ -1,5 +1,6 @@
 import pytest
 from animetix.seo.resolver import ALIASES, resolve, split_language
+from animetix.seo.table import lookup
 from animetix.sitemaps import EXCLUDED_PATHS, STATIC_PATHS
 
 
@@ -38,13 +39,28 @@ def test_an_undeclared_path_is_noindex_by_default():
     assert meta.robots == "noindex,follow"
 
 
-def test_every_static_path_resolves_as_indexable(db):
-    # `db` : deux chemins statiques (`/media/manga/library/`,
-    # `/media/manga/offline/`) ont la forme d'une fiche pour MEDIA_PATH_RE et
-    # passent donc par `resolve_media`, qui interroge la base (aucune ligne
-    # "manga" en minuscules n'existe -> None -> repli sur STATIC_PATHS).
+def test_every_static_path_resolves_as_indexable():
     for path in STATIC_PATHS:
         assert resolve(f"/fr{path}", "fr").robots == "index,follow", path
+
+
+def test_a_static_path_shaped_like_a_media_page_is_resolved_without_touching_the_database(
+    db, django_assert_num_queries
+):
+    # /media/manga/library/ a exactement la forme qu'attend MEDIA_PATH_RE
+    # d'une fiche d'œuvre (media_type="manga", external_id="library"), alors
+    # que c'est une page statique déclarée. Si resolve() consultait
+    # resolve_media() avant STATIC_PATHS, la justesse reposerait sur la
+    # sensibilité à la casse du moteur SQL entre "manga" et "Manga" --
+    # correcte par accident sur Postgres/SQLite, pas garantie ailleurs (une
+    # collation insensible à la casse ferait correspondre une œuvre réelle
+    # et cette page statique servirait son titre/JSON-LD au hasard). Le
+    # résolveur doit trancher les chemins déclarés sans interroger la base.
+    expected_title, _ = lookup("/media/manga/library/", "fr")
+    with django_assert_num_queries(0):
+        meta = resolve("/fr/media/manga/library/", "fr")
+    assert meta.title == expected_title
+    assert meta.robots == "index,follow"
 
 
 def test_an_alias_points_its_canonical_at_the_real_page():

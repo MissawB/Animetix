@@ -58,16 +58,38 @@ def resolve(path: str, lang: str) -> PageMetadata:
             alternates=_alternates(target),
         )
 
+    # Un chemin déclaré est vérifié AVANT le motif de fiche. Sinon, une page
+    # statique dont l'URL a la forme d'une fiche (ex. /media/manga/library/,
+    # media_type="manga", external_id="library" pour MEDIA_PATH_RE) tomberait
+    # sur resolve_media et interrogerait la base pour un media_type "manga"
+    # qui ne correspond à aucune vraie œuvre. Sur Postgres/SQLite ça ne
+    # matche jamais ("manga" != "Manga", comparaison sensible à la casse) et
+    # le résolveur retomberait quand même sur la bonne réponse — mais la
+    # justesse dépendrait alors d'une collation, pas de la logique : sur un
+    # moteur en collation insensible à la casse, "manga" matcherait une
+    # œuvre réelle et la page statique servirait son titre/JSON-LD au hasard.
+    # Aucune fiche réelle ne figure dans STATIC_PATHS, donc classer ces
+    # chemins avant resolve_media est toujours correct et ne coûte jamais
+    # une fiche légitime.
+    if canonical_path in STATIC_PATHS:
+        title, description = lookup(canonical_path, lang)
+        return PageMetadata(
+            title=title,
+            description=description,
+            canonical=absolute_url(f"/{lang}{canonical_path}"),
+            alternates=_alternates(canonical_path),
+            robots="index,follow",
+        )
+
     media = resolve_media(canonical_path, lang)
     if media is not None:
         return media
 
     title, description = lookup(canonical_path, lang)
-    indexable = canonical_path in STATIC_PATHS
     return PageMetadata(
         title=title,
         description=description,
         canonical=absolute_url(f"/{lang}{canonical_path}"),
         alternates=_alternates(canonical_path),
-        robots="index,follow" if indexable else "noindex,follow",
+        robots="noindex,follow",
     )
