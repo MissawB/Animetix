@@ -34,6 +34,13 @@
       "title": "Exist — Animetix",
       "robots": "noindex,follow",
       "fallback_section": "default"
+    },
+    {
+      "path": "/clubs/12/",
+      "lang": "fr",
+      "title": "Clubs — Animetix",
+      "robots": "noindex,follow",
+      "fallback_section": "default"
     }
   ]
 }
