@@ -3209,7 +3209,7 @@
   "seo": {
     "_fallback": {
       "default": "Animetix explores Japanese animation through games, a knowledge graph and open artificial intelligence.",
-      "lab": "An open Animetix laboratory: an artificial intelligence experiment applied to Japanese animation, running straight in the browser.",
+      "lab": "An open Animetix laboratory: an artificial intelligence experiment applied to Japanese animation, usable straight from the browser.",
       "game": "An Animetix game about Japanese animation: guess, compare and take on the community across thousands of titles.",
       "games": "Animetix games about Japanese animation: guessing games, duels and daily challenges across thousands of titles.",
       "social": "The Animetix community space: clubs, leaderboards, shared memory and full transparency on the models behind the site.",
@@ -3332,7 +3332,7 @@
     },
     "/lab/": {
       "title": "Research Labs, the open AI labs — Animetix",
-      "description": "Agent swarms, trees of thought, synthetic voices, image diffusion: around thirty protocols that run straight in the browser, nothing to install."
+      "description": "Agent swarms, trees of thought, synthetic voices, image diffusion: around thirty protocols usable straight from the browser, nothing to install."
     },
     "/research/papers/": {
       "title": "The papers the engine is built on — Animetix",
