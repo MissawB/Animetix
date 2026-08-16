@@ -39,6 +39,13 @@ class AkinetixGameState(BaseModel):
     # Progression 0..1 : à quel point l'IA est proche de deviner (confiance du
     # meilleur candidat, normalisée par le seuil de décision). 1.0 = sûre.
     confidence: float = 0.0
+    # Budget de questions de CETTE partie, figé au démarrage d'après la taille
+    # du vivier servi (cf. `akinetix.budget.max_steps_for`). Il valait 25 pour
+    # toutes les difficultés, ce qui était sous le minimum théorique aux plus
+    # hautes : à 2000 œuvres et 20 % d'ignorance il en faut 25,8, et le mode
+    # était ingagnable en moyenne. Le défaut reste 25 pour que les parties
+    # ouvertes avant ce changement finissent sous leur règle d'origine.
+    max_steps: int = 25
 
     def to_dict(self) -> Dict[str, Any]:
         """Legacy compatibility for dictionary-based ports."""

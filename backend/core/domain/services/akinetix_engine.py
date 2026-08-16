@@ -7,6 +7,7 @@ import numpy as np
 from ..entities.akinetix import AkinetixGameState, AkinetixQuestion
 from .akinetix import eig
 from .akinetix.attributes import item_attribute_set, item_era, item_tags
+from .akinetix.budget import FLOOR_MAX_STEPS, max_steps_for
 from .akinetix.question_formatter import QuestionFormatter
 from .akinetix_rl_env import AkinetixRLEnvironment
 from .catalog_service import CatalogService
@@ -42,7 +43,13 @@ class AkinetixEngine:
     # Mesuré non contraignant : passer de 5 à 3 ne déplace RIEN (résultat
     # identique à la décimale). Laissé tel quel faute de raison de le bouger.
     MIN_STEPS_BEFORE_GUESS = 5
-    MAX_STEPS_TOTAL = 25
+    # Budget de questions. N'est plus une constante servie : chaque partie fige
+    # le sien au démarrage, d'après la taille de son vivier
+    # (`AkinetixGameState.max_steps`, cf. `akinetix.budget`). Ce 25 reste le
+    # PLANCHER — c'est-à-dire la valeur des petits catalogues et celle des
+    # parties ouvertes avant le changement. Conservé sous son nom historique
+    # parce que le banc et les tests s'y réfèrent comme au budget minimal.
+    MAX_STEPS_TOTAL = FLOOR_MAX_STEPS
     # Nombre de propositions de titre autorisées dans une partie. Sans plafond,
     # le moteur énumérerait le catalogue nom par nom jusqu'à tomber juste.
     MAX_GUESSES = 3
@@ -129,7 +136,7 @@ class AkinetixEngine:
         asked_attrs = set(state.asked_attrs)
         exhausted = (
             total <= 1e-12
-            or len(asked_attrs) >= self.MAX_STEPS_TOTAL
+            or len(asked_attrs) >= state.max_steps
             or len(state.rejected_guesses) >= self.MAX_GUESSES
         )
         if exhausted:
@@ -171,6 +178,12 @@ class AkinetixEngine:
             ai_guess=None,
             probs=probs.tolist(),
             asked_attrs=[],
+            # Figé ici, et pas recalculé à chaque tour : le pool peut être
+            # re-dérivé d'un catalogue rechargé (cf. le garde de taille dans
+            # `_process_classical_answer`), et un budget qui bougerait en cours
+            # de partie changerait sa longueur sans que le joueur y soit pour
+            # quoi que ce soit.
+            max_steps=max_steps_for(n_items),
         )
 
     def _process_classical_answer(
@@ -214,7 +227,7 @@ class AkinetixEngine:
         if (
             best_prob > self.PROBABILITY_THRESHOLD
             and steps >= self.MIN_STEPS_BEFORE_GUESS
-        ) or steps >= self.MAX_STEPS_TOTAL:
+        ) or steps >= state.max_steps:
             state.current_q = f"Est-ce que tu penses à : {best_title} ?"
             state.ai_guess = best_title
             state.game_over = True

@@ -42,6 +42,8 @@ for _path in (
     if _path not in sys.path:
         sys.path.insert(0, _path)
 
+from core.domain.services.akinetix.budget import max_steps_for  # noqa: E402
+
 from scripts.benchmark.akinetix_eig import catalog as catalog_mod  # noqa: E402
 from scripts.benchmark.akinetix_eig.arms import Arm, parse_arm  # noqa: E402
 from scripts.benchmark.akinetix_eig.oracle import OracleConfig, answer  # noqa: E402
@@ -163,7 +165,11 @@ def build_engine(fine_attributes: Dict, seed: int, arm: Arm, memoise: bool = Tru
 
 
 def _loss_mode(engine, state) -> str:
-    if len(state.asked_attrs) >= engine.MAX_STEPS_TOTAL:
+    # Le budget de la partie, pas celui de la classe : il varie avec la taille
+    # du vivier depuis le 2026-08-16, et comparer au plancher classerait en
+    # `wrong_guess` des parties qui ont simplement epuise leurs tours -- soit
+    # precisement la distinction que ce banc sert a mesurer.
+    if len(state.asked_attrs) >= getattr(state, "max_steps", engine.MAX_STEPS_TOTAL):
         return TURNS_SPENT
     if len(state.rejected_guesses) >= engine.MAX_GUESSES:
         return GUESSES_SPENT
@@ -178,6 +184,7 @@ def play_game(
     cfg: OracleConfig,
     seed: int,
     allow_resume: bool = False,
+    max_steps: Optional[int] = None,
 ) -> GameResult:
     """Une partie complete contre le joueur simule.
 
@@ -185,9 +192,16 @@ def play_game(
     refuser une proposition, ce qui elimine le titre et relance le
     questionnement. Sans ce drapeau, la partie s'arrete a la premiere
     proposition -- l'ancien comportement, garde pour la comparaison appariee.
+
+    ``max_steps`` force le budget de tours au lieu de le laisser deriver du
+    vivier. C'est ce qui permet de rejouer l'ancien plafond de 25 sur les memes
+    cibles, donc de MESURER ce que son extension a rapporte plutot que de
+    comparer deux campagnes prises a des dates differentes.
     """
     oracle_rng = random.Random(seed)
     state = engine.start_game(db, mode="classical")
+    if max_steps is not None:
+        state.max_steps = max_steps
     turns, guesses = 0, 0
 
     while True:
@@ -261,6 +275,7 @@ def run_paired(
                     cfg,
                     oracle_seed,
                     allow_resume=arm.resume,
+                    max_steps=arm.max_steps,
                 )
             )
 
@@ -289,7 +304,10 @@ def run_paired(
         "oracle": cfg.label,
         "games": games,
         "seed": seed,
-        "max_steps": AkinetixEngine.MAX_STEPS_TOTAL,
+        # Le budget effectivement servi a CE vivier. Publier le plancher ici
+        # rendrait les tours moyens illisibles : on ne saurait plus si 21 tours
+        # sur 25 ou sur 32.
+        "max_steps": max_steps_for(len(items)),
         "max_guesses": AkinetixEngine.MAX_GUESSES,
         "policies": {
             label: {

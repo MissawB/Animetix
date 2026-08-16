@@ -128,13 +128,27 @@ def test_a_reachable_budget_has_no_shortfall():
     assert verdict(150, max_steps=25, dont_know_rate=0.1)["shortfall"] == 0.0
 
 
-def test_the_served_budget_is_the_one_the_engine_enforces():
-    """Le budget est duplique ici ; une divergence doit casser, pas passer.
+def test_the_floor_is_the_one_the_engine_enforces():
+    """`SERVED_MAX_STEPS` est desormais le PLANCHER, plus le budget servi.
 
-    Meme raison que `test_difficulty_slice_matches_the_served_ranks` : importer
-    le moteur au chargement du module exigerait Django, mais publier une borne
-    contre un budget qui n'est plus celui du jeu ne voudrait rien dire.
+    Depuis le 2026-08-16 chaque partie fige le sien d'apres la taille de son
+    vivier ; ce 25 ne vaut plus que pour les petits catalogues et les parties
+    ouvertes avant le changement. Le garde reste utile : publier une borne
+    contre un plancher qui aurait bouge ne voudrait rien dire.
     """
     from core.domain.services.akinetix_engine import AkinetixEngine
 
     assert SERVED_MAX_STEPS == AkinetixEngine.MAX_STEPS_TOTAL
+
+
+def test_the_bench_and_the_engine_share_one_budget_formula():
+    """Le banc n'a plus sa copie : il importe celle du domaine.
+
+    Une formule dupliquee ici mesurerait un jeu qui n'existe pas.
+    """
+    from core.domain.services.akinetix import budget as domain_budget
+
+    from scripts.benchmark.akinetix_eig import turn_budget
+
+    assert turn_budget.minimum_turns is domain_budget.minimum_turns
+    assert turn_budget.max_steps_for is domain_budget.max_steps_for

@@ -37,12 +37,17 @@ def _session_details(state, is_correct, port, validated) -> dict:
     """
     asked = len(state.asked_attrs or [])
     rejected = list(state.rejected_guesses or [])
+    # Le budget de CETTE partie, pas la constante de classe : il varie avec la
+    # taille du vivier depuis le 2026-08-16, et comparer à 25 étiquetterait en
+    # « nom faux » une partie à 2000 œuvres qui a simplement épuisé ses 32
+    # tours — soit exactement l'inverse du diagnostic à poser.
+    max_steps = getattr(state, "max_steps", None) or AkinetixEngine.MAX_STEPS_TOTAL
 
     if is_correct:
         outcome = "ai_won"
     elif validated.get("give_up"):
         outcome = "user_gave_up"
-    elif asked >= AkinetixEngine.MAX_STEPS_TOTAL:
+    elif asked >= max_steps:
         outcome = "turns_spent"
     elif len(rejected) >= AkinetixEngine.MAX_GUESSES:
         outcome = "guesses_spent"
@@ -53,6 +58,10 @@ def _session_details(state, is_correct, port, validated) -> dict:
         "outcome": outcome,
         "difficulty": port.get("akinetix_difficulty", "Normal"),
         "questions_asked": asked,
+        # Le budget servi, sans lequel `questions_asked` n'est comparable d'un
+        # mode à l'autre : 26 questions sont un budget épuisé à Normal et une
+        # partie à peine entamée à Impossible.
+        "max_steps": max_steps,
         "rejected_guesses": rejected,
         "final_guess": state.ai_guess,
         "confidence": state.confidence,

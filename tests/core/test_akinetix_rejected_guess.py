@@ -84,10 +84,15 @@ def test_a_rejected_title_is_never_guessed_again(catalog_service, db):
 
 
 def test_the_game_really_ends_when_the_budget_is_spent(catalog_service, db):
-    """Rouvrir sans budget rendrait la partie infinie."""
+    """Rouvrir sans budget rendrait la partie infinie.
+
+    Le budget lu est celui de l'ETAT, pas la constante de classe : depuis le
+    2026-08-16 il est derive du vivier, et un test cale sur le plancher
+    cesserait de couvrir les grands catalogues sans jamais devenir rouge.
+    """
     engine = AkinetixEngine(catalog_service)
     state = _guessing_state(engine, db)
-    state.asked_attrs = [f"attr:{i}" for i in range(AkinetixEngine.MAX_STEPS_TOTAL)]
+    state.asked_attrs = [f"attr:{i}" for i in range(state.max_steps)]
 
     state = engine.reject_guess(db, state)
     assert state.game_over is True

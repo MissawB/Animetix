@@ -55,7 +55,8 @@ def wilcoxon_signed(a_turns: Sequence[float], b_turns: Sequence[float]) -> Dict:
     """Wilcoxon signe sur les tours apparies.
 
     Non parametrique a dessein : la distribution du nombre de tours est
-    tronquee a MAX_STEPS_TOTAL, donc ni normale ni symetrique.
+    tronquee au budget de la partie (`AkinetixGameState.max_steps`), donc ni
+    normale ni symetrique.
 
     Des differences toutes nulles rendent p = 1.0 : scipy leve dans ce cas, et
     deux politiques identiques ne sont pas un resultat significatif.

@@ -123,6 +123,67 @@ faudrait ~30 tours à Impossible sous dk 0,2). L'alternative est d'assumer que
 ces modes se perdent — ce qui est défendable, mais devrait alors être un choix
 explicite plutôt qu'un effet de bord d'une constante.
 
+## Le budget a été allongé, et c'est le seul gain significatif de ce chantier
+
+**Décision du 2026-08-16.** Le budget suit désormais la taille du vivier —
+**Easy 25, Normal 26, Hard 30, Impossible 32** — calculé par
+[`akinetix/budget.py`](../../backend/core/domain/services/akinetix/budget.py)
+comme `round(borne_dk0,2 × 1,25)`, avec un plancher aux 25 tours historiques
+pour qu'aucun mode ne régresse. Il est figé **au démarrage, dans l'état de
+partie** : le pool peut être re-dérivé d'un catalogue rechargé, et un budget qui
+bougerait en cours de route changerait la longueur d'une partie sans que le
+joueur y soit pour quoi que ce soit.
+
+Il n'est **pas** indexé sur le nom de la difficulté. Le moteur reçoit un
+catalogue déjà tranché et ne connaît pas ce nom ; surtout, la difficulté réelle
+d'une partie est le nombre d'œuvres à départager. Conséquence voulue : les six
+jeux qui partagent `AKINETIX_DIFFICULTY_RANK` en héritent sans modification, et
+le catalogue Game — 500 entrées à ses quatre réglages — reçoit le même budget
+partout, puisque c'est le même problème.
+
+### Ce que ça rapporte
+
+Banc apparié, mêmes cibles et mêmes graines, seul le budget varie (bras
+`eig+resume!25` contre `eig+resume`), oracle bruité dk 0,2, n = 200.
+
+| Catalogue | budget | 25 tours | nouveau | gain | McNemar | discordances |
+|---|---|---|---|---|---|---|
+| Manga/Hard | 30 | 74,5 % | **83,5 %** | +9,0 pts | p = 4,0e-05 | 19 gagnées / 1 perdue |
+| Movie/Hard | 30 | 61,5 % | **68,0 %** | +6,5 pts | p = 2,4e-04 | 13 / 0 |
+| Manga/Impossible | 32 | 55,5 % | **64,5 %** | +9,0 pts | p = 2,8e-04 | 21 / 3 |
+| Movie/Impossible | 32 | 59,0 % | **68,5 %** | +9,5 pts | p = 6,6e-05 | 21 / 2 |
+
+**Les quatre cellules sont significatives**, ce qu'aucune mesure de ce chantier
+n'avait obtenu jusque-là — ni les attributs dérivés, ni `p_answer`. Et les
+discordances sont massivement asymétriques : 74 parties basculent en victoire
+contre 6 en défaite. Le changement ne reprend presque rien de ce qui marchait.
+
+Le mécanisme est bien celui qui avait été diagnostiqué. `turns_spent` recule
+partout : 25,5 % → 16,5 % (Manga/Hard), 38,5 % → 32,0 % (Movie/Hard),
+44,0 % → 35,0 % (Manga/Impossible), 40,5 % → 31,0 % (Movie/Impossible). Ce sont
+des budgets épuisés qui deviennent des victoires.
+
+### Ce que ça coûte, et ce que ça ne règle pas
+
+**Les parties s'allongent, et c'est mesuré** : +1,50 tour à Manga/Hard, +2,44 à
+Movie/Hard, +3,44 à Manga/Impossible, +2,98 à Movie/Impossible. C'est le prix
+assumé de l'arbitrage — le joueur répond à plus de questions.
+
+**Le gain n'est pas saturé.** Même avec 32 tours, `turns_spent` reste à 31-35 %
+à Impossible : une partie sur trois y meurt encore de son budget. C'est
+cohérent avec le statut de la borne, qui suppose une question parfaite à chaque
+tour et sous-estime donc le besoin réel. Une marge plus large gagnerait encore
+des parties, au prix de parties encore plus longues. La marge de 1,25 est un
+**choix**, pas un optimum mesuré : le point d'équilibre entre réussite et
+longueur n'a pas été cherché.
+
+### Réserve
+
+Substrat JSON, comme le reste de ce rapport, et une seule graine par cellule.
+La significativité vient de l'appariement (McNemar sur des discordances de 13 à
+21 paires), pas de la taille d'échantillon ; l'ampleur exacte du gain, elle,
+reste à ±quelques points.
+
 ## Réserves
 
 **Puissance.** n = 200 et une seule graine par cellule : l'erreur type sur une
