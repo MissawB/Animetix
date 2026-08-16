@@ -31,6 +31,7 @@ STATIC_SHAPED_BLOCK_RE = re.compile(
 PAIR_RE = re.compile(r"'(/[^']*)'\s*:\s*'(/[^']*)'")
 STRING_RE = re.compile(r"'(/[^']*)'")
 LINE_COMMENT_RE = re.compile(r"//[^\n]*")
+BLOCK_COMMENT_RE = re.compile(r"/\*.*?\*/", re.DOTALL)
 
 
 def _ts_source() -> str:
@@ -42,8 +43,14 @@ def _without_comments(body: str) -> str:
     jamais compter comme une entrée réelle — sans quoi la garde manquerait
     justement les régressions qu'elle existe pour attraper. Vérifié : une
     tentative de mutation qui gardait un chemin cité en commentaire est
-    passée à tort avant ce nettoyage."""
-    return LINE_COMMENT_RE.sub("", body)
+    passée à tort avant ce nettoyage.
+
+    Les deux formes de commentaire TypeScript doivent être retirées : une
+    entrée commentée en bloc (`/* ... */`) est retirée du code exécuté tout
+    en restant visible à `PAIR_RE`/`STRING_RE` — sans ce second nettoyage, la
+    garde annoncerait à tort que les deux tables sont identiques alors
+    qu'elles ont divergé (faux vert, dans le sens dangereux)."""
+    return LINE_COMMENT_RE.sub("", BLOCK_COMMENT_RE.sub("", body))
 
 
 def _ts_aliases() -> dict:
