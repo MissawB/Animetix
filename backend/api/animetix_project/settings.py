@@ -242,6 +242,14 @@ SITE_ID = 1
 # posé par la migration initiale de Django et Google rejette le fichier entier.
 SITE_DOMAIN = env("SITE_DOMAIN", default="animetix.xyz")
 
+# Les chaînes SEO vivent dans les locales du frontend : une seule source pour
+# Django et pour React. `frontend/public/` (la source) plutôt que
+# `frontend/dist/` (le produit de build), pour que les tests tournent sans build.
+SEO_LOCALES_DIR = env(
+    "SEO_LOCALES_DIR",
+    default=os.path.join(PROJECT_ROOT, "frontend", "public", "locales"),
+)
+
 # Nombre d'œuvres déclarées au sitemap par type de média (les plus populaires).
 # Volontairement bas : aucune fiche n'a encore de <title> propre, inonder
 # l'index de pages au titre identique gaspillerait le budget de crawl.

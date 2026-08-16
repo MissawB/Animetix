@@ -3205,4 +3205,22 @@
       "title": "DAILY CHALLENGES"
     }
   }
+,
+  "seo": {
+    "_fallback": {
+      "default": "Animetix explores Japanese animation through games, a knowledge graph and open artificial intelligence.",
+      "lab": "An open Animetix laboratory: an artificial intelligence experiment applied to Japanese animation, running straight in the browser.",
+      "game": "An Animetix game about Japanese animation: guess, compare and take on the community across thousands of titles.",
+      "games": "Animetix games about Japanese animation: guessing games, duels and daily challenges across thousands of titles.",
+      "social": "The Animetix community space: clubs, leaderboards, shared memory and full transparency on the models behind the site.",
+      "explore": "Explore the Animetix catalogue: anime, manga and films, their studios, their themes and the links between them.",
+      "search": "Animetix search: query the catalogue by title, by theme or in plain language, across thousands of titles.",
+      "graph": "The Animetix knowledge graph: works, characters, studios and the relationships that hold them together.",
+      "research": "Animetix's public work: methods, measurements and open datasets on Japanese animation."
+    },
+    "/explore/": {
+      "title": "Explore the catalogue — Animetix",
+      "description": "Browse thousands of anime, manga and films on Animetix: studios, themes, ratings and related works, no account or install needed."
+    }
+  }
 }

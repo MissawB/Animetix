@@ -3205,4 +3205,22 @@
       "title": "DÉFIS DU JOUR"
     }
   }
+,
+  "seo": {
+    "_fallback": {
+      "default": "Animetix explore l'animation japonaise par le jeu, le graphe de connaissances et l'intelligence artificielle ouverte.",
+      "lab": "Un laboratoire ouvert d'Animetix : une expérience d'intelligence artificielle appliquée à l'animation japonaise, utilisable directement dans le navigateur.",
+      "game": "Un jeu Animetix autour de l'animation japonaise : devinez, comparez et affrontez la communauté sur un catalogue de plusieurs milliers d'œuvres.",
+      "games": "Les jeux Animetix autour de l'animation japonaise : devinettes, duels et défis quotidiens sur un catalogue de plusieurs milliers d'œuvres.",
+      "social": "L'espace communautaire d'Animetix : clubs, classements, mémoire partagée et transparence sur les modèles qui font tourner le site.",
+      "explore": "Explorez le catalogue Animetix : animes, mangas et films, leurs studios, leurs thèmes et les liens qui les relient.",
+      "search": "La recherche Animetix : interrogez le catalogue par titre, par thème ou en langage naturel, sur plusieurs milliers d'œuvres.",
+      "graph": "Le graphe de connaissances Animetix : œuvres, personnages, studios et les relations qui les tiennent ensemble.",
+      "research": "Les travaux publics d'Animetix : méthodes, mesures et jeux de données ouverts sur l'animation japonaise."
+    },
+    "/explore/": {
+      "title": "Explorer le catalogue — Animetix",
+      "description": "Parcourez des milliers d'animes, mangas et films : studios, thèmes, notes et œuvres reliées, sans compte ni installation."
+    }
+  }
 }
