@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_LANGUAGE, languageFromPath, stripLanguage, swapLanguage } from '../path';
+import {
+  DEFAULT_LANGUAGE,
+  basenameFromPath,
+  languageFromPath,
+  stripLanguage,
+  swapLanguage,
+} from '../path';
 
 describe('langue dans le chemin', () => {
   it.each([
@@ -35,5 +41,40 @@ describe('langue dans le chemin', () => {
 
   it('a le francais pour langue par defaut', () => {
     expect(DEFAULT_LANGUAGE).toBe('fr');
+  });
+
+  describe('basenameFromPath', () => {
+    // Reproduit exactement l'ancien `getBasename()` d'AppRouter : une seule
+    // définition pour « où vit la langue dans une URL ».
+    it.each([
+      ['/static/fr/explore/', '/static/fr'],
+      ['/static/en/media/Anime/21/', '/static/en'],
+    ])('%s -> %s (static + langue)', (pathname, expected) => {
+      expect(basenameFromPath(pathname)).toBe(expected);
+    });
+
+    it.each([
+      ['/static', '/static'],
+      ['/static/', '/static'],
+      ['/static/xx/explore/', '/static'],
+    ])('%s -> %s (static sans langue)', (pathname, expected) => {
+      expect(basenameFromPath(pathname)).toBe(expected);
+    });
+
+    it.each([
+      ['/fr/explore/', '/fr'],
+      ['/en', '/en'],
+      ['/fr/media/Anime/21/', '/fr'],
+    ])('%s -> %s (langue sans static)', (pathname, expected) => {
+      expect(basenameFromPath(pathname)).toBe(expected);
+    });
+
+    it.each([
+      ['/explore/', ''],
+      ['/', ''],
+      ['/frozen/tundra/', ''],
+    ])('%s -> vide (ni static ni langue)', (pathname, expected) => {
+      expect(basenameFromPath(pathname)).toBe(expected);
+    });
   });
 });

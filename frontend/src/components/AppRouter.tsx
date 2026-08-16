@@ -22,6 +22,7 @@ import { SupportRoutes } from '../features/support/routes/SupportRoutes';
 import { ResearchRoutes } from '../features/research/routes/ResearchRoutes';
 import { LegalRoutes } from '../features/legal/routes/LegalRoutes';
 import App from '../App';
+import { basenameFromPath } from '../seo/path';
 
 const NotFoundPage = lazy(() => import('../pages/utils/NotFoundPage'));
 
@@ -30,28 +31,6 @@ const Loading: React.FC = () => (
     Initialisation du système...
   </div>
 );
-
-/**
- * Determine the app basename based on URL structure.
- * Handles /static/ prefix from Django/Vite and potential language prefixes.
- */
-const getBasename = () => {
-  const path = window.location.pathname;
-
-  // Dev mode with Vite often uses /static/ as base
-  if (path.startsWith('/static')) {
-    const parts = path.split('/');
-    // Check if next part is a language code (fr/en)
-    if (parts.length > 2 && ['fr', 'en'].includes(parts[2])) {
-      return `/static/${parts[2]}`;
-    }
-    return '/static';
-  }
-
-  // Production or direct root access
-  const match = path.match(/^\/(fr|en)(\/|$)/);
-  return match ? match[0].replace(/\/$/, '') : '';
-};
 
 /**
  * Route transitions must wrap <Routes location={location}> directly :
@@ -98,7 +77,7 @@ const AnimatedRoutes: React.FC = () => {
 };
 
 const AppRouter: React.FC = () => {
-  const basename = React.useMemo(() => getBasename(), []);
+  const basename = React.useMemo(() => basenameFromPath(window.location.pathname), []);
 
   return (
     <Router basename={basename}>
