@@ -118,14 +118,16 @@ describe('useUIStore', () => {
     expect(useUIStore.getState().theme).toBe('auto');
   });
 
-  it('setCurrentLang updates state and maps English/Français to en/fr', () => {
+  it('setCurrentLang updates state and reloads to the matching URL prefix', () => {
+    // La langue change désormais via rechargement (voir uiStoreLanguage.test.ts
+    // pour la construction de l'URL) : plus d'appel à i18n.changeLanguage ici.
+    const assign = vi.fn();
+    vi.stubGlobal('location', { pathname: '/fr/explore/', search: '', hash: '', assign });
+
     useUIStore.getState().setCurrentLang('English');
     expect(useUIStore.getState().currentLang).toBe('English');
-    expect(changeLanguageMock).toHaveBeenCalledWith('en');
-
-    useUIStore.getState().setCurrentLang('Français');
-    expect(useUIStore.getState().currentLang).toBe('Français');
-    expect(changeLanguageMock).toHaveBeenCalledWith('fr');
+    expect(assign).toHaveBeenCalledWith('/en/explore/');
+    expect(changeLanguageMock).not.toHaveBeenCalled();
   });
 
   it('playClick plays the click sound', () => {
