@@ -21,5 +21,12 @@ export const resolvePageMetadata = (
   if (entry?.title && entry?.description) {
     return { title: entry.title, description: entry.description };
   }
-  return { title: composeTitle(path), description: composeDescription(path, table) };
+  const description = composeDescription(path, table);
+  // Pas d'entrée exacte et rien à composer (table vide — ex. le bundle
+  // i18next n'est pas encore arrivé) : une description vide n'est jamais une
+  // sortie légitime. Rendre `null` laisse `PageMeta` s'effacer et laisse donc
+  // intactes les balises que le serveur avait posées pour cette URL, plutôt
+  // que d'écraser une description juste par `content=""`.
+  if (!description) return null;
+  return { title: composeTitle(path), description };
 };
