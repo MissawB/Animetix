@@ -59,8 +59,16 @@ slug, donc aucune occasion de dériver.
 ne peut pas couvrir ce namespace : il cherche des littéraux `'seo.xxx'` dans le
 code source, or aucune clé n'est écrite en dur — elles viennent du `pathname`.
 Le garde de `seo` est donc un test Python qui compare les clés du JSON à
-`STATIC_PATHS` **dans les deux sens et dans les deux langues**. C'est un
-meilleur garde : il attrape aussi la page ajoutée au sitemap et oubliée en copie.
+`STATIC_PATHS`, dans **un seul sens** — toute clé `seo` doit être un
+`STATIC_PATHS` déclaré — et dans les deux langues. C'était initialement pensé
+« dans les deux sens » ; ça ne tient pas avec le palier 2 (§ Rédaction) qui
+conçoit délibérément un repli composé pour 45 des 77 chemins, sans entrée dans
+la table — exiger l'inverse (tout `STATIC_PATHS` a une clé `seo`) rendrait ce
+garde rouge dès son introduction et ne retiendrait donc aucune régression
+réelle. Le sens retenu reste utile : il attrape la copie orpheline — une clé
+écrite pour un chemin renommé ou retiré du sitemap, qui ne s'afficherait plus
+nulle part. Même arbitrage que `NAMESPACES` dans
+`translationCompleteness.test.ts`.
 
 ### Le résolveur (Python)
 
@@ -127,9 +135,11 @@ compte pour le navigateur comme pour Google. Le titre client serait donc ignoré
 sans qu'aucun symptôme n'apparaisse. `<PageMeta>` retire donc les nœuds
 `[data-seo="server"]` au moment où il prend la main.
 
-Les trois pages à données dynamiques (fiche, personnage, staff) surchargent via
-`useSeoOverride()` avec ce qu'elles ont déjà chargé — aucune requête
-supplémentaire.
+La fiche d'œuvre surcharge via `<MediaMeta>` avec ce qu'elle a déjà chargé —
+aucune requête supplémentaire. **Personnage et staff n'ont pas d'équivalent**
+(§ Les fiches, note du 2026-08-16 après revue) : ces deux pages ne montent
+aucun composant de métadonnées et reçoivent donc le bloc générique posé par le
+serveur, sans rien par-dessus côté client.
 
 ## Les fiches
 
@@ -162,9 +172,24 @@ structurées. On émet `TVSeries` / `Movie` / `Book` avec `name`, `description`,
 supposeraient d'abord d'ingérer un compteur d'avis : autre chantier.
 
 **Personnages et staff.** Il n'existe **aucun modèle Django** `Character` ou
-`Staff` — ces pages sont servies par une autre source. Le serveur ne peut donc
-pas les résoudre : bloc générique à froid, vraies balises côté client une fois
-les données chargées. Elles sont hors sitemap de toute façon.
+`Staff` — ces pages sont servies par une autre source (AniList, via l'API
+catalogue). Le serveur ne peut donc pas les résoudre : bloc générique à froid.
+
+**Note du 2026-08-16, après la revue finale de branche : rien côté client non
+plus, et c'est délibéré.** Une version antérieure de ce document prévoyait de
+composer de vraies balises client une fois les données de la fiche chargées
+(sur le modèle de `<MediaMeta>`) — ça n'a **pas** été fait. `resolvePageMetadata`
+classe ces deux routes en `DYNAMIC` (rend `null`, `<PageMeta>` s'efface) au nom
+de cette promesse, mais aucun composant ne prend le relais : ni `CharacterDetailPage`
+ni `StaffDetailPage` ne montent quoi que ce soit qui touche à `<head>`. Décision
+prise après coup plutôt qu'en cours d'implémentation : ajouter deux composants
+et leurs tests après la revue finale ferait entrer du code de fonctionnalité
+non revu par la porte de service. Ces deux routes sont `noindex` et hors
+sitemap — aucun effet sur le référencement — et le correctif du composeur de
+titre (fix D de la revue finale) fait déjà passer leur `<title>` d'un id nu
+(`7 — Animetix`) à un nom de section lisible (`Character — Animetix`), ce qui
+couvre le cas de partage le plus visible. Le suivi (implémenter `<MediaMeta>`-like
+pour ces deux pages) est tracé dans `TODO.md`, non coché.
 
 ### Deux corrections d'URL
 
@@ -291,8 +316,8 @@ utilisent leur jaquette.
 3. Liste blanche : une route hors `STATIC_PATHS` rend `noindex`.
 4. JSON-LD parsé, `@type` correct, champs requis présents, et assertion
    d'**absence** d'`aggregateRating`.
-5. Garde de couverture des clés `seo` contre `STATIC_PATHS`, deux sens, deux
-   langues.
+5. Garde de couverture des clés `seo` contre `STATIC_PATHS` — un seul sens
+   (§ La table), deux langues.
 6. Une fiche réelle : `og:title` porte le titre de l'œuvre, `og:image` sa jaquette.
 
 **TypeScript** :
