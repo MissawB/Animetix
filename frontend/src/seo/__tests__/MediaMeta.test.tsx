@@ -176,4 +176,24 @@ describe('MediaMeta', () => {
     expect(document.head.querySelectorAll('title')).toHaveLength(1);
     expect(document.head.querySelectorAll('meta[name="description"]')).toHaveLength(1);
   });
+
+  it('sur echec definitif, annonce "introuvable" et abandonne la derniere oeuvre connue', async () => {
+    // A la difference du chargement transitoire (test precedent), un echec
+    // definitif (identifiant invalide, lien perime dans un carrousel) ne
+    // doit PAS continuer d'afficher la derniere oeuvre connue -- ce serait
+    // « faux et durable » : la fiche resterait sur « Œuvre introuvable »
+    // tout en portant indefiniment le titre/l'OG d'une autre oeuvre.
+    const { rerender } = render(<MediaMeta item={asMediaDetail(ITEM)} />);
+    await waitFor(() => expect(document.title).toBe('One Piece — Animetix'));
+
+    rerender(<MediaMeta item={undefined} notFound />);
+    await waitFor(() => expect(document.title).toBe('Œuvre introuvable — Animetix'));
+    // Aucune trace d'A : ni description, ni Open Graph -- on n'a rien de
+    // vrai a en dire, donc on ne rend rien de plus que le titre.
+    expect(document.head.querySelector('meta[name="description"]')).toBeNull();
+    expect(document.head.querySelector('meta[property="og:title"]')).toBeNull();
+    expect(document.head.querySelector('meta[property="og:description"]')).toBeNull();
+    expect(document.head.querySelector('meta[property="og:image"]')).toBeNull();
+    expect(document.head.querySelectorAll('title')).toHaveLength(1);
+  });
 });

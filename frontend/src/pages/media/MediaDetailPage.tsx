@@ -229,6 +229,14 @@ const MediaDetailPage: React.FC = () => {
     isError: boolean;
   };
 
+  // Echec DEFINITIF (chargement termine, toujours pas d'oeuvre) par
+  // opposition au chargement transitoire d'une navigation fiche -> fiche
+  // (ou `item` repasse aussi par `undefined`, mais `isLoading` reste vrai).
+  // Voir `MediaMeta` (`seo/MediaMeta.tsx`) : c'est cette distinction qui lui
+  // permet de savoir s'il doit retenir la derniere oeuvre connue ou
+  // l'abandonner au profit d'un titre « introuvable ».
+  const notFound = !isLoading && (isError || !item);
+
   let content: React.ReactNode;
   if (isLoading) {
     content = (
@@ -334,7 +342,7 @@ const MediaDetailPage: React.FC = () => {
   // l'affichage de l'oeuvre precedente jusqu'a l'arrivee de la suivante.
   return (
     <>
-      <MediaMeta item={item} />
+      <MediaMeta item={item} notFound={notFound} />
       {content}
     </>
   );

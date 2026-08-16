@@ -286,6 +286,30 @@ it('keeps the previous title during a card-to-card navigation, once the new card
   expect(document.head.querySelectorAll('title')).toHaveLength(1);
 });
 
+it('drops the previous title on a definitive failure (invalid id from a stale carousel link)', async () => {
+  // A la difference de la navigation transitoire ci-dessus, un echec
+  // definitif (isLoading termine, toujours pas d'oeuvre) ne doit PAS garder
+  // le titre de la fiche precedente : la page reste durablement sur
+  // « Œuvre introuvable », et continuer d'y afficher le titre/OG d'une
+  // autre oeuvre serait faux -- partager ce lien afficherait la vignette
+  // d'une œuvre qui n'est pas celle demandee.
+  const { rerender } = renderPage();
+  await waitFor(() => expect(document.title).toBe('Kimetsu no Yaiba — Animetix'));
+
+  mockedUseMediaDetail.mockReturnValue({
+    data: undefined,
+    isLoading: false,
+    isError: true,
+  } as unknown as ReturnType<typeof useMediaDetail>);
+  rerender(pageTree('Anime', '999999'));
+
+  expect(screen.getByText(/œuvre introuvable/i)).toBeInTheDocument();
+  await waitFor(() => expect(document.title).not.toBe('Kimetsu no Yaiba — Animetix'));
+  expect(document.title).toBe('Œuvre introuvable — Animetix');
+  expect(document.head.querySelector('meta[property="og:title"]')).toBeNull();
+  expect(document.head.querySelector('meta[name="description"]')).toBeNull();
+});
+
 it('hides the expand button when every character is already shown', () => {
   mockedUseMediaCharacters.mockReturnValue({
     data: { characters: [{ id: '126071', name: 'Gon Freecss', image: '' }], total: 1 },
