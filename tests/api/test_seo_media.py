@@ -52,8 +52,12 @@ def test_html_is_stripped_from_the_synopsis(work):
 
 
 def test_the_description_is_truncated_on_a_word_boundary():
-    cleaned = clean_synopsis("mot " * 100, limit=40)
-    assert len(cleaned) <= 41  # 40 + le caractère de troncature
+    # "mot " * 100, limit=42 : text[:42] tombe au milieu du 11e mot ("...mot mo").
+    # Une tranche brute rendrait donc "...mot mo…" ; seule une vraie recherche de
+    # frontière de mot rend "...mot…" (mot entier, pas de fragment).
+    cleaned = clean_synopsis("mot " * 100, limit=42)
+    assert len(cleaned) <= 43  # 42 + le caractère de troncature
+    assert cleaned.rstrip("…").endswith("mot")
     assert not cleaned.rstrip("…").endswith("mo")
 
 
