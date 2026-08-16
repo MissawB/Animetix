@@ -9,6 +9,15 @@
 # les cartes de partage des 77 pages perdent leur vignette.
 /frontend/public/img/og-default.png -filter -diff -merge
 
+# References de tests visuels : hors LFS, elles aussi.
+# Une reference VRT n'est pas une ressource livree, c'est une valeur ATTENDUE
+# qu'on regenere des que l'UI change volontairement. La garder en LFS rendait
+# chaque regeneration payante sur un budget deja epuise -- c'est precisement ce
+# qui a laisse la reference de la Forge perimee un mois durant, et le test
+# rouge pour une raison qui n'etait pas une regression. Elles pesent moins de
+# 100 Ko piece et se diffent mal de toute facon.
+frontend/e2e/**/*-snapshots/*.png -filter -diff -merge
+
 # Large generated data artifacts — stored via Git LFS to keep the core repo light.
 # (kept tracked because they are consumed at runtime by the offline DB / catalog sync)
 data/processed/*.json filter=lfs diff=lfs merge=lfs -text
