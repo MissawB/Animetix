@@ -9,6 +9,7 @@ from .metadata import (
     absolute_url,
 )
 from .render import render_head
+from .resolver import ALIASES, resolve, split_language
 
 __all__ = [
     "LANGUAGES",
@@ -18,4 +19,7 @@ __all__ = [
     "PageMetadata",
     "absolute_url",
     "render_head",
+    "ALIASES",
+    "resolve",
+    "split_language",
 ]
