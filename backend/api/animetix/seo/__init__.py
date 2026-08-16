@@ -8,7 +8,7 @@ from .metadata import (
     PageMetadata,
     absolute_url,
 )
-from .render import render_head
+from .render import inject, render_head
 from .resolver import ALIASES, resolve, split_language
 
 __all__ = [
@@ -19,6 +19,7 @@ __all__ = [
     "PageMetadata",
     "absolute_url",
     "render_head",
+    "inject",
     "ALIASES",
     "resolve",
     "split_language",
