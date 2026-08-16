@@ -1,0 +1,35 @@
+{
+  "_comment": "Contrat partage entre tests/api/test_seo_coverage.py et frontend/src/seo/__tests__/parity.test.ts. Ne contient QUE des chemins dont la sortie est calculee, jamais redigee.",
+  "cases": [
+    {
+      "path": "/lab/liquid-neural-networks/",
+      "lang": "fr",
+      "title": "Liquid Neural Networks — Animetix",
+      "robots": "index,follow"
+    },
+    {
+      "path": "/lab/quantum/",
+      "lang": "en",
+      "title": "Quantum — Animetix",
+      "robots": "index,follow"
+    },
+    {
+      "path": "/notifications/",
+      "lang": "fr",
+      "title": "Notifications — Animetix",
+      "robots": "noindex,follow"
+    },
+    {
+      "path": "/power-station/",
+      "lang": "fr",
+      "canonical": "https://animetix.xyz/fr/pricing/",
+      "robots": "index,follow"
+    },
+    {
+      "path": "/this/does/not/exist/",
+      "lang": "en",
+      "title": "Exist — Animetix",
+      "robots": "noindex,follow"
+    }
+  ]
+}
