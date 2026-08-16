@@ -3218,9 +3218,133 @@
       "graph": "Le graphe de connaissances Animetix : œuvres, personnages, studios et les relations qui les tiennent ensemble.",
       "research": "Les travaux publics d'Animetix : méthodes, mesures et jeux de données ouverts sur l'animation japonaise."
     },
+    "/": {
+      "title": "Animetix — Jeux, graphe et IA sur l'animation japonaise",
+      "description": "Devinez des œuvres, explorez un graphe de milliers d'animes et de mangas, et testez des modèles d'IA ouverts. Sans compte pour commencer."
+    },
+    "/about/": {
+      "title": "À propos du moteur et du projet — Animetix",
+      "description": "La mission du projet, la pile qui le fait tourner — graphe Neo4j, recherche vectorielle, modèles génératifs — et la personne seule derrière tout ça."
+    },
+    "/contact/": {
+      "title": "Contact et signalement de bug — Animetix",
+      "description": "Un bug, une question sur vos données personnelles, une idée de partenariat ? Le formulaire arrive droit chez nous, et chaque message a sa réponse."
+    },
+    "/privacy/": {
+      "title": "Confidentialité et données personnelles — Animetix",
+      "description": "Ce que le site collecte, pourquoi il le collecte, combien de temps il le garde, et comment demander la suppression de votre compte et de son historique."
+    },
+    "/pricing/": {
+      "title": "Berrix Wallet, votre énergie IA — Animetix",
+      "description": "Les fonctions d'IA tournent aux Berrix, des crédits qui se gagnent en jouant. Consultez votre solde, rechargez, relisez le journal des transactions."
+    },
+    "/sponsors/": {
+      "title": "Soutenir le projet et ses serveurs — Animetix",
+      "description": "Rechargez votre quota d'IA, activez un bonus de 24 h, ou aidez à payer les serveurs sur Ko-fi et Patreon. Rien n'est payant ; un don donne un badge."
+    },
+    "/support/": {
+      "title": "Ouvrir un ticket de support — Animetix",
+      "description": "Décrivez le problème, envoyez le ticket, suivez son statut jusqu'à la résolution. Toutes vos demandes en cours restent visibles depuis le tableau de bord."
+    },
     "/explore/": {
       "title": "Explorer le catalogue — Animetix",
       "description": "Parcourez des milliers d'animes, mangas et films : studios, thèmes, notes et œuvres reliées, sans compte ni installation."
+    },
+    "/explore/market/": {
+      "title": "Wiki-Marché de l'édition et de la diffusion — Animetix",
+      "description": "Qui publie, qui diffuse, qui finance : des fiches structurées sur l'industrie du manga et de l'animation, côté japonais comme côté import français."
+    },
+    "/explore/seichijunrei/": {
+      "title": "Seichi Junrei, les lieux réels — Animetix",
+      "description": "Une carte du monde piquée des endroits qui ont inspiré des scènes d'anime. Cliquez un point : l'œuvre, la ville et le détail du lieu s'affichent."
+    },
+    "/search/": {
+      "title": "Recherche universelle — Animetix",
+      "description": "Cherchez par titre ou par thème dans tout le catalogue, ou passez en mode expert pour poser une vraie question sur un univers ou un arc narratif."
+    },
+    "/graph/": {
+      "title": "Le graphe des connexions d'une œuvre — Animetix",
+      "description": "Tapez un anime, un personnage, un film ou un jeu : le graphe déplie ses relations, ses studios et les titres qui gravitent autour, de proche en proche."
+    },
+    "/graph/map/": {
+      "title": "Lore World Map, la carte des univers — Animetix",
+      "description": "Les œuvres qui se ressemblent se regroupent en territoires. Ouvrez-en un pour voir ce qui l'habite et pourquoi ces titres se retrouvent voisins."
+    },
+    "/multiverse/catalog/": {
+      "title": "Multiverse Gallery, univers générés — Animetix",
+      "description": "Des mondes entiers inventés par les laboratoires d'IA. Filtrez par genre, triez la grille, puis ouvrez la fiche détaillée de l'univers qui vous intrigue."
+    },
+    "/games/hub/": {
+      "title": "Games Nexus : les douze jeux — Animetix",
+      "description": "Douze façons de se mesurer au catalogue : devinettes solo, duels classés, décryptage en équipe et défis du jour, avec difficulté et gains affichés."
+    },
+    "/akinetix/": {
+      "title": "Akinetix, le moteur qui devine l'œuvre — Animetix",
+      "description": "Pensez à un anime, un manga ou un jeu : le moteur pose les questions les plus informatives et resserre jusqu'à trouver le titre exact."
+    },
+    "/quiz-who/": {
+      "title": "Qui est-ce ? Le quiz personnages — Animetix",
+      "description": "Posez des questions, retournez les portraits qui ne collent pas, puis désignez celui qui reste. Le personnage secret change à chaque partie."
+    },
+    "/blindtest/": {
+      "title": "Blindtest anime et génériques — Animetix",
+      "description": "Quelques secondes d'opening suffisent-elles ? Réglez la session, lancez le disque et enchaînez les génériques jusqu'à ce que l'oreille lâche."
+    },
+    "/covertest/": {
+      "title": "Covertest, la jaquette floutée — Animetix",
+      "description": "La couverture démarre illisible et se précise à chaque essai raté. Reconnaissez le manga tant que l'image reste une devinette et pas un cadeau."
+    },
+    "/undercover/": {
+      "title": "Undercover, jeu d'infiltration — Animetix",
+      "description": "Chacun reçoit un titre, sauf les infiltrés qui en ont un voisin et Mr White qui n'a rien. Décrivez sans vous trahir, votez, éliminez les intrus."
+    },
+    "/codemanga/": {
+      "title": "Code Manga : la grille à décrypter — Animetix",
+      "description": "Deux espions lâchent un indice, leur équipe décode la grille sans réveiller le piège. Créez une salle, partagez le code, jouez à plusieurs."
+    },
+    "/emoji/": {
+      "title": "Emoji Decode, l'œuvre en emojis — Animetix",
+      "description": "Derrière une poignée d'emojis se cache une œuvre. Choisissez le type et la difficulté : les indices vont du plus obscur au plus évident."
+    },
+    "/daily-challenge/": {
+      "title": "Défis du jour : une cible par mode — Animetix",
+      "description": "Chaque jour amène un puzzle par mode de jeu et une seule cible à débusquer. Les points s'accumulent, et les journées passées restent rejouables."
+    },
+    "/clubs/": {
+      "title": "Clubs de fans à rejoindre ou fonder — Animetix",
+      "description": "Des clubs bâtis autour d'un univers ou d'un goût commun. Parcourez ceux qui tournent déjà, demandez à en rejoindre un, ou fondez le vôtre."
+    },
+    "/leaderboard/": {
+      "title": "Classement général des joueurs — Animetix",
+      "description": "Qui a décodé le plus de secrets ? Le classement range les joueurs selon les points gagnés sur l'ensemble des jeux du site, partie après partie."
+    },
+    "/achievements/": {
+      "title": "Hauts faits et grimoire de progression — Animetix",
+      "description": "Chaque énigme résolue, chaque série de victoires laisse une trace. Le grimoire aligne les hauts faits déjà débloqués et ceux qui attendent encore."
+    },
+    "/social/transparency/": {
+      "title": "Transparence IA, les mesures du modèle — Animetix",
+      "description": "Vos retours entraînent le modèle par DPO. Cette page publie ce que ça donne : satisfaction, dérive des vecteurs, face-à-face avec les LLM ouverts."
+    },
+    "/social/open-data/": {
+      "title": "Open Data, les jeux de données publics — Animetix",
+      "description": "Les corpus construits par Animetix, en téléchargement direct ou depuis Hugging Face : format, taille du fichier et date de dernière mise à jour."
+    },
+    "/lab/": {
+      "title": "Research Labs, les laboratoires d'IA — Animetix",
+      "description": "Essaims d'agents, arbres de pensée, voix de synthèse, diffusion d'images : une trentaine de protocoles s'exécutent directement dans le navigateur."
+    },
+    "/research/papers/": {
+      "title": "Papiers de recherche du moteur — Animetix",
+      "description": "Un résumé par publication fondatrice : l'idée d'origine d'abord, puis ce qu'elle fait concrètement une fois câblée dans le produit."
+    },
+    "/guide/archetypes/": {
+      "title": "Guide de l'IA neuro-symbolique — Animetix",
+      "description": "Comment Animetix lit vos goûts : ingestion des métadonnées, stockage hybride SQL, graphe et vecteurs, puis RAG. Le cycle cognitif en six phases."
+    },
+    "/developer/": {
+      "title": "Portail développeur et API REST — Animetix",
+      "description": "Branchez le catalogue, le graphe et les modèles sur vos propres applications : clé d'API, quotas et consommation tiennent dans un seul tableau de bord."
     }
   }
 }

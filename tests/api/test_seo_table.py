@@ -1,4 +1,4 @@
-from animetix.seo.table import load_table, lookup
+from animetix.seo.table import _compose_title, load_table, lookup
 
 
 def test_the_table_is_read_from_the_frontend_locales():
@@ -32,8 +32,22 @@ def test_the_composed_description_depends_on_the_section_not_on_the_page():
 
 
 def test_the_home_path_has_no_segment_to_compose_from():
-    title, _ = lookup("/", "en")
-    assert title == "Animetix"
+    """Le sujet de ce test est le COMPOSEUR, pas `lookup`.
+
+    Il passait par `lookup("/")` tant que « / » n'avait pas de copie rédigée.
+    Depuis que la copie du palier 1 existe, `lookup` sert (correctement) cette
+    copie et ne compose plus rien : le test ne mesurait donc plus le repli
+    qu'il nomme. Il interroge maintenant `_compose_title` directement — ce qui
+    le rend insensible à l'état de la table, donc plus fort qu'avant.
+    """
+    assert _compose_title("/") == "Animetix"
+
+
+def test_the_home_path_serves_its_written_copy_rather_than_the_composed_title():
+    title, description = lookup("/", "en")
+    assert title == load_table("en")["/"]["title"]
+    assert description == load_table("en")["/"]["description"]
+    assert title != "Animetix"  # la copie rédigée, pas le repli composé
 
 
 def test_the_table_is_read_once_and_memoised():
