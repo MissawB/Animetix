@@ -10,7 +10,6 @@ const MangaLibraryPage = lazy(() => import('../../../pages/media/MangaLibraryPag
 
 export const MediaRoutes = () => (
   <>
-    <Route path="/media/:mediaId/" element={<MediaDetailPage />} />
     <Route path="/media/:mediaType/:itemId/" element={<MediaDetailPage />} />
     <Route path="/media/manga/offline/" element={<OfflineMangaPage />} />
     <Route path="/media/manga/library/" element={<MangaLibraryPage />} />

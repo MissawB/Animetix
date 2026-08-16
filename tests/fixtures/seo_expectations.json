@@ -1,0 +1,46 @@
+{
+  "_comment": "Contrat partage entre tests/api/test_seo_coverage.py et frontend/src/seo/__tests__/parity.test.ts. Ne contient QUE des chemins dont la sortie est calculee, jamais redigee — A UNE RESERVE PRES, et c'est le cas limite decrit en fin de commentaire : `/power-station/` est un ALIAS vers `/pricing/`, qui porte lui de la copie redigee ; seuls ses champs CALCULES (`canonical`, `robots`) sont donc epingles ici, et surtout pas sa description. Cette reserve n'invalide pas la regle, elle en delimite le bord. Un champ absent d'un cas est une omission deliberee : il n'est PAS assert par les deux suites, ce n'est pas un oubli a completer. Avant de passer un cas a un resolveur, prefixer `path` par `/` + `lang` (ex. lang=\"fr\" + path=\"/lab/quantum/\" -> \"/fr/lab/quantum/\") : le resolveur attend le prefixe de langue dans le chemin complet, il ne le deduit pas du champ `lang` separement. `fallback_section` nomme la section de `_fallback` (dans le fichier de traduction seo) dont la description doit provenir ; la phrase elle-meme n'est pas figee ici, seule la section choisie l'est. CAS LIMITE, ne pas le remettre : un chemin ALIAS (`animetix.seo.resolver.ALIASES`) dont la CIBLE porte de la copie redigee ne doit JAMAIS etre epingle par `fallback_section`. Sa description vient alors de la copie de la cible, pas du repli compose : l'assertion serait fausse, et l'aligner sur la copie reelle se perimerait a la premiere reecriture. C'est arrive a `/power-station/` -> `/pricing/` des que le palier 1 a ete redige ; la branche alias reste epinglee par `canonical` cote Python et par les tests de parite relative alias/cible cote TypeScript.",
+  "cases": [
+    {
+      "path": "/lab/liquid-neural-networks/",
+      "lang": "fr",
+      "title": "Liquid Neural Networks — Animetix",
+      "robots": "index,follow",
+      "fallback_section": "lab"
+    },
+    {
+      "path": "/lab/quantum/",
+      "lang": "en",
+      "title": "Quantum — Animetix",
+      "robots": "index,follow",
+      "fallback_section": "lab"
+    },
+    {
+      "path": "/notifications/",
+      "lang": "fr",
+      "title": "Notifications — Animetix",
+      "robots": "noindex,follow",
+      "fallback_section": "default"
+    },
+    {
+      "path": "/power-station/",
+      "lang": "fr",
+      "canonical": "https://animetix.xyz/fr/pricing/",
+      "robots": "index,follow"
+    },
+    {
+      "path": "/this/does/not/exist/",
+      "lang": "en",
+      "title": "Exist — Animetix",
+      "robots": "noindex,follow",
+      "fallback_section": "default"
+    },
+    {
+      "path": "/clubs/12/",
+      "lang": "fr",
+      "title": "Clubs — Animetix",
+      "robots": "noindex,follow",
+      "fallback_section": "default"
+    }
+  ]
+}

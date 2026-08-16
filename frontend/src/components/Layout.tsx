@@ -15,6 +15,7 @@ import SettingsDrawer from './layout/SettingsDrawer';
 import Footer from './layout/Footer';
 import { useThemeSync } from './layout/useThemeSync';
 import { installLazyImageRescue } from '../utils/lazyImageRescue';
+import { PageMeta } from '../seo/PageMeta';
 
 const ReactQueryDevtools = import.meta.env.DEV
   ? React.lazy(() =>
@@ -56,49 +57,56 @@ const LayoutContent: React.FC<{ children: ReactNode }> = ({ children }) => {
   }, [toggleSidebar, toggleSettings]);
 
   return (
-    <div className="min-h-screen flex flex-col transition-colors duration-500">
-      {/* OVERLAY (Visible when sidebar or settings drawer is open) */}
-      {(isSidebarOpen || isSettingsOpen) && <SidebarOverlay onClose={handleOverlayClose} />}
+    <>
+      {/* Métadonnées <title>/<meta description> côté client — prend le relais
+          des balises posées par Django pendant la navigation interne (voir
+          frontend/src/seo/PageMeta.tsx). Doit rester au-dessus de tout le
+          reste : chaque route de l'app passe par ce point de montage. */}
+      <PageMeta />
+      <div className="min-h-screen flex flex-col transition-colors duration-500">
+        {/* OVERLAY (Visible when sidebar or settings drawer is open) */}
+        {(isSidebarOpen || isSettingsOpen) && <SidebarOverlay onClose={handleOverlayClose} />}
 
-      {/* SIDEBAR (DRAWER - LEFT) */}
-      <SidebarDrawer
-        isSidebarOpen={isSidebarOpen}
-        isAuthenticated={isAuthenticated}
-        user={user}
-        pathname={location.pathname}
-        toggleSidebar={toggleSidebar}
-      />
+        {/* SIDEBAR (DRAWER - LEFT) */}
+        <SidebarDrawer
+          isSidebarOpen={isSidebarOpen}
+          isAuthenticated={isAuthenticated}
+          user={user}
+          pathname={location.pathname}
+          toggleSidebar={toggleSidebar}
+        />
 
-      {/* SETTINGS DRAWER (RIGHT) */}
-      <SettingsDrawer
-        isSettingsOpen={isSettingsOpen}
-        theme={theme}
-        currentLang={currentLang}
-        toggleSettings={toggleSettings}
-        setTheme={setTheme}
-        setCurrentLang={setCurrentLang}
-      />
+        {/* SETTINGS DRAWER (RIGHT) */}
+        <SettingsDrawer
+          isSettingsOpen={isSettingsOpen}
+          theme={theme}
+          currentLang={currentLang}
+          toggleSettings={toggleSettings}
+          setTheme={setTheme}
+          setCurrentLang={setCurrentLang}
+        />
 
-      {/* SETTINGS FLOATING BUTTON */}
-      <button
-        className="fixed bottom-6 left-6 w-14 h-14 bg-black text-yellow-400 dark:bg-[#0f0f1a] dark:text-surface-text rounded-2xl shadow-2xl flex items-center justify-center text-3xl rotate-45 hover:rotate-0 transition-all duration-500 z-[800] group border border-surface-text/10"
-        onClick={() => toggleSettings()}
-        aria-label="Ouvrir les paramètres"
-      >
-        <Settings className="w-6 h-6 -rotate-45 group-hover:rotate-90 transition-transform duration-700" />
-      </button>
+        {/* SETTINGS FLOATING BUTTON */}
+        <button
+          className="fixed bottom-6 left-6 w-14 h-14 bg-black text-yellow-400 dark:bg-[#0f0f1a] dark:text-surface-text rounded-2xl shadow-2xl flex items-center justify-center text-3xl rotate-45 hover:rotate-0 transition-all duration-500 z-[800] group border border-surface-text/10"
+          onClick={() => toggleSettings()}
+          aria-label="Ouvrir les paramètres"
+        >
+          <Settings className="w-6 h-6 -rotate-45 group-hover:rotate-90 transition-transform duration-700" />
+        </button>
 
-      {/* NAVBAR */}
-      <Navbar />
+        {/* NAVBAR */}
+        <Navbar />
 
-      {location.pathname.startsWith('/admin/') && <AdminNavbar />}
+        {location.pathname.startsWith('/admin/') && <AdminNavbar />}
 
-      {/* CONTENT WRAPPER — les transitions de route vivent dans AnimatedRoutes (AppRouter) */}
-      <main className="flex-grow">{children}</main>
+        {/* CONTENT WRAPPER — les transitions de route vivent dans AnimatedRoutes (AppRouter) */}
+        <main className="flex-grow">{children}</main>
 
-      <Footer />
-      <CompanionOverlay />
-    </div>
+        <Footer />
+        <CompanionOverlay />
+      </div>
+    </>
   );
 };
 

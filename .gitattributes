@@ -1,6 +1,14 @@
 *.npy filter=lfs diff=lfs merge=lfs -text
 *.png filter=lfs diff=lfs merge=lfs -text
 
+# og-default.png doit rester un vrai PNG dans le depot Git normal : le job de
+# deploiement fait son checkout SANS lfs:true, et l'hydratation qui suit copie
+# `frontend/public/*.png` de facon NON recursive — ce fichier, qui vit dans
+# `img/`, ne l'atteint jamais. Sans cette regle, le blob livre en prod est un
+# pointeur texte LFS de 130 octets servi avec `Content-Type: image/png`, et
+# les cartes de partage des 77 pages perdent leur vignette.
+/frontend/public/img/og-default.png -filter -diff -merge
+
 # Large generated data artifacts — stored via Git LFS to keep the core repo light.
 # (kept tracked because they are consumed at runtime by the offline DB / catalog sync)
 data/processed/*.json filter=lfs diff=lfs merge=lfs -text

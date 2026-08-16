@@ -176,7 +176,7 @@ const SeichijunreiMapPage: React.FC = () => {
                         <Navigation className="w-4 h-4 fill-current" /> LANCER L'ITINÉRAIRE
                       </button>
                       <Link
-                        to={`/media/${selectedLoc.media_type}/${selectedLoc.media_id}`}
+                        to={`/media/${selectedLoc.media_type}/${selectedLoc.media_id}/`}
                         className="w-full border-2 border-surface-text/10 text-center py-4 rounded-2xl font-black uppercase text-[10px] tracking-[0.2em] block no-underline hover:bg-gray-50 dark:hover:bg-surface-text/5 transition-colors"
                       >
                         VOIR L'ŒUVRE COMPLÈTE

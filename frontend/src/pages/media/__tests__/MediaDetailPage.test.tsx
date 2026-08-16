@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { vi } from 'vitest';
@@ -50,21 +50,29 @@ const item = {
   related_items: [{ id: '40000', title: 'Saison 2', image: '' }],
 };
 
-const renderPage = (mediaType = 'Anime', itemId = '38000') => {
-  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(
-    <QueryClientProvider client={qc}>
-      <MemoryRouter initialEntries={[`/media/${mediaType}/${itemId}/`]}>
-        <Routes>
-          <Route path="/media/:mediaType/:itemId/" element={<MediaDetailPage />} />
-        </Routes>
-      </MemoryRouter>
-    </QueryClientProvider>,
-  );
-};
+// Extrait de `render(...)` pour pouvoir reconstruire le meme arbre dans un
+// `rerender` (voir le test de navigation fiche -> fiche plus bas) : `render`
+// seul ne permet pas de rejouer la meme forme d'arbre avec un mock modifie.
+const pageTree = (mediaType = 'Anime', itemId = '38000') => (
+  <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <MemoryRouter initialEntries={[`/media/${mediaType}/${itemId}/`]}>
+      <Routes>
+        <Route path="/media/:mediaType/:itemId/" element={<MediaDetailPage />} />
+      </Routes>
+    </MemoryRouter>
+  </QueryClientProvider>
+);
+
+const renderPage = (mediaType = 'Anime', itemId = '38000') => render(pageTree(mediaType, itemId));
 
 beforeEach(() => {
   vi.clearAllMocks();
+  // Sans ce nettoyage, les assertions sur le nombre de <title> passent par
+  // ORDRE D'EXECUTION : un <title> laisse par un test precedent (MediaMeta
+  // n'est jamais demonte entre deux `render`) resterait dans `document.head`
+  // et fausserait `querySelectorAll('title')` du test suivant. Meme garde
+  // que PageMeta.test.tsx et MediaMeta.test.tsx, ses deux voisins directs.
+  document.head.querySelectorAll('title, meta, script, link').forEach((n) => n.remove());
   useAuthStore.setState({ isAuthenticated: false });
   mockedUseMediaDetail.mockReturnValue({
     data: item,
@@ -249,6 +257,63 @@ it('switches between the grid and the character graph', () => {
   expect(screen.queryByText('Gon Freecss')).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: /^grille$/i }));
   expect(screen.getByText('Gon Freecss')).toBeInTheDocument();
+});
+
+it('keeps the previous title during a card-to-card navigation, once the new card resolves', async () => {
+  // Reproduit la vraie sequence de bug : useMediaDetail est indexee sur
+  // [mediaType, itemId] sans placeholderData/keepPreviousData, donc une
+  // navigation fiche -> fiche fait repasser `item` par `undefined` le temps
+  // du refetch et la page rebascule sur le squelette de chargement.
+  const { rerender } = renderPage();
+  await waitFor(() => expect(document.title).toBe('Kimetsu no Yaiba — Animetix'));
+
+  mockedUseMediaDetail.mockReturnValue({
+    data: undefined,
+    isLoading: true,
+    isError: false,
+  } as unknown as ReturnType<typeof useMediaDetail>);
+  rerender(pageTree());
+
+  // Le squelette est bien affiche...
+  expect(screen.queryByRole('heading', { level: 1 })).toBeNull();
+  // ...mais le titre de la fiche precedente reste en tete : MediaMeta n'a
+  // ni ete demonte (il est hisse au-dessus des trois branches), ni rendu
+  // `null` (il retient la derniere oeuvre connue).
+  expect(document.title).toBe('Kimetsu no Yaiba — Animetix');
+
+  mockedUseMediaDetail.mockReturnValue({
+    data: { ...item, id: '40000', title: 'Kimetsu no Yaiba S2' },
+    isLoading: false,
+    isError: false,
+  } as unknown as ReturnType<typeof useMediaDetail>);
+  rerender(pageTree('Anime', '40000'));
+
+  await waitFor(() => expect(document.title).toBe('Kimetsu no Yaiba S2 — Animetix'));
+  expect(document.head.querySelectorAll('title')).toHaveLength(1);
+});
+
+it('drops the previous title on a definitive failure (invalid id from a stale carousel link)', async () => {
+  // A la difference de la navigation transitoire ci-dessus, un echec
+  // definitif (isLoading termine, toujours pas d'oeuvre) ne doit PAS garder
+  // le titre de la fiche precedente : la page reste durablement sur
+  // « Œuvre introuvable », et continuer d'y afficher le titre/OG d'une
+  // autre oeuvre serait faux -- partager ce lien afficherait la vignette
+  // d'une œuvre qui n'est pas celle demandee.
+  const { rerender } = renderPage();
+  await waitFor(() => expect(document.title).toBe('Kimetsu no Yaiba — Animetix'));
+
+  mockedUseMediaDetail.mockReturnValue({
+    data: undefined,
+    isLoading: false,
+    isError: true,
+  } as unknown as ReturnType<typeof useMediaDetail>);
+  rerender(pageTree('Anime', '999999'));
+
+  expect(screen.getByText(/œuvre introuvable/i)).toBeInTheDocument();
+  await waitFor(() => expect(document.title).not.toBe('Kimetsu no Yaiba — Animetix'));
+  expect(document.title).toBe('Œuvre introuvable — Animetix');
+  expect(document.head.querySelector('meta[property="og:title"]')).toBeNull();
+  expect(document.head.querySelector('meta[name="description"]')).toBeNull();
 });
 
 it('hides the expand button when every character is already shown', () => {

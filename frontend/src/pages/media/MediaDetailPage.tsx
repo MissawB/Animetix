@@ -16,6 +16,7 @@ import { CharacterGrid } from './components/CharacterGrid';
 import { CharacterGraph } from './components/CharacterGraph';
 import { RelatedCarousel } from './components/RelatedCarousel';
 import { MediaDetail } from '../../types';
+import { MediaMeta } from '../../seo/MediaMeta';
 
 /** Bande technique façon achevé d'imprimer : le registre factuel de l'œuvre. */
 const Colophon: React.FC<{ item: MediaDetail }> = ({ item }) => {
@@ -228,15 +229,23 @@ const MediaDetailPage: React.FC = () => {
     isError: boolean;
   };
 
-  if (isLoading)
-    return (
+  // Echec DEFINITIF (chargement termine, toujours pas d'oeuvre) par
+  // opposition au chargement transitoire d'une navigation fiche -> fiche
+  // (ou `item` repasse aussi par `undefined`, mais `isLoading` reste vrai).
+  // Voir `MediaMeta` (`seo/MediaMeta.tsx`) : c'est cette distinction qui lui
+  // permet de savoir s'il doit retenir la derniere oeuvre connue ou
+  // l'abandonner au profit d'un titre « introuvable ».
+  const notFound = !isLoading && (isError || !item);
+
+  let content: React.ReactNode;
+  if (isLoading) {
+    content = (
       <div className="mx-auto max-w-7xl px-6 py-16">
         <CardSkeleton />
       </div>
     );
-
-  if (isError || !item)
-    return (
+  } else if (isError || !item) {
+    content = (
       <div className="mx-auto max-w-7xl px-6 py-32 text-center">
         <h2 className="mb-6 font-manga text-4xl font-black uppercase italic text-accent-ink">
           {t('media.detail.not_found', 'Œuvre introuvable')}
@@ -249,69 +258,93 @@ const MediaDetailPage: React.FC = () => {
         </Button>
       </div>
     );
+  } else {
+    content = (
+      <AnimatedPage>
+        <DetailHero item={item} mediaType={mediaType || 'Anime'} itemId={itemId || ''} />
 
+        <div className="relative z-10 mx-auto max-w-7xl space-y-12 px-4 pb-24 sm:px-6">
+          <section className="pt-8">
+            <Colophon item={item} />
+          </section>
+
+          <section>
+            <SectionHeader title="Synopsis" />
+            <p className="max-w-3xl text-sm font-medium leading-relaxed">
+              {item.description ||
+                t('media.detail.no_synopsis', 'Aucun synopsis disponible dans le Nexus.')}
+            </p>
+          </section>
+
+          <CharactersSection key={`${mediaType}-${itemId}`} mediaType={mediaType} itemId={itemId} />
+
+          {mediaType?.toLowerCase() === 'manga' && itemId && (
+            <>
+              <ChapterList mediaId={itemId} mediaTitle={item.title} />
+              <TrackerLinkCard mediaId={itemId} />
+            </>
+          )}
+
+          {item.seiyuu && item.seiyuu.length > 0 && (
+            <section>
+              <SectionHeader title={t('media.detail.seiyuu', 'Seiyuu')} />
+              <SeiyuuGrid seiyuu={item.seiyuu} />
+            </section>
+          )}
+
+          {item.micro_tags && item.micro_tags.length > 0 && (
+            <section>
+              <SectionHeader title={t('media.detail.micro_tags', 'Micro-Tags IA')} />
+              <div className="flex flex-wrap gap-2">
+                {item.micro_tags.slice(0, 10).map((tag: string) => (
+                  <span
+                    key={tag}
+                    className="rounded-sm border border-shu/40 px-2.5 py-1 text-[9px] font-bold uppercase tracking-widest text-accent-ink"
+                  >
+                    {tag}
+                  </span>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {item.related_items && item.related_items.length > 0 && (
+            <section className="!mt-20">
+              <SectionHeader
+                title={t('media.detail.related_works', 'Œuvres Liées dans le Graphe')}
+              />
+              <RelatedCarousel items={item.related_items} mediaType={mediaType || 'Anime'} />
+            </section>
+          )}
+        </div>
+
+        <style>{`
+          .no-scrollbar::-webkit-scrollbar { display: none; }
+          .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        `}</style>
+      </AnimatedPage>
+    );
+  }
+
+  // `MediaMeta` est hisse au-dessus des trois branches de rendu (chargement,
+  // erreur, succes) : c'est un frere fixe en tete du fragment, jamais dans
+  // une branche conditionnelle, pour rester une instance continue sur toute
+  // la vie de `mediaType`/`itemId`. Entre deux fiches, `useMediaDetail` fait
+  // repasser `item` par `undefined` le temps du refetch (pas de
+  // placeholderData/keepPreviousData) et la page rebascule sur le squelette
+  // -- si `MediaMeta` n'existait que dans la branche succes (ou si sa racine
+  // changeait de type entre les branches), ce changement le demonterait et
+  // React retirerait les balises qu'il avait hissees pour l'oeuvre
+  // precedente, alors que rien de nouveau n'est encore la pour les
+  // remplacer. Rester monte ne suffit pas a lui seul (avec `item` undefined
+  // il rendrait quand meme `null`) : c'est la retention interne de
+  // `MediaMeta` (voir `seo/MediaMeta.tsx`) qui comble le reste en gardant
+  // l'affichage de l'oeuvre precedente jusqu'a l'arrivee de la suivante.
   return (
-    <AnimatedPage>
-      <DetailHero item={item} mediaType={mediaType || 'Anime'} itemId={itemId || ''} />
-
-      <div className="relative z-10 mx-auto max-w-7xl space-y-12 px-4 pb-24 sm:px-6">
-        <section className="pt-8">
-          <Colophon item={item} />
-        </section>
-
-        <section>
-          <SectionHeader title="Synopsis" />
-          <p className="max-w-3xl text-sm font-medium leading-relaxed">
-            {item.description ||
-              t('media.detail.no_synopsis', 'Aucun synopsis disponible dans le Nexus.')}
-          </p>
-        </section>
-
-        <CharactersSection key={`${mediaType}-${itemId}`} mediaType={mediaType} itemId={itemId} />
-
-        {mediaType?.toLowerCase() === 'manga' && itemId && (
-          <>
-            <ChapterList mediaId={itemId} mediaTitle={item.title} />
-            <TrackerLinkCard mediaId={itemId} />
-          </>
-        )}
-
-        {item.seiyuu && item.seiyuu.length > 0 && (
-          <section>
-            <SectionHeader title={t('media.detail.seiyuu', 'Seiyuu')} />
-            <SeiyuuGrid seiyuu={item.seiyuu} />
-          </section>
-        )}
-
-        {item.micro_tags && item.micro_tags.length > 0 && (
-          <section>
-            <SectionHeader title={t('media.detail.micro_tags', 'Micro-Tags IA')} />
-            <div className="flex flex-wrap gap-2">
-              {item.micro_tags.slice(0, 10).map((tag: string) => (
-                <span
-                  key={tag}
-                  className="rounded-sm border border-shu/40 px-2.5 py-1 text-[9px] font-bold uppercase tracking-widest text-accent-ink"
-                >
-                  {tag}
-                </span>
-              ))}
-            </div>
-          </section>
-        )}
-
-        {item.related_items && item.related_items.length > 0 && (
-          <section className="!mt-20">
-            <SectionHeader title={t('media.detail.related_works', 'Œuvres Liées dans le Graphe')} />
-            <RelatedCarousel items={item.related_items} mediaType={mediaType || 'Anime'} />
-          </section>
-        )}
-      </div>
-
-      <style>{`
-        .no-scrollbar::-webkit-scrollbar { display: none; }
-        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-      `}</style>
-    </AnimatedPage>
+    <>
+      <MediaMeta item={item} notFound={notFound} />
+      {content}
+    </>
   );
 };
 
