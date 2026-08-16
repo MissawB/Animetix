@@ -67,6 +67,12 @@ const renderPage = (mediaType = 'Anime', itemId = '38000') => render(pageTree(me
 
 beforeEach(() => {
   vi.clearAllMocks();
+  // Sans ce nettoyage, les assertions sur le nombre de <title> passent par
+  // ORDRE D'EXECUTION : un <title> laisse par un test precedent (MediaMeta
+  // n'est jamais demonte entre deux `render`) resterait dans `document.head`
+  // et fausserait `querySelectorAll('title')` du test suivant. Meme garde
+  // que PageMeta.test.tsx et MediaMeta.test.tsx, ses deux voisins directs.
+  document.head.querySelectorAll('title, meta, script, link').forEach((n) => n.remove());
   useAuthStore.setState({ isAuthenticated: false });
   mockedUseMediaDetail.mockReturnValue({
     data: item,
