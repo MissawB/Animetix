@@ -64,15 +64,73 @@ describe('parite des resolveurs', () => {
   // (`animetix.seo.resolver.ALIASES`) que react-router ne traverse jamais —
   // une page alias chargée à froid doit rendre le même titre que sa cible,
   // sinon Django et React se contredisent sur la même URL après montage.
+  //
+  // Titre et description sont deux `it` séparés à dessein : vitest arrête un
+  // test à sa première assertion en échec, donc les regrouper dans un seul
+  // `it('...titre et description...')` masquerait silencieusement la
+  // seconde assertion dès que la première échoue (constaté par mutation :
+  // voir task-11-report.md, fix round 1).
   describe('alias (perimetre ajoute vs. brief)', () => {
     it.each(Object.entries(ALIASES))(
-      '%s rend le meme titre et la meme description que sa cible %s',
+      '%s rend le meme titre que sa cible %s',
       (aliasPath, targetPath) => {
         const table = tableFor('fr');
         const aliasMeta = resolvePageMetadata(aliasPath, 'fr', table);
         const targetMeta = resolvePageMetadata(targetPath, 'fr', table);
         expect(aliasMeta?.title).toBe(targetMeta?.title);
+      },
+    );
+
+    // Vacant AUJOURD'HUI et annoncé comme tel : `composeDescription` classe
+    // par le PREMIER segment du chemin, donc chaque paire alias/cible tombe
+    // déjà sur la même section `_fallback` (ex. `/lab/tot/` et
+    // `/lab/tree-of-thoughts/` -> "lab") même SANS résolution d'alias — cette
+    // assertion ne peut donc rien attraper tant qu'aucune des trois cibles
+    // n'a de copie rédigée dans la table (aujourd'hui aucune ne l'a). Elle
+    // devient discriminante dès qu'une cible obtient une entrée explicite
+    // {title, description} — /pricing/ à la tâche suivante — puisqu'alors
+    // seule la résolution d'alias fait lire cette entrée plutôt que
+    // retomber sur le repli composé. Gardée séparément pour attraper cette
+    // régression future sans dépendre d'un réordonnancement d'assertions.
+    it.each(Object.entries(ALIASES))(
+      '%s rend la meme description que sa cible %s (vacant tant que la cible compose)',
+      (aliasPath, targetPath) => {
+        const table = tableFor('fr');
+        const aliasMeta = resolvePageMetadata(aliasPath, 'fr', table);
+        const targetMeta = resolvePageMetadata(targetPath, 'fr', table);
         expect(aliasMeta?.description).toBe(targetMeta?.description);
+      },
+    );
+
+    // Preuve que la résolution d'alias sert bien la description de la
+    // CIBLE (pas seulement son titre) : table fabriquée avec une entrée
+    // explicite, indépendante de l'état actuel de la copie rédigée. Ce test
+    // mord aujourd'hui — contrairement au précédent — et c'est lui qui donne
+    // la preuve de mutation pour le volet description.
+    it('sert la description de la cible quand celle-ci a une entree explicite (preuve independante de la copie reelle)', () => {
+      const table: SeoTable = {
+        '/pricing/': { title: 'Titre Pricing', description: 'Description Pricing' },
+      };
+      const meta = resolvePageMetadata('/power-station/', 'fr', table);
+      expect(meta).toEqual({ title: 'Titre Pricing', description: 'Description Pricing' });
+    });
+  });
+
+  // AJOUT DE PÉRIMÈTRE : deux entrées réelles de `STATIC_PATHS`
+  // (`/media/manga/library/`, `/media/manga/offline/`) ont la FORME d'une
+  // fiche d'œuvre (`/media/<type>/<id>/`). Sans l'exception posée dans
+  // `resolve.ts`, le motif DYNAMIC les classe comme « possédées par la page
+  // » : `resolvePageMetadata` rend `null`, `PageMeta` s'efface, et la tête
+  // perd son titre après une navigation interne vers l'une d'elles — même
+  // collision que celle déjà réglée côté Python (STATIC_PATHS vérifié avant
+  // MEDIA_PATH_RE dans `resolver.py`).
+  describe('collision fiche/statique (perimetre ajoute vs. brief)', () => {
+    it.each(['/media/manga/library/', '/media/manga/offline/'])(
+      '%s resout vers un titre compose, pas vers null',
+      (staticPath) => {
+        const meta = resolvePageMetadata(staticPath, 'fr', tableFor('fr'));
+        expect(meta).not.toBeNull();
+        expect(meta?.title).toBeTruthy();
       },
     );
   });
