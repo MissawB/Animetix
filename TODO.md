@@ -167,6 +167,26 @@
       _(isolé 2026-08-08 en fermant les littéraux JS)_ même dette, autre forme :
       des couleurs codées en dur dans des `className`. Le garde-fou les tolère
       avec un compte FIGÉ (`FROZEN`), donc leur nombre ne peut plus croître.
+      **⚠️ Cette dernière phrase était fausse, et corrigée le 2026-08-16.**
+      `nightInks.guard` fige SEPT valeurs nommées, et il les tient au chiffre
+      près (314 le 09, 314 le 16). Mais un compte figé sur sept valeurs ne dit
+      rien de la huitième : mesuré aux deux mêmes dates, le total **toutes
+      couleurs** est passé de **436 à 492 — +56 en une semaine**, dont la
+      totalité en `features/research/` sous la forme d'une paire clair/sombre
+      écrite à la main, `text-[#6B7280] dark:text-[#767C8C]`, posée 51 fois.
+      `#767C8C` est un voisin immédiat du graphite gelé `#8F94A5` : assez proche
+      pour se lire comme le même gris, assez différent pour être invisible au
+      garde. La dette n'avait pas cessé de croître, elle avait changé de
+      couleur. **Réglé** par `frontend/src/__tests__/arbitraryHex.guard.test.ts`,
+      qui ne connaît aucune valeur mais la FORME `-[#hex]` (même contrat : figé
+      par fichier, entrée périmée = échec, fichier absent = zéro), et par la
+      conversion de la paire vers `text-surface-muted` — **492 → 392**. Cette
+      conversion n'était pas cosmétique : sur `bg-surface-bg`, `#6B7280` mesurait
+      **3,89:1** en édition claire, **sous le plancher AA de 4,5:1**, en portant
+      du texte de 10-11 px ; le token y mesure 5,05, et 6,47 en nuit contre 4,68.
+      Même forme que le cas `OrphanedSourcesBanner` ci-dessous — une nouvelle
+      instance, pas une récidive. _Le reste de l'item (les 314 encres) est
+      inchangé et reste à faire._
       Attention : `shu` et `kon` sont des encres invariantes légitimes, et l'or
       mesure 1.40:1 sur papier — le tri se fait rôle par rôle, jamais hex par hex.
       **Le critère de tri n'est pas le rôle du texte, c'est la surface qui le
