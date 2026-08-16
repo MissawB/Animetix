@@ -7,7 +7,12 @@ from django.core.cache import cache
 
 from .metadata import PageMetadata, absolute_url
 
-MEDIA_PATH_RE = re.compile(r"^/media/(?P<media_type>[^/]+)/(?P<external_id>[^/]+)/$")
+# Segments bornés à 64 caractères : un visiteur anonyme ne doit pas pouvoir
+# fabriquer, via l'URL, des clés de cache négatif d'une heure et de longueur
+# arbitraire dans le Redis qui sert aussi les sessions.
+MEDIA_PATH_RE = re.compile(
+    r"^/media/(?P<media_type>[^/]{1,64})/(?P<external_id>[^/]{1,64})/$"
+)
 
 SCHEMA_TYPES = {"Anime": "TVSeries", "Movie": "Movie", "Manga": "Book"}
 OG_TYPES = {"Anime": "video.tv_show", "Movie": "video.movie", "Manga": "book"}
