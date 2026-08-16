@@ -117,13 +117,13 @@ const ResearchPapersPage: React.FC = () => {
       <div className="mx-auto max-w-5xl px-6 md:px-10">
         {/* ── Entête : la bande de corpus tient lieu de hero ─────────────── */}
         <header className="animate-register-rise">
-          <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#6B7280] dark:text-[#767C8C]">
+          <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-surface-muted">
             Bibliographie · {researchPapers.length} références
           </p>
           <h1 className="manga-font mt-3 text-4xl font-black uppercase italic tracking-tighter md:text-6xl">
             Papiers de <span className="text-accent-ink">recherche</span>
           </h1>
-          <p className="mt-5 max-w-2xl text-base leading-relaxed text-[#6B7280] dark:text-[#767C8C]">
+          <p className="mt-5 max-w-2xl text-base leading-relaxed text-surface-muted">
             Les publications sur lesquelles le moteur d&apos;Animetix est construit. Pour chacune :
             le concept, et ce qu&apos;il fait concrètement dans le produit.
           </p>
@@ -134,22 +134,19 @@ const ResearchPapersPage: React.FC = () => {
             <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
               <h2
                 id="corpus-heading"
-                className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#6B7280] dark:text-[#767C8C]"
+                className="font-mono text-[11px] uppercase tracking-[0.18em] text-surface-muted"
               >
                 Un point par publication, par mois de parution
               </h2>
               {/* Légende : l'état de sélection ne se lit jamais à la couleur seule. */}
-              <p className="flex items-center gap-4 font-mono text-[11px] text-[#6B7280] dark:text-[#767C8C]">
+              <p className="flex items-center gap-4 font-mono text-[11px] text-surface-muted">
                 <span className="flex items-center gap-1.5">
                   <span className="h-2 w-2 rounded-full bg-shu" aria-hidden />
                   {filtered.length} affichée{filtered.length > 1 ? 's' : ''}
                 </span>
                 {filtered.length < researchPapers.length && (
                   <span className="flex items-center gap-1.5">
-                    <span
-                      className="h-2 w-2 rounded-full bg-[#6B7280] dark:bg-[#767C8C]"
-                      aria-hidden
-                    />
+                    <span className="h-2 w-2 rounded-full bg-surface-muted" aria-hidden />
                     {researchPapers.length - filtered.length} hors sélection
                   </span>
                 )}
@@ -175,7 +172,7 @@ const ResearchPapersPage: React.FC = () => {
         <div className="sticky top-20 z-30 -mx-6 mt-10 border-y border-surface-text/10 bg-surface-bg/95 px-6 py-4 backdrop-blur md:-mx-10 md:px-10">
           <div className="relative">
             <Search
-              className="pointer-events-none absolute left-0 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B7280] dark:text-[#767C8C]"
+              className="pointer-events-none absolute left-0 top-1/2 h-4 w-4 -translate-y-1/2 text-surface-muted"
               aria-hidden
             />
             <input
@@ -186,7 +183,7 @@ const ResearchPapersPage: React.FC = () => {
               onChange={(event) => setSearchQuery(event.target.value)}
               /* Filet permanent de 2px : le champ se lit comme un champ, et le
                  focus se voit sans décaler la mise en page. */
-              className="w-full border-0 border-b-2 border-surface-text/15 bg-transparent py-2 pl-7 pr-4 text-base outline-none transition-colors placeholder:text-[#6B7280] focus:border-shu dark:placeholder:text-[#767C8C]"
+              className="w-full border-0 border-b-2 border-surface-text/15 bg-transparent py-2 pl-7 pr-4 text-base outline-none transition-colors placeholder:text-surface-muted focus:border-shu"
             />
           </div>
           <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2">
@@ -201,7 +198,7 @@ const ResearchPapersPage: React.FC = () => {
                   className={`group flex items-baseline gap-1.5 rounded-sm text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-shu ${
                     isActive
                       ? 'font-semibold text-accent-ink'
-                      : 'text-[#6B7280] hover:text-surface-text dark:text-[#767C8C]'
+                      : 'text-surface-muted hover:text-surface-text'
                   }`}
                 >
                   {category.label}
@@ -224,7 +221,7 @@ const ResearchPapersPage: React.FC = () => {
                   <p className="manga-font text-3xl font-black italic leading-none tracking-tighter text-surface-muted">
                     {year === 'undated' ? '—' : year}
                   </p>
-                  <p className="mt-1 font-mono text-[11px] text-[#6B7280] dark:text-[#767C8C]">
+                  <p className="mt-1 font-mono text-[11px] text-surface-muted">
                     {entries.length} réf.
                   </p>
                 </div>
@@ -241,7 +238,7 @@ const ResearchPapersPage: React.FC = () => {
                           href={paper.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="group inline-flex items-baseline gap-1 font-mono text-xs text-[#6B7280] transition-colors hover:text-accent-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-shu dark:text-[#767C8C]"
+                          className="group inline-flex items-baseline gap-1 font-mono text-xs text-surface-muted transition-colors hover:text-accent-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-shu"
                         >
                           {paper.source.replace('arXiv:', '')}
                           <ArrowUpRight
@@ -250,16 +247,13 @@ const ResearchPapersPage: React.FC = () => {
                           />
                           <span className="sr-only">— ouvrir sur arXiv (nouvel onglet)</span>
                         </a>
-                        <span
-                          className="font-mono text-[11px] text-[#6B7280] dark:text-[#767C8C]"
-                          aria-hidden
-                        >
+                        <span className="font-mono text-[11px] text-surface-muted" aria-hidden>
                           ·
                         </span>
-                        <span className="font-mono text-[11px] text-[#6B7280] dark:text-[#767C8C]">
+                        <span className="font-mono text-[11px] text-surface-muted">
                           {date ? `${MONTHS[date.month - 1]} ${date.year}` : 'date inconnue'}
                         </span>
-                        <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#6B7280]/70 dark:text-[#767C8C]/70">
+                        <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-surface-muted/70">
                           {CATEGORY_SHORT[paper.category] ?? paper.category}
                         </span>
                         {/* La seule encre de la ligne de méta. Le registre promet que
@@ -277,7 +271,7 @@ const ResearchPapersPage: React.FC = () => {
                         {paper.title}
                       </h3>
 
-                      <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-[#6B7280] dark:text-[#767C8C]">
+                      <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-surface-muted">
                         {paper.keyConcept}
                       </p>
 
@@ -302,7 +296,7 @@ const ResearchPapersPage: React.FC = () => {
                         </p>
                         {paper.benchmark && (
                           <div className="mt-3">
-                            <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#6B7280] dark:text-[#767C8C]">
+                            <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-surface-muted">
                               Mesuré
                               <span className="normal-case tracking-normal">
                                 {' — '}
@@ -314,9 +308,7 @@ const ResearchPapersPage: React.FC = () => {
                                 <div
                                   key={row.label}
                                   className={`flex flex-wrap items-baseline justify-between gap-x-6 gap-y-0.5 text-sm ${
-                                    row.measured
-                                      ? 'font-semibold'
-                                      : 'text-[#6B7280] dark:text-[#767C8C]'
+                                    row.measured ? 'font-semibold' : 'text-surface-muted'
                                   }`}
                                 >
                                   <dt>{row.label}</dt>
@@ -354,7 +346,7 @@ const ResearchPapersPage: React.FC = () => {
         ) : (
           <div className="mt-4 border-t border-surface-text/10 py-24 text-center">
             <p className="text-lg font-semibold">Aucun papier trouvé pour cette recherche.</p>
-            <p className="mx-auto mt-2 max-w-md text-sm text-[#6B7280] dark:text-[#767C8C]">
+            <p className="mx-auto mt-2 max-w-md text-sm text-surface-muted">
               La recherche porte sur le titre et le concept clé. Essayez un terme plus court, ou
               repartez du corpus complet.
             </p>
@@ -374,7 +366,7 @@ const ResearchPapersPage: React.FC = () => {
             <button
               type="button"
               onClick={resetFilters}
-              className="font-mono text-xs text-[#6B7280] underline-offset-4 transition-colors hover:text-accent-ink hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-shu dark:text-[#767C8C]"
+              className="font-mono text-xs text-surface-muted underline-offset-4 transition-colors hover:text-accent-ink hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-shu"
             >
               Réinitialiser les filtres
             </button>
@@ -383,15 +375,15 @@ const ResearchPapersPage: React.FC = () => {
 
         {/* ── Colophon : la règle d'entrée dans cette liste ───────────────── */}
         <section className="mt-20 border-t border-surface-text/10 pt-8">
-          <h2 className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#6B7280] dark:text-[#767C8C]">
+          <h2 className="font-mono text-[11px] uppercase tracking-[0.18em] text-surface-muted">
             Comment cette liste évolue
           </h2>
-          <p className="mt-4 max-w-2xl text-sm leading-relaxed text-[#6B7280] dark:text-[#767C8C]">
+          <p className="mt-4 max-w-2xl text-sm leading-relaxed text-surface-muted">
             Une publication entre dans ce registre quand son concept tourne réellement dans le
             moteur — pas quand elle est lue. Chaque entrée cite ce qu&apos;elle fait en production.
             Les travaux évalués puis écartés n&apos;y figurent pas.
           </p>
-          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[#6B7280] dark:text-[#767C8C]">
+          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-surface-muted">
             Une entrée porte parfois la mention{' '}
             <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-accent-ink">
               câblé — pas déployé

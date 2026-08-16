@@ -27,10 +27,10 @@ const Figure: React.FC<{
 }> = ({ label, children, emphasis }) => (
   <p
     className={`font-mono text-sm tabular-nums ${
-      emphasis ? 'font-semibold text-surface-text' : 'text-[#6B7280] dark:text-[#767C8C]'
+      emphasis ? 'font-semibold text-surface-text' : 'text-surface-muted'
     }`}
   >
-    <span className="mr-1.5 text-[10px] font-normal uppercase tracking-[0.14em] text-[#6B7280] dark:text-[#767C8C] md:hidden">
+    <span className="mr-1.5 text-[10px] font-normal uppercase tracking-[0.14em] text-surface-muted md:hidden">
       {label}
     </span>
     {children}
@@ -73,7 +73,7 @@ const LedgerRow: React.FC<{
         tone={emphasis ? 'left' : 'full'}
       />
       {note && (
-        <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.14em] text-[#6B7280] dark:text-[#767C8C]">
+        <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.14em] text-surface-muted">
           {note}
         </p>
       )}
@@ -112,7 +112,7 @@ export const CandidateTable: React.FC<{ rows: CandidateQuestion[] }> = ({ rows }
       {['Question', 'Axe', 'Couverture', 'Gain'].map((label) => (
         <p
           key={label}
-          className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#6B7280] dark:text-[#767C8C]"
+          className="font-mono text-[10px] uppercase tracking-[0.14em] text-surface-muted"
         >
           {label}
         </p>
@@ -131,13 +131,13 @@ export const CandidateTable: React.FC<{ rows: CandidateQuestion[] }> = ({ rows }
             </span>
           )}
         </p>
-        <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#6B7280] dark:text-[#767C8C]">
+        <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-surface-muted">
           {row.namespace}
         </p>
         {/* Sous ~700 px les colonnes disparaissent : sans ces intitulés, « 51,0 % »
             et « 0,5308 » se retrouvent l'un sous l'autre sans rien qui les
             distingue. Un chiffre sans son étiquette ne veut rien dire. */}
-        <p className="font-mono text-sm tabular-nums text-[#6B7280] dark:text-[#767C8C]">
+        <p className="font-mono text-sm tabular-nums text-surface-muted">
           <span className="mr-1.5 text-[10px] uppercase tracking-[0.14em] md:hidden">
             couverture
           </span>
@@ -145,10 +145,10 @@ export const CandidateTable: React.FC<{ rows: CandidateQuestion[] }> = ({ rows }
         </p>
         <p
           className={`font-mono text-sm tabular-nums ${
-            row.chosen ? 'font-semibold text-accent-ink' : 'text-[#6B7280] dark:text-[#767C8C]'
+            row.chosen ? 'font-semibold text-accent-ink' : 'text-surface-muted'
           }`}
         >
-          <span className="mr-1.5 text-[10px] font-normal uppercase tracking-[0.14em] text-[#6B7280] dark:text-[#767C8C] md:hidden">
+          <span className="mr-1.5 text-[10px] font-normal uppercase tracking-[0.14em] text-surface-muted md:hidden">
             gain
           </span>
           {bits(row.bits, 4)}
@@ -178,7 +178,7 @@ export const DeliveredTable: React.FC<{ rows: DeliveredResult[] }> = ({ rows }) 
       ].map((label) => (
         <p
           key={label}
-          className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#6B7280] dark:text-[#767C8C]"
+          className="font-mono text-[10px] uppercase tracking-[0.14em] text-surface-muted"
         >
           {label}
         </p>

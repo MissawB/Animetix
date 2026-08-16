@@ -14,18 +14,13 @@ import {
 } from '../data/bedLlmApplication';
 
 const SectionLabel: React.FC<{ id: string; children: React.ReactNode }> = ({ id, children }) => (
-  <h2
-    id={id}
-    className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#6B7280] dark:text-[#767C8C]"
-  >
+  <h2 id={id} className="font-mono text-[11px] uppercase tracking-[0.18em] text-surface-muted">
     {children}
   </h2>
 );
 
 const Lede: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <p className="mt-4 max-w-2xl text-sm leading-relaxed text-[#6B7280] dark:text-[#767C8C]">
-    {children}
-  </p>
+  <p className="mt-4 max-w-2xl text-sm leading-relaxed text-surface-muted">{children}</p>
 );
 
 /**
@@ -45,7 +40,7 @@ const BedLlmApplicationPage: React.FC = () => (
     <div className="mx-auto max-w-5xl px-6 md:px-10">
       <Link
         to="/research/papers/"
-        className="group inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.16em] text-[#6B7280] transition-colors hover:text-accent-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-shu dark:text-[#767C8C]"
+        className="group inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.16em] text-surface-muted transition-colors hover:text-accent-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-shu"
       >
         <ArrowLeft
           className="h-3 w-3 transition-transform group-hover:-translate-x-0.5"
@@ -56,7 +51,7 @@ const BedLlmApplicationPage: React.FC = () => (
 
       {/* ── Entête : la transformation tient lieu de thèse ───────────────── */}
       <header className="animate-register-rise mt-8">
-        <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#6B7280] dark:text-[#767C8C]">
+        <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-surface-muted">
           Application · BED-LLM · arXiv:2508.21184
         </p>
         <h1 className="manga-font mt-3 text-4xl font-black uppercase italic leading-[0.95] tracking-tighter md:text-6xl">
@@ -73,7 +68,7 @@ const BedLlmApplicationPage: React.FC = () => (
           modèle, aucun GPU, un calcul exact à chaque tour.
         </p>
 
-        <dl className="mt-8 flex flex-wrap gap-x-10 gap-y-3 border-t border-surface-text/10 pt-5 font-mono text-[11px] uppercase tracking-[0.14em] text-[#6B7280] dark:text-[#767C8C]">
+        <dl className="mt-8 flex flex-wrap gap-x-10 gap-y-3 border-t border-surface-text/10 pt-5 font-mono text-[11px] uppercase tracking-[0.14em] text-surface-muted">
           <div className="flex items-baseline gap-2">
             <dt>Œuvres candidates</dt>
             <dd className="tabular-nums text-surface-text">{WORKED_TURN.items}</dd>
@@ -124,19 +119,17 @@ const BedLlmApplicationPage: React.FC = () => (
               className="grid gap-x-8 border-t border-surface-text/10 py-6 lg:grid-cols-2"
             >
               <div>
-                <dt className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#6B7280] dark:text-[#767C8C]">
+                <dt className="font-mono text-[10px] uppercase tracking-[0.16em] text-surface-muted">
                   Dans le papier
                 </dt>
-                <dd className="mt-1.5 text-sm leading-relaxed text-[#6B7280] dark:text-[#767C8C]">
-                  {row.paper}
-                </dd>
+                <dd className="mt-1.5 text-sm leading-relaxed text-surface-muted">{row.paper}</dd>
               </div>
               <div className="mt-4 lg:mt-0">
                 <dt className="font-mono text-[10px] uppercase tracking-[0.16em] text-accent-ink">
                   Dans le moteur
                 </dt>
                 <dd className="mt-1.5 text-sm font-semibold leading-relaxed">{row.engine}</dd>
-                <dd className="mt-2 border-l-2 border-shu pl-3 text-sm leading-relaxed text-[#6B7280] dark:text-[#767C8C]">
+                <dd className="mt-2 border-l-2 border-shu pl-3 text-sm leading-relaxed text-surface-muted">
                   {row.why}
                 </dd>
               </div>
@@ -167,7 +160,7 @@ const BedLlmApplicationPage: React.FC = () => (
           {WORKED_TURN.maxQuestions} questions plutôt que neuf.
         </p>
 
-        <h3 className="mt-12 font-mono text-[11px] uppercase tracking-[0.18em] text-[#6B7280] dark:text-[#767C8C]">
+        <h3 className="mt-12 font-mono text-[11px] uppercase tracking-[0.18em] text-surface-muted">
           Les candidates de ce tour
         </h3>
         <Lede>
@@ -177,7 +170,7 @@ const BedLlmApplicationPage: React.FC = () => (
         <div className="mt-6">
           <CandidateTable rows={candidateQuestions} />
         </div>
-        <p className="mt-6 max-w-2xl text-sm leading-relaxed text-[#6B7280] dark:text-[#767C8C]">
+        <p className="mt-6 max-w-2xl text-sm leading-relaxed text-surface-muted">
           La dernière ligne montre ce que le calcul écarte : un studio que deux œuvres sur mille
           partagent rapporte cent fois moins qu&apos;une question qui coupe le catalogue en deux.
           C&apos;est le seul critère — la couverture décide, pas la catégorie.
@@ -198,7 +191,7 @@ const BedLlmApplicationPage: React.FC = () => (
                 <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-accent-ink">
                   {axis.namespace}
                 </span>
-                <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#6B7280] dark:text-[#767C8C]">
+                <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-surface-muted">
                   {axis.source}
                 </span>
               </dt>
@@ -224,7 +217,7 @@ const BedLlmApplicationPage: React.FC = () => (
               className="grid gap-x-10 border-t border-surface-text/10 py-6 lg:grid-cols-[16rem_1fr]"
             >
               <dt className="mb-2 font-semibold leading-snug lg:mb-0">{decision.title}</dt>
-              <dd className="max-w-2xl text-sm leading-relaxed text-[#6B7280] dark:text-[#767C8C]">
+              <dd className="max-w-2xl text-sm leading-relaxed text-surface-muted">
                 {decision.body}
               </dd>
             </div>
@@ -254,34 +247,32 @@ const BedLlmApplicationPage: React.FC = () => (
           parties sur le catalogue entier.
         </p>
 
-        <h3 className="mt-12 font-mono text-[11px] uppercase tracking-[0.18em] text-[#6B7280] dark:text-[#767C8C]">
+        <h3 className="mt-12 font-mono text-[11px] uppercase tracking-[0.18em] text-surface-muted">
           Ce que coûte une question
         </h3>
         <dl className="mt-6 flex flex-wrap gap-x-12 gap-y-4">
           <div>
-            <dt className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#6B7280] dark:text-[#767C8C]">
+            <dt className="font-mono text-[10px] uppercase tracking-[0.14em] text-surface-muted">
               Attributs évalués par tour
             </dt>
             <dd className="mt-1 font-mono text-lg tabular-nums">
               {SELECTION_COST.normalAttributes}
-              <span className="ml-2 text-sm text-[#6B7280] dark:text-[#767C8C]">
-                tous, jamais un échantillon
-              </span>
+              <span className="ml-2 text-sm text-surface-muted">tous, jamais un échantillon</span>
             </dd>
           </div>
           <div>
-            <dt className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#6B7280] dark:text-[#767C8C]">
+            <dt className="font-mono text-[10px] uppercase tracking-[0.14em] text-surface-muted">
               Temps de sélection
             </dt>
             <dd className="mt-1 font-mono text-lg tabular-nums">
               {bits(SELECTION_COST.normalMs, 1)}&nbsp;ms
-              <span className="ml-2 text-sm text-[#6B7280] dark:text-[#767C8C]">
+              <span className="ml-2 text-sm text-surface-muted">
                 {bits(SELECTION_COST.impossibleMs, 1)}&nbsp;ms sur 2000 œuvres
               </span>
             </dd>
           </div>
           <div>
-            <dt className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#6B7280] dark:text-[#767C8C]">
+            <dt className="font-mono text-[10px] uppercase tracking-[0.14em] text-surface-muted">
               Appels de modèle
             </dt>
             <dd className="mt-1 font-mono text-lg tabular-nums text-accent-ink">
@@ -289,7 +280,7 @@ const BedLlmApplicationPage: React.FC = () => (
             </dd>
           </div>
         </dl>
-        <p className="mt-6 max-w-2xl text-sm leading-relaxed text-[#6B7280] dark:text-[#767C8C]">
+        <p className="mt-6 max-w-2xl text-sm leading-relaxed text-surface-muted">
           C&apos;est la conséquence directe de la forme fermée : évaluer un attribut de plus coûte
           deux additions. Le moteur n&apos;a donc jamais à choisir quels attributs examiner, et une
           partie entière tient dans le temps d&apos;un aller-retour réseau.
