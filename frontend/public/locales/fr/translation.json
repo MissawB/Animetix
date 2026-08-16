@@ -3275,8 +3275,8 @@
       "description": "Des mondes entiers inventés par les laboratoires d'IA. Filtrez par genre, triez la grille, puis ouvrez la fiche détaillée de l'univers qui vous intrigue."
     },
     "/games/hub/": {
-      "title": "Games Nexus : les douze jeux — Animetix",
-      "description": "Douze façons de se mesurer au catalogue : devinettes solo, duels classés, décryptage en équipe et défis du jour, avec difficulté et gains affichés."
+      "title": "Games Nexus, tous les jeux du site — Animetix",
+      "description": "Toutes les façons de se mesurer au catalogue : devinettes solo, duels classés, décryptage en équipe et défis du jour, avec difficulté et gains affichés."
     },
     "/akinetix/": {
       "title": "Akinetix, le moteur qui devine l'œuvre — Animetix",
