@@ -51,11 +51,24 @@ from scripts.benchmark.akinetix_eig.paired import (  # noqa: E402
     wilcoxon_signed,
 )
 from scripts.benchmark.akinetix_eig.policies import (  # noqa: E402
+    DEFAULT_ANSWER_RATES,
     SUBSTITUTED_POLICIES,
     make_policy,
 )
 
 DONT_KNOW_GRID = (0.0, 0.1, 0.2, 0.3)
+
+# Grilles d'ignorance PAR ESPACE DE NOMS du joueur simule. La politique `known`
+# suppose `DEFAULT_ANSWER_RATES` ; ces trois regimes disent ce que le joueur
+# fait REELLEMENT, et l'ecart entre les deux est tout l'interet de la mesure :
+#
+# - `flat`     : pas de grille, le taux uniforme d'avant (temoin).
+# - `matched`  : le joueur se comporte exactement comme le moteur le suppose.
+#                Circuit ferme, donc BORNE HAUTE -- a ne jamais lire comme un
+#                gain attendu en production.
+# - `inverted` : les rangs sont retournes (il cite son studio, pas son genre).
+#                Pire cas, qui borne le risque d'une grille fausse.
+ORACLE_GRIDS = ("flat", "matched", "inverted")
 
 # Modes de fin, pour ne pas confondre deux defaites qui n'appellent pas le meme
 # correctif : un nom faux prononce trop tot n'est pas un budget epuise.
@@ -195,8 +208,16 @@ def play_game(
         has_attr = engine._check_attribute_instance(
             target, state.current_attr, fine_attributes
         )
+        # L'attribut est passe a l'oracle pour qu'une grille d'ignorance PAR
+        # ESPACE DE NOMS puisse s'appliquer. Sans grille, il est ignore et le
+        # flux aleatoire est inchange -- verifie par
+        # `test_without_a_grid_the_oracle_is_bit_for_bit_the_old_one`, sans
+        # quoi toutes les mesures anterieures deviendraient incomparables.
         state = engine.process_answer(
-            db, state, answer(has_attr, cfg, oracle_rng), mode="classical"
+            db,
+            state,
+            answer(has_attr, cfg, oracle_rng, state.current_attr),
+            mode="classical",
         )
         turns += 1
 
@@ -340,16 +361,48 @@ def format_dispersion(results: List[Dict]) -> List[str]:
     return lines
 
 
+def namespace_ignorance(grid: str) -> Optional[Dict[str, float]]:
+    """Ce que le joueur simule ignore, espace de noms par espace de noms.
+
+    Rend None pour `flat` : l'oracle retombe alors exactement sur son
+    comportement d'avant, tirage aleatoire compris.
+    """
+    if grid not in ORACLE_GRIDS:
+        raise ValueError(f"grille inconnue : {grid!r} (attendu {ORACLE_GRIDS})")
+    if grid == "flat":
+        return None
+    rates = DEFAULT_ANSWER_RATES
+    if grid == "matched":
+        return {namespace: 1.0 - rate for namespace, rate in rates.items()}
+    # `inverted` : on retourne les rangs en reappariant les taux tries a
+    # l'envers, ce qui conserve la DISTRIBUTION des taux et ne change que leur
+    # affectation. Une simple soustraction changerait aussi la difficulte
+    # moyenne, et melangerait deux effets.
+    ordered = sorted(rates, key=lambda namespace: rates[namespace])
+    reversed_rates = sorted(rates.values(), reverse=True)
+    return dict(zip(ordered, (1.0 - rate for rate in reversed_rates), strict=True))
+
+
 def _configs(args) -> List[Tuple[str, OracleConfig]]:
+    grid = namespace_ignorance(args.oracle_grid)
     if not args.sweep:
         return [
             (
                 args.difficulty,
-                OracleConfig(regime=args.oracle, dont_know_rate=args.dont_know),
+                OracleConfig(
+                    regime=args.oracle,
+                    dont_know_rate=args.dont_know,
+                    dont_know_by_namespace=grid,
+                ),
             )
         ]
     return [
-        (difficulty, OracleConfig(regime=regime, dont_know_rate=rate))
+        (
+            difficulty,
+            OracleConfig(
+                regime=regime, dont_know_rate=rate, dont_know_by_namespace=grid
+            ),
+        )
         for difficulty in args.difficulties
         for regime in args.regimes
         for rate in args.dont_know_grid
@@ -366,6 +419,12 @@ def main(argv: Optional[List[str]] = None) -> int:
     )
     parser.add_argument("--oracle", default="truthful", choices=("truthful", "noisy"))
     parser.add_argument("--dont-know", type=float, default=0.0)
+    parser.add_argument(
+        "--oracle-grid",
+        default="flat",
+        choices=ORACLE_GRIDS,
+        help="ignorance par espace de noms du joueur simule (defaut : aucune)",
+    )
     parser.add_argument("--substrate", default="sql", choices=("sql", "json"))
     parser.add_argument(
         "--arms",
