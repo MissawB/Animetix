@@ -441,6 +441,16 @@ jobs:
       # user via the password in DATABASE_URL (no Cloud SQL IAM DB user exists), so
       # the prod default (IAM auth) must be disabled or every DB connect FATALs.
       #
+      # SWARM_SENTINEL_JOURNAL: the Minority Sentinel's JSONL journal defaults to
+      # `data/mlops/datasets/swarm_sentinel.jsonl`, relative to the process CWD —
+      # unwritable on Cloud Run's read-only filesystem, and the failure is
+      # swallowed by design (a journal must never break a consensus). Pointing it
+      # at /tmp makes it actually write. NOTE: /tmp on Cloud Run is RAM backed by
+      # the instance, so this corpus is EPHEMERAL — it dies with every
+      # scale-down and is NOT the durable training corpus described in §7 of
+      # docs/specs/2026-08-06-minority-sentinel-design.md. Read it from a live
+      # instance, or ship it to GCS, before treating it as data.
+      #
       # --no-traffic + --tag: the new revision starts WITHOUT serving traffic,
       # reachable only through the `candidate` tag URL. Prod keeps serving the
       # previous revision until the smoke test below passes — a revision that
@@ -451,7 +461,7 @@ jobs:
           --project "$GCP_PROJECT" \
           --region "$GCP_REGION" \
           --image "$PROD_IMAGE:${{ github.sha }}" \
-          --update-env-vars=DJANGO_DB_USE_IAM=false \
+          --update-env-vars=DJANGO_DB_USE_IAM=false,SWARM_SENTINEL_JOURNAL=/tmp/swarm_sentinel.jsonl \
           --no-traffic \
           --tag candidate
     - name: Smoke-test the candidate revision
