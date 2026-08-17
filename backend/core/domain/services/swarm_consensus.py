@@ -18,13 +18,6 @@ from .swarm.sentinel import MinoritySentinel  # noqa: E402
 logger = logging.getLogger("animetix.swarm.consensus")
 
 
-class SwarmConsensusVotes(BaseModel):
-    votes: Dict[str, float] = Field(
-        ...,
-        description="Dictionnaire associant chaque nom d'agent à son score de confiance (entre 0.0 et 1.0).",
-    )
-
-
 class SwarmConsensusEvaluation(BaseModel):
     """Sortie combinée d'un unique appel LLM (MoE) : le routeur (weights) et les
     votes des experts en une seule passe -> moitié moins de latence."""
@@ -158,60 +151,10 @@ class SwarmConsensusOrchestrator:
         inference_engine: Optional[Any] = None,
     ):
         self.agents = agent_names or list(self.AGENT_PROFILES.keys())
-        self.consensus_log: List[Dict[str, Any]] = []
         self.inference_engine = inference_engine
         # Couche de garde par-dessus le consensus : elle n'agit que sur les
         # acceptations à marge fine et ne peut jamais casser un verdict.
         self.sentinel = MinoritySentinel(inference_engine)
-
-    def _get_swarm_votes_via_llm(self, fact: str, media: str) -> Dict[str, float]:
-        """
-        Interroge le moteur d'inférence pour obtenir les votes (scores de confiance)
-        des différents agents de l'essaim pour un fait donné sur un média.
-        """
-        agents_desc = "\n".join(
-            [
-                f"- {name} : {self.AGENT_ROLES.get(name, 'expert généraliste')}"
-                for name in self.agents
-            ]
-        )
-        prompt = (
-            f"Tu es l'arbitre d'un essaim d'experts qui valident des faits de lore "
-            f"avant leur entrée dans un Knowledge Graph d'animés/mangas.\n\n"
-            f"Œuvre : '{media}'\n"
-            f'Fait proposé : "{fact}"\n\n'
-            f"Chaque expert estime la probabilité que ce fait soit VRAI, jugée sous "
-            f"son propre angle (score entre 0.0 et 1.0) :\n"
-            f"{agents_desc}\n\n"
-            f"Règles de vote :\n"
-            f"- S'il reconnaît ou confirme le fait dans son domaine, il vote haut (> 0.8).\n"
-            f"- S'il détecte une erreur, une invraisemblance ou une contradiction, il "
-            f"vote bas (< 0.3).\n"
-            f"- Hors de son expertise, il donne sa meilleure estimation de véracité "
-            f"(~0.5 s'il n'a aucun élément). Un routeur pondère séparément sa "
-            f"pertinence, il n'a donc pas à compenser.\n"
-            f"- L'Avocat du Diable est exigeant : il ne vote haut que si le fait est "
-            f"solidement établi et sans faille ; au moindre doute, il vote bas.\n\n"
-            f"Retourne un objet JSON contenant le score de chaque expert dans le champ 'votes'."
-        )
-        if self.inference_engine is None:
-            return {}
-        try:
-            result = self.inference_engine.generate_structured(
-                prompt=prompt,
-                response_model=SwarmConsensusVotes,
-                system_prompt="Tu es un orchestrateur d'essaim d'agents d'IA de consensus sémantique.",
-            )
-            if isinstance(result, dict):
-                return result.get("votes", {})
-            elif result and hasattr(result, "votes"):
-                return result.votes
-            return {}
-        except Exception as e:
-            logger.warning(
-                f"Failed to get swarm votes via LLM: {e}. Falling back to simulations."
-            )
-            return {}
 
     def _evaluate_swarm_via_llm(
         self, fact: str, media: str
@@ -415,60 +358,6 @@ class SwarmConsensusOrchestrator:
             "weights": weights,
             "sentinel": sentinel_block,
         }
-
-    def propose_fact(
-        self, proposer: str, fact: str, media_title: str
-    ) -> Tuple[bool, float]:
-        """
-        Soumet un fait à l'essaim d'agents.
-        Chaque agent vote en fonction d'un score heuristique/sémantique simulé ou évalué par un LLM.
-        La majorité absolue est nécessaire pour valider le fait.
-        """
-        logger.info(
-            f"🐝 Swarm: Proposing fact: '{fact}' for media '{media_title}' by agent '{proposer}'..."
-        )
-
-        llm_votes = {}
-        if self.inference_engine is not None:
-            llm_votes = self._get_swarm_votes_via_llm(fact, media_title)
-
-        votes = {}
-        for agent in self.agents:
-            if agent == proposer:
-                votes[agent] = 1.0  # Le proposant vote toujours pour
-            else:
-                # Si l'agent a un score retourné par le LLM, on l'utilise
-                if agent in llm_votes:
-                    votes[agent] = llm_votes[agent]
-                else:
-                    # Sinon, simulation de vote sémantique basé sur la sensibilité de l'agent
-                    votes[agent] = self._simulate_agent_vote(agent, fact, media_title)
-
-        # Calcul du verdict (Majorité absolue s'appuyant sur un seuil de confiance de 0.6)
-        positive_votes = sum(1 for a, score in votes.items() if score >= 0.6)
-        majority_achieved = positive_votes > len(self.agents) / 2
-        consensus_score = sum(votes.values()) / len(self.agents)
-
-        verdict = {
-            "media": media_title,
-            "fact": fact,
-            "proposer": proposer,
-            "votes": votes,
-            "consensus_score": consensus_score,
-            "majority_achieved": majority_achieved,
-        }
-
-        if majority_achieved:
-            self.consensus_log.append(verdict)
-            logger.info(
-                f"✅ Swarm Consensus Achieved! Fact recorded (Score: {consensus_score:.2f})."
-            )
-        else:
-            logger.warning(
-                f"❌ Swarm Consensus Failed! Fact rejected (Score: {consensus_score:.2f})."
-            )
-
-        return majority_achieved, consensus_score
 
     def _simulate_agent_vote(self, agent: str, fact: str, media: str) -> float:
         """Vote de repli (hors-LLM), déterministe et reproductible.

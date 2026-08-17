@@ -56,6 +56,14 @@ def test_quantum_order_effects():
 # 2. TESTS SWARM CONSENSUS ORCHESTRATOR (PAXOS)
 # ==========================================
 def test_swarm_consensus_paxos():
+    """Repli hors-LLM de la voie SERVIE (`get_paxos_diagnostics`) : le verdict
+    doit être valide ET déterministe, pas un tirage aléatoire.
+
+    Ce test visait `propose_fact()` jusqu'au 2026-08-16 ; cette méthode était du
+    code mort (aucun appelant hors tests) et a été supprimée. La propriété
+    testée, elle, reste vraie et vaut pour la seule voie réellement servie —
+    d'où la réécriture plutôt que la suppression.
+    """
     from core.domain.services.swarm_consensus import (  # noqa: E402
         SwarmConsensusOrchestrator,
     )
@@ -65,19 +73,18 @@ def test_swarm_consensus_paxos():
     )
 
     fact = "L'animation de Demon Slayer par Ufotable présente des graphismes et des couleurs époustouflantes, soutenue par un scénario et un lore d'exception."
-    success, score = orchestrator.propose_fact(
-        proposer="Expert Visuel", fact=fact, media_title="Demon Slayer"
-    )
+    result = orchestrator.get_paxos_diagnostics(fact=fact, media_title="Demon Slayer")
 
-    # Repli hors-LLM : verdict booléen, score de consensus valide…
-    assert isinstance(success, bool)
-    assert 0.0 <= score <= 1.0
+    assert isinstance(result["is_recorded"], bool)
+    assert 0.0 <= result["consensus_score"] <= 1.0
 
-    # …et surtout déterministe (même fait -> même verdict), pas un tirage aléatoire.
-    success_again, score_again = orchestrator.propose_fact(
-        proposer="Expert Visuel", fact=fact, media_title="Demon Slayer"
-    )
-    assert (success_again, score_again) == (success, score)
+    # Même fait -> mêmes votes et même score. On ne compare PAS le dict entier :
+    # la phase `prepare` tire la disponibilité des agents au hasard (np.random),
+    # c'est du décor, pas la décision.
+    again = orchestrator.get_paxos_diagnostics(fact=fact, media_title="Demon Slayer")
+    assert again["votes"] == result["votes"]
+    assert again["consensus_score"] == result["consensus_score"]
+    assert again["is_recorded"] == result["is_recorded"]
 
 
 # ==========================================
@@ -115,53 +122,9 @@ def test_counterfactual_conversation_simulator():
     assert result["counterfactual_regret"] == pytest.approx(0.07)  # 0.92 - 0.85 = 0.07
 
 
-def test_swarm_consensus_llm_success():
-    from core.domain.services.swarm_consensus import (  # noqa: E402
-        SwarmConsensusOrchestrator,
-        SwarmConsensusVotes,
-    )
-
-    mock_engine = MagicMock()
-    mock_votes = SwarmConsensusVotes(
-        votes={"Expert Visuel": 0.85, "Expert Sonore": 0.35, "Expert Lore": 0.90}
-    )
-    mock_engine.generate_structured.return_value = mock_votes
-
-    orchestrator = SwarmConsensusOrchestrator(
-        inference_engine=mock_engine,
-        agent_names=["Expert Visuel", "Expert Sonore", "Expert Lore"],
-    )
-
-    success, score = orchestrator.propose_fact(
-        proposer="Expert Visuel",
-        fact="L'animation est magnifique.",
-        media_title="Bleach",
-    )
-
-    assert success is True
-    assert score == pytest.approx((1.0 + 0.35 + 0.90) / 3)
-    mock_engine.generate_structured.assert_called_once()
-
-
-def test_swarm_consensus_llm_failure_fallback():
-    from core.domain.services.swarm_consensus import (  # noqa: E402
-        SwarmConsensusOrchestrator,
-    )
-
-    mock_engine = MagicMock()
-    mock_engine.generate_structured.side_effect = Exception("LLM connection timed out")
-
-    orchestrator = SwarmConsensusOrchestrator(
-        inference_engine=mock_engine,
-        agent_names=["Expert Visuel", "Expert Sonore", "Expert Lore"],
-    )
-
-    # Le LLM échoue -> repli déterministe, sans crash : verdict booléen + score valide.
-    success, score = orchestrator.propose_fact(
-        proposer="Expert Visuel",
-        fact="La musique de cet anime est magique.",
-        media_title="Bleach",
-    )
-
-    assert isinstance(success, bool)
-    assert 0.0 <= score <= 1.0
+# Les deux tests LLM de `propose_fact()` (succès et repli sur exception) ont été
+# supprimés le 2026-08-16 avec la méthode elle-même. Leurs propriétés sont
+# couvertes sur la voie servie par `tests/core/services/test_swarm_consensus_sentinel.py` :
+# consommation des votes du LLM en un seul appel (`test_la_precondition_du_scenario_tient`,
+# `test_le_mode_off_laisse_le_verdict_d_origine` qui asserte `call_count == 1`) et
+# repli sans crash quand le moteur lève (`test_le_bloc_sentinel_est_toujours_present`).
