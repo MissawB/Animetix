@@ -198,6 +198,11 @@ l'impose. Elles se régleront sur le journal, pas à l'intuition.
 verdict d'origine, décision du sentinel, horodatage, hash du fait. C'est le corpus d'entraînement qui
 manque aujourd'hui — il se constitue en produisant de la valeur, sans travail dédié.
 
+Chaque ligne porte **deux** champs distincts pour la décision : `flipped` (le renversement a-t-il été
+appliqué) et `would_flip` (le décideur l'a-t-il voulu). En mode `shadow`, `flipped` vaut toujours
+`false` ; sans `would_flip`, le corpus ne dirait même pas combien de fois la règle v1 aurait renversé —
+et le passage à `active` prévu au §8 resterait indécidable sur données. Ajouté le 2026-08-16.
+
 `FlipDecider` est un `Protocol` à une méthode. Quand le journal contiendra assez de cas **annotés**, un
 `TrainedDecider` (gradient boosting `scikit-learn`, déjà dans `requirements-web`) prendra sa place.
 
@@ -216,6 +221,22 @@ manque aujourd'hui — il se constitue en produisant de la valeur, sans travail 
 **Ce que ce spec ne couvre pas** : la procédure d'annotation. Sans labels, pas d'entraînement — c'est un
 chantier distinct, à ouvrir quand le corpus aura du volume.
 
+> **Mise à jour du 2026-08-16 — le corpus de production est ÉPHÉMÈRE.** Le chemin du journal est
+> configurable depuis le 2026-08-06 (`SWARM_SENTINEL_JOURNAL`), et le déploiement le pose enfin :
+> `--update-env-vars=…,SWARM_SENTINEL_JOURNAL=/tmp/swarm_sentinel.jsonl` dans `ci.yml`. Le journal
+> **écrit** donc désormais en production, là où il ne produisait rien.
+>
+> Mais `/tmp` sur Cloud Run est un tmpfs **en RAM**, attaché à l'instance : chaque scale-down (donc,
+> à ce niveau de trafic, en pratique chaque période creuse) détruit le fichier, et deux instances
+> concurrentes tiennent deux journaux disjoints qui ne se rejoignent jamais. Ce corpus est exploitable
+> pour *inspecter* le comportement du sentinel sur une instance vivante ; il **ne constitue pas** le
+> corpus d'entraînement durable que promet cette section.
+>
+> Ce §7 reste donc **ouvert**. Le rendre vrai demande une destination qui survive au conteneur —
+> écriture vers GCS (`gs://…`) depuis `SentinelJournal`, ou envoi des mêmes lignes vers Cloud Logging
+> puis un sink BigQuery. Tant que ce choix n'est pas fait, ne pas parler du journal de production comme
+> d'un jeu de données.
+
 > **Avertissement pour le futur `TrainedDecider`.** `minority_size`, `minority_confidence` et
 > `minority_relevance` sont calculées **sans filtrer sur `revised`** : un agent absent du tour 2 y compte
 > avec son vote replié du tour 1, comme s'il avait effectivement tenu sa position. `RuleBasedDecider` ne
@@ -230,6 +251,11 @@ chantier distinct, à ouvrir quand le corpus aura du volume.
 | Variable | Valeurs | Défaut |
 |---|---|---|
 | `SWARM_SENTINEL_MODE` | `off` / `shadow` / `active` | `shadow` |
+| `SWARM_SENTINEL_JOURNAL` | chemin du fichier JSONL | `data/mlops/datasets/swarm_sentinel.jsonl` |
+
+Le défaut de `SWARM_SENTINEL_JOURNAL` est relatif au CWD du processus : correct en local, inutilisable
+sur le système de fichiers en lecture seule de Cloud Run. La prod le pose à `/tmp/swarm_sentinel.jsonl`
+(cf. `ci.yml`) — **avec la réserve d'éphémérité du §7**.
 
 > **Défaut révisé le 2026-08-06.** Il valait `active`. La revue a montré que le journal censé justifier
 > les seuils (§7) écrit dans un chemin relatif au CWD, donc **n'écrira rien sur le système de fichiers
@@ -238,6 +264,11 @@ chantier distinct, à ouvrir quand le corpus aura du volume.
 > s'accumulent était intenable. `shadow` calcule et trace ; le passage à `active` devient une décision
 > prise sur des données, ce que le papier exige (« flip safety »). Deux préalables à ce passage :
 > réparer le chemin du journal, et afficher le bloc `sentinel` dans le Swarm Lab.
+>
+> **État au 2026-08-16.** Le second préalable est levé : le Swarm Lab affiche le bloc `sentinel`.
+> Le premier ne l'est qu'à moitié — le journal écrit enfin en production, mais dans un `/tmp`
+> éphémère (cf. §7), ce qui ne produit toujours pas la série de données sur laquelle fonder le
+> passage à `active`. **Le défaut reste `shadow`.**
 
 - `off` — aucun tour 2, aucun coût, comportement strictement identique à aujourd'hui.
 - `shadow` — tour 2, empreinte et journal, mais le verdict **n'est jamais renversé**.
