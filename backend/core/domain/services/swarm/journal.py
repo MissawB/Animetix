@@ -41,6 +41,7 @@ class SentinelJournal:
         *,
         flipped: bool,
         mode: str,
+        would_flip: bool = False,
     ) -> None:
         """N'élève jamais : un journal indisponible ne doit pas casser un consensus."""
         try:
@@ -58,6 +59,11 @@ class SentinelJournal:
                 "threshold": trace.threshold,
                 "accepted": trace.accepted,
                 "flipped": flipped,
+                # La DÉCISION du décideur, distincte de son application. En mode
+                # shadow `flipped` vaut toujours False : sans ce champ, le corpus
+                # ne dirait pas combien de fois la règle v1 aurait renversé, et
+                # le passage à `active` (§8) resterait indécidable sur données.
+                "would_flip": would_flip,
                 "fingerprint": dataclasses.asdict(fingerprint),
                 "votes": [dataclasses.asdict(v) for v in trace.votes],
             }

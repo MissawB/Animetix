@@ -33,11 +33,21 @@ class SentinelMode(str, Enum):
 @dataclass(frozen=True)
 class SentinelOutcome:
     """Résultat d'un examen : `triggered` dit si le tour 2 a eu lieu,
-    `flipped` si le verdict a réellement été renversé (jamais en shadow)."""
+    `flipped` si le verdict a réellement été renversé (jamais en shadow).
+
+    `would_flip` porte la DÉCISION du décideur, indépendamment du mode. C'est la
+    seule façon de lire le mode `shadow` : `flipped` y vaut toujours False, donc
+    lui seul ne distingue pas « le décideur a confirmé » de « le décideur voulait
+    renverser, le mode l'en a empêché » — et c'est cette seconde information que
+    le mode shadow existe pour produire. En `active`, les deux coïncident.
+    """
 
     triggered: bool
     flipped: bool
     fingerprint: Optional[DebateFingerprint] = None
+    # Défaut en dernière position : les replis construisent `SentinelOutcome`
+    # avec deux arguments nommés, et aucun renversement n'y est jamais envisagé.
+    would_flip: bool = False
 
 
 def _mode_from_env() -> SentinelMode:
@@ -155,10 +165,17 @@ class MinoritySentinel:
             # jamais réellement le verdict : c'est le but du mode.
             flipped = should_flip and self.mode is SentinelMode.ACTIVE
             self.journal.record(
-                trace, fingerprint, flipped=flipped, mode=self.mode.value
+                trace,
+                fingerprint,
+                flipped=flipped,
+                would_flip=should_flip,
+                mode=self.mode.value,
             )
             return SentinelOutcome(
-                triggered=True, flipped=flipped, fingerprint=fingerprint
+                triggered=True,
+                flipped=flipped,
+                fingerprint=fingerprint,
+                would_flip=should_flip,
             )
         except Exception as exc:
             logger.warning(

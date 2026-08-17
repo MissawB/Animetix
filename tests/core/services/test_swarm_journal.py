@@ -40,6 +40,25 @@ def test_une_ligne_jsonl_par_examen(tmp_path):
     assert first["fingerprint"]["top_dissent_relevance"] == 0.9
 
 
+def test_le_journal_enregistre_la_decision_pas_seulement_son_application(tmp_path):
+    """En mode shadow, `flipped` vaut toujours False — donc une ligne de journal
+    qui ne porte que `flipped` ne dit PAS ce que le décideur a décidé. Or c'est
+    exactement ce que le mode shadow existe pour accumuler (spec §7/§8) : sans
+    `would_flip`, le corpus ne permet même pas de compter combien de fois v1
+    aurait renversé, et le passage à `active` resterait indécidable."""
+    from core.domain.services.swarm.journal import SentinelJournal
+
+    path = tmp_path / "sentinel.jsonl"
+    trace, fp = _trace_and_fp()
+    SentinelJournal(str(path)).record(
+        trace, fp, flipped=False, would_flip=True, mode="shadow"
+    )
+
+    entry = json.loads(path.read_text(encoding="utf-8").strip())
+    assert entry["flipped"] is False
+    assert entry["would_flip"] is True
+
+
 def test_le_fait_est_hache_pas_recopie(tmp_path):
     from core.domain.services.swarm.journal import SentinelJournal
 

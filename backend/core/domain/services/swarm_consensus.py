@@ -339,6 +339,10 @@ class SwarmConsensusOrchestrator:
         sentinel_block: Dict[str, Any] = {
             "triggered": review.triggered,
             "flipped": review.flipped,
+            # Décision du décideur, que le mode l'ait appliquée ou non : sans
+            # elle, un renversement seulement ENVISAGÉ (mode shadow) est
+            # indiscernable d'un verdict confirmé côté client.
+            "would_flip": review.would_flip,
             "mode": self.sentinel.mode.value,
         }
         if review.fingerprint is not None:

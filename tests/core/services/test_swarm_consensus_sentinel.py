@@ -94,6 +94,27 @@ def test_le_faux_fait_accepte_de_justesse_est_renverse():
     )
 
 
+def test_le_mode_shadow_signale_le_renversement_qu_il_n_applique_pas():
+    """`flipped` seul est ambigu en shadow : il vaut toujours False, que le
+    décideur ait voulu renverser ou non. Sans `would_flip`, le Swarm Lab ne peut
+    pas distinguer « examiné, verdict confirmé » de « renversement envisagé mais
+    non appliqué » — or c'est précisément ce que le mode shadow sert à observer.
+    """
+    from core.domain.services.swarm.sentinel import SentinelMode
+
+    engine = _engine(RAW_WEIGHTS, VOTES, VOTES)  # scénario nominal de renversement
+    result = _orchestrator(engine, SentinelMode.SHADOW).get_paxos_diagnostics(
+        fact="Un fait douteux", media_title="One Piece"
+    )
+
+    assert result["sentinel"]["triggered"] is True
+    assert result["sentinel"]["would_flip"] is True
+    # …mais rien n'est renversé : c'est tout l'intérêt du mode.
+    assert result["sentinel"]["flipped"] is False
+    assert result["is_recorded"] is True
+    assert result["phases"]["learn"]["paxos_state"] == "DECIDED"
+
+
 def test_le_dissident_qui_se_rallie_ne_renverse_pas():
     from core.domain.services.swarm.sentinel import SentinelMode
 

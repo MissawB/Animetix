@@ -4,6 +4,7 @@ import { useMutation } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
 import { apiClient } from '../../utils/apiClient';
 import { MoePrincipleModal } from './components/MoePrincipleModal';
+import { SwarmSentinelPanel, type SentinelBlock } from './components/SwarmSentinelPanel';
 import {
   LabPage,
   LabHeader,
@@ -35,6 +36,9 @@ interface SwarmResult {
       message: string;
     };
   };
+  /** Optionnel côté type seulement : le back le garantit dès qu'un tour 2 a eu
+   *  lieu, mais une réponse mise en cache par une version antérieure n'en a pas. */
+  sentinel?: SentinelBlock;
 }
 
 const PHASE_TONES = ['text-warning-ink', 'text-surface-text', 'text-accent-ink'] as const;
@@ -355,6 +359,13 @@ const SwarmLabPage: React.FC = () => {
                     fait entre au Knowledge Graph.
                   </p>
                 </LabPanel>
+
+                {/* Contre-pouvoir — le Minority Sentinel. Rendu UNIQUEMENT si un
+                    second tour a réellement eu lieu : hors marge fine, il n'y a
+                    rien à raconter et un panneau vide ferait du bruit. */}
+                {swarmResult.sentinel?.triggered && (
+                  <SwarmSentinelPanel sentinel={swarmResult.sentinel} />
+                )}
 
                 {/* Comment la décision est scellée (Paxos) */}
                 {swarmResult.phases && (
