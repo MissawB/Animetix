@@ -196,7 +196,7 @@ const ArchetypeNexusPage: React.FC = () => {
                 >
                   92%
                 </p>
-                <p className="mt-1 text-[9px] leading-tight text-surface-muted/70">
+                <p className="mt-1 text-[9px] leading-tight text-surface-muted">
                   {t('social.nexus.stability_hint', 'À quel point vos goûts restent constants.')}
                 </p>
               </div>
@@ -207,7 +207,7 @@ const ArchetypeNexusPage: React.FC = () => {
                 <p className="font-manga mt-1 text-xl font-black italic text-surface-text">
                   {t('social.nexus.convergence_high', 'HAUTE')}
                 </p>
-                <p className="mt-1 text-[9px] leading-tight text-surface-muted/70">
+                <p className="mt-1 text-[9px] leading-tight text-surface-muted">
                   {t('social.nexus.convergence_hint', 'À quel point ce portrait est sûr de lui.')}
                 </p>
               </div>

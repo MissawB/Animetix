@@ -43,7 +43,7 @@ const PILL =
   'inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-warning-ink';
 const LABEL = 'text-[10px] font-black uppercase tracking-[0.2em] text-surface-muted';
 const INPUT =
-  'rounded-xl border border-surface-text/15 bg-surface-bg px-3 py-2 text-sm text-surface-text outline-none transition-colors placeholder:text-surface-muted/60 focus:border-warning-ink';
+  'rounded-xl border border-surface-text/15 bg-surface-bg px-3 py-2 text-sm text-surface-text outline-none transition-colors placeholder:text-surface-muted focus:border-warning-ink';
 
 interface LeafProps {
   /** Jamais un groupe : `FilterControl` les traite lui-même. L'exclusion est
@@ -70,7 +70,7 @@ const Leaf: React.FC<LeafProps> = ({ node, current, onSet, dense = false }) => {
   if (node.type === 'separator') return <hr className="my-2 border-surface-text/10" />;
   if (node.type === 'unsupported') {
     return (
-      <p className={`${ROW} text-xs italic text-surface-muted/60`}>
+      <p className={`${ROW} text-xs italic text-surface-muted`}>
         {node.name} — type de filtre non pris en charge
       </p>
     );
@@ -325,7 +325,7 @@ export const FilterControl: React.FC<FilterControlProps> = ({ node, changes, onC
                 // `filters: []`) : ce rendu est un filet, pas un chemin nominal.
                 <p
                   key={`${child.position}-${child.name}`}
-                  className="w-full py-1 text-xs italic text-surface-muted/60"
+                  className="w-full py-1 text-xs italic text-surface-muted"
                 >
                   {child.name} — groupe imbriqué non pris en charge
                 </p>
@@ -343,7 +343,7 @@ export const FilterControl: React.FC<FilterControlProps> = ({ node, changes, onC
             )}
           </div>
           {visibleChildren.length === 0 && (
-            <p className="text-xs italic text-surface-muted/60">Aucune entrée ne correspond.</p>
+            <p className="text-xs italic text-surface-muted">Aucune entrée ne correspond.</p>
           )}
         </div>
       )}

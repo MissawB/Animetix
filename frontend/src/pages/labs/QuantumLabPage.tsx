@@ -102,12 +102,12 @@ const LevelSlider: React.FC<{
         onChange={(e) => onChange(options[Number(e.target.value)].value)}
         className="h-1 w-full appearance-none rounded-full bg-surface-text/10 accent-[#E8442B]"
       />
-      <div className="flex justify-between text-[8px] font-black uppercase tracking-widest text-surface-muted/60">
+      <div className="flex justify-between text-[8px] font-black uppercase tracking-widest text-surface-muted">
         {options.map((o) => (
           <span key={o.value}>{o.label}</span>
         ))}
       </div>
-      <p className="text-[11px] leading-relaxed text-surface-muted/70">{hint}</p>
+      <p className="text-[11px] leading-relaxed text-surface-muted">{hint}</p>
     </div>
   );
 };
@@ -258,7 +258,7 @@ const QuantumLabPage: React.FC = () => {
                     </span>
                   }
                 >
-                  <p className="mb-5 text-xs leading-relaxed text-surface-muted/70">
+                  <p className="mb-5 text-xs leading-relaxed text-surface-muted">
                     Le détail mathématique de la mesure (le « vecteur d&apos;état »). Tu peux
                     l&apos;ignorer sans souci : c&apos;est la mécanique interne qui produit le
                     pourcentage ci-dessus.

@@ -349,7 +349,7 @@ const ClubDashboard: React.FC = () => {
               )}
               value={newEventTitle}
               onChange={(e) => setNewEventTitle(e.target.value)}
-              className="w-full rounded-xl border border-surface-text/15 bg-surface-bg p-4 text-sm font-medium text-surface-text outline-none transition-colors placeholder:text-surface-muted/60 focus:border-warning-ink"
+              className="w-full rounded-xl border border-surface-text/15 bg-surface-bg p-4 text-sm font-medium text-surface-text outline-none transition-colors placeholder:text-surface-muted focus:border-warning-ink"
             />
           </div>
 
@@ -372,7 +372,7 @@ const ClubDashboard: React.FC = () => {
               )}
               value={newEventDescription}
               onChange={(e) => setNewEventDescription(e.target.value)}
-              className="w-full resize-none rounded-xl border border-surface-text/15 bg-surface-bg p-4 text-sm font-medium text-surface-text outline-none transition-colors placeholder:text-surface-muted/60 focus:border-warning-ink"
+              className="w-full resize-none rounded-xl border border-surface-text/15 bg-surface-bg p-4 text-sm font-medium text-surface-text outline-none transition-colors placeholder:text-surface-muted focus:border-warning-ink"
             />
           </div>
 

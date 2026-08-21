@@ -119,9 +119,9 @@ const CompanionChatPage: React.FC = () => {
                     rows={5}
                     placeholder="Ex: Tu es un pirate jovial qui parle en métaphores marines et adore les défis."
                     aria-label="Personnalité du compagnon"
-                    className="w-full p-3 rounded-xl bg-surface-bg border border-surface-text/15 focus:border-warning-ink outline-none text-xs font-medium leading-relaxed text-surface-text placeholder:text-surface-muted/60 resize-none transition-colors"
+                    className="w-full p-3 rounded-xl bg-surface-bg border border-surface-text/15 focus:border-warning-ink outline-none text-xs font-medium leading-relaxed text-surface-text placeholder:text-surface-muted resize-none transition-colors"
                   />
-                  <p className="text-[9px] font-bold text-surface-muted/60 uppercase tracking-widest mt-2 text-right">
+                  <p className="text-[9px] font-bold text-surface-muted uppercase tracking-widest mt-2 text-right">
                     {customPersona.length}/600
                   </p>
                 </div>
@@ -151,7 +151,7 @@ const CompanionChatPage: React.FC = () => {
                   className="flex-grow overflow-y-auto p-8 space-y-8 scroll-smooth no-scrollbar"
                 >
                   {history.length === 0 && (
-                    <div className="h-full flex flex-col items-center justify-center text-center px-12 text-surface-muted/30">
+                    <div className="h-full flex flex-col items-center justify-center text-center px-12 text-surface-muted">
                       <MessageSquare className="w-32 h-32 mb-6" />
                       <h3 className="text-2xl font-black italic font-manga uppercase mb-2 text-surface-muted">
                         Nexus Ouvert
@@ -231,7 +231,7 @@ const CompanionChatPage: React.FC = () => {
                         onChange={(e) => setInput(e.target.value)}
                         aria-label="Message au compagnon"
                         placeholder="Posez une question sur le Lore, les fusions ou demandez conseil..."
-                        className="w-full bg-surface-bg border border-surface-text/15 rounded-xl py-5 pl-16 pr-8 text-sm font-medium text-surface-text focus:border-warning-ink outline-none transition-colors placeholder:text-surface-muted/50"
+                        className="w-full bg-surface-bg border border-surface-text/15 rounded-xl py-5 pl-16 pr-8 text-sm font-medium text-surface-text focus:border-warning-ink outline-none transition-colors placeholder:text-surface-muted"
                       />
                     </div>
                     <button

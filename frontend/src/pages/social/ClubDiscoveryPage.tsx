@@ -126,7 +126,7 @@ const ClubDiscoveryPage: React.FC = () => {
                 required
                 type="text"
                 aria-label={t('social.discovery.club_name', 'Nom du Club')}
-                className="w-full rounded-xl border border-surface-text/15 bg-surface-bg px-6 py-4 text-sm font-medium text-surface-text outline-none transition-colors placeholder:text-surface-muted/60 focus:border-warning-ink"
+                className="w-full rounded-xl border border-surface-text/15 bg-surface-bg px-6 py-4 text-sm font-medium text-surface-text outline-none transition-colors placeholder:text-surface-muted focus:border-warning-ink"
                 placeholder={t(
                   'social.discovery.club_name_placeholder',
                   'ex: Les Héritiers du Lore',
@@ -192,7 +192,7 @@ const ClubDiscoveryPage: React.FC = () => {
                 required
                 rows={4}
                 aria-label={t('social.discovery.description', 'Description (Lore)')}
-                className="w-full resize-none rounded-xl border border-surface-text/15 bg-surface-bg px-6 py-4 text-sm font-medium text-surface-text outline-none transition-colors placeholder:text-surface-muted/60 focus:border-warning-ink"
+                className="w-full resize-none rounded-xl border border-surface-text/15 bg-surface-bg px-6 py-4 text-sm font-medium text-surface-text outline-none transition-colors placeholder:text-surface-muted focus:border-warning-ink"
                 placeholder={t(
                   'social.discovery.description_placeholder',
                   "Décrivez l'objectif du club...",
@@ -233,7 +233,7 @@ const ClubDiscoveryPage: React.FC = () => {
                       'social.discovery.search_club_placeholder',
                       'Rechercher un club...',
                     )}
-                    className="w-full rounded-xl border border-surface-text/15 bg-surface-bg px-4 py-4 text-xs font-medium text-surface-text outline-none transition-colors placeholder:text-surface-muted/60 focus:border-warning-ink"
+                    className="w-full rounded-xl border border-surface-text/15 bg-surface-bg px-4 py-4 text-xs font-medium text-surface-text outline-none transition-colors placeholder:text-surface-muted focus:border-warning-ink"
                     value={filter}
                     onChange={(e) => setFilter(e.target.value)}
                   />

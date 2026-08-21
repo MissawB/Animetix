@@ -17,11 +17,11 @@ export const CovertestAttemptsLog: React.FC<CovertestAttemptsLogProps> = ({ gues
 
   return (
     <div className="mt-10 space-y-3">
-      <h4 className="text-[10px] font-black text-surface-muted/60 uppercase tracking-[0.2em] mb-2">
+      <h4 className="text-[10px] font-black text-surface-muted uppercase tracking-[0.2em] mb-2">
         {t('games.covertest.attempts_log', 'Journal des tentatives')}
       </h4>
       {guesses.length === 0 && (
-        <p className="text-center py-6 text-surface-muted/50 italic text-sm">
+        <p className="text-center py-6 text-surface-muted italic text-sm">
           {t('games.covertest.no_attempts', 'Aucune tentative pour le moment.')}
         </p>
       )}

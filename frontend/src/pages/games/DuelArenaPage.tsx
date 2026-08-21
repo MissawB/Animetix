@@ -246,7 +246,7 @@ const DuelArenaPage: React.FC = () => {
                         onChange={(e) => setGuess(e.target.value)}
                         placeholder={t('games.duel.answer_placeholder', 'VOTRE RÉPONSE...')}
                         aria-label={t('games.duel.answer_aria', 'Votre réponse')}
-                        className="w-full bg-surface-card border border-surface-text/15 rounded-xl px-6 py-5 focus:border-warning-ink outline-none transition-colors font-bold tracking-widest uppercase text-surface-text placeholder:text-surface-muted/50"
+                        className="w-full bg-surface-card border border-surface-text/15 rounded-xl px-6 py-5 focus:border-warning-ink outline-none transition-colors font-bold tracking-widest uppercase text-surface-text placeholder:text-surface-muted"
                       />
                       <button
                         type="submit"
@@ -294,7 +294,7 @@ const DuelArenaPage: React.FC = () => {
                     </motion.div>
                   ))
                 ) : (
-                  <div className="text-center py-12 text-surface-muted/50 uppercase font-black italic tracking-widest text-xs">
+                  <div className="text-center py-12 text-surface-muted uppercase font-black italic tracking-widest text-xs">
                     {t('games.duel.waiting_actions', "En attente d'actions...")}
                   </div>
                 )}

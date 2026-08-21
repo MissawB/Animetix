@@ -45,7 +45,7 @@ const ExtensionsTabComponent: React.FC<ExtensionsTabProps> = ({
             onChange={(e) => onSearchQueryChange(e.target.value)}
             aria-label="Rechercher une extension"
             placeholder="Rechercher une extension par nom ou langue (ex : en, fr)…"
-            className="w-full rounded-xl border border-surface-text/15 bg-surface-bg py-3 pl-11 pr-4 text-sm font-medium text-surface-text outline-none transition-colors placeholder:text-surface-muted/60 focus:border-warning-ink"
+            className="w-full rounded-xl border border-surface-text/15 bg-surface-bg py-3 pl-11 pr-4 text-sm font-medium text-surface-text outline-none transition-colors placeholder:text-surface-muted focus:border-warning-ink"
           />
         </div>
         <div className="text-xs font-black uppercase tracking-wider tabular-nums text-surface-muted">
@@ -88,7 +88,7 @@ const ExtensionsTabComponent: React.FC<ExtensionsTabProps> = ({
               {installedExtensions.length})
             </h3>
             {installedExtensions.length === 0 ? (
-              <p className="text-xs italic text-surface-muted/70">
+              <p className="text-xs italic text-surface-muted">
                 Aucune extension installée actuellement.
               </p>
             ) : (
@@ -112,7 +112,7 @@ const ExtensionsTabComponent: React.FC<ExtensionsTabProps> = ({
               {availableExtensions.length})
             </h3>
             {availableExtensions.length === 0 ? (
-              <p className="text-xs italic text-surface-muted/70">
+              <p className="text-xs italic text-surface-muted">
                 Aucune extension disponible correspondante.
               </p>
             ) : (

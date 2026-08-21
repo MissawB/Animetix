@@ -117,7 +117,7 @@ const UndercoverEntry: React.FC = () => {
               <EyeOff className="w-3.5 h-3.5" /> {t('games.undercover.visibility.private', 'Privé')}
             </button>
           </div>
-          <p className="text-[11px] text-surface-muted/80 italic">
+          <p className="text-[11px] text-surface-muted italic">
             {createPublic
               ? t(
                   'games.undercover.entry.public_hint',
@@ -143,7 +143,7 @@ const UndercoverEntry: React.FC = () => {
             <LogIn className="w-4 h-4" />{' '}
             {t('games.undercover.entry.join_title', 'Rejoindre un salon privé')}
           </h3>
-          <p className="text-[11px] text-surface-muted/80 italic">
+          <p className="text-[11px] text-surface-muted italic">
             {t(
               'games.undercover.entry.join_hint',
               "Saisis le code à 5 caractères qu'on t'a partagé.",
@@ -157,7 +157,7 @@ const UndercoverEntry: React.FC = () => {
             }}
             placeholder={t('games.undercover.entry.code_placeholder', 'CODE…')}
             aria-label={t('games.undercover.entry.code_aria', 'Code du salon')}
-            className="w-full p-3.5 rounded-xl bg-surface-bg border border-surface-text/15 focus:border-warning-ink outline-none font-black tracking-[0.3em] text-2xl text-center text-surface-text placeholder:text-surface-muted/40 font-mono uppercase transition-colors"
+            className="w-full p-3.5 rounded-xl bg-surface-bg border border-surface-text/15 focus:border-warning-ink outline-none font-black tracking-[0.3em] text-2xl text-center text-surface-text placeholder:text-surface-muted font-mono uppercase transition-colors"
           />
           <button
             onClick={() => enter(joinCode)}
@@ -188,7 +188,7 @@ const UndercoverEntry: React.FC = () => {
         {rooms.length === 0 ? (
           <div className="text-center py-12">
             <Radio className="w-8 h-8 text-surface-muted/30 mx-auto mb-3 animate-pulse" />
-            <p className="text-surface-muted/60 italic">
+            <p className="text-surface-muted italic">
               {loading
                 ? t('games.undercover.entry.scanning', 'Scan du réseau…')
                 : t(

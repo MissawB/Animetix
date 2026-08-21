@@ -85,7 +85,7 @@ const CollectionPage: React.FC = () => {
                       decoding="async"
                     />
                   ) : (
-                    <div className="flex h-full w-full items-center justify-center text-surface-muted/25">
+                    <div className="flex h-full w-full items-center justify-center text-surface-muted">
                       <ImageIcon className="w-16 h-16" />
                     </div>
                   )}

@@ -140,7 +140,7 @@ const VisionPage: React.FC = () => {
                       'games.vision.guess_placeholder',
                       'Ex: Un guerrier aux cheveux noirs...',
                     )}
-                    className={`w-full rounded-xl border bg-surface-bg px-5 py-3.5 font-bold text-surface-text outline-none transition-colors placeholder:text-surface-muted/60 ${
+                    className={`w-full rounded-xl border bg-surface-bg px-5 py-3.5 font-bold text-surface-text outline-none transition-colors placeholder:text-surface-muted ${
                       errors.description
                         ? 'border-shu focus:border-shu'
                         : 'border-surface-text/15 focus:border-warning-ink'
@@ -160,7 +160,7 @@ const VisionPage: React.FC = () => {
             )}
 
             <div className="space-y-4">
-              <h4 className="text-[10px] font-black text-surface-muted/60 uppercase tracking-widest mb-4">
+              <h4 className="text-[10px] font-black text-surface-muted uppercase tracking-widest mb-4">
                 {t('games.vision.analysis_log', "Journal d'analyse")}
               </h4>
               {gameState.guesses.map((g, i: number) => (
@@ -175,7 +175,7 @@ const VisionPage: React.FC = () => {
                 </div>
               ))}
               {gameState.guesses.length === 0 && (
-                <p className="text-center py-10 text-surface-muted/50 italic">
+                <p className="text-center py-10 text-surface-muted italic">
                   {t('games.vision.no_analysis', 'Aucune analyse effectuée pour le moment.')}
                 </p>
               )}

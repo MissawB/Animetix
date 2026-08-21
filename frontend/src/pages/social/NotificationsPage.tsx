@@ -121,7 +121,7 @@ const NotificationsPage: React.FC = () => {
                     {n.title}
                   </h3>
                   <p className="font-medium text-surface-muted">{n.message}</p>
-                  <div className="mt-3 text-[10px] font-black uppercase tracking-widest text-surface-muted/70">
+                  <div className="mt-3 text-[10px] font-black uppercase tracking-widest text-surface-muted">
                     {new Date(n.created_at).toLocaleDateString('fr-FR', {
                       day: 'numeric',
                       month: 'long',

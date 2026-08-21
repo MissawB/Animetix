@@ -38,7 +38,7 @@ export const ProfileFusionsCard: React.FC<ProfileFusionsCardProps> = ({ topFusio
         ))}
       </div>
       {(!topFusions || topFusions.length === 0) && (
-        <p className="py-8 text-center italic text-surface-muted/50">
+        <p className="py-8 text-center italic text-surface-muted">
           {t('social.profile.empty_collection', 'La collection est vide.')}
         </p>
       )}

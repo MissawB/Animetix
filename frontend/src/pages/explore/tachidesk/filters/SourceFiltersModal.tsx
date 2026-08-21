@@ -91,9 +91,7 @@ export const SourceFiltersModal: React.FC<SourceFiltersModalProps> = ({
         ) : isLoading ? (
           <p className="text-sm text-surface-muted">Lecture des filtres de la source…</p>
         ) : nodes.length === 0 ? (
-          <p className="text-xs italic text-surface-muted/70">
-            Cette source ne déclare aucun filtre.
-          </p>
+          <p className="text-xs italic text-surface-muted">Cette source ne déclare aucun filtre.</p>
         ) : (
           <div className="max-h-[55vh] space-y-2 overflow-y-auto pr-1">
             {nodes.map((node) => (

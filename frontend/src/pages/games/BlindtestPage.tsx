@@ -238,7 +238,7 @@ const BlindtestPage: React.FC = () => {
                       if (suggestions.length) setShowSug(true);
                     }}
                     onBlur={() => setTimeout(() => setShowSug(false), 150)}
-                    className="w-full p-4 rounded-xl bg-surface-bg border border-surface-text/15 focus:border-warning-ink outline-none font-bold text-surface-text transition-colors placeholder:text-surface-muted/60"
+                    className="w-full p-4 rounded-xl bg-surface-bg border border-surface-text/15 focus:border-warning-ink outline-none font-bold text-surface-text transition-colors placeholder:text-surface-muted"
                     placeholder={t('games.blindtest.game.input_placeholder', "Titre de l'animé...")}
                     aria-label={t('games.blindtest.game.input_aria', "Titre de l'animé")}
                     autoComplete="off"
@@ -291,7 +291,7 @@ const BlindtestPage: React.FC = () => {
                         'Chanteur / interprète…',
                       )}
                       aria-label={t('games.blindtest.game.singer_aria', 'Chanteur')}
-                      className="w-full p-3 rounded-xl bg-surface-bg border border-surface-text/15 focus:border-warning-ink outline-none font-bold text-surface-text transition-colors placeholder:text-surface-muted/60"
+                      className="w-full p-3 rounded-xl bg-surface-bg border border-surface-text/15 focus:border-warning-ink outline-none font-bold text-surface-text transition-colors placeholder:text-surface-muted"
                     />
                   )}
                   {bonusSeqOn && (
@@ -304,7 +304,7 @@ const BlindtestPage: React.FC = () => {
                         format: currentMode === 'ED' ? 'ending' : 'opening',
                       })}
                       aria-label={t('games.blindtest.game.number_aria', "Numéro d'opening")}
-                      className="w-full p-3 rounded-xl bg-surface-bg border border-surface-text/15 focus:border-warning-ink outline-none font-bold text-surface-text transition-colors placeholder:text-surface-muted/60"
+                      className="w-full p-3 rounded-xl bg-surface-bg border border-surface-text/15 focus:border-warning-ink outline-none font-bold text-surface-text transition-colors placeholder:text-surface-muted"
                     />
                   )}
                   <button className={`${SHU_CTA} w-full`} onClick={validateBonus}>
@@ -394,7 +394,7 @@ const BlindtestPage: React.FC = () => {
             )}
 
             <div className="mt-10 space-y-3">
-              <h4 className="text-[10px] font-black text-surface-muted/60 uppercase tracking-widest">
+              <h4 className="text-[10px] font-black text-surface-muted uppercase tracking-widest">
                 {t('games.blindtest.game.previous_attempts', 'Tentatives précédentes')}
               </h4>
               {gameState.guesses.map((g: { title: string; is_correct: boolean }, i: number) => (

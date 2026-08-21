@@ -76,7 +76,7 @@ export const ThemeCombobox: React.FC<{
               }}
               placeholder="Rechercher un thème…"
               aria-label="Rechercher un thème"
-              className="w-full bg-transparent py-2.5 text-sm text-surface-text outline-none placeholder:text-surface-muted/60"
+              className="w-full bg-transparent py-2.5 text-sm text-surface-text outline-none placeholder:text-surface-muted"
             />
           </div>
           <ul role="listbox" className="custom-scrollbar max-h-60 overflow-y-auto p-1">

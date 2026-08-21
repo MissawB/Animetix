@@ -209,7 +209,7 @@ const UniversalSearchHubPage: React.FC = () => {
                             'Posez une question profonde sur un univers, une relation ou un arc narratif...',
                           )
                   }
-                  className="w-full rounded-2xl border border-surface-text/15 bg-surface-card py-5 pl-14 pr-6 text-lg font-medium text-surface-text outline-none transition-colors placeholder:text-surface-muted/60 focus:border-warning-ink"
+                  className="w-full rounded-2xl border border-surface-text/15 bg-surface-card py-5 pl-14 pr-6 text-lg font-medium text-surface-text outline-none transition-colors placeholder:text-surface-muted focus:border-warning-ink"
                 />
               </div>
               <button
@@ -454,7 +454,7 @@ const UniversalSearchHubPage: React.FC = () => {
               <span className="inline-block rounded-full border border-surface-text/15 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-surface-muted">
                 Multimodal RAG
               </span>
-              <p className="text-[10px] font-bold uppercase leading-relaxed tracking-wider text-surface-muted/70">
+              <p className="text-[10px] font-bold uppercase leading-relaxed tracking-wider text-surface-muted">
                 {t(
                   'search.hub.footer_rag',
                   "La recherche unifiée combine les métadonnées de MAL/AniList avec l'analyse d'images par Computer Vision.",
@@ -465,7 +465,7 @@ const UniversalSearchHubPage: React.FC = () => {
               <span className="inline-block rounded-full border border-surface-text/15 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-surface-muted">
                 Knowledge Graph
               </span>
-              <p className="text-[10px] font-bold uppercase leading-relaxed tracking-wider text-surface-muted/70">
+              <p className="text-[10px] font-bold uppercase leading-relaxed tracking-wider text-surface-muted">
                 {t(
                   'search.hub.footer_graph',
                   'Toutes les entités sont reliées via Neo4j, permettant de trouver des corrélations thématiques entre anime et manga.',
@@ -476,7 +476,7 @@ const UniversalSearchHubPage: React.FC = () => {
               <span className="inline-block rounded-full border border-surface-text/15 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-surface-muted">
                 Temporal Index
               </span>
-              <p className="text-[10px] font-bold uppercase leading-relaxed tracking-wider text-surface-muted/70">
+              <p className="text-[10px] font-bold uppercase leading-relaxed tracking-wider text-surface-muted">
                 {t(
                   'search.hub.footer_temporal',
                   "L'indexation temporelle permet de chercher directement des frames au sein des épisodes.",

@@ -381,7 +381,7 @@ const AIDebateArenaPage: React.FC = () => {
             {t('labs.ai_debate_arena.explainer_text_card2')}
           </p>
         </div>
-        <p className="relative mt-6 border-t border-surface-text/10 pt-4 text-xs italic leading-relaxed text-surface-muted/70">
+        <p className="relative mt-6 border-t border-surface-text/10 pt-4 text-xs italic leading-relaxed text-surface-muted">
           {t('labs.ai_debate_arena.subtitle')}
         </p>
       </section>

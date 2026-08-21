@@ -98,7 +98,7 @@ const CatalogPaginationComponent: React.FC<CatalogPaginationProps> = ({
             onChange={(e) => setJumpValue(e.target.value)}
             placeholder={String(page)}
             aria-label="Aller à la page"
-            className="w-16 rounded-md border border-surface-text/15 bg-surface-bg px-2 py-2 text-center text-sm font-bold tabular-nums text-surface-text outline-none transition-colors placeholder:text-surface-muted/60 focus:border-warning-ink"
+            className="w-16 rounded-md border border-surface-text/15 bg-surface-bg px-2 py-2 text-center text-sm font-bold tabular-nums text-surface-text outline-none transition-colors placeholder:text-surface-muted focus:border-warning-ink"
           />
           {lastPage != null && (
             <span className="text-sm font-bold tabular-nums text-surface-muted">/ {lastPage}</span>

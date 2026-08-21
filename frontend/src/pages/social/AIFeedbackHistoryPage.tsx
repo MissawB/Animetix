@@ -90,7 +90,7 @@ const AIFeedbackHistoryPage: React.FC = () => {
                 "Vous n'avez pas encore soumis de feedback à l'IA.",
               )}
             </p>
-            <p className="mt-2 text-xs uppercase tracking-widest text-surface-muted/70">
+            <p className="mt-2 text-xs uppercase tracking-widest text-surface-muted">
               {t(
                 'social.feedback.vote_instruction',
                 'Utilisez les boutons de vote lors de vos prochaines interactions !',

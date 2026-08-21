@@ -149,7 +149,7 @@ const CommunityFeedPage: React.FC = () => {
                       </span>
                     </div>
 
-                    <p className="line-clamp-3 text-[10px] font-bold uppercase italic leading-relaxed text-surface-muted/70">
+                    <p className="line-clamp-3 text-[10px] font-bold uppercase italic leading-relaxed text-surface-muted">
                       "{fusion.scenario_text?.substring(0, 150)}..."
                     </p>
 

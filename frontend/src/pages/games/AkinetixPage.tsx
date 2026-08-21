@@ -130,7 +130,7 @@ const AkinetixPage: React.FC = () => {
                 className="overflow-y-auto pr-2 custom-scrollbar flex-1 space-y-4"
               >
                 {gameState.history.length === 0 ? (
-                  <div className="h-full flex flex-col items-center justify-center text-surface-muted/40 py-20">
+                  <div className="h-full flex flex-col items-center justify-center text-surface-muted py-20">
                     <Sparkles className="w-8 h-8 mb-4" />
                     <p className="text-[10px] font-black uppercase tracking-widest text-center">
                       {t('games.akinetix.not_started', "L'analyse n'a pas encore commencé")}
@@ -304,7 +304,7 @@ const AkinetixPage: React.FC = () => {
                         type="text"
                         value={actualTarget}
                         onChange={(e) => setActualTarget(e.target.value)}
-                        className="w-full p-6 rounded-xl bg-surface-bg border border-surface-text/15 focus:border-warning-ink outline-none font-bold text-xl text-center text-surface-text placeholder-surface-muted/50 transition-colors"
+                        className="w-full p-6 rounded-xl bg-surface-bg border border-surface-text/15 focus:border-warning-ink outline-none font-bold text-xl text-center text-surface-text placeholder:text-surface-muted transition-colors"
                         placeholder={t(
                           'games.akinetix.target_placeholder',
                           'Nom exact du personnage...',

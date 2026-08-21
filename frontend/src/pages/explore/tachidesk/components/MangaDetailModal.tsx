@@ -196,18 +196,18 @@ const MangaDetailModalComponent: React.FC<MangaDetailModalProps> = ({
             <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-surface-muted">
               {mangaDetails?.author && (
                 <span>
-                  <span className="text-surface-muted/60">Auteur : </span>
+                  <span className="text-surface-muted">Auteur : </span>
                   <span className="text-surface-text/90">{mangaDetails.author}</span>
                 </span>
               )}
               {status && (
                 <span>
-                  <span className="text-surface-muted/60">Statut : </span>
+                  <span className="text-surface-muted">Statut : </span>
                   <span className="text-surface-text/90">{status}</span>
                 </span>
               )}
               <span>
-                <span className="text-surface-muted/60">Chapitres : </span>
+                <span className="text-surface-muted">Chapitres : </span>
                 <span className="tabular-nums text-surface-text/90">{chapters.length}</span>
               </span>
             </div>

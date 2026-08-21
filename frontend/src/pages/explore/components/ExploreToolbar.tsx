@@ -74,7 +74,7 @@ export const ExploreToolbar: React.FC<ExploreToolbarProps> = ({
             onChange={(event) => onQueryChange(event.target.value)}
             placeholder="Rechercher…"
             aria-label="Rechercher"
-            className="w-40 bg-transparent text-sm text-surface-text outline-none placeholder:text-surface-muted/70"
+            className="w-40 bg-transparent text-sm text-surface-text outline-none placeholder:text-surface-muted"
           />
         </div>
         <Link

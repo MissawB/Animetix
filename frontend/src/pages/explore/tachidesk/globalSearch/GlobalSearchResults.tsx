@@ -67,7 +67,7 @@ export const GlobalSearchResults: React.FC<GlobalSearchResultsProps> = ({
           {section.status === 'error' ? (
             <p className="text-sm text-accent-ink">{section.error}</p>
           ) : section.status === 'done' && section.mangas.length === 0 ? (
-            <p className="text-xs italic text-surface-muted/70">Aucun résultat ici.</p>
+            <p className="text-xs italic text-surface-muted">Aucun résultat ici.</p>
           ) : (
             <MangaGrid
               mangas={section.mangas}

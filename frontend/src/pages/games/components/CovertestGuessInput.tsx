@@ -55,7 +55,7 @@ export const CovertestGuessInput: React.FC<CovertestGuessInputProps> = ({
           aria-label={t('games.covertest.guess_aria', 'Titre du manga')}
           autoComplete="off"
           disabled={isGuessing}
-          className="w-full p-4 rounded-xl bg-surface-bg border border-surface-text/15 focus:border-warning-ink outline-none font-bold text-surface-text transition-colors placeholder:text-surface-muted/60 disabled:opacity-50"
+          className="w-full p-4 rounded-xl bg-surface-bg border border-surface-text/15 focus:border-warning-ink outline-none font-bold text-surface-text transition-colors placeholder:text-surface-muted disabled:opacity-50"
         />
         {showSug && suggestions.length > 0 && (
           <ul className="absolute z-30 left-0 right-0 mt-2 bg-surface-card rounded-xl border border-surface-text/10 shadow-2xl overflow-hidden max-h-72 overflow-y-auto">
@@ -97,7 +97,7 @@ export const CovertestGuessInput: React.FC<CovertestGuessInputProps> = ({
           ? t('games.covertest.checking', 'VÉRIFICATION…')
           : t('games.covertest.guess_btn', 'DEVINER')}
       </button>
-      <p className="text-center text-[10px] font-black uppercase tracking-widest text-surface-muted/60">
+      <p className="text-center text-[10px] font-black uppercase tracking-widest text-surface-muted">
         {t('games.covertest.attempts_remaining', {
           defaultValue:
             '{{count}} essai{{plural}} restant{{plural}} · le flou diminue à chaque essai',

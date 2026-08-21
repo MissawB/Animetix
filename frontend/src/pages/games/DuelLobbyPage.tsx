@@ -119,7 +119,7 @@ const DuelLobbyPage: React.FC = () => {
                     onChange={(e) => setRoomCode(e.target.value.toUpperCase())}
                     placeholder={t('games.duel.code_placeholder', 'CODE DU SALON')}
                     aria-label={t('games.duel.code_aria', 'Code du salon')}
-                    className="w-full bg-surface-bg border border-surface-text/15 rounded-xl px-6 py-4 focus:border-warning-ink outline-none transition-colors font-mono font-bold tracking-[0.5em] text-center text-surface-text placeholder:text-surface-muted/50 placeholder:tracking-normal"
+                    className="w-full bg-surface-bg border border-surface-text/15 rounded-xl px-6 py-4 focus:border-warning-ink outline-none transition-colors font-mono font-bold tracking-[0.5em] text-center text-surface-text placeholder:text-surface-muted placeholder:tracking-normal"
                   />
                   {error && (
                     <div className="absolute -bottom-6 left-0 right-0 text-center text-accent-ink text-[10px] font-black uppercase tracking-widest flex items-center justify-center gap-1">

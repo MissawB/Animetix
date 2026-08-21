@@ -291,7 +291,7 @@ const ClubEventPage: React.FC = () => {
                 >
                   <div className="flex items-center gap-2">
                     <span className="text-[10px] font-bold text-surface-muted">{msg.sender}</span>
-                    <span className="text-[9px] text-surface-muted/70">{msg.time}</span>
+                    <span className="text-[9px] text-surface-muted">{msg.time}</span>
                   </div>
                   <div
                     className={`rounded-2xl p-3.5 text-xs font-bold ${
@@ -320,7 +320,7 @@ const ClubEventPage: React.FC = () => {
                 )}
                 value={newMessage}
                 onChange={(e) => setNewMessage(e.target.value)}
-                className="flex-1 rounded-xl border border-surface-text/15 bg-surface-bg p-4 text-xs font-medium text-surface-text outline-none transition-colors placeholder:text-surface-muted/60 focus:border-warning-ink"
+                className="flex-1 rounded-xl border border-surface-text/15 bg-surface-bg p-4 text-xs font-medium text-surface-text outline-none transition-colors placeholder:text-surface-muted focus:border-warning-ink"
               />
               <button
                 type="submit"

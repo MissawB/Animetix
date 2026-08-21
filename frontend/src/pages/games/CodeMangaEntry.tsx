@@ -51,7 +51,7 @@ const CodeMangaEntry: React.FC = () => {
             <Plus className="w-4 h-4" />{' '}
             {t('games.codemanga.entry.create_title', 'Créer une partie')}
           </h3>
-          <p className="text-[11px] text-surface-muted/80 italic">
+          <p className="text-[11px] text-surface-muted italic">
             {t(
               'games.codemanga.entry.create_hint',
               'Génère un salon et partage le code avec tes amis (2 équipes recommandées).',
@@ -71,7 +71,7 @@ const CodeMangaEntry: React.FC = () => {
             <LogIn className="w-4 h-4" />{' '}
             {t('games.codemanga.entry.join_title', 'Rejoindre une partie')}
           </h3>
-          <p className="text-[11px] text-surface-muted/80 italic">
+          <p className="text-[11px] text-surface-muted italic">
             {t('games.codemanga.entry.join_hint', 'Saisis le code du salon partagé.')}
           </p>
           <input
@@ -82,7 +82,7 @@ const CodeMangaEntry: React.FC = () => {
             }}
             placeholder={t('games.codemanga.entry.code_placeholder', 'CODE…')}
             aria-label={t('games.codemanga.entry.code_aria', 'Code du salon')}
-            className="w-full p-3.5 rounded-xl bg-surface-bg border border-surface-text/15 focus:border-warning-ink outline-none transition-colors font-black tracking-[0.3em] text-2xl text-center text-surface-text placeholder:text-surface-muted/40 font-mono uppercase"
+            className="w-full p-3.5 rounded-xl bg-surface-bg border border-surface-text/15 focus:border-warning-ink outline-none transition-colors font-black tracking-[0.3em] text-2xl text-center text-surface-text placeholder:text-surface-muted font-mono uppercase"
           />
           <button
             onClick={() => enter(joinCode)}

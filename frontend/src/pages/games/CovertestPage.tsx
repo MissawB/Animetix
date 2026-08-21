@@ -202,7 +202,7 @@ const CovertestPage: React.FC = () => {
                       onChange={(e) => setVolumeGuess(e.target.value)}
                       placeholder={t('games.covertest.volume_placeholder', 'Numéro de tome')}
                       aria-label={t('games.covertest.volume_placeholder', 'Numéro de tome')}
-                      className="w-full p-3 rounded-xl bg-surface-bg border border-surface-text/15 focus:border-warning-ink outline-none font-bold text-surface-text transition-colors placeholder:text-surface-muted/60"
+                      className="w-full p-3 rounded-xl bg-surface-bg border border-surface-text/15 focus:border-warning-ink outline-none font-bold text-surface-text transition-colors placeholder:text-surface-muted"
                     />
                   )}
                   {authorOn && (
@@ -211,7 +211,7 @@ const CovertestPage: React.FC = () => {
                       onChange={(e) => setAuthorGuess(e.target.value)}
                       placeholder={t('games.covertest.author_placeholder', 'Mangaka / auteur…')}
                       aria-label={t('games.covertest.author_aria', 'Mangaka')}
-                      className="w-full p-3 rounded-xl bg-surface-bg border border-surface-text/15 focus:border-warning-ink outline-none font-bold text-surface-text transition-colors placeholder:text-surface-muted/60"
+                      className="w-full p-3 rounded-xl bg-surface-bg border border-surface-text/15 focus:border-warning-ink outline-none font-bold text-surface-text transition-colors placeholder:text-surface-muted"
                     />
                   )}
                   <button onClick={validateBonus} className={`${SHU_CTA} w-full`}>

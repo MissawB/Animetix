@@ -41,6 +41,9 @@ const ALLOWED = new Set([
   // vérifie la table de repli ci-dessus valeur par valeur (ex. `a('text',
   // 0.08)` -> `'rgba(244, 241, 232, 0.08)'`) : même source unique que le hook.
   'hooks/__tests__/useThemeInk.test.ts',
+  // liste les mêmes sept encres pour les EXCLURE de son propre relevé : c'est
+  // ce garde-ci qui les possède, l'autre compte tout le reste (2026-08-21).
+  '__tests__/colorDebt.guard.test.ts',
 ]);
 
 /** Occurrences tolérées ailleurs, gelées à leur compte actuel : ce sont soit

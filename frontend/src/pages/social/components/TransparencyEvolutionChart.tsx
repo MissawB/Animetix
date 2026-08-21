@@ -69,7 +69,7 @@ export const TransparencyEvolutionChart: React.FC<{
             <p className="text-xs font-black uppercase tracking-widest">
               {t('social.transparency.not_enough_data', "Pas encore assez de données d'évaluation")}
             </p>
-            <p className="mt-1 text-[10px] font-bold uppercase tracking-widest text-surface-muted/70">
+            <p className="mt-1 text-[10px] font-bold uppercase tracking-widest text-surface-muted">
               {t(
                 'social.transparency.chart_hint',
                 "La courbe apparaîtra dès plusieurs cycles d'évaluation enregistrés.",

@@ -153,7 +153,7 @@ const CharactersSection: React.FC<{ mediaType?: string; itemId?: string }> = ({
                 onChange={(e) => onQueryChange(e.target.value)}
                 placeholder={t('media.detail.search_character', 'Rechercher un personnage…')}
                 aria-label={t('media.detail.search_character_label', 'Rechercher un personnage')}
-                className="w-52 bg-transparent text-sm text-surface-text outline-none placeholder:text-surface-muted/70"
+                className="w-52 bg-transparent text-sm text-surface-text outline-none placeholder:text-surface-muted"
               />
             </div>
           )}

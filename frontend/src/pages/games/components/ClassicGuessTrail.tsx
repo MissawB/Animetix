@@ -26,7 +26,7 @@ export const ClassicGuessTrail: React.FC<Props> = ({ guesses, heatOf }) => {
           {t('games.classic.game.your_attempts', 'Vos tentatives')}
         </h3>
         {guessCount > 0 && (
-          <span className="text-[10px] font-black uppercase tracking-widest text-surface-muted/70">
+          <span className="text-[10px] font-black uppercase tracking-widest text-surface-muted">
             {t('games.classic.game.closest_first', 'les plus proches en tête')}
           </span>
         )}
@@ -38,7 +38,7 @@ export const ClassicGuessTrail: React.FC<Props> = ({ guesses, heatOf }) => {
           <p className="font-manga font-black italic uppercase text-surface-muted text-sm">
             {t('games.classic.game.no_lead_title', "Aucune piste pour l'instant")}
           </p>
-          <p className="text-xs font-bold text-surface-muted/70 mt-1">
+          <p className="text-xs font-bold text-surface-muted mt-1">
             {t(
               'games.classic.game.no_lead_desc',
               "Lancez une première tentative pour ouvrir l'enquête.",

@@ -35,7 +35,7 @@ export const VsRosterPicker: React.FC<Props> = ({
             'Rechercher un personnage ou une franchise…',
           )}
           aria-label={t('games.vs_battle.search_aria', 'Rechercher un personnage ou une franchise')}
-          className="w-full pl-12 pr-4 py-3.5 rounded-xl bg-surface-bg border border-surface-text/15 focus:border-warning-ink outline-none font-bold transition-all text-surface-text placeholder:text-surface-muted/60"
+          className="w-full pl-12 pr-4 py-3.5 rounded-xl bg-surface-bg border border-surface-text/15 focus:border-warning-ink outline-none font-bold transition-all text-surface-text placeholder:text-surface-muted"
         />
       </div>
 

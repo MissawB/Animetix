@@ -286,7 +286,7 @@ const EmojiPage: React.FC = () => {
                 placeholder={t('games.emoji.input_placeholder', 'Cherchez un titre…')}
                 aria-label={t('games.emoji.input_aria', 'Rechercher un titre')}
                 autoComplete="off"
-                className="w-full rounded-xl border border-surface-text/15 bg-surface-card py-3.5 pl-12 pr-4 text-center font-bold text-surface-text outline-none focus:border-warning-ink transition-colors placeholder:text-surface-muted/60"
+                className="w-full rounded-xl border border-surface-text/15 bg-surface-card py-3.5 pl-12 pr-4 text-center font-bold text-surface-text outline-none focus:border-warning-ink transition-colors placeholder:text-surface-muted"
               />
             </div>
 
@@ -320,7 +320,7 @@ const EmojiPage: React.FC = () => {
                           {s.title_english || s.title}
                         </div>
                         {s.title_native && (
-                          <div className="truncate text-xs text-surface-muted/70">
+                          <div className="truncate text-xs text-surface-muted">
                             {s.title_native}
                           </div>
                         )}
@@ -393,7 +393,7 @@ const EmojiPage: React.FC = () => {
 
         <div className="max-w-2xl mx-auto space-y-3 mt-12">
           {gameState.guesses.length > 0 && (
-            <h4 className="text-[10px] font-black uppercase text-surface-muted/60 tracking-[0.3em] mb-6">
+            <h4 className="text-[10px] font-black uppercase text-surface-muted tracking-[0.3em] mb-6">
               {t('games.emoji.your_attempts', 'Tes tentatives')}
             </h4>
           )}

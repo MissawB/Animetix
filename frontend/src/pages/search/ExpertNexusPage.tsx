@@ -64,7 +64,7 @@ const ExpertNexusPage: React.FC = () => {
                     'search.expert.placeholder',
                     'Posez une question profonde sur un univers, une relation ou un arc narratif...',
                   )}
-                  className="w-full rounded-2xl border border-surface-text/15 bg-surface-bg py-5 pl-14 pr-6 text-lg font-medium text-surface-text outline-none transition-colors placeholder:text-surface-muted/60 focus:border-warning-ink"
+                  className="w-full rounded-2xl border border-surface-text/15 bg-surface-bg py-5 pl-14 pr-6 text-lg font-medium text-surface-text outline-none transition-colors placeholder:text-surface-muted focus:border-warning-ink"
                 />
               </div>
               <Button

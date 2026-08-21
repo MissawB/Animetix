@@ -26,7 +26,7 @@ interface CatalogToolbarProps {
 
 const LABEL = 'text-[10px] font-black uppercase tracking-[0.2em] text-surface-muted';
 const FIELD =
-  'w-full rounded-xl border border-surface-text/15 bg-surface-bg px-4 py-3 text-sm font-medium text-surface-text outline-none transition-colors placeholder:text-surface-muted/60 focus:border-warning-ink';
+  'w-full rounded-xl border border-surface-text/15 bg-surface-bg px-4 py-3 text-sm font-medium text-surface-text outline-none transition-colors placeholder:text-surface-muted focus:border-warning-ink';
 
 const CatalogToolbarComponent: React.FC<CatalogToolbarProps> = ({
   sources,

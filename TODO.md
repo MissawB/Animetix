@@ -166,23 +166,30 @@
         Un correctif accidentel n'est pas un correctif : à traiter proprement,
         c'est-à-dire en décidant la couleur voulue et en la déclarant.
 
-- [ ] **396 classes Tailwind arbitraires `-[#hex]` sur 155 fichiers** —
+- [ ] **391 classes Tailwind arbitraires `-[#hex]` sur 152 fichiers** —
       _(recompté 2026-08-21, et la méthode change : les comptes précédents
       — « 277 » puis « 314 » — ne scannaient que les **lignes contenant le mot
       `className`**. Une classe arbitraire posée sur une ligne de continuation,
       dans un `cn(...)`, un `clsx([...])` ou un ternaire, échappait au compte.
       Le « 314 » du 2026-08-09 valait en réalité **428** ; le vrai chiffre du
-      jour est **396 occurrences sur 337 lignes, 155 fichiers**. Pour comparer à
-      l'ancienne série : 276 en méthode « ligne `className` », contre 314.)_
+      jour est **391 occurrences sur 332 lignes, 152 fichiers**, gardes-fous
+      exclus. Pour comparer à l'ancienne série : 276 en méthode « ligne
+      `className` », contre 314.)_
       _(isolé 2026-08-08 en fermant les littéraux JS)_ même dette, autre forme :
       des couleurs codées en dur dans des `className`.
-      ⚠️ **Le compte FIGÉ (`FROZEN`) de `nightInks.guard.test.ts` ne borne PAS
-      cette dette** — contrairement à ce que cet item affirmait. Ce garde ne
-      connaît que les **sept encres de l'édition de nuit** ; toute autre couleur
-      arbitraire passe librement. Preuve : entre le 2026-08-09 et le 2026-08-21
-      la dette a crû de **+66 occurrences**, garde-fou vert, presque toutes dans
-      `features/research/` (`BedLlmApplicationPage` +38, `WorkedTurn` +18,
-      `CorpusStrip` +5) — voir le sous-item « garde-fou manquant » ci-dessous.
+      **Le compte FIGÉ de `nightInks.guard.test.ts` n'en bornait que 81 %** —
+      cet item le créditait de la totalité. Ce garde ne connaît que les **sept
+      encres de l'édition de nuit** ; toute autre couleur passait librement.
+      La dette se sépare donc en deux, et seule la seconde moitié était nue :
+      | | occurrences | fichiers | gelées par |
+      |---|---|---|---|
+      | encres de nuit | 317 | 122 | `nightInks.guard` (depuis le 08-08) |
+      | toute autre couleur | 74 | 48 | `colorDebt.guard` (depuis le 08-21) |
+      Preuve que la brèche était réelle : entre le 2026-08-09 et le 2026-08-21
+      la dette a crû de **+66 occurrences**, garde-fou vert, toutes dans
+      `features/research/` — un gris `#6B7280` / `#767C8C` hors palette, donc
+      invisible aux sept encres. **Les deux moitiés sont gelées depuis le
+      2026-08-21** : le total ne peut plus croître, fichier par fichier.
       Attention : `shu` et `kon` sont des encres invariantes légitimes, et l'or
       mesure 1.40:1 sur papier — le tri se fait rôle par rôle, jamais hex par hex.
       **Le critère de tri n'est pas le rôle du texte, c'est la surface qui le
@@ -218,20 +225,47 @@
     Le littéral échouait donc l'AA texte en édition du matin sur ses 48 sites
     de texte. Fait : 4 fichiers, 51 lignes, `nightInks.guard` + les 21 tests
     de `features/research` verts.
-  - **Reste ouvert — l'idiome `text-surface-muted/70`** : le site
-    `ResearchPapersPage:262` a été converti à l'identique, `/70` compris, pour
-    rester mécanique. Il mesure **2.82** sur papier (2.43 avant), donc toujours
-    sous l'AA. Ce n'est pas un défaut local : **27 autres sites** du dépôt
-    emploient déjà `text-surface-muted/70`, plus 21 en `/40`, 17 en `/60`,
-    15 en `/50` et 15 en `/30`. Trancher l'idiome vaut mieux que corriger une
-    ligne — c'est un chantier à part, à ne pas fondre dans celui-ci.
-  - **Garde-fou manquant** : tant qu'aucun garde ne compte les `-[#hex]`
-    *toutes couleurs confondues*, la dette peut regrossir sans qu'un test
-    rougisse — c'est exactement ce qui vient d'arriver. Deux formes possibles :
-    un compte **global** figé (une ligne à baisser, mais qui autorise un
-    fichier à empirer si un autre s'améliore), ou une carte **par fichier** à
-    la manière de `FROZEN` (155 entrées, plus bruyante mais qui localise la
-    régression). À trancher avant de continuer les lots suivants.
+  - **Tranché le 2026-08-21 — l'idiome `text-surface-muted/NN` est mort** : la
+    question posée était « quel alpha garder ». La mesure a répondu **aucun**.
+    `surface-muted` sur le papier `#E7E7E1` ne repasse 4.5:1 qu'à **95 %**
+    d'opacité (4.54) — il n'existe aucun palier utile entre « discret » et
+    « lisible ». Le tableau, pire surface des quatre (deux éditions × fond et
+    carte), qui est la seule qui compte puisqu'une classe utilitaire ne sait
+    pas dans quelle édition elle rend :
+    | alpha | 30 % | 50 % | 70 % | 80 % | 90 % | 100 % |
+    |---|---|---|---|---|---|---|
+    | pire ratio | 1.49 | 2.01 | 2.82 | 3.41 | 4.11 | **5.05** |
+    Sur les **151 sites** relevés : **97 convertis** (60 textes + 36
+    placeholders + 1 classe morte, voir ci-dessous), **48 icônes d'ambiance
+    conservées** (le seuil de 4.5:1 ne vise pas les graphiques, et celui de
+    1.4.11 ne vise que ceux qui portent du sens — tous doublent un libellé),
+    **7 fonds et bordures** hors sujet, et **2 textes `aria-hidden`** vérifiés
+    à la main. La hiérarchie visuelle se dit désormais en **taille, graisse ou
+    casse**, ce que ces sites portaient déjà (`text-[10px] uppercase
+    tracking-[0.14em]`). Le compte des 54 restants est gelé.
+    - **Trouvé au passage** : `AkinetixPage:307` portait
+      `placeholder-surface-muted/50`, **syntaxe Tailwind v3** qui ne génère
+      rien en v4 — ce placeholder n'était donc pas stylé du tout, il tombait
+      sur le gris par défaut du navigateur. Corrigé.
+    - **Lien avec l'audit a11y** : `e2e/a11y.spec.ts` ne garde que 41 des 115
+      routes ; les 66 autres portent **781 nœuds de contraste**. Cet idiome en
+      était une famille entière — il reste à repasser l'audit pour voir
+      combien de routes deviennent tenables et peuvent rejoindre la garde.
+  - **Garde-fou posé le 2026-08-21** — `src/__tests__/colorDebt.guard.test.ts`.
+    Choix retenu : **carte par fichier**, pas compte global. Un total unique
+    aurait laissé un fichier empirer tant qu'un autre s'améliorait, c'est-à-dire
+    exactement la dérive qu'on veut interdire ; et `nightInks` prouve déjà que
+    le format tient dans ce dépôt (c'est lui qui a signalé le déplacement de
+    `CorpusStrip`). Le garde tient **deux** cartes — les `-[#hex]` hors encres
+    de nuit, et les opacités sur `surface-muted` — plus, dans les deux cas, le
+    test d'entrée périmée qui force à baisser un chiffre après un nettoyage.
+    - Le test qui justifie l'interdiction d'opacité **recalcule** les ratios
+      depuis les tokens de `index.css` au lieu de recopier des nombres : si
+      quelqu'un éclaircit le papier ou fonce le gris au point de rouvrir la
+      porte, le garde le dit plutôt que de perpétuer une règle devenue fausse.
+    - Les quatre assertions ont été **vérifiées par mutation** (hex neuf,
+      entrée périmée, opacité réintroduite, token assombri) : chacune rougit
+      seule, et l'ensemble repasse au vert à la base.
 - [ ] **Carte du lore : communautés attribuées plutôt que structure seule** — **[ArchRAG](https://arxiv.org/abs/2502.09891)** (arXiv:2502.09891, fév. 2025) construit un index hiérarchique de communautés **attribuées**, par un clustering hiérarchique piloté par LLM — donc en tenant compte de la sémantique des nœuds, là où le Louvain de `generate_world_map` ne voit que la structure du graphe.
   - **Honnêteté sur la source** : les résumés de moteurs de recherche lui prêtent une critique explicite du Leiden de GraphRAG que **son abstract ne contient pas**. Ce qu'il revendique réellement : meilleure précision de récupération **et** coût en tokens réduit — sans chiffres comparatifs dans le résumé.
   - **Séquencement** : à ne PAS attaquer en premier. La carte est **bornée par les données** (le graphe de prod est peu peuplé) ; améliorer la qualité du clustering sur un graphe vide ne rendra rien. Peupler d'abord. Utile en amont : [When to use Graphs in RAG](https://arxiv.org/html/2506.05690v3), qui aide à décider *si* le graphe vaut son coût selon le type de requête.

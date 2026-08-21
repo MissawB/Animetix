@@ -270,7 +270,7 @@ const ClassicGamePage: React.FC = () => {
                       aria-label={t('games.classic.game.input_aria', "Titre de l'œuvre à deviner")}
                       autoComplete="off"
                       disabled={isGuessing}
-                      className="w-full pl-14 pr-4 py-4 md:py-5 rounded-xl bg-surface-bg border border-surface-text/15 focus:border-warning-ink outline-none font-bold text-base md:text-lg text-surface-text transition-colors placeholder:text-surface-muted/60 disabled:opacity-50"
+                      className="w-full pl-14 pr-4 py-4 md:py-5 rounded-xl bg-surface-bg border border-surface-text/15 focus:border-warning-ink outline-none font-bold text-base md:text-lg text-surface-text transition-colors placeholder:text-surface-muted disabled:opacity-50"
                     />
                     {showSug && suggestions.length > 0 && (
                       <ul className="absolute z-30 left-0 right-0 mt-2 bg-surface-card rounded-xl border border-surface-text/10 shadow-2xl overflow-hidden max-h-72 overflow-y-auto">

@@ -37,7 +37,7 @@ const MangaGridComponent: React.FC<MangaGridProps> = ({
           <p className="font-manga text-xl font-black uppercase italic text-surface-muted">
             Aucun manga trouvé
           </p>
-          <p className="mt-2 max-w-sm text-sm text-surface-muted/70">
+          <p className="mt-2 max-w-sm text-sm text-surface-muted">
             Choisis une source, ou installe-en une depuis l'onglet Extensions.
           </p>
         </div>

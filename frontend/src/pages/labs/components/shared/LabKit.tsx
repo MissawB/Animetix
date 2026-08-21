@@ -30,7 +30,7 @@ export const SEAL_INKS: Record<SealInk, string> = {
 
 /** Champ de saisie standard (input / textarea / select). */
 export const LAB_INPUT =
-  'w-full rounded-xl border border-surface-text/15 bg-surface-card px-5 py-3.5 text-sm font-medium text-surface-text outline-none transition-colors placeholder:text-surface-muted/60 focus:border-warning-ink';
+  'w-full rounded-xl border border-surface-text/15 bg-surface-card px-5 py-3.5 text-sm font-medium text-surface-text outline-none transition-colors placeholder:text-surface-muted focus:border-warning-ink';
 
 /** Libellé de champ. */
 export const LAB_LABEL = 'text-[10px] font-black uppercase tracking-[0.2em] text-surface-muted';
@@ -176,7 +176,7 @@ interface LabEmptyProps {
 /** État vide : sobre, directif. */
 export const LabEmpty: React.FC<LabEmptyProps> = ({ icon, title, hint }) => (
   <div className="flex h-full min-h-[320px] flex-col items-center justify-center rounded-2xl border border-dashed border-surface-text/15 px-8 py-16 text-center">
-    {icon && <div className="mb-6 text-surface-muted/40">{icon}</div>}
+    {icon && <div className="mb-6 text-surface-muted">{icon}</div>}
     <h3 className="font-manga text-2xl font-black uppercase italic text-surface-muted">{title}</h3>
     <p className="mt-3 max-w-md text-sm leading-relaxed text-surface-muted">{hint}</p>
   </div>

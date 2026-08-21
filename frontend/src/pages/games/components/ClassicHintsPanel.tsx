@@ -50,7 +50,7 @@ export const ClassicHintsPanel: React.FC<Props> = ({
       </div>
       <div className="space-y-3">
         {hintKeys.length === 0 && (
-          <p className="text-xs font-bold text-surface-muted/70 text-center py-4">
+          <p className="text-xs font-bold text-surface-muted text-center py-4">
             {t('games.classic.game.no_hints', 'Aucun indice pour cette partie.')}
           </p>
         )}

@@ -47,7 +47,7 @@ const RegisterPage: React.FC = () => {
   };
 
   const inputClass =
-    'w-full pl-12 pr-4 py-3.5 rounded-xl border border-surface-text/15 bg-surface-card text-sm font-medium text-surface-text outline-none transition-colors placeholder:text-surface-muted/60 focus:border-warning-ink';
+    'w-full pl-12 pr-4 py-3.5 rounded-xl border border-surface-text/15 bg-surface-card text-sm font-medium text-surface-text outline-none transition-colors placeholder:text-surface-muted focus:border-warning-ink';
   const iconClass =
     'absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-surface-muted pointer-events-none';
   const labelClass = 'block text-[10px] font-black uppercase tracking-[0.2em] text-surface-muted';
@@ -250,7 +250,7 @@ const RegisterPage: React.FC = () => {
                   </svg>
                 </button>
               </div>
-              <p className="text-center text-[10px] font-black uppercase tracking-widest text-surface-muted/70 mt-3">
+              <p className="text-center text-[10px] font-black uppercase tracking-widest text-surface-muted mt-3">
                 {t('auth.login.social_soon_note', 'Discord & MyAnimeList bientôt disponibles')}
               </p>
 

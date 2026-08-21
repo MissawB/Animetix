@@ -49,7 +49,7 @@ const QuizWhoDuelLobbyPage: React.FC = () => {
           <h3 className="text-[11px] font-black uppercase tracking-[0.25em] text-surface-muted flex items-center gap-2">
             <Plus className="w-4 h-4" /> {t('games.quiz_who.create_duel', 'Créer un duel')}
           </h3>
-          <p className="text-[11px] text-surface-muted/80 italic">
+          <p className="text-[11px] text-surface-muted italic">
             {t(
               'games.quiz_who.create_desc',
               'Génère un salon et partage le code avec ton adversaire (2 joueurs).',
@@ -67,7 +67,7 @@ const QuizWhoDuelLobbyPage: React.FC = () => {
           <h3 className="text-[11px] font-black uppercase tracking-[0.25em] text-surface-muted flex items-center gap-2">
             <LogIn className="w-4 h-4" /> {t('games.quiz_who.join_duel', 'Rejoindre un duel')}
           </h3>
-          <p className="text-[11px] text-surface-muted/80 italic">
+          <p className="text-[11px] text-surface-muted italic">
             {t('games.quiz_who.join_desc', 'Saisis le code du salon partagé.')}
           </p>
           <input
@@ -78,7 +78,7 @@ const QuizWhoDuelLobbyPage: React.FC = () => {
             }}
             placeholder={t('games.quiz_who.code_placeholder', 'CODE…')}
             aria-label={t('games.quiz_who.code_aria', 'Code du salon')}
-            className="w-full p-3.5 rounded-xl bg-surface-bg border border-surface-text/15 focus:border-warning-ink outline-none transition-colors font-black tracking-[0.3em] text-2xl text-center text-surface-text placeholder:text-surface-muted/40 font-mono uppercase"
+            className="w-full p-3.5 rounded-xl bg-surface-bg border border-surface-text/15 focus:border-warning-ink outline-none transition-colors font-black tracking-[0.3em] text-2xl text-center text-surface-text placeholder:text-surface-muted font-mono uppercase"
           />
           <button
             onClick={() => enter(joinCode)}

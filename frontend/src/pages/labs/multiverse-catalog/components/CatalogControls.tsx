@@ -46,7 +46,7 @@ const CatalogControls: React.FC<CatalogControlsProps> = ({
               value={search}
               onChange={(e) => onSearchChange(e.target.value)}
               placeholder="Rechercher un univers, une cosmologie..."
-              className="w-full rounded-xl border border-surface-text/15 bg-surface-card py-3 pl-11 pr-10 text-sm font-medium text-surface-text outline-none transition-colors placeholder:text-surface-muted/60 focus:border-warning-ink"
+              className="w-full rounded-xl border border-surface-text/15 bg-surface-card py-3 pl-11 pr-10 text-sm font-medium text-surface-text outline-none transition-colors placeholder:text-surface-muted focus:border-warning-ink"
             />
             {search && (
               <button

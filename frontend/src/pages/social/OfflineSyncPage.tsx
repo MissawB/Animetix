@@ -372,7 +372,7 @@ const OfflineSyncPage: React.FC = () => {
                     <tr>
                       <td
                         colSpan={5}
-                        className="p-16 text-center text-xs font-bold uppercase tracking-widest text-surface-muted/60"
+                        className="p-16 text-center text-xs font-bold uppercase tracking-widest text-surface-muted"
                       >
                         {t(
                           'social.offline.empty_table',

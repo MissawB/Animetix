@@ -253,7 +253,7 @@ const ResearchPapersPage: React.FC = () => {
                         <span className="font-mono text-[11px] text-surface-muted">
                           {date ? `${MONTHS[date.month - 1]} ${date.year}` : 'date inconnue'}
                         </span>
-                        <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-surface-muted/70">
+                        <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-surface-muted">
                           {CATEGORY_SHORT[paper.category] ?? paper.category}
                         </span>
                         {/* La seule encre de la ligne de méta. Le registre promet que

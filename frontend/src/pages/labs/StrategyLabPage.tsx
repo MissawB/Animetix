@@ -116,7 +116,7 @@ const StrategyLabPage: React.FC = () => {
                   onChange={(e) => setIterations(parseInt(e.target.value))}
                   className="h-1 w-full appearance-none rounded-full bg-surface-text/10 accent-[#E8442B]"
                 />
-                <p className="text-[11px] leading-relaxed text-surface-muted/70">
+                <p className="text-[11px] leading-relaxed text-surface-muted">
                   Plus l'IA s'entraîne, plus sa stratégie se précise.
                 </p>
               </div>

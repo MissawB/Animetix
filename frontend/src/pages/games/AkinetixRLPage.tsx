@@ -365,7 +365,7 @@ const AkinetixRLPage: React.FC = () => {
                     </div>
                   ))}
                   {!state?.history.length && (
-                    <div className="text-center py-32 text-surface-muted/30 flex flex-col items-center gap-4">
+                    <div className="text-center py-32 text-surface-muted flex flex-col items-center gap-4">
                       <Zap className="w-12 h-12" />
                       <p className="text-[10px] font-black uppercase tracking-[0.3em]">
                         No memory found

@@ -439,7 +439,7 @@ const LoreWorldMapPage: React.FC = () => {
                         )}
                       </div>
 
-                      <p className="mt-8 border-t border-surface-text/10 pt-5 text-xs leading-relaxed text-surface-muted/70">
+                      <p className="mt-8 border-t border-surface-text/10 pt-5 text-xs leading-relaxed text-surface-muted">
                         Cliquez un autre territoire sur la carte pour ouvrir son dossier.
                       </p>
 

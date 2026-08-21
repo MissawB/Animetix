@@ -233,7 +233,7 @@ const WorldBossPage: React.FC = () => {
                               })}
                             </p>
                           )}
-                          <p className="text-sm text-surface-muted/70">
+                          <p className="text-sm text-surface-muted">
                             {t('games.world_boss.subject_was', "Il s'agissait de « {{title}} »", {
                               title: verdict.subject,
                             })}
@@ -295,7 +295,7 @@ const WorldBossPage: React.FC = () => {
                     </div>
                   ))
                 ) : (
-                  <p className="py-10 text-center font-black uppercase italic tracking-widest text-surface-muted/60">
+                  <p className="py-10 text-center font-black uppercase italic tracking-widest text-surface-muted">
                     {t(
                       'games.world_boss.no_raiders',
                       'Aucun raider pour le moment. Sois le premier !',
