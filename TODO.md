@@ -164,13 +164,23 @@
         Un correctif accidentel n'est pas un correctif : à traiter proprement,
         c'est-à-dire en décidant la couleur voulue et en la déclarant.
 
-- [ ] **314 classes Tailwind arbitraires `-[#hex]` sur 121 fichiers** —
-      _(recompté 2026-08-09 : le « 277 » précédent comptait des **lignes**, pas
-      des occurrences — une même ligne en porte parfois deux, comme
-      `from-[#FDB913] to-[#E8442B]`. 314 occurrences sur 274 lignes.)_
+- [ ] **396 classes Tailwind arbitraires `-[#hex]` sur 155 fichiers** —
+      _(recompté 2026-08-21, et la méthode change : les comptes précédents
+      — « 277 » puis « 314 » — ne scannaient que les **lignes contenant le mot
+      `className`**. Une classe arbitraire posée sur une ligne de continuation,
+      dans un `cn(...)`, un `clsx([...])` ou un ternaire, échappait au compte.
+      Le « 314 » du 2026-08-09 valait en réalité **428** ; le vrai chiffre du
+      jour est **396 occurrences sur 337 lignes, 155 fichiers**. Pour comparer à
+      l'ancienne série : 276 en méthode « ligne `className` », contre 314.)_
       _(isolé 2026-08-08 en fermant les littéraux JS)_ même dette, autre forme :
-      des couleurs codées en dur dans des `className`. Le garde-fou les tolère
-      avec un compte FIGÉ (`FROZEN`), donc leur nombre ne peut plus croître.
+      des couleurs codées en dur dans des `className`.
+      ⚠️ **Le compte FIGÉ (`FROZEN`) de `nightInks.guard.test.ts` ne borne PAS
+      cette dette** — contrairement à ce que cet item affirmait. Ce garde ne
+      connaît que les **sept encres de l'édition de nuit** ; toute autre couleur
+      arbitraire passe librement. Preuve : entre le 2026-08-09 et le 2026-08-21
+      la dette a crû de **+66 occurrences**, garde-fou vert, presque toutes dans
+      `features/research/` (`BedLlmApplicationPage` +38, `WorkedTurn` +18,
+      `CorpusStrip` +5) — voir le sous-item « garde-fou manquant » ci-dessous.
       Attention : `shu` et `kon` sont des encres invariantes légitimes, et l'or
       mesure 1.40:1 sur papier — le tri se fait rôle par rôle, jamais hex par hex.
       **Le critère de tri n'est pas le rôle du texte, c'est la surface qui le
@@ -190,6 +200,36 @@
     des surfaces sombres ci-dessus — `Modal` reste sombre dans les deux
     éditions, mais **déclaré**, donc son contenu peut désormais être tokenisé
     sans craindre l'édition du matin.
+  - **Lot traité le 2026-08-21 — `features/research/` (102 occurrences)** : le
+    plus gros amas du dépôt, et une forme de dette différente des autres. Ce
+    n'était pas une couleur qui ignore le thème : les 51 sites étaient des
+    **paires écrites à la main**, `text-[#6B7280] dark:text-[#767C8C]`, une
+    par ligne, sans un seul orphelin. L'auteur avait donc bien traité les deux
+    éditions — il avait simplement contourné le système de tokens.
+    La conversion vers `text-surface-muted` était mécanique **et** un gain de
+    contraste net dans les deux éditions, mesuré sur la surface réelle (ces
+    pages posent tout directement sur `bg-surface-bg`, sans carte intermédiaire) :
+    | | matin `#E7E7E1` | nuit `#0B0C10` |
+    |---|---|---|
+    | littéral (`#6B7280` / `#767C8C`) | **3.89** ❌ | 4.68 |
+    | `surface-muted` (`#63605A` / `#8F94A5`) | **5.05** ✅ | 6.47 |
+    Le littéral échouait donc l'AA texte en édition du matin sur ses 48 sites
+    de texte. Fait : 4 fichiers, 51 lignes, `nightInks.guard` + les 21 tests
+    de `features/research` verts.
+  - **Reste ouvert — l'idiome `text-surface-muted/70`** : le site
+    `ResearchPapersPage:262` a été converti à l'identique, `/70` compris, pour
+    rester mécanique. Il mesure **2.82** sur papier (2.43 avant), donc toujours
+    sous l'AA. Ce n'est pas un défaut local : **27 autres sites** du dépôt
+    emploient déjà `text-surface-muted/70`, plus 21 en `/40`, 17 en `/60`,
+    15 en `/50` et 15 en `/30`. Trancher l'idiome vaut mieux que corriger une
+    ligne — c'est un chantier à part, à ne pas fondre dans celui-ci.
+  - **Garde-fou manquant** : tant qu'aucun garde ne compte les `-[#hex]`
+    *toutes couleurs confondues*, la dette peut regrossir sans qu'un test
+    rougisse — c'est exactement ce qui vient d'arriver. Deux formes possibles :
+    un compte **global** figé (une ligne à baisser, mais qui autorise un
+    fichier à empirer si un autre s'améliore), ou une carte **par fichier** à
+    la manière de `FROZEN` (155 entrées, plus bruyante mais qui localise la
+    régression). À trancher avant de continuer les lots suivants.
 - [ ] **Carte du lore : communautés attribuées plutôt que structure seule** — **[ArchRAG](https://arxiv.org/abs/2502.09891)** (arXiv:2502.09891, fév. 2025) construit un index hiérarchique de communautés **attribuées**, par un clustering hiérarchique piloté par LLM — donc en tenant compte de la sémantique des nœuds, là où le Louvain de `generate_world_map` ne voit que la structure du graphe.
   - **Honnêteté sur la source** : les résumés de moteurs de recherche lui prêtent une critique explicite du Leiden de GraphRAG que **son abstract ne contient pas**. Ce qu'il revendique réellement : meilleure précision de récupération **et** coût en tokens réduit — sans chiffres comparatifs dans le résumé.
   - **Séquencement** : à ne PAS attaquer en premier. La carte est **bornée par les données** (le graphe de prod est peu peuplé) ; améliorer la qualité du clustering sur un graphe vide ne rendra rien. Peupler d'abord. Utile en amont : [When to use Graphs in RAG](https://arxiv.org/html/2506.05690v3), qui aide à décider *si* le graphe vaut son coût selon le type de requête.

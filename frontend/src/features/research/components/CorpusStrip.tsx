@@ -69,7 +69,7 @@ export const CorpusStrip: React.FC<{
           <text
             x={x(year * 12) - COL / 2 + 3}
             y={height - 6}
-            className="fill-[#6B7280] font-mono text-[11px] dark:fill-[#767C8C]"
+            className="fill-surface-muted font-mono text-[11px]"
           >
             {year}
           </text>
@@ -88,7 +88,7 @@ export const CorpusStrip: React.FC<{
                leur surface, un voile la ferait retomber sous le plancher. La
                distinction se joue sur la teinte (dE 15 en deutéranopie). */
             className={`animate-corpus-dot transition-[fill] duration-300 ${
-              isSelected ? 'fill-[#E8442B]' : 'fill-[#6B7280] dark:fill-[#767C8C]'
+              isSelected ? 'fill-[#E8442B]' : 'fill-surface-muted'
             }`}
             style={{ animationDelay: `${Math.min(i * 14, 600)}ms` }}
           >
