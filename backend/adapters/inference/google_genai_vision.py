@@ -7,7 +7,7 @@ Mixin de `GoogleGenAIAdapter` — ces methodes utilisent `self.client`,
 
 import base64
 import logging
-from typing import Any, Dict, List, Optional
+from typing import TYPE_CHECKING, Any, Dict, List, Optional
 
 # Focused Mixin imports
 from adapters.inference.components.json_extraction import find_json
@@ -35,6 +35,30 @@ logger = logging.getLogger("animetix.inference.google_genai")
 
 
 class GoogleGenAIVisionMixin:
+
+    # Fournis par `GoogleGenAIAdapter`, dont ce mixin est une part. Declares ici
+    # pour que mypy voie le contrat : sans eux, chaque `self.client` est une
+    # erreur `attr-defined`. Meme motif que `VideoAnalysisMixin`.
+    if TYPE_CHECKING:
+        client: Any
+        model_name: str
+        embedding_model: str
+        use_vertexai: bool
+
+        def get_text_embedding(self, text: str) -> List[float]: ...
+
+        def _get_usage_dict(
+            self, response: Any, taille_prompt: int, taille_reponse: int
+        ) -> Dict[str, Any]: ...
+
+        def _log_usage(
+            self,
+            engine: str,
+            input_tokens: int = 0,
+            output_tokens: int = 0,
+            units: int = 0,
+            allocated_budget: int = 0,
+        ) -> None: ...
     def get_image_embedding(
         self, image_data: bytes, model_id: Optional[str] = None
     ) -> List[float]:

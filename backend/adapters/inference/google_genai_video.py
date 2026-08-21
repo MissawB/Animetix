@@ -5,7 +5,7 @@ Mixin de `GoogleGenAIAdapter` — ces methodes utilisent `self.client`,
 """
 
 import logging
-from typing import Any, Dict, List
+from typing import TYPE_CHECKING, Any, Dict, List
 
 # Focused Mixin imports
 from adapters.inference.components.json_extraction import find_json
@@ -17,6 +17,22 @@ logger = logging.getLogger("animetix.inference.google_genai")
 
 
 class GoogleGenAIVideoMixin:
+
+    # Fournis par `GoogleGenAIAdapter`, dont ce mixin est une part. Declares ici
+    # pour que mypy voie le contrat : sans eux, chaque `self.client` est une
+    # erreur `attr-defined`. Meme motif que `VideoAnalysisMixin`.
+    if TYPE_CHECKING:
+        client: Any
+        model_name: str
+
+        def _log_usage(
+            self,
+            engine: str,
+            input_tokens: int = 0,
+            output_tokens: int = 0,
+            units: int = 0,
+            allocated_budget: int = 0,
+        ) -> None: ...
     def localize_video_actions(
         self, video_data: bytes, action_queries: List[str]
     ) -> List[Dict[str, Any]]:
