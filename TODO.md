@@ -249,10 +249,50 @@
       `placeholder-surface-muted/50`, **syntaxe Tailwind v3** qui ne génère
       rien en v4 — ce placeholder n'était donc pas stylé du tout, il tombait
       sur le gris par défaut du navigateur. Corrigé.
-    - **Lien avec l'audit a11y** : `e2e/a11y.spec.ts` ne garde que 41 des 115
-      routes ; les 66 autres portent **781 nœuds de contraste**. Cet idiome en
-      était une famille entière — il reste à repasser l'audit pour voir
-      combien de routes deviennent tenables et peuvent rejoindre la garde.
+    - **Audit a11y repassé le 2026-08-22** sur les **75 routes libres encore
+      hors garde**, dans les deux éditions, Django éteint. Relevé :
+      **241 nœuds de contraste le matin, 183 la nuit**. À ne PAS lire comme un
+      delta contre les « 781 » de l'item précédent : ni le lot de routes
+      (75 contre 66) ni l'état du backend ne sont les mêmes. C'est une mesure
+      neuve, pas une comparaison.
+      **8 routes ont rejoint la garde** (`e2e/a11y.spec.ts`), qui passe de 52 à
+      60 routes, 120 tests verts. Deux pièges écartés en chemin, chacun capable
+      de faire entrer une régression sous un vert :
+      - **l'édition** : 18 routes passaient en nuit, **7 d'entre elles
+        échouaient le matin**. Un premier relevé n'avait gardé qu'une édition
+        (deux workers Playwright écrivant le même fichier) et aurait fait
+        entrer les sept.
+      - **la barrière** : `/admin/*` est un sous-arbre `RequireStaff`. Sans
+        session staff, **toutes** ses routes rendent `ForbiddenPage` — quatre
+        candidates admin donnaient exactement 781 éléments et 1348 caractères,
+        le même 403 quatre fois.
+      - Contrôle de non-vacuité systématique : chaque route retenue fait
+        mesurer 27 à 49 nœuds à axe, la plage des routes déjà gardées
+        (`/static/` 23, `/about/` 26, `/leaderboard/` 38). Une page vide en
+        compte moins de dix. C'est la parade au piège que le spec documentait
+        déjà (« sans backend, ces pages s'auditent VIDES »).
+  - [ ] **La garde a11y couvre 46 pages, pas 60** — 14 de ses routes sont sous
+    `/admin/` et une est `/static/error/403/` : sans session staff elles rendent
+    toutes `ForbiddenPage`, soit **30 des 120 tests qui auditent la même page**.
+    Aucun écran d'administration n'est donc vérifié. Les lever demande une
+    session staff simulée dans le contexte Playwright, pas une route de plus.
+  - [ ] **`opacity-*` sur du texte : la même dette, troisième mécanisme** —
+    trouvé en auditant `research/papers/`, dont les 3 seuls nœuds venaient d'un
+    `opacity-60` posé sur un compte de catégorie (**2.38:1** sur papier, le
+    chiffre exact de `text-surface-muted/60`). Corrigé, et la route a rejoint la
+    garde le jour même. Mais `colorDebt.guard` **ne le voit pas** : l'opacité est
+    sur l'élément, pas sur la couleur. Il y a **651 occurrences d'`opacity-N`**
+    dans `src` (155 en `/40`, 131 en `/30`, 63 en `/60`…), dont la plupart sont
+    des décors, des survols et des transitions — le tri texte/décor reste à
+    faire, et c'est lui le vrai travail, pas la conversion.
+  - [ ] **`research/papers/bed-llm/` : 26 nœuds `dlitem` / `definition-list`** —
+    la seule route de l'audit dont le défaut dominant n'est PAS le contraste.
+    axe-core 4.12 accepte le `<div>` d'enveloppe dans un `<dl>`, donc ce n'est
+    pas un faux positif de version ; un défaut certain est visible à la lecture,
+    `BedLlmApplicationPage:115-138` imbrique **deux** niveaux de `<div>` entre le
+    `<dl>` et ses `<dt>`/`<dd>` là où HTML5 n'en autorise qu'un (les quatre
+    autres `<dl>` de la page sont corrects). Reste à vérifier si cela explique
+    les 25 nœuds à soi seul.
   - **Garde-fou posé le 2026-08-21** — `src/__tests__/colorDebt.guard.test.ts`.
     Choix retenu : **carte par fichier**, pas compte global. Un total unique
     aurait laissé un fichier empirer tant qu'un autre s'améliorait, c'est-à-dire

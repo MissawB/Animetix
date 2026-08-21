@@ -70,7 +70,47 @@ test.describe("Audit d'Accessibilité (a11y) @e2e", () => {
     '/static/lab/voice/',
     '/static/paradox/',
     '/static/search/counterfactual/',
+    // Ajoutées 2026-08-22, après le chantier des opacités sur `surface-muted` :
+    // ré-audit des 75 routes libres encore hors garde, dans les deux éditions.
+    // Ce sont les 7 qui rendent du CONTENU et passent des deux côtés.
+    //
+    // Deux pièges écartés en chemin, tous deux capables de rendre un vert creux :
+    //  - l'édition. 18 routes passaient en NUIT ; 7 d'entre elles échouaient le
+    //    MATIN. N'auditer qu'une édition aurait fait entrer sept régressions.
+    //  - la barrière. `/admin/*` est un sous-arbre `RequireStaff` : sans session
+    //    staff, TOUTES ses routes rendent `ForbiddenPage`. Quatre candidates
+    //    admin donnaient exactement 781 éléments et 1348 caractères — le même
+    //    403 quatre fois. Écartées. (Voir la note sur les 14 déjà listées.)
+    //
+    // Contrôle de non-vacuité : chacune fait mesurer 27 à 49 nœuds de contraste
+    // à axe, soit la plage des routes déjà gardées (`/static/` 23, `/about/` 26,
+    // `/leaderboard/` 38). Une page vide en compte moins de dix.
+    '/static/codemanga/',
+    '/static/game/quiz-who/lobby/',
+    '/static/lab/quantum/',
+    '/static/lab/strategy/',
+    '/static/social/debate-arena/',
+    '/static/social/sync/',
+    '/static/undercover/',
+    // Huitième, gagnée le jour même : ses 3 seuls nœuds venaient d'un
+    // `opacity-60` posé sur un compte de catégorie (2.38:1 sur papier).
+    // C'est la page la plus dense de l'audit — 314 nœuds de contraste
+    // mesurés, dix fois la moyenne des autres.
+    '/static/research/papers/',
   ];
+
+  // ⚠️ Sur les 60 routes ci-dessus, QUATORZE sont sous `/admin/` et une est
+  // `/static/error/403/` : sans session staff, `RequireStaff` leur fait toutes
+  // rendre `ForbiddenPage`. La garde audite donc quinze fois la même page —
+  // 30 des 120 tests, un quart. La couverture réelle est de **46 pages
+  // distinctes**, et AUCUN écran d'administration n'est vérifié : le seul
+  // constat qu'on en tire est que la page 403 est propre dans les deux
+  // éditions. Constaté le 2026-08-22 ; les lever demande une session staff
+  // simulée, pas une route de plus. Elles restent listées, elles ne coûtent
+  // presque rien — mais ne pas lire « 60 routes » comme « 60 pages ».
+  //
+  // (Le commentaire des ajouts du 2026-08-07 parle de « 41 » : c'était vrai
+  // ce jour-là, la liste a grossi depuis sans que le chiffre suive.)
 
   // Sans backend, ces pages s'auditent VIDES : pas de grille, pas de carte, pas
   // de bouton plein — donc aucun défaut de contraste à trouver, et la garde

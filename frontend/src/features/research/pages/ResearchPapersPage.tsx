@@ -202,7 +202,13 @@ const ResearchPapersPage: React.FC = () => {
                   }`}
                 >
                   {category.label}
-                  <span className="font-mono text-[11px] opacity-60">{countFor(category.id)}</span>
+                  {/* Pas d'`opacity-60` ici : posée sur `surface-muted`, elle
+                      donne 2.38:1 sur le papier — le même défaut que les
+                      alphas retirés le 2026-08-21, par un autre mécanisme, et
+                      que `colorDebt.guard` ne voit pas (l'opacité est sur
+                      l'élément, pas sur la couleur). Le compte se distingue
+                      déjà du libellé par sa taille et sa fonte. */}
+                  <span className="font-mono text-[11px]">{countFor(category.id)}</span>
                 </button>
               );
             })}
