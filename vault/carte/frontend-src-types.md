@@ -61,4 +61,5 @@ Couche **frontend** - 9 fichiers, 721 lignes.
 - [[frontend-src-pages-social]]
 - [[frontend-src-pages-support]]
 - [[frontend-src-pages-utils]]
+- [[frontend-src-seo]]
 - [[frontend-src-store]]

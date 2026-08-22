@@ -2,12 +2,12 @@
 
 # frontend/src/pages/explore/tachidesk/filters
 
-Couche **frontend** - 4 fichiers, 759 lignes.
+Couche **frontend** - 4 fichiers, 757 lignes.
 
 ## Fichiers
 
 - `frontend/src/pages/explore/tachidesk/filters/FilterControl.tsx` (352 l.)
-- `frontend/src/pages/explore/tachidesk/filters/SourceFiltersModal.tsx` (141 l.)
+- `frontend/src/pages/explore/tachidesk/filters/SourceFiltersModal.tsx` (139 l.)
 - `frontend/src/pages/explore/tachidesk/filters/filterService.ts` (183 l.)
 - `frontend/src/pages/explore/tachidesk/filters/useSourceFilters.ts` (83 l.)
 

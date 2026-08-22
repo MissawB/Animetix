@@ -2,7 +2,7 @@
 
 # frontend/src/store
 
-Couche **frontend** - 7 fichiers, 603 lignes.
+Couche **frontend** - 7 fichiers, 619 lignes.
 
 ## Fichiers
 
@@ -12,12 +12,13 @@ Couche **frontend** - 7 fichiers, 603 lignes.
 - `frontend/src/store/passiveMiningStore.ts` (42 l.)
 - `frontend/src/store/personalizationStore.ts` (97 l.)
 - `frontend/src/store/toastStore.ts` (29 l.)
-- `frontend/src/store/uiStore.ts` (67 l.)
+- `frontend/src/store/uiStore.ts` (83 l.)
 
 ## Depend de
 
 - [[frontend-src-features-auth-services]]
 - [[frontend-src-i18n]]
+- [[frontend-src-seo]]
 - [[frontend-src-types]]
 - [[frontend-src-utils]]
 

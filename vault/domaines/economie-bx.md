@@ -138,7 +138,7 @@ jusqu'à ce que la rédaction de cette note le mette au jour.
 
 **L'état d'aujourd'hui.** `refill_quota` n'accorde plus qu'**un crédit par 24 h**, et refuse les
 suivants en `429` avec la date du prochain crédit
-([`api/social.py:337`](../../backend/api/animetix/api/social.py)). Le verrou lit la date du dernier
+([`api/social/profile_wallet.py:35`](../../backend/api/animetix/api/social/profile_wallet.py)). Le verrou lit la date du dernier
 `daily_grant` **en base** — délibérément pas un throttle, qui vit dans le cache et rouvrirait le
 robinet à chaque vidage. Le type de transaction portait déjà ce nom depuis l'origine ; il dit enfin
 la vérité. Durée réglable par `BERRIX_DAILY_GRANT_COOLDOWN_HOURS`

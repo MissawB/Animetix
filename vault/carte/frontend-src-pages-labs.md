@@ -2,7 +2,7 @@
 
 # frontend/src/pages/labs
 
-Couche **frontend** - 30 fichiers, 8638 lignes.
+Couche **frontend** - 30 fichiers, 8649 lignes.
 
 ## Fichiers
 
@@ -28,7 +28,7 @@ Couche **frontend** - 30 fichiers, 8638 lignes.
 - `frontend/src/pages/labs/SpatialLabPage.tsx` (316 l.)
 - `frontend/src/pages/labs/SpeechToSpeechLabPage.tsx` (318 l.)
 - `frontend/src/pages/labs/StrategyLabPage.tsx` (382 l.)
-- `frontend/src/pages/labs/SwarmLabPage.tsx` (474 l.)
+- `frontend/src/pages/labs/SwarmLabPage.tsx` (485 l.)
 - `frontend/src/pages/labs/SynapticLabPage.tsx` (179 l.)
 - `frontend/src/pages/labs/TreeOfThoughtsPage.tsx` (268 l.)
 - `frontend/src/pages/labs/VideoLabPage.tsx` (336 l.)

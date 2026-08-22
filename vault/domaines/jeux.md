@@ -236,7 +236,9 @@ found » en production le 2026-07-05, mais je n'ai pas rejoué le cas ; voir
 
 **Trois vues montées dans `games_urls.py` ne vivent pas dans le paquet des jeux** :
 `CreativeFusionViewSet` et `AchievementViewSet` viennent de
-[`api/social.py`](../../backend/api/animetix/api/social.py), `DailyChallengeDataView` de
+[`api/social/creative.py`](../../backend/api/animetix/api/social/creative.py) et
+[`api/social/engagement.py`](../../backend/api/animetix/api/social/engagement.py),
+`DailyChallengeDataView` de
 [`api/labs/dashboards.py`](../../backend/api/animetix/api/labs/dashboards.py). Inversement, les deux
 vues Archetypist vivent dans `api/games/` mais sont montées dans
 [`ai_ml_urls.py`](../../backend/api/animetix/urls/domains/ai_ml_urls.py). La frontière fichier ≠ la

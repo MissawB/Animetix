@@ -2,15 +2,16 @@
 
 # frontend/src/i18n
 
-Couche **frontend** - 1 fichiers, 22 lignes.
+Couche **frontend** - 2 fichiers, 43 lignes.
 
 ## Fichiers
 
-- `frontend/src/i18n/config.ts` (22 l.)
+- `frontend/src/i18n/config.ts` (33 l.)
+- `frontend/src/i18n/pathLanguageDetector.ts` (10 l.)
 
 ## Depend de
 
-- (rien)
+- [[frontend-src-seo]]
 
 ## Utilise par
 

@@ -2,11 +2,11 @@
 
 # frontend/src/features/media/routes
 
-Couche **frontend** - 1 fichiers, 21 lignes.
+Couche **frontend** - 1 fichiers, 20 lignes.
 
 ## Fichiers
 
-- `frontend/src/features/media/routes/MediaRoutes.tsx` (21 l.)
+- `frontend/src/features/media/routes/MediaRoutes.tsx` (20 l.)
 
 ## Depend de
 

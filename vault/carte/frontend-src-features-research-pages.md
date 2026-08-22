@@ -2,12 +2,12 @@
 
 # frontend/src/features/research/pages
 
-Couche **frontend** - 2 fichiers, 727 lignes.
+Couche **frontend** - 2 fichiers, 729 lignes.
 
 ## Fichiers
 
-- `frontend/src/features/research/pages/BedLlmApplicationPage.tsx` (318 l.)
-- `frontend/src/features/research/pages/ResearchPapersPage.tsx` (409 l.)
+- `frontend/src/features/research/pages/BedLlmApplicationPage.tsx` (322 l.)
+- `frontend/src/features/research/pages/ResearchPapersPage.tsx` (407 l.)
 
 ## Depend de
 

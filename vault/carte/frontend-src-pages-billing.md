@@ -2,12 +2,12 @@
 
 # frontend/src/pages/billing
 
-Couche **frontend** - 2 fichiers, 565 lignes.
+Couche **frontend** - 2 fichiers, 570 lignes.
 
 ## Fichiers
 
 - `frontend/src/pages/billing/PowerStationPage.tsx` (208 l.)
-- `frontend/src/pages/billing/PricingPage.tsx` (357 l.)
+- `frontend/src/pages/billing/PricingPage.tsx` (362 l.)
 
 ## Depend de
 

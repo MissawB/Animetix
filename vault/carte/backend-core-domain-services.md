@@ -2,7 +2,7 @@
 
 # backend/core/domain/services
 
-Couche **backend** - 88 fichiers, 14741 lignes.
+Couche **backend** - 88 fichiers, 14572 lignes.
 
 ## Fichiers
 
@@ -11,14 +11,14 @@ Couche **backend** - 88 fichiers, 14741 lignes.
 - `backend/core/domain/services/advanced_rag_service.py` (432 l.)
 - `backend/core/domain/services/advanced_vision_service.py` (149 l.)
 - `backend/core/domain/services/agentic_rag_service.py` (550 l.)
-- `backend/core/domain/services/akinetix_engine.py` (508 l.)
+- `backend/core/domain/services/akinetix_engine.py` (521 l.)
 - `backend/core/domain/services/akinetix_rl_env.py` (129 l.)
 - `backend/core/domain/services/akinetix_rl_service.py` (170 l.)
 - `backend/core/domain/services/akinetix_service.py` (167 l.)
 - `backend/core/domain/services/alert_service.py` (100 l.)
-- `backend/core/domain/services/animinator_service.py` (83 l.)
+- `backend/core/domain/services/animinator_service.py` (81 l.)
 - `backend/core/domain/services/archetype_drift_service.py` (131 l.)
-- `backend/core/domain/services/berrix_economy.py` (139 l.)
+- `backend/core/domain/services/berrix_economy.py` (146 l.)
 - `backend/core/domain/services/blind_test_service.py` (126 l.)
 - `backend/core/domain/services/catalog_service.py` (206 l.)
 - `backend/core/domain/services/cfr_game_solver.py` (156 l.)
@@ -33,7 +33,7 @@ Couche **backend** - 88 fichiers, 14741 lignes.
 - `backend/core/domain/services/dpo_feedback_loop.py` (408 l.)
 - `backend/core/domain/services/drift_service.py` (98 l.)
 - `backend/core/domain/services/dspy_prompt_optimizer.py` (124 l.)
-- `backend/core/domain/services/emoji_service.py` (199 l.)
+- `backend/core/domain/services/emoji_service.py` (170 l.)
 - `backend/core/domain/services/episodic_memory_compressor.py` (113 l.)
 - `backend/core/domain/services/game_service.py` (177 l.)
 - `backend/core/domain/services/game_session_service.py` (261 l.)
@@ -62,7 +62,7 @@ Couche **backend** - 88 fichiers, 14741 lignes.
 - `backend/core/domain/services/neuromorphic_plasticity_service.py` (183 l.)
 - `backend/core/domain/services/observability_service.py` (87 l.)
 - `backend/core/domain/services/orchestrator_agent_service.py` (154 l.)
-- `backend/core/domain/services/paradox_service.py` (260 l.)
+- `backend/core/domain/services/paradox_service.py` (191 l.)
 - `backend/core/domain/services/pricing_service.py` (106 l.)
 - `backend/core/domain/services/prompt_manager.py` (171 l.)
 - `backend/core/domain/services/quantum_cognitive_model.py` (13 l.)
@@ -71,7 +71,7 @@ Couche **backend** - 88 fichiers, 14741 lignes.
 - `backend/core/domain/services/ragas_eval_service.py` (193 l.)
 - `backend/core/domain/services/ranking_service.py` (40 l.)
 - `backend/core/domain/services/reasoning_agent_service.py` (133 l.)
-- `backend/core/domain/services/rewarded_ad_verifier.py` (55 l.)
+- `backend/core/domain/services/rewarded_ad_verifier.py` (73 l.)
 - `backend/core/domain/services/scoring_service.py` (58 l.)
 - `backend/core/domain/services/self_evolving_compiler.py` (298 l.)
 - `backend/core/domain/services/self_play_debate_service.py` (127 l.)
@@ -82,7 +82,7 @@ Couche **backend** - 88 fichiers, 14741 lignes.
 - `backend/core/domain/services/spatial_computing_service.py` (84 l.)
 - `backend/core/domain/services/star_mlops_service.py` (118 l.)
 - `backend/core/domain/services/star_reasoner_service.py` (98 l.)
-- `backend/core/domain/services/swarm_consensus.py` (494 l.)
+- `backend/core/domain/services/swarm_consensus.py` (387 l.)
 - `backend/core/domain/services/synopsis_translator.py` (41 l.)
 - `backend/core/domain/services/synthetic_promotion_service.py` (83 l.)
 - `backend/core/domain/services/translation_service.py` (54 l.)
@@ -120,8 +120,10 @@ Couche **backend** - 88 fichiers, 14741 lignes.
 - [[backend-api-animetix]]
 - [[backend-api-animetix-api]]
 - [[backend-api-animetix-api-core]]
+- [[backend-api-animetix-api-core-manga]]
 - [[backend-api-animetix-api-games]]
 - [[backend-api-animetix-api-labs]]
+- [[backend-api-animetix-api-social]]
 - [[backend-api-animetix-consumers]]
 - [[backend-api-animetix-management-commands]]
 - [[backend-api-animetix-models]]

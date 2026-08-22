@@ -22,5 +22,7 @@ Couche **backend** - 6 fichiers, 915 lignes.
 
 - [[backend-api-animetix-api]]
 - [[backend-api-animetix-api-core]]
+- [[backend-api-animetix-api-core-manga]]
 - [[backend-api-animetix-api-games]]
 - [[backend-api-animetix-api-labs]]
+- [[backend-api-animetix-api-social]]

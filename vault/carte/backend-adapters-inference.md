@@ -2,14 +2,14 @@
 
 # backend/adapters/inference
 
-Couche **backend** - 33 fichiers, 7433 lignes.
+Couche **backend** - 35 fichiers, 7511 lignes.
 
 ## Fichiers
 
 - `backend/adapters/inference/__init__.py` (1 l.)
 - `backend/adapters/inference/audio_mixin.py` (270 l.)
 - `backend/adapters/inference/audio_transformers_adapter.py` (66 l.)
-- `backend/adapters/inference/brain_api_adapter.py` (618 l.)
+- `backend/adapters/inference/brain_api_adapter.py` (624 l.)
 - `backend/adapters/inference/brain_service.py` (596 l.)
 - `backend/adapters/inference/call_conventions.py` (62 l.)
 - `backend/adapters/inference/capability_registry.py` (67 l.)
@@ -20,8 +20,10 @@ Couche **backend** - 33 fichiers, 7433 lignes.
 - `backend/adapters/inference/depth_estimation.py` (230 l.)
 - `backend/adapters/inference/diffusers_adapter.py` (73 l.)
 - `backend/adapters/inference/embedding_prompt_classifier.py` (105 l.)
-- `backend/adapters/inference/fallback_adapter.py` (987 l.)
-- `backend/adapters/inference/google_genai_adapter.py` (831 l.)
+- `backend/adapters/inference/fallback_adapter.py` (1003 l.)
+- `backend/adapters/inference/google_genai_adapter.py` (486 l.)
+- `backend/adapters/inference/google_genai_video.py` (135 l.)
+- `backend/adapters/inference/google_genai_vision.py` (305 l.)
 - `backend/adapters/inference/image_gen_mixin.py` (290 l.)
 - `backend/adapters/inference/lazy_load_mixin.py` (35 l.)
 - `backend/adapters/inference/lazy_local_model_adapter.py` (44 l.)
@@ -34,7 +36,7 @@ Couche **backend** - 33 fichiers, 7433 lignes.
 - `backend/adapters/inference/qwen3_vl_adapter.py` (214 l.)
 - `backend/adapters/inference/reachability_health_mixin.py` (70 l.)
 - `backend/adapters/inference/result_policy.py` (99 l.)
-- `backend/adapters/inference/unified_inference_adapter.py` (768 l.)
+- `backend/adapters/inference/unified_inference_adapter.py` (729 l.)
 - `backend/adapters/inference/video_analysis.py` (281 l.)
 - `backend/adapters/inference/vision_transformers_adapter.py` (78 l.)
 - `backend/adapters/inference/vlm_mixin.py` (135 l.)

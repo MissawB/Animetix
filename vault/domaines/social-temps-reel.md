@@ -49,7 +49,7 @@ les notifications et les clubs. Et une troisième, `ws/labs/s2s/live/`, appartie
   entier. C'est le fichier à lire en premier.
 - [`backend/api/animetix/consumers/`](../../backend/api/animetix/consumers/) — un fichier par
   consumer, plus [`base.py`](../../backend/api/animetix/consumers/base.py).
-- [`backend/api/animetix/api/social.py`](../../backend/api/animetix/api/social.py) — le versant
+- [`backend/api/animetix/api/social/`](../../backend/api/animetix/api/social/) — le versant
   HTTP du social (profils, clubs, succès). **757 lignes**, l'un des deux fichiers de vues qui
   dépassent le seuil de 500 lignes appliqué au frontend.
 - [`backend/api/animetix/urls/domains/social_urls.py`](../../backend/api/animetix/urls/domains/social_urls.py)
@@ -86,12 +86,12 @@ crash au démarrage** — voir [[infra-gcp-deploiement]].
 ### Un robinet à monnaie sur le versant HTTP
 
 Ce n'est pas du temps réel, mais c'est dans ce fichier, donc c'est ici qu'un lecteur le trouvera.
-`ProfileViewSet.refill_quota` ([`social.py:337`](../../backend/api/animetix/api/social.py))
+`ProfileViewSet.refill_quota` ([`social/profile_wallet.py:35`](../../backend/api/animetix/api/social/profile_wallet.py))
 crédite **1000 Bx par requête POST**. Ses seules protections sont `IsAuthenticated`
-([`:335`](../../backend/api/animetix/api/social.py)) et les throttles DRF par défaut :
+([`:33`](../../backend/api/animetix/api/social/profile_wallet.py)) et les throttles DRF par défaut :
 `ProfileViewSet` déclare `permission_classes` et pas de `throttle_classes`
-([`:195`](../../backend/api/animetix/api/social.py)), et la chaîne « refill » n'apparaît que
-**deux fois** dans tout le fichier (`grep -c "refill" backend/api/animetix/api/social.py`), soit le
+([`social/profiles.py:26`](../../backend/api/animetix/api/social/profiles.py)), et la chaîne « refill » n'apparaît que
+**deux fois** dans son module (`grep -c "refill" backend/api/animetix/api/social/profile_wallet.py`), soit le
 décorateur et le nom de la méthode — **il n'y a donc aucune logique de cooldown**.
 
 L'action est câblée sur un bouton de

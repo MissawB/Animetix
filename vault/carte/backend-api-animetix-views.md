@@ -2,7 +2,7 @@
 
 # backend/api/animetix/views
 
-Couche **backend** - 6 fichiers, 223 lignes.
+Couche **backend** - 6 fichiers, 239 lignes.
 
 ## Fichiers
 
@@ -11,12 +11,13 @@ Couche **backend** - 6 fichiers, 223 lignes.
 - `backend/api/animetix/views/base.py` (6 l.)
 - `backend/api/animetix/views/billing.py` (83 l.)
 - `backend/api/animetix/views/common.py` (3 l.)
-- `backend/api/animetix/views/spa.py` (9 l.)
+- `backend/api/animetix/views/spa.py` (25 l.)
 
 ## Depend de
 
 - [[backend-api-animetix]]
 - [[backend-api-animetix-api]]
+- [[backend-api-animetix-seo]]
 - [[backend-api-animetix-services]]
 - [[backend-api-animetix_project]]
 

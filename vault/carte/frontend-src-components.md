@@ -2,12 +2,12 @@
 
 # frontend/src/components
 
-Couche **frontend** - 9 fichiers, 1208 lignes.
+Couche **frontend** - 9 fichiers, 1195 lignes.
 
 ## Fichiers
 
-- `frontend/src/components/AppRouter.tsx` (118 l.)
-- `frontend/src/components/Layout.tsx` (118 l.)
+- `frontend/src/components/AppRouter.tsx` (97 l.)
+- `frontend/src/components/Layout.tsx` (126 l.)
 - `frontend/src/components/LazyForceGraph2D.tsx` (26 l.)
 - `frontend/src/components/LazyPlot.tsx` (32 l.)
 - `frontend/src/components/MaintenanceGate.tsx` (65 l.)
@@ -43,6 +43,7 @@ Couche **frontend** - 9 fichiers, 1208 lignes.
 - [[frontend-src-features-utils-hooks]]
 - [[frontend-src-features-utils-routes]]
 - [[frontend-src-pages-utils]]
+- [[frontend-src-seo]]
 - [[frontend-src-store]]
 - [[frontend-src-types]]
 - [[frontend-src-utils]]

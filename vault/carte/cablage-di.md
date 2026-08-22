@@ -165,11 +165,12 @@
 | `backend/api/animetix/api/companion.py` | `infrastructure.usage_port` |
 | `backend/api/animetix/api/core/config.py` | `core.drift_service` |
 | `backend/api/animetix/api/core/config.py` | `core.sota_benchmark_service` |
-| `backend/api/animetix/api/core/manga.py` | `core.manga_category_service` |
-| `backend/api/animetix/api/core/manga.py` | `core.manga_progress_service` |
-| `backend/api/animetix/api/core/manga.py` | `core.manga_service` |
-| `backend/api/animetix/api/core/manga.py` | `core.manga_tracker_service` |
-| `backend/api/animetix/api/core/manga.py` | `persistence.suwayomi_adapter` |
+| `backend/api/animetix/api/core/manga/categories.py` | `core.manga_category_service` |
+| `backend/api/animetix/api/core/manga/chapters.py` | `core.manga_service` |
+| `backend/api/animetix/api/core/manga/favorites.py` | `core.manga_service` |
+| `backend/api/animetix/api/core/manga/favorites.py` | `persistence.suwayomi_adapter` |
+| `backend/api/animetix/api/core/manga/progress.py` | `core.manga_progress_service` |
+| `backend/api/animetix/api/core/manga/trackers.py` | `core.manga_tracker_service` |
 | `backend/api/animetix/api/core/media.py` | `core.catalog_service` |
 | `backend/api/animetix/api/core/media.py` | `core.guardrail_service` |
 | `backend/api/animetix/api/core/media.py` | `core.visual_index_service` |
