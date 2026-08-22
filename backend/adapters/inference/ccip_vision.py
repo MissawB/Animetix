@@ -55,6 +55,7 @@ from core.utils.model_registry import (  # noqa: F401  (ré-export)
     CCIP_MODEL_ID,
     CCIP_MODEL_NAME,
     CCIP_REPO_ID,
+    get_verified_revision,
 )
 from huggingface_hub import hf_hub_download
 from PIL import Image
@@ -120,7 +121,13 @@ def _load_ccip_session(model_name: str = CCIP_MODEL_NAME) -> Any:
     # un personnage, la dépendance ne coûte rien à l'import du module.
     import onnxruntime  # noqa: E402
 
-    path = hf_hub_download(CCIP_REPO_ID, f"{model_name}/model_feat.onnx")
+    # Epinglage chaine d'approvisionnement : on charge le SHA du registre,
+    # pas le HEAD courant du depot du Hub.
+    path = hf_hub_download(
+        CCIP_REPO_ID,
+        f"{model_name}/model_feat.onnx",
+        revision=get_verified_revision(CCIP_REPO_ID),
+    )
     session = onnxruntime.InferenceSession(path, providers=["CPUExecutionProvider"])
 
     _SESSION_CACHE[model_name] = session

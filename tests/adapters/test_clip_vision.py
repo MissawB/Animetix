@@ -146,8 +146,14 @@ def test_two_model_ids_are_two_distinct_simultaneous_entries(fake_open_clip):
     fake_open_clip.create_model_and_transforms.assert_called_once_with(
         "EVA02-B-16", pretrained="/hf-cache/model.safetensors"
     )
+    # Le SHA vient du registre, jamais recopie ici : deux sources de verite
+    # pour un meme SHA, c'est un test qui passe encore apres un depinglage.
+    from core.utils.model_registry import get_verified_revision
+
     fake_open_clip.hf_hub_download.assert_called_once_with(
-        "dudcjs2779/anime-style-tag-clip", "model.safetensors"
+        "dudcjs2779/anime-style-tag-clip",
+        "model.safetensors",
+        revision=get_verified_revision("dudcjs2779/anime-style-tag-clip"),
     )
 
 
@@ -250,3 +256,24 @@ def test_text_embedding_raises_when_the_model_cannot_be_loaded():
         loader.side_effect = RuntimeError("model is gone")
         with pytest.raises(InferenceError):
             _adapter().get_text_embedding_clip("un chat", "clip-ViT-B-32")
+
+
+def test_le_telechargement_openclip_epingle_la_revision_du_registre(fake_open_clip):
+    """Meme epinglage que pour CCIP, sur l'autre chemin de telechargement.
+
+    Les deux etaient les seuls appels `hf_hub_download` du depot sans
+    `revision=`, alors que les 22 autres modeles du registre etaient epingles.
+    """
+    from core.utils.model_registry import get_verified_revision
+
+    model_id = "dudcjs2779/anime-style-tag-clip"
+    epingle = get_verified_revision(model_id)
+    assert epingle, "le registre doit connaitre ce SHA, sinon le test ne prouve rien"
+
+    from adapters.inference.clip_vision import _load_open_clip
+
+    _load_open_clip(model_id)
+
+    fake_open_clip.hf_hub_download.assert_called_once_with(
+        model_id, "model.safetensors", revision=epingle
+    )

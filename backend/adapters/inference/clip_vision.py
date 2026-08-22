@@ -8,7 +8,10 @@ import httpx  # noqa: E402
 from core.config import get_config  # noqa: E402
 from core.domain.exceptions import InferenceError  # noqa: E402
 from core.utils.lazy_import import lazy_import  # noqa: E402
-from core.utils.model_registry import OPEN_CLIP_MODELS  # noqa: E402
+from core.utils.model_registry import (  # noqa: E402
+    OPEN_CLIP_MODELS,
+    get_verified_revision,
+)
 from core.utils.security import (
     safe_http_request,  # noqa: E402
     safe_http_request_async,
@@ -47,7 +50,12 @@ def _load_open_clip(model_id: str):
         import open_clip  # noqa: E402
         from huggingface_hub import hf_hub_download  # noqa: E402
 
-        weights = hf_hub_download(model_id, recipe["weights_file"])
+        # Meme epinglage que pour CCIP : le SHA du registre, pas le HEAD.
+        weights = hf_hub_download(
+            model_id,
+            recipe["weights_file"],
+            revision=get_verified_revision(model_id),
+        )
         architecture = recipe["architecture"]
         # `preprocess` est la transformation d'image d'open_clip POUR CETTE
         # architecture. On la garde telle quelle : un prétraitement fait main

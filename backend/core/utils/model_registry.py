@@ -118,6 +118,19 @@ MODELS: dict[str, dict] = {
         "revision": "98aadd47649e7ccb89d1e73a6b62bcb31d38170f",
         "trust_remote_code": False,
     },
+    # Les deux seuls telechargements de modele qui n'etaient pas epingles :
+    # bandit les signalait (B615) et `get_verified_revision` rendait None, donc
+    # chaque appel prenait le HEAD du depot. SHA releves via
+    # HfApi().model_info(id).sha le 2026-08-22 ; les deux depots sont publics et
+    # inchanges depuis 2024, l'epinglage ne change donc aucun comportement.
+    "deepghs/ccip_onnx": {
+        "revision": "eb2acdd29af1703388d3d0c04221add322bc9110",
+        "trust_remote_code": False,
+    },
+    "dudcjs2779/anime-style-tag-clip": {
+        "revision": "d782298be35c0e15f89a922a7f6e86968be5d924",
+        "trust_remote_code": False,
+    },
 }
 
 

@@ -104,4 +104,6 @@ def filters_fingerprint(changes: List[Dict[str, Any]]) -> str:
     if not changes:
         return ""
     canonical = json.dumps(changes, sort_keys=True, separators=(",", ":"))
-    return hashlib.sha1(canonical.encode("utf-8")).hexdigest()[:16]
+    return hashlib.sha1(canonical.encode("utf-8"), usedforsecurity=False).hexdigest()[
+        :16
+    ]

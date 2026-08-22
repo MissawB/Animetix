@@ -272,3 +272,25 @@ def test_a_zero_vector_is_a_failure_not_a_result(fake_onnx):
         dl.return_value = "C:/fake/model_feat.onnx"
         with pytest.raises(InferenceError):
             _adapter().get_character_embedding(PNG)
+
+
+def test_le_telechargement_ccip_epingle_la_revision_du_registre(fake_onnx):
+    """Epinglage chaine d'approvisionnement : le SHA du registre, pas le HEAD.
+
+    Sans `revision=`, chaque chargement prenait ce que le depot du Hub servait
+    ce jour-la. bandit le signalait (B615) et `get_verified_revision` rendait
+    None, faute d'entree dans MODELS : le garde-fou existait mais ne couvrait
+    pas ce chemin. L'assertion prealable est la pour que le test ne devienne
+    pas vide le jour ou l'entree disparait du registre.
+    """
+    from core.utils.model_registry import CCIP_REPO_ID, get_verified_revision
+
+    epingle = get_verified_revision(CCIP_REPO_ID)
+    assert epingle, "le registre doit connaitre ce SHA, sinon le test ne prouve rien"
+
+    adapter = _adapter()
+    with patch("adapters.inference.ccip_vision.hf_hub_download") as dl:
+        dl.return_value = "C:/fake/model_feat.onnx"
+        adapter.get_character_embedding(PNG)
+
+    assert dl.call_args.kwargs.get("revision") == epingle
