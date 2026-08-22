@@ -148,7 +148,7 @@ export const PersonalizationPanel: React.FC = () => {
           className={`flex flex-col items-center gap-2 rounded-2xl border p-4 transition-all ${
             settings.features.aura
               ? 'border-shu bg-shu/10 text-accent-ink'
-              : 'border-surface-text/10 bg-surface-bg text-surface-muted opacity-60 hover:opacity-100'
+              : 'border-surface-text/10 bg-surface-bg text-surface-muted'
           }`}
         >
           <Sparkles className="h-5 w-5" />
@@ -163,7 +163,7 @@ export const PersonalizationPanel: React.FC = () => {
           className={`flex flex-col items-center gap-2 rounded-2xl border p-4 transition-all ${
             settings.features.font
               ? 'border-warning-ink bg-[#FDB913]/10 text-warning-ink'
-              : 'border-surface-text/10 bg-surface-bg text-surface-muted opacity-60 hover:opacity-100'
+              : 'border-surface-text/10 bg-surface-bg text-surface-muted'
           }`}
         >
           <Type className="h-5 w-5" />
@@ -180,7 +180,7 @@ export const PersonalizationPanel: React.FC = () => {
           className={`flex flex-col items-center gap-2 rounded-2xl border p-4 transition-all ${
             settings.features.accent
               ? 'border-kon bg-kon/10 text-info-ink'
-              : 'border-surface-text/10 bg-surface-bg text-surface-muted opacity-60 hover:opacity-100'
+              : 'border-surface-text/10 bg-surface-bg text-surface-muted'
           }`}
         >
           <Palette className="h-5 w-5" />

@@ -64,7 +64,7 @@ const AdminGoldDatasetPage: React.FC = () => {
               <h1 className="text-6xl font-black italic manga-font tracking-tighter uppercase mb-2 text-surface-text">
                 GOLD <span className="text-amber-500 text-glow">DATASET</span>
               </h1>
-              <p className="text-xl font-bold opacity-30 uppercase tracking-[0.3em] text-surface-text">
+              <p className="text-xl font-bold uppercase tracking-[0.3em] text-surface-text">
                 {t(
                   'admin.gold.subtitle',
                   'Curation des données haute fidélité pour le Fine-Tuning.',
@@ -88,7 +88,7 @@ const AdminGoldDatasetPage: React.FC = () => {
           </header>
 
           {!entries || entries.length === 0 ? (
-            <div className="text-center py-32 opacity-20 border-4 border-dashed border-surface-text/5 rounded-[4rem] text-surface-text">
+            <div className="text-center py-32 border-4 border-dashed border-surface-text/5 rounded-[4rem] text-surface-text">
               <Database className="w-24 h-24 mx-auto mb-6" />
               <p className="text-2xl font-black italic manga-font uppercase">
                 {t('admin.gold.no_data', 'Aucune donnée Gold en attente de curation')}

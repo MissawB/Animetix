@@ -79,7 +79,7 @@ const TTCMonitoringPage: React.FC = () => {
               padding="lg"
               className={`bg-surface-card border-none shadow-xl ${summary.efficiency > 100 ? 'text-red-500' : 'text-emerald-500'}`}
             >
-              <p className="text-[10px] font-black uppercase opacity-40 mb-2 text-surface-text">
+              <p className="text-[10px] font-black uppercase mb-2 text-surface-text">
                 {t('admin.ttc.cognitive_efficiency', 'Efficacité Cognitive')}
               </p>
               <p className="text-4xl font-black italic">{summary.efficiency}%</p>

@@ -277,7 +277,7 @@ export const TrackerSyncPanel: React.FC<TrackerSyncPanelProps> = ({ connections 
             <div className="flex flex-col gap-1.5">
               <label
                 htmlFor="tracker-username"
-                className="text-[9px] font-black uppercase tracking-widest opacity-60 text-surface-text"
+                className="text-[9px] font-black uppercase tracking-widest text-surface-text"
               >
                 {t('social.profile.username_label', "Nom d'utilisateur")}
               </label>
@@ -295,7 +295,7 @@ export const TrackerSyncPanel: React.FC<TrackerSyncPanelProps> = ({ connections 
             <div className="flex flex-col gap-1.5">
               <label
                 htmlFor="tracker-token"
-                className="text-[9px] font-black uppercase tracking-widest opacity-60 text-surface-text"
+                className="text-[9px] font-black uppercase tracking-widest text-surface-text"
               >
                 {t('social.profile.token_label', "Jeton d'accès (Access Token)")}
               </label>

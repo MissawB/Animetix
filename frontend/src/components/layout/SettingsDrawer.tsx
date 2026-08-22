@@ -151,7 +151,7 @@ const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
         </div>
       </div>
 
-      <div className="mt-auto opacity-60 text-center text-surface-text">
+      <div className="mt-auto text-center text-surface-text">
         <p className="manga-font text-[8px] tracking-widest">Animetix v6.0.4</p>
       </div>
     </aside>

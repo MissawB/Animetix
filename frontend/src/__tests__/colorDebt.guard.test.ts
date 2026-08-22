@@ -137,7 +137,7 @@ function readTokens(selector: string): Record<string, [number, number, number]> 
   const open = css.indexOf('{', start);
   const block = css.slice(open, css.indexOf('}', open));
   const out: Record<string, [number, number, number]> = {};
-  for (const [, name, triplet] of block.matchAll(/--color-(bg|card|muted):\s*([\d\s]+);/g)) {
+  for (const [, name, triplet] of block.matchAll(/--color-(bg|card|muted|text):\s*([\d\s]+);/g)) {
     const [r, g, b] = triplet.trim().split(/\s+/).map(Number);
     out[name] = [r, g, b];
   }
@@ -314,5 +314,88 @@ describe('opacité sur `surface-muted`', () => {
 
   it('ne garde pas d’entrée périmée', () => {
     expect(stale(countMutedAlpha(), FROZEN_ALPHA)).toEqual([]);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// 3. `opacity-N` et une encre sur le MÊME élément
+// ---------------------------------------------------------------------------
+
+/* Troisième mécanisme de la même dette, trouvé le 2026-08-22 en auditant
+ * `research/papers/` : ses trois seuls nœuds de contraste venaient d'un
+ * `opacity-60` posé sur un compte de catégorie. `text-surface-muted` plus
+ * `opacity-60` donne exactement 2.38:1 sur le papier — le chiffre de
+ * `text-surface-muted/60`, que la section 2 interdit déjà. Même défaut, autre
+ * écriture : l'opacité est sur l'ÉLÉMENT, pas sur la couleur, donc aucune des
+ * deux gardes précédentes ne la voit.
+ *
+ * Portée volontairement ÉTROITE. Il y a 447 `opacity-N` nus dans `src` et la
+ * plupart sont des décors, des voiles et des états d'animation : l'opacité
+ * s'applique à tout le sous-arbre et dépend de la couleur héritée, donc leur
+ * verdict n'est PAS calculable statiquement. Ne sont retenus que les cas où
+ * l'encre est nommée sur le même élément — là, l'arithmétique est certaine.
+ *
+ * Le découpage par littéral n'est pas cosmétique. Une première version
+ * appariait par LIGNE et signalait `AdminCurationPage:227` :
+ *   `${sel ? 'text-surface-muted' : 'opacity-30'}`
+ * où l'opacité vit dans la branche que l'encre ne couvre pas. Séparer les
+ * chaînes supprime ce faux positif par construction, plutôt qu'en l'exemptant. */
+const INK_CLASS = /\btext-surface-(muted|text)\b/;
+const BARE_OPACITY = /(?:^|[^A-Za-z0-9:_/-])opacity-(\d+)\b/;
+
+describe('`opacity-N` posée sur un élément qui nomme son encre', () => {
+  it('ne descend jamais sous 4.5:1 sur les quatre surfaces déclarées', () => {
+    const editions = {
+      matin: readTokens(':root'),
+      nuit: readTokens("[data-bs-theme='dark']"),
+    };
+
+    const offenders: string[] = [];
+    for (const file of sources()) {
+      if (!/\.tsx$/.test(file)) continue;
+      readFileSync(join(SRC, file), 'utf8')
+        .split('\n')
+        .forEach((line, i) => {
+          line.split(/['"`]/).forEach((chunk, ci) => {
+            if (ci % 2 === 0) return; // hors chaîne : ce n'est pas une liste de classes
+            // Un état d'animation ou de survol n'est pas l'état stable de la
+            // page : `opacity-0 ... group-hover:opacity-100` révèle, il ne ternit pas.
+            if (/transition|animate-|group-hover/.test(chunk)) return;
+            const ink = chunk.match(INK_CLASS);
+            const op = chunk.match(BARE_OPACITY);
+            if (!ink || !op) return;
+            const alpha = Number(op[1]);
+            if (alpha === 0 || alpha === 100) return;
+
+            const token = ink[1] === 'muted' ? 'muted' : 'text';
+            let worst = { label: '', value: Infinity };
+            for (const [edition, tokens] of Object.entries(editions)) {
+              for (const surface of ['bg', 'card'] as const) {
+                const value = contrast(
+                  over(tokens[token], tokens[surface], alpha / 100),
+                  tokens[surface],
+                );
+                if (value < worst.value) worst = { label: `${edition}/${surface}`, value };
+              }
+            }
+            if (worst.value < 4.5) {
+              offenders.push(
+                `${file}:${i + 1} — text-surface-${ink[1]} + opacity-${alpha} = ` +
+                  `${worst.value.toFixed(2)}:1 sur ${worst.label}`,
+              );
+            }
+          });
+        });
+    }
+
+    expect(
+      offenders.length
+        ? `${offenders.join('\n')}\n\n` +
+            `L'opacité sur l'élément ternit l'encre exactement comme un suffixe\n` +
+            `alpha sur la couleur. Retirer l'\`opacity-N\` : la hiérarchie se dit\n` +
+            `en taille, graisse ou casse. Si le rôle est décoratif, poser\n` +
+            `\`aria-hidden\` — WCAG 1.4.3 exempte le texte purement décoratif.`
+        : '',
+    ).toBe('');
   });
 });

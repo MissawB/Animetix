@@ -119,7 +119,7 @@ const StatCard: React.FC<StatCardProps> = ({ title, value, icon, color }) => {
           {t('admin.eval.average_score', 'Score Moyen')}
         </div>
       </div>
-      <h3 className="text-xs font-black uppercase opacity-60 mb-2 tracking-widest text-surface-text">
+      <h3 className="text-xs font-black uppercase mb-2 tracking-widest text-surface-text">
         {title}
       </h3>
       <div className="flex items-baseline gap-2 text-surface-text">

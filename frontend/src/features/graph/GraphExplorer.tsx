@@ -63,13 +63,13 @@ export function GraphExplorer({ initialId, initialType }: GraphExplorerProps) {
 
       <div className="flex-grow relative w-full min-h-[600px] bg-gray-900 overflow-hidden">
         {isLoading && (
-          <div className="absolute inset-0 flex items-center justify-center bg-gray-900 bg-opacity-75 z-20">
+          <div className="absolute inset-0 flex items-center justify-center bg-gray-900/75 z-20">
             <span className="text-surface-text text-lg">Loading graph data...</span>
           </div>
         )}
 
         {error && (
-          <div className="absolute inset-0 flex items-center justify-center bg-gray-900 bg-opacity-75 z-20">
+          <div className="absolute inset-0 flex items-center justify-center bg-gray-900/75 z-20">
             <span className="text-red-500 text-lg">Error: {error.message}</span>
           </div>
         )}

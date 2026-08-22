@@ -59,7 +59,7 @@ const AdminCurationPage: React.FC = () => {
               <h1 className="text-6xl font-black italic manga-font tracking-tighter uppercase mb-2 text-surface-text">
                 CURATION <span className="text-red-500 text-glow">CENTER</span>
               </h1>
-              <p className="text-xs font-black opacity-40 uppercase tracking-[0.3em] text-surface-text">
+              <p className="text-xs font-black uppercase tracking-[0.3em] text-surface-text">
                 {t(
                   'admin.curation.subtitle',
                   'Alignement Sémantique & Intégrité du Knowledge Graph',
@@ -198,7 +198,7 @@ const AdminCurationPage: React.FC = () => {
                 >
                   {/* Tickets List */}
                   <div className="lg:col-span-1 space-y-4">
-                    <h3 className="text-xs font-black uppercase tracking-widest opacity-40 mb-6 flex items-center gap-2 text-surface-text">
+                    <h3 className="text-xs font-black uppercase tracking-widest mb-6 flex items-center gap-2 text-surface-text">
                       <Clock size={14} />{' '}
                       {t('admin.curation.contradictions_flow', 'Flux des Contradictions')}
                     </h3>
@@ -241,7 +241,7 @@ const AdminCurationPage: React.FC = () => {
                       ))}
 
                       {tickets.length === 0 && (
-                        <div className="text-center py-12 opacity-20 uppercase font-black tracking-widest italic text-surface-text">
+                        <div className="text-center py-12 uppercase font-black tracking-widest italic text-surface-text">
                           {t('admin.curation.no_tickets', 'Aucun ticket de contradiction.')}
                         </div>
                       )}
@@ -264,7 +264,7 @@ const AdminCurationPage: React.FC = () => {
                               <h2 className="text-3xl font-black italic uppercase tracking-tighter text-surface-text">
                                 {selectedTicket.item_title}
                               </h2>
-                              <div className="text-[10px] font-black opacity-30 uppercase tracking-[0.2em] mt-1 text-surface-text">
+                              <div className="text-[10px] font-black uppercase tracking-[0.2em] mt-1 text-surface-text">
                                 {t('admin.curation.detected_at', 'Détecté le {{date}}', {
                                   date: new Date(selectedTicket.created_at).toLocaleString(),
                                 })}

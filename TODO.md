@@ -284,15 +284,49 @@
       e2e, et en CI), plus un `page.route` sur `/api/v1/auth/me/` renvoyant
       `is_staff: true` — Django n'est pas nécessaire. C'est une décision
       d'infrastructure, pas une ligne de code : à trancher avant de la prendre.
-  - [ ] **`opacity-*` sur du texte : la même dette, troisième mécanisme** —
-    trouvé en auditant `research/papers/`, dont les 3 seuls nœuds venaient d'un
-    `opacity-60` posé sur un compte de catégorie (**2.38:1** sur papier, le
-    chiffre exact de `text-surface-muted/60`). Corrigé, et la route a rejoint la
-    garde le jour même. Mais `colorDebt.guard` **ne le voit pas** : l'opacité est
-    sur l'élément, pas sur la couleur. Il y a **651 occurrences d'`opacity-N`**
-    dans `src` (155 en `/40`, 131 en `/30`, 63 en `/60`…), dont la plupart sont
-    des décors, des survols et des transitions — le tri texte/décor reste à
-    faire, et c'est lui le vrai travail, pas la conversion.
+  - **✅ `opacity-*` sur du texte : la même dette, troisième mécanisme**
+    _(traité 2026-08-22)_ — trouvé en auditant `research/papers/`, dont les 3
+    seuls nœuds venaient d'un `opacity-60` posé sur un compte de catégorie
+    (**2.38:1** sur papier, le chiffre exact de `text-surface-muted/60`).
+    L'opacité est sur l'ÉLÉMENT, pas sur la couleur : aucune des deux gardes
+    précédentes ne la voyait.
+    - **Le « 651 » d'hier était trompeur** et je l'avais écrit sans le
+      décomposer. En le triant : 83 `disabled:opacity-N` — **WCAG 1.4.3 exempte
+      explicitement les contrôles inactifs**, donc légitimes ; 79 en
+      `hover:`/`group-hover:`/`focus:`, qui révèlent au lieu de ternir ; 36 en
+      `opacity-0`/`opacity-100`, des états d'animation. Restent **447 sites
+      nus**, dont 96 sous 25 % — à ce niveau ce ne peut pas être du texte lu,
+      ce sont les filigranes que le spec a11y décrit déjà.
+    - **Le verdict n'est PAS calculable pour la plupart** : l'opacité s'applique
+      à tout le sous-arbre et dépend de la couleur héritée. Le sous-ensemble
+      décidable est celui où l'encre est **nommée sur le même élément** — là
+      l'arithmétique est certaine. Il compte **16 sites**, dont 9 dans `/admin/`,
+      c'est-à-dire dans les pages que la garde n'audite jamais.
+      | encre + opacité | pire des 4 surfaces | verdict |
+      |---|---|---|
+      | `surface-muted` + `/60` | 2.38 | ❌ |
+      | `surface-text` + `/60` | 4.44 | ❌ (à un cheveu) |
+      | `surface-text` + `/40` | 2.49 | ❌ |
+      | `surface-text` + `/90` | 11.59 | ✅ conservé |
+      | `warning-ink` + `/90` | 4.50 | ✅ conservé, pile au seuil |
+      **14 corrigés.** Deux écartés : `AdminCurationPage:227` et `:236` sont un
+      **faux appariement** — l'opacité y vit dans la branche *else* d'une
+      ternaire, que l'encre ne couvre pas ; leur couleur héritée n'est pas
+      connue statiquement.
+    - **Trouvé au passage** : `GraphExplorer:66,72` utilisaient `bg-opacity-75`,
+      **syntaxe Tailwind v3 supprimée en v4** — les deux voiles de chargement et
+      d'erreur rendaient en `bg-gray-900` opaque au lieu de 75 %. Deuxième
+      classe morte de cette famille après `placeholder-surface-muted/50`. Plus
+      aucune syntaxe d'opacité v3 dans `src`.
+    - **Garde ajoutée** (section 3 de `colorDebt.guard`) : elle calcule le ratio
+      depuis les tokens et refuse tout appariement sous 4.5:1. Le découpage se
+      fait **par littéral, pas par ligne** — c'est ce qui écarte la ternaire par
+      construction plutôt qu'en l'exemptant. Vérifiée par mutation dans les deux
+      sens : rouge sur un appariement réel, **verte sur la ternaire** et verte à
+      `/90`. Une interdiction aveugle aurait été plus simple et fausse.
+    - **Reste ouvert** : les ~430 sites nus dont l'encre est héritée. Leur seul
+      juge honnête est le navigateur — donc la garde a11y, une fois qu'elle
+      couvrira les pages où ils se concentrent (voir l'item admin ci-dessus).
   - **✅ `research/papers/bed-llm/` : 26 nœuds `dlitem` / `definition-list`**
     _(corrigé 2026-08-22)_ — la seule route de l'audit dont le défaut dominant
     n'était PAS le contraste, et l'hypothèse de lecture s'est vérifiée : un
