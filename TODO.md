@@ -271,11 +271,19 @@
         (`/static/` 23, `/about/` 26, `/leaderboard/` 38). Une page vide en
         compte moins de dix. C'est la parade au piège que le spec documentait
         déjà (« sans backend, ces pages s'auditent VIDES »).
-  - [ ] **La garde a11y couvre 46 pages, pas 60** — 14 de ses routes sont sous
+  - [ ] **La garde a11y couvre 47 pages, pas 61** — 14 de ses routes sont sous
     `/admin/` et une est `/static/error/403/` : sans session staff elles rendent
-    toutes `ForbiddenPage`, soit **30 des 120 tests qui auditent la même page**.
-    Aucun écran d'administration n'est donc vérifié. Les lever demande une
-    session staff simulée dans le contexte Playwright, pas une route de plus.
+    toutes `ForbiddenPage`, soit **30 des 122 tests qui auditent la même page**.
+    Aucun écran d'administration n'est donc vérifié.
+    - **Le chemin existe déjà, et son coût est connu** : `utils/firebase.ts:32`
+      lit `VITE_FIREBASE_AUTH_EMULATOR_HOST` et appelle `connectAuthEmulator`.
+      L'authentification passe par Firebase (`onAuthStateChanged` → `/api/v1/auth/me/`),
+      donc un simple `localStorage` ne suffit pas : le store n'est jamais peuplé
+      sans un utilisateur Firebase. Il faut **l'émulateur d'authentification**
+      (dépendance `firebase-tools`, un service local de plus au lancement des
+      e2e, et en CI), plus un `page.route` sur `/api/v1/auth/me/` renvoyant
+      `is_staff: true` — Django n'est pas nécessaire. C'est une décision
+      d'infrastructure, pas une ligne de code : à trancher avant de la prendre.
   - [ ] **`opacity-*` sur du texte : la même dette, troisième mécanisme** —
     trouvé en auditant `research/papers/`, dont les 3 seuls nœuds venaient d'un
     `opacity-60` posé sur un compte de catégorie (**2.38:1** sur papier, le
@@ -285,14 +293,23 @@
     dans `src` (155 en `/40`, 131 en `/30`, 63 en `/60`…), dont la plupart sont
     des décors, des survols et des transitions — le tri texte/décor reste à
     faire, et c'est lui le vrai travail, pas la conversion.
-  - [ ] **`research/papers/bed-llm/` : 26 nœuds `dlitem` / `definition-list`** —
-    la seule route de l'audit dont le défaut dominant n'est PAS le contraste.
-    axe-core 4.12 accepte le `<div>` d'enveloppe dans un `<dl>`, donc ce n'est
-    pas un faux positif de version ; un défaut certain est visible à la lecture,
-    `BedLlmApplicationPage:115-138` imbrique **deux** niveaux de `<div>` entre le
-    `<dl>` et ses `<dt>`/`<dd>` là où HTML5 n'en autorise qu'un (les quatre
-    autres `<dl>` de la page sont corrects). Reste à vérifier si cela explique
-    les 25 nœuds à soi seul.
+  - **✅ `research/papers/bed-llm/` : 26 nœuds `dlitem` / `definition-list`**
+    _(corrigé 2026-08-22)_ — la seule route de l'audit dont le défaut dominant
+    n'était PAS le contraste, et l'hypothèse de lecture s'est vérifiée : un
+    **unique** `<dl>` imbriquait deux niveaux de `<div>`, et il portait à lui
+    seul les 26 nœuds (5 lignes × 5 items + le `<dl>` lui-même). Verdict d'axe :
+    « dl element has direct children that are not allowed: div > div ». Les
+    `<dt>`/`<dd>` étaient donc petits-enfants du `<dl>` — pour un lecteur
+    d'écran, ce n'était plus une liste de définitions du tout. Les deux colonnes
+    viennent maintenant d'un placement de grille (`lg:col-start-*` /
+    `lg:row-start-*`) au lieu de conteneurs. La page tombe à **zéro violation**
+    et rejoint la garde (61 routes, 122 tests).
+    - Détail que la capture a rattrapé : le premier jet laissait la note
+      encadrée de la colonne de droite repoussée par la hauteur du paragraphe
+      de gauche, un espace que la structure d'origine n'avait pas. Réglé par un
+      `lg:row-span-2` sur le paragraphe, qui rend les rangées à la colonne de
+      droite. **Vérifier une correction de structure à l'œil, pas seulement à
+      l'axe** : le test était vert avant comme après.
   - **Garde-fou posé le 2026-08-21** — `src/__tests__/colorDebt.guard.test.ts`.
     Choix retenu : **carte par fichier**, pas compte global. Un total unique
     aurait laissé un fichier empirer tant qu'un autre s'améliorait, c'est-à-dire

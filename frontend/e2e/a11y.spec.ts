@@ -97,6 +97,15 @@ test.describe("Audit d'Accessibilité (a11y) @e2e", () => {
     // C'est la page la plus dense de l'audit — 314 nœuds de contraste
     // mesurés, dix fois la moyenne des autres.
     '/static/research/papers/',
+    // Neuvieme, 2026-08-22 : sa seule famille de defauts n'etait PAS le
+    // contraste mais 25 noeuds `dlitem` + 1 `definition-list`. Un unique `<dl>`
+    // imbriquait DEUX niveaux de `<div>` entre lui et ses `<dt>`/`<dd>` la ou
+    // HTML5 n'en autorise qu'un, rendant ses items petits-enfants du `<dl>` :
+    // pour un lecteur d'ecran, ce n'etait plus une liste de definitions. Les
+    // colonnes viennent maintenant d'un placement de grille, pas de
+    // conteneurs. Verdict d'axe avant correction : « dl element has direct
+    // children that are not allowed: div > div ».
+    '/static/research/papers/bed-llm/',
   ];
 
   // ⚠️ Sur les 60 routes ci-dessus, QUATORZE sont sous `/admin/` et une est

@@ -112,27 +112,40 @@ const BedLlmApplicationPage: React.FC = () => (
           Une seule différence commande toutes les autres : l&apos;espace des réponses possibles est
           connu d&apos;avance et de taille finie.
         </Lede>
+        {/* Un SEUL niveau de `<div>` entre le `<dl>` et ses `<dt>`/`<dd>`.
+            HTML5 autorise l'enveloppe de groupe, pas son imbrication : les deux
+            colonnes étaient auparavant deux `<div>` de plus, ce qui rendait les
+            `<dt>`/`<dd>` petits-enfants du `<dl>` et cassait la liste pour les
+            lecteurs d'écran — 25 nœuds `dlitem` relevés le 2026-08-22, avec le
+            verdict d'axe « dl element has direct children that are not
+            allowed: div > div ». Les colonnes sont désormais obtenues par
+            placement explicite dans la grille, pas par des conteneurs. */}
         <dl className="mt-8">
           {applicationMappings.map((row) => (
             <div
               key={row.id}
               className="grid gap-x-8 border-t border-surface-text/10 py-6 lg:grid-cols-2"
             >
-              <div>
-                <dt className="font-mono text-[10px] uppercase tracking-[0.16em] text-surface-muted">
-                  Dans le papier
-                </dt>
-                <dd className="mt-1.5 text-sm leading-relaxed text-surface-muted">{row.paper}</dd>
-              </div>
-              <div className="mt-4 lg:mt-0">
-                <dt className="font-mono text-[10px] uppercase tracking-[0.16em] text-accent-ink">
-                  Dans le moteur
-                </dt>
-                <dd className="mt-1.5 text-sm font-semibold leading-relaxed">{row.engine}</dd>
-                <dd className="mt-2 border-l-2 border-shu pl-3 text-sm leading-relaxed text-surface-muted">
-                  {row.why}
-                </dd>
-              </div>
+              <dt className="font-mono text-[10px] uppercase tracking-[0.16em] text-surface-muted lg:col-start-1 lg:row-start-1">
+                Dans le papier
+              </dt>
+              {/* `row-span-2` : sans lui, la rangée 2 est dimensionnée par ce
+                  paragraphe et repousse la note encadrée de la colonne de
+                  droite d'autant. En couvrant les deux rangées, il laisse
+                  celles-ci se dimensionner sur la colonne de droite, et les
+                  trois blocs de droite restent collés comme avant. */}
+              <dd className="mt-1.5 text-sm leading-relaxed text-surface-muted lg:col-start-1 lg:row-start-2 lg:row-span-2">
+                {row.paper}
+              </dd>
+              <dt className="mt-4 font-mono text-[10px] uppercase tracking-[0.16em] text-accent-ink lg:col-start-2 lg:row-start-1 lg:mt-0">
+                Dans le moteur
+              </dt>
+              <dd className="mt-1.5 text-sm font-semibold leading-relaxed lg:col-start-2 lg:row-start-2">
+                {row.engine}
+              </dd>
+              <dd className="mt-2 border-l-2 border-shu pl-3 text-sm leading-relaxed text-surface-muted lg:col-start-2 lg:row-start-3">
+                {row.why}
+              </dd>
             </div>
           ))}
         </dl>
