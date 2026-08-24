@@ -137,6 +137,21 @@ class FallbackCapabilityDelegationMixin:
             "transform_video_to_anime", video_data, studio_style, prompt
         )
 
+    def generate_sprite(self, prompt: str, style: str = "") -> str:
+        """Sprite de personnage. La chaîne DÉLÈGUE au lieu de fabriquer le
+        prompt : `brain_api`, `unified` et `ImageGenMixin` mettent chacun le
+        leur en forme différemment avant d'appeler leur propre
+        `generate_image`. Une URL vide n'est utilisable par aucun
+        consommateur, d'où l'entrée dans `result_policy.EMPTY_IS_FAILURE` —
+        et le repli a lieu AVANT la levée.
+
+        Contrairement à `FallbackInferenceAdapter.generate_image`, il n'y a
+        PAS de bascule vers le worker auto-hébergé : celui-ci reçoit un prompt
+        brut, sans la mise en forme « sprite » que chaque adaptateur applique,
+        et rendrait donc une image ordinaire. À trancher séparément.
+        """
+        return self._fallback_call("generate_sprite", prompt, style)
+
     def process_manga_page(self, image_data: bytes) -> Dict[str, Any]:
         """Même règle que `get_image_embedding` et ses jumelles : une panne se
         lève, elle ne se déguise pas en `{}`. Un OCR qui trouve vraiment

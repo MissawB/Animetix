@@ -151,19 +151,14 @@ def test_the_whole_port_surface_is_still_served():
     d'`InferencePort`, la chaîne en sert une AUTRE que celle du port — c'est
     exactement le test qu'applique `CapabilityRegistry`.
 
-    Deux méthodes héritent délibérément du port, et la liste est épinglée
-    plutôt que devinée :
+    Une seule méthode hérite délibérément du port, et la liste est épinglée
+    plutôt que devinée : `agenerate`, dont le défaut du port est un pont
+    threadé vers `self.generate` — donc vers le `generate` de la chaîne, repli
+    compris. L'hériter EST le bon comportement.
 
-    - `agenerate` : le défaut du port est un pont threadé vers `self.generate`
-      — donc vers le `generate` de la chaîne, repli compris. L'hériter EST le
-      bon comportement.
-    - `generate_sprite` : le port lève `InferenceNotImplementedError`, et rien
-      ne la délègue. Quatre adaptateurs l'implémentent pourtant
-      (`brain_api`, `google_genai`, `image_gen_mixin`, `unified`) et
-      `VisualNovelService.generate_scene_assets` l'appelle sur le moteur
-      d'inférence, c'est-à-dire sur cette chaîne : la génération de sprites
-      lève donc, quel que soit l'adaptateur en tête. Antérieur au découpage,
-      épinglé ici pour que ce soit vu — pas pour l'entériner.
+    `generate_sprite` figurait ici jusqu'à ce que ce garde le révèle : le port
+    lève, rien ne le déléguait, et `VisualNovelService.generate_scene_assets`
+    l'appelle sur cette chaîne. Il est délégué depuis.
     """
     port_methods = [
         name
@@ -176,4 +171,36 @@ def test_the_whole_port_surface_is_still_served():
         for name in port_methods
         if getattr(FallbackInferenceAdapter, name) is getattr(InferencePort, name)
     )
-    assert non_servies == ["agenerate", "generate_sprite"]
+    assert non_servies == ["agenerate"]
+
+
+class _SpriteCapable(_Base):
+    """Ce que portent réellement `brain_api`, `unified` et `ImageGenMixin` :
+    une mise en forme du prompt qui leur est PROPRE, puis leur `generate_image`.
+    C'est la raison pour laquelle la chaîne délègue au lieu de fabriquer le
+    prompt elle-même."""
+
+    def generate_sprite(self, prompt, style=""):
+        return f"https://sprites/{prompt}"
+
+
+def test_the_sprite_is_delegated_to_an_adapter_that_has_it():
+    """`VisualNovelService.generate_scene_assets` appelle `generate_sprite` sur
+    `llm_service.vision_engine` — et faute de `vision_engine` câblé dans le
+    conteneur, c'est CETTE chaîne. Sans délégation, elle héritait le défaut du
+    port, qui lève : la génération de sprites était morte quel que soit
+    l'adaptateur en tête."""
+    fb = FallbackInferenceAdapter([_A(), _SpriteCapable()])
+
+    assert fb.generate_sprite("un chevalier") == "https://sprites/un chevalier"
+
+
+def test_a_chain_that_cannot_serve_a_sprite_raises_instead_of_returning_none():
+    """Une URL de sprite vide n'est utilisable par aucun consommateur : c'est
+    pourquoi la méthode entre dans `EMPTY_IS_FAILURE`. Sans cette déclaration,
+    l'épuisement de la chaîne rendrait `None` en silence — un « asset généré »
+    que l'appelant écrirait tel quel dans la scène."""
+    fb = FallbackInferenceAdapter([_A(), _B()])
+
+    with pytest.raises(InferenceError):
+        fb.generate_sprite("un chevalier")
