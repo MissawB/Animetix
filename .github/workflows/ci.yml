@@ -517,7 +517,17 @@ jobs:
     # added alongside this job brings it back under 10 min (warm cache).
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.deploy_brain && success()
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    # 90, not 45: the 45 was sized for the WARM-cache build above (~10 min), and
+    # this service is deployed rarely -- on 2026-08-24 the image had not been
+    # rebuilt since 2026-07-17, so the layer cache was gone and the build alone
+    # took 42 min. That left 2m47s for a GPU deploy measured at 5m07s (4m22s of
+    # it just importing the image) followed by a smoke test dimensioned for
+    # 60 x 10s. The job could not finish: it failed by arithmetic, not by chance.
+    # Worse, it failed while the deploy SUCCEEDED -- Cloud Run completed server
+    # side ~2 min after GitHub killed the client, leaving a healthy candidate
+    # behind a red workflow (and GitHub reports a job timeout as "cancelled",
+    # which sends you hunting for an external cancellation that never happened).
+    timeout-minutes: 90
     environment: production
     permissions:
       contents: read
