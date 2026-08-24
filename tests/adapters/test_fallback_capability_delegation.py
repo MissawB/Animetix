@@ -116,34 +116,53 @@ def test_an_adapter_that_crashes_falls_through_to_one_that_works():
     assert fb.get_character_embedding(b"png") == [0.3] * 768
 
 
-def test_the_delegations_live_on_the_mixin_and_win_the_mro():
+def _public_methods(cls):
+    return {
+        name
+        for name, _ in inspect.getmembers(cls, predicate=inspect.isfunction)
+        if not name.startswith("_")
+    }
+
+
+def test_the_mixins_win_the_mro():
     """Le découpage tient par l'ORDRE des bases, pas par leur présence.
 
-    `class Fallback(Mixin, InferencePort)` sert les délégations ; l'ordre
-    inverse laisse `InferencePort` gagner et rend la classe abstraite. Ce
-    garde compare les fonctions elles-mêmes plutôt que de faire un
-    `hasattr` : `hasattr` reste vrai dans les deux cas, il ne mesure rien.
+    `class Fallback(Texte, Délégations, InferencePort)` sert les deux mixins ;
+    mettre `InferencePort` devant le laisse gagner et rend la classe
+    abstraite. Ce garde compare les fonctions elles-mêmes plutôt que de faire
+    un `hasattr` : `hasattr` reste vrai dans les deux cas, il ne mesure rien.
     """
     from adapters.inference.fallback_capability_delegation import (
         FallbackCapabilityDelegationMixin,
     )
+    from adapters.inference.fallback_text_generation import FallbackTextGenerationMixin
 
-    delegations = [
-        name
-        for name, _ in inspect.getmembers(
-            FallbackCapabilityDelegationMixin, predicate=inspect.isfunction
-        )
-        if not name.startswith("_")
-    ]
-    assert delegations, "le mixin ne porte plus aucune délégation"
+    for mixin in (FallbackCapabilityDelegationMixin, FallbackTextGenerationMixin):
+        portees = _public_methods(mixin)
+        assert portees, f"{mixin.__name__} ne porte plus aucune méthode"
 
-    for name in delegations:
-        served = FallbackInferenceAdapter.__dict__.get(name)
-        if served is not None:
-            continue  # l'adaptateur la reprend à son compte : c'est son droit
-        assert getattr(FallbackInferenceAdapter, name) is getattr(
-            FallbackCapabilityDelegationMixin, name
-        ), f"'{name}' n'est plus servie par le mixin"
+        for name in portees:
+            if FallbackInferenceAdapter.__dict__.get(name) is not None:
+                continue  # l'adaptateur la reprend à son compte : c'est son droit
+            assert getattr(FallbackInferenceAdapter, name) is getattr(
+                mixin, name
+            ), f"'{name}' n'est plus servie par {mixin.__name__}"
+
+
+def test_the_two_mixins_do_not_overlap():
+    """Deux mixins qui porteraient le MÊME nom se résoudraient en silence par
+    l'ordre des bases : le second deviendrait du code mort, sans erreur ni
+    avertissement. C'est le risque propre à la composition, et il grandit à
+    chaque découpage suivant."""
+    from adapters.inference.fallback_capability_delegation import (
+        FallbackCapabilityDelegationMixin,
+    )
+    from adapters.inference.fallback_text_generation import FallbackTextGenerationMixin
+
+    commun = _public_methods(FallbackCapabilityDelegationMixin) & _public_methods(
+        FallbackTextGenerationMixin
+    )
+    assert commun == set()
 
 
 def test_the_whole_port_surface_is_still_served():

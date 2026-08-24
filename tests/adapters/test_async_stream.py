@@ -212,3 +212,60 @@ async def test_fallback_astream_generate_native():
     out3 = [c.text async for c in fb3.astream_generate("Q")]
     assert out3 == ["gen-fallback"]
     assert all(a.astream_called for a in (b1, b2))
+
+
+@pytest.mark.asyncio
+async def test_fallback_astream_generate_falls_through_on_failure_sentinel():
+    """L'ÉCHEC DOUX du chemin async : un premier chunk qui arrive normalement,
+    mais marqué `is_error`.
+
+    Le cas au-dessus ne couvre que les pannes bruyantes (exception au sondage).
+    Or un moteur qui répond poliment « je n'ai pas pu » est le cas courant :
+    c'est la sentinelle typée `InferenceResponse.is_error`, et c'est pour elle
+    que le premier chunk est validé AVANT d'être rendu — un générateur déjà
+    commencé ne se rejoue pas.
+
+    Cette branche n'était couverte par AUCUN test : neutralisée en `if True`,
+    la totalité de `tests/adapters` et `tests/core` passait (2110 tests). Son
+    jumeau synchrone, lui, était bien gardé — l'asymétrie ne se voyait pas.
+    """
+    from adapters.inference.fallback_adapter import FallbackInferenceAdapter
+
+    class _Poli(InferencePort):
+        """Répond, mais marque sa réponse en échec."""
+
+        def __init__(self, chunks, ok=True):
+            self._chunks = chunks
+            self._ok = ok
+            self.astream_called = False
+
+        def generate(self, prompt, system_prompt="sys", **kwargs):
+            return InferenceResponse(text="gen-fallback")
+
+        def get_text_embedding(self, text):
+            return []
+
+        def health_check(self):
+            return {"status": "online"}
+
+        def stream_generate(self, prompt, system_prompt="sys", **kwargs):
+            yield InferenceResponse(text=self._chunks[0])
+
+        async def astream_generate(self, prompt, system_prompt="sys", **kwargs):
+            self.astream_called = True
+            for i, c in enumerate(self._chunks):
+                if i == 0 and not self._ok:
+                    yield InferenceResponse.failure(c)
+                else:
+                    yield InferenceResponse(text=c)
+
+    poli = _Poli(["je ne peux pas", "suite jamais lue"], ok=False)
+    sain = _Poli(["ok"])
+    fb = FallbackInferenceAdapter(adapters=[poli, sain])
+
+    out = [c.text async for c in fb.astream_generate("Q")]
+
+    # Le moteur poli a bien été essayé, et RIEN de ce qu'il a produit ne sort.
+    assert poli.astream_called is True
+    assert sain.astream_called is True
+    assert out == ["ok"]
