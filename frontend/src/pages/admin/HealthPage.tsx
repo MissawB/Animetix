@@ -116,7 +116,7 @@ const HealthPage: React.FC = () => {
               {/* Quick Logs / Terminal Placeholder */}
               <Card
                 padding="lg"
-                className="bg-black border-surface-text/5 shadow-2xl rounded-[3rem] overflow-hidden"
+                className="border-surface-text/5 shadow-2xl rounded-[3rem] overflow-hidden"
               >
                 <h3 className="text-xs font-black uppercase tracking-widest flex items-center gap-2 opacity-40 mb-6">
                   <Terminal className="w-4 h-4 text-blue-500" /> Output Stream (Pipeline)

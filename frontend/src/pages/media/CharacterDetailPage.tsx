@@ -202,7 +202,7 @@ const CharacterDetailPage: React.FC = () => {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                 {character.metadata?.appearances?.map((app: Appearance) => (
                   <Link key={app.id} to={`/media/Anime/${app.id}/`} className="no-underline group">
-                    <Card className="p-4 bg-gray-900/50 border-surface-text/5 group-hover:border-anime-accent/30 transition-all flex items-center gap-4">
+                    <Card className="p-4 border-surface-text/5 group-hover:border-anime-accent/30 transition-all flex items-center gap-4">
                       <div className="w-16 h-16 rounded-xl overflow-hidden flex-shrink-0">
                         <img
                           src={
@@ -244,7 +244,7 @@ const CharacterDetailPage: React.FC = () => {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                   {character.metadata.seiyuu.map((actor: Seiyuu) => (
                     <Link key={actor.id} to={`/staff/${actor.id}/`} className="no-underline group">
-                      <Card className="p-4 bg-gray-900/50 border-surface-text/5 group-hover:border-yellow-500/30 transition-all flex items-center gap-4">
+                      <Card className="p-4 border-surface-text/5 group-hover:border-yellow-500/30 transition-all flex items-center gap-4">
                         <div className="w-16 h-16 rounded-xl overflow-hidden flex-shrink-0 bg-yellow-500/10 flex items-center justify-center">
                           <User className="w-8 h-8 opacity-20" />
                         </div>

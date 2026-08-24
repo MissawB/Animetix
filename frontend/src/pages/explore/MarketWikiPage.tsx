@@ -135,7 +135,7 @@ const MarketWikiPage: React.FC = () => {
                 >
                   <Card
                     padding="none"
-                    className="group overflow-hidden bg-navy-900/40 border-surface-text/5 hover:border-anime-accent/50 transition-all h-full flex flex-col"
+                    className="group overflow-hidden border-surface-text/5 hover:border-anime-accent/50 transition-all h-full flex flex-col"
                   >
                     <div className="p-6 border-b border-surface-text/5 bg-white/[0.02]">
                       <div className="flex items-center justify-between mb-2">

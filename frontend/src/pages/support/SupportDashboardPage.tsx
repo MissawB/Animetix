@@ -68,7 +68,7 @@ const SupportDashboardPage: React.FC = () => {
           </div>
           <Button
             onClick={() => setShowNewTicketForm(true)}
-            className="bg-blue-600 hover:bg-blue-500 shadow-lg shadow-blue-500/20 py-4 px-8 font-black uppercase italic tracking-widest"
+            className="hover:bg-blue-500 shadow-lg shadow-blue-500/20 py-4 px-8 font-black uppercase italic tracking-widest"
           >
             <Plus className="w-4 h-4 mr-2" /> Ouvrir un Portail
           </Button>
@@ -94,7 +94,7 @@ const SupportDashboardPage: React.FC = () => {
                   <Card
                     key={ticket.id}
                     padding="md"
-                    className={`cursor-pointer transition-all border-2 ${selectedTicketId === ticket.id ? 'border-blue-500 bg-blue-500/10' : 'border-surface-text/5 bg-surface-text/5 hover:border-surface-text/20'}`}
+                    className={`cursor-pointer transition-all border-2 ${selectedTicketId === ticket.id ? 'border-blue-500' : 'border-surface-text/5 bg-surface-text/5 hover:border-surface-text/20'}`}
                     onClick={() => {
                       setSelectedTicketId(ticket.id);
                       setShowNewTicketForm(false);
@@ -122,10 +122,7 @@ const SupportDashboardPage: React.FC = () => {
           {/* Main: Ticket Detail or New Form */}
           <main className="lg:col-span-2">
             {showNewTicketForm ? (
-              <Card
-                padding="lg"
-                className="border-blue-500/30 bg-blue-500/5 shadow-2xl shadow-blue-500/10"
-              >
+              <Card padding="lg" className="border-blue-500/30 shadow-2xl shadow-blue-500/10">
                 <h2 className="manga-font text-2xl mb-8 uppercase italic italic text-surface-text font-black">
                   Initialiser Nouveau Diagnostic
                 </h2>
@@ -201,7 +198,7 @@ const SupportDashboardPage: React.FC = () => {
                 {selectedTicket.ai_response && (
                   <Card
                     padding="lg"
-                    className="border-cyan-500/30 bg-cyan-500/5 relative overflow-hidden shadow-2xl shadow-cyan-500/5"
+                    className="border-cyan-500/30 relative overflow-hidden shadow-2xl shadow-cyan-500/5"
                   >
                     <div className="absolute top-0 right-0 p-4 opacity-5 pointer-events-none">
                       <Brain className="w-32 h-32 text-cyan-500" />

@@ -121,7 +121,7 @@ const DeveloperPortalPage: React.FC = () => {
                   <Key className="w-4 h-4 text-blue-500" /> Authentification API
                 </h3>
 
-                <Card className="bg-navy-900/20 border-surface-text/5 p-10 overflow-hidden relative group">
+                <Card className="border-surface-text/5 p-10 overflow-hidden relative group">
                   <div className="absolute top-0 right-0 p-8 opacity-5 group-hover:opacity-10 transition-opacity">
                     <Lock className="w-32 h-32 text-blue-500" />
                   </div>
@@ -145,7 +145,7 @@ const DeveloperPortalPage: React.FC = () => {
                         onClick={() => subscribeMutation.mutate()}
                         disabled={subscribeMutation.isPending}
                         variant="primary"
-                        className="bg-blue-600 border-none px-10 py-6 rounded-2xl shadow-xl"
+                        className="border-none px-10 py-6 rounded-2xl shadow-xl"
                       >
                         {t('dev.portal.activate_pro', "ACTIVER L'ACCÈS DÉVELOPPEUR PRO")}
                       </Button>
@@ -182,7 +182,7 @@ const DeveloperPortalPage: React.FC = () => {
                           onClick={() => generateMutation.mutate()}
                           disabled={generateMutation.isPending}
                           variant="primary"
-                          className="bg-blue-600 border-none flex-grow"
+                          className="border-none flex-grow"
                         >
                           <RefreshCw
                             className={`w-4 h-4 mr-2 ${generateMutation.isPending ? 'animate-spin' : ''}`}
@@ -270,7 +270,7 @@ const DeveloperPortalPage: React.FC = () => {
                 <h3 className="text-xs font-black uppercase opacity-40 mb-8 tracking-[0.2em] flex items-center gap-2">
                   <Activity className="w-4 h-4 text-emerald-500" /> System Health
                 </h3>
-                <Card className="bg-navy-900/20 border-surface-text/5 p-8 space-y-8">
+                <Card className="border-surface-text/5 p-8 space-y-8">
                   <HealthMetric label="API Latency" value="124ms" status="optimal" />
                   <HealthMetric label="Inference Availability" value="99.9%" status="optimal" />
                   <HealthMetric label="Model Load" value="12%" status="healthy" />

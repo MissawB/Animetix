@@ -20,7 +20,7 @@ export const NodeCard: React.FC<{ node: ClusterNode }> = ({ node }) => {
   return (
     <Card
       padding="lg"
-      className={`bg-black/40 border-surface-text/5 hover:${config.border} transition-all duration-500 group relative overflow-hidden`}
+      className={`border-surface-text/5 hover:${config.border} transition-all duration-500 group relative overflow-hidden`}
     >
       {/* Ambient glow */}
       <div

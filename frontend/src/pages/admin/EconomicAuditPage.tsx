@@ -155,7 +155,7 @@ const EconomicAuditPage: React.FC = () => {
                   {/* Economy Insights */}
                   <Card
                     padding="lg"
-                    className="bg-amber-600 text-white border-none shadow-2xl rounded-[3rem] flex flex-col justify-between min-h-[250px]"
+                    className="text-surface-text border-none shadow-2xl rounded-[3rem] flex flex-col justify-between min-h-[250px]"
                   >
                     <div>
                       <ShieldCheck className="w-12 h-12 mb-8 opacity-40" />

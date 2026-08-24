@@ -37,7 +37,7 @@ export const GameHistoryPanel: React.FC = () => {
   }
 
   return (
-    <Card padding="lg" className="bg-navy-900/40 border-surface-text/5 h-full">
+    <Card padding="lg" className="border-surface-text/5 h-full">
       <div className="flex items-center justify-between mb-8">
         <h3 className="text-xs font-black uppercase opacity-40 tracking-widest flex items-center gap-2">
           <Gamepad2 className="w-4 h-4 text-blue-500" /> Historique de Jeu

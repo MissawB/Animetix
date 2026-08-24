@@ -147,7 +147,7 @@ const SeichijunreiMapPage: React.FC = () => {
 
                     <Card
                       padding="lg"
-                      className="bg-gray-50 dark:bg-surface-text/5 border-none rounded-[2rem] relative overflow-hidden group"
+                      className="dark:bg-surface-text/5 border-none rounded-[2rem] relative overflow-hidden group"
                     >
                       <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-100 transition-opacity">
                         <Camera className="w-5 h-5 text-yellow-400" />

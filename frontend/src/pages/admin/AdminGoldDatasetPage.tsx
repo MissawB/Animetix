@@ -77,7 +77,7 @@ const AdminGoldDatasetPage: React.FC = () => {
                 onClick={() => syncMutation.mutate()}
                 disabled={syncMutation.isPending}
                 variant="outline"
-                className="border-amber-500/20 bg-amber-500/5 text-amber-500 hover:bg-amber-500/10 px-8 rounded-2xl font-black italic uppercase"
+                className="border-amber-500/20 text-amber-500 hover:bg-amber-500/10 px-8 rounded-2xl font-black italic uppercase"
               >
                 <RefreshCw
                   className={`w-4 h-4 mr-2 ${syncMutation.isPending ? 'animate-spin' : ''}`}

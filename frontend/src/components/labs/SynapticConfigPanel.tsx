@@ -62,7 +62,7 @@ export const SynapticConfigPanel: React.FC<SynapticConfigPanelProps> = ({
       {/* Plasticity Config Card */}
       <Card
         padding="lg"
-        className="bg-navy-950/40 border-surface-text/10 rounded-[2rem] shadow-2xl relative overflow-hidden"
+        className="border-surface-text/10 rounded-[2rem] shadow-2xl relative overflow-hidden"
       >
         <div className="absolute top-0 right-0 p-6 opacity-5">
           <Sliders className="w-24 h-24" />
@@ -128,7 +128,7 @@ export const SynapticConfigPanel: React.FC<SynapticConfigPanelProps> = ({
       {/* Archetype Drift Config Card */}
       <Card
         padding="lg"
-        className="bg-navy-950/40 border-surface-text/10 rounded-[2rem] shadow-2xl relative overflow-hidden"
+        className="border-surface-text/10 rounded-[2rem] shadow-2xl relative overflow-hidden"
       >
         <h3 className="text-xs font-black uppercase opacity-40 mb-6 tracking-widest flex items-center gap-2">
           <Compass className="w-4 h-4 text-red-500" /> Archetype Drift Override

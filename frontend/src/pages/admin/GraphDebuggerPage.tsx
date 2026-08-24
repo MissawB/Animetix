@@ -204,7 +204,7 @@ const GraphDebuggerPage: React.FC = () => {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 text-surface-text">
             {/* Actions & Healing */}
             <div className="lg:col-span-4 space-y-8">
-              <Card padding="lg" className="bg-purple-600 text-white border-none shadow-2xl">
+              <Card padding="lg" className="text-surface-text border-none shadow-2xl">
                 <h3 className="text-2xl font-black italic manga-font uppercase mb-6 flex items-center gap-3">
                   <ShieldCheck className="w-8 h-8" /> {t('admin.graph.auto_heal', 'Auto-Heal')}
                 </h3>
@@ -215,28 +215,26 @@ const GraphDebuggerPage: React.FC = () => {
                   )}
                 </p>
                 <Button
-                  // Revue finale (Finding 6) : `bg-black` ne rend JAMAIS — le
-                  // <Button variant="primary"> par défaut pose `bg-brand-primary`
-                  // (bleu, non théma-réactif), et dans le CSS compilé sa règle
-                  // `.bg-brand-primary` est émise APRÈS `.bg-black` (78137 contre
-                  // 74718 dans dist/assets/*.css) : à spécificité égale, elle
-                  // gagne toujours. C'est un CONTENEUR FANTÔME (même physique de
-                  // cascade que les six `<Card>` de la tâche 5), pas un fond
-                  // « sombre dans les deux éditions » comme l'affirmait l'ancien
-                  // commentaire — cette affirmation était fausse. La déclaration
-                  // reste néanmoins bénéfique et inoffensive : elle ne change rien
-                  // en nuit (déjà déclarée par ailleurs) et, sur le bleu réel
-                  // (rgb(37 99 235), luminance 0.1532), elle fait lire à
-                  // `text-surface-text` l'encre de nuit (crème) au lieu de
-                  // l'encre du jour : 3.54:1 -> 4.58:1 (mesuré, compositing WCAG
-                  // exact). Consignée dans EXCEPTIONS du garde-fou de
-                  // déclaration (2e balayage) avec cette même mesure — voir
-                  // `darkSurfaces.guard.test.ts`.
+                  // Ce bouton portait `bg-black`, qui ne rendait JAMAIS : le
+                  // <Button variant="primary"> pose `bg-brand-primary` (bleu),
+                  // et dans le CSS compilé sa règle est émise APRÈS `.bg-black`
+                  // (78137 contre 74718 dans dist/assets/*.css) — à spécificité
+                  // égale, la dernière gagne. La classe morte est retirée le
+                  // 2026-08-24 : le bleu du variant est désormais la couleur
+                  // DÉCLARÉE, non plus le résultat accidentel d'une cascade.
+                  // La déclaration ci-dessous reste nécessaire — sur ce bleu
+                  // (rgb(37 99 235), luminance 0.1532) elle fait lire à
+                  // `text-surface-text` l'encre de nuit (crème) plutôt que celle
+                  // du jour : 3.54:1 -> 4.58:1, compositing WCAG exact.
+                  // ⚠️ `hover:bg-navy-900` ci-dessous, lui, est VIVANT (une
+                  // variante l'emporte sur la base) : le bouton est donc bleu au
+                  // repos et navy au survol. Incohérence constatée, pas décidée —
+                  // elle attend un choix, elle n'en est pas un.
                   data-bs-theme="dark"
                   onClick={() => cleanupMutation.mutate()}
                   disabled={cleanupMutation.isPending}
                   fullWidth
-                  className="bg-black text-surface-text hover:bg-navy-900 py-6 rounded-2xl font-black italic text-lg uppercase shadow-xl hover:scale-105 active:scale-95 transition-all border-none"
+                  className="text-surface-text hover:bg-navy-900 py-6 rounded-2xl font-black italic text-lg uppercase shadow-xl hover:scale-105 active:scale-95 transition-all border-none"
                 >
                   {cleanupMutation.isPending ? (
                     <Loader2 className="w-6 h-6 animate-spin" />
@@ -246,7 +244,7 @@ const GraphDebuggerPage: React.FC = () => {
                 </Button>
               </Card>
 
-              <Card padding="lg" className="bg-indigo-600 text-white border-none shadow-2xl">
+              <Card padding="lg" className="text-surface-text border-none shadow-2xl">
                 <h3 className="text-2xl font-black italic manga-font uppercase mb-6 flex items-center gap-3">
                   <GitMerge className="w-8 h-8" /> {t('admin.graph.merge', 'Merge Duplicates')}
                 </h3>
@@ -257,15 +255,14 @@ const GraphDebuggerPage: React.FC = () => {
                   )}
                 </p>
                 <Button
-                  // Même bouton fantôme que EXECUTE CLEANUP ci-dessus (même
-                  // explication complète là-bas) : `bg-black` ne rend jamais,
-                  // `bg-brand-primary` gagne toujours la cascade — 3.54:1 ->
-                  // 4.58:1, consignée en EXCEPTIONS du garde-fou.
+                  // Même cas que EXECUTE CLEANUP ci-dessus, explication complète
+                  // là-bas : `bg-black` était mort, il est retiré ; la
+                  // déclaration reste, elle vaut 3.54:1 -> 4.58:1.
                   data-bs-theme="dark"
                   onClick={() => mergeDuplicatesMutation.mutate()}
                   disabled={mergeDuplicatesMutation.isPending}
                   fullWidth
-                  className="bg-black text-surface-text hover:bg-navy-900 py-6 rounded-2xl font-black italic text-lg uppercase shadow-xl hover:scale-105 active:scale-95 transition-all border-none"
+                  className="text-surface-text hover:bg-navy-900 py-6 rounded-2xl font-black italic text-lg uppercase shadow-xl hover:scale-105 active:scale-95 transition-all border-none"
                 >
                   {mergeDuplicatesMutation.isPending ? (
                     <Loader2 className="w-6 h-6 animate-spin" />

@@ -57,7 +57,7 @@ const XaiReportDisplay: React.FC<XaiReportDisplayProps> = ({ xaiReport }) => {
   );
 
   return (
-    <Card padding="lg" className="bg-navy-950/50 border-surface-text/5 shadow-2xl rounded-3xl mt-8">
+    <Card padding="lg" className="border-surface-text/5 shadow-2xl rounded-3xl mt-8">
       <button
         className="w-full flex justify-between items-center cursor-pointer bg-transparent border-none p-0 outline-none group"
         onClick={() => setExpanded(!expanded)}

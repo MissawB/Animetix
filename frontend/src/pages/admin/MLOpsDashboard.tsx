@@ -186,7 +186,7 @@ const MLOpsDashboard: React.FC = () => {
             <Link key={m.titleKey} to={m.path} className="no-underline group">
               <Card
                 padding="lg"
-                className="h-full bg-gray-900/40 border-surface-text/5 hover:border-cyan-500/30 transition-all duration-300"
+                className="h-full border-surface-text/5 hover:border-cyan-500/30 transition-all duration-300"
               >
                 <div className="flex justify-between items-start mb-6">
                   <div
@@ -222,7 +222,7 @@ const MLOpsDashboard: React.FC = () => {
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           {/* Quick Metrics */}
-          <Card padding="lg" className="lg:col-span-2 bg-black border-surface-text/10 shadow-2xl">
+          <Card padding="lg" className="lg:col-span-2 border-surface-text/10 shadow-2xl">
             <h3 className="text-xs font-black uppercase opacity-40 mb-8 tracking-widest flex items-center gap-2">
               <Activity className="w-4 h-4 text-cyan-400" />{' '}
               {t('admin.mlops.inf_metrics_title', "Métriques d'Inférence (Global)")}
@@ -275,7 +275,7 @@ const MLOpsDashboard: React.FC = () => {
           {/* Neural Summary */}
           <Card
             padding="lg"
-            className="bg-cyan-600 text-white border-none flex flex-col justify-between"
+            className="text-surface-text border-none flex flex-col justify-between"
           >
             <div>
               <Brain className="w-12 h-12 mb-6" />

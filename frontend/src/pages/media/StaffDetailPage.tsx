@@ -219,7 +219,7 @@ const StaffDetailPage: React.FC = () => {
                     to={`/media/${work.type || 'Anime'}/${work.id}/`}
                     className="no-underline group"
                   >
-                    <Card className="p-4 bg-gray-900/50 border-surface-text/5 group-hover:border-emerald-500/30 transition-all flex items-center gap-4">
+                    <Card className="p-4 border-surface-text/5 group-hover:border-emerald-500/30 transition-all flex items-center gap-4">
                       <div className="w-16 h-16 rounded-xl overflow-hidden flex-shrink-0">
                         <img
                           src={

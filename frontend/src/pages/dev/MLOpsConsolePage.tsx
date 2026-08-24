@@ -45,10 +45,7 @@ const MLOpsConsolePage: React.FC = () => {
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
           {/* DPO Feedback Loop */}
-          <Card
-            padding="lg"
-            className="bg-navy-950/50 border-surface-text/10 rounded-xl shadow-2xl"
-          >
+          <Card padding="lg" className="border-surface-text/10 rounded-xl shadow-2xl">
             <h2 className="text-xl font-bold mb-4 flex items-center gap-2">
               <List className="w-5 h-5 text-purple-400" /> DPO Feedback Loop
             </h2>
@@ -101,10 +98,7 @@ const MLOpsConsolePage: React.FC = () => {
           </Card>
 
           {/* Adapters Management */}
-          <Card
-            padding="lg"
-            className="bg-navy-950/50 border-surface-text/10 rounded-xl shadow-2xl"
-          >
+          <Card padding="lg" className="border-surface-text/10 rounded-xl shadow-2xl">
             <h2 className="text-xl font-bold mb-4 flex items-center gap-2">
               <List className="w-5 h-5 text-blue-400" />{' '}
               {t('dev.mlops.adapters_mgmt', 'Gestion des Adaptateurs')}
@@ -124,10 +118,7 @@ const MLOpsConsolePage: React.FC = () => {
         </div>
 
         {/* Placeholder for Logs */}
-        <Card
-          padding="lg"
-          className="bg-navy-950/50 border-surface-text/10 rounded-xl shadow-2xl mt-8"
-        >
+        <Card padding="lg" className="border-surface-text/10 rounded-xl shadow-2xl mt-8">
           <h2 className="text-xl font-bold mb-4 flex items-center gap-2">
             <List className="w-5 h-5 text-yellow-400" />{' '}
             {t('dev.mlops.training_logs', 'Logs de Training')}

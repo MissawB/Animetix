@@ -18,10 +18,7 @@ export const SynapticSimulationPanel: React.FC<SynapticSimulationPanelProps> = (
   return (
     <div className="space-y-8">
       {/* Spike grid */}
-      <Card
-        padding="lg"
-        className="bg-navy-950/40 border-surface-text/10 rounded-[2rem] shadow-2xl"
-      >
+      <Card padding="lg" className="border-surface-text/10 rounded-[2rem] shadow-2xl">
         <h3 className="text-xs font-black uppercase opacity-40 mb-6 tracking-widest flex items-center gap-2">
           <Zap className="w-4 h-4 text-yellow-500 animate-pulse" /> Trigger Neural Spikes
         </h3>
@@ -48,7 +45,7 @@ export const SynapticSimulationPanel: React.FC<SynapticSimulationPanelProps> = (
       </Card>
 
       {/* STDP Logs */}
-      <Card padding="lg" className="bg-black border-surface-text/5 flex flex-col min-h-[220px]">
+      <Card padding="lg" className="border-surface-text/5 flex flex-col min-h-[220px]">
         <span className="text-[9px] font-black uppercase opacity-35 block mb-4 tracking-widest flex items-center gap-2">
           <Flame className="w-4 h-4 text-orange-500" /> STDP Log Activity
         </span>

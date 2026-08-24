@@ -24,7 +24,7 @@ export const SynapticWeightMatrix: React.FC<SynapticWeightMatrixProps> = ({
   return (
     <Card
       padding="lg"
-      className="bg-navy-950/40 border-surface-text/10 rounded-[2rem] shadow-2xl flex flex-col min-h-[380px]"
+      className="border-surface-text/10 rounded-[2rem] shadow-2xl flex flex-col min-h-[380px]"
     >
       <span className="text-[10px] font-black uppercase opacity-30 block mb-6 tracking-widest flex items-center gap-2">
         <Layers className="w-4 h-4" /> Synaptic Weight Matrix (W)

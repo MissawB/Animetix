@@ -157,16 +157,52 @@
   - **Ils reproduisaient les trois fragilités de la Forge**, et les figer en l'état les aurait condamnés à repérimer : ni thème, ni viewport, et surtout `/api/v1/config/` non mocké — que `MaintenanceGate` consomme pour remplacer **toute l'application** par la page de maintenance. Le socle commun vit désormais dans [`e2e/fixtures/visual.ts`](frontend/e2e/fixtures/visual.ts) (`pinEdition`, `stubAppConfig`, `VIEWPORT`, `EDITIONS`), qui reprend le motif qu'`a11y.spec.ts` avait établi le premier au lieu de le recopier une troisième fois. La config servie est la fixture `CONFIG` capturée sur une instance réelle : la référence documente un état **déclaré**, et non « le backend était éteint ce jour-là ».
   - **Une seule édition ici**, contrairement à la Forge : ces deux pages sont déjà auditées en clair **et** en sombre par `a11y.spec.ts`, qui attrape précisément les dégâts de contraste. Doubler les références n'y ajouterait qu'un coût de maintenance.
 
-- [ ] **Deux fonds morts par cascade, laissés en l'état par le chantier des surfaces sombres** — _(extrait le 2026-08-15 de l'item coché voisin : une suite qui vit sous une case cochée n'est plus relue)_
-      - **`bg-navy-*` est mort sur six `Card`** : quelqu'un voulait un panneau
-        navy, la cascade l'en a toujours empêché **en silence**. Bug
-        préexistant, délibérément hors du périmètre du chantier de 2026-08-09,
-        et toujours non corrigé.
-      - **`GraphDebuggerPage:210/239`** : `bg-brand-primary` gagne sur
-        `bg-black`. La déclaration a été **conservée** parce qu'elle corrige
-        *accidentellement* un défaut de contraste préexistant (3,59 → 4,53).
-        Un correctif accidentel n'est pas un correctif : à traiter proprement,
-        c'est-à-dire en décidant la couleur voulue et en la déclarant.
+- [x] **Fonds morts par cascade** _(traité 2026-08-24)_ — _(extrait le 2026-08-15 de l'item coché voisin : une suite qui vit sous une case cochée n'est plus relue)_
+  - **Ce n'était pas « six `Card` », mais 40 classes sur 22 fichiers** — 24
+    `<Card>` en `bg-navy-*`/`bg-black`/`bg-gray-*`, puis 16 autres que mon
+    premier balayage avait manquées faute d'avoir mis le violet, l'ambre,
+    l'indigo et le cyan dans sa liste de palettes, `<Button>` compris.
+  - **Le verdict est PAR COULEUR, jamais global** — c'est le point que l'item
+    et la note de mémoire énonçaient trop largement. Mesuré dans le navigateur,
+    classe par classe, parce que l'ordre d'émission est une propriété du **CSS
+    compilé**, pas du source :
+    | base | perd contre | gagne contre |
+    |---|---|---|
+    | `bg-surface-card` (`<Card>`) | rien | navy, black, gray, purple, amber, indigo, cyan, blue… (9/10) |
+    | `bg-surface-card` | **`bg-surface-text/5`** | — |
+    | `bg-brand-primary` (`<Button>`) | **yellow-400, red-600, emerald-600, cyan-500/600, surface-text, navy-*, white, gray-900** | blue-600, amber-500/5, black |
+    Autrement dit, « un fond personnalisé sur un `Button` est mort » est **faux** :
+    la moitié gagne. Une suppression en bloc aurait changé le rendu de huit sites.
+  - **Les variantes gagnent toujours** : `dark:bg-navy-950` rend, là où
+    `bg-navy-950` est mort — un sélecteur de plus suffit. **12 sites** sont dans
+    ce cas, corrects et intacts : ils donnent un panneau navy la nuit et du
+    papier le matin. Trois fichiers (`AISafetyAuditPage`, `EconomicAuditPage`,
+    `ObservabilityConsolePage`) portent les DEUX formes — la conversion y avait
+    été faite à moitié, ce qui explique que le défaut ait survécu.
+  - **Le vrai dégât n'était pas le code mort** : quatre `<Card>` étaient
+    `bg-<saturé> text-white` (`amber-600`, `purple-600`, `indigo-600`,
+    `cyan-600`). Le fond ne rendant pas, elles affichaient **du blanc sur le
+    papier du matin — ~1.04:1, invisible**. Ce sont des pages `/admin/`, donc
+    précisément celles que la garde a11y ne peut pas auditer (`ForbiddenPage`).
+    Converties en `text-surface-text` : 16.9:1 le matin, inchangé la nuit
+    (crème au lieu de blanc). Rendre le fond vivant aurait été l'autre voie,
+    mais `amber-600` et `cyan-600` sous du blanc mesurent ~3.0 et ~3.5 — la
+    restauration aurait reconduit un défaut.
+  - **`GraphDebuggerPage`** : `bg-brand-primary` bat bien `bg-black`, l'item
+    disait vrai. La classe morte est retirée, le bleu du variant devient la
+    couleur **déclarée** et non plus le résultat accidentel d'une cascade ; la
+    déclaration `data-bs-theme="dark"` reste, c'est elle qui vaut 3.54 → 4.58.
+    - **Reste ouvert, et noté dans le fichier** : `hover:bg-navy-900` sur ces
+      deux boutons est **vivant** (une variante l'emporte). Le bouton est donc
+      bleu au repos et navy au survol. Incohérence constatée, pas décidée —
+      la trancher demande de choisir une couleur, pas de retirer une classe.
+  - **Garde posée** : `frontend/e2e/deadClasses.spec.ts` (`@e2e`, donc en CI).
+    Elle balaie le source, puis **mesure la vraie cascade dans le navigateur**
+    pour chaque couple (composant, couleur). Une liste figée de classes mortes
+    serait fausse dès que Tailwind change son tri ou qu'une couleur est
+    renommée, sans que rien ne le signale. Vérifiée par mutation dans les deux
+    sens : rouge sur `bg-purple-600` et `bg-blue-600`, **verte** sur
+    `bg-surface-text/5` et `bg-yellow-400` qui, eux, rendent.
 
 - [ ] **391 classes Tailwind arbitraires `-[#hex]` sur 152 fichiers** —
       _(recompté 2026-08-21, et la méthode change : les comptes précédents

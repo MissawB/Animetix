@@ -148,7 +148,7 @@ const ObservabilityConsolePage: React.FC = () => {
               {/* Latent Visualization Placeholder */}
               <Card
                 padding="lg"
-                className="bg-black border-none shadow-2xl rounded-[3rem] overflow-hidden min-h-[300px] flex flex-col justify-center items-center relative"
+                className="border-none shadow-2xl rounded-[3rem] overflow-hidden min-h-[300px] flex flex-col justify-center items-center relative"
               >
                 <div className="absolute inset-0 bg-gradient-to-br from-purple-950/20 to-transparent" />
                 <div className="relative z-10 text-center space-y-6">

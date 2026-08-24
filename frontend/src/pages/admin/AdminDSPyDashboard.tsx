@@ -188,7 +188,7 @@ const AdminDSPyDashboard: React.FC = () => {
                   <Button
                     type="submit"
                     disabled={optimizeMutation.isPending || !template.trim()}
-                    className="w-full bg-blue-600 hover:bg-blue-500 text-white py-6 rounded-2xl font-black italic uppercase shadow-xl hover:scale-105 active:scale-95 transition-all border-none"
+                    className="w-full hover:bg-blue-500 text-white py-6 rounded-2xl font-black italic uppercase shadow-xl hover:scale-105 active:scale-95 transition-all border-none"
                   >
                     {optimizeMutation.isPending ? (
                       <RefreshCw className="w-5 h-5 animate-spin" />
@@ -291,7 +291,7 @@ const AdminDSPyDashboard: React.FC = () => {
                     {/* Best Variant Banner */}
                     <Card
                       padding="lg"
-                      className="bg-emerald-500/5 dark:bg-emerald-500/10 border-2 border-emerald-500/20 rounded-[3rem] relative overflow-hidden group"
+                      className="dark:bg-emerald-500/10 border-2 border-emerald-500/20 rounded-[3rem] relative overflow-hidden group"
                     >
                       <div className="absolute top-0 right-0 p-12 opacity-[0.05]">
                         <Sparkles className="w-32 h-32 text-emerald-500" />

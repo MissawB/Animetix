@@ -125,10 +125,7 @@ export const TrackerSyncPanel: React.FC<TrackerSyncPanelProps> = ({ connections 
   };
 
   return (
-    <Card
-      padding="lg"
-      className="mt-12 bg-gray-50 dark:bg-black/20 border-none shadow-xl text-surface-text"
-    >
+    <Card padding="lg" className="mt-12 dark:bg-black/20 border-none shadow-xl text-surface-text">
       <h3 className="text-xs font-black uppercase opacity-40 mb-8 tracking-widest flex items-center gap-2">
         <Link2 className="w-4 h-4 text-blue-500" />{' '}
         {t('social.profile.tracker_sync', 'Synchronisation des Trackers')}

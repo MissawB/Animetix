@@ -35,7 +35,7 @@ const ClusterHealthPanel: React.FC = () => {
 
   if (error && !data) {
     return (
-      <Card padding="lg" className="bg-red-500/5 border-red-500/20">
+      <Card padding="lg" className="border-red-500/20">
         <div className="flex items-center gap-4">
           <WifiOff className="w-8 h-8 text-red-400" />
           <div>
@@ -119,7 +119,7 @@ const ClusterHealthPanel: React.FC = () => {
 
       {/* ── GPU Detail Grid (if GPU node exists) ────────────────── */}
       {gpuNode?.gpus && gpuNode.gpus.length > 0 && (
-        <Card padding="lg" className="bg-black/40 border-surface-text/5">
+        <Card padding="lg" className="border-surface-text/5">
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-xs font-black uppercase opacity-40 tracking-widest flex items-center gap-2">
               <Cpu className="w-4 h-4 text-green-400" /> GPU Instance Detail
