@@ -573,29 +573,66 @@ jobs:
           --no-traffic \
           --tag candidate
     - name: Smoke-test the candidate revision
-      # Hits /health on the tagged revision URL. The brain cold-starts slower
-      # than the web (Ollama + model warm-up), so allow up to 10 minutes.
+      # DEUX assertions, pas une. (1) joignabilite : /health finit par rendre
+      # 200 -- le brain demarre plus lentement que le web (Ollama + chauffe des
+      # modeles), d'ou les 10 minutes. (2) LE TAG SERVI EST BIEN REGISTRE.
+      #
+      # La (2) existe parce que la (1) seule ne peut pas voir la panne reelle de
+      # juillet 2026 : LLM_MODEL_NAME pointait un tag que nulle image
+      # n'enregistre, Ollama 404ait sur CHAQUE generation, et /health -- une
+      # simple sonde de joignabilite -- a rendu 200/online pendant six semaines.
+      # Un test qui ne lit que le code HTTP promeut donc une revision morte a
+      # 100 % du trafic : l'exact contraire de ce qu'un canari doit faire.
+      #
+      # Les tags sont LUS dans local_models.py, jamais recopies ici : deux
+      # sources de verite pour un meme tag, c'est un test qui reste vert apres
+      # une derive. Si la lecture rend vide, on echoue au lieu de passer a vide.
+      #
+      # Un vrai POST /generate serait plus fort encore, mais il exige
+      # BRAIN_API_KEY, et `github-deployer` n'a PAS secretmanager.secretAccessor
+      # (verifie le 2026-08-24) : le lui accorder elargirait une identite CI qui
+      # porte deja run.admin et storage.admin. /health suffit a fermer cette
+      # panne-la sans nouveau privilege.
       run: |
-        CANDIDATE_URL=$(gcloud run services describe "$BRAIN_SERVICE" \
-          --project "$GCP_PROJECT" --region "$GCP_REGION" --format=json \
-          | jq -r '.status.traffic[] | select(.tag=="candidate") | .url')
+        SVC=$(gcloud run services describe "$BRAIN_SERVICE" --project "$GCP_PROJECT" --region "$GCP_REGION" --format=json)
+        CANDIDATE_URL=$(echo "$SVC" | jq -r '.status.traffic[] | select(.tag=="candidate") | .url')
         if [ -z "$CANDIDATE_URL" ]; then
           echo "::error::candidate tag URL not found on $BRAIN_SERVICE"
           exit 1
         fi
-        echo "Smoke-testing $CANDIDATE_URL/health"
+        SRC=backend/core/utils/local_models.py
+        SERVED=$(sed -n 's/^LLM_OLLAMA_MODEL = os\.getenv("LLM_MODEL_NAME", "\(.*\)")$/\1/p' "$SRC")
+        GUARD=$(sed -n 's/^GUARDRAIL_OLLAMA_MODEL = os\.getenv("GUARDRAIL_MODEL_NAME", "\(.*\)")$/\1/p' "$SRC")
+        if [ -z "$SERVED" ] || [ -z "$GUARD" ]; then
+          echo "::error::could not read the served tags from $SRC - the tag assertion below would pass vacuously"
+          exit 1
+        fi
+        echo "Smoke-testing $CANDIDATE_URL/health (expecting tags: $SERVED, $GUARD)"
+        body=""
         for i in $(seq 1 60); do
           body=$(curl -sS --max-time 15 "$CANDIDATE_URL/health" || true)
           code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 "$CANDIDATE_URL/health" || echo 000)
           if [ "$code" = "200" ]; then
-            echo "Brain candidate healthy after $i attempt(s): $body"
-            exit 0
+            echo "Brain candidate reachable after $i attempt(s)"
+            break
           fi
-          echo "Attempt $i/60: HTTP $code — retrying in 10s"
+          body=""
+          echo "Attempt $i/60: HTTP $code - retrying in 10s"
           sleep 10
         done
-        echo "::error::brain candidate revision never became healthy — traffic was NOT switched"
-        exit 1
+        if [ -z "$body" ]; then
+          echo "::error::brain candidate revision never became reachable - traffic was NOT switched"
+          exit 1
+        fi
+        for tag in "$SERVED" "$GUARD"; do
+          if ! echo "$body" | jq -e --arg t "$tag" '.models | map(.name) | index($t) != null' >/dev/null; then
+            echo "$body" | jq -r '"registered tags: " + (.models | map(.name) | join(", "))' || true
+            echo "::error::the brain does not register [$tag] - every call routed to it would 404 while /health keeps saying online. Traffic was NOT switched."
+            exit 1
+          fi
+          echo "OK: [$tag] is registered"
+        done
+        echo "Brain candidate is reachable AND registers every tag the code will ask for."
     - name: Dump candidate logs (smoke test failed)
       if: failure()
       run: |
