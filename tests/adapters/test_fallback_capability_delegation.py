@@ -1,4 +1,6 @@
 # tests/adapters/test_fallback_capability_delegation.py
+import inspect
+
 import pytest
 from adapters.inference.capability_registry import CapabilityRegistry
 from adapters.inference.fallback_adapter import FallbackInferenceAdapter
@@ -112,3 +114,66 @@ def test_an_adapter_that_crashes_falls_through_to_one_that_works():
     fb = FallbackInferenceAdapter([_Broken(), _VisionCapable()])
 
     assert fb.get_character_embedding(b"png") == [0.3] * 768
+
+
+def test_the_delegations_live_on_the_mixin_and_win_the_mro():
+    """Le découpage tient par l'ORDRE des bases, pas par leur présence.
+
+    `class Fallback(Mixin, InferencePort)` sert les délégations ; l'ordre
+    inverse laisse `InferencePort` gagner et rend la classe abstraite. Ce
+    garde compare les fonctions elles-mêmes plutôt que de faire un
+    `hasattr` : `hasattr` reste vrai dans les deux cas, il ne mesure rien.
+    """
+    from adapters.inference.fallback_capability_delegation import (
+        FallbackCapabilityDelegationMixin,
+    )
+
+    delegations = [
+        name
+        for name, _ in inspect.getmembers(
+            FallbackCapabilityDelegationMixin, predicate=inspect.isfunction
+        )
+        if not name.startswith("_")
+    ]
+    assert delegations, "le mixin ne porte plus aucune délégation"
+
+    for name in delegations:
+        served = FallbackInferenceAdapter.__dict__.get(name)
+        if served is not None:
+            continue  # l'adaptateur la reprend à son compte : c'est son droit
+        assert getattr(FallbackInferenceAdapter, name) is getattr(
+            FallbackCapabilityDelegationMixin, name
+        ), f"'{name}' n'est plus servie par le mixin"
+
+
+def test_the_whole_port_surface_is_still_served():
+    """Aucune capacité ne se perd : pour chaque méthode publique
+    d'`InferencePort`, la chaîne en sert une AUTRE que celle du port — c'est
+    exactement le test qu'applique `CapabilityRegistry`.
+
+    Deux méthodes héritent délibérément du port, et la liste est épinglée
+    plutôt que devinée :
+
+    - `agenerate` : le défaut du port est un pont threadé vers `self.generate`
+      — donc vers le `generate` de la chaîne, repli compris. L'hériter EST le
+      bon comportement.
+    - `generate_sprite` : le port lève `InferenceNotImplementedError`, et rien
+      ne la délègue. Quatre adaptateurs l'implémentent pourtant
+      (`brain_api`, `google_genai`, `image_gen_mixin`, `unified`) et
+      `VisualNovelService.generate_scene_assets` l'appelle sur le moteur
+      d'inférence, c'est-à-dire sur cette chaîne : la génération de sprites
+      lève donc, quel que soit l'adaptateur en tête. Antérieur au découpage,
+      épinglé ici pour que ce soit vu — pas pour l'entériner.
+    """
+    port_methods = [
+        name
+        for name, _ in inspect.getmembers(InferencePort, predicate=inspect.isfunction)
+        if not name.startswith("_")
+    ]
+
+    non_servies = sorted(
+        name
+        for name in port_methods
+        if getattr(FallbackInferenceAdapter, name) is getattr(InferencePort, name)
+    )
+    assert non_servies == ["agenerate", "generate_sprite"]
