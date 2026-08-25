@@ -143,12 +143,17 @@ Quand une vue attrape `SuwayomiUnavailableError`, elle appelle
 opération longue, on ne s'y accroche pas. L'appel est plafonné à 5 s.
 
 **Ruée simultanée** : plusieurs instances Cloud Run peuvent appeler
-`ensure_awake` en parallèle. L'état partagé consulté est le statut réel de la
-VM, pas un cache local — ce qui est indispensable puisqu'il n'existe **aucune
-instance Redis** en production (le cache retombe sur `LocMemCache`, local à
-chaque instance Cloud Run). Un `start` sur une machine déjà démarrée échoue
-proprement ; l'erreur est avalée et l'état renvoyé est `starting`. Aucun verrou
-n'est nécessaire.
+`ensure_awake` en parallèle. Aucun verrou n'est posé — délibérément. Un verrou
+serait pourtant possible : `REDIS_URL` est bien monté sur `animetix-web`
+(Upstash, via Secret Manager), donc le cache Django est partagé entre instances
+et non local. Mais un verrou introduit un mode de panne qui n'existe pas
+autrement : un verrou périmé, pris par une instance Cloud Run tuée en cours de
+route, bloquerait tous les réveils suivants jusqu'à expiration.
+
+L'état consulté est donc le **statut réel de la VM**, qui est déjà partagé,
+déjà autoritaire, et impossible à laisser dans un état incohérent. Un `start`
+sur une machine déjà démarrée échoue proprement ; l'erreur est avalée et l'état
+renvoyé est `starting`. Le pire cas d'une course est un appel d'API redondant.
 
 **Droit de réveil** : le démarrage à froid exige un compte authentifié. Un
 visiteur anonyme reçoit `state: "asleep"` sans déclencher de démarrage. Une
