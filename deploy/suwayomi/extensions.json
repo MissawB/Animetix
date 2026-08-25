@@ -25,7 +25,13 @@
     "eu.kanade.tachiyomi.extension.fr.rimuscans",
     "eu.kanade.tachiyomi.extension.fr.scanreader",
     "eu.kanade.tachiyomi.extension.fr.scantradunion",
-    "eu.kanade.tachiyomi.extension.fr.scanvf"
+    "eu.kanade.tachiyomi.extension.fr.scanvf",
+    "eu.kanade.tachiyomi.extension.fr.animesama"
   ],
-  "_note": "Chaque paquet a ete MESURE depuis une IP GCP europe-west9 : recherche, fiche, chapitres ET pages. N'inscrire ici qu'une source qui delivre des images — une source qu'on peut ouvrir sans pouvoir la lire est un cul-de-sac, et l'absence est plus honnete que la promesse non tenue. Ecartees le 2026-08-26 faute de pages depuis GCP : japscan, mangakawaii, animesama, raijinscans, aralosbd, astralmanga, dassouscan, manganova, mangasscans, sirenscansfr, softepsilonscan, twatt, lelscan (vide)."
+  "_note": "Chaque paquet a ete MESURE depuis une IP GCP europe-west9 : recherche, fiche, chapitres ET pages. N'inscrire ici qu'une source qui delivre des images.",
+  "_pieges_de_mesure": "Ne JAMAIS conclure sur le premier resultat d'une source. AnimeSama a ete ecartee a tort le 2026-08-26 parce que son premier titre par ordre alphanumerique ('07 Ghost') est un anime sans scan : 9 titres sur 10 se lisent parfaitement. Une source melant animes et scans produit ce faux negatif. Tester plusieurs titres.",
+  "_ecartees": {
+    "raijinscans": "Suwayomi n'implemente PAS WebView.removeJavascriptInterface (le corps leve `Stub!`, cf. KcefWebViewProvider.kt:903) et cette extension en depend pour desobfusquer les URL de pages. Chapitres listes, pages impossibles. VERIFIE sur l'instance LOCALE en IP residentielle, meme version v2.3.2243 : echec identique. Ce n'est donc ni GCP, ni Cloudflare, ni les ressources de la VM — c'est une limite amont de Suwayomi, rien a corriger de notre cote.",
+    "bloquees_des_la_recherche": "japscan, mangakawaii (les deux plus gros sites FR), aralosbd, astralmanga, dassouscan, manganova, mangasscans, sirenscansfr, softepsilonscan, twatt ; lelscan rend une liste vide."
+  }
 }
