@@ -134,8 +134,18 @@ occupés en permanence sur la carte du brain avant tout chargement de LLM.
 
 Le web appelle `animetix-llm` en direct via une nouvelle `LLM_API_URL` et un
 secret `LLM_API_KEY` (monté en `secretKeyRef`, comme `BRAIN_API_KEY` l'est
-déjà sur le brain — jamais en clair dans une image), câblés dans `backend/api/animetix/containers/inference.py:102-116` et
-`backend/api/animetix/containers/core_services.py:34`.
+déjà sur le brain — jamais en clair dans une image), déclarés dans
+`backend/core/config.py` à côté de `BRAIN_API_URL`.
+
+Côté conteneur DI, **deux** providers sont concernés, tous deux dans
+`backend/api/animetix/containers/inference.py` : `brain_guardrail_adapter`
+(~ligne 100) et `brain_api_adapter` (~ligne 114). Ce sont les deux seuls
+appelants texte du conteneur, et ils basculent ensemble puisque le guardrail
+déménage avec le LLM.
+
+`backend/api/animetix/containers/core_services.py:34` **ne bouge pas** :
+c'est le `PipelineSyncAdapter`, un consommateur de synchronisation, pas de
+génération.
 
 `BRAIN_API_URL` est consommé à 15 endroits. **Six génèrent du texte** et
 casseraient en silence s'ils n'étaient pas repointés :
