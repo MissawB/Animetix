@@ -1,0 +1,9 @@
+[Unit]
+Description=Éteint la VM Suwayomi quand plus personne ne s'en sert
+
+[Service]
+Type=oneshot
+Environment=IDLE_TIMEOUT_MINUTES=20
+Environment=MIN_UPTIME_MINUTES=5
+Environment=MAX_AWAKE_HOURS=6
+ExecStart=/usr/bin/python3 /opt/suwayomi/idle_shutdown.py

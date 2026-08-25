@@ -1,0 +1,12 @@
+{
+  "repo": "https://raw.githubusercontent.com/keiyoushi/extensions/repo/index.min.json",
+  "packages": [
+    "eu.kanade.tachiyomi.extension.all.mangadex",
+    "eu.kanade.tachiyomi.extension.all.comicklive",
+    "eu.kanade.tachiyomi.extension.en.weebcentral",
+    "eu.kanade.tachiyomi.extension.en.mangakakalot",
+    "eu.kanade.tachiyomi.extension.en.mangakakalotfun",
+    "eu.kanade.tachiyomi.extension.en.comickfan",
+    "eu.kanade.tachiyomi.extension.en.bbato"
+  ]
+}

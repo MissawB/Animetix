@@ -1,0 +1,29 @@
+# Suwayomi n'est jamais exposé directement : Caddy est le seul port joignable,
+# et c'est lui qui vérifie le jeton et horodate les requêtes pour la veille.
+services:
+  suwayomi:
+    image: ghcr.io/suwayomi/tachidesk:stable
+    container_name: suwayomi
+    restart: unless-stopped
+    # Écoute sur la boucle locale UNIQUEMENT : rien ne doit pouvoir contourner
+    # Caddy, pas même depuis le VPC.
+    ports:
+      - "127.0.0.1:4568:4567"
+    volumes:
+      - /mnt/suwayomi-data:/home/suwayomi/.local/share/Tachidesk
+    environment:
+      # 2 Go de RAM au total sur une e2-small, et Suwayomi embarque un Chromium
+      # headless pour franchir certains défis Cloudflare : laisser la JVM
+      # prendre son défaut la ferait tuer par l'OOM killer sous charge.
+      - JAVA_OPTS=-Xmx1g
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: caddy
+    restart: unless-stopped
+    network_mode: host
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - /var/log/caddy:/var/log/caddy
+    environment:
+      - SUWAYOMI_TOKEN=${SUWAYOMI_TOKEN}

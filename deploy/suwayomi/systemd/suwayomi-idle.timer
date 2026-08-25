@@ -1,0 +1,11 @@
+[Unit]
+Description=Vérifie toutes les deux minutes si la VM Suwayomi peut s'éteindre
+
+[Timer]
+# `OnBootSec` généreux : la décision protège déjà contre une extinction
+# précoce, mais inutile de la solliciter pendant que la JVM démarre.
+OnBootSec=5min
+OnUnitActiveSec=2min
+
+[Install]
+WantedBy=timers.target

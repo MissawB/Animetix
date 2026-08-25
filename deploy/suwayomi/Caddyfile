@@ -1,0 +1,23 @@
+# Le journal d'accès n'est PAS de la journalisation : c'est le signal
+# d'inactivité que lit `idle_shutdown.py`. Le supprimer empêcherait la machine
+# de s'éteindre, sans autre symptôme que la facture.
+:4567 {
+	log {
+		output file /var/log/caddy/access.log
+		format json
+	}
+
+	# Le contrôle est ici plutôt que dans Suwayomi : son mode d'authentification
+	# n'a très probablement jamais tourné dans ce projet (SUWAYOMI_PASSWORD est
+	# vide par défaut), et l'activer au moment même de la mise en ligne
+	# empilerait deux inconnues. Caddy, lui, compare deux chaînes.
+	# L'isolement réseau reste le contrôle PRINCIPAL ; ceci est la seconde
+	# barrière, pas la première.
+	@unauthorized not header Authorization "Bearer {$SUWAYOMI_TOKEN}"
+	respond @unauthorized 401
+
+	reverse_proxy 127.0.0.1:4568 {
+		# L'en-tête est retiré avant relais : Suwayomi n'a pas à le connaître.
+		header_up -Authorization
+	}
+}
