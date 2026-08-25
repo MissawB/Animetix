@@ -70,7 +70,10 @@ def ragas_performance_comparison():
     from pipeline.vector_client import vector_manager  # noqa: E402
 
     embed_model = SentenceTransformer("paraphrase-multilingual-mpnet-base-v2")
-    brain_url = os.getenv("BRAIN_API_URL", "http://127.0.0.1:7861")
+    # Le brain n'embarque plus de serveur de modèles depuis l'extraction du LLM
+    # (2026-08-26) : la génération de texte vit sur animetix-llm. Le repli
+    # reste local -- il vise un Ollama de poste de dev.
+    brain_url = os.getenv("LLM_API_URL", "http://127.0.0.1:7861")
     brain_api_key = os.getenv("BRAIN_API_KEY", "dev-insecure-key-animetix-2026")
 
     # Registry and service for costs

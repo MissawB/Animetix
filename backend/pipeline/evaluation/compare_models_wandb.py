@@ -31,7 +31,10 @@ logger = logging.getLogger("animetix." + __name__)
 if os.getenv("WANDB_API_KEY"):
     wandb.login(key=os.getenv("WANDB_API_KEY"))
 
-BRAIN_URL = os.getenv("BRAIN_API_URL", "http://127.0.0.1:7861")
+# Le brain n'embarque plus de serveur de modèles depuis l'extraction du LLM
+# (2026-08-26) : la génération de texte vit sur animetix-llm. Le repli reste
+# local -- il vise un Ollama de poste de dev.
+LLM_URL = os.getenv("LLM_API_URL", "http://127.0.0.1:7861")
 BRAIN_API_KEY = os.getenv("BRAIN_API_KEY", "dev-insecure-key-animetix-2026")
 
 # Test set extracted from dataset
@@ -82,9 +85,7 @@ async def evaluate_model(engine_name: str, config: Dict):
         try:
             # Assurez-vous que l'URL se termine par /generate
             actual_url = (
-                BRAIN_URL
-                if BRAIN_URL.endswith("/generate")
-                else f"{BRAIN_URL}/generate"
+                LLM_URL if LLM_URL.endswith("/generate") else f"{LLM_URL}/generate"
             )
             response = safe_http_request(
                 "POST",
@@ -201,9 +202,7 @@ async def evaluate_model(engine_name: str, config: Dict):
 async def main():
     # 1. Tester le moteur actuel (Local Expert s'il est chargé)
     # On vérifie quel moteur est actif via le health check
-    health_url = (
-        BRAIN_URL.replace("/generate", "") if "/generate" in BRAIN_URL else BRAIN_URL
-    )
+    health_url = LLM_URL.replace("/generate", "") if "/generate" in LLM_URL else LLM_URL
     if not health_url.endswith("/health"):
         health_url = f"{health_url}/health"
 

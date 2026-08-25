@@ -31,12 +31,12 @@ def _resp(status, payload=None, text=""):
 
 
 def test_extract_returns_none_without_brain_url(mocker):
-    mocker.patch.object(ak, "BRAIN_URL", None)
+    mocker.patch.object(ak, "LLM_URL", None)
     assert ak.extract_binary_attributes("Guts", "swordsman", {}) is None
 
 
 def test_extract_parses_json_from_noisy_reply(mocker):
-    mocker.patch.object(ak, "BRAIN_URL", "http://brain")
+    mocker.patch.object(ak, "LLM_URL", "http://brain")
     reply = 'Sure!\n{"attributes": {"porte_une_epee": true, "a_des_cheveux_blonds": false}}\nDone'
     http = mocker.patch.object(
         ak, "safe_http_request", return_value=_resp(200, {"text": reply})
@@ -55,7 +55,7 @@ def test_extract_parses_json_from_noisy_reply(mocker):
 
 
 def test_extract_returns_none_when_no_json(mocker):
-    mocker.patch.object(ak, "BRAIN_URL", "http://brain")
+    mocker.patch.object(ak, "LLM_URL", "http://brain")
     mocker.patch.object(
         ak, "safe_http_request", return_value=_resp(200, {"text": "no json here"})
     )
@@ -63,7 +63,7 @@ def test_extract_returns_none_when_no_json(mocker):
 
 
 def test_extract_returns_none_on_non_200(mocker):
-    mocker.patch.object(ak, "BRAIN_URL", "http://brain")
+    mocker.patch.object(ak, "LLM_URL", "http://brain")
     mocker.patch.object(
         ak, "safe_http_request", return_value=_resp(500, text="server error")
     )
@@ -71,7 +71,7 @@ def test_extract_returns_none_on_non_200(mocker):
 
 
 def test_extract_returns_none_on_exception(mocker):
-    mocker.patch.object(ak, "BRAIN_URL", "http://brain")
+    mocker.patch.object(ak, "LLM_URL", "http://brain")
     mocker.patch.object(ak, "safe_http_request", side_effect=RuntimeError("boom"))
     assert ak.extract_binary_attributes("Guts", "x", {}) is None
 
@@ -135,7 +135,7 @@ def test_run_extraction_returns_when_input_missing(mocker, tmp_path):
 
 
 def test_run_extraction_simulation_path_writes_output(mocker, tmp_path):
-    """No BRAIN_URL -> simulation attributes computed and written to disk."""
+    """No LLM_URL -> simulation attributes computed and written to disk."""
     _, out = _patch_paths(
         mocker,
         tmp_path,
@@ -144,7 +144,7 @@ def test_run_extraction_simulation_path_writes_output(mocker, tmp_path):
             {"id": 2, "name": "Levi", "description": ""},
         ],
     )
-    mocker.patch.object(ak, "BRAIN_URL", None)
+    mocker.patch.object(ak, "LLM_URL", None)
 
     ak.run_extraction()
 
@@ -161,7 +161,7 @@ def test_run_extraction_skips_already_enriched(mocker, tmp_path):
         [{"id": 1, "name": "Guts", "biography": "sword"}],
         existing={"1": {"already": True}},
     )
-    mocker.patch.object(ak, "BRAIN_URL", None)
+    mocker.patch.object(ak, "LLM_URL", None)
     sim = mocker.patch.object(ak, "simulate_binary_attributes")
 
     ak.run_extraction()
@@ -171,7 +171,7 @@ def test_run_extraction_skips_already_enriched(mocker, tmp_path):
 
 
 def test_run_extraction_prefers_llm_then_falls_back(mocker, tmp_path):
-    """With BRAIN_URL set, LLM is tried; None result falls back to simulation."""
+    """With LLM_URL set, LLM is tried; None result falls back to simulation."""
     _, out = _patch_paths(
         mocker,
         tmp_path,
@@ -180,7 +180,7 @@ def test_run_extraction_prefers_llm_then_falls_back(mocker, tmp_path):
             {"id": 11, "name": "B", "biography": "uses a sword"},
         ],
     )
-    mocker.patch.object(ak, "BRAIN_URL", "http://brain")
+    mocker.patch.object(ak, "LLM_URL", "http://brain")
     # First char: LLM returns attrs; second char: LLM returns None -> simulate.
     llm = mocker.patch.object(
         ak,
@@ -206,7 +206,7 @@ def test_run_extraction_recovers_from_corrupt_output_file(mocker, tmp_path):
     out.write_text("{ this is not valid json", encoding="utf-8")
     mocker.patch.object(ak, "INPUT_FILE", str(inp))
     mocker.patch.object(ak, "OUTPUT_FILE", str(out))
-    mocker.patch.object(ak, "BRAIN_URL", None)
+    mocker.patch.object(ak, "LLM_URL", None)
     warn = mocker.patch.object(ak.logger, "warning")
 
     ak.run_extraction()
@@ -225,7 +225,7 @@ def test_run_extraction_uses_description_priority(mocker, tmp_path):
         tmp_path,
         [{"id": 1, "name": "X", "biography": "BIO", "description": "DESC"}],
     )
-    mocker.patch.object(ak, "BRAIN_URL", "http://brain")
+    mocker.patch.object(ak, "LLM_URL", "http://brain")
     llm = mocker.patch.object(ak, "extract_binary_attributes", return_value={"a": True})
     ak.run_extraction()
     # Second positional arg is the description passed to the extractor.

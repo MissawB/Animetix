@@ -22,13 +22,15 @@ logger = logging.getLogger("animetix." + __name__)
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 load_dotenv(os.path.join(BASE_DIR, ".env"))
 
-BRAIN_URL = os.getenv("BRAIN_API_URL")
+# Le brain n'embarque plus de serveur de modèles depuis l'extraction du LLM
+# (2026-08-26) : la génération de texte vit sur animetix-llm.
+LLM_URL = os.getenv("LLM_API_URL")
 BRAIN_API_KEY = os.getenv("BRAIN_API_KEY", "dev-insecure-key-animetix-2026")
 
 
 class DataIntelligence:
     def __init__(self):
-        self.brain_url = BRAIN_URL
+        self.brain_url = LLM_URL
         self.brain_api_key = BRAIN_API_KEY
 
     def _get_headers(self):
