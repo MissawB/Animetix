@@ -7,23 +7,14 @@ Qwen3.5-4B). Pure module — only `os`.
 
 import os
 
-# Must name a tag the brain image actually registers with Ollama: Ollama 404s on
-# an unknown tag, and downstream that reads as "the whole brain is offline" --
+# Must name a tag the LLM image actually registers with Ollama: Ollama 404s on
+# an unknown tag, and downstream that reads as "the whole service is offline" --
 # which is exactly how prod broke (`qwen3.5` asked for, `qwen3.5:9b` baked).
 #
-# The STOCK base, not the otaku fine-tune, even though the fine-tune is baked and
-# ready to serve. Served identically (same image, same Q4_K_M, same ChatML
-# template) the fine-tune emits corrupted text -- digits injected mid-word and
-# invented characters ("Izanagi Eikichi1" as the hero of Chainsaw Man) -- where
-# the stock model answers "Denji" cleanly. It memorised the templated shape of
-# its synthetic training set and fills the numeric slots at random. Ruled out
-# first: tokenizer drift (adapter and base share the same 22 added tokens) and
-# dataset contamination (1 row in 100 matches the digit pattern, and it is a
-# maths formula).
-#
-# `otaku-qwen:7b` stays in the image: a fixed adapter can be tried by flipping
-# LLM_MODEL_NAME, no rebuild. See TODO.md.
-LLM_OLLAMA_MODEL = os.getenv("LLM_MODEL_NAME", "qwen2.5:7b-instruct")
+# Depuis l'extraction du LLM (2026-08-26), ce tag est baké par
+# `deploy/Dockerfile.llm` et servi par `animetix-llm`, PAS par le brain : le
+# brain n'embarque plus Ollama. Garde : tests/deploy/test_llm_model_tag_is_baked.py.
+LLM_OLLAMA_MODEL = os.getenv("LLM_MODEL_NAME", "qwen3.8:27b")
 # Modérateur du guardrail. Un rôle SÉPARÉ de LLM_OLLAMA_MODEL : la modération est
 # une classification à sortie courte, pas de la synthèse, et la faire tourner sur
 # le 7B coûtait deux appels au gros modèle par tour de chat. Doit nommer un tag que
