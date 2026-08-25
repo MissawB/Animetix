@@ -39,12 +39,17 @@ def query(
     return body["data"]
 
 
-def wait_for_suwayomi(timeout_s: int = 300) -> None:
+def wait_for_suwayomi(timeout_s: int = 900) -> None:
     """Attend que la JVM réponde.
 
     Sans cette attente, le provisionnement échouerait au premier démarrage et la
     VM repartirait vide — avec un fichier témoin posé, donc sans nouvelle
     tentative.
+
+    900 s et non 300 : le PREMIER démarrage initialise la base H2 sur un
+    e2-small, et 300 s n'ont pas suffi lors du déploiement réel du 2026-08-25.
+    Les réveils suivants sont bien plus rapides, mais c'est le premier qui
+    décide si la VM se provisionne ou repart vide.
     """
     deadline = time.monotonic() + timeout_s
     while time.monotonic() < deadline:
