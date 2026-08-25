@@ -123,15 +123,37 @@ suivantes ne sont pas exécutées.
 - Produces: la décision go/no-go pour les tâches 2 à 12, et la liste des
   paquets d'extensions à écrire dans `extensions.json` (Task 10)
 
+- [ ] **Step 0: Poser le pare-feu AVANT la machine**
+
+`default-allow-ssh` couvre `0.0.0.0/0` **sans tag cible** : elle s'applique donc
+à toute instance du projet. Créer la sonde avant le refus large exposerait son
+port 22 à Internet pendant toute la mesure. Ces trois règles sont de toute façon
+celles de la tâche 11, et leur création est idempotente.
+
+```bash
+gcloud compute firewall-rules create suwayomi-deny-all --direction=INGRESS   --priority=1000 --action=DENY --rules=all --source-ranges=0.0.0.0/0   --target-tags=suwayomi --network=default --project=animetix
+gcloud compute firewall-rules create suwayomi-allow-vpc --direction=INGRESS   --priority=900 --action=ALLOW --rules=tcp:4567 --source-ranges=10.200.0.0/20   --target-tags=suwayomi --network=default --project=animetix
+gcloud compute firewall-rules create suwayomi-allow-iap --direction=INGRESS   --priority=900 --action=ALLOW --rules=tcp:22 --source-ranges=35.235.240.0/20   --target-tags=suwayomi --network=default --project=animetix
+# Temporaire : le tunnel IAP a besoin d'une autorisation sur le port qu'il
+# traverse. Supprimée à l'étape 6.
+gcloud compute firewall-rules create suwayomi-probe-iap --direction=INGRESS   --priority=900 --action=ALLOW --rules=tcp:4567 --source-ranges=35.235.240.0/20   --target-tags=suwayomi-probe --network=default --project=animetix
+```
+
+
 - [ ] **Step 1: Créer une VM jetable**
+
+`europe-west9-a` n'avait plus de capacité `e2-small` le 2026-08-25 : la création
+échoue sur `resource_availability`, pas sur un quota. Le sous-réseau étant
+régional, changer de zone ne modifie ni l'adressage ni le pare-feu.
+
 
 ```bash
 gcloud compute instances create suwayomi-probe \
-  --project=animetix --zone=europe-west9-a \
+  --project=animetix --zone=europe-west9-b \
   --machine-type=e2-small \
   --image-family=debian-12 --image-project=debian-cloud \
   --boot-disk-size=20GB \
-  --tags=suwayomi-probe \
+  --tags=suwayomi,suwayomi-probe \
   --metadata=startup-script='#!/bin/bash
 set -e
 apt-get update && apt-get install -y docker.io
@@ -143,7 +165,7 @@ docker run -d --name suwayomi -p 4567:4567 ghcr.io/suwayomi/tachidesk:stable
 
 ```bash
 gcloud compute start-iap-tunnel suwayomi-probe 4567 \
-  --local-host-port=localhost:4599 --zone=europe-west9-a --project=animetix
+  --local-host-port=localhost:4599 --zone=europe-west9-b --project=animetix
 ```
 
 Laisser tourner dans un terminal. Suwayomi répond alors sur
@@ -209,7 +231,8 @@ Conclure explicitement par `GO` ou `NO-GO`, et lister les `pkgName` retenus.
 - [ ] **Step 6: Détruire la VM de sonde**
 
 ```bash
-gcloud compute instances delete suwayomi-probe --zone=europe-west9-a --project=animetix --quiet
+gcloud compute instances delete suwayomi-probe --zone=europe-west9-b --project=animetix --quiet
+gcloud compute firewall-rules delete suwayomi-probe-iap --project=animetix --quiet
 ```
 
 - [ ] **Step 7: Commit**
@@ -2349,10 +2372,16 @@ en Task 1** (ne pas inventer : ceux qui étaient bloqués n'ont rien à faire ic
 {
   "repo": "https://raw.githubusercontent.com/keiyoushi/extensions/repo/index.min.json",
   "packages": [
-    "eu.kanade.tachiyomi.extension.all.mangadex"
+    "eu.kanade.tachiyomi.extension.all.mangadex",
+    "eu.kanade.tachiyomi.extension.all.comicklive"
   ]
 }
 ```
+
+Les `pkgName` sont ceux mesurés en tâche 1. Deux confirmés fonctionnels depuis
+une IP GCP le 2026-08-25 : `all.mangadex` et `all.comicklive` (chaîne complète
+jusqu'aux images). Compléter avec les autres verdicts `utilisable` du fichier de
+constatations — et ne PAS inscrire ici une source mesurée comme bloquée.
 
 - [ ] **Step 4: Écrire le provisionnement**
 
@@ -2406,20 +2435,33 @@ def wait_for_suwayomi(timeout_s: int = 300) -> None:
 
 
 def ensure_repo() -> None:
-    existing = {
-        node["url"] for node in query("{extensionRepos{nodes{url}}}")["extensionRepos"]["nodes"]
-    }
-    if CONFIG["repo"] in existing:
-        print("dépôt déjà présent")
+    # Noms vérifiés par introspection sur Suwayomi v2.3.2243 le 2026-08-25 :
+    # c'est `addExtensionStore(input:{indexUrl})` et la requête `extensionStores`.
+    # `createExtensionRepo`/`extensionRepos` n'existent PAS sur cette version —
+    # l'erreur renvoyée est un `FieldUndefined`, pas un échec réseau.
+    # Suwayomi NORMALISE l'URL fournie : on lui passe `.../repo/index.min.json`
+    # et il enregistre `https://github.com/keiyoushi/extensions/raw/repo/index.pb`
+    # (constaté le 2026-08-25). Comparer la valeur de configuration à ce qui est
+    # stocké ne correspondrait JAMAIS, et le dépôt serait ré-ajouté à chaque
+    # démarrage. On compare donc sur une empreinte stable de l'URL.
+    stem = CONFIG["repo"].split("://", 1)[-1].split("/")[1]  # ex. "keiyoushi"
+    existing = [
+        node["indexUrl"]
+        for node in query("{extensionStores{nodes{indexUrl name}}}")["extensionStores"]["nodes"]
+    ]
+    if any(stem in url for url in existing):
+        print(f"dépôt déjà présent : {existing}")
         return
     query(
-        "mutation($u:String!){createExtensionRepo(input:{repo:{url:$u}}){repo{id}}}",
+        "mutation($u:String!){addExtensionStore(input:{indexUrl:$u}){extensionStore{name indexUrl}}}",
         {"u": CONFIG["repo"]},
     )
     print("dépôt ajouté")
 
 
 def install_packages() -> None:
+    # `fetchExtensions` télécharge l'index complet : plusieurs minutes au
+    # premier appel, d'où le timeout généreux de `query`.
     query("mutation{fetchExtensions(input:{}){extensions{pkgName}}}")
     installed = {
         node["pkgName"]
@@ -2587,7 +2629,11 @@ import sys
 
 PROJECT_ID = "animetix"
 REGION = "europe-west9"
-ZONE = "europe-west9-a"
+# europe-west9-a n'avait plus de capacité e2-small le 2026-08-25 (la création
+# échoue sur `resource_availability`, pas sur un quota). Le sous-réseau étant
+# RÉGIONAL, changer de zone ne change rien à l'adressage ni au pare-feu.
+ZONE = "europe-west9-b"
+FALLBACK_ZONES = ("europe-west9-c", "europe-west9-a")
 SUBNET = "default"
 SUBNET_RANGE = "10.200.0.0/20"
 IAP_RANGE = "35.235.240.0/20"
@@ -2773,7 +2819,7 @@ Avec l'IP affichée à l'étape précédente :
 
 ```bash
 gcloud run services update animetix-web --region=europe-west9 --project=animetix \
-  --update-env-vars=SUWAYOMI_URL=http://<IP>:4567,SUWAYOMI_LIFECYCLE=gce,SUWAYOMI_GCE_PROJECT=animetix,SUWAYOMI_GCE_ZONE=europe-west9-a,SUWAYOMI_GCE_INSTANCE=animetix-suwayomi \
+  --update-env-vars=SUWAYOMI_URL=http://<IP>:4567,SUWAYOMI_LIFECYCLE=gce,SUWAYOMI_GCE_PROJECT=animetix,SUWAYOMI_GCE_ZONE=europe-west9-b,SUWAYOMI_GCE_INSTANCE=animetix-suwayomi \
   --update-secrets=SUWAYOMI_PASSWORD=suwayomi-token:latest
 ```
 
@@ -2831,7 +2877,7 @@ import time
 import httpx
 
 PROJECT = "animetix"
-ZONE = "europe-west9-a"
+ZONE = "europe-west9-b"
 INSTANCE = "animetix-suwayomi"
 
 
@@ -2967,7 +3013,7 @@ Expected: cinq lignes `ok`, sortie 0.
 - [ ] **Step 3: Mesurer le démarrage à froid**
 
 ```bash
-gcloud compute instances stop animetix-suwayomi --zone=europe-west9-a --project=animetix
+gcloud compute instances stop animetix-suwayomi --zone=europe-west9-b --project=animetix
 python scripts/verify/verify_suwayomi.py --cold-start
 ```
 Expected: un temps compris entre 40 et 120 s. Au-delà, augmenter
@@ -2981,7 +3027,7 @@ Expected: `statut : TERMINATED`, sortie 0.
 Si la machine est encore `RUNNING`, diagnostiquer sur place :
 
 ```bash
-gcloud compute ssh animetix-suwayomi --zone=europe-west9-a --tunnel-through-iap \
+gcloud compute ssh animetix-suwayomi --zone=europe-west9-b --tunnel-through-iap \
   --command="systemctl status suwayomi-idle.timer; journalctl -u suwayomi-idle.service -n 20"
 ```
 
