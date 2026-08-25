@@ -23,6 +23,17 @@ class Settings(BaseSettings):
     # Tachidesk/Suwayomi
     SUWAYOMI_URL: str = "http://127.0.0.1:4567"
     SUWAYOMI_PASSWORD: Optional[str] = None
+    # `null` : aucune machine à piloter (défaut local et CI). `gce` : la VM est
+    # réveillée à la demande via l'API Compute.
+    SUWAYOMI_LIFECYCLE: str = "null"
+    SUWAYOMI_GCE_PROJECT: Optional[str] = None
+    SUWAYOMI_GCE_ZONE: Optional[str] = None
+    SUWAYOMI_GCE_INSTANCE: Optional[str] = None
+    # Fenêtre pendant laquelle une machine RUNNING mais muette est considérée
+    # comme en train de démarrer plutôt qu'en panne.
+    SUWAYOMI_BOOT_GRACE_SECONDS: int = 180
+    SUWAYOMI_RETRY_AFTER_SECONDS: int = 15
+    SUWAYOMI_IMAGE_CACHE_SECONDS: int = 604800
 
     # Google Cloud
     GCP_PROJECT_ID: str = "animetix-prod"
