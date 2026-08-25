@@ -1230,6 +1230,34 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/explore/suwayomi/status/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description GET : état, sans effet de bord. POST : réveil, pour un compte connecté.
+         *
+         *     Les deux verbes ne portent pas la même permission — d'où `get_permissions`
+         *     plutôt qu'un `permission_classes` unique.
+         */
+        get: operations["api_v1_explore_suwayomi_status_retrieve"];
+        put?: never;
+        /**
+         * @description GET : état, sans effet de bord. POST : réveil, pour un compte connecté.
+         *
+         *     Les deux verbes ne portent pas la même permission — d'où `get_permissions`
+         *     plutôt qu'un `permission_classes` unique.
+         */
+        post: operations["api_v1_explore_suwayomi_status_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/fusions/": {
         parameters: {
             query?: never;
@@ -6526,6 +6554,42 @@ export interface operations {
         };
     };
     api_v1_explore_suwayomi_sources_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    api_v1_explore_suwayomi_status_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    api_v1_explore_suwayomi_status_create: {
         parameters: {
             query?: never;
             header?: never;

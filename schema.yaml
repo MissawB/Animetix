@@ -1345,6 +1345,33 @@ paths:
       responses:
         '200':
           description: No response body
+  /api/v1/explore/suwayomi/status/:
+    get:
+      operationId: api_v1_explore_suwayomi_status_retrieve
+      description: |-
+        GET : état, sans effet de bord. POST : réveil, pour un compte connecté.
+
+        Les deux verbes ne portent pas la même permission — d'où `get_permissions`
+        plutôt qu'un `permission_classes` unique.
+      tags:
+      - api
+      security:
+      - {}
+      responses:
+        '200':
+          description: No response body
+    post:
+      operationId: api_v1_explore_suwayomi_status_create
+      description: |-
+        GET : état, sans effet de bord. POST : réveil, pour un compte connecté.
+
+        Les deux verbes ne portent pas la même permission — d'où `get_permissions`
+        plutôt qu'un `permission_classes` unique.
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
   /api/v1/fusions/:
     get:
       operationId: api_v1_fusions_list

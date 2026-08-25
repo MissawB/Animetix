@@ -145,6 +145,11 @@ urlpatterns = [
         name="api_suwayomi_sources",
     ),
     path(
+        "explore/suwayomi/status/",
+        api_views.SuwayomiStatusView.as_view(),
+        name="api_suwayomi_status",
+    ),
+    path(
         "explore/suwayomi/filters/",
         api_views.SuwayomiSourceFiltersView.as_view(),
         name="api_suwayomi_filters",

@@ -13,3 +13,4 @@ from .manga import *  # noqa: F401, F403
 from .media import *  # noqa: F401, F403
 from .suwayomi import *  # noqa: F401, F403
 from .suwayomi_downloads import *  # noqa: F401, F403
+from .suwayomi_status import SuwayomiStatusView  # noqa: F401
