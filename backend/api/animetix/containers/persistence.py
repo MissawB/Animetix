@@ -4,6 +4,29 @@ from django.conf import settings
 from .lazy import LazyClass
 
 
+def _lifecycle_class() -> LazyClass:
+    """Choisit l'implémentation du cycle de vie Suwayomi.
+
+    Résolu à l'import, depuis `core.config` — la même source que celle que lit
+    l'adaptateur GCE, pour qu'il n'y ait pas deux vérités sur le mode actif.
+    On rend un `LazyClass` : le module de l'adaptateur n'est importé qu'à la
+    première instanciation, donc `googleapiclient` n'est jamais chargé en local.
+
+    Un `providers.Selector` serait le motif « naturel », mais il n'expose ni
+    `.reset()` ni la sémantique Singleton dont les tests ont besoin pour
+    remplacer proprement l'implémentation.
+    """
+    from core.config import settings as app_settings
+
+    if getattr(app_settings, "SUWAYOMI_LIFECYCLE", "null") == "gce":
+        return LazyClass(
+            "adapters.infrastructure.gce_lifecycle_adapter", "GceLifecycleAdapter"
+        )
+    return LazyClass(
+        "adapters.infrastructure.null_lifecycle_adapter", "NullLifecycleAdapter"
+    )
+
+
 class PersistenceContainer(containers.DeclarativeContainer):
     repository = providers.Singleton(
         LazyClass(
@@ -55,6 +78,11 @@ class PersistenceContainer(containers.DeclarativeContainer):
     suwayomi_adapter = providers.Singleton(
         LazyClass("adapters.persistence.suwayomi_adapter", "SuwayomiAdapter")
     )
+
+    # Le choix de l'implémentation se fait dans `_lifecycle_class` et nulle part
+    # ailleurs : les vues ne connaissent que le port. `null` est le défaut, donc
+    # un environnement non configuré se comporte exactement comme avant.
+    suwayomi_lifecycle = providers.Singleton(_lifecycle_class())
 
     anilist_adapter = providers.Singleton(
         LazyClass("adapters.trackers.anilist_adapter", "AniListAdapter")

@@ -102,7 +102,7 @@ class SuwayomiDownloadsView(APIView):
         try:
             return Response(_serialize(_adapter().get_download_status()))
         except SuwayomiUnavailableError:
-            return suwayomi_unreachable_response()
+            return suwayomi_unreachable_response(request)
 
     def post(self, request):
         if not request.user or not request.user.is_authenticated:
@@ -129,7 +129,7 @@ class SuwayomiDownloadsView(APIView):
         try:
             chapters = _adapter().get_chapters(manga_id)
         except SuwayomiUnavailableError:
-            return suwayomi_unreachable_response()
+            return suwayomi_unreachable_response(request)
 
         # Le client envoie des NUMÉROS : les ids Suwayomi se résolvent ici, la
         # source de vérité étant Suwayomi lui-même.
@@ -166,7 +166,7 @@ class SuwayomiDownloadsView(APIView):
         try:
             return Response(_serialize(_adapter().enqueue_downloads(wanted)))
         except SuwayomiUnavailableError:
-            return suwayomi_unreachable_response()
+            return suwayomi_unreachable_response(request)
 
 
 class SuwayomiDownloadsStopView(APIView):
@@ -178,4 +178,4 @@ class SuwayomiDownloadsStopView(APIView):
         try:
             return Response(_serialize(_adapter().stop_downloader()))
         except SuwayomiUnavailableError:
-            return suwayomi_unreachable_response()
+            return suwayomi_unreachable_response(request)

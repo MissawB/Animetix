@@ -34,7 +34,7 @@ class MangaChapterListView(APIView):
         try:
             chapters = self.manga_service.get_chapters(media_id)
         except SuwayomiUnavailableError:
-            return suwayomi_unreachable_response()
+            return suwayomi_unreachable_response(request)
         serializer = MangaChapterSerializer(chapters, many=True)
         return Response(serializer.data)
 
@@ -58,7 +58,7 @@ class MangaChapterDetailView(APIView):
                 media_id, float(chapter_number)
             )
         except SuwayomiUnavailableError:
-            return suwayomi_unreachable_response()
+            return suwayomi_unreachable_response(request)
 
         if chapter:
             serializer = MangaChapterSerializer(chapter)

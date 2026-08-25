@@ -1,0 +1,119 @@
+"""Réveil de la VM Suwayomi depuis les vues.
+
+Ces tests surchargent UNIQUEMENT le fournisseur `suwayomi_lifecycle`, jamais le
+conteneur entier : un `MagicMock()` posé sur un conteneur répond à n'importe
+quel nom de méthode et laisserait passer une erreur de câblage.
+"""
+
+from unittest.mock import MagicMock
+
+import pytest
+from adapters.persistence.suwayomi_adapter import SuwayomiUnavailableError
+from animetix.containers import Container
+from core.ports.compute_lifecycle_port import ComputeLifecyclePort, WakeState
+from django.contrib.auth import get_user_model
+from django.urls import reverse
+from rest_framework.test import APIClient
+
+
+class SpyLifecycle(ComputeLifecyclePort):
+    """Compte les réveils. `ensure_awake_calls` est ce qui prouve qu'un visiteur
+    anonyme ne déclenche AUCUN démarrage — l'assertion centrale de ce fichier."""
+
+    def __init__(self, state=WakeState.ASLEEP):
+        self.state = state
+        self.peek_calls = 0
+        self.ensure_awake_calls = 0
+
+    def peek(self):
+        self.peek_calls += 1
+        return self.state
+
+    def ensure_awake(self):
+        self.ensure_awake_calls += 1
+        return WakeState.STARTING
+
+
+@pytest.fixture
+def lifecycle():
+    spy = SpyLifecycle()
+    Container.persistence.suwayomi_lifecycle.override(spy)
+    yield spy
+    Container.persistence.suwayomi_lifecycle.reset_override()
+    Container.persistence.suwayomi_lifecycle.reset()
+
+
+@pytest.fixture
+def dead_adapter():
+    """Suwayomi injoignable : c'est la condition qui déclenche tout le chemin."""
+    fake = MagicMock()
+    fake.get_sources.side_effect = SuwayomiUnavailableError("connection refused")
+    Container.persistence.suwayomi_adapter.override(fake)
+    yield fake
+    Container.persistence.suwayomi_adapter.reset_override()
+    Container.persistence.suwayomi_adapter.reset()
+
+
+@pytest.fixture
+def staff_client(db):
+    user = get_user_model().objects.create_user(
+        username="proprio", password="x", is_staff=True
+    )
+    client = APIClient()
+    client.force_authenticate(user=user)
+    return client
+
+
+@pytest.mark.django_db
+def test_un_anonyme_ne_reveille_jamais_la_machine(lifecycle, dead_adapter):
+    """Un visiteur anonyme qui peut allumer une VM, c'est un levier de coût
+    offert à n'importe qui. Ce test rougit si quelqu'un « simplifie » en
+    appelant ensure_awake sans regarder l'utilisateur."""
+    res = APIClient().get(reverse("api_suwayomi_sources"))
+
+    assert res.status_code == 503
+    assert lifecycle.ensure_awake_calls == 0
+    assert res.json()["state"] == "asleep"
+
+
+@pytest.mark.django_db
+def test_un_compte_connecte_reveille_la_machine(lifecycle, dead_adapter, staff_client):
+    res = staff_client.get(reverse("api_suwayomi_sources"))
+
+    assert res.status_code == 503
+    assert lifecycle.ensure_awake_calls == 1
+    assert res.json()["state"] == "starting"
+
+
+@pytest.mark.django_db
+def test_l_etat_starting_porte_un_retry_after(lifecycle, dead_adapter, staff_client):
+    """Sans cet en-tête le client ne sait pas quand repasser, et soit il
+    martèle, soit il abandonne."""
+    res = staff_client.get(reverse("api_suwayomi_sources"))
+
+    assert res["Retry-After"] == "15"
+
+
+@pytest.mark.django_db
+def test_une_machine_debout_mais_muette_est_une_panne_pour_un_anonyme(
+    lifecycle, dead_adapter
+):
+    """`peek` rend RUNNING : la machine tourne, donc son silence n'est pas une
+    veille. Annoncer `asleep` inviterait à se connecter pour rien."""
+    lifecycle.state = WakeState.RUNNING
+
+    res = APIClient().get(reverse("api_suwayomi_sources"))
+
+    assert res.json()["state"] == "unreachable"
+    assert not res.has_header("Retry-After")
+
+
+@pytest.mark.django_db
+def test_la_forme_historique_du_503_est_preservee(lifecycle, dead_adapter):
+    """Les clients existants ne lisent que `error` et `message`. Casser cette
+    forme casserait le front déployé avant que le nouveau ne soit livré."""
+    res = APIClient().get(reverse("api_suwayomi_sources"))
+    body = res.json()
+
+    assert body["error"] == "suwayomi_unreachable"
+    assert isinstance(body["message"], str) and body["message"]

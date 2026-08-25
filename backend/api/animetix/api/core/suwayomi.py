@@ -4,6 +4,8 @@ import base64
 
 from adapters.persistence.suwayomi_adapter import SuwayomiUnavailableError
 from animetix_project.logging_config import get_logger
+from core.config import settings as app_settings
+from core.ports.compute_lifecycle_port import WakeState
 from core.utils.security import safe_http_request
 from dependency_injector.wiring import Provide, inject
 from django.core.cache import cache  # noqa: E402
@@ -27,14 +29,74 @@ SUWAYOMI_UNREACHABLE_MSG = (
     "http://127.0.0.1:4567 (valeur de SUWAYOMI_URL), puis réessaie."
 )
 
+# Trois états, trois messages, parce qu'ils appellent trois gestes différents :
+# patienter, se connecter, revenir plus tard. Un message unique laisserait
+# l'utilisateur sans action.
+_WAKE_MESSAGES = {
+    WakeState.STARTING: (
+        "Le serveur manga démarre, environ une minute. La page se recharge "
+        "toute seule."
+    ),
+    WakeState.ASLEEP: "Le serveur manga est en veille. Connecte-toi pour le démarrer.",
+}
 
-def suwayomi_unreachable_response():
+
+def _unreachable_message() -> str:
+    """Le message de développement cite `127.0.0.1`. Le servir en production
+    dirait au visiteur d'aller démarrer un serveur sur SA machine — absurde, et
+    ça divulgue la configuration."""
+    from django.conf import settings as django_settings
+
+    if getattr(django_settings, "DEBUG", False):
+        return SUWAYOMI_UNREACHABLE_MSG
+    return "Le serveur manga est indisponible. Réessaie dans quelques minutes."
+
+
+def _lifecycle():
+    return Container.persistence.suwayomi_lifecycle()
+
+
+def resolve_wake_state(request) -> WakeState:
+    """État à annoncer, et éventuel réveil.
+
+    Le réveil à froid exige un compte authentifié : un anonyme capable
+    d'allumer une VM offrirait à n'importe qui un levier sur la facture.
+    """
+    lifecycle = _lifecycle()
+    user = getattr(request, "user", None)
+    if user is not None and getattr(user, "is_authenticated", False):
+        return lifecycle.ensure_awake()
+
+    state = lifecycle.peek()
+    # Machine debout et pourtant muette : c'est une panne, pas une veille.
+    # Répondre `asleep` inviterait le visiteur à se connecter pour rien.
+    if state is WakeState.RUNNING:
+        return WakeState.UNREACHABLE
+    return state
+
+
+def suwayomi_unreachable_response(request=None):
     """Réponse 503 explicite : le serveur Suwayomi n'est pas joignable (au lieu
-    d'une liste vide muette qui laisse croire qu'il n'y a rien à afficher)."""
-    return Response(
-        {"error": "suwayomi_unreachable", "message": SUWAYOMI_UNREACHABLE_MSG},
+    d'une liste vide muette qui laisse croire qu'il n'y a rien à afficher).
+
+    La forme historique (`error`, `message`) est conservée telle quelle : le
+    front déployé ne lit que ces deux clés et doit continuer de fonctionner
+    pendant le déploiement. `state` s'y ajoute, il ne s'y substitue pas.
+    """
+    state = (
+        resolve_wake_state(request) if request is not None else WakeState.UNREACHABLE
+    )
+    response = Response(
+        {
+            "error": "suwayomi_unreachable",
+            "state": state.value,
+            "message": _WAKE_MESSAGES.get(state) or _unreachable_message(),
+        },
         status=status.HTTP_503_SERVICE_UNAVAILABLE,
     )
+    if state is WakeState.STARTING:
+        response["Retry-After"] = str(app_settings.SUWAYOMI_RETRY_AFTER_SECONDS)
+    return response
 
 
 @ratelimit(key="ip", rate="120/m", method="GET", block=True)
@@ -110,7 +172,7 @@ class SuwayomiSourcesView(APIView):
         try:
             sources = self.suwayomi_adapter.get_sources()
         except SuwayomiUnavailableError:
-            return suwayomi_unreachable_response()
+            return suwayomi_unreachable_response(request)
         return Response(sources)
 
 
@@ -142,7 +204,7 @@ class SuwayomiSourceFiltersView(APIView):
         try:
             return Response(self.suwayomi_adapter.get_source_filters(source_id))
         except SuwayomiUnavailableError:
-            return suwayomi_unreachable_response()
+            return suwayomi_unreachable_response(request)
 
 
 def _selection_from(request):
@@ -190,7 +252,7 @@ class SuwayomiSearchView(APIView):
                 source_id, query, page, changes
             )
         except SuwayomiUnavailableError:
-            return suwayomi_unreachable_response()
+            return suwayomi_unreachable_response(request)
         # {"mangas": [...], "hasNextPage": bool} — le front pagine dessus.
         return Response(results)
 
@@ -242,7 +304,7 @@ class SuwayomiLastPageView(APIView):
                 self.suwayomi_adapter, source_id, query, changes
             )
         except SuwayomiUnavailableError:
-            return suwayomi_unreachable_response()
+            return suwayomi_unreachable_response(request)
         return Response({"lastPage": last_page})
 
 
@@ -278,7 +340,7 @@ class SuwayomiSeekLetterView(APIView):
                 source_id, query, letter, last_page, changes
             )
         except SuwayomiUnavailableError:
-            return suwayomi_unreachable_response()
+            return suwayomi_unreachable_response(request)
         return Response({"page": page, "lastPage": last_page})
 
 
@@ -304,7 +366,7 @@ class SuwayomiMangaDetailsView(APIView):
         try:
             details = self.suwayomi_adapter.fetch_manga_details(manga_id)
         except SuwayomiUnavailableError:
-            return suwayomi_unreachable_response()
+            return suwayomi_unreachable_response(request)
         return Response(details)
 
 
@@ -331,7 +393,7 @@ class SuwayomiMangaChaptersView(APIView):
         try:
             chapters = self.suwayomi_adapter.get_chapters(manga_id)
         except SuwayomiUnavailableError:
-            return suwayomi_unreachable_response()
+            return suwayomi_unreachable_response(request)
         return Response(chapters)
 
 
@@ -451,7 +513,7 @@ class SuwayomiExtensionsListView(APIView):
             extensions = self.suwayomi_adapter.get_extensions()
             return Response(extensions)
         except SuwayomiUnavailableError:
-            return suwayomi_unreachable_response()
+            return suwayomi_unreachable_response(request)
         except Exception:
             logger.exception("Failed to fetch Suwayomi extensions")
             return Response({"error": "Internal server error"}, status=500)
