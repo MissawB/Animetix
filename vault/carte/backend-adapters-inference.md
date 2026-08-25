@@ -2,25 +2,29 @@
 
 # backend/adapters/inference
 
-Couche **backend** - 35 fichiers, 7511 lignes.
+Couche **backend** - 39 fichiers, 7739 lignes.
 
 ## Fichiers
 
 - `backend/adapters/inference/__init__.py` (1 l.)
 - `backend/adapters/inference/audio_mixin.py` (270 l.)
 - `backend/adapters/inference/audio_transformers_adapter.py` (66 l.)
-- `backend/adapters/inference/brain_api_adapter.py` (624 l.)
-- `backend/adapters/inference/brain_service.py` (596 l.)
+- `backend/adapters/inference/brain_api_adapter.py` (308 l.)
+- `backend/adapters/inference/brain_api_capabilities.py` (361 l.)
+- `backend/adapters/inference/brain_schemas.py` (162 l.)
+- `backend/adapters/inference/brain_service.py` (478 l.)
 - `backend/adapters/inference/call_conventions.py` (62 l.)
 - `backend/adapters/inference/capability_registry.py` (67 l.)
-- `backend/adapters/inference/ccip_vision.py` (168 l.)
+- `backend/adapters/inference/ccip_vision.py` (175 l.)
 - `backend/adapters/inference/char_ngram_prompt_classifier.py` (111 l.)
-- `backend/adapters/inference/clip_vision.py` (357 l.)
+- `backend/adapters/inference/clip_vision.py` (365 l.)
 - `backend/adapters/inference/compact_reasoning_adapter.py` (78 l.)
 - `backend/adapters/inference/depth_estimation.py` (230 l.)
 - `backend/adapters/inference/diffusers_adapter.py` (73 l.)
 - `backend/adapters/inference/embedding_prompt_classifier.py` (105 l.)
-- `backend/adapters/inference/fallback_adapter.py` (1003 l.)
+- `backend/adapters/inference/fallback_adapter.py` (544 l.)
+- `backend/adapters/inference/fallback_capability_delegation.py` (216 l.)
+- `backend/adapters/inference/fallback_text_generation.py` (365 l.)
 - `backend/adapters/inference/google_genai_adapter.py` (486 l.)
 - `backend/adapters/inference/google_genai_video.py` (135 l.)
 - `backend/adapters/inference/google_genai_vision.py` (305 l.)
@@ -35,7 +39,7 @@ Couche **backend** - 35 fichiers, 7511 lignes.
 - `backend/adapters/inference/moondream_adapter.py` (123 l.)
 - `backend/adapters/inference/qwen3_vl_adapter.py` (214 l.)
 - `backend/adapters/inference/reachability_health_mixin.py` (70 l.)
-- `backend/adapters/inference/result_policy.py` (99 l.)
+- `backend/adapters/inference/result_policy.py` (101 l.)
 - `backend/adapters/inference/unified_inference_adapter.py` (729 l.)
 - `backend/adapters/inference/video_analysis.py` (281 l.)
 - `backend/adapters/inference/vision_transformers_adapter.py` (78 l.)

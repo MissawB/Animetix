@@ -2,11 +2,11 @@
 
 # frontend/src/features/explore/services
 
-Couche **frontend** - 1 fichiers, 63 lignes.
+Couche **frontend** - 1 fichiers, 73 lignes.
 
 ## Fichiers
 
-- `frontend/src/features/explore/services/exploreService.ts` (63 l.)
+- `frontend/src/features/explore/services/exploreService.ts` (73 l.)
 
 ## Depend de
 

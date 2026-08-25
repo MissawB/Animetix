@@ -2,11 +2,11 @@
 
 # frontend/src/pages/support
 
-Couche **frontend** - 1 fichiers, 295 lignes.
+Couche **frontend** - 1 fichiers, 292 lignes.
 
 ## Fichiers
 
-- `frontend/src/pages/support/SupportDashboardPage.tsx` (295 l.)
+- `frontend/src/pages/support/SupportDashboardPage.tsx` (292 l.)
 
 ## Depend de
 

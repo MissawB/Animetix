@@ -2,7 +2,7 @@
 
 # frontend/src/pages/explore/tachidesk/components
 
-Couche **frontend** - 9 fichiers, 1397 lignes.
+Couche **frontend** - 10 fichiers, 1481 lignes.
 
 ## Fichiers
 
@@ -10,11 +10,12 @@ Couche **frontend** - 9 fichiers, 1397 lignes.
 - `frontend/src/pages/explore/tachidesk/components/CatalogToolbar.tsx` (137 l.)
 - `frontend/src/pages/explore/tachidesk/components/ErrorPanel.tsx` (26 l.)
 - `frontend/src/pages/explore/tachidesk/components/ExplorerHeader.tsx` (88 l.)
-- `frontend/src/pages/explore/tachidesk/components/ExtensionRow.tsx` (144 l.)
+- `frontend/src/pages/explore/tachidesk/components/ExtensionRow.tsx` (154 l.)
 - `frontend/src/pages/explore/tachidesk/components/ExtensionsTab.tsx` (138 l.)
 - `frontend/src/pages/explore/tachidesk/components/MangaDetailDrawer.tsx` (194 l.)
-- `frontend/src/pages/explore/tachidesk/components/MangaDetailModal.tsx` (453 l.)
+- `frontend/src/pages/explore/tachidesk/components/MangaDetailModal.tsx` (461 l.)
 - `frontend/src/pages/explore/tachidesk/components/MangaGrid.tsx` (80 l.)
+- `frontend/src/pages/explore/tachidesk/components/SuwayomiWakeNotice.tsx` (66 l.)
 
 ## Depend de
 
@@ -25,6 +26,7 @@ Couche **frontend** - 9 fichiers, 1397 lignes.
 - [[frontend-src-features-manga-reader-progress]]
 - [[frontend-src-pages-explore-tachidesk]]
 - [[frontend-src-pages-explore-tachidesk-globalSearch]]
+- [[frontend-src-pages-explore-tachidesk-hooks]]
 - [[frontend-src-store]]
 
 ## Utilise par

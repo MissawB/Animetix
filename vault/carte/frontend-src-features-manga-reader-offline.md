@@ -2,13 +2,13 @@
 
 # frontend/src/features/manga-reader/offline
 
-Couche **frontend** - 13 fichiers, 1359 lignes.
+Couche **frontend** - 13 fichiers, 1373 lignes.
 
 ## Fichiers
 
 - `frontend/src/features/manga-reader/offline/QualitySelector.tsx` (49 l.)
 - `frontend/src/features/manga-reader/offline/QueueBadge.tsx` (40 l.)
-- `frontend/src/features/manga-reader/offline/ServerQueueSection.tsx` (158 l.)
+- `frontend/src/features/manga-reader/offline/ServerQueueSection.tsx` (164 l.)
 - `frontend/src/features/manga-reader/offline/downloadQueue.ts` (213 l.)
 - `frontend/src/features/manga-reader/offline/offlineLibrary.ts` (176 l.)
 - `frontend/src/features/manga-reader/offline/qualityPresets.ts` (43 l.)
@@ -18,7 +18,7 @@ Couche **frontend** - 13 fichiers, 1359 lignes.
 - `frontend/src/features/manga-reader/offline/useChapterPages.ts` (79 l.)
 - `frontend/src/features/manga-reader/offline/useDownloadQualityStore.ts` (38 l.)
 - `frontend/src/features/manga-reader/offline/useDownloadQueue.ts` (205 l.)
-- `frontend/src/features/manga-reader/offline/useServerEnqueue.ts` (81 l.)
+- `frontend/src/features/manga-reader/offline/useServerEnqueue.ts` (89 l.)
 
 ## Depend de
 

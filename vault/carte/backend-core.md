@@ -2,12 +2,12 @@
 
 # backend/core
 
-Couche **backend** - 3 fichiers, 147 lignes.
+Couche **backend** - 3 fichiers, 158 lignes.
 
 ## Fichiers
 
 - `backend/core/__init__.py` (1 l.)
-- `backend/core/config.py` (69 l.)
+- `backend/core/config.py` (80 l.)
 - `backend/core/constants.py` (77 l.)
 
 ## Depend de
@@ -17,9 +17,11 @@ Couche **backend** - 3 fichiers, 147 lignes.
 ## Utilise par
 
 - [[backend-adapters-inference]]
+- [[backend-adapters-infrastructure]]
 - [[backend-adapters-persistence]]
 - [[backend-api-animetix]]
 - [[backend-api-animetix-api-core]]
 - [[backend-api-animetix-api-labs]]
+- [[backend-api-animetix-containers]]
 - [[backend-core-domain-services]]
 - [[backend-core-utils]]

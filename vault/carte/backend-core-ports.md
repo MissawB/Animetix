@@ -2,13 +2,14 @@
 
 # backend/core/ports
 
-Couche **backend** - 32 fichiers, 1688 lignes.
+Couche **backend** - 33 fichiers, 1746 lignes.
 
 ## Fichiers
 
 - `backend/core/ports/__init__.py` (1 l.)
 - `backend/core/ports/achievement_port.py` (44 l.)
 - `backend/core/ports/cache_port.py` (21 l.)
+- `backend/core/ports/compute_lifecycle_port.py` (58 l.)
 - `backend/core/ports/config_port.py` (27 l.)
 - `backend/core/ports/eval_port.py` (33 l.)
 - `backend/core/ports/fandom_port.py` (14 l.)

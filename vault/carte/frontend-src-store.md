@@ -43,6 +43,7 @@ Couche **frontend** - 7 fichiers, 619 lignes.
 - [[frontend-src-pages-auth]]
 - [[frontend-src-pages-billing]]
 - [[frontend-src-pages-dev]]
+- [[frontend-src-pages-explore]]
 - [[frontend-src-pages-explore-tachidesk-components]]
 - [[frontend-src-pages-explore-tachidesk-hooks]]
 - [[frontend-src-pages-games]]

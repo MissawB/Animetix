@@ -2,7 +2,7 @@
 
 # backend/api/animetix/containers
 
-Couche **backend** - 7 fichiers, 1304 lignes.
+Couche **backend** - 7 fichiers, 1332 lignes.
 
 ## Fichiers
 
@@ -12,10 +12,11 @@ Couche **backend** - 7 fichiers, 1304 lignes.
 - `backend/api/animetix/containers/inference.py` (166 l.)
 - `backend/api/animetix/containers/infrastructure.py` (53 l.)
 - `backend/api/animetix/containers/lazy.py` (21 l.)
-- `backend/api/animetix/containers/persistence.py` (117 l.)
+- `backend/api/animetix/containers/persistence.py` (145 l.)
 
 ## Depend de
 
+- [[backend-core]]
 - [[backend-core-domain-entities]]
 - [[backend-core-utils]]
 

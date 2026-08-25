@@ -2,14 +2,16 @@
 
 # frontend/src/pages/explore/tachidesk/hooks
 
-Couche **frontend** - 4 fichiers, 616 lignes.
+Couche **frontend** - 6 fichiers, 725 lignes.
 
 ## Fichiers
 
 - `frontend/src/pages/explore/tachidesk/hooks/suwayomiErrorMessage.ts` (15 l.)
+- `frontend/src/pages/explore/tachidesk/hooks/suwayomiWake.ts` (44 l.)
 - `frontend/src/pages/explore/tachidesk/hooks/useCatalogFilters.ts` (53 l.)
 - `frontend/src/pages/explore/tachidesk/hooks/useSourceExtensions.ts` (115 l.)
-- `frontend/src/pages/explore/tachidesk/hooks/useTachideskExplorer.ts` (433 l.)
+- `frontend/src/pages/explore/tachidesk/hooks/useSuwayomiWakeRetry.ts` (57 l.)
+- `frontend/src/pages/explore/tachidesk/hooks/useTachideskExplorer.ts` (441 l.)
 
 ## Depend de
 
@@ -23,4 +25,5 @@ Couche **frontend** - 4 fichiers, 616 lignes.
 ## Utilise par
 
 - [[frontend-src-pages-explore]]
+- [[frontend-src-pages-explore-tachidesk-components]]
 - [[frontend-src-pages-explore-tachidesk-globalSearch]]

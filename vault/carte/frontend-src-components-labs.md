@@ -2,12 +2,12 @@
 
 # frontend/src/components/labs
 
-Couche **frontend** - 3 fichiers, 429 lignes.
+Couche **frontend** - 3 fichiers, 426 lignes.
 
 ## Fichiers
 
 - `frontend/src/components/labs/SynapticConfigPanel.tsx` (268 l.)
-- `frontend/src/components/labs/SynapticSimulationPanel.tsx` (76 l.)
+- `frontend/src/components/labs/SynapticSimulationPanel.tsx` (73 l.)
 - `frontend/src/components/labs/SynapticWeightMatrix.tsx` (85 l.)
 
 ## Depend de

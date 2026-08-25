@@ -2,13 +2,13 @@
 
 # frontend/src/features/manga-reader/components
 
-Couche **frontend** - 6 fichiers, 911 lignes.
+Couche **frontend** - 6 fichiers, 914 lignes.
 
 ## Fichiers
 
 - `frontend/src/features/manga-reader/components/ChapterBookmarkButton.tsx` (27 l.)
 - `frontend/src/features/manga-reader/components/ChapterDownloadButton.tsx` (120 l.)
-- `frontend/src/features/manga-reader/components/ChapterList.tsx` (194 l.)
+- `frontend/src/features/manga-reader/components/ChapterList.tsx` (197 l.)
 - `frontend/src/features/manga-reader/components/ChapterReadBadge.tsx` (44 l.)
 - `frontend/src/features/manga-reader/components/ChapterSelection.tsx` (193 l.)
 - `frontend/src/features/manga-reader/components/MangaReader.tsx` (333 l.)

@@ -145,6 +145,7 @@
 | `persistence.semantic_cache_adapter` | Singleton | `LazyClass('adapters.persistence.django_semantic_cache_adapter', 'DjangoSemant...` |
 | `persistence.session_state_adapter_factory` | Factory | `LazyClass('adapters.persistence.session_state_adapter', 'DjangoSessionStateAd...` |
 | `persistence.suwayomi_adapter` | Singleton | `LazyClass('adapters.persistence.suwayomi_adapter', 'SuwayomiAdapter')` |
+| `persistence.suwayomi_lifecycle` | Singleton | `_lifecycle_class()` |
 | `persistence.tracker_repository_adapter` | Singleton | `LazyClass('adapters.persistence.django_tracker_repository_adapter', 'DjangoTr...` |
 | `persistence.vector_store` | Singleton | `'adapters.persistence.pg_vector_store_adapter.PgVectorStoreAdapter'` |
 | `persistence.voice_profile_adapter` | Singleton | `LazyClass('adapters.persistence.django_voice_profile_adapter', 'DjangoVoicePr...` |

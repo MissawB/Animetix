@@ -2,11 +2,11 @@
 
 # backend/api/animetix/api/core
 
-Couche **backend** - 11 fichiers, 2760 lignes.
+Couche **backend** - 12 fichiers, 2917 lignes.
 
 ## Fichiers
 
-- `backend/api/animetix/api/core/__init__.py` (15 l.)
+- `backend/api/animetix/api/core/__init__.py` (16 l.)
 - `backend/api/animetix/api/core/accounts.py` (115 l.)
 - `backend/api/animetix/api/core/config.py` (238 l.)
 - `backend/api/animetix/api/core/library_backup.py` (601 l.)
@@ -14,9 +14,10 @@ Couche **backend** - 11 fichiers, 2760 lignes.
 - `backend/api/animetix/api/core/library_migration.py` (327 l.)
 - `backend/api/animetix/api/core/library_progress.py` (109 l.)
 - `backend/api/animetix/api/core/media.py` (436 l.)
-- `backend/api/animetix/api/core/suwayomi.py` (502 l.)
-- `backend/api/animetix/api/core/suwayomi_downloads.py` (181 l.)
-- `backend/api/animetix/api/core/suwayomi_filters.py` (107 l.)
+- `backend/api/animetix/api/core/suwayomi.py` (578 l.)
+- `backend/api/animetix/api/core/suwayomi_downloads.py` (213 l.)
+- `backend/api/animetix/api/core/suwayomi_filters.py` (109 l.)
+- `backend/api/animetix/api/core/suwayomi_status.py` (46 l.)
 
 ## Depend de
 

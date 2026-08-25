@@ -2,7 +2,7 @@
 
 # frontend/src/pages/social/components
 
-Couche **frontend** - 11 fichiers, 1025 lignes.
+Couche **frontend** - 11 fichiers, 1022 lignes.
 
 ## Fichiers
 
@@ -14,7 +14,7 @@ Couche **frontend** - 11 fichiers, 1025 lignes.
 - `frontend/src/pages/social/components/ProfileHeaderCard.tsx` (122 l.)
 - `frontend/src/pages/social/components/ProfileStatsSection.tsx` (75 l.)
 - `frontend/src/pages/social/components/SecurityAuditSection.tsx` (74 l.)
-- `frontend/src/pages/social/components/TrackerSyncPanel.tsx` (330 l.)
+- `frontend/src/pages/social/components/TrackerSyncPanel.tsx` (327 l.)
 - `frontend/src/pages/social/components/TransparencyEvolutionChart.tsx` (83 l.)
 - `frontend/src/pages/social/components/TransparencyKpiCard.tsx` (19 l.)
 

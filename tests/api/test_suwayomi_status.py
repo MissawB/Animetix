@@ -26,12 +26,16 @@ class SpyLifecycle(ComputeLifecyclePort):
         return WakeState.STARTING
 
 
+# `reset_last_overriding()` et NON `reset_override()` : ce dernier vide toute
+# la pile de surcharges et detache les liaisons de sous-conteneur, ce qui casse
+# les tests SUIVANTS de facon dependante de l'ordre — et seulement en CI.
+# Garde : `tests/test_di_hygiene.py`.
 @pytest.fixture
 def lifecycle():
     spy = SpyLifecycle()
     Container.persistence.suwayomi_lifecycle.override(spy)
     yield spy
-    Container.persistence.suwayomi_lifecycle.reset_override()
+    Container.persistence.suwayomi_lifecycle.reset_last_overriding()
     Container.persistence.suwayomi_lifecycle.reset()
 
 
