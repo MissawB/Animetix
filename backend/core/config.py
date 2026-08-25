@@ -20,6 +20,11 @@ class Settings(BaseSettings):
     # AI/ML
     BRAIN_API_URL: Optional[str] = None
 
+    # Service de génération de texte, séparé du brain depuis 2026-08-26.
+    # Le brain n'embarque plus Ollama : tout ce qui génère du texte compose ici.
+    LLM_API_URL: Optional[str] = None
+    LLM_API_KEY: Optional[str] = None
+
     # Tachidesk/Suwayomi
     SUWAYOMI_URL: str = "http://127.0.0.1:4567"
     SUWAYOMI_PASSWORD: Optional[str] = None

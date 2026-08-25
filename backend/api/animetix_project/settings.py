@@ -189,12 +189,24 @@ CORS_ALLOW_CREDENTIALS = True
 # --- EXTERNAL APIs & SERVICES ---
 BRAIN_API_KEY = env("BRAIN_API_KEY", default="dev-insecure-key-animetix-2026")
 
+# Service de génération de texte, séparé du brain depuis 2026-08-26 (le brain
+# n'embarque plus Ollama). `InferenceContainer` compose cette clé au corps de
+# classe (`settings.LLM_API_KEY`) pour `brain_api_adapter` et
+# `brain_guardrail_adapter` -- son absence ferait échouer l'import du conteneur.
+LLM_API_KEY = env("LLM_API_KEY", default="dev-insecure-key-animetix-2026")
+
 if IS_PRODUCTION:
     if not BRAIN_API_KEY or BRAIN_API_KEY == "dev-insecure-key-animetix-2026":
         from django.core.exceptions import ImproperlyConfigured  # noqa: E402
 
         raise ImproperlyConfigured(
             "BRAIN_API_KEY est obligatoire et doit être sécurisée en production."
+        )
+    if not LLM_API_KEY or LLM_API_KEY == "dev-insecure-key-animetix-2026":
+        from django.core.exceptions import ImproperlyConfigured  # noqa: E402
+
+        raise ImproperlyConfigured(
+            "LLM_API_KEY est obligatoire et doit être sécurisée en production."
         )
 
 # I18N

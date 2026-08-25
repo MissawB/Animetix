@@ -95,12 +95,15 @@ class InferenceContainer(containers.DeclarativeContainer):
         usage_port=infrastructure.usage_port,
     )
 
-    # Le même adaptateur brain que celui de la chaîne, épinglé sur le modérateur.
-    # Séparé de `brain_api_adapter` pour que la modération n'occupe pas le 7B.
+    # Le même adaptateur que celui de la chaîne, épinglé sur le modérateur.
+    # Séparé de `brain_api_adapter` pour que la modération n'occupe pas le 27B.
+    # Depuis l'extraction du LLM, les deux composent animetix-llm : le guardrail
+    # a déménagé avec Qwen3.8 pour que le chemin de chat complet (modération puis
+    # génération) tienne sur UNE carte au lieu d'en réveiller deux.
     brain_guardrail_adapter = providers.Singleton(
         LazyClass("adapters.inference.brain_api_adapter", "BrainAPIAdapter"),
-        api_url=os.getenv("BRAIN_API_URL", ""),
-        api_key=settings.BRAIN_API_KEY,
+        api_url=os.getenv("LLM_API_URL", ""),
+        api_key=settings.LLM_API_KEY,
         model=GUARDRAIL_OLLAMA_MODEL,
     )
 
@@ -113,8 +116,8 @@ class InferenceContainer(containers.DeclarativeContainer):
 
     brain_api_adapter = providers.Singleton(
         LazyClass("adapters.inference.brain_api_adapter", "BrainAPIAdapter"),
-        api_url=os.getenv("BRAIN_API_URL", ""),
-        api_key=settings.BRAIN_API_KEY,
+        api_url=os.getenv("LLM_API_URL", ""),
+        api_key=settings.LLM_API_KEY,
     )
 
     compact_reasoning_adapter = providers.Singleton(
