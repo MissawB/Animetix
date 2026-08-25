@@ -44,7 +44,7 @@ describe('TachideskExplorerPage', () => {
     vi.stubGlobal('fetch', vi.fn());
     addToQueue.mockClear();
     // Anonyme par défaut : les actions d'extension sont gardées côté UI.
-    useAuthStore.setState({ isAuthenticated: false });
+    useAuthStore.setState({ isAuthenticated: false, user: null });
   });
 
   const mockSources = [
@@ -87,6 +87,39 @@ describe('TachideskExplorerPage', () => {
       isObsolete: true,
     },
   ];
+
+  // La VM qui heberge Suwayomi dort par defaut : sans ce test, le cablage de
+  // l'avis dans la page pourrait disparaitre sans qu'aucun test ne rougisse, et
+  // le visiteur verrait « Impossible de charger les sources » sur un serveur
+  // qui est simplement en train de demarrer.
+  it('shows the waking notice instead of an error while the server starts', async () => {
+    vi.mocked(global.fetch).mockImplementation(
+      async () =>
+        ({
+          ok: false,
+          status: 503,
+          headers: new Headers({ 'Retry-After': '15' }),
+          json: async () => ({
+            error: 'suwayomi_unreachable',
+            state: 'starting',
+            message: 'Le serveur manga démarre',
+          }),
+        }) as unknown as Response,
+    );
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter>
+          <TachideskExplorerPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    expect(await screen.findByRole('status')).toHaveTextContent(/démarre/i);
+    // L'erreur generique ne doit PAS s'afficher en meme temps : un demarrage
+    // en cours n'est pas une panne et n'appelle pas le meme geste.
+    expect(screen.queryByText(/Impossible de charger les sources/i)).not.toBeInTheDocument();
+  });
 
   it('renders the explorer and defaults to the Catalogue tab', async () => {
     vi.mocked(global.fetch).mockImplementation(async (url) => {
@@ -220,7 +253,13 @@ describe('TachideskExplorerPage', () => {
 
   it('calls extension action endpoint on install, uninstall, or update clicks', async () => {
     // Gérer une extension exige d'être connecté.
-    useAuthStore.setState({ isAuthenticated: true });
+    // Gérer les extensions mute le serveur PARTAGÉ (Suwayomi est
+    // mono-utilisateur) : le bouton n'est actif que pour un compte
+    // propriétaire, et le backend refuse les autres (403 `owner_required`).
+    useAuthStore.setState({
+      isAuthenticated: true,
+      user: { is_staff: true } as never,
+    });
     let actionPayload: { ids: string[]; action: string } | null = null;
 
     vi.mocked(global.fetch).mockImplementation(async (url, options) => {

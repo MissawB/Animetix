@@ -92,6 +92,7 @@ describe('ChapterList', () => {
   beforeEach(() => {
     setChapters({ data: undefined, isLoading: true, isError: false });
     mockState.isAuthenticated = false;
+    mockState.isOwner = true;
     mockProgressData = undefined;
     mockByChapter = new Map();
     invalidateQueriesMock.mockClear();
@@ -275,6 +276,7 @@ describe('ChapterList — mise en file', () => {
   beforeEach(() => {
     setChapters({ isLoading: false, isError: false, data: TWO_CHAPTERS });
     mockState.isAuthenticated = false;
+    mockState.isOwner = true;
     mockProgressData = undefined;
     mockByChapter = new Map();
     addToQueueMock.mockClear();
@@ -297,6 +299,9 @@ describe('ChapterList — mise en file', () => {
 describe('ChapterList — préparation sur le serveur', () => {
   beforeEach(() => {
     setChapters({ isLoading: false, isError: false, data: TWO_CHAPTERS });
+    // Remise à zéro obligatoire : un test qui pose `isOwner = false` sans
+    // cette ligne contaminerait tous les suivants du bloc.
+    mockState.isOwner = true;
     mockProgressData = undefined;
     mockByChapter = new Map();
     vi.mocked(fetchServerQueue).mockClear();
@@ -326,6 +331,26 @@ describe('ChapterList — préparation sur le serveur', () => {
     // un lecteur d'écran. Le `title` reste posé, mais il ne suffit pas.
     expect(screen.getByRole('status')).toHaveTextContent(/connecte-toi/i);
     expect(button.getAttribute('title')).toMatch(/connecte-toi/i);
+  });
+
+  it('explains that an ORDINARY account is not enough, with a distinct message', async () => {
+    // La file du serveur est PARTAGÉE : Suwayomi est mono-utilisateur, donc
+    // empiler modifie l'état de tout le site. « Connecte-toi » n'aiderait pas
+    // quelqu'un déjà connecté — d'où un message distinct du cas anonyme, et
+    // pas une simple réutilisation.
+    vi.mocked(fetchServerQueue).mockResolvedValue({ state: 'STOPPED', queue: [] });
+    mockState.isAuthenticated = true;
+    mockState.isOwner = false;
+    const user = userEvent.setup();
+    renderList({ mediaId: 'suwayomi:1:42' });
+
+    await user.click(await screen.findByRole('button', { name: /sélectionner/i }));
+    await user.click(screen.getByRole('checkbox', { name: /chapitre 1/i }));
+
+    const button = screen.getByRole('button', { name: /préparer sur le serveur/i });
+    expect(button).toBeDisabled();
+    expect(screen.getByRole('status')).toHaveTextContent(/administrateur/i);
+    expect(screen.getByRole('status')).not.toHaveTextContent(/connecte-toi/i);
   });
 
   it('explains that Suwayomi is unreachable when the status query fails', async () => {

@@ -6,6 +6,7 @@ import type { ChapterProgress } from '../../../../features/manga-reader/progress
 import { ChapterReadBadge } from '../../../../features/manga-reader/components/ChapterReadBadge';
 import { ChapterSelection } from '../../../../features/manga-reader/components/ChapterSelection';
 import { useDownloadQueue } from '../../../../features/manga-reader/offline/useDownloadQueue';
+import { useAuthStore } from '../../../../store/authStore';
 import { useServerEnqueue } from '../../../../features/manga-reader/offline/useServerEnqueue';
 import { exploreService } from '../../../../features/explore/services/exploreService';
 
@@ -89,8 +90,15 @@ const MangaDetailModalComponent: React.FC<MangaDetailModalProps> = ({
   // au store ici serait redondante. `active: isOpen` parce que ce composant
   // reste monté en permanence sur la page explorer (seul `Modal` conditionne
   // le rendu DOM, pas les Hooks au-dessus).
+  // Souscription au store distincte de `progressTrackingEnabled` : celui-ci
+  // encode l'authentification, pas le statut propriétaire, qui n'est encodé
+  // nulle part ailleurs. Elle n'est donc pas redondante.
+  const isServerOwner = useAuthStore((s) => Boolean(s.user?.is_staff));
   const server = useServerEnqueue(progressMediaId || '', {
     isAuthenticated: Boolean(progressTrackingEnabled),
+    // La file du serveur est partagée par tout le site (Suwayomi est
+    // mono-utilisateur) : le backend la réserve au propriétaire.
+    isOwner: isServerOwner,
     active: isOpen,
   });
 

@@ -17,9 +17,19 @@ const ExtensionRowComponent: React.FC<ExtensionRowProps> = ({
   getProxiedImageUrl,
 }) => {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
-  // Gérer une extension mute le serveur → réservé aux utilisateurs connectés.
-  const disabled = inProgress || !isAuthenticated;
-  const lockTitle = !isAuthenticated ? 'Connexion requise pour gérer les extensions' : undefined;
+  // Suwayomi est MONO-utilisateur : installer ou retirer une extension le fait
+  // pour tout le site, pas pour son propre compte. Depuis le passage en ligne
+  // c'est donc réservé au propriétaire, et le backend le refuse (403
+  // `owner_required`). On désactive avec un motif plutôt que de masquer : un
+  // bouton absent ne dit pas pourquoi, et c'est le motif déjà retenu ici pour
+  // les visiteurs anonymes.
+  const isStaff = useAuthStore((s) => Boolean(s.user?.is_staff));
+  const disabled = inProgress || !isAuthenticated || !isStaff;
+  const lockTitle = !isAuthenticated
+    ? 'Connexion requise pour gérer les extensions'
+    : !isStaff
+      ? 'Les extensions sont partagées par tout le site : réservé à un compte administrateur'
+      : undefined;
 
   // Bouton d'action, coloré selon l'action (palette édition de nuit) :
   // installer = or (kin), MàJ = indigo (ai), désinstaller = vermillon (shu).

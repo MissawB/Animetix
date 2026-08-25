@@ -30,6 +30,16 @@ export const exploreService = {
     return apiClient('/api/v1/explore/suwayomi/extensions/', { skipToast: true });
   },
 
+  /** Réveille la VM qui héberge Suwayomi. POST, et non GET : consulter l'état
+   *  ne doit jamais rien démarrer, sans quoi n'importe quel robot
+   *  d'indexation rallumerait la machine en boucle. */
+  wakeSuwayomi: async (): Promise<{ state: string; retry_after: number }> => {
+    return apiClient('/api/v1/explore/suwayomi/status/', {
+      method: 'POST',
+      skipToast: true,
+    });
+  },
+
   // Le corps est construit clé par clé, jamais par `JSON.stringify(data)` : la
   // vue lit `source_id` / `suwayomi_manga_id`, et sérialiser l'objet d'entrée
   // tel quel laisse un renommage côté TypeScript casser le contrat en silence.

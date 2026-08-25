@@ -53,6 +53,11 @@ export const useTachideskExplorer = () => {
 
   // General States
   const [error, setError] = useState<string | null>(null);
+  // L'erreur BRUTE, en plus de son message. `suwayomiErrorMessage` n'en garde
+  // que le texte, or c'est l'objet qui porte `state` et `retryAfter` : sans
+  // cette seconde variable, la page ne peut pas distinguer « la machine
+  // démarre » de « c'est cassé ».
+  const [wakeError, setWakeError] = useState<unknown>(null);
   const [importStatus, setImportStatus] = useState<string | null>(null);
 
   // Progression de lecture (Task 7/9) : popup présentationnelle, appel réseau
@@ -90,6 +95,7 @@ export const useTachideskExplorer = () => {
   const fetchSources = useCallback(async () => {
     setLoadingSources(true);
     setError(null);
+    setWakeError(null);
     try {
       const data = await exploreService.getSuwayomiSources();
       setSources(data as unknown as Source[]);
@@ -97,6 +103,7 @@ export const useTachideskExplorer = () => {
         setSelectedSource(data[0].id);
       }
     } catch (err) {
+      setWakeError(err);
       setError(suwayomiErrorMessage(err, 'Impossible de charger les sources Suwayomi'));
     } finally {
       setLoadingSources(false);
@@ -406,6 +413,7 @@ export const useTachideskExplorer = () => {
     loadingDetails,
     importingChapter,
     error,
+    wakeError,
     setError,
     importStatus,
     fetchSources,

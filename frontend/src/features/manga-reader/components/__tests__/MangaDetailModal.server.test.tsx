@@ -87,6 +87,7 @@ describe('MangaDetailModal — mise en file (id Suwayomi composite)', () => {
 describe('MangaDetailModal — préparation sur le serveur', () => {
   beforeEach(() => {
     mockState.isAuthenticated = false;
+    mockState.isOwner = true;
     vi.mocked(fetchServerQueue).mockClear();
     vi.mocked(fetchServerQueue).mockResolvedValue({ state: 'STOPPED', queue: [] });
     vi.mocked(enqueueOnServer).mockClear();
@@ -122,6 +123,11 @@ describe('MangaDetailModal — préparation sur le serveur', () => {
   // pu régresser ici sans qu'aucun test ne rougisse.
   it('explains that Suwayomi is unreachable when the status query fails', async () => {
     vi.mocked(fetchServerQueue).mockRejectedValue(new Error('503'));
+    // Le statut PROPRIÉTAIRE vient du store, lui, et pas de la prop : une
+    // session réelle implique donc que les deux signaux concordent. Sans ce
+    // positionnement, la cause « compte non propriétaire » masquerait celle que
+    // ce test veut isoler.
+    mockState.isAuthenticated = true;
     const user = userEvent.setup();
     // Session valide (`onToggleChapterRead` fourni) : la seule cause restante
     // est l'indisponibilité du serveur.
@@ -156,6 +162,9 @@ describe('MangaDetailModal — préparation sur le serveur', () => {
   });
 
   it('confirms the success out loud and refreshes the tracking section', async () => {
+    // Le statut PROPRIÉTAIRE vient du store, pas de la prop `onToggleChapterRead` :
+    // une session réelle implique que les deux signaux concordent.
+    mockState.isAuthenticated = true;
     const user = userEvent.setup();
     renderModal({ onToggleChapterRead: vi.fn() });
 

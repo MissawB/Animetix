@@ -4,6 +4,11 @@ import { AnimatedPage } from '../../components/ui/AnimatedPage';
 import { useTachideskExplorer } from './tachidesk/hooks/useTachideskExplorer';
 import { ExplorerHeader } from './tachidesk/components/ExplorerHeader';
 import { ErrorPanel } from './tachidesk/components/ErrorPanel';
+import { SuwayomiWakeNotice } from './tachidesk/components/SuwayomiWakeNotice';
+import { suwayomiWakeState } from './tachidesk/hooks/suwayomiWake';
+import { useSuwayomiWakeRetry } from './tachidesk/hooks/useSuwayomiWakeRetry';
+import { exploreService } from '../../features/explore/services/exploreService';
+import { useAuthStore } from '../../store/authStore';
 import { CatalogToolbar } from './tachidesk/components/CatalogToolbar';
 import { MangaGrid } from './tachidesk/components/MangaGrid';
 import { CatalogPagination } from './tachidesk/components/CatalogPagination';
@@ -50,6 +55,7 @@ const TachideskExplorerPage: React.FC = () => {
     loadingExtensions,
     importingChapter,
     error,
+    wakeError,
     setError,
     importStatus,
     fetchSources,
@@ -176,6 +182,21 @@ const TachideskExplorerPage: React.FC = () => {
     setError(null);
   }, [setError]);
 
+  // La VM Suwayomi dort par défaut : un 503 « starting » n'est pas une panne,
+  // c'est une attente. La reprise recharge les sources d'elle-même, plafonnée,
+  // et `givenUp` fait dire à la page qu'elle a renoncé plutôt que de laisser
+  // tourner une roue qui ne mène nulle part.
+  const wakeState = suwayomiWakeState(wakeError);
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const { givenUp } = useSuwayomiWakeRetry(wakeError, fetchSources);
+
+  const handleWake = useCallback(() => {
+    // Un POST réveille explicitement ; le GET d'état, lui, ne démarre rien.
+    void exploreService.wakeSuwayomi().finally(() => {
+      void fetchSources();
+    });
+  }, [fetchSources]);
+
   const handleCloseDrawer = useCallback(() => {
     setSelectedManga(null);
   }, [setSelectedManga]);
@@ -201,8 +222,16 @@ const TachideskExplorerPage: React.FC = () => {
           onRefresh={handleRefresh}
         />
 
-        {/* Error panel */}
-        {error && <ErrorPanel error={error} onDismiss={handleDismissError} />}
+        {/* La machine qui héberge Suwayomi dort par défaut : cet avis passe
+            AVANT le panneau d'erreur, parce qu'un démarrage en cours n'est pas
+            une erreur et n'appelle pas le même geste. */}
+        <SuwayomiWakeNotice
+          state={wakeState}
+          authenticated={isAuthenticated}
+          givenUp={givenUp}
+          onWake={handleWake}
+        />
+        {error && !wakeState && <ErrorPanel error={error} onDismiss={handleDismissError} />}
 
         <div className="flex-1 flex overflow-hidden">
           {/* Main panel */}

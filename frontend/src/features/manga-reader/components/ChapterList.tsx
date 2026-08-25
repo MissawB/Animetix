@@ -30,7 +30,10 @@ export const ChapterList: React.FC<{ mediaId: string; mediaTitle: string }> = ({
   // Disponibilité, motif d'indisponibilité et retour de succès : partagés avec
   // la popup Tachidesk (`useServerEnqueue`), pour que les deux points de
   // montage ne puissent pas diverger.
-  const server = useServerEnqueue(mediaId, { isAuthenticated });
+  // La file du serveur est partagée par tout le site (Suwayomi est
+  // mono-utilisateur) : le backend la réserve au propriétaire.
+  const isServerOwner = useAuthStore((s) => Boolean(s.user?.is_staff));
+  const server = useServerEnqueue(mediaId, { isAuthenticated, isOwner: isServerOwner });
 
   const handleToggleRead = (chapterNumber: number, next: boolean) => {
     void markChaptersRead(mediaId, [chapterNumber], next).then(() =>

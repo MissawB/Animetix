@@ -25,9 +25,12 @@ export interface ServerEnqueue {
 
 export const useServerEnqueue = (
   mediaId: string,
-  options: { isAuthenticated: boolean; active?: boolean },
+  options: { isAuthenticated: boolean; isOwner?: boolean; active?: boolean },
 ): ServerEnqueue => {
-  const { isAuthenticated, active = true } = options;
+  // `isOwner` arrive par les options comme `isAuthenticated`, et non lu du
+  // store ici : deux sources pour la même identité pourraient se désynchroniser,
+  // et les tests existants passent déjà l'authentification par ce chemin.
+  const { isAuthenticated, isOwner = false, active = true } = options;
   const queryClient = useQueryClient();
   const canUse = isSuwayomiMediaId(mediaId);
 
@@ -45,14 +48,19 @@ export const useServerEnqueue = (
     retry: false,
   });
 
-  // Deux causes d'indisponibilité, pas une : visiteur anonyme, et Suwayomi
-  // injoignable. Sans les distinguer, l'un des deux messages serait faux.
-  const disabled = !isAuthenticated || status.isError;
+  // TROIS causes d'indisponibilité, pas une : visiteur anonyme, compte
+  // ordinaire, et Suwayomi injoignable. Sans les distinguer, deux des trois
+  // messages seraient faux. Le cas « compte ordinaire » est apparu avec la mise
+  // en ligne : la file du serveur est PARTAGÉE, Suwayomi étant mono-utilisateur,
+  // donc le backend la réserve au propriétaire (403 `owner_required`).
+  const disabled = !isAuthenticated || !isOwner || status.isError;
   const title = !isAuthenticated
     ? 'Connecte-toi pour préparer des chapitres sur le serveur.'
-    : status.isError
-      ? 'Suwayomi est injoignable.'
-      : undefined;
+    : !isOwner
+      ? 'La file du serveur est partagée : seul un compte administrateur peut la remplir.'
+      : status.isError
+        ? 'Suwayomi est injoignable.'
+        : undefined;
 
   // La barre de sélection se referme immédiatement après le clic : sans retour
   // explicite, RIEN ne distingue « les 37 chapitres sont partis » de « le clic

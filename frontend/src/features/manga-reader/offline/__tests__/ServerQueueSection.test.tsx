@@ -15,10 +15,20 @@ vi.mock('../serverDownloads', async (importOriginal) => ({
 // mocké au niveau du hook (le composant ne consomme que `isAuthenticated`),
 // piloté par une variable de module que chaque test repositionne.
 let mockIsAuthenticated = false;
+/** Propriétaire du serveur Suwayomi (`is_staff`). Par défaut `true` : les tests
+ *  qui posent `mockIsAuthenticated = true` veulent dire « un compte qui a le
+ *  droit d'arrêter la file ». Le compte ORDINAIRE a son propre test. */
+let mockIsOwner = true;
 vi.mock('../../../../store/authStore', () => {
-  const state = () => ({ isAuthenticated: mockIsAuthenticated });
+  const state = () => ({
+    isAuthenticated: mockIsAuthenticated,
+    // `user` doit exister : le composant lit `s.user?.is_staff` pour savoir si
+    // le compte peut arrêter la file PARTAGÉE du serveur.
+    user: mockIsAuthenticated ? { is_staff: mockIsOwner } : null,
+  });
   const useAuthStore = Object.assign(
-    (selector: (s: { isAuthenticated: boolean }) => unknown) => selector(state()),
+    (selector: (s: { isAuthenticated: boolean; user: { is_staff: boolean } | null }) => unknown) =>
+      selector(state()),
     { getState: state },
   );
   return { useAuthStore };
@@ -46,6 +56,7 @@ describe('ServerQueueSection', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockIsAuthenticated = false;
+    mockIsOwner = true;
   });
 
   it('lists what the server is downloading', async () => {
@@ -193,6 +204,22 @@ describe('ServerQueueSection', () => {
       const button = await screen.findByRole('button', { name: /arrêter/i });
       expect(button).toBeDisabled();
       expect(button).toHaveAttribute('title', expect.stringMatching(/connecte-toi/i));
+    });
+
+    it('is disabled with a DIFFERENT title for an ordinary account', async () => {
+      // La file du serveur est PARTAGÉE : Suwayomi est mono-utilisateur, donc
+      // l'arrêter arrête celui de tout le monde. « Connecte-toi » n'aiderait
+      // pas quelqu'un qui est DÉJÀ connecté — d'où un message distinct, et non
+      // une simple réutilisation du cas anonyme.
+      mockIsAuthenticated = true;
+      mockIsOwner = false;
+      vi.mocked(service.fetchServerQueue).mockResolvedValue({ state: 'STARTED', queue: [ITEM] });
+      renderSection();
+
+      const button = await screen.findByRole('button', { name: /arrêter/i });
+      expect(button).toBeDisabled();
+      expect(button).toHaveAttribute('title', expect.stringMatching(/administrateur/i));
+      expect(button.getAttribute('title')).not.toMatch(/connecte-toi/i);
     });
 
     it('is absent once the downloader is stopped', async () => {

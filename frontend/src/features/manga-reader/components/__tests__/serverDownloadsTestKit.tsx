@@ -22,6 +22,11 @@ export interface ChaptersQueryResult {
 /** État mutable que chaque test repositionne dans son `beforeEach`. */
 export const mockState = {
   isAuthenticated: false,
+  /** Propriétaire du serveur Suwayomi (`is_staff`). Par défaut `true` : les
+   *  tests existants qui posent `isAuthenticated = true` veulent dire « un
+   *  compte qui a le droit de faire ça ». Le cas du compte ORDINAIRE, apparu
+   *  avec la mise en ligne, est couvert explicitement par ses propres tests. */
+  isOwner: true,
   chapters: { data: undefined, isLoading: true, isError: false } as ChaptersQueryResult,
 };
 
@@ -81,9 +86,15 @@ export const reactQueryMock = () => ({
 // Contrôle réactif de l'auth, comme le vrai store zustand : sélecteur ET
 // `.getState()` doivent tous les deux fonctionner sur ce mock.
 export const authStoreMock = () => {
-  const state = () => ({ isAuthenticated: mockState.isAuthenticated });
+  // `user` doit exister : les composants lisent `s.user?.is_staff` pour savoir
+  // si le compte peut écrire sur le serveur PARTAGÉ.
+  const state = () => ({
+    isAuthenticated: mockState.isAuthenticated,
+    user: mockState.isAuthenticated ? { is_staff: mockState.isOwner } : null,
+  });
   const useAuthStore = Object.assign(
-    (selector: (s: { isAuthenticated: boolean }) => unknown) => selector(state()),
+    (selector: (s: { isAuthenticated: boolean; user: { is_staff: boolean } | null }) => unknown) =>
+      selector(state()),
     { getState: state },
   );
   return { useAuthStore };

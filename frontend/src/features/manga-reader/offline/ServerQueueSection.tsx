@@ -72,10 +72,16 @@ export const ServerQueueSection: React.FC = () => {
   // télécharge) mais exige une session pour la modifier (arrêt) — même
   // convention que « Préparer sur le serveur » dans ChapterList : le bouton
   // reste visible et compréhensible, seul son action est verrouillée.
-  const stopDisabled = stop.isPending || !isAuthenticated;
+  // La file du serveur est PARTAGÉE : Suwayomi est mono-utilisateur, donc
+  // l'arrêter arrête celui de tout le monde. Le backend refuse désormais un
+  // compte ordinaire (403 `owner_required`).
+  const isStaff = useAuthStore((s) => Boolean(s.user?.is_staff));
+  const stopDisabled = stop.isPending || !isAuthenticated || !isStaff;
   const stopTitle = !isAuthenticated
     ? 'Connecte-toi pour arrêter le téléchargement du serveur.'
-    : undefined;
+    : !isStaff
+      ? 'La file du serveur est partagée : seul un compte administrateur peut l’arrêter.'
+      : undefined;
 
   return (
     <section className="mb-8 rounded-3xl border border-surface-text/5 bg-surface-text/5 p-6 backdrop-blur-xl">

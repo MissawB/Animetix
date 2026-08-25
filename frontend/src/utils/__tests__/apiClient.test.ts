@@ -24,10 +24,16 @@ type FetchResponse = {
   ok: boolean;
   status: number;
   json: () => Promise<unknown>;
+  /** En-têtes de la réponse. Optionnel côté appelant, mais TOUJOURS présent
+   *  sur l'objet passé à `fetch` : une vraie `Response` en a systématiquement.
+   *  Un double qui les omettait faisait échouer `apiClient` sur un TypeError
+   *  que la production n'aurait jamais rencontré. */
+  headers?: Headers;
 };
 
 const mockFetch = (response: FetchResponse) => {
-  const fn = vi.fn().mockResolvedValue(response as unknown as Response);
+  const faithful = { headers: new Headers(), ...response };
+  const fn = vi.fn().mockResolvedValue(faithful as unknown as Response);
   global.fetch = fn as unknown as typeof fetch;
   return fn;
 };
@@ -93,9 +99,9 @@ describe('apiClient', () => {
       json: async () => ({ message: 'Not found' }),
     });
 
-    await expect(
-      apiClient('/api/missing', { skipToast: true }),
-    ).rejects.toMatchObject({ status: 404 });
+    await expect(apiClient('/api/missing', { skipToast: true })).rejects.toMatchObject({
+      status: 404,
+    });
     expect(addToast).not.toHaveBeenCalled();
   });
 
@@ -114,9 +120,7 @@ describe('apiClient', () => {
     const netErr = new TypeError('Failed to fetch');
     global.fetch = vi.fn().mockRejectedValue(netErr) as unknown as typeof fetch;
 
-    await expect(
-      apiClient('/api/thing', { skipToast: true }),
-    ).rejects.toBe(netErr);
+    await expect(apiClient('/api/thing', { skipToast: true })).rejects.toBe(netErr);
     expect(addToast).not.toHaveBeenCalled();
   });
 
@@ -130,8 +134,7 @@ describe('apiClient', () => {
 
     await apiClient('/api/thing');
 
-    const headers = (fetchFn.mock.calls[0][1] as RequestInit)
-      .headers as Record<string, string>;
+    const headers = (fetchFn.mock.calls[0][1] as RequestInit).headers as Record<string, string>;
     expect(headers['X-CSRFToken']).toBe('abc123');
   });
 
@@ -139,17 +142,11 @@ describe('apiClient', () => {
     const fetchFn = mockFetch({ ok: true, status: 200, json: async () => ({}) });
 
     await apiClient('/api/a');
-    let headers = (fetchFn.mock.calls[0][1] as RequestInit).headers as Record<
-      string,
-      string
-    >;
+    let headers = (fetchFn.mock.calls[0][1] as RequestInit).headers as Record<string, string>;
     expect(headers['Content-Type']).toBe('application/json');
 
     await apiClient('/api/b', { isFormData: true });
-    headers = (fetchFn.mock.calls[1][1] as RequestInit).headers as Record<
-      string,
-      string
-    >;
+    headers = (fetchFn.mock.calls[1][1] as RequestInit).headers as Record<string, string>;
     expect(headers['Content-Type']).toBeUndefined();
   });
 
@@ -161,8 +158,7 @@ describe('apiClient', () => {
 
     await apiClient('/api/thing');
 
-    const headers = (fetchFn.mock.calls[0][1] as RequestInit)
-      .headers as Record<string, string>;
+    const headers = (fetchFn.mock.calls[0][1] as RequestInit).headers as Record<string, string>;
     expect(headers['Authorization']).toBe('Bearer fb-token');
   });
 
@@ -176,9 +172,7 @@ describe('apiClient', () => {
 
     await apiClient('/api/thing');
 
-    expect(usePersonalizationStore.getState().updateConfig).toHaveBeenCalledWith(
-      visualConfig,
-    );
+    expect(usePersonalizationStore.getState().updateConfig).toHaveBeenCalledWith(visualConfig);
   });
 
   it('does not call updateConfig when no visual_config is present', async () => {
