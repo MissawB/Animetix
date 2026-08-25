@@ -15,6 +15,12 @@ from ..throttles import BurstAnonRateThrottle, BurstUserRateThrottle
 from .suwayomi import suwayomi_unreachable_response
 
 ANONYMOUS_MSG = "Connecte-toi pour préparer des chapitres sur le serveur."
+# Suwayomi est MONO-utilisateur : une seule file, pour tout le site. Empiler des
+# chapitres depuis le web modifie donc l'état partagé, pas celui de son compte.
+NOT_OWNER_MSG = (
+    "La file de téléchargement du serveur est partagée : seul un compte "
+    "administrateur peut la remplir ou l'arrêter."
+)
 
 
 def _adapter():
@@ -68,6 +74,29 @@ def _requires_account():
     )
 
 
+def _requires_owner():
+    """403 quand le compte existe mais n'est pas propriétaire du serveur.
+
+    Distinct de `_requires_account` : « connecte-toi » n'aide pas quelqu'un qui
+    est déjà connecté. Même raison que ci-dessus de rester en garde explicite
+    plutôt qu'en `IsAdminUser` — le texte générique de DRF ne dit pas pourquoi.
+    """
+    return Response(
+        {"error": "owner_required", "message": NOT_OWNER_MSG},
+        status=status.HTTP_403_FORBIDDEN,
+    )
+
+
+def _write_denied(request):
+    """Refus applicable à toute écriture sur l'état partagé, ou None si permis."""
+    user = getattr(request, "user", None)
+    if not user or not user.is_authenticated:
+        return _requires_account()
+    if not user.is_staff:
+        return _requires_owner()
+    return None
+
+
 class SuwayomiDownloadsView(APIView):
     """GET : statut, public. POST : empile une sélection, réservé aux comptes."""
 
@@ -105,8 +134,9 @@ class SuwayomiDownloadsView(APIView):
             return suwayomi_unreachable_response(request)
 
     def post(self, request):
-        if not request.user or not request.user.is_authenticated:
-            return _requires_account()
+        denied = _write_denied(request)
+        if denied is not None:
+            return denied
 
         media_id = request.data.get("media_id")
         numbers = request.data.get("chapter_numbers") or []
@@ -173,8 +203,10 @@ class SuwayomiDownloadsStopView(APIView):
     permission_classes = [permissions.AllowAny]
 
     def post(self, request):
-        if not request.user or not request.user.is_authenticated:
-            return _requires_account()
+        # Arrêter le téléchargeur arrête celui de tout le monde.
+        denied = _write_denied(request)
+        if denied is not None:
+            return denied
         try:
             return Response(_serialize(_adapter().stop_downloader()))
         except SuwayomiUnavailableError:

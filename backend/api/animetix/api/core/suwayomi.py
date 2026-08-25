@@ -522,7 +522,10 @@ class SuwayomiExtensionsListView(APIView):
 class SuwayomiExtensionsActionView(APIView):
     """Effectue une action (installation, désinstallation, mise à jour) sur une extension Suwayomi."""
 
-    permission_classes = [permissions.IsAuthenticated]
+    # Installer ou désinstaller modifie le serveur PARTAGÉ : Suwayomi est
+    # mono-utilisateur, donc `IsAuthenticated` laisserait n'importe quel compte
+    # retirer une extension pour tout le monde.
+    permission_classes = [permissions.IsAdminUser]
 
     @inject
     def __init__(

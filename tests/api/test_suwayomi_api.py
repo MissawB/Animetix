@@ -18,6 +18,23 @@ def authenticated_client(db):
 
 
 @pytest.fixture
+def staff_client(db):
+    """Compte PROPRIÉTAIRE, distinct d'`authenticated_client`.
+
+    Installer une extension modifie le serveur Suwayomi partagé — il est
+    mono-utilisateur. Promouvoir `authenticated_client` en staff affaiblirait
+    tous les autres tests du fichier, qui doivent continuer de représenter un
+    compte ordinaire.
+    """
+    client = APIClient()
+    user = User.objects.create_user(
+        username="proprio", password="password", is_staff=True
+    )
+    client.force_authenticate(user=user)
+    return client
+
+
+@pytest.fixture
 def mock_suwayomi_adapter():
     mock = MagicMock()
     container = get_container()
@@ -151,7 +168,7 @@ def test_suwayomi_extensions_list_view_unauthenticated(
 
 
 @pytest.mark.django_db
-def test_suwayomi_extensions_action_view(authenticated_client, mock_suwayomi_adapter):
+def test_suwayomi_extensions_action_view(staff_client, mock_suwayomi_adapter):
     mock_suwayomi_adapter.update_extensions.return_value = [
         {
             "pkgName": "com.mangadex",
@@ -163,7 +180,7 @@ def test_suwayomi_extensions_action_view(authenticated_client, mock_suwayomi_ada
     url = reverse("api_suwayomi_extensions_action")
 
     # 1. Success case: install
-    response = authenticated_client.post(
+    response = staff_client.post(
         url, {"ids": ["com.mangadex"], "action": "install"}, format="json"
     )
     assert response.status_code == 200
@@ -173,11 +190,11 @@ def test_suwayomi_extensions_action_view(authenticated_client, mock_suwayomi_ada
     )
 
     # 2. Missing parameter case
-    response = authenticated_client.post(url, {"ids": ["com.mangadex"]}, format="json")
+    response = staff_client.post(url, {"ids": ["com.mangadex"]}, format="json")
     assert response.status_code == 400
 
     # 3. Invalid action case
-    response = authenticated_client.post(
+    response = staff_client.post(
         url, {"ids": ["com.mangadex"], "action": "invalid"}, format="json"
     )
     assert response.status_code == 400

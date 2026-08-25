@@ -158,7 +158,12 @@ def adapter(monkeypatch):
 
 @pytest.fixture
 def auth_client(db):
-    user = get_user_model().objects.create_user(username="lecteur", password="x")
+    # `is_staff` : depuis le passage en ligne, l'écriture sur la file est
+    # réservée au propriétaire — la file est PARTAGÉE par tout le site, puisque
+    # Suwayomi est mono-utilisateur (cf. tests/api/test_suwayomi_permissions.py).
+    user = get_user_model().objects.create_user(
+        username="lecteur", password="x", is_staff=True
+    )
     client = APIClient()
     client.force_authenticate(user=user)
     return client
