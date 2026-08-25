@@ -87,3 +87,18 @@ def test_models_are_baked_before_the_source_copy():
 def test_cloudbuild_can_actually_build_the_image():
     assert int(CLOUDBUILD["timeout"].rstrip("s")) >= 1800
     assert int(CLOUDBUILD["options"]["diskSizeGb"]) >= 150
+
+
+def test_cloudbuild_has_a_dedicated_llm_target():
+    """Sans étape dédiée, `_BUILD_TARGET=llm` ne construit rien et le déploiement
+    pousse silencieusement une image absente ou périmée."""
+    step_ids = {s.get("id") for s in CLOUDBUILD["steps"]}
+    assert "build-llm" in step_ids
+    step = next(s for s in CLOUDBUILD["steps"] if s.get("id") == "build-llm")
+    body = "\n".join(step["args"])
+    assert "deploy/Dockerfile.llm" in body
+    assert 'BUILD_TARGET}" = "llm"' in body
+    assert 'BUILD_TARGET}" = "all"' not in body, (
+        "l'image LLM pèse ~19 GB : la construire dans le target `all` ferait "
+        "exploser tout build générique"
+    )
