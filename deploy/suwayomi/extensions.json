@@ -7,6 +7,25 @@
     "eu.kanade.tachiyomi.extension.en.mangakakalot",
     "eu.kanade.tachiyomi.extension.en.mangakakalotfun",
     "eu.kanade.tachiyomi.extension.en.comickfan",
-    "eu.kanade.tachiyomi.extension.en.bbato"
-  ]
+    "eu.kanade.tachiyomi.extension.en.bbato",
+    "eu.kanade.tachiyomi.extension.fr.bigsolo",
+    "eu.kanade.tachiyomi.extension.fr.bluesolo",
+    "eu.kanade.tachiyomi.extension.fr.chaostrad",
+    "eu.kanade.tachiyomi.extension.fr.fmteam",
+    "eu.kanade.tachiyomi.extension.fr.furyosquad",
+    "eu.kanade.tachiyomi.extension.fr.kiwiyascans",
+    "eu.kanade.tachiyomi.extension.fr.lanortrad",
+    "eu.kanade.tachiyomi.extension.fr.lelmanga",
+    "eu.kanade.tachiyomi.extension.fr.lelscanvf",
+    "eu.kanade.tachiyomi.extension.fr.mangacorporation",
+    "eu.kanade.tachiyomi.extension.fr.mangamoins",
+    "eu.kanade.tachiyomi.extension.fr.mangasoriginesfr",
+    "eu.kanade.tachiyomi.extension.fr.phenixscansco",
+    "eu.kanade.tachiyomi.extension.fr.poseidonscans",
+    "eu.kanade.tachiyomi.extension.fr.rimuscans",
+    "eu.kanade.tachiyomi.extension.fr.scanreader",
+    "eu.kanade.tachiyomi.extension.fr.scantradunion",
+    "eu.kanade.tachiyomi.extension.fr.scanvf"
+  ],
+  "_note": "Chaque paquet a ete MESURE depuis une IP GCP europe-west9 : recherche, fiche, chapitres ET pages. N'inscrire ici qu'une source qui delivre des images — une source qu'on peut ouvrir sans pouvoir la lire est un cul-de-sac, et l'absence est plus honnete que la promesse non tenue. Ecartees le 2026-08-26 faute de pages depuis GCP : japscan, mangakawaii, animesama, raijinscans, aralosbd, astralmanga, dassouscan, manganova, mangasscans, sirenscansfr, softepsilonscan, twatt, lelscan (vide)."
 }
