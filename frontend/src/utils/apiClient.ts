@@ -73,8 +73,22 @@ export const apiClient = async <T = any>(
 
       // On attache le code HTTP à l'erreur pour permettre une gestion fine en aval
       // (ex. ne pas retenter les 4xx dans React Query).
-      const error = new Error(errorMessage) as Error & { status?: number };
+      const error = new Error(errorMessage) as Error & {
+        status?: number;
+        state?: string;
+        retryAfter?: number;
+      };
       error.status = response.status;
+      // 503 {state} : le serveur manga dort, démarre, ou est en panne. Même
+      // précédent que `maintenance` ci-dessus — un champ métier du corps,
+      // remonté tel quel pour que l'appelant décide quoi en faire.
+      if (typeof errorData?.state === 'string') {
+        error.state = errorData.state;
+      }
+      const retryAfter = Number(response.headers.get('Retry-After'));
+      if (Number.isFinite(retryAfter) && retryAfter > 0) {
+        error.retryAfter = retryAfter;
+      }
       throw error;
     }
 
