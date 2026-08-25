@@ -22,6 +22,33 @@ Manages the global production/staging infrastructure, including PostgreSQL (pgve
 
 ---
 
+## 📚 1bis. Serveur manga Suwayomi (VM réveillée à la demande)
+
+La VM `animetix-suwayomi` (europe-west9-b) héberge Suwayomi derrière Caddy. Elle
+**dort par défaut** : Django la réveille via l'API Compute quand un appel
+authentifié échoue, et elle s'éteint seule après 20 min sans requête, file de
+téléchargement vide. Au repos on ne paie que le disque (~2,5 $/mois).
+
+> **Ce déploiement est MANUEL.** `deploy-to-prod` ne construit que l'image web :
+> un `git push` vert ne dit **rien** de l'état de cette VM. Une modification de
+> `deploy/suwayomi/` n'arrive en production que par `deploy_suwayomi.py --apply`
+> suivi d'un redémarrage de l'instance (ou du rejeu du script d'amorçage).
+
+| Command | Directory | Description |
+| :--- | :--- | :--- |
+| `python scripts/deploy/gcp/deploy_suwayomi.py --check` | Root | Diagnostique l'infrastructure ; sort `!= 0` si une ressource manque. À lancer en premier quand le manga ne répond plus. |
+| `python scripts/deploy/gcp/deploy_suwayomi.py --dry-run` | Root | Affiche les commandes `gcloud` sans les exécuter. |
+| `python scripts/deploy/gcp/deploy_suwayomi.py --apply` | Root | Provisionne (création seule), met à jour les métadonnées de l'instance et resynchronise `deploy/suwayomi/` vers GCS. |
+| `python scripts/verify/verify_suwayomi.py --status` | Root | État de la VM **et** état annoncé par l'API, côte à côte. Une VM `RUNNING` dont l'API dit `unreachable` est une panne de Suwayomi, pas de GCE. |
+| `python scripts/verify/verify_suwayomi.py` | Root | Parcourt la vraie chaîne : sources → recherche → fiche → chapitres → image (octets + `Cache-Control`). **Ce n'est pas un `/health`** — un `/health` a déjà menti deux fois dans ce dépôt. |
+| `python scripts/verify/verify_suwayomi.py --cold-start` | Root | Mesure le temps de réveil réel, machine éteinte au départ. |
+| `python scripts/verify/verify_suwayomi.py --sleep-check` | Root | Vérifie que la VM **se rendort vraiment**. C'est la seule preuve que le coût annoncé est le coût réel. |
+| `gcloud compute ssh animetix-suwayomi --zone=europe-west9-b --tunnel-through-iap` | Root | Administration. Le pare-feu refuse tout depuis Internet : IAP est le SEUL accès. |
+
+Ajouter une extension : l'inscrire dans `deploy/suwayomi/extensions.json`, lancer
+`--apply`, puis rejouer le provisionnement sur la VM
+(`sudo rm /mnt/suwayomi-data/.provisioned && sudo google_metadata_script_runner startup`).
+
 ## 🌐 2. Django Backend (Headless API & Administration)
 Commands to manage the headless API server, apply migrations, and seed the catalog databases.
 
