@@ -141,7 +141,18 @@ def suwayomi_image_proxy(request):
         )
         if response.status_code == 200:
             content_type = response.headers.get("Content-Type", "image/jpeg")
-            return HttpResponse(response.content, content_type=content_type)
+            proxied = HttpResponse(response.content, content_type=content_type)
+            # Une page de manga ne change jamais. Sans cet en-tête, chaque
+            # relecture refait transiter ~20 images par Cloud Run et réveille la
+            # VM pour rien. `public` est sans risque : ces images ne dépendent
+            # d'aucun utilisateur. L'en-tête n'est posé QUE sur un 200 — mettre
+            # un 404 en cache une semaine graverait une page manquante pour
+            # tous les lecteurs, y compris après correction côté source.
+            proxied["Cache-Control"] = (
+                f"public, max-age={app_settings.SUWAYOMI_IMAGE_CACHE_SECONDS}, "
+                "immutable"
+            )
+            return proxied
         else:
             logger.error(
                 f"Suwayomi proxy failed with status {response.status_code} for URL: {url}"
