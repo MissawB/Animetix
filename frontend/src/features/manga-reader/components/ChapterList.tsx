@@ -142,53 +142,88 @@ export const ChapterList: React.FC<{ mediaId: string; mediaTitle: string }> = ({
             {visible.length === 0 && (
               <p className="text-xs italic opacity-40">Aucun chapitre marqué.</p>
             )}
-            {visible.map((chapter) => (
-              <div
-                key={chapter.id}
-                className="flex items-center justify-between p-4 bg-gray-900/50 rounded-2xl border border-surface-text/5 hover:border-surface-text/10 transition-colors"
-              >
-                {isSelecting && (
-                  <input
-                    type="checkbox"
-                    aria-label={`Sélectionner le chapitre ${chapter.number}`}
-                    checked={isSelected(chapter.number)}
-                    readOnly
-                    onClick={(e) => toggle(chapter.number, e.shiftKey)}
-                    className="mr-3 h-4 w-4 rounded border-surface-text/25 accent-[#FDB913]"
-                  />
-                )}
-                <Link
-                  to={`/media/manga/${mediaId}/${chapter.number}/`}
-                  className="flex-1 no-underline text-current group"
+            {visible.map((chapter) => {
+              // La source active ne rend PAS ce chapitre : ses pages en cache
+              // appartiennent à l'ancienne source. Le laisser cliquable, c'est
+              // lire Scan VF sous une fiche qui annonce « Mangakawaii ● active ».
+              const indisponible = chapter.is_available === false;
+              const motif = indisponible
+                ? "Ce chapitre n'existe pas sur la source active. Rebasculez sur la source d'avant pour le lire."
+                : undefined;
+              return (
+                <div
+                  key={chapter.id}
+                  className={`flex items-center justify-between p-4 bg-gray-900/50 rounded-2xl border border-surface-text/5 transition-colors ${
+                    indisponible ? 'opacity-40' : 'hover:border-surface-text/10'
+                  }`}
                 >
-                  <span className="text-[10px] font-black opacity-30 uppercase mr-3">
-                    #{chapter.number}
-                  </span>
-                  <span className="font-bold italic text-sm group-hover:text-anime-accent transition-colors">
-                    {chapter.title || `Chapitre ${chapter.number}`}
-                  </span>
-                </Link>
-                <div className="flex items-center gap-3">
-                  {isAuthenticated && (
-                    <ChapterReadBadge
-                      progress={byChapter.get(chapter.number)}
-                      onToggleRead={(next) => handleToggleRead(chapter.number, next)}
+                  {isSelecting && (
+                    <input
+                      type="checkbox"
+                      aria-label={`Sélectionner le chapitre ${chapter.number}`}
+                      checked={isSelected(chapter.number)}
+                      readOnly
+                      onClick={(e) => toggle(chapter.number, e.shiftKey)}
+                      className="mr-3 h-4 w-4 rounded border-surface-text/25 accent-[#FDB913]"
                     />
                   )}
-                  {isAuthenticated && (
-                    <ChapterBookmarkButton
-                      isBookmarked={Boolean(byChapter.get(chapter.number)?.is_bookmarked)}
-                      onToggle={(next) => handleToggleBookmark(chapter.number, next)}
-                    />
+                  {indisponible ? (
+                    <span
+                      className="flex-1 cursor-not-allowed"
+                      title={motif}
+                      aria-disabled="true"
+                      data-testid={`chapitre-indisponible-${chapter.number}`}
+                    >
+                      <span className="text-[10px] font-black opacity-30 uppercase mr-3">
+                        #{chapter.number}
+                      </span>
+                      <span className="font-bold italic text-sm line-through">
+                        {chapter.title || `Chapitre ${chapter.number}`}
+                      </span>
+                      <span className="ml-2 text-[10px] font-black uppercase tracking-widest text-warning-ink">
+                        Absent de la source active
+                      </span>
+                    </span>
+                  ) : (
+                    <Link
+                      to={`/media/manga/${mediaId}/${chapter.number}/`}
+                      className="flex-1 no-underline text-current group"
+                    >
+                      <span className="text-[10px] font-black opacity-30 uppercase mr-3">
+                        #{chapter.number}
+                      </span>
+                      <span className="font-bold italic text-sm group-hover:text-anime-accent transition-colors">
+                        {chapter.title || `Chapitre ${chapter.number}`}
+                      </span>
+                    </Link>
                   )}
-                  <ChapterDownloadButton
-                    mediaId={mediaId}
-                    mediaTitle={mediaTitle}
-                    chapter={chapter}
-                  />
+                  <div className="flex items-center gap-3">
+                    {isAuthenticated && (
+                      <ChapterReadBadge
+                        progress={byChapter.get(chapter.number)}
+                        onToggleRead={(next) => handleToggleRead(chapter.number, next)}
+                      />
+                    )}
+                    {isAuthenticated && (
+                      <ChapterBookmarkButton
+                        isBookmarked={Boolean(byChapter.get(chapter.number)?.is_bookmarked)}
+                        onToggle={(next) => handleToggleBookmark(chapter.number, next)}
+                      />
+                    )}
+                    {/* Télécharger un chapitre absent de la source active
+                      rapporterait les pages de l'ANCIENNE source — même
+                      mensonge que le lien, en pire : il se stocke. */}
+                    {!indisponible && (
+                      <ChapterDownloadButton
+                        mediaId={mediaId}
+                        mediaTitle={mediaTitle}
+                        chapter={chapter}
+                      />
+                    )}
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </ChapterSelection>
