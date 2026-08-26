@@ -31,10 +31,12 @@ adapter nobody could serve:
 - `max_steps=100` made every run a smoke test. That is now opt-in via SMOKE=1.
 
 Note on the base: the whole Qwen3.5/3.8 family is natively multimodal
-(Qwen3_5ForConditionalGeneration) -- there is no text-only variant. That is fine
-for a text SFT: the vision tower uses fused `qkv`/`proj`/`linear_fc*` modules, so
-the LoRA target_modules below (`q_proj`, `gate_proj`, ...) match the language
-tower only and leave the vision encoder untouched.
+(Qwen3_5ForConditionalGeneration) -- there is no text-only variant. Verified
+2026-08-26 in `config.json` of `Qwen/Qwen3.8-27B`: architecture
+`Qwen3_5ForConditionalGeneration`, 64 layers, 4 KV heads, head_dim 256. That is
+fine for a text SFT: the vision tower uses fused `qkv`/`proj`/`linear_fc*`
+modules, so the LoRA target_modules below (`q_proj`, `gate_proj`, ...) match
+the language tower only and leave the vision encoder untouched.
 """
 
 import os
@@ -49,8 +51,10 @@ from trl import SFTConfig, SFTTrainer
 BASE_MODEL = os.getenv("BASE_MODEL", "Qwen/Qwen3.8-27B")
 DATASET = os.getenv("DATASET", "MissawB/otaku-expert-dataset")
 HUB_MODEL_ID = os.getenv("HUB_MODEL_ID", "MissawB/otaku-qwen38-27b-adapter")
-# A smoke run proves the model loads, the collator accepts our text-only samples
-# and a step runs -- for a couple of dollars instead of a full a100 run.
+# A smoke run proves the model loads, the collator accepts our text-only
+# samples and a step runs -- before committing to the 25h real run. On a
+# rented-by-the-hour box the hour is paid either way; what SMOKE buys is not
+# money, it is catching a load/collator/config failure before those 25h start.
 SMOKE = os.getenv("SMOKE", "").strip().lower() in ("1", "true", "yes")
 
 # Le CLI `hf` de ce poste est authentifie en svc-n8n (lecture seule). Le jeton
