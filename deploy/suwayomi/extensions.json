@@ -26,12 +26,15 @@
     "eu.kanade.tachiyomi.extension.fr.scanreader",
     "eu.kanade.tachiyomi.extension.fr.scantradunion",
     "eu.kanade.tachiyomi.extension.fr.scanvf",
-    "eu.kanade.tachiyomi.extension.fr.animesama"
+    "eu.kanade.tachiyomi.extension.fr.animesama",
+    "eu.kanade.tachiyomi.extension.fr.mangakawaii",
+    "eu.kanade.tachiyomi.extension.fr.sirenscansfr"
   ],
   "_note": "Chaque paquet a ete MESURE depuis une IP GCP europe-west9 : recherche, fiche, chapitres ET pages. N'inscrire ici qu'une source qui delivre des images.",
   "_pieges_de_mesure": "Ne JAMAIS conclure sur le premier resultat d'une source. AnimeSama a ete ecartee a tort le 2026-08-26 parce que son premier titre par ordre alphanumerique ('07 Ghost') est un anime sans scan : 9 titres sur 10 se lisent parfaitement. Une source melant animes et scans produit ce faux negatif. Tester plusieurs titres.",
   "_ecartees": {
-    "raijinscans": "Suwayomi n'implemente PAS WebView.removeJavascriptInterface (le corps leve `Stub!`, cf. KcefWebViewProvider.kt:903) et cette extension en depend pour desobfusquer les URL de pages. Chapitres listes, pages impossibles. VERIFIE sur l'instance LOCALE en IP residentielle, meme version v2.3.2243 : echec identique. Ce n'est donc ni GCP, ni Cloudflare, ni les ressources de la VM — c'est une limite amont de Suwayomi, rien a corriger de notre cote.",
-    "bloquees_des_la_recherche": "japscan, mangakawaii (les deux plus gros sites FR), aralosbd, astralmanga, dassouscan, manganova, mangasscans, sirenscansfr, softepsilonscan, twatt ; lelscan rend une liste vide."
-  }
+    "raijinscans": "DEUX blocages independants. 1) Suwayomi v2.3.2243 n'implemente pas WebView.removeJavascriptInterface (`Stub!`) ; l'image preview v2.3.2333 le corrige. 2) Meme sur preview, la WebView expire a 60 s de facon deterministe, sur trois chapitres et AVEC 4x le CPU et la RAM (e2-standard-2) — ce n'est donc pas un probleme de ressources. FlareSolverr n'y change rien. Verifie aussi en LOCAL, IP residentielle : echec identique. Rien a corriger de notre cote.",
+    "bloquees_des_la_recherche": "AVEC FlareSolverr actif : japscan (HTTP 500 apres le defi), aralosbd (JSON invalide), dassouscan ('Title is empty'), manganova (403), mangasscans (HTTP 525, site injoignable), softepsilonscan, twatt (erreur de donnees), lelscan (liste vide). Ce sont des bugs d'extension ou des pannes de site, plus des blocages Cloudflare. astralmanga : 1 titre lisible sur 8, trop marginal."
+  },
+  "_cloudflare": "server.flareSolverrEnabled DOIT valoir true et pointer sur le conteneur flaresolverr, sinon Suwayomi refuse tout site protege avec « Cloudflare bypass currently disabled » — un message qui ressemble a un blocage alors que c'est un service absent. Pose par provision_extensions.py."
 }

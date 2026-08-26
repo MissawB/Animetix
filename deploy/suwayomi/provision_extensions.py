@@ -110,8 +110,29 @@ def install_packages() -> None:
         print(f"{package} : installé", flush=True)
 
 
+def enable_cloudflare_bypass() -> None:
+    """Branche Suwayomi sur le conteneur FlareSolverr.
+
+    Sans ce reglage, Suwayomi refuse TOUT site protege par Cloudflare avec
+    « Cloudflare bypass currently disabled » — un message qui ressemble a un
+    blocage cote source alors que c'est un service simplement non branche.
+    C'est ce qui a fait classer Mangakawaii comme « bloquee depuis GCP » a tort
+    le 2026-08-26.
+
+    `172.17.0.1` est la passerelle du reseau bridge Docker : Suwayomi tourne
+    dans son propre reseau et n'atteindrait pas `localhost:8191`.
+    """
+    result = query(
+        "mutation{setSettings(input:{settings:{flareSolverrEnabled:true,"
+        'flareSolverrUrl:"http://172.17.0.1:8191",flareSolverrTimeout:120}})'
+        "{settings{flareSolverrEnabled flareSolverrUrl}}}"
+    )
+    print("contournement Cloudflare :", result["setSettings"]["settings"])
+
+
 def main() -> int:
     wait_for_suwayomi()
+    enable_cloudflare_bypass()
     ensure_repo()
     install_packages()
     sources = query("{sources{nodes{id name lang}}}")["sources"]["nodes"]

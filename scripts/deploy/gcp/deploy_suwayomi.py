@@ -38,10 +38,12 @@ SECRET = "suwayomi-token"
 TAG = "suwayomi"
 BUCKET_PREFIX = "gs://animetix-deploy-assets/suwayomi"
 WEB_SERVICE_ACCOUNT = "836616987676-compute@developer.gserviceaccount.com"
-# `e2-medium` reste un simple changement de valeur si 2 Go s'avèrent trop justes
-# pour la JVM plus le Chromium headless qu'embarque Suwayomi ; la machine dormant
-# la plupart du temps, l'écart de coût réel est marginal.
-MACHINE_TYPE = "e2-small"
+# `e2-medium` et non `e2-small` : MESURÉ le 2026-08-26 avec les trois
+# conteneurs en marche — Suwayomi 860 Mo, FlareSolverr 707 Mo, Caddy 28 Mo,
+# soit ~1,6 Go plus l'OS. Sur 2 Go il ne reste aucune marge, et FlareSolverr
+# lance des Chrome qui font des pointes. La machine dormant l'essentiel du
+# temps, l'écart de facture se compte en dollars par mois.
+MACHINE_TYPE = "e2-medium"
 
 # `-x` exclut les caches Python : sans lui, un `py_compile` local expédie des
 # `.pyc` compilés pour une AUTRE version de Python sur la VM, et `-d` les y

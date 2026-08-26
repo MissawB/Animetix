@@ -27,3 +27,18 @@ services:
       - /var/log/caddy:/var/log/caddy
     environment:
       - SUWAYOMI_TOKEN=${SUWAYOMI_TOKEN}
+
+  # Cloudflare : Suwayomi sait contourner les defis Cloudflare, mais SEULEMENT
+  # s'il a un FlareSolverr sous la main — un vrai navigateur qui resout le defi.
+  # Sans lui, il refuse net avec « Cloudflare bypass currently disabled », ce qui
+  # ressemble a un blocage cote source alors que c'est un service absent.
+  # Mesure du 2026-08-26 : l'activer recupere Mangakawaii (l'un des deux plus
+  # gros sites FR) et Siren Scans FR.
+  flaresolverr:
+    image: ghcr.io/flaresolverr/flaresolverr:latest
+    container_name: flaresolverr
+    restart: unless-stopped
+    ports:
+      - "8191:8191"
+    environment:
+      - LOG_LEVEL=info
