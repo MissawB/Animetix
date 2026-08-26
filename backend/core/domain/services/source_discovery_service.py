@@ -14,8 +14,11 @@ from core.domain.title_matching import titles_match
 
 logger = logging.getLogger("animetix.manga.discovery")
 
-# Huit requêtes de front : ~25 recherches à 1-3 s tiennent alors en ~10 s, sans
-# noyer un Suwayomi qui tourne sur une machine à 2 vCPU.
+# Huit requêtes de front, sans noyer un Suwayomi qui tourne sur une machine à
+# 2 vCPU. Le budget n'est PAS d'une requête par source : une source qui répond
+# sans correspondance exacte est réinterrogée avec les titres alternatifs (voir
+# `_search`), donc ~25 sources coûtent jusqu'à ~100 recherches à 1-3 s, soit
+# ~40 s dans le pire cas et ~10 s quand le titre principal suffit.
 _MAX_WORKERS = 8
 
 # Une source française indexe « L'Attaque des Titans » là où le catalogue
@@ -66,7 +69,8 @@ class SourceDiscoveryService:
 
         with ThreadPoolExecutor(max_workers=_MAX_WORKERS) as pool:
             futures = {
-                pool.submit(self._search, source, queries): source for source in sources
+                pool.submit(self._search, source, queries, known_titles): source
+                for source in sources
             }
             for future in as_completed(futures):
                 source = futures[future]
@@ -75,7 +79,13 @@ class SourceDiscoveryService:
                 except Exception as exc:  # noqa: BLE001
                     # Une source en panne n'emporte pas les autres : une
                     # découverte partielle est un résultat, pas un échec.
-                    logger.info("source %s muette: %s", source.get("id"), exc)
+                    # `warning` + traceback et non `info` : sans la pile, un
+                    # bug de programmation (AttributeError, TypeError) est
+                    # indiscernable d'une panne réseau, à un niveau que
+                    # personne ne lit.
+                    logger.warning(
+                        "source %s muette: %s", source.get("id"), exc, exc_info=True
+                    )
                     unreachable.append(
                         {"source_id": source.get("id"), "name": source.get("name")}
                     )
@@ -94,8 +104,9 @@ class SourceDiscoveryService:
     def _queries(manga: Any) -> List[str]:
         """Le titre principal, puis jusqu'à trois titres alternatifs en repli.
 
-        Repris dans l'ordre où ils sont posés sur la fiche : le premier qui
-        rend un résultat non vide arrête la recherche (voir `_search`).
+        Repris dans l'ordre où ils sont posés sur la fiche : la première
+        requête qui donne une CORRESPONDANCE EXACTE arrête la recherche (voir
+        `_search`).
         """
         queries: List[str] = []
         primary = getattr(manga, "title", None)
@@ -114,23 +125,35 @@ class SourceDiscoveryService:
         return queries
 
     def _search(
-        self, source: Dict[str, Any], queries: List[str]
+        self,
+        source: Dict[str, Any],
+        queries: List[str],
+        known_titles: List[Optional[str]],
     ) -> List[Dict[str, Any]]:
-        """Essaie chaque requête dans l'ordre, s'arrête à la première non vide.
+        """Essaie chaque requête dans l'ordre, s'arrête à la première EXACTE.
 
-        Une réponse non vide signifie que la source a répondu — qu'elle ait ou
-        non l'œuvre se décide ensuite dans `_classify` par comparaison des
-        titres, pas ici. Insister avec un autre titre à ce stade ne ferait que
-        coûter une requête réseau pour rien.
+        S'arrêter à la première réponse non vide annulait le repli en pratique :
+        les moteurs des sources rendent rarement zéro résultat, chercher
+        « Shingeki no Kyojin » sur une source française rend du bruit — donc
+        non vide, donc « L'Attaque des Titans » n'était jamais essayé. Le cas
+        d'usage qui justifie le repli était exactement celui qui échouait.
+
+        Faute d'exact, on rend les candidats de la PREMIÈRE réponse non vide :
+        `_classify` en tire une suggestion plutôt que rien.
         """
+        first_non_empty: List[Dict[str, Any]] = []
         for query in queries:
             response = self.suwayomi_adapter.search_manga(
                 source_id=str(source.get("id")), query=query, page=1
             )
             candidates = (response or {}).get("mangas") or []
-            if candidates:
+            if not candidates:
+                continue
+            if any(titles_match(c.get("title"), known_titles) for c in candidates):
                 return candidates
-        return []
+            if not first_non_empty:
+                first_non_empty = candidates
+        return first_non_empty
 
     @staticmethod
     def _known_titles(manga: Any) -> List[Optional[str]]:

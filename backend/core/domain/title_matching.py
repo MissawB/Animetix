@@ -8,8 +8,12 @@ import unicodedata
 from typing import Iterable, Optional
 
 # Tout ce qui n'est ni lettre, ni chiffre, ni espace. Les sources ponctuent au
-# petit bonheur (`Re:Zero`, `Re Zero`, `Re-Zero`) sans que ce soit une œuvre
-# différente.
+# petit bonheur (`Re:Zero`, `Re-Zero`) sans que ce soit une œuvre différente :
+# la ponctuation est RETIRÉE, elles s'unifient donc en `rezero`.
+# L'espace, lui, n'est jamais supprimé — seulement compacté. `Re Zero` reste
+# `re zero` et ne correspond PAS à `rezero`. C'est un faux négatif assumé : il
+# laisse une liaison absente, ce qui se voit, là où l'inverse laisserait une
+# liaison fausse, qui se lit.
 _NON_ALNUM = re.compile(r"[^\w\s]", re.UNICODE)
 _SPACES = re.compile(r"\s+")
 

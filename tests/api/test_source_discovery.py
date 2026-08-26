@@ -198,14 +198,45 @@ def test_un_titre_alternatif_sert_de_REQUETE_quand_le_principal_ne_rend_rien(man
 
 
 @pytest.mark.django_db
-def test_aucun_repli_si_la_source_a_DEJA_repondu(manga):
-    """Une liste non vide dont rien ne correspond signifie que la source a
-    repondu et n'a pas l'oeuvre. Insister ne ferait que couter."""
+def test_le_repli_se_declenche_sur_du_BRUIT_pas_seulement_sur_le_vide(manga):
+    """Le cas qui justifiait le repli est celui qui echouait.
+
+    Les moteurs des sources rendent rarement zero resultat : chercher
+    « Shingeki no Kyojin » sur une source francaise rend du BRUIT, donc non
+    vide. S'arreter la n'essayait jamais « L'Attaque des Titans ».
+    """
     appels = []
 
     def search(source_id, **kwargs):
         appels.append(kwargs.get("query"))
+        if kwargs.get("query") == "Wan Pisu":
+            return {"mangas": [{"id": "42", "title": "Wan Pisu"}]}
         return {"mangas": [{"id": "99", "title": "Autre Oeuvre"}]}
+
+    adapter = MagicMock()
+    adapter.search_manga.side_effect = search
+    repository = MagicMock()
+    repository.get_manga.return_value = manga
+    service = SourceDiscoveryService(
+        suwayomi_adapter=adapter, manga_repository=repository
+    )
+
+    result = service.discover("one-piece", SOURCES[:1])
+
+    assert appels == ["One Piece", "Wan Pisu"]
+    assert len(result["bindings"]) == 1
+    assert MangaSourceBinding.objects.get(manga=manga, source_id="111")
+
+
+@pytest.mark.django_db
+def test_une_correspondance_exacte_ARRETE_les_replis(manga):
+    """Le plafond ne suffit pas : une source qui a l'oeuvre au premier essai ne
+    doit pas payer trois requetes de plus."""
+    appels = []
+
+    def search(source_id, **kwargs):
+        appels.append(kwargs.get("query"))
+        return {"mangas": [{"id": "42", "title": "One Piece"}]}
 
     adapter = MagicMock()
     adapter.search_manga.side_effect = search
@@ -218,6 +249,30 @@ def test_aucun_repli_si_la_source_a_DEJA_repondu(manga):
     service.discover("one-piece", SOURCES[:1])
 
     assert appels == ["One Piece"]
+
+
+@pytest.mark.django_db
+def test_sans_aucun_exact_c_est_la_PREMIERE_reponse_qui_fait_suggestion(manga):
+    """Faute d'exact il reste a proposer quelque chose : la premiere reponse
+    non vide, celle du titre principal, et non la derniere essayee."""
+
+    def search(source_id, **kwargs):
+        if kwargs.get("query") == "One Piece":
+            return {"mangas": [{"id": "99", "title": "Autre Oeuvre"}]}
+        return {"mangas": [{"id": "88", "title": "Encore Autre Chose"}]}
+
+    adapter = MagicMock()
+    adapter.search_manga.side_effect = search
+    repository = MagicMock()
+    repository.get_manga.return_value = manga
+    service = SourceDiscoveryService(
+        suwayomi_adapter=adapter, manga_repository=repository
+    )
+
+    result = service.discover("one-piece", SOURCES[:1])
+
+    assert result["bindings"] == []
+    assert [s["matched_title"] for s in result["suggestions"]] == ["Autre Oeuvre"]
 
 
 @pytest.mark.django_db
