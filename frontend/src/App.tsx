@@ -3,6 +3,7 @@ import { HeroSection } from './features/home/components/HeroSection';
 import { SoloChallenges } from './features/home/components/SoloChallenges';
 import { WorldBossBanner } from './features/home/components/WorldBossBanner';
 import { MultiplayerModes } from './features/home/components/MultiplayerModes';
+import { ExplorerShelf } from './features/home/components/ExplorerShelf';
 import { CreativeForge } from './features/home/components/CreativeForge';
 import './App.css';
 
@@ -23,6 +24,9 @@ const App: React.FC = () => {
         <SoloChallenges />
         <WorldBossBanner />
         <MultiplayerModes />
+        {/* Après les jeux, avant la création : on cesse de jouer, on part
+            chercher une œuvre. */}
+        <ExplorerShelf />
         <CreativeForge />
       </div>
     </div>
