@@ -145,21 +145,49 @@ que rien en aval ne distingue d'une panne de service.
 
 ## Risques et ce qu'on en fait
 
-**Ollama peut refuser l'adaptateur.** La documentation dit que `ADAPTER`
-accepte le GGUF, mais les architectures listées pour les adaptateurs
-safetensors sont anciennes (Llama, Mistral, Gemma) — `qwen3_5` n'y figure pas.
-Elle prévient aussi que si la base n'est pas celle sur laquelle l'adaptateur a
-été entraîné, « le comportement sera erratique ».
+**Ollama peut refuser l'adaptateur — TRANCHÉ le 2026-08-26 : `ADAPTER_SUPPORTED
+= OUI`.** La documentation disait que `ADAPTER` accepte le GGUF, mais les
+architectures listées pour les adaptateurs safetensors sont anciennes (Llama,
+Mistral, Gemma) — `qwen3_5` n'y figurait pas. Elle prévenait aussi que si la
+base n'est pas celle sur laquelle l'adaptateur a été entraîné, « le
+comportement sera erratique ». Le volet local
+(`scripts/training/probe_ollama_adapter_local.sh`) a tourné et tranche le
+mécanisme sur quatre maillons :
 
-→ **Probe obligatoire avant tout engagement d'entraînement** : un LoRA jouet,
-entraîné en quelques minutes sur quelques dizaines d'exemples, converti en
-GGUF, et servi sur la **machine louée** — pas en local, dont l'Ollama n'a pas
-les 18 Go de `qwen3.8:27b` — par la **version d'Ollama épinglée par
-`deploy/Dockerfile.llm`** (`0.32.15`), sur la base `qwen3.8:27b`. Tester avec
-une autre version ne prouverait rien sur l'image qui sert réellement. S'il
-ne s'applique pas, on bascule sur le repli fusionné et on accepte de perdre le
-retour arrière. Ce probe coûte une heure de location ; le découvrir après
-l'entraînement coûterait les 20 à 50 $ et les 25 h.
+1. `convert_lora_to_gguf.py` convertit un LoRA `qwen3_5` (192 tenseurs) —
+   **sans aucune installation** : le `torch==2.11.0` épinglé par llama.cpp
+   n'est pas nécessaire, `torch 2.5.1` suffit, et `gguf` vient du clone.
+2. `ollama create` accepte le GGUF en `ADAPTER` sur une base `qwen3_5`.
+3. L'inférence reste valide (`done_reason: stop`, réponses propres).
+4. L'adaptateur est **réellement appliqué**, prouvé par mutation : `lora_B ×
+   50` transforme la sortie en bruit multilingue. Sans cette mutation, une
+   sortie identique à la base serait ambiguë entre « appliqué » et « ignoré en
+   silence ».
+
+Le volet loué (`scripts/training/probe_ollama_adapter.sh`) reste à faire — il
+tranche ce que le volet local ne peut pas prouver : la VRAM, le débit et le
+comportement de l'adaptateur sur la **vraie** base 27B.
+
+**Risque nouveau, identifié pendant le probe : un adaptateur divergent est
+totalement silencieux en aval.** Le premier essai du volet local sortait
+`0000000000…` puis `@@@@@@…`. Trois suspects, éliminés dans l'ordre : la base
+quantifiée (écartée en reconstruisant la base en GGUF F16 depuis les poids
+pleins — même charabia), puis l'adaptateur lui-même — coupable. L'adaptateur
+public `nex1ff/Qwen3.5-0.8B-finetuned-LoRA-adapters` portait 8 tenseurs
+entièrement NaN, tous dans l'attention de la couche 7 (q, k, v, o — matrices A
+et B), signature d'un pas d'entraînement divergé sauvegardé tel quel.
+`convert_lora_to_gguf.py`, `ollama create` et `ollama run` sortent tous en
+**code 0** sur un tel adaptateur, avant de générer du charabia — sans garde,
+on paie 25 h de GPU, on publie, on bake l'image, et on accuse Ollama ou la
+quantification à sa place.
+
+→ **Garde ajouté** : `scripts/training/check_adapter_sane.py` ouvre
+`adapter_model.safetensors` et refuse (code 1, tenseurs nommés) tout NaN/Inf.
+Branché après `trainer.save_model()` et avant `push_to_hub()` dans
+`scripts/training/train_otaku_qwen38.py`, avant la conversion GGUF dans
+`scripts/training/export_otaku_adapter.sh`, et avant la conversion dans
+`scripts/training/probe_ollama_adapter_local.sh` lui-même — c'est ce probe qui
+a failli condamner Ollama à tort, il porte désormais le contrôle qui l'a sauvé.
 
 **Le jeton Hugging Face : mur levé, mais pas là où le CLI le cherche.**
 Vérifié le 2026-08-26 : le `HF_TOKEN` de `.env` résout en compte `MissawB`

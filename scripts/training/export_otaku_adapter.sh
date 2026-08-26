@@ -20,6 +20,15 @@ REPO="${REPO:-MissawB/otaku-qwen38-27b-adapter}"
 
 : "${HF_TOKEN:?HF_TOKEN absent -- le CLI hf est en svc-n8n (lecture seule), il faut le jeton d ecriture MissawB}"
 
+# Garde de sante AVANT la conversion GGUF. Un pas d'entrainement divergent
+# produit un adaptateur que convert_lora_to_gguf.py, ollama create et ollama
+# run acceptent tous SANS AUCUNE ERREUR (code 0 partout) avant de generer du
+# charabia -- verifie le 2026-08-26 sur un adaptateur public (8 tenseurs NaN,
+# couche 7, attention q/k/v/o). Inutile de convertir puis publier un
+# adaptateur empoisonne.
+REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+python "$REPO_ROOT/scripts/training/check_adapter_sane.py" "$ADAPTER_DIR"
+
 # Meme convention que probe_ollama_adapter.sh : l'outillage vit sous $WORK.
 git clone --depth 1 https://github.com/ggml-org/llama.cpp "$WORK/llama.cpp"
 pip install -r "$WORK/llama.cpp"/requirements/requirements-convert_lora_to_gguf.txt
