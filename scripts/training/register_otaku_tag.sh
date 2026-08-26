@@ -84,6 +84,35 @@ _modelfile_frame() {
 # Recree EN PLACE (`FROM $BASE_TAG` vers `ollama create "$BASE_TAG"`), comme le
 # Dockerfile : c'est le motif deja prouve en production.
 # ---------------------------------------------------------------------------
+# ---------------------------------------------------------------------------
+# 0. LES PREREQUIS, repetes eux aussi.
+#
+# Ce script faisait `ollama create` sans jamais tirer la base. Or
+# deploy/Dockerfile.llm fait pull PUIS create (lignes 91-97) : le motif prouve
+# en production n'etait reproduit qu'a moitie. Le probe passait uniquement
+# parce que LUI installe Ollama, le sert et tire la base avant de deleguer --
+# le maillon neuf etait donc repete dans un environnement que la vraie chaine
+# (export_otaku_adapter.sh) ne construit jamais. Ca echoue ferme, mais a
+# l'heure 25 : apres l'entrainement, la conversion GGUF et le GPU paye.
+#
+# On n'INSTALLE pas Ollama ici -- ce serait une surprise dans un script
+# d'export. On constate son absence tout de suite, avec un message qui dit
+# quoi faire, au lieu de la decouvrir dans un « connection refused » sur 11434
+# sans rapport visible avec l'adaptateur.
+# ---------------------------------------------------------------------------
+if ! curl -fs http://127.0.0.1:11434/api/tags >/dev/null 2>&1; then
+  echo "ERREUR: aucun serveur Ollama ne repond sur 127.0.0.1:11434." >&2
+  echo "  Ce script enregistre des tags : il lui faut un demon vivant." >&2
+  echo "  Sur la machine louee : \`ollama serve &\` puis relancer." >&2
+  echo "  (scripts/training/probe_ollama_adapter.sh l'installe et le sert.)" >&2
+  exit 1
+fi
+
+# `pull` avant `create`, comme deploy/Dockerfile.llm. Idempotent : si la base
+# est deja la, Ollama le dit et sort en 0.
+echo "== 0. Base $BASE_TAG =="
+ollama pull "$BASE_TAG"
+
 echo "== 1. Temoin : $BASE_TAG recree avec le Modelfile de l'image =="
 { printf 'FROM %s\n' "$BASE_TAG"; _modelfile_frame; } > "$STOCK_MODELFILE"
 ollama create "$BASE_TAG" -f "$STOCK_MODELFILE"

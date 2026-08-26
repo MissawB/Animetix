@@ -633,3 +633,47 @@ def test_the_probe_no_longer_keeps_a_second_copy_of_the_recipe():
     assert not re.search(
         r"^\s*ollama create", code, re.MULTILINE
     ), "le probe crée encore un tag lui-même au lieu de déléguer"
+
+
+# ---------------------------------------------------------------------------
+# Ronde 2 (2026-08-27) : la répétition doit répéter les PRÉREQUIS.
+#
+# `register_otaku_tag.sh` faisait `ollama create` sans jamais
+# `ollama pull "$BASE_TAG"`, et `export_otaku_adapter.sh` n'installe rien, ne
+# sert rien, ne tire rien. `deploy/Dockerfile.llm` fait pull PUIS create : le
+# motif prouvé en production n'était reproduit qu'à moitié. Le probe passait
+# seulement parce que LUI pull et sert avant de déléguer — le maillon neuf
+# était donc répété dans un environnement que la vraie chaîne ne construit
+# jamais. Ça échoue fermé, mais à l'heure 25.
+# ---------------------------------------------------------------------------
+
+
+def test_the_dockerfile_still_pulls_before_it_creates():
+    """Le motif de référence. S'il change dans l'image, le test suivant
+    n'épingle plus rien de réel."""
+    pull = DOCKERFILE_TEXT.index('ollama pull "$OLLAMA_MODEL"')
+    create = DOCKERFILE_TEXT.index('ollama create "$OLLAMA_MODEL"')
+    assert pull < create
+
+
+def test_the_registration_pulls_the_base_before_creating_anything():
+    """Sans `pull`, `ollama create` échoue sur une base absente — après
+    l'entraînement, la conversion GGUF et 25 h payées."""
+    code = _code_only(_read_or_fail(REGISTER))
+    assert re.search(r'ollama pull "\$BASE_TAG"', code), (
+        "le script ne tire pas la base : il ne reproduit qu'à moitié le motif "
+        "pull-puis-create prouvé par deploy/Dockerfile.llm."
+    )
+    assert code.index('ollama pull "$BASE_TAG"') < code.index(
+        'ollama create "$BASE_TAG"'
+    )
+
+
+def test_the_registration_says_so_when_ollama_is_not_even_reachable():
+    """`ollama create` sur un démon absent sort un message qui parle de
+    connexion refusée sur 11434 — sans rapport visible avec l'adaptateur, et lu
+    à l'heure 25."""
+    code = _code_only(_read_or_fail(REGISTER))
+    assert "11434" in code, "la joignabilité d'Ollama n'est jamais vérifiée"
+    guard = code[code.index("11434") - 300 : code.index("11434") + 600]
+    assert "exit 1" in guard
