@@ -66,45 +66,24 @@ démarré sur autre chose qu'un poste de dev.
 
 - [ ] **Step 1: Écrire le probe**
 
-```bash
-#!/usr/bin/env bash
-# scripts/training/probe_ollama_adapter.sh
-#
-# Question unique : l'Ollama epingle par deploy/Dockerfile.llm sait-il appliquer
-# un LoRA GGUF sur une base qwen3_5 ? Tout le design de service en depend.
-#
-# A LANCER SUR LA MACHINE LOUEE, pas en local : il faut les 18 Go de la base.
-set -euo pipefail
+L'ébauche qui figurait ici a été **remplacée par le script committé**,
+`scripts/training/probe_ollama_adapter.sh`, qui fait autorité. Le recopier ici
+garantissait deux versions divergentes de la même recette. Ce que le script
+committé fait et que l'ébauche ne faisait pas, chaque point ayant coûté un
+échec tardif dans la revue :
 
-OLLAMA_VERSION="${OLLAMA_VERSION:-0.32.15}"   # doit rester egal a Dockerfile.llm
-BASE_TAG="${BASE_TAG:-qwen3.8:27b}"
-WORK="${WORK:-/workspace/probe}"
-
-echo "== 1. Ollama $OLLAMA_VERSION =="
-curl -fsSL https://ollama.com/install.sh | OLLAMA_VERSION="$OLLAMA_VERSION" sh
-ollama serve &
-for _ in $(seq 1 60); do curl -fs http://127.0.0.1:11434/api/tags >/dev/null 2>&1 && break; sleep 1; done
-ollama --version
-
-echo "== 2. La base se charge-t-elle sur GPU ? =="
-ollama pull "$BASE_TAG"
-ollama run "$BASE_TAG" "dis bonjour" --verbose 2>&1 | tail -20
-
-echo "== 3. LoRA jouet : quelques dizaines d'exemples, quelques minutes =="
-python "$(dirname "$0")/train_otaku_qwen38.py"   # SMOKE=1 impose ci-dessous
-
-echo "== 4. Conversion en GGUF =="
-git clone --depth 1 https://github.com/ggml-org/llama.cpp "$WORK/llama.cpp"
-pip install -r "$WORK/llama.cpp/requirements/requirements-convert_lora_to_gguf.txt"
-python "$WORK/llama.cpp/convert_lora_to_gguf.py" \
-  --base "$BASE_TAG" "$WORK/adapter" --outfile "$WORK/toy-adapter.gguf"
-
-echo "== 5. Ollama accepte-t-il l'ADAPTER ? =="
-printf 'FROM %s\nADAPTER %s/toy-adapter.gguf\nPARAMETER num_ctx 4096\n' \
-  "$BASE_TAG" "$WORK" > "$WORK/Modelfile"
-ollama create probe-adapter -f "$WORK/Modelfile"
-ollama run probe-adapter "dis bonjour" --verbose 2>&1 | tail -20
-```
+- `OLLAMA_VERSION` et le tag de base sont **lus dans `deploy/Dockerfile.llm`**
+  au lieu d'être recopiés à la main (gardé par
+  `tests/deploy/test_probe_matches_the_llm_image.py`) ;
+- l'outillage de conversion — clone de llama.cpp, config HF, contrôle de
+  l'architecture — passe **avant** l'entraînement de fumée : le risque neuf
+  coûte deux minutes, l'entraînement coûte ~54 Go et une heure de GPU ;
+- l'entraînement de fumée est lancé par **`uv run`**, seul à honorer le bloc
+  PEP 723 du script ;
+- le Modelfile écrit est **exactement** celui de la Task 5, `TEMPLATE` ChatML et
+  `PARAMETER stop` compris ;
+- la version d'Ollama installée est **comparée** à celle demandée, et la boucle
+  d'attente échoue explicitement.
 
 - [ ] **Step 2: Lancer le probe sur la machine louée**
 
@@ -116,11 +95,11 @@ SMOKE=1 bash scripts/training/probe_ollama_adapter.sh 2>&1 | tee probe.log
 
 Trois conditions, **toutes obligatoires** :
 
-1. Étape 2 : la base répond, et le log porte `library=cuda` avec un `eval rate`
+1. Étape 3 : la base répond, et le log porte `library=cuda` avec un `eval rate`
    supérieur à 15 tok/s. En dessous, c'est un repli CPU déguisé et le pin
    `0.32.15` est à revoir avant toute autre chose.
-2. Étape 5 : `ollama create probe-adapter` termine sans erreur.
-3. Étape 5 : `probe-adapter` produit du texte cohérent. Un charabia ici est le
+2. Étape 6 : `ollama create probe-adapter` termine sans erreur.
+3. Étape 6 : `probe-adapter` produit du texte cohérent. Un charabia ici est le
    « comportement erratique » annoncé par la documentation — l'adaptateur n'est
    pas réellement supporté, même si `create` a réussi. C'est le piège : la
    commande peut passer sans que l'inférence soit valide.
@@ -568,11 +547,20 @@ def test_the_finetune_tag_is_built_from_the_stock_base_plus_an_adapter():
     assert "otaku-adapter.gguf" in recipe
 
 
-def test_the_finetune_tag_repeats_the_context_cap():
-    """num_ctx n'est PAS herite par un Modelfile derive. Sans cette ligne, le
-    tag fine-tune retomberait au defaut d'Ollama et ferait deborder la carte."""
+def test_the_finetune_tag_repeats_the_context_cap_and_the_chatml_frame():
+    """RIEN n'est herite par un Modelfile derive : ni num_ctx, ni TEMPLATE, ni
+    les PARAMETER stop. Sans num_ctx la carte deborde. Sans cadre ChatML, le
+    modele genere jusqu'au bout de sa fenetre : le client abandonne a 90 s avec
+    ZERO token rendu et rien dans les logs ne dit pourquoi -- ce depot a deja
+    paye exactement ca sur le brain. Le tag stock bake bien un TEMPLATE
+    (Dockerfile.llm:78-81) ; le fine-tune doit le REPETER, pas en heriter."""
     recipe = DOCKERFILE[DOCKERFILE.index("FINETUNE_MODEL") :]
     assert recipe.count("PARAMETER num_ctx 4096") >= 1
+    assert 'PARAMETER stop "<|im_start|>"' in recipe
+    assert 'PARAMETER stop "<|im_end|>"' in recipe
+    assert "TEMPLATE" in recipe
+    for placeholder in ("{{ .System }}", "{{ .Prompt }}", "{{ .Response }}"):
+        assert placeholder in recipe
 ```
 
 Et étendre `BAKED_ARGS` dans `tests/deploy/test_llm_model_tag_is_baked.py` :
@@ -607,26 +595,37 @@ ARG ADAPTER_REPO=MissawB/otaku-qwen38-27b-adapter
 ADD https://huggingface.co/${ADAPTER_REPO}/resolve/main/otaku-adapter.gguf \
     /opt/gguf/otaku-adapter.gguf
 
-# num_ctx et les jetons d'arret sont REPETES, pas herites : un Modelfile derive
-# ne reprend pas les parametres de sa source, et num_ctx est le garde du budget
-# VRAM (256 KiB par token sur cette base).
+# num_ctx, les jetons d'arret ET le TEMPLATE sont REPETES, pas herites : un
+# Modelfile derive ne reprend AUCUN parametre de sa source. num_ctx est le garde
+# du budget VRAM (256 KiB par token sur cette base) ; sans le cadre ChatML, le
+# modele genere jusqu'au bout de sa fenetre, le client abandonne a 90 s avec zero
+# token rendu et rien dans les logs ne dit pourquoi. Le tag stock bake ce
+# TEMPLATE (Dockerfile.llm) -- c'est exactement celui-ci qu'on recopie.
 RUN ollama serve & \
     OLLAMA_PID=$!; \
     for _ in $(seq 1 30); do ollama list >/dev/null 2>&1 && break; sleep 1; done; \
     { \
-      echo "FROM $OLLAMA_MODEL"; \
-      echo "ADAPTER /opt/gguf/otaku-adapter.gguf"; \
-      echo "PARAMETER num_ctx 4096"; \
-      echo 'PARAMETER stop "<|im_start|>"'; \
-      echo 'PARAMETER stop "<|im_end|>"'; \
+      printf 'FROM %s\n' "$OLLAMA_MODEL"; \
+      printf 'ADAPTER /opt/gguf/otaku-adapter.gguf\n'; \
+      printf 'PARAMETER num_ctx 4096\n'; \
+      printf 'PARAMETER stop "<|im_start|>"\nPARAMETER stop "<|im_end|>"\n'; \
+      printf 'TEMPLATE """{{ if .System }}<|im_start|>system\n{{ .System }}<|im_end|>\n{{ end }}{{ if .Prompt }}<|im_start|>user\n{{ .Prompt }}<|im_end|>\n{{ end }}<|im_start|>assistant\n{{ .Response }}<|im_end|>\n"""\n'; \
     } > /tmp/Modelfile.otaku \
     && ollama create "$FINETUNE_MODEL" -f /tmp/Modelfile.otaku \
     && ollama show "$FINETUNE_MODEL" --modelfile > /tmp/otaku.shown \
     && grep -q 'num_ctx 4096' /tmp/otaku.shown \
     && grep -q 'ADAPTER' /tmp/otaku.shown \
+    && grep -q 'PARAMETER stop' /tmp/otaku.shown \
+    && grep -q 'TEMPLATE' /tmp/otaku.shown \
+    && grep -q 'im_end' /tmp/otaku.shown \
     && ollama list \
     && kill "$OLLAMA_PID"
 ```
+
+> Le probe de la Task 1 ecrit deja **exactement ce Modelfile** (`ADAPTER` mis a
+> part le chemin) : c'est ce qui rend son troisieme critere de verdict lisible.
+> Si l'un des deux change, l'autre doit suivre, sinon le verdict ne porte plus
+> sur la configuration servie.
 
 - [ ] **Step 4: Lancer les tests**
 
