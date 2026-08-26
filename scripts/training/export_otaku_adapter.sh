@@ -53,4 +53,12 @@ python "$WORK/llama.cpp/convert_lora_to_gguf.py" \
   --base "$BASE_HF_DIR" "$ADAPTER_DIR" --outfile "$OUT"
 
 ls -la "$OUT"
+
+# Enregistrement du tag AVANT la publication : c'est ce tag-la que la barriere
+# d'evaluation interroge (`evaluate_otaku_adapter.py --finetune`), et jusqu'ici
+# AUCUN script ne le creait -- la barriere serait partie en 404 Ollama a
+# l'heure 25. Le faire avant l'upload permet aussi de rendre le go/no-go avant
+# de publier quoi que ce soit.
+GGUF="$OUT" WORK="$WORK" bash "$REPO_ROOT/scripts/training/register_otaku_tag.sh"
+
 HF_TOKEN="$HF_TOKEN" hf upload "$REPO" "$OUT" "$(basename "$OUT")"

@@ -72,6 +72,15 @@ def _dockerfile_arg(name: str, fallback: str) -> str:
 
 
 STOCK_TAG = _dockerfile_arg("OLLAMA_MODEL", "qwen3.8:27b")
+# SOURCE UNIQUE du nom du tag fine-tune. Il etait ecrit en dur ici comme defaut
+# de `--finetune`, et AUCUN script du depot ne le creait : la barriere serait
+# partie en 404 Ollama a l'heure 25 -- un 404 que rien en aval ne distingue
+# d'une panne de service.
+# `scripts/training/register_otaku_tag.sh` demande cette valeur en lancant ce
+# script avec `--print-finetune-tag`, plutot que de la recopier. Derive du tag
+# stock, lui-meme lu dans deploy/Dockerfile.llm : renommer la base renomme le
+# fine-tune, et la barriere continue de comparer les deux bons tags.
+FINETUNE_TAG = f"otaku-{STOCK_TAG}"
 
 # Signature reelle de juillet : des chiffres colles A LA FIN d'un mot long
 # ("Eikichi1", "moins1400", "incontournable22"), ou colles apres une
@@ -318,10 +327,22 @@ def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser()
     p.add_argument("--base-url", default="http://127.0.0.1:11434")
     p.add_argument("--stock", default=STOCK_TAG)
-    p.add_argument("--finetune", default="otaku-qwen3.8:27b")
+    p.add_argument("--finetune", default=FINETUNE_TAG)
     p.add_argument("--held-out", default=HELD_OUT_DEFAULT)
     p.add_argument("--held-out-samples", type=int, default=HELD_OUT_SAMPLES)
+    # Les deux tags, imprimables, pour que les scripts shell les LISENT au lieu
+    # de les recopier (register_otaku_tag.sh). Traites avant toute autre chose :
+    # ces deux drapeaux ne touchent ni au reseau ni au jeu retenu.
+    p.add_argument("--print-finetune-tag", action="store_true")
+    p.add_argument("--print-stock-tag", action="store_true")
     args = p.parse_args(argv)
+
+    if args.print_finetune_tag:
+        print(args.finetune)
+        return 0
+    if args.print_stock_tag:
+        print(args.stock)
+        return 0
 
     # AVANT tout appel reseau : rien ne sert de charger 2 x 16,8 GiB pour
     # decouvrir ensuite que la moitie de la barriere n'a pas ses donnees.

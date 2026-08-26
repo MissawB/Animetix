@@ -330,3 +330,84 @@ def test_export_checks_the_adapter_as_a_TRAINED_one():
         "le garde est appelé sans --trained : un adaptateur inerte passe en "
         "avertissement au lieu d'être refusé."
     )
+
+
+# ---------------------------------------------------------------------------
+# Le tag du fine-tune : la barrière l'interrogeait, rien ne le créait.
+#
+# `evaluate_otaku_adapter.py --finetune` avait pour défaut `otaku-qwen3.8:27b`
+# écrit en dur, et AUCUN script du dépôt n'enregistrait ce tag. La barrière
+# serait partie en 404 Ollama à l'heure 25, après l'entraînement, la conversion
+# et la publication — un 404 que rien en aval ne distingue d'une panne de
+# service.
+# ---------------------------------------------------------------------------
+
+REGISTER = ROOT / "scripts" / "training" / "register_otaku_tag.sh"
+
+
+def test_the_finetune_tag_is_derived_from_the_stock_tag_not_retyped():
+    """Une seule source. Recopié à la main dans l'évaluateur ET dans le script
+    d'enregistrement, le nom du tag divergerait au premier renommage — et la
+    barrière interrogerait de nouveau un tag que rien ne crée."""
+    assert re.search(
+        r'FINETUNE_TAG\s*=\s*f"otaku-\{STOCK_TAG\}"', EVALUATOR_TEXT
+    ), "le tag du fine-tune n'est plus dérivé du tag stock lu dans Dockerfile.llm"
+    assert re.search(
+        r'"--finetune",\s*default=FINETUNE_TAG', EVALUATOR_TEXT
+    ), "le défaut de --finetune ne pointe plus sur la source unique"
+    assert (
+        '"otaku-qwen3.8:27b"' not in EVALUATOR_TEXT
+    ), "le tag est de nouveau écrit en dur dans l'évaluateur"
+
+
+def test_a_script_actually_registers_the_tag_the_gate_asks_for():
+    text = _read_or_fail(REGISTER)
+    assert "ollama create" in text, "aucun tag n'est créé"
+    assert "--print-finetune-tag" in text, (
+        "le script d'enregistrement ne demande pas son nom de tag à "
+        "l'évaluateur : la valeur est redevenue un doublon."
+    )
+    assert "otaku-qwen3.8" not in text, "le nom du tag est recopié en dur"
+
+
+def test_the_registered_modelfile_has_the_shape_the_image_bakes():
+    """Un Modelfile dérivé n'hérite ni de `TEMPLATE` ni des `PARAMETER stop`
+    (spec §1). Enregistrer le tag sans le cadre ChatML, c'est enregistrer un
+    tag qui génère jusqu'au bout de sa fenêtre — et la barrière mesurerait ça
+    plutôt que l'adaptateur."""
+    text = _read_or_fail(REGISTER)
+    end = text.index('} > "$MODELFILE"')
+    recipe = text[text.rindex("FROM", 0, end) : end]
+    assert "ADAPTER" in recipe
+    assert "PARAMETER num_ctx 4096" in recipe
+    assert 'PARAMETER stop "<|im_start|>"' in recipe
+    assert 'PARAMETER stop "<|im_end|>"' in recipe
+    assert "TEMPLATE" in recipe
+    assert "{{ .System }}" in recipe
+    assert "{{ .Prompt }}" in recipe
+    assert "{{ .Response }}" in recipe
+
+
+def test_the_registration_re_reads_what_ollama_actually_recorded():
+    """`ollama create` sort en 0 sur un Modelfile dont le quoting a avalé le
+    TEMPLATE. On relit donc l'enregistrement réel, ADAPTER compris : sans lui,
+    le tag existe et sert la base nue."""
+    text = _read_or_fail(REGISTER)
+    assert "--modelfile" in text
+    for needle in ("ADAPTER", "num_ctx 4096", "PARAMETER stop", "TEMPLATE", "im_end"):
+        assert re.search(
+            rf"grep -q '[^']*{re.escape(needle)}", text
+        ), f"l'enregistrement effectif n'est pas vérifié sur {needle}"
+
+
+def test_the_export_chain_registers_the_tag():
+    """Sinon l'étape existe et personne ne la lance : c'est exactement l'état
+    d'avant, avec un fichier de plus."""
+    assert "register_otaku_tag.sh" in EXPORT_TEXT
+
+
+def test_the_registration_checks_the_gguf_exists_before_calling_ollama():
+    """`ollama create` sur un ADAPTER absent échoue avec un message qui parle
+    de chemin, pas d'adaptateur."""
+    text = _read_or_fail(REGISTER)
+    assert re.search(r"\[ -f \"\$GGUF\" \]|-f \"\$GGUF\"", text)
