@@ -5,6 +5,7 @@ import base64
 from adapters.persistence.suwayomi_adapter import SuwayomiUnavailableError
 from animetix_project.logging_config import get_logger
 from core.config import settings as app_settings
+from core.domain.services.extension_catalog_service import CatalogueVideError
 from core.ports.compute_lifecycle_port import WakeState
 from core.utils.security import safe_http_request
 from dependency_injector.wiring import Provide, inject
@@ -164,27 +165,81 @@ def suwayomi_image_proxy(request):
 
 
 class SuwayomiSourcesView(APIView):
-    """Liste des sources de mangas installées dans Suwayomi."""
+    """Liste des sources installées, servie depuis le MIROIR local.
+
+    Quatre écrans la demandent — l'explorateur, la boîte de migration, la
+    découverte et le dépliage de langues — pour une liste qui ne bouge qu'à une
+    installation d'extension. La lire chez Suwayomi réveillait donc la VM à
+    chaque ouverture de page.
+
+    Le miroir n'est interrogé en amont que s'il est VIDE : un premier
+    remplissage doit bien venir de quelque part, et rendre une liste vide
+    ferait croire à un Suwayomi sans extension.
+    """
 
     permission_classes = [permissions.IsAuthenticatedOrReadOnly]
 
     @inject
     def __init__(
-        self, suwayomi_adapter=Provide[Container.persistence.suwayomi_adapter], **kwargs
+        self,
+        suwayomi_adapter=Provide[Container.persistence.suwayomi_adapter],
+        catalog=Provide[Container.core.extension_catalog_service],
+        **kwargs,
     ):
         super().__init__(**kwargs)
         self.suwayomi_adapter = suwayomi_adapter
+        self.catalog = catalog
 
     def get(self, request):
+        if self.catalog.last_synced() is not None:
+            return Response(self.catalog.sources())
+
         if not self.suwayomi_adapter:
             return Response(
                 {"error": "Suwayomi integration not configured"}, status=500
             )
         try:
-            sources = self.suwayomi_adapter.get_sources()
+            # Amorçage : on remplit le miroir au passage, pour que ce réveil
+            # soit le dernier que cette route provoque.
+            self.catalog.refresh()
+        except CatalogueVideError:
+            return Response([])
         except SuwayomiUnavailableError:
             return suwayomi_unreachable_response(request)
-        return Response(sources)
+        return Response(self.catalog.sources())
+
+
+class SuwayomiCatalogRefreshView(APIView):
+    """Rejoue le miroir depuis Suwayomi. RÉVEILLE la machine.
+
+    Compte requis : la règle de permission suit le coût, comme la découverte.
+    C'est le seul geste qui doit être fait après une installation ou une mise à
+    jour d'extension — rien ne le déclenche tout seul.
+    """
+
+    permission_classes = [permissions.IsAuthenticated]
+
+    @inject
+    def __init__(
+        self, catalog=Provide[Container.core.extension_catalog_service], **kwargs
+    ):
+        super().__init__(**kwargs)
+        self.catalog = catalog
+
+    def post(self, request):
+        try:
+            resultat = self.catalog.refresh()
+        except CatalogueVideError as exc:
+            # 409 et non 500 : la demande était valide, c'est l'état de l'amont
+            # qui l'empêche — et le miroir précédent est intact.
+            return Response(
+                {"error": "catalogue_vide", "message": str(exc)},
+                status=status.HTTP_409_CONFLICT,
+            )
+        except SuwayomiUnavailableError:
+            return suwayomi_unreachable_response(request)
+        resultat["synced_at"] = self.catalog.last_synced()
+        return Response(resultat)
 
 
 class SuwayomiSourceFiltersView(APIView):

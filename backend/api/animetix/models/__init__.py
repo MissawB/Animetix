@@ -13,6 +13,7 @@ from .ai_ml import (
     VoiceProfile,
 )
 from .catalog import MangaChapter, MangaPage, MediaItem, UserRecommendation
+from .extension_catalog import SuwayomiExtension, SuwayomiSource  # noqa: F401
 from .games import (
     Achievement,
     BossParticipation,
@@ -43,7 +44,7 @@ from .social import (
     Profile,
     SupportTicket,
 )
-from .source_binding import MangaExtensionIcon, MangaSourceBinding  # noqa: F401
+from .source_binding import MangaSourceBinding  # noqa: F401
 from .system import AdEvent, SiteConfiguration, TrackerConnection, WalletTransaction
 
 __all__ = [
@@ -56,8 +57,9 @@ __all__ = [
     "MangaCover",
     "MangaReadingProgress",
     "MangaTrackerLink",
-    "MangaExtensionIcon",
     "MangaSourceBinding",
+    "SuwayomiExtension",
+    "SuwayomiSource",
     "Profile",
     "Friendship",
     "Notification",

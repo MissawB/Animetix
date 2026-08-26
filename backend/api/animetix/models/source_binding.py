@@ -52,25 +52,3 @@ class MangaSourceBinding(models.Model):
 
     def __str__(self):
         return f"{self.manga.title} @ {self.source_name} ({self.lang})"
-
-
-class MangaExtensionIcon(models.Model):
-    """Le logo d'une extension Suwayomi, gardé chez nous.
-
-    Suwayomi ne sert ses icônes que sur un chemin à lui
-    (`/api/v1/extension/icon/<pkg>`) : les afficher en direct réveillerait la VM
-    à CHAQUE ouverture de fiche — précisément le levier de coût que le réveil à
-    la demande sert à éviter, et pour une image de 10 Ko.
-
-    On les capture donc pendant la découverte, qui réveille déjà la machine
-    légitimement, et on les sert ensuite depuis cette table. Une icône ne change
-    qu'à une mise à jour d'extension : la garder est sans risque.
-    """
-
-    pkg = models.CharField(max_length=200, primary_key=True)
-    content_type = models.CharField(max_length=64, default="image/png")
-    data = models.BinaryField()
-    fetched_at = models.DateTimeField(auto_now=True)
-
-    def __str__(self):
-        return f"icône {self.pkg} ({len(self.data)} octets)"

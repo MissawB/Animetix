@@ -574,6 +574,14 @@ class CoreServicesContainer(containers.DeclarativeContainer):
         suwayomi_adapter=persistence.suwayomi_adapter,
     )
 
+    extension_catalog_service = providers.Singleton(
+        LazyClass(
+            "core.domain.services.extension_catalog_service",
+            "ExtensionCatalogService",
+        ),
+        suwayomi_adapter=persistence.suwayomi_adapter,
+    )
+
     source_count_service = providers.Singleton(
         LazyClass(
             "core.domain.services.source_count_service",

@@ -30,16 +30,16 @@ class ExtensionIconService:
         """
         # Import tardif : c'est la convention du dépôt pour un service de
         # domaine qui touche l'ORM (cf. source_activation_service).
-        from animetix.models import MangaExtensionIcon
+        from animetix.models import SuwayomiExtension
 
         voulus = {p for p in pkgs if p}
         if not voulus:
             return set()
 
         deja = set(
-            MangaExtensionIcon.objects.filter(pkg__in=voulus).values_list(
-                "pkg", flat=True
-            )
+            SuwayomiExtension.objects.filter(
+                pkg__in=voulus, icon__isnull=False
+            ).values_list("pkg", flat=True)
         )
         ajoutees: Set[str] = set()
 
@@ -53,11 +53,11 @@ class ExtensionIconService:
             if not icone or not icone.get("data"):
                 continue
 
-            MangaExtensionIcon.objects.update_or_create(
+            SuwayomiExtension.objects.update_or_create(
                 pkg=pkg,
                 defaults={
-                    "content_type": icone.get("content_type") or "image/png",
-                    "data": icone["data"],
+                    "icon_content_type": icone.get("content_type") or "image/png",
+                    "icon": icone["data"],
                 },
             )
             ajoutees.add(pkg)

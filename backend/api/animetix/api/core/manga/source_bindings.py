@@ -15,7 +15,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from ....containers import Container
-from ....models import MangaExtensionIcon, MangaSourceBinding
+from ....models import MangaSourceBinding, SuwayomiExtension
 from ....serializers import MangaSourceBindingSerializer
 
 
@@ -160,9 +160,11 @@ class MangaExtensionIconView(APIView):
     permission_classes = [permissions.AllowAny]
 
     def get(self, request, pkg):
-        icone = MangaExtensionIcon.objects.filter(pkg=pkg).first()
-        if icone is None:
+        extension = SuwayomiExtension.objects.filter(pkg=pkg).first()
+        if extension is None or not extension.icon:
             return HttpResponse(status=404)
-        reponse = HttpResponse(bytes(icone.data), content_type=icone.content_type)
+        reponse = HttpResponse(
+            bytes(extension.icon), content_type=extension.icon_content_type
+        )
         reponse["Cache-Control"] = "public, max-age=604800"
         return reponse

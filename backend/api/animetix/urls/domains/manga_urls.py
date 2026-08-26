@@ -210,6 +210,11 @@ urlpatterns = [
         name="api_suwayomi_import",
     ),
     path(
+        "explore/suwayomi/catalog/refresh/",
+        api_views.SuwayomiCatalogRefreshView.as_view(),
+        name="api_suwayomi_catalog_refresh",
+    ),
+    path(
         "explore/suwayomi/extensions/",
         api_views.SuwayomiExtensionsListView.as_view(),
         name="api_suwayomi_extensions",

@@ -1001,6 +1001,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/explore/suwayomi/catalog/refresh/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Rejoue le miroir depuis Suwayomi. RÉVEILLE la machine.
+         *
+         *     Compte requis : la règle de permission suit le coût, comme la découverte.
+         *     C'est le seul geste qui doit être fait après une installation ou une mise à
+         *     jour d'extension — rien ne le déclenche tout seul.
+         */
+        post: operations["api_v1_explore_suwayomi_catalog_refresh_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/explore/suwayomi/downloads/": {
         parameters: {
             query?: never;
@@ -1220,7 +1243,18 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Liste des sources de mangas installées dans Suwayomi. */
+        /**
+         * @description Liste des sources installées, servie depuis le MIROIR local.
+         *
+         *     Quatre écrans la demandent — l'explorateur, la boîte de migration, la
+         *     découverte et le dépliage de langues — pour une liste qui ne bouge qu'à une
+         *     installation d'extension. La lire chez Suwayomi réveillait donc la VM à
+         *     chaque ouverture de page.
+         *
+         *     Le miroir n'est interrogé en amont que s'il est VIDE : un premier
+         *     remplissage doit bien venir de quelque part, et rendre une liste vide
+         *     ferait croire à un Suwayomi sans extension.
+         */
         get: operations["api_v1_explore_suwayomi_sources_retrieve"];
         put?: never;
         post?: never;
@@ -6416,6 +6450,24 @@ export interface operations {
         };
     };
     api_v1_explore_seichijunrei_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    api_v1_explore_suwayomi_catalog_refresh_create: {
         parameters: {
             query?: never;
             header?: never;
