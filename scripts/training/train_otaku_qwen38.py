@@ -196,9 +196,11 @@ config = SFTConfig(
     # Borne EXPLICITE. Sans elle, le pic memoire depend de l'exemple le plus
     # long du jeu : un debordement peut survenir des heures apres le depart, sur
     # un run paye a l'heure. 4096 n'est pas arbitraire -- c'est le `num_ctx` que
-    # deploy/Dockerfile.llm sert (garde du budget VRAM, 256 KiB par token sur
-    # cette base) ; entrainer au-dela apprendrait des longueurs que le service
-    # ne peut pas reproduire.
+    # deploy/Dockerfile.llm sert (garde du budget VRAM : 256 Mio de KV MESURES
+    # sur L4 a n_ctx 4096, et non les 1,0 Gio DERIVES que ce Dockerfile annonce
+    # encore -- corrige avec l'etape de bake du second tag, voir la spec) ;
+    # entrainer au-dela apprendrait des longueurs que le service ne peut pas
+    # reproduire.
     max_length=4096,
     gradient_checkpointing=True,
     learning_rate=2e-4,

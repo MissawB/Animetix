@@ -483,3 +483,52 @@ def test_the_training_refuses_an_adapter_that_learned_nothing():
     inert = tail.index("all_lora_b_zero")
     push = tail.index("trainer.push_to_hub()")
     assert inert < push, "le controle d'inertie arrive apres la publication"
+
+
+# --- La spec doit decrire la recette REELLE -------------------------------
+#
+# La spec annoncait « QLoRA via Unsloth » et en tirait ses deux chiffres
+# structurants : le plancher de 24 Go (« 40 Go laisse de la marge ») et
+# l'estimation 15-25 h / 20-50 $. Le script n'utilise PAS Unsloth -- c'est du
+# TRL + PEFT + bitsandbytes nu, choix assume et documente dans le plan. Une
+# spec qui decrit une autre pile fait planifier sur des chiffres qui ne sont
+# pas ceux de la pile qu'on va payer.
+
+SPEC_PATH = REPO_ROOT / "docs" / "specs" / "2026-08-26-otaku-finetune-qwen38-design.md"
+
+
+def test_the_spec_names_the_recipe_the_script_actually_implements():
+    spec = SPEC_PATH.read_text(encoding="utf-8")
+    assert "from trl import SFTConfig, SFTTrainer" in SCRIPT
+    # Le nom `unsloth/...` apparait dans le docstring comme DEPOT HF de la base
+    # d'un vieil adaptateur : c'est l'IMPORT qui dit la pile, pas une chaine.
+    assert not re.search(
+        r"^\s*(import|from)\s+unsloth", SCRIPT, re.MULTILINE
+    ), "le script s'est mis a Unsloth"
+    # La spec peut encore NOMMER Unsloth, mais seulement dans une note de
+    # correction (bloc `>`) qui explique pourquoi ce n'est PAS la pile. Toute
+    # mention en texte courant est une prescription.
+    prescriptions = [
+        line
+        for line in spec.splitlines()
+        if "unsloth" in line.lower() and not line.lstrip().startswith(">")
+    ]
+    assert not prescriptions, (
+        "la spec prescrit toujours Unsloth en texte courant alors que la "
+        f"recette est TRL : {prescriptions}"
+    )
+    assert re.search(
+        r"\bTRL\b", spec
+    ), "la spec ne nomme pas la pile reellement utilisee"
+
+
+def test_the_spec_does_not_keep_vram_numbers_from_another_stack():
+    """Le KV mesure sur L4 a num_ctx 4096 est de 256 Mio. La spec en annoncait
+    1,0 Gio -- quatre fois trop -- et batissait son budget dessus."""
+    spec = SPEC_PATH.read_text(encoding="utf-8")
+    assert (
+        "256 Mio" in spec or "256 MiB" in spec
+    ), "le budget VRAM de la spec ne porte pas la valeur mesuree du KV"
+    assert not re.search(
+        r"1,0 de KV", spec
+    ), "la spec garde le chiffre de KV non mesure (1,0 GiB)"
