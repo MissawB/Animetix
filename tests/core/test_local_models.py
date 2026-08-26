@@ -4,7 +4,11 @@ import importlib
 def test_canonical_defaults():
     from core.utils import local_models as lm
 
-    assert lm.LLM_OLLAMA_MODEL == "qwen2.5:7b-instruct"
+    # Le role LLM pointe qwen3.8:27b depuis l'extraction du service de texte
+    # (2026-08-26). Le litteral etait reste sur l'ancien tag : le test ne
+    # passait plus que sur un poste dont le .env epinglait encore
+    # LLM_MODEL_NAME=qwen2.5:7b-instruct, et aurait rougi en CI.
+    assert lm.LLM_OLLAMA_MODEL == "qwen3.8:27b"
     assert lm.LOCAL_TEXT_MODEL == "Qwen/Qwen3.5-9B"
     assert lm.DRAFT_TEXT_MODEL == "Qwen/Qwen2.5-0.5B-Instruct"
     assert lm.COMPACT_REASONING_MODEL == "WeiboAI/VibeThinker-3B"

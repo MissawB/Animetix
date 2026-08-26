@@ -66,12 +66,31 @@ logger = logging.getLogger("animetix.brain")
 API_KEY_NAME = "X-API-Key"
 api_key_header = APIKeyHeader(name=API_KEY_NAME, auto_error=False)
 
-EXPECTED_API_KEY = os.getenv("BRAIN_API_KEY")
+
+def _pick_api_key(llm_key: Optional[str], brain_key: Optional[str]) -> Optional[str]:
+    """Ce module est servi par DEUX images (Dockerfile.llm ET Dockerfile.brain,
+    revue 1 -- 2026-08-26) : chacune ne monte qu'un seul secret. LLM_API_KEY
+    est prioritaire (c'est le service texte, sur le chemin de chat critique) ;
+    BRAIN_API_KEY reste un repli valide pour l'image vision, qui ne monte que
+    celui-là.
+
+    Fonction pure -- séparée de la lecture d'env ci-dessous -- pour être
+    testable sans réimporter ce module (son import a un effet de bord,
+    `sys.exit(1)`, et sa fonction FastAPI capture le module comme un
+    singleton partagé par toute la suite de tests : un `importlib.reload`
+    depuis un test casserait silencieusement tous les autres fichiers de
+    test qui capturent `app`/`brain_engine` à la collecte).
+    """
+    return llm_key or brain_key
+
+
+EXPECTED_API_KEY = _pick_api_key(os.getenv("LLM_API_KEY"), os.getenv("BRAIN_API_KEY"))
 DEV_INSECURE_KEY = "dev-insecure-key-animetix-2026"
 
 if not EXPECTED_API_KEY or EXPECTED_API_KEY == DEV_INSECURE_KEY:
     logger.critical(
-        "FATAL: BRAIN_API_KEY non configurée ou non sécurisée. Le cerveau ne peut pas démarrer."
+        "FATAL: ni LLM_API_KEY ni BRAIN_API_KEY ne sont configurées (ou sécurisées)."
+        " Le service ne peut pas démarrer."
     )
     sys.exit(1)
 
@@ -91,8 +110,34 @@ from contextlib import asynccontextmanager  # noqa: E402
 api_base = os.getenv("LLM_API_BASE", "http://localhost:11434/v1")
 model_name = LLM_OLLAMA_MODEL
 
-# Initialisation de l'unité de calcul locale (Unified avec GPU)
+# Initialisation de l'unité de calcul locale (Unified avec GPU). Servi par DEUX
+# images (revue 1, correction 1 -- 2026-08-26) : `brain_engine` porte la vision
+# (CLIP, CCIP, SmolVLM -- ne dialent jamais Ollama) sur les deux, ET reste le
+# moteur de texte par défaut de /generate et /moderate sur animetix-llm, la
+# seule à poser SERVES_TEXT=1.
 brain_engine = UnifiedInferenceAdapter(api_base=api_base, model_name=model_name)
+
+# `Dockerfile.llm` pose SERVES_TEXT=1 ; `Dockerfile.brain` ne le pose pas.
+# brain_service.py est le MÊME module applicatif dans les deux images -- retirer
+# /generate et /moderate purement et simplement casserait animetix-llm, dont
+# c'est la seule raison d'être (correction 1, 2026-08-26 : la CI était restée
+# verte alors que le prochain build LLM aurait perdu sa route de génération).
+# Un 503 qui nomme le bon service est honnête ; une route absente ou un 500
+# mentiraient -- ce dépôt a déjà payé ce mensonge deux fois (health "online" sur
+# un moteur mort, tag qui 404 en silence).
+SERVES_TEXT = os.getenv("SERVES_TEXT") == "1"
+
+
+def _require_text_serving() -> None:
+    if not SERVES_TEXT:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=(
+                "Text generation is not served by this image. "
+                "Call animetix-llm instead."
+            ),
+        )
+
 
 # Un engine par modèle servi, construit à la demande et conservé. Les modèles sont
 # bakés dans l'image, donc la liste ne bouge pas de la vie du process.
@@ -209,12 +254,40 @@ async def add_telemetry_headers(request: Request, call_next):
 @app.get("/health")
 @handle_brain_errors
 def health():
-    return brain_engine.health_check()
+    """Ce module est servi par DEUX images : la réponse dépend du rôle.
+
+    **animetix-llm (`SERVES_TEXT=1`)** sert Ollama. On rend le verdict que le
+    moteur porte sur LUI-MÊME (`brain_engine.health_check()`), qui contient
+    `models` et applique `_downgrade_if_model_unserved` : c'est exactement le
+    mécanisme qui a rattrapé la panne `qwen3.5:9b` (tag non baké, 404 sur
+    chaque génération, /health « online » pendant six semaines). Rendre ici une
+    charge utile en dur le mettrait hors circuit, et `BrainAPIAdapter`, qui lit
+    `status` pour décider de la démotion, n'aurait plus rien à lire.
+
+    **animetix-brain (pas de `SERVES_TEXT`)** n'embarque plus Ollama depuis le
+    2026-08-26 : sonder un port qui n'existe plus répondrait "offline" à
+    perpétuité, et le routeur écarte un brain "offline" de la rotation en
+    entier -- ce qui emporterait la vision avec lui. Rien à sonder non plus :
+    CLIP/CCIP/SmolVLM se chargent paresseusement en mémoire via transformers,
+    il n'y a pas de processus séparé dont l'accessibilité se vérifie par un
+    ping HTTP. Si ce handler répond, le processus qui sert la vision est vivant
+    -- c'est tout ce que cette image a à déclarer. Pas de clé `models` : il n'y
+    a pas de serveur de modèles, et en annoncer une, fût-elle vide, serait un
+    mensonge de plus.
+
+    Dans les deux cas le corps porte la clé `status` que lit
+    `BrainAPIAdapter.health_check` (`remote_status = body.get("status",
+    "online")`) : ce contrat ne doit jamais mentir.
+    """
+    if SERVES_TEXT:
+        return brain_engine.health_check()
+    return {"status": "online", "engine": "vision", "role": "vision"}
 
 
 @app.post("/generate", dependencies=[Depends(verify_api_key)])
 @handle_brain_errors
 def generate(req: GenerateRequest):
+    _require_text_serving()
     res = engine_for(req.model).generate(
         req.prompt,
         req.system_prompt,
@@ -450,6 +523,14 @@ def generate_3d(req: Generate3DRequest):
 @app.post("/moderate", dependencies=[Depends(verify_api_key)])
 @handle_brain_errors
 def moderate(req: ModerateRequest):
+    """La modération est une capacité TEXTE (guardrail), pas de la vision : ce
+    handler n'est appelé que sur animetix-llm, où `brain_guardrail_adapter`
+    (containers/inference.py) envoie `model=GUARDRAIL_OLLAMA_MODEL` pour router
+    sur le petit modèle plutôt que sur le gros. `engine_for` restauré en
+    correction 1 (2026-08-26) -- il vit sur le même module que /generate, donc
+    la même garde `SERVES_TEXT` s'applique.
+    """
+    _require_text_serving()
     res = engine_for(req.model).moderate_content(req.text, req.categories or [])
     return {"moderation": res}
 

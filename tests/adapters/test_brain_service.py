@@ -24,6 +24,16 @@ from fastapi.testclient import TestClient
 # setdefault avoids clobbering a real key from the environment / CI secrets.
 os.environ.setdefault("BRAIN_API_KEY", "secure-test-key-brain-api")
 
+# SERVES_TEXT is read once, as a module-level global, at import time (only
+# Dockerfile.llm sets it in prod -- correction 1, 2026-08-26). This suite
+# exercises /generate and /moderate as the LLM image would see them, so it
+# must be "1" before the import below; individual tests that want the brain
+# image's 503 branch monkeypatch the module attribute instead of re-importing
+# (a reload would silently break every OTHER test file that already captured
+# `app`/`brain_engine` at collection -- see test_brain_service_api_key_source.py).
+os.environ.setdefault("SERVES_TEXT", "1")
+
+import adapters.inference.brain_service as brain_service_module  # noqa: E402
 from adapters.inference.brain_service import (  # noqa: E402
     EXPECTED_API_KEY,
     app,
@@ -63,7 +73,89 @@ def test_expected_api_key_loaded_from_env():
     assert EXPECTED_API_KEY == VALID_KEY
 
 
-# --- authentication ----------------------------------------------------------
+# --- health (no auth) --------------------------------------------------------
+
+
+def test_health_reports_the_vision_role_without_lying(monkeypatch):
+    monkeypatch.setattr(brain_service_module, "SERVES_TEXT", False)
+    resp = TestClient(app).get("/health")
+    assert resp.status_code == 200
+    body = resp.json()
+    # `BrainAPIAdapter.health_check` reads `status` from this body as
+    # `remote_status` and demotes the adapter out of rotation on anything
+    # other than "online" -- this contract must never break.
+    assert body["status"] == "online"
+    assert body["role"] == "vision"
+
+
+def test_health_no_longer_probes_a_model_server_on_the_brain_image(monkeypatch):
+    """Le brain n'embarque plus Ollama depuis le 2026-08-26 : si /health
+    sondait encore `brain_engine.health_check()` (qui dial /api/tags), il
+    répondrait "offline" à perpétuité une fois le serveur de modèles retiré,
+    et le routeur écarterait tout le brain -- vision comprise."""
+
+    def boom():
+        raise AssertionError(
+            "/health must not probe a model server -- none exists on this image"
+        )
+
+    monkeypatch.setattr(brain_service_module, "SERVES_TEXT", False)
+    monkeypatch.setattr(brain_engine, "health_check", boom)
+    resp = TestClient(app).get("/health")
+    assert resp.status_code == 200
+    assert resp.json()["status"] == "online"
+
+
+def test_health_on_the_brain_image_advertises_no_model_list(monkeypatch):
+    """`.models` est le contrat que lit le garde de déploiement du brain. Sur
+    l'image vision il n'y a AUCUN serveur de modèles : annoncer une liste,
+    fût-elle vide, serait un mensonge de plus dans un fichier qui en a déjà
+    payé deux."""
+    monkeypatch.setattr(brain_service_module, "SERVES_TEXT", False)
+    assert "models" not in TestClient(app).get("/health").json()
+
+
+# --- health on the LLM image: the payload must be the ENGINE's verdict -------
+
+
+def test_health_on_the_llm_image_reports_the_engine_verdict(monkeypatch):
+    """`brain_service` est le MÊME module sur les deux images. Sur animetix-llm
+    (SERVES_TEXT=1) il sert Ollama : rendre la charge utile de rôle vision en
+    dur y mettrait hors circuit `_downgrade_if_model_unserved` -- le mécanisme
+    même qui a rattrapé la panne `qwen3.5:9b` (tag non baké, 404 sur chaque
+    génération, /health « online » pendant six semaines)."""
+    monkeypatch.setattr(brain_service_module, "SERVES_TEXT", True)
+    monkeypatch.setattr(
+        brain_engine,
+        "health_check",
+        lambda: {"status": "online", "models": [{"name": "qwen3.8:27b"}]},
+    )
+    body = TestClient(app).get("/health").json()
+    assert body["status"] == "online"
+    assert [m["name"] for m in body["models"]] == ["qwen3.8:27b"]
+
+
+def test_health_on_the_llm_image_propagates_a_degraded_engine(monkeypatch):
+    """La démotion se joue ici : `BrainAPIAdapter.health_check` lit `status` et
+    sort l'adaptateur de la rotation sur toute valeur autre qu'« online ». Si
+    /health répondait « online » en dur, un moteur qui 404 resterait dans la
+    rotation."""
+    monkeypatch.setattr(brain_service_module, "SERVES_TEXT", True)
+    monkeypatch.setattr(
+        brain_engine,
+        "health_check",
+        lambda: {"status": "degraded", "models": []},
+    )
+    assert TestClient(app).get("/health").json()["status"] == "degraded"
+
+
+# --- authentication (generate) ------------------------------------------------
+#
+# Correction 1 (2026-08-26): /generate and /moderate were restored to this
+# shared module -- deleting them would have shipped animetix-llm, the ONLY
+# consumer of these two routes, with no way to generate text. What separates
+# the two images is SERVES_TEXT (Dockerfile.llm sets it, Dockerfile.brain does
+# not), tested below and in tests/deploy/test_brain_image_serves_a_model.py.
 
 
 def test_generate_requires_api_key(raw_client):
@@ -92,16 +184,25 @@ def test_generate_correct_api_key_accepted(raw_client, monkeypatch):
     assert resp.status_code == 200
 
 
-# --- health (no auth) --------------------------------------------------------
+# --- SERVES_TEXT: the brain image never sets it, animetix-llm always does ----
 
 
-def test_health_delegates_to_engine(monkeypatch):
-    monkeypatch.setattr(
-        brain_engine, "health_check", lambda: {"status": "online", "engine": "Unified"}
-    )
-    resp = TestClient(app).get("/health")
-    assert resp.status_code == 200
-    assert resp.json() == {"status": "online", "engine": "Unified"}
+def test_generate_503s_when_this_image_does_not_serve_text(client, monkeypatch):
+    """Simulates the brain image (no SERVES_TEXT=1): a 503 that names
+    animetix-llm is honest. A missing route or a 500 would lie about why the
+    call failed -- this repo has already paid for that twice (a /health that
+    said "online" over a dead engine, a model tag that 404ed in silence)."""
+    monkeypatch.setattr(brain_service_module, "SERVES_TEXT", False)
+    resp = client.post("/generate", json={"prompt": "hi"})
+    assert resp.status_code == 503
+    assert "animetix-llm" in resp.json()["detail"]
+
+
+def test_moderate_503s_when_this_image_does_not_serve_text(client, monkeypatch):
+    monkeypatch.setattr(brain_service_module, "SERVES_TEXT", False)
+    resp = client.post("/moderate", json={"text": "t", "categories": ["x"]})
+    assert resp.status_code == 503
+    assert "animetix-llm" in resp.json()["detail"]
 
 
 # --- generate: response shaping ----------------------------------------------

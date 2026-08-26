@@ -325,6 +325,12 @@ def ensure_service_accounts(mode, missing):
 SECRETS = [
     "DJANGO_SECRET_KEY",
     "BRAIN_API_KEY",
+    # Service de texte extrait du brain le 2026-08-26. settings.py leve
+    # ImproperlyConfigured en production sur la valeur par defaut : sans ce
+    # secret, il n'y a rien a monter et tout service en production meurt a
+    # l'import. Distinct de BRAIN_API_KEY a dessein -- chaque image GPU ne
+    # monte que le sien, et la vision continue de valider contre le sien.
+    "LLM_API_KEY",
     "TMDB_API_KEY",
     "DATABASE_URL",
     "REDIS_URL",
@@ -506,6 +512,7 @@ def print_out_of_scope():
         "  - Vertex AI Feature Store / Vector Search (flagged/simulated in code)\n"
         "  - Secret VALUES: add versions to the placeholder secrets above.\n"
         "  - BRAIN_API_URL on animetix-web: set by scripts/deploy/deploy_brain.py.\n"
+        "  - LLM_API_URL on animetix-web: set by the LLM deploy script (same dir).\n"
     )
 
 

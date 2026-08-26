@@ -1,0 +1,38 @@
+# deploy/probe/Dockerfile.ollama-probe
+# JETABLE au sens de son EXÉCUTION, pas de son existence : le fichier est
+# commité (il coûte 10 Mo à construire et resservira au prochain dépinnage
+# d'Ollama), le job Cloud Run qu'il produit est supprimé après chaque campagne.
+#
+# Objectif unique : répondre à "quel Ollama démarre en CUDA sur le driver
+# Cloud Run, et charge-t-il qwen3.8:27b ?" -- sans payer un build de 19 GB.
+# Le dépinnage d'Ollama est le seul changement de l'extraction dont l'échec est
+# SILENCIEUX : un Ollama qui refuse le GPU retombe sur CPU sans erreur, avec
+# pour seul symptôme de la lenteur. On le mesure ici, sur ~10 Mo, avant de
+# construire les ~19 Go.
+#
+# Procédure complète (build, job GPU, lecture du verdict) : Task 1 de
+# docs/plans/2026-08-26-llm-service-extraction.md.
+# Le contexte de build est `deploy/probe/` SEUL -- le probe n'a besoin d'aucune
+# source, et lui envoyer le dépôt entier coûterait des minutes d'upload pour
+# rien.
+FROM python:3.12-slim
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    curl ca-certificates zstd \
+    && rm -rf /var/lib/apt/lists/*
+
+# Passer une version explicite au build : `docker build --build-arg OLLAMA_VERSION=...`
+ARG OLLAMA_VERSION
+RUN curl -fsSL https://ollama.com/install.sh | OLLAMA_VERSION=${OLLAMA_VERSION} sh
+
+ENV OLLAMA_HOST=127.0.0.1:11434
+
+# Le probe pull au runtime (contrairement à l'image réelle qui bake) : on teste
+# la compatibilité, pas le cold start. Il sort en échec si le GPU n'est pas pris.
+CMD ["sh", "-c", "\
+  ollama serve & \
+  for _ in $(seq 1 60); do curl -fs http://127.0.0.1:11434/api/tags >/dev/null 2>&1 && break; sleep 1; done; \
+  ollama --version; \
+  ollama pull qwen3.8:27b; \
+  ollama run qwen3.8:27b 'dis bonjour' --verbose; \
+  sleep 5"]

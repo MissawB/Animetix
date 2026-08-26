@@ -7,6 +7,10 @@ payload via `**kwargs`, Pydantic JETTE tout champ non déclaré sur
 manquant ne casse rien de visible : le modèle génère alors à température 0.7
 sans `response_format`, rend de la prose une fois sur N, et une modération
 illisible est une modération sautée.
+
+Correction 1 (2026-08-26) : `/generate` est resté dans le module partagé --
+seule `animetix-llm` le sert réellement (`SERVES_TEXT=1`), donc ce fichier pose
+le drapeau avant l'import pour exercer la route telle que l'image LLM la voit.
 """
 
 import os
@@ -17,6 +21,7 @@ from fastapi.testclient import TestClient
 
 # brain_service.py appelle sys.exit(1) à l'import si BRAIN_API_KEY manque.
 os.environ.setdefault("BRAIN_API_KEY", "test-env-key-12345")
+os.environ.setdefault("SERVES_TEXT", "1")
 
 from adapters.inference.brain_service import (  # noqa: E402
     GenerateRequest,

@@ -31,17 +31,43 @@ gcp_services:
       - "HF_TOKEN=HF_TOKEN:latest"
     env_vars:
       DJANGO_ENV: "production"
-      LLM_API_BASE: "http://localhost:11434/v1"
-      # No LLM_MODEL_NAME here, deliberately. The served tag has exactly one
-      # source of truth: LLM_OLLAMA_MODEL in backend/core/utils/local_models.py,
-      # which defaults to the `qwen2.5:7b-instruct` that Dockerfile.brain bakes.
-      # This key used to pin `qwen3.5:9b`, a tag no brain image registers with
-      # Ollama -- Ollama 404s on an unknown tag, so every generation failed while
-      # /health (a reachability probe) still said online. Overriding here is what
-      # let the manifest drift away from the image. To flip to the other baked
-      # tag (`otaku-qwen:7b`) without a rebuild, use --update-env-vars on the
-      # service rather than reintroducing the drift.
+      # No LLM_API_BASE / LLM_MODEL_NAME here, deliberately (correction 1,
+      # 2026-08-26). Ollama left this image with the text-generation extraction
+      # to animetix-llm: LLM_API_BASE used to point at 127.0.0.1:11434, a port
+      # nothing listens on anymore. brain_service.py refuses /generate and
+      # /moderate on this image via SERVES_TEXT (unset here, "1" on
+      # Dockerfile.llm) regardless of what api_base its OpenAI-compatible
+      # client would dial, so leaving it unset costs nothing and stops the
+      # config from implying this image still serves text.
       GCP_MODELS_MOUNT_PATH: "/mnt/models"
+
+  llm:
+    name: "animetix-llm"
+    region: "europe-west1"
+    image_base: "europe-west9-docker.pkg.dev/animetix/animetix-repo/llm"
+    service_account: "836616987676-compute@developer.gserviceaccount.com"
+    vpc_network: "default"
+    vpc_subnet: "default"
+    gpu: 1
+    gpu_type: "nvidia-l4"
+    # 8 CPU / 32 GiB : le plancher L4 est 4/16Gi, mais streamer 18 GB de poids
+    # vers la VRAM avec 16 GiB de RAM système est inutilement serré, et la doc
+    # Cloud Run recommande ce couple pour une L4.
+    cpu: 8
+    memory: "32Gi"
+    min_instances: 0
+    max_instances: 3
+    port: 7861
+    secrets:
+      - "LLM_API_KEY=LLM_API_KEY:latest"
+    env_vars:
+      DJANGO_ENV: "production"
+      LLM_API_BASE: "http://localhost:11434/v1"
+      # Pas de LLM_MODEL_NAME ici, délibérément -- même raison que sur le brain.
+      # Le tag servi a une source de vérité unique : LLM_OLLAMA_MODEL dans
+      # backend/core/utils/local_models.py, que Dockerfile.llm bake. Pinner ici
+      # est exactement ce qui a laissé le manifeste dériver de l'image et
+      # produit des 404 sur toute génération pendant que /health disait online.
 
   jobs:
     region: "europe-west9"

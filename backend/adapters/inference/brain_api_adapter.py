@@ -14,7 +14,7 @@ from core.domain.entities.ai_schemas import (
 from core.domain.exceptions import ConfigurationError
 from core.ports.inference_port import InferencePort
 from core.ports.usage_port import UsagePort
-from core.utils.inference_config import check_brain_config
+from core.utils.inference_config import check_llm_config
 from core.utils.security import safe_http_request
 
 logger = logging.getLogger("animetix.inference.brain")
@@ -33,20 +33,51 @@ class BrainAPIAdapter(
         api_key: Optional[str] = None,
         usage_port: Optional[UsagePort] = None,
         model: Optional[str] = None,
+        vision_api_url: Optional[str] = None,
+        vision_api_key: Optional[str] = None,
     ):
         super().__init__(usage_port=usage_port)
-        self.api_url = api_url or os.getenv("BRAIN_API_URL")
-        config_error = check_brain_config(self.api_url)
+        # Revue 1 (2026-08-26) : le repli d'environnement visait BRAIN_API_URL.
+        # Le conteneur passe déjà api_url=os.getenv("LLM_API_URL", "") -- une
+        # chaîne VIDE si la variable manque -- donc ce repli composait
+        # SILENCIEUSEMENT le brain (une chaîne vide est falsy) et
+        # check_llm_config validait une URL de brain bien formée sans rien
+        # lever. Le repli vise désormais LLM_API_URL/LLM_API_KEY : sans eux,
+        # l'adaptateur échoue bruyamment plutôt que de dialer le mauvais
+        # service.
+        self.api_url = api_url or os.getenv("LLM_API_URL")
+        config_error = check_llm_config(self.api_url)
         if config_error:
             raise ConfigurationError(config_error)
-        self.api_key = api_key or os.getenv("BRAIN_API_KEY")
+        self.api_key = api_key or os.getenv("LLM_API_KEY")
         # Tag servi par le brain pour CET adaptateur. None = le modèle par défaut du
         # brain. Permet d'épingler un rôle (modération) sur un modèle plus petit sans
         # dupliquer l'adaptateur ni router côté serveur.
         self.model = model
+        # `BrainAPICapabilitiesMixin` (vision/audio/3D/manga) n'a PAS déménagé
+        # avec le texte : ces routes restent servies par le brain. Sans
+        # vision_api_url explicite, repli sur api_url pour ne pas casser les
+        # constructions existantes (adaptateur texte-seul, tests).
+        self.vision_api_url = vision_api_url or self.api_url
+        # Revue finale (2026-08-26) : la découpe ne portait que sur l'URL. Les
+        # deux images valident contre DEUX secrets distincts (`_pick_api_key`
+        # dans brain_service.py : l'image LLM ne monte que LLM_API_KEY, l'image
+        # vision que BRAIN_API_KEY), donc envoyer une clé unique aux deux
+        # destinations = 401 sur les 28 routes de `BrainAPICapabilitiesMixin`.
+        # Symétrique de `vision_api_url` : repli sur `api_key` pour que les
+        # constructions mono-service (tests, adaptateur texte-seul) ne changent
+        # pas de comportement.
+        self.vision_api_key = vision_api_key or self.api_key
 
-    def _get_headers(self) -> Dict[str, str]:
-        return {"X-API-Key": self.api_key} if self.api_key else {}
+    def _get_headers(self, api_key: Optional[str] = None) -> Dict[str, str]:
+        """En-têtes pour la destination visée. Sans argument : la clé texte.
+
+        L'argument existe parce que cet adaptateur parle à DEUX services. Le
+        défaut reste la clé texte : `stream_generate`, `astream_generate` et
+        `health_check` composent tous `self.api_url`.
+        """
+        key = self.api_key if api_key is None else api_key
+        return {"X-API-Key": key} if key else {}
 
     @staticmethod
     def _b64(data: bytes) -> str:
@@ -59,6 +90,7 @@ class BrainAPIAdapter(
         key: Optional[str] = None,
         *,
         what: str,
+        base_url: Optional[str] = None,
     ) -> Any:
         """Le seul point de sortie HTTP pour les appels de données.
 
@@ -77,12 +109,18 @@ class BrainAPIAdapter(
         transport d'un `InferenceNotImplementedError`, et les tests de cet
         adaptateur attendent l'exception d'origine.
         """
+        # `base_url` n'est passé QUE par `BrainAPICapabilitiesMixin`, et
+        # toujours avec `self.vision_api_url` : sa présence identifie donc une
+        # route vision, qui doit porter la clé du brain. La clé suit la
+        # destination, sinon le service d'en face rejette en 401.
         try:
             response = safe_http_request(
                 "POST",
-                f"{self.api_url}{path}",
+                f"{base_url or self.api_url}{path}",
                 json=body,
-                headers=self._get_headers(),
+                headers=self._get_headers(
+                    self.vision_api_key if base_url is not None else self.api_key
+                ),
             )
             response.raise_for_status()
             data = response.json()
@@ -268,11 +306,21 @@ class BrainAPIAdapter(
             with_latency=True,
             ok_extra=lambda res: {"remote_status": res.json().get("status", "online")},
         )
-        # A 200 only proves the brain's FastAPI answered. The brain grades ITS
-        # OWN engine in the body (e.g. "degraded" when Ollama does not serve the
-        # configured model), and that verdict is the one that matters: trusting
-        # the status code alone is what kept a brain that 404ed on every
-        # generation in the FallbackAdapter rotation.
+        # `self.api_url` is the TEXT service (animetix-llm since 2026-08-26), so
+        # this probe grades the adapter's generation path, not the vision one.
+        #
+        # A 200 only proves that service's FastAPI answered. It grades ITS OWN
+        # engine in the body (`brain_service.health()` returns
+        # `brain_engine.health_check()` when SERVES_TEXT is set, which is
+        # "degraded" when Ollama does not serve the configured model), and that
+        # verdict is the one that matters: trusting the status code alone is
+        # what kept a service that 404ed on every generation in the
+        # FallbackAdapter rotation.
+        #
+        # This comment was momentarily false: the shared module returned a
+        # hard-coded vision payload on BOTH images, so `remote_status` was
+        # always "online" and the demotion below could never fire. Restored in
+        # the final review of the extraction branch.
         # Only an explicit, well-formed negative verdict demotes the adapter: a
         # body that could not be parsed is missing evidence, not bad news.
         remote = probe.get("remote_status")

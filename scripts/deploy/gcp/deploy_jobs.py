@@ -122,46 +122,64 @@ def main():
         ]
     )
 
-    # BRAIN_API_URL is REQUIRED at import time (containers/inference.py runs
-    # validate_inference_config on django.setup()), so the jobs crash without it.
-    brain_api_url = os.getenv("BRAIN_API_URL", "").strip()
-    if not brain_api_url:
-        res = run_command(
-            [
-                "gcloud",
-                "run",
-                "services",
-                "describe",
-                config["gcp_services"].get("web", {}).get("name", "animetix-web"),
-                f"--region={config['global']['regions']['web']}",
-                f"--project={project_id}",
-                "--format=json",
-            ],
-            check=False,
-        )
-        try:
-            svc = json.loads(res.stdout or "{}")
-            envs = svc["spec"]["template"]["spec"]["containers"][0].get("env", [])
-            brain_api_url = next(
-                (e.get("value", "") for e in envs if e.get("name") == "BRAIN_API_URL"),
-                "",
-            ).strip()
-        except (json.JSONDecodeError, KeyError, IndexError, TypeError):
-            brain_api_url = ""
-    if not brain_api_url:
-        print(
-            "ERROR: could not resolve BRAIN_API_URL (not in env and not found on the "
-            "animetix-web service). Deploy the web service + deploy_brain.py first, "
-            "or set BRAIN_API_URL=... before running this script.\n"
-            "The jobs would crash on django.setup() without it."
-        )
-        sys.exit(1)
+    # DEUX URL, pas une (revue finale, 2026-08-26). LLM_API_URL est celle que
+    # validate_inference_config exige et que le Singleton d'inference construit
+    # a django.setup() ; BRAIN_API_URL reste indispensable a la vision
+    # (`vision_api_url`) et aux pipelines de synchro. Une seule manquante et les
+    # 8 jobs meurent a l'import, en pleine nuit, dans des logs que personne ne
+    # lit.
+    web_service = config["gcp_services"].get("web", {}).get("name", "animetix-web")
+
+    def _resolve_url(var_name, hint):
+        value = os.getenv(var_name, "").strip()
+        if not value:
+            res = run_command(
+                [
+                    "gcloud",
+                    "run",
+                    "services",
+                    "describe",
+                    web_service,
+                    f"--region={config['global']['regions']['web']}",
+                    f"--project={project_id}",
+                    "--format=json",
+                ],
+                check=False,
+            )
+            try:
+                svc = json.loads(res.stdout or "{}")
+                envs = svc["spec"]["template"]["spec"]["containers"][0].get("env", [])
+                value = next(
+                    (e.get("value", "") for e in envs if e.get("name") == var_name),
+                    "",
+                ).strip()
+            except (json.JSONDecodeError, KeyError, IndexError, TypeError):
+                value = ""
+        if not value:
+            print(
+                f"ERROR: could not resolve {var_name} (not in env and not found on "
+                f"the {web_service} service). {hint}\n"
+                f"Set {var_name}=... before running this script.\n"
+                "The jobs would crash on django.setup() without it."
+            )
+            sys.exit(1)
+        return value
+
+    brain_api_url = _resolve_url(
+        "BRAIN_API_URL",
+        "Deploy the web service + deploy_brain.py first.",
+    )
+    llm_api_url = _resolve_url(
+        "LLM_API_URL",
+        "Deploy the web service + deploy_llm.py first.",
+    )
 
     # Write env vars to a YAML file to avoid Windows shell escaping/comma issues
     env_vars_data = {
         "ALLOWED_HOSTS": "*.run.app,missawb-animetix-web.hf.space,localhost,127.0.0.1",
         "DJANGO_ENV": "production",
         "BRAIN_API_URL": brain_api_url,
+        "LLM_API_URL": llm_api_url,
         "DJANGO_DB_USE_IAM": "false",
         "SENTRY_DSN": "https://16adfd8a3ea5046c55ba1c7a4a919619@o4511298977202176.ingest.de.sentry.io/4511298998894672",
     }
@@ -174,6 +192,10 @@ def main():
         secrets = (
             "DJANGO_SECRET_KEY=DJANGO_SECRET_KEY:latest,"
             "BRAIN_API_KEY=BRAIN_API_KEY:latest,"
+            # DJANGO_ENV=production ci-dessus => settings.py leve
+            # ImproperlyConfigured si LLM_API_KEY vaut encore la cle de dev.
+            # Sans ce montage, les 8 jobs meurent a django.setup().
+            "LLM_API_KEY=LLM_API_KEY:latest,"
             "TMDB_API_KEY=TMDB_API_KEY:latest,"
             "DATABASE_URL=DATABASE_URL:latest,"
             "REDIS_URL=REDIS_URL:latest,"

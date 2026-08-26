@@ -20,15 +20,41 @@ def _http_resp(status_code):
 # --- monitor_inference_health -------------------------------------------
 
 
+# La sonde POST /generate : depuis l'extraction du LLM (2026-08-26) cette route
+# n'est servie QUE par animetix-llm. Rester sur l'URL du brain, c'était un 503
+# permanent et ~24 réveils de GPU par jour -- `monitor_inference_health` tourne
+# dans le workflow HORAIRE.
+
+
 def test_monitor_health_warns_when_url_unset(monkeypatch):
+    monkeypatch.delenv("LLM_API_URL", raising=False)
     monkeypatch.delenv("BRAIN_API_URL", raising=False)
-    assert rlhf.monitor_inference_health() == "⚠️ BRAIN_API_URL non configuré."
+    assert rlhf.monitor_inference_health() == "⚠️ LLM_API_URL non configuré."
+
+
+def test_monitor_health_ignores_the_brain_url_entirely(monkeypatch):
+    """Le brain ne sert plus /generate : une URL de brain seule ne doit PAS
+    suffire à lancer la sonde, sinon elle réveille une L4 pour un 503."""
+    monkeypatch.delenv("LLM_API_URL", raising=False)
+    monkeypatch.setenv("BRAIN_API_URL", "http://brain.local")
+    assert rlhf.monitor_inference_health() == "⚠️ LLM_API_URL non configuré."
+
+
+def test_monitor_health_sends_the_llm_key_not_the_brain_key(monkeypatch, mocker):
+    monkeypatch.setenv("LLM_API_URL", "http://llm.local")
+    monkeypatch.setenv("LLM_API_KEY", "llm-key")
+    monkeypatch.setenv("BRAIN_API_KEY", "brain-key")
+    spy = mocker.patch.object(rlhf, "safe_http_request", return_value=_http_resp(200))
+
+    rlhf.monitor_inference_health()
+
+    assert spy.call_args.kwargs["headers"]["X-API-Key"] == "llm-key"
 
 
 def test_monitor_health_online_appends_generate_and_reports_latency(
     monkeypatch, mocker
 ):
-    monkeypatch.setenv("BRAIN_API_URL", "http://brain.local")
+    monkeypatch.setenv("LLM_API_URL", "http://llm.local")
     spy = mocker.patch.object(rlhf, "safe_http_request", return_value=_http_resp(200))
 
     result = rlhf.monitor_inference_health()
@@ -36,20 +62,20 @@ def test_monitor_health_online_appends_generate_and_reports_latency(
     assert result["status"] == "🟢 Online"
     assert isinstance(result["latency"], float) and result["latency"] >= 0
     # URL must get /generate suffix appended.
-    assert spy.call_args.args[1] == "http://brain.local/generate"
+    assert spy.call_args.args[1] == "http://llm.local/generate"
 
 
 def test_monitor_health_keeps_generate_suffix_when_present(monkeypatch, mocker):
-    monkeypatch.setenv("BRAIN_API_URL", "http://brain.local/generate")
+    monkeypatch.setenv("LLM_API_URL", "http://llm.local/generate")
     spy = mocker.patch.object(rlhf, "safe_http_request", return_value=_http_resp(200))
 
     rlhf.monitor_inference_health()
 
-    assert spy.call_args.args[1] == "http://brain.local/generate"
+    assert spy.call_args.args[1] == "http://llm.local/generate"
 
 
 def test_monitor_health_reports_error_status_on_non_200(monkeypatch, mocker):
-    monkeypatch.setenv("BRAIN_API_URL", "http://brain.local")
+    monkeypatch.setenv("LLM_API_URL", "http://llm.local")
     mocker.patch.object(rlhf, "safe_http_request", return_value=_http_resp(503))
 
     result = rlhf.monitor_inference_health()
@@ -59,7 +85,7 @@ def test_monitor_health_reports_error_status_on_non_200(monkeypatch, mocker):
 
 
 def test_monitor_health_offline_on_exception(monkeypatch, mocker):
-    monkeypatch.setenv("BRAIN_API_URL", "http://brain.local")
+    monkeypatch.setenv("LLM_API_URL", "http://llm.local")
     mocker.patch.object(
         rlhf, "safe_http_request", side_effect=RuntimeError("conn refused")
     )

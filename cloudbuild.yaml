@@ -1,5 +1,5 @@
 # Unified Cloud Build config file supporting multi-target selective builds.
-# Set _BUILD_TARGET to 'web', 'brain', 'dataflow', or 'all' (default).
+# Set _BUILD_TARGET to 'web', 'brain', 'llm', 'dataflow', or 'all' (default).
 substitutions:
   _TAG: latest
   _BUILD_TARGET: all
@@ -118,6 +118,30 @@ steps:
           docker push europe-west9-docker.pkg.dev/animetix/animetix-repo/brain:${_TAG}
         else
           echo "Skipping brain build"
+        fi
+
+  # --- LLM Image Build & Push ---
+  # Volontairement HORS du target `all` : l'image pèse ~19 GB (poids de
+  # qwen3.8:27b bakés) et un build générique n'a aucune raison de la payer.
+  # Elle ne se construit que sur demande explicite, comme elle ne se déploie
+  # qu'à la main.
+  - name: 'gcr.io/cloud-builders/docker'
+    id: 'build-llm'
+    entrypoint: 'bash'
+    args:
+      - '-c'
+      - |
+        if [ "${_BUILD_TARGET}" = "llm" ]; then
+          docker pull europe-west9-docker.pkg.dev/animetix/animetix-repo/llm:latest || true
+          docker build --pull \
+            --cache-from europe-west9-docker.pkg.dev/animetix/animetix-repo/llm:latest \
+            -t europe-west9-docker.pkg.dev/animetix/animetix-repo/llm:latest \
+            -t europe-west9-docker.pkg.dev/animetix/animetix-repo/llm:${_TAG} \
+            -f deploy/Dockerfile.llm .
+          docker push europe-west9-docker.pkg.dev/animetix/animetix-repo/llm:latest
+          docker push europe-west9-docker.pkg.dev/animetix/animetix-repo/llm:${_TAG}
+        else
+          echo "Skipping llm build"
         fi
 
   # --- Dataflow Image Build & Push ---

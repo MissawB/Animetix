@@ -3,8 +3,12 @@
 Pure helpers (no network, no DNS) so they are safe to run at container import
 and trivially unit-testable. Policy:
 
-- BRAIN_API_URL is REQUIRED (the managed central API has no sensible local
-  default), so absence is an error.
+- LLM_API_URL is REQUIRED (the managed text service has no sensible local
+  default), so absence is an error. It used to be BRAIN_API_URL: text
+  generation moved to `animetix-llm` on 2026-08-26, and validating the brain's
+  URL while the adapter dialed the LLM's meant a perfectly valid config could
+  fail -- and an invalid one could pass -- with a message naming the wrong
+  variable to whoever was deploying.
 - unified (Ollama) and google_genai are designed to DEGRADE GRACEFULLY in the
   fallback chain, so a totally absent config is fine; we only flag a config
   that is PRESENT BUT INVALID (a malformed LLM_API_BASE, a blank GEMINI_API_KEY).
@@ -26,12 +30,17 @@ def _is_wellformed_http_url(value: str) -> bool:
     return parsed.scheme in ("http", "https") and bool(parsed.netloc)
 
 
-def check_brain_config(api_url: Optional[str]) -> Optional[str]:
-    """BRAIN_API_URL is required; if present it must be a well-formed http(s) URL."""
+def check_llm_config(api_url: Optional[str]) -> Optional[str]:
+    """LLM_API_URL is required; if present it must be a well-formed http(s) URL.
+
+    The message names LLM_API_URL because that is the variable whose absence
+    breaks the boot. It said BRAIN_API_URL until the final review of the
+    extraction branch, which sent whoever read it looking at the wrong service.
+    """
     if _is_blank(api_url):
-        return "BRAIN_API_URL is not configured"
+        return "LLM_API_URL is not configured"
     if not _is_wellformed_http_url(api_url):  # type: ignore[arg-type]
-        return f"BRAIN_API_URL is malformed (expected http(s) URL): {api_url!r}"
+        return f"LLM_API_URL is malformed (expected http(s) URL): {api_url!r}"
     return None
 
 
@@ -77,7 +86,7 @@ def validate_inference_config() -> None:
     ConfigurationError listing every problem (better DX than failing on the
     first missing one). Raises nothing when the config is coherent."""
     problems: List[Optional[str]] = [
-        check_brain_config(os.getenv("BRAIN_API_URL")),
+        check_llm_config(os.getenv("LLM_API_URL")),
         check_unified_config(os.getenv("LLM_API_BASE")),
         check_google_genai_config(os.getenv("GEMINI_API_KEY")),
     ]

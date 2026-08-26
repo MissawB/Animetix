@@ -31,8 +31,16 @@ logger = logging.getLogger("animetix." + __name__)
 if os.getenv("WANDB_API_KEY"):
     wandb.login(key=os.getenv("WANDB_API_KEY"))
 
-BRAIN_URL = os.getenv("BRAIN_API_URL", "http://127.0.0.1:7861")
-BRAIN_API_KEY = os.getenv("BRAIN_API_KEY", "dev-insecure-key-animetix-2026")
+# Le brain n'embarque plus de serveur de modèles depuis l'extraction du LLM
+# (2026-08-26) : la génération de texte vit sur animetix-llm. Le repli reste
+# local -- il vise un Ollama de poste de dev.
+LLM_URL = os.getenv("LLM_API_URL", "http://127.0.0.1:7861")
+# LLM_API_KEY d'abord (c'est desormais animetix-llm qui sert /generate et
+# valide contre elle) ; repli sur BRAIN_API_KEY tant que le secret n'est pas
+# monte sur le nouveau service.
+LLM_API_KEY = os.getenv("LLM_API_KEY") or os.getenv(
+    "BRAIN_API_KEY", "dev-insecure-key-animetix-2026"
+)
 
 # Test set extracted from dataset
 TEST_SET = [
@@ -82,15 +90,13 @@ async def evaluate_model(engine_name: str, config: Dict):
         try:
             # Assurez-vous que l'URL se termine par /generate
             actual_url = (
-                BRAIN_URL
-                if BRAIN_URL.endswith("/generate")
-                else f"{BRAIN_URL}/generate"
+                LLM_URL if LLM_URL.endswith("/generate") else f"{LLM_URL}/generate"
             )
             response = safe_http_request(
                 "POST",
                 actual_url,
                 json={"prompt": q, "system_prompt": "Tu es un expert en Anime/Manga."},
-                headers={"X-API-Key": BRAIN_API_KEY},
+                headers={"X-API-Key": LLM_API_KEY},
                 timeout=60,
                 allow_internal=True,
             )
@@ -201,14 +207,12 @@ async def evaluate_model(engine_name: str, config: Dict):
 async def main():
     # 1. Tester le moteur actuel (Local Expert s'il est chargé)
     # On vérifie quel moteur est actif via le health check
-    health_url = (
-        BRAIN_URL.replace("/generate", "") if "/generate" in BRAIN_URL else BRAIN_URL
-    )
+    health_url = LLM_URL.replace("/generate", "") if "/generate" in LLM_URL else LLM_URL
     if not health_url.endswith("/health"):
         health_url = f"{health_url}/health"
 
     res = safe_http_request(
-        "GET", health_url, headers={"X-API-Key": BRAIN_API_KEY}, allow_internal=True
+        "GET", health_url, headers={"X-API-Key": LLM_API_KEY}, allow_internal=True
     )
     engine = res.json().get("engine", "unknown")
 

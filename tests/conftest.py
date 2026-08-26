@@ -4,12 +4,21 @@ import sys
 
 os.environ["DJANGO_ALLOW_ASYNC_UNSAFE"] = "true"
 
-# BrainAPIAdapter.__init__ raises ConfigurationError when BRAIN_API_URL is unset
-# (it is required — no sensible local default). The DI fallback chain constructs
+# BrainAPIAdapter.__init__ raises ConfigurationError when its URL is unset (it
+# is required — no sensible local default). The DI fallback chain constructs
 # every adapter eagerly, so any test that builds the inference chain needs a
 # syntactically-valid dummy URL; no real HTTP is performed at construction.
 # setdefault keeps a real value (dev .env / CI secret) when one is provided.
+#
+# Since the LLM extraction (review 1, 2026-08-26) the container's
+# `brain_api_adapter`/`brain_guardrail_adapter` providers compose LLM_API_URL
+# for text (BRAIN_API_URL only backs `vision_api_url` now) — without this,
+# any test that builds the eager fallback chain with local inference disabled
+# (e.g. PersonalizationMiddleware in the vertex tests) hits
+# "BRAIN_API_URL is not configured" despite BRAIN_API_URL being set, because
+# it is LLM_API_URL that construction actually needs.
 os.environ.setdefault("BRAIN_API_URL", "http://localhost:5000")
+os.environ.setdefault("LLM_API_URL", "http://localhost:5000")
 
 if sys.platform == "win32":
     # Fail-fast : on impose la Proactor loop et on laisse toute erreur remonter,

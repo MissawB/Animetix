@@ -1,0 +1,124 @@
+# ---------------------------------------------------------------------------
+# animetix-llm — le service de génération de texte.
+#
+# Extrait du brain le 2026-08-26 : qwen3.8:27b pèse 18 GB et la L4 du brain
+# n'avait que ~11.8 GiB disponibles au pic (trois modèles Ollama résidents plus
+# CLIP, CCIP et SmolVLM). Ici Qwen3.8 est seul sur sa carte avec le guardrail.
+#
+# Pas d'étage de bake GGUF : ils n'existaient que pour le fine-tune otaku,
+# abandonné. On économise ~90 min de build.
+# ---------------------------------------------------------------------------
+FROM python:3.12-slim AS llm-builder
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential gcc libpq-dev libsndfile1 ffmpeg zstd \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+RUN python -m venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
+
+COPY requirements-brain.txt .
+RUN pip install --no-cache-dir -r requirements-brain.txt
+
+# ---------------------------------------------------------------------------
+FROM python:3.12-slim
+
+# SERVES_TEXT=1 est le drapeau que /generate et /moderate (brain_service.py,
+# module partage avec Dockerfile.brain) lisent pour savoir s'ils repondent ou
+# renvoient 503 : cette image est la SEULE des deux a le poser (correction 1,
+# 2026-08-26).
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PATH="/opt/venv/bin:$PATH" \
+    PYTHONPATH="/app/backend:${PYTHONPATH}" \
+    OLLAMA_HOST=127.0.0.1:11434 \
+    OLLAMA_MODELS=/opt/ollama/models \
+    OLLAMA_KEEP_ALIVE=24h \
+    SERVES_TEXT=1
+
+WORKDIR /app
+
+COPY --from=llm-builder /opt/venv /opt/venv
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libpq5 libsndfile1 ffmpeg curl ca-certificates zstd \
+    && rm -rf /var/lib/apt/lists/*
+
+# Ollama n'est plus épinglé BAS mais épinglé HAUT, et l'inversion est le point
+# du fichier. L'ancien pin 0.5.13 protégeait du driver Cloud Run 535 ; la
+# plateforme sert désormais 580.x (CUDA 13.0), vérifié en prod le 2026-08-25 par
+# `msg="inference compute" library=cuda ... driver=13.0 name="NVIDIA L4"`.
+# 0.5.13 est antérieur à l'architecture `qwen3_5` et ne charge pas qwen3.8.
+# La version ci-dessous est celle validée par le probe GPU (cf. plan Task 1) :
+# elle démarre en `library=cuda` sur cette plateforme exacte.
+#
+# Cette valeur (0.32.15, dernière release réelle d'Ollama au 2026-08-19) reste
+# À CONFIRMER par le job probe décrit en Task 1 du plan, qui n'a pas encore été
+# exécuté. Si le probe relève une autre version qui démarre en `library=cuda`
+# sur cette plateforme, cette ARG doit être mise à jour en conséquence.
+ARG OLLAMA_VERSION=0.32.15
+RUN curl -fsSL https://ollama.com/install.sh | OLLAMA_VERSION=${OLLAMA_VERSION} sh
+
+ARG OLLAMA_MODEL=qwen3.8:27b
+ENV OLLAMA_MODEL=${OLLAMA_MODEL}
+
+# Modérateur du guardrail. Il DÉMÉNAGE avec le LLM : le laisser sur le brain
+# ferait réveiller deux L4 à chaque message de chat (modération puis génération).
+ARG GUARDRAIL_MODEL=qwen2.5:1.5b-instruct
+ENV GUARDRAIL_MODEL=${GUARDRAIL_MODEL}
+
+# num_ctx 4096 est un GARDE, pas un réglage. Le KV de qwen3.8 coûte 256 KiB par
+# token (64 couches x 4 têtes KV x head_dim 256 x 2 x 2 octets) : 1.0 GiB à 4096,
+# 8 GiB à 32768. Budget de la carte : 16.8 (poids) + 1.0 (KV) + 1.5 (guardrail)
+# + 0.7 (buffers) = ~20.0 GiB sur 22.0. Monter num_ctx fait déborder.
+#
+# TEMPLATE et PARAMETER stop ne sont PAS décoratifs (spec §1). Un `FROM` nu
+# laisse le modèle générer jusqu'au bout de sa fenêtre : le client abandonne à
+# 90 s avec ZÉRO token rendu, et rien dans les logs ne dit pourquoi. Ce dépôt a
+# déjà payé exactement ça sur le brain.
+#
+# Le `ollama show ... | grep` qui suit vérifie CE QUI A ÉTÉ ÉCRIT, pas ce qu'on
+# croit avoir écrit : une erreur de quoting qui avalerait le TEMPLATE ne se
+# verrait autrement qu'en prod, en timeouts.
+RUN ollama serve & \
+    OLLAMA_PID=$!; \
+    for _ in $(seq 1 30); do ollama list >/dev/null 2>&1 && break; sleep 1; done; \
+    ollama pull "$OLLAMA_MODEL" \
+    && ollama pull "$GUARDRAIL_MODEL" \
+    && { printf 'FROM %s\nPARAMETER num_ctx 4096\n' "$OLLAMA_MODEL"; \
+         printf 'PARAMETER stop "<|im_start|>"\nPARAMETER stop "<|im_end|>"\n'; \
+         printf 'TEMPLATE """{{ if .System }}<|im_start|>system\n{{ .System }}<|im_end|>\n{{ end }}{{ if .Prompt }}<|im_start|>user\n{{ .Prompt }}<|im_end|>\n{{ end }}<|im_start|>assistant\n{{ .Response }}<|im_end|>\n"""\n'; \
+       } > /tmp/Modelfile.capped \
+    && ollama create "$OLLAMA_MODEL" -f /tmp/Modelfile.capped \
+    && ollama show "$OLLAMA_MODEL" --modelfile > /tmp/Modelfile.effective \
+    && grep -q 'num_ctx 4096' /tmp/Modelfile.effective \
+    && grep -q 'PARAMETER stop' /tmp/Modelfile.effective \
+    && grep -q 'TEMPLATE' /tmp/Modelfile.effective \
+    && grep -q 'im_end' /tmp/Modelfile.effective \
+    && ollama list \
+    && kill "$OLLAMA_PID"
+
+COPY . .
+
+# Drop root, parité avec les autres images. Les blobs sous /opt/ollama restent
+# root-owned : servir ne fait que LIRE, et un chown récursif dupliquerait ~19 GB
+# dans une nouvelle couche. HOME doit être writable : `ollama serve` y écrit sa
+# paire de clés au démarrage.
+RUN useradd --create-home --uid 1000 appuser
+ENV HOME=/home/appuser
+USER appuser
+
+EXPOSE 7861
+
+HEALTHCHECK --interval=30s --timeout=10s --start-period=180s --retries=3 \
+    CMD curl -fs http://127.0.0.1:7861/health || exit 1
+
+# Ollama d'abord, puis l'API -- et on attend que le serveur de modèles réponde
+# avant qu'uvicorn prenne du trafic, sinon /health dit "offline" pendant les
+# premières secondes du cold start et le routeur écarte le service pour tout le
+# TTL. Le warm-up est ce qui rend la première vraie requête survivable : charger
+# ~17 GiB en VRAM prend des dizaines de secondes et le client abandonne à 90 s.
+CMD ["sh", "-c", "ollama serve & for _ in $(seq 1 60); do curl -fs http://127.0.0.1:11434/api/tags >/dev/null 2>&1 && break; sleep 1; done; echo \"warming up $OLLAMA_MODEL...\"; curl -s -X POST http://127.0.0.1:11434/api/generate -d \"{\\\"model\\\":\\\"$OLLAMA_MODEL\\\",\\\"prompt\\\":\\\"hi\\\",\\\"stream\\\":false,\\\"options\\\":{\\\"num_predict\\\":1}}\" >/dev/null; echo \"warming up $GUARDRAIL_MODEL...\"; curl -s -X POST http://127.0.0.1:11434/api/generate -d \"{\\\"model\\\":\\\"$GUARDRAIL_MODEL\\\",\\\"prompt\\\":\\\"hi\\\",\\\"stream\\\":false,\\\"options\\\":{\\\"num_predict\\\":1}}\" >/dev/null; echo 'models resident'; exec uvicorn adapters.inference.brain_service:app --host 0.0.0.0 --port ${PORT:-7861}"]

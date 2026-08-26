@@ -30,14 +30,20 @@ logger = logging.getLogger("animetix." + __name__)
 
 class RAGEvaluator:
     def __init__(self, brain_url: Optional[str] = None):
+        # Le brain n'embarque plus de serveur de modèles depuis l'extraction du
+        # LLM (2026-08-26) : la génération de texte vit sur animetix-llm. Le
+        # repli reste local -- il vise un Ollama de poste de dev.
         self.brain_url: str = (
-            brain_url or os.getenv("BRAIN_API_URL") or "http://127.0.0.1:7861"
+            brain_url or os.getenv("LLM_API_URL") or "http://127.0.0.1:7861"
         )
         # Assurez-vous que l'URL se termine par /generate
         if not self.brain_url.endswith("/generate"):
             self.brain_url = f"{self.brain_url}/generate"
 
-        self.brain_api_key = os.getenv(
+        # LLM_API_KEY d'abord (c'est desormais animetix-llm qui sert
+        # /generate et valide contre elle) ; repli sur BRAIN_API_KEY tant
+        # que le secret n'est pas monte sur le nouveau service.
+        self.brain_api_key = os.getenv("LLM_API_KEY") or os.getenv(
             "BRAIN_API_KEY", "dev-insecure-key-animetix-2026"
         )
         self.embed_model = SentenceTransformer("paraphrase-multilingual-mpnet-base-v2")

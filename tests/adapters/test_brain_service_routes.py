@@ -1,10 +1,15 @@
-﻿import os
+import os
 
 from fastapi.testclient import TestClient
 
 # brain_service.py calls sys.exit(1) at import if BRAIN_API_KEY is missing.
 # setdefault avoids clobbering a real key from the environment / CI secrets.
 os.environ.setdefault("BRAIN_API_KEY", "test-env-key-12345")
+
+# /generate 503s unless SERVES_TEXT=1 (only Dockerfile.llm sets it in prod,
+# correction 1 -- 2026-08-26). This file exercises /generate as animetix-llm
+# would see it, so the flag must be set before the import below.
+os.environ.setdefault("SERVES_TEXT", "1")
 
 from adapters.inference.brain_service import (  # noqa: E402
     app,

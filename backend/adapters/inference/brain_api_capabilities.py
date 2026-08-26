@@ -27,7 +27,16 @@ class BrainAPICapabilitiesMixin:
     # Déclarés pour que mypy voie le contrat : sans eux, chaque `self._post`
     # est une erreur `attr-defined`. Même motif que les mixins de `fallback`
     # et de `google_genai`.
+    #
+    # Le stub de `_post` doit rester le MIROIR EXACT de la vraie signature
+    # (`BrainAPIAdapter._post`) : c'est lui, et lui seul, que mypy voit depuis
+    # ce fichier. Quand `base_url` y a été ajouté sans être répercuté ici, le
+    # job `lint` est parti à 50 erreurs sur ce seul module (revue finale,
+    # 2026-08-26). Toute nouvelle option de transport se déclare aux DEUX
+    # endroits.
     if TYPE_CHECKING:
+
+        vision_api_url: Optional[str]
 
         def _post(
             self,
@@ -36,6 +45,7 @@ class BrainAPICapabilitiesMixin:
             key: Optional[str] = None,
             *,
             what: str,
+            base_url: Optional[str] = None,
         ) -> Any: ...
 
         @staticmethod
@@ -47,6 +57,7 @@ class BrainAPICapabilitiesMixin:
             {"prompt": prompt, "style": style},
             key="image_url_or_b64",
             what="Image Generation",
+            base_url=self.vision_api_url,
         )
 
     def generate_sprite(self, prompt: str, style: str = "") -> str:
@@ -90,6 +101,7 @@ class BrainAPICapabilitiesMixin:
                 {"image": self._b64(image_data), "model_id": model_id},
                 key="embedding",
                 what="Image Embedding",
+                base_url=self.vision_api_url,
             )
         except Exception as e:
             raise InferenceError(
@@ -108,6 +120,7 @@ class BrainAPICapabilitiesMixin:
                 {"text": text, "model_id": model_id},
                 key="embedding",
                 what="CLIP Text Embedding",
+                base_url=self.vision_api_url,
             )
         except Exception as e:
             raise InferenceError(
@@ -126,6 +139,7 @@ class BrainAPICapabilitiesMixin:
                 {"image": self._b64(image_data)},
                 key="embedding",
                 what="CCIP Embedding",
+                base_url=self.vision_api_url,
             )
         except Exception as e:
             raise InferenceError(f"BrainAPI CCIP embedding failed: {e}") from e
@@ -146,6 +160,7 @@ class BrainAPICapabilitiesMixin:
             },
             key="labels",
             what="Image Classify",
+            base_url=self.vision_api_url,
         )
 
     def detect_objects(
@@ -163,6 +178,7 @@ class BrainAPICapabilitiesMixin:
             },
             key="objects",
             what="Object Detection",
+            base_url=self.vision_api_url,
         )
 
     def get_video_temporal_embeddings(self, video_data: bytes) -> List[Dict[str, Any]]:
@@ -171,6 +187,7 @@ class BrainAPICapabilitiesMixin:
             {"video": self._b64(video_data)},
             key="embeddings",
             what="Video Embeddings",
+            base_url=self.vision_api_url,
         )
 
     def localize_video_actions(
@@ -181,6 +198,7 @@ class BrainAPICapabilitiesMixin:
             {"video": self._b64(video_data), "queries": action_queries},
             key="actions",
             what="Video Localization",
+            base_url=self.vision_api_url,
         )
 
     def transform_image_to_anime(
@@ -195,6 +213,7 @@ class BrainAPICapabilitiesMixin:
             },
             key="image_url_or_b64",
             what="Image Transform",
+            base_url=self.vision_api_url,
         )
 
     def transform_video_to_anime(
@@ -209,6 +228,7 @@ class BrainAPICapabilitiesMixin:
             },
             key="video_url_or_b64",
             what="Video Transform",
+            base_url=self.vision_api_url,
         )
 
     def generate_soundscape(
@@ -219,6 +239,7 @@ class BrainAPICapabilitiesMixin:
             {"video_metadata": video_metadata, "prompt": prompt},
             key="audio_url_or_b64",
             what="Soundscape",
+            base_url=self.vision_api_url,
         )
 
     def clone_voice(
@@ -233,6 +254,7 @@ class BrainAPICapabilitiesMixin:
             },
             key="audio_b64",
             what="Voice Cloning",
+            base_url=self.vision_api_url,
         )
         return base64.b64decode(audio_b64)
 
@@ -242,6 +264,7 @@ class BrainAPICapabilitiesMixin:
             {"audio": self._b64(audio_input), "system_prompt": system_prompt},
             key="audio_b64",
             what="Speech-to-Speech",
+            base_url=self.vision_api_url,
         )
         return base64.b64decode(audio_b64)
 
@@ -251,6 +274,7 @@ class BrainAPICapabilitiesMixin:
             {"image": self._b64(image_data)},
             key="depth_b64",
             what="Depth Estimation",
+            base_url=self.vision_api_url,
         )
         return base64.b64decode(depth_b64)
 
@@ -262,6 +286,7 @@ class BrainAPICapabilitiesMixin:
             {"image": self._b64(image_data), "depth_map": self._b64(depth_map)},
             key="scene_data",
             what="3D Generation",
+            base_url=self.vision_api_url,
         )
 
     def process_manga_page(self, image_data: bytes) -> Dict[str, Any]:
@@ -269,6 +294,7 @@ class BrainAPICapabilitiesMixin:
             "/vision/manga/process",
             {"image": self._b64(image_data)},
             what="Manga Processing",
+            base_url=self.vision_api_url,
         )
 
     def translate_manga_page(
@@ -278,6 +304,7 @@ class BrainAPICapabilitiesMixin:
             "/vision/manga/translate",
             {"image": self._b64(image_data), "target_lang": target_lang},
             what="Manga Translation",
+            base_url=self.vision_api_url,
         )
 
     def inpaint_text_bubbles(
@@ -288,6 +315,7 @@ class BrainAPICapabilitiesMixin:
             {"image": self._b64(image_data), "text_placements": text_placements},
             key="image_url_or_b64",
             what="Manga In-painting",
+            base_url=self.vision_api_url,
         )
 
     def generate_image_description(
@@ -300,6 +328,7 @@ class BrainAPICapabilitiesMixin:
             {"image": self._b64(image_data), "prompt": prompt},
             key="description",
             what="Image Description",
+            base_url=self.vision_api_url,
         )
 
     def generate_video_description(
@@ -312,6 +341,7 @@ class BrainAPICapabilitiesMixin:
             {"video": self._b64(video_data), "prompt": prompt},
             key="description",
             what="Video Description",
+            base_url=self.vision_api_url,
         )
 
     def rerank_documents(self, query: str, documents: List[str]) -> List[float]:
@@ -320,6 +350,7 @@ class BrainAPICapabilitiesMixin:
             {"query": query, "documents": documents},
             key="scores",
             what="Document Rerank",
+            base_url=self.vision_api_url,
         )
 
     def get_diagnostics(self, prompt: str, completion: str) -> Dict[str, Any]:
@@ -328,6 +359,7 @@ class BrainAPICapabilitiesMixin:
             {"prompt": prompt, "completion": completion},
             key="diagnostics",
             what="Diagnostics",
+            base_url=self.vision_api_url,
         )
 
     def calculate_uncertainty(self, prompt: str, completion: str) -> Dict[str, float]:
@@ -336,6 +368,7 @@ class BrainAPICapabilitiesMixin:
             {"prompt": prompt, "completion": completion},
             key="uncertainty_metrics",
             what="Uncertainty",
+            base_url=self.vision_api_url,
         )
 
     def visual_rerank(
@@ -350,6 +383,7 @@ class BrainAPICapabilitiesMixin:
             },
             key="reranked_items",
             what="Visual Rerank",
+            base_url=self.vision_api_url,
         )
 
     def get_multimodal_late_interaction(self, image_data: bytes) -> List[List[float]]:
@@ -358,4 +392,5 @@ class BrainAPICapabilitiesMixin:
             {"image": self._b64(image_data)},
             key="embeddings",
             what="Late Interaction",
+            base_url=self.vision_api_url,
         )

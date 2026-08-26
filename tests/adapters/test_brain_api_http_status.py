@@ -19,8 +19,11 @@ from adapters.inference.brain_api_adapter import BrainAPIAdapter
 
 @pytest.fixture
 def adapter(monkeypatch):
-    monkeypatch.setenv("BRAIN_API_URL", "http://brain.internal")
-    monkeypatch.setenv("BRAIN_API_KEY", "k")
+    # L'adaptateur retombe désormais sur LLM_API_URL/LLM_API_KEY, pas sur
+    # BRAIN_API_URL/BRAIN_API_KEY (revue 1, 2026-08-26) -- voir
+    # brain_api_adapter.py.
+    monkeypatch.setenv("LLM_API_URL", "http://brain.internal")
+    monkeypatch.setenv("LLM_API_KEY", "k")
     return BrainAPIAdapter()
 
 

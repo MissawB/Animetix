@@ -62,9 +62,18 @@ def adapter():
 
 
 def test_defaults_when_no_args_and_no_env():
+    """Le tag par defaut est LU dans local_models.py, jamais recopie.
+
+    Il l'etait, et le litteral (`qwen2.5:7b-instruct`) est reste fige apres le
+    passage a qwen3.8 : le test ne passait plus que sur les postes dont le .env
+    epinglait encore l'ancien tag. Deux sources de verite pour un meme tag,
+    c'est un test qui ment dans les deux sens.
+    """
+    from core.utils.local_models import LLM_OLLAMA_MODEL
+
     a = UnifiedInferenceAdapter()
     assert a.api_base == "http://localhost:11434/v1"
-    assert a.model_name == "qwen2.5:7b-instruct"
+    assert a.model_name == LLM_OLLAMA_MODEL
     assert a.api_key == "ollama"
 
 

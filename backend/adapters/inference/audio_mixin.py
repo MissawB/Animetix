@@ -242,8 +242,13 @@ class AudioMixin(LazyLoadMixin):
         """End-to-End Voice via the Kyutai STT -> LLM -> XTTS cascade.
 
         Stage 1 STT (kyutai/stt-1b-en_fr-trfs, transformers) -> stage 2 LLM
-        (self.generate, the brain's Ollama) -> stage 3 TTS (XTTS-v2, French).
-        Requires an LLM-capable host (brain_engine = UnifiedInferenceAdapter).
+        (self.generate) -> stage 3 TTS (XTTS-v2, French).
+
+        Stage 2 needs a host that actually serves text. Since the 2026-08-26
+        extraction that is `animetix-llm` (SERVES_TEXT=1), not the brain: the
+        brain image no longer ships Ollama at all, so this cascade cannot run
+        there. Requires an LLM-capable host (UnifiedInferenceAdapter against a
+        live model server).
         """
         if not audio_input:
             raise InferenceError("Audio input is empty")
