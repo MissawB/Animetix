@@ -44,7 +44,13 @@ class DjangoMangaRepositoryAdapter(MangaRepositoryPort):
         defaults: dict = {"title": title}
         if external_id is not None:
             defaults["external_id"] = external_id
-        return MangaChapter.objects.get_or_create(
+        # `update_or_create` et NON `get_or_create` : ce dernier ignore les
+        # `defaults` sur une ligne existante, donc `external_id` ne bougeait
+        # jamais. Après une bascule de source, les chapitres pointaient encore
+        # vers l'ancienne — on lisait Scan VF en croyant lire Mangakawaii.
+        # Le garde `is not None` reste indispensable : une source qui ne rend
+        # pas d'identifiant effacerait sinon un identifiant valide.
+        return MangaChapter.objects.update_or_create(
             manga=manga, number=number, defaults=defaults
         )
 
