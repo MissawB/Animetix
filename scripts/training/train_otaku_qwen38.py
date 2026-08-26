@@ -15,10 +15,13 @@
 """QLoRA SFT of the Otaku expert adapter on Qwen3.8-27B, on a rented GPU box.
 
 Launch it directly on the rented machine (no HF Jobs orchestration for this
-run -- the box is already provisioned and billed by the hour):
+run -- the box is already provisioned and billed by the hour). Use `uv run`,
+NOT a bare `python`: the dependencies above live in a PEP 723 `# /// script`
+block, which only uv honours. A bare `python` on a fresh rented box dies in
+`ModuleNotFoundError: torch` -- after the probe has already pulled 18 GB.
 
-    HF_TOKEN=... SMOKE=1 python scripts/training/train_otaku_qwen38.py   # fumee
-    HF_TOKEN=... python scripts/training/train_otaku_qwen38.py           # reel
+    HF_TOKEN=... SMOKE=1 uv run scripts/training/train_otaku_qwen38.py   # fumee
+    HF_TOKEN=... uv run scripts/training/train_otaku_qwen38.py           # reel
 
 Two things this script used to get wrong, both of which silently produced an
 adapter nobody could serve:

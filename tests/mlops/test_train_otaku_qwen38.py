@@ -71,6 +71,18 @@ def test_a_smoke_mode_exists_and_is_opt_in():
     assert "max_steps=5 if SMOKE else -1" in SCRIPT
 
 
+def test_the_documented_launch_installs_the_declared_dependencies():
+    """Les dépendances vivent dans un bloc PEP 723 (`# /// script`), que SEUL
+    `uv run` honore. Le docstring documentait `python scripts/training/...` :
+    sur une machine louée fraîche, ce lancement meurt en
+    `ModuleNotFoundError: torch` — après le pull de 18 Go du probe."""
+    assert "# /// script" in SCRIPT, "les dépendances ne sont plus déclarées"
+    start = SCRIPT.index('"""')
+    docstring = SCRIPT[start : SCRIPT.index('"""', start + 3)]
+    assert "uv run scripts/training/train_otaku_qwen38.py" in docstring
+    assert "python scripts/training/train_otaku_qwen38.py" not in docstring
+
+
 def test_the_adapter_is_written_to_disk_unconditionally():
     """Sans `save_model()` inconditionnel, RIEN n'écrit l'adaptateur en mode
     fumée (`max_steps=5` avec `save_steps=250` ne produit aucun checkpoint) et
