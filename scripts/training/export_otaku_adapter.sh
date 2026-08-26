@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# scripts/training/export_otaku_adapter.sh
+#
+# NE PAS fusionner sur Cloud Build : la chaine y tourne sur E2_HIGHCPU_32
+# (32 Go de RAM), ce qui passait pour un 7B (~15 Go en fp16) mais pas pour un
+# 27B (~54 Go). On exporte l'ADAPTATEUR SEUL depuis la machine d'entrainement,
+# ou il ne pese que quelques centaines de Mo.
+set -euo pipefail
+
+ADAPTER_DIR="${ADAPTER_DIR:-./otaku-qwen38-27b-adapter}"
+BASE_TAG="${BASE_TAG:-qwen3.8:27b}"           # tag Ollama, sert a `ollama pull`/`run`
+# Depot HF de la meme base, distinct de BASE_TAG : convert_lora_to_gguf.py attend
+# un repertoire au format HF (config.json, tokenizer), pas un tag Ollama -- les
+# deux-points de BASE_TAG n'y sont d'ailleurs pas valides comme identifiant.
+BASE_MODEL="${BASE_MODEL:-Qwen/Qwen3.8-27B}"
+WORK="${WORK:-/workspace/export}"
+OUT="${OUT:-./otaku-adapter.gguf}"
+REPO="${REPO:-MissawB/otaku-qwen38-27b-adapter}"
+
+: "${HF_TOKEN:?HF_TOKEN absent -- le CLI hf est en svc-n8n (lecture seule), il faut le jeton d ecriture MissawB}"
+
+git clone --depth 1 https://github.com/ggml-org/llama.cpp /tmp/llama.cpp
+pip install -r /tmp/llama.cpp/requirements/requirements-convert_lora_to_gguf.txt
+# convert_lora_to_gguf.py ne lit du repertoire --base que la config et le
+# tokenizer pour mapper les noms de tenseurs -- il ne charge jamais les poids
+# pour un LoRA. On telecharge donc uniquement les fichiers de config : les
+# poids pesent des dizaines de Go et l'export n'en a pas besoin. Les blobs
+# d'`ollama pull` ne conviennent pas ici : ce sont des GGUF deja quantifies,
+# illisibles par ce script qui attend un repertoire HF standard.
+# Si une future version de llama.cpp exige malgre tout les poids pour cette
+# base, il faudra tirer le depot HF complet (`hf download "$BASE_MODEL"
+# --local-dir "$BASE_HF_DIR"` sans --include).
+BASE_HF_DIR="$WORK/base-hf"
+hf download "$BASE_MODEL" --local-dir "$BASE_HF_DIR" \
+  --include "config.json" "*.json" "tokenizer*"
+python /tmp/llama.cpp/convert_lora_to_gguf.py \
+  --base "$BASE_HF_DIR" "$ADAPTER_DIR" --outfile "$OUT"
+
+ls -la "$OUT"
+HF_TOKEN="$HF_TOKEN" hf upload "$REPO" "$OUT" "$(basename "$OUT")"
