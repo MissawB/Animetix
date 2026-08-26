@@ -151,6 +151,15 @@ config = SFTConfig(
     # 27B en 4-bit sur A100 40 Go : le lot par device descend, l'accumulation
     # monte pour garder un lot effectif de 32.
     per_device_train_batch_size=1,
+    # EXPLICITE, et egal au lot d'entrainement. Non pose, il retombe au defaut
+    # de `transformers` : 8. Le lot d'entrainement est a 1 parce que la memoire
+    # est tendue ; laisser celui d'evaluation a 8 fait deborder le SEUL chemin
+    # qui materialise les logits de tout le lot d'un coup -- a max_length=4096
+    # sur un vocabulaire de 152 k, un lot de 8 pese ~10 Go une fois upcaste en
+    # fp32 par la loss. Et `transformers` EVALUE AVANT DE SAUVEGARDER : avec
+    # eval_steps et save_steps tous deux a 250, l'OOM tombe vers l'heure 5,
+    # AVANT le premier checkpoint. Cinq heures payees, zero artefact.
+    per_device_eval_batch_size=1,
     gradient_accumulation_steps=32,
     # Borne EXPLICITE. Sans elle, le pic memoire depend de l'exemple le plus
     # long du jeu : un debordement peut survenir des heures apres le depart, sur
@@ -167,8 +176,13 @@ config = SFTConfig(
     save_strategy="steps",
     save_steps=250,
     save_total_limit=2,
-    eval_strategy="no" if SMOKE else "steps",
-    eval_steps=250,
+    # La fumee EVALUE, elle aussi. C'est la repetition generale du run de 25 h :
+    # sauter l'evaluation, c'etait sauter exactement l'etape qui deborde, donc
+    # rendre la repetition incapable d'attraper la panne qu'elle existe pour
+    # attraper. `eval_steps` descend a la portee de `max_steps=5` en fumee,
+    # sinon aucune evaluation ne se declencherait avant la fin du run.
+    eval_strategy="steps",
+    eval_steps=5 if SMOKE else 250,
     bf16=True,
     report_to="trackio",
     project="animetix-expert",
@@ -204,7 +218,9 @@ peft_config = LoraConfig(
 trainer = SFTTrainer(
     model=BASE_MODEL,
     train_dataset=train_dataset,
-    eval_dataset=None if SMOKE else eval_dataset,
+    # INCONDITIONNEL : `None if SMOKE` privait la repetition generale du seul
+    # pas qui explose (voir per_device_eval_batch_size dans SFTConfig).
+    eval_dataset=eval_dataset,
     peft_config=peft_config,
     args=config,
 )

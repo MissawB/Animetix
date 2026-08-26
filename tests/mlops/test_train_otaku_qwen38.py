@@ -269,3 +269,72 @@ def test_the_sibling_form_succeeds_in_direct_execution():
 
     assert result.returncode == 0, result.stderr
     assert "IMPORT_OK" in result.stdout
+
+
+# --- L'evaluation est le pas qui deborde, et la fumee ne l'exercait pas ----
+#
+# `per_device_eval_batch_size` n'etait pas pose : il vaut 8 par defaut, alors
+# que le lot d'entrainement est a 1 parce que la memoire est tendue. A
+# max_length=4096 sur un vocabulaire de 152 k, un lot d'evaluation produit
+# ~10 Go de logits upcastes en fp32 par la loss. Et `transformers` EVALUE
+# AVANT DE SAUVEGARDER : avec eval_steps et save_steps tous deux a 250, l'OOM
+# tombe vers l'heure 5, AVANT le premier checkpoint -- 5 h payees, zero
+# artefact. La repetition generale ne pouvait pas l'attraper : le mode fumee
+# sautait deliberement l'evaluation.
+
+
+def _config_block() -> str:
+    return SCRIPT[SCRIPT.index("SFTConfig(") : SCRIPT.index("peft_config")]
+
+
+def _smoke_value(expr: str):
+    """Valeur d'une expression `X if SMOKE else Y` du script, SMOKE=True."""
+    return eval(expr.strip(), {"__builtins__": {}}, {"SMOKE": True})  # noqa: S307
+
+
+def test_the_eval_batch_is_pinned_like_the_train_batch():
+    """Non pose, il vaut 8 -- huit fois le lot d'entrainement, sur le seul
+    chemin qui materialise les logits de tout le lot."""
+    config_block = _config_block()
+    train = re.search(r"per_device_train_batch_size=(?P<v>\d+)", config_block)
+    assert train, "per_device_train_batch_size a disparu"
+    evaluated = re.search(r"per_device_eval_batch_size=(?P<v>\d+)", config_block)
+    assert evaluated, (
+        "per_device_eval_batch_size n'est pas pose : il retombe au defaut de "
+        "transformers (8) alors que l'entrainement tourne a "
+        f"{train.group('v')} par manque de memoire."
+    )
+    assert int(evaluated.group("v")) <= int(train.group("v")), (
+        "le lot d'evaluation depasse le lot d'entrainement : l'evaluation "
+        "materialise les logits de tout le lot, elle deborde avant lui."
+    )
+
+
+def test_the_smoke_run_exercises_at_least_one_evaluation():
+    """Le mode fumee est la repetition generale du run de 25 h. Sauter
+    l'evaluation, c'est sauter exactement l'etape qui explose."""
+    config_block = _config_block()
+    strategy = re.search(r"eval_strategy=(?P<expr>[^,\n]+)", config_block)
+    assert strategy, "eval_strategy a disparu"
+    assert (
+        _smoke_value(strategy.group("expr")) == "steps"
+    ), "la fumee n'evalue pas : elle ne peut pas attraper l'OOM d'evaluation."
+
+    smoke_eval_steps = _smoke_value(
+        re.search(r"eval_steps=(?P<expr>[^,\n]+)", config_block).group("expr")
+    )
+    smoke_max_steps = _smoke_value(
+        re.search(r"max_steps=(?P<expr>[^,\n]+)", config_block).group("expr")
+    )
+    assert smoke_eval_steps <= smoke_max_steps, (
+        f"eval_steps={smoke_eval_steps} > max_steps={smoke_max_steps} en fumee : "
+        "aucune evaluation ne se declenche."
+    )
+
+    trainer_block = SCRIPT[
+        SCRIPT.index("SFTTrainer(") : SCRIPT.index("trainer.train()")
+    ]
+    assert (
+        "eval_dataset=None" not in trainer_block
+    ), "eval_dataset est annule (en fumee ou ailleurs) : rien n'est evalue."
+    assert "eval_dataset=eval_dataset" in trainer_block
