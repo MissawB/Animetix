@@ -825,3 +825,47 @@ def test_the_export_no_go_message_does_not_overclaim():
         "le message de NO-GO ne rappelle pas que l'adaptateur PEFT est deja "
         "sur le Hub, publie par le script d'entrainement."
     )
+
+
+def test_the_fake_sanity_matches_what_scan_adapter_really_returns(tmp_path):
+    """`_sanity()` recopie a la main les cles de `scan_adapter()`. Rien ne
+    liait les deux : renommer une cle dans check_adapter_sane.py laissait
+    toute cette suite verte -- la doublure aurait continue de repondre a
+    l'ancien nom, et le run paye aurait plante sur un KeyError apres 25 h.
+
+    On appelle donc le VRAI scanner, sur un vrai fichier safetensors fabrique
+    a la volee (aucun binaire committe), et on compare les contrats."""
+    import torch
+    from safetensors.torch import save_file
+
+    from scripts.training.check_adapter_sane import scan_adapter
+
+    adapter_dir = tmp_path / "adapter"
+    adapter_dir.mkdir()
+    save_file(
+        {
+            "layers.0.self_attn.q_proj.lora_A.weight": torch.randn(4, 8),
+            "layers.0.self_attn.q_proj.lora_B.weight": torch.randn(8, 4),
+        },
+        str(adapter_dir / "adapter_model.safetensors"),
+    )
+
+    real = scan_adapter(adapter_dir)
+    fake = _sanity()
+
+    assert set(fake) == set(real), (
+        "la doublure de scan_adapter() ne repond plus au meme contrat que la "
+        "vraie fonction.\n"
+        f"en trop dans la doublure : {sorted(set(fake) - set(real))}\n"
+        f"manquantes            : {sorted(set(real) - set(fake))}"
+    )
+    # Les cles que la queue du script LIT reellement doivent avoir le meme
+    # type des deux cotes : un bool devenu liste passerait le test de cles.
+    for key in ("sane", "all_lora_b_zero"):
+        assert isinstance(real[key], bool)
+        assert isinstance(fake[key], bool)
+    for key in ("nan_tensors", "inf_tensors"):
+        assert isinstance(real[key], list)
+        assert isinstance(fake[key], list)
+    assert isinstance(real["lora_b_count"], int)
+    assert isinstance(fake["lora_b_count"], int)

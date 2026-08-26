@@ -444,6 +444,15 @@ def _code_only(text: str) -> str:
     )
 
 
+def _shell_statements(block: str) -> list[str]:
+    """Les instructions d'un bloc shell, quelle que soit sa mise en forme.
+
+    `{ a; b; } > f` et le même bloc reflowé sur trois lignes sont le même
+    shell : on découpe sur `;` ET sur les retours à la ligne, pour qu'un
+    reflow au comportement identique ne fasse rougir personne."""
+    return [part.strip() for part in re.split(r"[;\n]", block) if part.strip()]
+
+
 def _modelfile_block(code: str, variable: str) -> str:
     """Le bloc `{ ... } > "$VARIABLE"` qui écrit un Modelfile.
 
@@ -453,10 +462,11 @@ def _modelfile_block(code: str, variable: str) -> str:
     qui sépare les deux. On remonte donc à l'accolade ouvrante la plus proche.
     """
     lines = code.splitlines()
-    end = next(
-        (i for i, line in enumerate(lines) if f'}} > "${variable}"' in line),
-        None,
-    )
+    # Regex plutot que sous-chaine : `} > "$X"`, `} >"$X"` et `}   > "$X"` sont
+    # le meme shell. Un test qui exige une seule de ces formes rougit sur un
+    # reflow au comportement identique.
+    closing = re.compile(r"\}\s*>\s*\"\$" + re.escape(variable) + r"\"")
+    end = next((i for i, line in enumerate(lines) if closing.search(line)), None)
     assert end is not None, f"aucun bloc n'écrit ${variable}"
     start = next(
         (i for i in range(end, -1, -1) if lines[i].lstrip().startswith("{")), None
@@ -513,12 +523,19 @@ def test_the_two_sides_differ_only_by_the_adapter_line():
             "_modelfile_frame" in block
         ), f"le bloc {name} n'utilise pas le cadre commun"
 
-    # Le fine-tune, c'est le stock PLUS une ligne. Retirée, les deux blocs
-    # doivent redevenir identiques.
-    without_adapter = re.sub(r"printf 'ADAPTER[^;]*;\s*", "", finetune)
-    assert " ".join(without_adapter.split()) == " ".join(stock.split()), (
+    # Le fine-tune, c'est le stock PLUS une instruction. Retirée, les deux
+    # blocs doivent redevenir identiques — comparés comme des LISTES
+    # D'INSTRUCTIONS, pas comme du texte.
+    stock_statements = _shell_statements(stock)
+    finetune_statements = [
+        statement
+        for statement in _shell_statements(finetune)
+        if not statement.startswith("printf 'ADAPTER")
+    ]
+    assert finetune_statements == stock_statements, (
         "les deux Modelfiles diffèrent par autre chose que la ligne ADAPTER :\n"
-        f"stock={stock!r}\nfine-tune sans ADAPTER={without_adapter!r}"
+        f"stock     = {stock_statements}\n"
+        f"fine-tune = {finetune_statements}"
     )
 
 
