@@ -61,4 +61,28 @@ ls -la "$OUT"
 # de publier quoi que ce soit.
 GGUF="$OUT" WORK="$WORK" bash "$REPO_ROOT/scripts/training/register_otaku_tag.sh"
 
+# LA BARRIERE, ET ELLE COMMANDE LA PUBLICATION.
+#
+# Ce script enchainait l'enregistrement du tag et `hf upload` sans rien entre
+# les deux -- et personne, NULLE PART dans le depot, ne lancait
+# evaluate_otaku_adapter.py. Le GGUF partait sur le Hub sans que le seul
+# controle qui mesure le COMPORTEMENT ait tourne. C'est la meme famille que la
+# publication qui precedait le garde NaN, un cran plus bas : la publication
+# precedait le controle.
+#
+# La spec prescrit l'ordre enregistrement -> verdict GO -> publication ; c'est
+# celui-ci. Aucune variable d'echappement n'est offerte : un `SKIP_GATE` finit
+# toujours par etre pose « juste cette fois », a 25 h de GPU et deux heures du
+# matin. Pour renoncer sciemment, on lance les etapes a la main.
+GATE_ARGS=()
+[ -n "${HELD_OUT_PATH:-}" ] && GATE_ARGS+=(--held-out "$HELD_OUT_PATH")
+if ! python "$REPO_ROOT/scripts/training/evaluate_otaku_adapter.py" "${GATE_ARGS[@]}"; then
+  echo "" >&2
+  echo "NO-GO : publication refusee." >&2
+  echo "  L'adaptateur est converti ($OUT) et le tag est enregistre : on peut" >&2
+  echo "  relire le verdict ci-dessus et rejouer la barriere seule. Rien n'a" >&2
+  echo "  ete publie." >&2
+  exit 1
+fi
+
 HF_TOKEN="$HF_TOKEN" hf upload "$REPO" "$OUT" "$(basename "$OUT")"

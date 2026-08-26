@@ -46,31 +46,76 @@ BASE_TAG="${BASE_TAG:-$(python "$EVALUATOR" --print-stock-tag)}"
 }
 
 GGUF_ABS="$(cd "$(dirname "$GGUF")" && pwd)/$(basename "$GGUF")"
-mkdir -p "$(dirname "$MODELFILE")"
+STOCK_MODELFILE="${STOCK_MODELFILE:-$WORK/Modelfile.stock}"
+FINETUNE_MODELFILE="${FINETUNE_MODELFILE:-$MODELFILE}"
+mkdir -p "$(dirname "$FINETUNE_MODELFILE")" "$(dirname "$STOCK_MODELFILE")"
 
-echo "== Modelfile : $FINETUNE_TAG = $BASE_TAG + ADAPTER $GGUF_ABS =="
-# EXACTEMENT la forme que deploy/Dockerfile.llm bake pour le tag stock, plus la
-# ligne ADAPTER. `TEMPLATE` et les `PARAMETER stop` ne sont PAS herites par un
-# Modelfile derive (spec §1) : sans cadre ChatML, le modele genere jusqu'au
-# bout de sa fenetre, le client abandonne a 90 s avec zero token, et la
-# barriere imputerait ca a l'adaptateur. `num_ctx 4096` est le garde du budget
-# VRAM, et la longueur sur laquelle l'adaptateur a ete entraine.
-{ printf 'FROM %s\n' "$BASE_TAG"; \
-  printf 'ADAPTER %s\n' "$GGUF_ABS"; \
-  printf 'PARAMETER num_ctx 4096\n'; \
-  printf 'PARAMETER stop "<|im_start|>"\nPARAMETER stop "<|im_end|>"\n'; \
-  printf 'TEMPLATE """{{ if .System }}<|im_start|>system\n{{ .System }}<|im_end|>\n{{ end }}{{ if .Prompt }}<|im_start|>user\n{{ .Prompt }}<|im_end|>\n{{ end }}<|im_start|>assistant\n{{ .Response }}<|im_end|>\n"""\n'; \
-} > "$MODELFILE"
+# Le cadre commun, emis par UN SEUL endroit. `TEMPLATE` et les `PARAMETER stop`
+# ne sont PAS herites par un Modelfile derive (spec §1) : sans cadre ChatML, le
+# modele genere jusqu'au bout de sa fenetre, le client abandonne a 90 s avec
+# zero token, et la barriere imputerait ca a l'adaptateur. `num_ctx 4096` est
+# le garde du budget VRAM, et la longueur sur laquelle l'adaptateur a ete
+# entraine. C'est EXACTEMENT ce que deploy/Dockerfile.llm bake.
+#
+# Recopie des deux cotes, cette recette divergerait, et la barriere mesurerait
+# cette divergence-la plutot que l'adaptateur.
+_modelfile_frame() {
+  printf 'PARAMETER num_ctx 4096\n'
+  printf 'PARAMETER stop "<|im_start|>"\nPARAMETER stop "<|im_end|>"\n'
+  printf 'TEMPLATE """{{ if .System }}<|im_start|>system\n{{ .System }}<|im_end|>\n{{ end }}{{ if .Prompt }}<|im_start|>user\n{{ .Prompt }}<|im_end|>\n{{ end }}<|im_start|>assistant\n{{ .Response }}<|im_end|>\n"""\n'
+}
 
-echo "== ollama create $FINETUNE_TAG =="
-ollama create "$FINETUNE_TAG" -f "$MODELFILE"
+# ---------------------------------------------------------------------------
+# 1. LE TEMOIN. Sur la machine louee, le tag stock etait le `ollama pull` brut,
+# avec le gabarit du registre -- alors qu'en production deploy/Dockerfile.llm
+# le RECREE avec ce meme Modelfile cape (`ollama create "$OLLAMA_MODEL" -f
+# /tmp/Modelfile.capped`, FROM lui-meme). La barriere comparait donc deux
+# modeles encadres differemment.
+#
+# Deux degats, tous deux graves :
+#   - toute difference systematique de gabarit rend `count_divergences` >= 1
+#     AUTOMATIQUEMENT, ce qui desamorce la branche « Ollama ignore l'ADAPTER »
+#     du message de NO-GO : elle ne pourrait plus jamais se declencher ;
+#   - les comptes de corruption comparent deux encadrements differents, ce qui
+#     biaise la marge de corruption_margin().
+# Les deux cotes doivent ne differer QUE par la ligne ADAPTER. C'est toute la
+# valeur d'un temoin.
+#
+# Recree EN PLACE (`FROM $BASE_TAG` vers `ollama create "$BASE_TAG"`), comme le
+# Dockerfile : c'est le motif deja prouve en production.
+# ---------------------------------------------------------------------------
+echo "== 1. Temoin : $BASE_TAG recree avec le Modelfile de l'image =="
+{ printf 'FROM %s\n' "$BASE_TAG"; _modelfile_frame; } > "$STOCK_MODELFILE"
+ollama create "$BASE_TAG" -f "$STOCK_MODELFILE"
+
+STOCK_EFFECTIVE="$WORK/Modelfile.stock.effective"
+ollama show "$BASE_TAG" --modelfile > "$STOCK_EFFECTIVE"
+grep -q 'num_ctx 4096' "$STOCK_EFFECTIVE"
+grep -q 'PARAMETER stop' "$STOCK_EFFECTIVE"
+grep -q 'TEMPLATE' "$STOCK_EFFECTIVE"
+grep -q 'im_end' "$STOCK_EFFECTIVE"
+# Le temoin ne doit porter AUCUN adaptateur. S'il en portait un, la barriere ne
+# le lirait que comme « zero divergence » -- et conclurait a un fine-tune
+# inerte alors que les deux cotes seraient adaptes.
+if grep -q 'ADAPTER' "$STOCK_EFFECTIVE"; then
+  echo "ERREUR: le tag temoin $BASE_TAG porte un ADAPTER." >&2
+  echo "  La barriere comparerait deux modeles adaptes ; son verdict ne" >&2
+  echo "  voudrait rien dire. Voir $STOCK_EFFECTIVE." >&2
+  exit 1
+fi
+
+# ---------------------------------------------------------------------------
+# 2. LE FINE-TUNE. Le stock PLUS une ligne, rien d'autre.
+# ---------------------------------------------------------------------------
+echo "== 2. Fine-tune : $FINETUNE_TAG = $BASE_TAG + ADAPTER $GGUF_ABS =="
+{ printf 'FROM %s\n' "$BASE_TAG"; printf 'ADAPTER %s\n' "$GGUF_ABS"; _modelfile_frame; } > "$FINETUNE_MODELFILE"
+ollama create "$FINETUNE_TAG" -f "$FINETUNE_MODELFILE"
 
 # On relit CE QUI A ETE ENREGISTRE, pas ce qu'on croit avoir ecrit. `ollama
 # create` sort en 0 sur un Modelfile dont une erreur de quoting a avale le
 # TEMPLATE -- et un tag sans ADAPTER sert la base nue sous un autre nom, ce que
 # la barriere ne lirait que comme « zero divergence ».
 EFFECTIVE="$WORK/Modelfile.otaku.effective"
-mkdir -p "$(dirname "$EFFECTIVE")"
 ollama show "$FINETUNE_TAG" --modelfile > "$EFFECTIVE"
 grep -q 'ADAPTER' "$EFFECTIVE"
 grep -q 'num_ctx 4096' "$EFFECTIVE"
@@ -79,6 +124,7 @@ grep -q 'TEMPLATE' "$EFFECTIVE"
 grep -q 'im_end' "$EFFECTIVE"
 
 echo ""
-echo "Tag enregistre : $FINETUNE_TAG (relu dans $EFFECTIVE)"
-echo "C'est le tag que scripts/training/evaluate_otaku_adapter.py interroge"
-echo "par defaut (--finetune). La barriere peut tourner."
+echo "Temoin    : $BASE_TAG      (relu dans $STOCK_EFFECTIVE, sans ADAPTER)"
+echo "Fine-tune : $FINETUNE_TAG  (relu dans $EFFECTIVE)"
+echo "Les deux ne different que par la ligne ADAPTER. La barriere peut tourner :"
+echo "  python scripts/training/evaluate_otaku_adapter.py"
