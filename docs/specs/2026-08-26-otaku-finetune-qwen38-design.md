@@ -161,10 +161,18 @@ ne s'applique pas, on bascule sur le repli fusionné et on accepte de perdre le
 retour arrière. Ce probe coûte une heure de location ; le découvrir après
 l'entraînement coûterait les 20 à 50 $ et les 25 h.
 
-**Le jeton Hugging Face est en lecture seule.** Le CLI est authentifié en
-`svc-n8n`. Publier l'adaptateur échouera. Il faut un jeton d'écriture
-`MissawB` — c'est le même mur qu'en juillet, et il bloque la publication, pas
-l'entraînement.
+**Le jeton Hugging Face : mur levé, mais pas là où le CLI le cherche.**
+Vérifié le 2026-08-26 : le `HF_TOKEN` de `.env` résout en compte `MissawB`
+avec le rôle `write`. La publication de l'adaptateur n'est plus bloquée —
+c'était le mur de juillet, il est tombé.
+
+Mais le CLI `hf` reste authentifié en `svc-n8n` (lecture seule) : son fichier
+de jeton date du 1er juillet et n'a pas bougé. Le jeton d'écriture n'existe
+que dans `.env`. Conséquence pour le script d'entraînement : il doit lire
+`HF_TOKEN` **explicitement** depuis l'environnement et le passer à l'appel de
+publication. S'appuyer sur l'authentification par défaut du CLI republierait
+l'échec de juillet, sous une forme plus sournoise — un `push_to_hub` qui
+échoue en fin d'entraînement, après les 25 h et les 20 à 50 $.
 
 **Le pin Ollama n'est pas validé sur GPU.** `ARG OLLAMA_VERSION=0.32.15` est la
 dernière release réelle mais n'a jamais démarré sur le driver 580 de Cloud Run.
