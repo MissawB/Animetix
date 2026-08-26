@@ -19,13 +19,26 @@ from pipeline.mlops import rlhf_pipeline  # noqa: E402
 # --- monitor_inference_health -------------------------------------------------
 
 
-def test_health_warns_when_brain_url_missing(monkeypatch):
+# La sonde POST /generate : depuis l'extraction du LLM (2026-08-26), cette route
+# n'est servie que par animetix-llm. Ces tests visaient BRAIN_API_URL et
+# passaient sur l'URL du brain -- ils auraient laisse passer un 503 permanent
+# double de ~24 reveils de L4 par jour (cette fonction tourne toutes les heures).
+
+
+def test_health_warns_when_llm_url_missing(monkeypatch):
+    monkeypatch.delenv("LLM_API_URL", raising=False)
     monkeypatch.delenv("BRAIN_API_URL", raising=False)
-    assert "BRAIN_API_URL" in rlhf_pipeline.monitor_inference_health()
+    assert "LLM_API_URL" in rlhf_pipeline.monitor_inference_health()
+
+
+def test_health_does_not_fall_back_to_the_brain_url(monkeypatch):
+    monkeypatch.delenv("LLM_API_URL", raising=False)
+    monkeypatch.setenv("BRAIN_API_URL", "http://brain.local")
+    assert "LLM_API_URL" in rlhf_pipeline.monitor_inference_health()
 
 
 def test_health_online_appends_generate_and_reports_latency(monkeypatch):
-    monkeypatch.setenv("BRAIN_API_URL", "http://brain.local")
+    monkeypatch.setenv("LLM_API_URL", "http://llm.local")
     fake = MagicMock(return_value=MagicMock(status_code=200))
     monkeypatch.setattr(rlhf_pipeline, "safe_http_request", fake)
 
@@ -33,17 +46,17 @@ def test_health_online_appends_generate_and_reports_latency(monkeypatch):
 
     assert out["status"] == "🟢 Online"
     assert out["latency"] >= 0
-    assert fake.call_args[0][1] == "http://brain.local/generate"
+    assert fake.call_args[0][1] == "http://llm.local/generate"
 
 
 def test_health_error_status_and_offline(monkeypatch):
-    monkeypatch.setenv("BRAIN_API_URL", "http://brain.local/generate")
+    monkeypatch.setenv("LLM_API_URL", "http://llm.local/generate")
     fake = MagicMock(return_value=MagicMock(status_code=503))
     monkeypatch.setattr(rlhf_pipeline, "safe_http_request", fake)
     out = rlhf_pipeline.monitor_inference_health()
     assert out["status"] == "🔴 Error 503"
     # L'URL déjà suffixée /generate ne doit pas être doublée.
-    assert fake.call_args[0][1] == "http://brain.local/generate"
+    assert fake.call_args[0][1] == "http://llm.local/generate"
 
     monkeypatch.setattr(
         rlhf_pipeline,

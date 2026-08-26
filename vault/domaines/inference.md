@@ -198,7 +198,7 @@ Deux garde-fous en sont sortis, et ils tiennent aujourd'hui :
    ([`unified_inference_adapter.py:646-693`](../../backend/adapters/inference/unified_inference_adapter.py)).
 2. Un test compare les tags de `local_models.py` et de `deployments.yaml` à ce que
    `Dockerfile.brain` cuit vraiment
-   ([`tests/deploy/test_brain_model_tag_is_baked.py`](../../tests/deploy/test_brain_model_tag_is_baked.py)).
+   ([`tests/deploy/test_llm_model_tag_is_baked.py`](../../tests/deploy/test_llm_model_tag_is_baked.py)).
 
 `deployments.yaml` ne porte plus aucun `LLM_MODEL_NAME` : le tag servi a désormais une source
 unique, la constante Python.

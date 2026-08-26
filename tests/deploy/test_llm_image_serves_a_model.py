@@ -160,3 +160,25 @@ def test_the_warm_up_log_actually_names_the_model():
         "'warming up $OLLAMA_MODEL" not in cmd
     ), "quotes simples : $OLLAMA_MODEL n'est pas interpolé"
     assert "warming up" in cmd
+
+
+def test_env_example_pins_a_tag_the_image_actually_bakes():
+    """`.env.example` est copié tel quel en `.env` par qui installe le projet.
+
+    Il est resté sur `qwen2.5:7b-instruct` après le passage à qwen3.8 : chaque
+    poste qui l'avait copié servait un tag que plus aucune image ne cuit -- et
+    ce pin faisait passer localement DEUX tests qui auraient rougi en CI. Deux
+    sources de vérité pour un même tag, encore.
+    """
+    example = (REPO_ROOT / ".env.example").read_text(encoding="utf-8")
+    pinned = re.search(r"^LLM_MODEL_NAME=(\S+)", example, re.MULTILINE)
+    if not pinned:  # laissé commenté : le défaut du code s'applique, rien à vérifier
+        return
+    baked = {
+        m.group(1)
+        for m in re.finditer(r"ARG (?:OLLAMA_MODEL|GUARDRAIL_MODEL)=(\S+)", DOCKERFILE)
+    }
+    assert pinned.group(1) in baked, (
+        f".env.example épingle {pinned.group(1)!r}, que l'image ne registre pas "
+        f"({sorted(baked)}) : chaque génération partirait en 404"
+    )
