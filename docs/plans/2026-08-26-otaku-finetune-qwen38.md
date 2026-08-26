@@ -42,6 +42,22 @@ Si ce choix est renversé, seule la Task 2 change.
 
 ### Task 1: Probe bloquant — Ollama applique-t-il un LoRA GGUF sur `qwen3_5` ?
 
+**Volet local : FAIT le 2026-08-26, verdict positif.** Le mécanisme est
+tranché : `ADAPTER_SUPPORTED = OUI` sur les quatre maillons (conversion,
+`ollama create`, inférence valide, adaptateur réellement appliqué — prouvé par
+mutation `lora_B × 50`). Verdict et détail dans
+`docs/specs/2026-08-26-otaku-finetune-qwen38-design.md`.
+
+Le probe a aussi révélé un risque non anticipé : le premier essai sortait du
+charabia (`0000000000…` puis `@@@@@@…`), causé non par Ollama ni par la
+quantification mais par 8 tenseurs NaN dans l'adaptateur public de test
+(couche 7, attention). D'où l'ajout de `scripts/training/check_adapter_sane.py`,
+branché avant toute conversion GGUF (probe local, export, entraînement).
+
+**Volet loué : reste à faire.** Il tranche ce que le volet local ne peut pas
+prouver — VRAM, débit et comportement sur la vraie base 27B — et ne se lance
+qu'après un verdict positif ici, ce qui est désormais le cas.
+
 La documentation Ollama liste Llama, Mistral et Gemma pour les adaptateurs
 safetensors ; `qwen3_5` n'y figure pas. Elle prévient que si la base n'est pas
 celle de l'entraînement, « le comportement sera erratique ». Découvrir le refus

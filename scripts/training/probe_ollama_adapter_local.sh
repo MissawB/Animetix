@@ -105,6 +105,18 @@ BASE_HF_DIR="$WORK/base-hf"
 hf download "$ADAPTER_BASE_MODEL" --local-dir "$BASE_HF_DIR" \
   --include "config.json" "*.json" "tokenizer*"
 
+echo "== 4bis. Garde de sante -- l'adaptateur public contient-il un NaN ? =="
+# C'est ce qui a failli condamner Ollama a tort la premiere fois : le premier
+# essai de ce probe sortait "0000000000..." puis "@@@@@@...", et la base
+# quantifiee ET Ollama ont ete suspectes en premier. Le coupable reel etait
+# l'adaptateur public lui-meme -- 8 tenseurs entierement NaN, tous dans
+# l'attention de la couche 7 (q, k, v, o -- matrices A et B), signature d'un
+# pas d'entrainement divergent sauvegarde tel quel. convert_lora_to_gguf.py,
+# ollama create et ollama run sortent TOUS en code 0 sur un adaptateur
+# divergent : ce garde est ce qui aurait nomme le coupable en une minute au
+# lieu d'une heure d'enquete.
+python "$REPO_ROOT/scripts/training/check_adapter_sane.py" "$ADAPTER_DIR"
+
 echo "== 5. Conversion en GGUF (premier maillon inconnu : llama.cpp sait-il ?) =="
 if ! python "$WORK/llama.cpp/convert_lora_to_gguf.py" \
     --base "$BASE_HF_DIR" "$ADAPTER_DIR" --outfile "$WORK/local-adapter.gguf"; then
@@ -147,7 +159,13 @@ ollama run probe-local-adapter "dis bonjour" --verbose 2>&1 | tee "$WORK/generat
 cat <<EOF
 
 == VERDICT ==
-Deux echecs distincts auraient deja arrete ce script avant d'arriver ici :
+Trois echecs distincts auraient deja arrete ce script avant d'arriver ici :
+  ECHEC 0 (GARDE DE SANTE)   -- adapter_model.safetensors contient un NaN/Inf.
+    Verifie le 2026-08-26 : SANS ce garde, un tel adaptateur passe l'etape 5
+    (conversion), l'etape 6 (ollama create) et l'etape 7 (ollama run) en
+    sortant en code 0 partout, avant de generer du charabia -- c'est
+    EXACTEMENT ce qui a failli condamner Ollama a tort au premier essai de ce
+    probe. Voir scripts/training/check_adapter_sane.py.
   ECHEC 1 (CONVERSION GGUF)  -- llama.cpp ne sait pas convertir ce LoRA.
   ECHEC 2 (OLLAMA CREATE)    -- Ollama refuse l'adaptateur.
 Un troisieme echec ne s'arrete PAS tout seul et se lit dans le log ci-dessus :
