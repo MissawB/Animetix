@@ -17,9 +17,11 @@ sys.path.insert(
 )
 
 from evaluate_otaku_adapter import (  # noqa: E402
+    PROBES,
     SYSTEM_FR,
     HeldOutUnusable,
     build_request_body,
+    corruption_margin,
     detect_corruption,
     load_held_out_prompts,
     main,
@@ -76,18 +78,104 @@ def test_still_flags_punctuation_glued_digits_that_are_not_decimals():
     assert "digits_glued_to_words" in detect_corruption("le studio ,4 ans plus tard")
 
 
+TOTAL = len(PROBES) + 40  # la taille reelle de la barriere : 3 sondes + 40 retenues
+
+
 def test_the_corruption_verdict_is_comparative_like_the_accuracy_one():
     """`ft_bad > 0` rendait NO-GO des qu'une seule reponse portait un motif,
     meme si le stock en portait autant -- et `stock_bad` etait calcule sans
     jamais servir. La barriere ne pouvait pas constater que le mode d'echec
     vient de la BASE et non du fine-tune."""
-    assert verdict(stock_ok=3, stock_bad=2, ft_ok=3, ft_bad=2)[0] == 0
-    assert verdict(stock_ok=3, stock_bad=1, ft_ok=3, ft_bad=2)[0] == 1
+    assert (
+        verdict(stock_ok=3, stock_bad=2, ft_ok=3, ft_bad=2, total_responses=TOTAL)[0]
+        == 0
+    )
+
+
+def test_two_equivalent_models_are_not_separated_by_detector_noise():
+    """Tolerance ZERO (`ft_bad > stock_bad`) sur ~43 reponses, avec un
+    detecteur dont le taux de faux positifs sur du francais d'expert est
+    mesurablement non nul : deux modeles EQUIVALENTS rendaient NO-GO environ
+    une fois sur deux. Un go/no-go a 25 h de GPU ne peut pas etre un tirage au
+    sort."""
+    margin = corruption_margin(TOTAL)
+    assert margin >= 4, (
+        "la marge ne couvre meme pas les faux positifs mesures ci-dessous : "
+        "le verdict reste un tirage au sort."
+    )
+    assert (
+        verdict(
+            stock_ok=3, stock_bad=4, ft_ok=3, ft_bad=4 + margin, total_responses=TOTAL
+        )[0]
+        == 0
+    )
+    assert (
+        verdict(
+            stock_ok=3,
+            stock_bad=4,
+            ft_ok=3,
+            ft_bad=4 + margin + 1,
+            total_responses=TOTAL,
+        )[0]
+        == 1
+    )
+
+
+def test_the_margin_still_catches_the_july_failure_mode():
+    """La marge absorbe le bruit, pas une panne. En juillet, la corruption
+    touchait la quasi-totalite des reponses."""
+    code, message = verdict(
+        stock_ok=3, stock_bad=2, ft_ok=1, ft_bad=40, total_responses=TOTAL
+    )
+    assert code == 1
+    assert "corrompu" in message.lower()
+
+
+def test_the_margin_grows_with_the_number_of_responses():
+    """Le bruit d'echantillonnage croit en racine de n : une marge constante
+    serait trop laxiste sur 3 reponses et trop stricte sur 400."""
+    assert corruption_margin(400) > corruption_margin(43) >= corruption_margin(3)
+    assert corruption_margin(3) >= 1
 
 
 def test_the_accuracy_verdict_stays_comparative():
-    assert verdict(stock_ok=3, stock_bad=0, ft_ok=2, ft_bad=0)[0] == 1
-    assert verdict(stock_ok=2, stock_bad=0, ft_ok=3, ft_bad=0)[0] == 0
+    assert (
+        verdict(stock_ok=3, stock_bad=0, ft_ok=2, ft_bad=0, total_responses=TOTAL)[0]
+        == 1
+    )
+    assert (
+        verdict(stock_ok=2, stock_bad=0, ft_ok=3, ft_bad=0, total_responses=TOTAL)[0]
+        == 0
+    )
+
+
+# Les cinq phrases MESUREES sur du francais d'expert plausible. Elles ne sont
+# pas de la corruption : ce sont des faux positifs du detecteur, et c'est
+# EXACTEMENT pourquoi la tolerance zero etait un tirage au sort. Le regex ne
+# peut pas les distinguer de la signature de juillet ("Eikichi1",
+# "incontournable22") sans dictionnaire -- la reponse est la marge, pas un
+# regex plus fin.
+MEASURED_FALSE_POSITIVES = [
+    "Episodes:12",
+    "note 8,74",
+    "Classement:3",
+    "saison2",
+    "Gundam0079",
+]
+
+
+def test_the_measured_false_positives_are_documented_and_covered_by_the_margin():
+    flagged = [p for p in MEASURED_FALSE_POSITIVES if detect_corruption(p)]
+    # Ce n'est PAS une regression a corriger dans le regex : sans dictionnaire,
+    # "saison2" et "Gundam0079" sont formellement identiques a "Eikichi1".
+    assert len(flagged) >= 4, (
+        "le detecteur ne signale plus ces phrases : verifier qu'il n'est pas "
+        "devenu aveugle a la signature de juillet en meme temps."
+    )
+    assert corruption_margin(TOTAL) >= len(flagged), (
+        "la marge ne couvre pas meme les faux positifs deja mesures sur cinq "
+        "phrases : sur 43 reponses, elle en absorbera encore moins."
+    )
 
 
 def test_the_barrier_is_deterministic():

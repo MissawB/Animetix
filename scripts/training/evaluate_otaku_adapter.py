@@ -9,6 +9,7 @@ peuvent etre charges successivement -- JAMAIS sur l'instance de production, ou
 
 import argparse
 import json
+import math
 import pathlib
 import re
 import sys
@@ -192,7 +193,46 @@ def score(base_url: str, model: str) -> tuple[int, int]:
     return correct, corrupted
 
 
-def verdict(stock_ok: int, stock_bad: int, ft_ok: int, ft_bad: int) -> tuple[int, str]:
+# Taux de base MESURE du detecteur sur du francais d'expert plausible. Cinq
+# phrases, quatre signalees : "Episodes:12", "Classement:3", "saison2",
+# "Gundam0079" (seule "note 8,74" passe, grace au lookbehind sur les
+# decimales). Le regex ne peut pas faire mieux sans dictionnaire -- "saison2"
+# est formellement identique a "Eikichi1", la signature de juillet. On retient
+# donc un taux prudent de l'ordre de 10 % sur des reponses longues.
+_FALSE_POSITIVE_RATE = 0.10
+# Deux ecarts-types : la probabilite qu'un ecart de bruit pur depasse la marge
+# tombe a ~5 %. A un ecart-type ce serait ~15 %, a zero (l'ancien
+# `ft_bad > stock_bad`) c'etait ~50 % -- deux modeles EQUIVALENTS rendaient
+# NO-GO une fois sur deux, et 25 h de GPU se jouaient a pile ou face.
+_MARGIN_SIGMAS = 2.0
+
+
+def corruption_margin(total_responses: int) -> int:
+    """Ecart de corruption au-dela duquel le fine-tune est vraiment plus sale.
+
+    Deux modeles equivalents ne rendent pas le MEME nombre de reponses
+    signalees : chaque reponse est un tirage, et l'ecart entre deux tirages
+    binomiaux de meme loi a pour ecart-type `sqrt(2 n p (1-p))`. Sur les 43
+    reponses de la barriere (3 sondes + 40 retenues) avec p ~ 0,10, cet
+    ecart-type vaut ~2,8 : une tolerance ZERO transformait le go/no-go en
+    tirage au sort.
+
+    La marge absorbe ce bruit, pas une panne : en juillet la corruption
+    touchait la quasi-totalite des reponses, soit un ecart d'un ordre de
+    grandeur au-dessus.
+    """
+    n = max(total_responses, 1)
+    sigma = math.sqrt(2 * n * _FALSE_POSITIVE_RATE * (1 - _FALSE_POSITIVE_RATE))
+    return max(1, math.ceil(_MARGIN_SIGMAS * sigma))
+
+
+def verdict(
+    stock_ok: int,
+    stock_bad: int,
+    ft_ok: int,
+    ft_bad: int,
+    total_responses: int,
+) -> tuple[int, str]:
     """(code de sortie, message) du go/no-go.
 
     Les DEUX axes sont comparatifs. `ft_bad > 0` rendait NO-GO des qu'une seule
@@ -201,11 +241,16 @@ def verdict(stock_ok: int, stock_bad: int, ft_ok: int, ft_bad: int) -> tuple[int
     non du fine-tune -- `stock_bad` etait d'ailleurs calcule sans jamais servir.
     Un modele peut etre correct ET corrompu dans sa formulation, c'etait le cas
     en juillet : les deux conditions restent independantes.
+
+    `total_responses` est OBLIGATOIRE parce que la marge en depend : le bruit
+    du detecteur croit en racine du nombre de reponses examinees.
     """
-    if ft_bad > stock_bad:
+    margin = corruption_margin(total_responses)
+    if ft_bad > stock_bad + margin:
         return 1, (
             f"NO-GO : le fine-tune est plus corrompu que le stock "
-            f"({ft_bad} contre {stock_bad})."
+            f"({ft_bad} contre {stock_bad}, marge de bruit tolere : {margin} "
+            f"sur {total_responses} reponses)."
         )
     if ft_ok < stock_ok:
         return 1, (
@@ -247,7 +292,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     print(f"fine-tune : {ft_ok}/{len(PROBES)} corrects, {ft_bad}/{total} corrompues")
 
-    code, message = verdict(stock_ok, stock_bad, ft_ok, ft_bad)
+    code, message = verdict(stock_ok, stock_bad, ft_ok, ft_bad, total_responses=total)
     print(f"\n{message}")
     return code
 
