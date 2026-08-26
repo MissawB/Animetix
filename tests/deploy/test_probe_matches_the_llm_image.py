@@ -677,3 +677,76 @@ def test_the_registration_says_so_when_ollama_is_not_even_reachable():
     assert "11434" in code, "la joignabilité d'Ollama n'est jamais vérifiée"
     guard = code[code.index("11434") - 300 : code.index("11434") + 600]
     assert "exit 1" in guard
+
+
+# ---------------------------------------------------------------------------
+# Ronde 2 : le cadre du Modelfile était épinglé contre des LITTÉRAUX.
+#
+# Les tags et la version d'Ollama sont dérivés de `deploy/Dockerfile.llm`, mais
+# le contenu de `_modelfile_frame` était comparé à des chaînes écrites en dur
+# dans ce fichier de test. Changer `num_ctx` ou le `TEMPLATE` dans le
+# Dockerfile désynchronisait le témoin EN SILENCE — c'est exactement le bug du
+# CRITICAL 1, un étage au-dessus : deux modèles encadrés différemment.
+#
+# On ne dérive pas le cadre dans le shell : il faudrait parser un `RUN`
+# multi-ligne à continuations depuis bash, sur la machine louée, ce qui
+# ajouterait un maillon non prouvé au moment le plus cher. On le compare donc
+# ici, où l'échec est gratuit et immédiat.
+# ---------------------------------------------------------------------------
+
+
+def _printf_directives(block: str) -> list[str]:
+    """Les lignes de Modelfile qu'un bloc shell de `printf` produit.
+
+    On interprète les formats simple-quotés comme le ferait `printf` (seul
+    l'échappement `\\n` est utilisé ici), puis on retire `FROM` et `ADAPTER` :
+    ce sont les deux seules lignes qui ont le droit de différer entre l'image,
+    le témoin et le fine-tune."""
+    formats = re.findall(r"printf '([^']*)'", block)
+    rendered = "".join(fmt.replace("\\n", "\n") for fmt in formats)
+    return [
+        line
+        for line in rendered.split("\n")
+        if line.strip() and not line.startswith(("FROM", "ADAPTER"))
+    ]
+
+
+def _dockerfile_frame() -> list[str]:
+    start = DOCKERFILE_TEXT.index("{ printf 'FROM %s")
+    end = DOCKERFILE_TEXT.index("} > /tmp/Modelfile.capped")
+    return _printf_directives(DOCKERFILE_TEXT[start:end])
+
+
+def _register_frame() -> list[str]:
+    code = _read_or_fail(REGISTER)
+    match = re.search(
+        r"^_modelfile_frame\(\) \{(?P<body>.*?)^\}", code, re.DOTALL | re.MULTILINE
+    )
+    assert match, "le cadre commun n'est plus émis par une fonction"
+    return _printf_directives(match.group("body"))
+
+
+def test_the_registration_frame_is_the_one_the_image_bakes():
+    """Le témoin et le fine-tune doivent porter EXACTEMENT le cadre de
+    l'image. Comparé à des littéraux, ce cadre pouvait dériver du Dockerfile
+    sans qu'aucun test ne bouge."""
+    baked = _dockerfile_frame()
+    registered = _register_frame()
+
+    assert baked, "le bloc Modelfile de deploy/Dockerfile.llm est introuvable"
+    assert registered == baked, (
+        "le cadre enregistré sur la machine louée n'est plus celui que l'image "
+        "bake : le témoin de la barrière et le service de production "
+        "n'encadrent plus le modèle de la même façon.\n"
+        f"image    = {baked}\n"
+        f"register = {registered}"
+    )
+
+
+def test_the_frame_comparison_actually_sees_num_ctx():
+    """Anti-vacuité : si l'extraction rendait deux listes vides, le test
+    ci-dessus passerait sur du néant."""
+    baked = _dockerfile_frame()
+    assert any("num_ctx" in line for line in baked)
+    assert any("PARAMETER stop" in line for line in baked)
+    assert any(line.startswith("TEMPLATE") for line in baked)
