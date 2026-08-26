@@ -179,18 +179,49 @@ def score_corruption(base_url: str, model: str, prompts: list[str]) -> int:
     return corrupted
 
 
-def score(base_url: str, model: str) -> tuple[int, int]:
-    """(reponses correctes, reponses corrompues) sur les sondes."""
+def score(base_url: str, model: str) -> tuple[int, int, list[str]]:
+    """(reponses correctes, reponses corrompues, reponses) sur les sondes.
+
+    Les REPONSES sont rendues, pas seulement les compteurs : sans elles, la
+    barriere ne peut pas constater que le fine-tune dit autre chose que le
+    stock -- et un adaptateur qui ne change rien passait GO.
+    """
     correct = corrupted = 0
+    answers: list[str] = []
     for prompt, expected in PROBES:
         answer = ask(base_url, model, prompt)
+        answers.append(answer)
         flags = detect_corruption(answer)
         ok = any(e in answer.lower() for e in expected)
         correct += ok
         corrupted += bool(flags)
         print(f"  [{model}] {prompt}\n    -> {answer[:160]}")
         print(f"       correct={ok} corruption={flags or 'aucune'}")
-    return correct, corrupted
+    return correct, corrupted, answers
+
+
+def _normalise(answer: str) -> str:
+    """Un saut de ligne de plus n'est pas une preuve que l'adaptateur agit."""
+    return " ".join(answer.split())
+
+
+def count_divergences(stock_answers: list[str], ft_answers: list[str]) -> int:
+    """Nombre de sondes ou le fine-tune ne dit PAS la meme chose que le stock.
+
+    Les deux tags sont interroges a `temperature 0` et `seed 0` : a modele
+    identique, la reponse est identique. Une divergence nulle sur toutes les
+    sondes n'est donc pas une coincidence -- c'est un adaptateur sans effet.
+    """
+    if len(stock_answers) != len(ft_answers):
+        raise ValueError(
+            f"{len(stock_answers)} reponses du stock contre {len(ft_answers)} du "
+            "fine-tune : comparer des listes de tailles differentes compterait "
+            "des divergences la ou il manque simplement une reponse."
+        )
+    return sum(
+        _normalise(a) != _normalise(b)
+        for a, b in zip(stock_answers, ft_answers, strict=True)
+    )
 
 
 # Taux de base MESURE du detecteur sur du francais d'expert plausible. Cinq
@@ -232,6 +263,7 @@ def verdict(
     ft_ok: int,
     ft_bad: int,
     total_responses: int,
+    divergent_probes: int,
 ) -> tuple[int, str]:
     """(code de sortie, message) du go/no-go.
 
@@ -242,8 +274,10 @@ def verdict(
     Un modele peut etre correct ET corrompu dans sa formulation, c'etait le cas
     en juillet : les deux conditions restent independantes.
 
-    `total_responses` est OBLIGATOIRE parce que la marge en depend : le bruit
-    du detecteur croit en racine du nombre de reponses examinees.
+    `total_responses` et `divergent_probes` sont OBLIGATOIRES, sans valeur par
+    defaut : un parametre optionnel laisserait le trou grand ouvert pour tout
+    appelant qui l'oublie, et c'est precisement par omission que le controle
+    de divergence manquait.
     """
     margin = corruption_margin(total_responses)
     if ft_bad > stock_bad + margin:
@@ -256,6 +290,26 @@ def verdict(
         return 1, (
             f"NO-GO : le fine-tune fait moins bien que le stock "
             f"({ft_ok} contre {stock_ok})."
+        )
+    # Les deux axes ci-dessus sont COMPARATIFS : un fine-tune strictement
+    # identique au stock les satisfait tous les deux -- il n'est ni moins bon
+    # ni plus sale. Mesure : verdict(3, 0, 3, 0) rendait GO. C'est la
+    # discipline que le probe local s'est inventee pour lui-meme (la mutation
+    # `lora_B x 50`, parce qu'une sortie identique est ambigue entre
+    # « applique » et « ignore en silence ») et qui n'avait pas ete reportee
+    # ici. Les deux tags sont interroges a temperature 0 et seed 0 : a modele
+    # identique la reponse est identique, donc zero divergence n'est pas une
+    # coincidence.
+    if divergent_probes <= 0:
+        return 1, (
+            "NO-GO : le fine-tune repond EXACTEMENT comme le stock sur toutes "
+            "les sondes (0 divergence). Deux causes, deux enquetes opposees : "
+            "soit l'adaptateur est INERTE (rien appris -- relire le rapport de "
+            "scripts/training/check_adapter_sane.py sur le run, section "
+            "lora_B), soit Ollama l'IGNORE (l'ADAPTER n'est pas applique -- "
+            "relire le Modelfile enregistre par `ollama show <tag> "
+            "--modelfile`). Dans les deux cas, servir ce tag reviendrait a "
+            "servir la base sous un autre nom."
         )
     return 0, "GO : le fine-tune est servable."
 
@@ -280,19 +334,34 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     print("== stock ==")
-    stock_ok, stock_probe_bad = score(args.base_url, args.stock)
+    stock_ok, stock_probe_bad, stock_answers = score(args.base_url, args.stock)
     stock_bad = stock_probe_bad + score_corruption(args.base_url, args.stock, held_out)
     print("== fine-tune ==")
-    ft_ok, ft_probe_bad = score(args.base_url, args.finetune)
+    ft_ok, ft_probe_bad, ft_answers = score(args.base_url, args.finetune)
     ft_bad = ft_probe_bad + score_corruption(args.base_url, args.finetune, held_out)
+
+    # « L'adaptateur change-t-il quelque chose ? » -- la question que les deux
+    # axes comparatifs ne posent pas, et qu'un adaptateur inerte passait.
+    divergent = count_divergences(stock_answers, ft_answers)
 
     total = len(PROBES) + len(held_out)
     print(
         f"\nstock     : {stock_ok}/{len(PROBES)} corrects, {stock_bad}/{total} corrompues"
     )
     print(f"fine-tune : {ft_ok}/{len(PROBES)} corrects, {ft_bad}/{total} corrompues")
+    print(
+        f"divergence: {divergent}/{len(PROBES)} sondes ou le fine-tune repond "
+        "autre chose que le stock"
+    )
 
-    code, message = verdict(stock_ok, stock_bad, ft_ok, ft_bad, total_responses=total)
+    code, message = verdict(
+        stock_ok,
+        stock_bad,
+        ft_ok,
+        ft_bad,
+        total_responses=total,
+        divergent_probes=divergent,
+    )
     print(f"\n{message}")
     return code
 

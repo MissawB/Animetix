@@ -22,6 +22,7 @@ from evaluate_otaku_adapter import (  # noqa: E402
     HeldOutUnusable,
     build_request_body,
     corruption_margin,
+    count_divergences,
     detect_corruption,
     load_held_out_prompts,
     main,
@@ -87,7 +88,14 @@ def test_the_corruption_verdict_is_comparative_like_the_accuracy_one():
     jamais servir. La barriere ne pouvait pas constater que le mode d'echec
     vient de la BASE et non du fine-tune."""
     assert (
-        verdict(stock_ok=3, stock_bad=2, ft_ok=3, ft_bad=2, total_responses=TOTAL)[0]
+        verdict(
+            stock_ok=3,
+            stock_bad=2,
+            ft_ok=3,
+            ft_bad=2,
+            total_responses=TOTAL,
+            divergent_probes=1,
+        )[0]
         == 0
     )
 
@@ -105,7 +113,12 @@ def test_two_equivalent_models_are_not_separated_by_detector_noise():
     )
     assert (
         verdict(
-            stock_ok=3, stock_bad=4, ft_ok=3, ft_bad=4 + margin, total_responses=TOTAL
+            stock_ok=3,
+            stock_bad=4,
+            ft_ok=3,
+            ft_bad=4 + margin,
+            total_responses=TOTAL,
+            divergent_probes=1,
         )[0]
         == 0
     )
@@ -116,6 +129,7 @@ def test_two_equivalent_models_are_not_separated_by_detector_noise():
             ft_ok=3,
             ft_bad=4 + margin + 1,
             total_responses=TOTAL,
+            divergent_probes=1,
         )[0]
         == 1
     )
@@ -125,7 +139,12 @@ def test_the_margin_still_catches_the_july_failure_mode():
     """La marge absorbe le bruit, pas une panne. En juillet, la corruption
     touchait la quasi-totalite des reponses."""
     code, message = verdict(
-        stock_ok=3, stock_bad=2, ft_ok=1, ft_bad=40, total_responses=TOTAL
+        stock_ok=3,
+        stock_bad=2,
+        ft_ok=1,
+        ft_bad=40,
+        total_responses=TOTAL,
+        divergent_probes=1,
     )
     assert code == 1
     assert "corrompu" in message.lower()
@@ -140,11 +159,25 @@ def test_the_margin_grows_with_the_number_of_responses():
 
 def test_the_accuracy_verdict_stays_comparative():
     assert (
-        verdict(stock_ok=3, stock_bad=0, ft_ok=2, ft_bad=0, total_responses=TOTAL)[0]
+        verdict(
+            stock_ok=3,
+            stock_bad=0,
+            ft_ok=2,
+            ft_bad=0,
+            total_responses=TOTAL,
+            divergent_probes=1,
+        )[0]
         == 1
     )
     assert (
-        verdict(stock_ok=2, stock_bad=0, ft_ok=3, ft_bad=0, total_responses=TOTAL)[0]
+        verdict(
+            stock_ok=2,
+            stock_bad=0,
+            ft_ok=3,
+            ft_bad=0,
+            total_responses=TOTAL,
+            divergent_probes=1,
+        )[0]
         == 0
     )
 
@@ -266,3 +299,86 @@ def test_the_reserved_set_can_be_waived_only_explicitly(tmp_path):
     with pytest.raises(HeldOutUnusable):
         resolve_held_out(absent, 20)
     assert resolve_held_out(absent, 0) == []
+
+
+# --- Un adaptateur qui ne change RIEN ne doit pas rendre GO ----------------
+#
+# Mesure : `verdict(stock_ok=3, stock_bad=0, ft_ok=3, ft_bad=0)` rendait GO.
+# Les deux axes sont comparatifs, donc un adaptateur STRICTEMENT identique au
+# stock les satisfait tous les deux -- il n'est ni moins bon ni plus sale.
+# C'est la discipline que le probe local s'est inventee pour lui-meme (la
+# mutation `lora_B x 50`, parce qu'une sortie identique est ambigue entre
+# « applique » et « ignore en silence ») et qui n'avait pas ete reportee ici.
+
+
+def test_a_finetune_identical_to_the_stock_is_NO_GO():
+    """Zero divergence = adaptateur inerte, ou adaptateur qu'Ollama ignore.
+    Les deux cas doivent etre nommes : ils appellent des enquetes opposees
+    (relire le rapport d'entrainement / relire le Modelfile et `ollama show`)."""
+    code, message = verdict(
+        stock_ok=3,
+        stock_bad=0,
+        ft_ok=3,
+        ft_bad=0,
+        total_responses=TOTAL,
+        divergent_probes=0,
+    )
+
+    assert code == 1, "un adaptateur qui ne change rien rend encore GO"
+    assert "inerte" in message.lower()
+    assert (
+        "ignor" in message.lower()
+    ), "le second cas (Ollama ignore l'ADAPTER) n'est pas nomme"
+
+
+def test_one_divergent_probe_is_enough_to_prove_the_adapter_is_applied():
+    assert (
+        verdict(
+            stock_ok=3,
+            stock_bad=0,
+            ft_ok=3,
+            ft_bad=0,
+            total_responses=TOTAL,
+            divergent_probes=1,
+        )[0]
+        == 0
+    )
+
+
+def test_the_divergence_check_cannot_be_skipped_by_omission():
+    """Mutation : un parametre a valeur par defaut aurait laisse le trou
+    grand ouvert -- tout appelant qui l'oublie retomberait sur GO."""
+    import pytest
+
+    with pytest.raises(TypeError):
+        verdict(stock_ok=3, stock_bad=0, ft_ok=3, ft_bad=0, total_responses=TOTAL)
+
+
+def test_count_divergences_ignores_whitespace_only_differences():
+    """Un saut de ligne de plus n'est pas une preuve que l'adaptateur agit."""
+    assert count_divergences(["Denji.", "Kishimoto."], ["Denji.", "Kishimoto."]) == 0
+    assert count_divergences(["Denji."], ["  Denji.\n"]) == 0
+    assert count_divergences(["Denji."], ["Denji, un jeune homme."]) == 1
+    assert count_divergences(["a", "b", "c"], ["a", "B", "C"]) == 2
+
+
+def test_count_divergences_refuses_mismatched_runs():
+    """Comparer deux listes de tailles differentes compterait des divergences
+    la ou il manque simplement une reponse."""
+    import pytest
+
+    with pytest.raises(ValueError):
+        count_divergences(["a", "b"], ["a"])
+
+
+def test_the_probe_scores_return_the_answers_they_scored():
+    """`score()` ne rendait que des compteurs : la comparaison des reponses
+    etait impossible en aval, ce qui est exactement pourquoi le controle
+    manquait."""
+    import inspect
+
+    import evaluate_otaku_adapter
+
+    source = inspect.getsource(evaluate_otaku_adapter.score)
+    assert "answers" in source, "score() ne collecte pas les reponses"
+    assert re.search(r"return correct, corrupted, answers", source)
