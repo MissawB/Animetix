@@ -2540,6 +2540,29 @@ paths:
       responses:
         '200':
           description: No response body
+  /api/v1/manga/extensions/{pkg}/icon/:
+    get:
+      operationId: api_v1_manga_extensions_icon_retrieve
+      description: |-
+        Le logo d'une extension, servi depuis NOTRE base.
+
+        Public et sans un seul appel à Suwayomi : c'est tout l'intérêt du cache.
+        Une icône ne bouge qu'à une mise à jour d'extension, d'où le cache long —
+        posé sur le 200 uniquement, pour ne pas graver une absence chez tous les
+        lecteurs (même règle que le proxy d'images).
+      parameters:
+      - in: path
+        name: pkg
+        schema:
+          type: string
+        required: true
+      tags:
+      - api
+      security:
+      - {}
+      responses:
+        '200':
+          description: No response body
   /api/v1/manga/source-bindings/{binding_id}/activate/:
     post:
       operationId: api_v1_manga_source_bindings_activate_create
@@ -2846,6 +2869,25 @@ paths:
       - api
       security:
       - {}
+      responses:
+        '200':
+          description: No response body
+  /api/v1/media/Manga/{media_id}/source-bindings/counts/:
+    post:
+      operationId: api_v1_media_Manga_source_bindings_counts_create
+      description: |-
+        Compte les chapitres de liaisons déjà connues, sans rien basculer.
+
+        Réveille la VM comme la découverte : même règle de permission. C'est ce qui
+        permet de comparer la couverture des sources SANS les activer une par une.
+      parameters:
+      - in: path
+        name: media_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - api
       responses:
         '200':
           description: No response body

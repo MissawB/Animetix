@@ -135,6 +135,16 @@ urlpatterns = [
         name="api_manga_source_bindings_discover",
     ),
     path(
+        "media/Manga/<str:media_id>/source-bindings/counts/",
+        api_views.MangaSourceBindingCountView.as_view(),
+        name="api_manga_source_bindings_counts",
+    ),
+    path(
+        "manga/extensions/<str:pkg>/icon/",
+        api_views.MangaExtensionIconView.as_view(),
+        name="api_manga_extension_icon",
+    ),
+    path(
         "manga/source-bindings/<int:binding_id>/activate/",
         api_views.MangaSourceBindingActivateView.as_view(),
         name="api_manga_source_binding_activate",

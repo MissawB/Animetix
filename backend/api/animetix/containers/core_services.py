@@ -566,6 +566,22 @@ class CoreServicesContainer(containers.DeclarativeContainer):
         manga_repository=persistence.manga_repository_adapter,
     )
 
+    extension_icon_service = providers.Singleton(
+        LazyClass(
+            "core.domain.services.extension_icon_service",
+            "ExtensionIconService",
+        ),
+        suwayomi_adapter=persistence.suwayomi_adapter,
+    )
+
+    source_count_service = providers.Singleton(
+        LazyClass(
+            "core.domain.services.source_count_service",
+            "SourceCountService",
+        ),
+        suwayomi_adapter=persistence.suwayomi_adapter,
+    )
+
     source_activation_service = providers.Singleton(
         LazyClass(
             "core.domain.services.source_activation_service",
