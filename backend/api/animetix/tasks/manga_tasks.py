@@ -197,6 +197,18 @@ def check_manga_updates_task():
             )
             return "Synced 0 new chapters."
 
+    # La machine est debout POUR AUTRE CHOSE : rejouer le miroir du catalogue
+    # ici ne coûte rien de plus, et c'est le seul moment gratuit. Le réveiller
+    # exprès reviendrait à payer une VM toutes les six heures pour une liste que
+    # personne ne lit.
+    #
+    # Best-effort, jamais bloquant : le miroir est un bonus, le rater ne doit
+    # pas priver l'utilisateur de ses nouveaux chapitres.
+    try:
+        container.core.extension_catalog_service().refresh()
+    except Exception:  # noqa: BLE001
+        logger.warning("Rafraîchissement du catalogue impossible", exc_info=True)
+
     total = 0
     for manga, binding in travail:
         logger.info(

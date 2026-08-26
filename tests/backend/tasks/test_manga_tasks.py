@@ -45,14 +45,17 @@ def mock_suwayomi_adapter():
     container = get_container()
     container.persistence.suwayomi_adapter.override(mock)
     container.core.source_activation_service.reset()
+    container.core.extension_catalog_service.reset()
 
     # L'identité, pas `hasattr` : c'est le CÂBLAGE qui est sous test.
     assert container.core.source_activation_service().suwayomi_adapter is mock
+    assert container.core.extension_catalog_service().suwayomi_adapter is mock
 
     yield mock
 
     container.persistence.suwayomi_adapter.reset_last_overriding()
     container.core.source_activation_service.reset()
+    container.core.extension_catalog_service.reset()
 
 
 def _binding(manga, **over):
@@ -327,3 +330,72 @@ def test_renonce_si_la_machine_ne_se_leve_pas(
     assert "Synced 0 new chapters." in result
     mock_suwayomi_adapter.get_chapters.assert_not_called()
     assert MangaChapter.objects.get(manga=manga, number=1.0).is_available is True
+
+
+@pytest.mark.django_db
+def test_rafraichit_le_catalogue_pendant_que_la_machine_est_DEBOUT(
+    test_user, mock_suwayomi_adapter, machine_debout
+):
+    """Le miroir des extensions vieillit en silence si rien ne le rejoue.
+
+    La veille est le seul moment où la machine est déjà réveillée pour autre
+    chose : le rafraîchir ici ne coûte rien de plus. La réveiller EXPRÈS pour ça
+    reviendrait à payer une VM toutes les six heures pour une liste que
+    personne ne lit.
+    """
+    from animetix.models import SuwayomiSource
+
+    manga = MediaItem.objects.create(
+        external_id="116778", media_type="Manga", title="Chainsaw Man"
+    )
+    FavoriteManga.objects.create(user=test_user, manga=manga)
+    _binding(manga)
+    mock_suwayomi_adapter.get_chapters.return_value = [
+        {"id": "c1", "chapterNumber": 1.0, "name": "Chapitre 1"},
+    ]
+    mock_suwayomi_adapter.get_sources.return_value = [
+        {"id": "s1", "name": "AnimeSama", "lang": "fr", "pkg": "pkg.animesama"},
+    ]
+    mock_suwayomi_adapter.get_extensions.return_value = [
+        {"pkgName": "pkg.animesama", "name": "AnimeSama", "isInstalled": True},
+    ]
+
+    check_manga_updates_task()
+
+    assert SuwayomiSource.objects.filter(source_id="s1").exists()
+
+
+@pytest.mark.django_db
+def test_ne_rafraichit_PAS_le_catalogue_quand_il_n_y_a_rien_a_faire(
+    test_user, machine_debout
+):
+    """Aucun travail, donc aucun réveil, donc aucun rafraîchissement : le
+    miroir n'est pas une raison d'allumer une machine."""
+    from animetix.models import SuwayomiSource
+
+    check_manga_updates_task()
+
+    assert SuwayomiSource.objects.count() == 0
+    machine_debout.ensure_awake.assert_not_called()
+
+
+@pytest.mark.django_db
+def test_un_catalogue_en_ECHEC_n_empeche_pas_la_veille(
+    test_user, mock_suwayomi_adapter, machine_debout
+):
+    """Le miroir est un bonus opportuniste. Le rater ne doit pas priver
+    l'utilisateur de ses nouveaux chapitres."""
+    manga = MediaItem.objects.create(
+        external_id="116778", media_type="Manga", title="Chainsaw Man"
+    )
+    FavoriteManga.objects.create(user=test_user, manga=manga)
+    _binding(manga)
+    mock_suwayomi_adapter.get_chapters.return_value = [
+        {"id": "c1", "chapterNumber": 1.0, "name": "Chapitre 1"},
+    ]
+    # Silence de l'amont : le catalogue lève, la veille doit continuer.
+    mock_suwayomi_adapter.get_sources.return_value = []
+
+    result = check_manga_updates_task()
+
+    assert "Synced 1 new chapters." in result
