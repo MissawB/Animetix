@@ -2,16 +2,17 @@
 
 # backend/api/animetix/api/core/manga
 
-Couche **backend** - 7 fichiers, 943 lignes.
+Couche **backend** - 8 fichiers, 1043 lignes.
 
 ## Fichiers
 
-- `backend/api/animetix/api/core/manga/__init__.py` (17 l.)
+- `backend/api/animetix/api/core/manga/__init__.py` (18 l.)
 - `backend/api/animetix/api/core/manga/categories.py` (150 l.)
 - `backend/api/animetix/api/core/manga/chapters.py` (120 l.)
 - `backend/api/animetix/api/core/manga/favorites.py` (198 l.)
 - `backend/api/animetix/api/core/manga/helpers.py` (39 l.)
 - `backend/api/animetix/api/core/manga/progress.py` (177 l.)
+- `backend/api/animetix/api/core/manga/source_bindings.py` (99 l.)
 - `backend/api/animetix/api/core/manga/trackers.py` (242 l.)
 
 ## Depend de

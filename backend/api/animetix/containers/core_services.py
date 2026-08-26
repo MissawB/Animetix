@@ -557,6 +557,24 @@ class CoreServicesContainer(containers.DeclarativeContainer):
         suwayomi_adapter=persistence.suwayomi_adapter,
     )
 
+    source_discovery_service = providers.Singleton(
+        LazyClass(
+            "core.domain.services.source_discovery_service",
+            "SourceDiscoveryService",
+        ),
+        suwayomi_adapter=persistence.suwayomi_adapter,
+        manga_repository=persistence.manga_repository_adapter,
+    )
+
+    source_activation_service = providers.Singleton(
+        LazyClass(
+            "core.domain.services.source_activation_service",
+            "SourceActivationService",
+        ),
+        suwayomi_adapter=persistence.suwayomi_adapter,
+        manga_repository=persistence.manga_repository_adapter,
+    )
+
     manga_progress_service = providers.Singleton(
         LazyClass(
             "core.domain.services.manga_progress_service", "MangaProgressService"

@@ -12,6 +12,10 @@ export interface ApiChapter {
   number: number;
   title: string;
   pages: DownloadablePage[];
+  /** `false` : la source ACTIVE ne rend pas ce chapitre. Optionnel, une charge
+   *  utile plus ancienne (cache react-query de 24 h) ne le porte pas — absent
+   *  vaut donc disponible. */
+  is_available?: boolean;
 }
 
 /** Passe PAR la file (`add`) plutôt que d'appeler `downloadChapter` en direct.

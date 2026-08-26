@@ -22,6 +22,12 @@ class MangaChapterSerializer(serializers.ModelSerializer):
             "number",
             "title",
             "external_id",
+            # Écrit par `SourceActivationService` quand la nouvelle source ne
+            # rend pas ce chapitre. Sans ce champ dans la charge utile, la
+            # liste continuait de proposer des liens NORMAUX vers les 887
+            # chapitres absents de la nouvelle source : on lisait les pages en
+            # cache de l'ancienne, sous une fiche annonçant la nouvelle.
+            "is_available",
             "pages",
             "created_at",
             "updated_at",

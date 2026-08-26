@@ -438,4 +438,39 @@ describe('ChapterList — préparation sur le serveur', () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(fetchServerQueue).not.toHaveBeenCalled();
   });
+
+  it('rend inouvrable un chapitre absent de la source active', () => {
+    // Sans cela, cliquer le 900 après une bascule lit les pages EN CACHE de
+    // l'ancienne source, sous une fiche annonçant la nouvelle.
+    setChapters({
+      isLoading: false,
+      isError: false,
+      data: [
+        { id: 1, number: 1, title: 'Romance Dawn', pages: [], is_available: true },
+        { id: 2, number: 900, title: 'Vieux chapitre', pages: [], is_available: false },
+      ],
+    });
+    renderList();
+
+    expect(screen.getByText('Vieux chapitre').closest('a')).toBeNull();
+    expect(screen.getByTestId('chapitre-indisponible-900')).toHaveAttribute('title');
+    expect(screen.getByText(/absent de la source active/i)).toBeInTheDocument();
+    // Le disponible garde son lien : le motif distingue, il n'éteint pas tout.
+    expect(screen.getByText('Romance Dawn').closest('a')).toHaveAttribute(
+      'href',
+      '/media/manga/42/1/',
+    );
+    // Un seul bouton de téléchargement : celui du chapitre disponible.
+    expect(screen.getAllByRole('button', { name: 'download' })).toHaveLength(1);
+  });
+
+  it('traite un chapitre sans le champ comme disponible', () => {
+    // Le cache react-query persiste 24 h : une charge utile d'hier ne porte
+    // pas `is_available`, et l'absence ne doit PAS éteindre la liste entière.
+    setChapters({ isLoading: false, isError: false, data: TWO_CHAPTERS });
+    renderList();
+
+    expect(screen.getByText('Romance Dawn').closest('a')).not.toBeNull();
+    expect(screen.queryByText(/absent de la source active/i)).toBeNull();
+  });
 });

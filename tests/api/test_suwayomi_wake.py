@@ -1,15 +1,21 @@
 """Réveil de la VM Suwayomi depuis les vues.
 
-Ces tests surchargent UNIQUEMENT le fournisseur `suwayomi_lifecycle`, jamais le
-conteneur entier : un `MagicMock()` posé sur un conteneur répond à n'importe
-quel nom de méthode et laisserait passer une erreur de câblage.
+Ces tests surchargent des fournisseurs NOMMÉS (`suwayomi_lifecycle`,
+`suwayomi_adapter`), jamais le conteneur entier : un `MagicMock()` posé sur un
+conteneur répond à n'importe quel nom de méthode et laisserait passer une
+erreur de câblage.
+
+Attention au SUPPORT de la surcharge, il n'est pas le même pour les deux :
+`suwayomi_lifecycle` est consommé par un appel direct `Container.xxx()` dans
+`suwayomi.py:_lifecycle()`, donc sur la CLASSE ; `suwayomi_adapter` arrive par
+`@inject`, donc sur l'INSTANCE `get_container()`.
 """
 
 from unittest.mock import MagicMock
 
 import pytest
 from adapters.persistence.suwayomi_adapter import SuwayomiUnavailableError
-from animetix.containers import Container
+from animetix.containers import Container, get_container
 from core.ports.compute_lifecycle_port import ComputeLifecyclePort, WakeState
 from django.contrib.auth import get_user_model
 from django.urls import reverse
@@ -49,13 +55,23 @@ def lifecycle():
 
 @pytest.fixture
 def dead_adapter():
-    """Suwayomi injoignable : c'est la condition qui déclenche tout le chemin."""
+    """Suwayomi injoignable : c'est la condition qui déclenche tout le chemin.
+
+    Sur l'INSTANCE `get_container()` et non sur la classe `Container` : la vue
+    reçoit son adaptateur par `@inject`/`Provide[...]`, qui résout depuis
+    l'instance câblée dans `AnimetixConfig.ready()`. `Container()` copie ses
+    providers à l'instanciation, donc surcharger la classe est un NO-OP — la
+    vue partait alors en appel réseau réel, et ne « passait » que parce que
+    rien n'écoute sur le port. Même règle que
+    `tests/api/test_source_bindings_views.py`.
+    """
     fake = MagicMock()
     fake.get_sources.side_effect = SuwayomiUnavailableError("connection refused")
-    Container.persistence.suwayomi_adapter.override(fake)
+    provider = get_container().persistence.suwayomi_adapter
+    provider.override(fake)
     yield fake
-    Container.persistence.suwayomi_adapter.reset_last_overriding()
-    Container.persistence.suwayomi_adapter.reset()
+    provider.reset_last_overriding()
+    provider.reset()
 
 
 @pytest.fixture

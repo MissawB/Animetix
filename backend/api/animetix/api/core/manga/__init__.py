@@ -14,4 +14,5 @@ from .chapters import *  # noqa: F401, F403
 from .favorites import *  # noqa: F401, F403
 from .helpers import *  # noqa: F401, F403
 from .progress import *  # noqa: F401, F403
+from .source_bindings import *  # noqa: F401, F403
 from .trackers import *  # noqa: F401, F403

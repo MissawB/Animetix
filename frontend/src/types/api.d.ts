@@ -2831,6 +2831,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/manga/source-bindings/{binding_id}/activate/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["api_v1_manga_source_bindings_activate_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/market/wiki/": {
         parameters: {
             query?: never;
@@ -3062,6 +3078,40 @@ export interface paths {
         put?: never;
         /** @description Marque un ou plusieurs chapitres comme lus / non lus. */
         post: operations["api_v1_media_Manga_progress_mark_read_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/media/Manga/{media_id}/source-bindings/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Public, et sans un seul appel à Suwayomi. */
+        get: operations["api_v1_media_Manga_source_bindings_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/media/Manga/{media_id}/source-bindings/discover/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description La découverte réveille la machine : elle exige un compte. */
+        post: operations["api_v1_media_Manga_source_bindings_discover_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8382,6 +8432,26 @@ export interface operations {
             };
         };
     };
+    api_v1_manga_source_bindings_activate_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                binding_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     api_v1_market_wiki_retrieve: {
         parameters: {
             query?: never;
@@ -8668,6 +8738,46 @@ export interface operations {
         };
     };
     api_v1_media_Manga_progress_mark_read_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                media_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    api_v1_media_Manga_source_bindings_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                media_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    api_v1_media_Manga_source_bindings_discover_create: {
         parameters: {
             query?: never;
             header?: never;

@@ -125,6 +125,21 @@ urlpatterns = [
         name="api_manga_favorite_toggle",
     ),
     path(
+        "media/Manga/<str:media_id>/source-bindings/",
+        api_views.MangaSourceBindingListView.as_view(),
+        name="api_manga_source_bindings",
+    ),
+    path(
+        "media/Manga/<str:media_id>/source-bindings/discover/",
+        api_views.MangaSourceBindingDiscoverView.as_view(),
+        name="api_manga_source_bindings_discover",
+    ),
+    path(
+        "manga/source-bindings/<int:binding_id>/activate/",
+        api_views.MangaSourceBindingActivateView.as_view(),
+        name="api_manga_source_binding_activate",
+    ),
+    path(
         "media/Manga/<str:media_id>/chapters/",
         api_views.MangaChapterListView.as_view(),
         name="api_manga_chapters",

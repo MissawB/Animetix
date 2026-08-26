@@ -55,6 +55,7 @@ from .social import (
     UserAdminSerializer,
     UserSerializer,
 )
+from .source_binding import MangaSourceBindingSerializer  # noqa: F401
 
 __all__ = [
     "TrackerConnectionSerializer",
@@ -106,4 +107,5 @@ __all__ = [
     "LoginSerializer",
     "RegisterSerializer",
     "VoiceProfileSerializer",
+    "MangaSourceBindingSerializer",
 ]

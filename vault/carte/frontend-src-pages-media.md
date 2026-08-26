@@ -2,14 +2,14 @@
 
 # frontend/src/pages/media
 
-Couche **frontend** - 6 fichiers, 1864 lignes.
+Couche **frontend** - 6 fichiers, 1868 lignes.
 
 ## Fichiers
 
 - `frontend/src/pages/media/CharacterDetailPage.tsx` (270 l.)
 - `frontend/src/pages/media/MangaLibraryPage.tsx` (346 l.)
 - `frontend/src/pages/media/MangaReaderPage.tsx` (183 l.)
-- `frontend/src/pages/media/MediaDetailPage.tsx` (351 l.)
+- `frontend/src/pages/media/MediaDetailPage.tsx` (355 l.)
 - `frontend/src/pages/media/OfflineMangaPage.tsx` (436 l.)
 - `frontend/src/pages/media/StaffDetailPage.tsx` (278 l.)
 
@@ -24,6 +24,7 @@ Couche **frontend** - 6 fichiers, 1864 lignes.
 - [[frontend-src-features-media-categories]]
 - [[frontend-src-features-media-hooks]]
 - [[frontend-src-features-media-library]]
+- [[frontend-src-features-media-sources]]
 - [[frontend-src-features-media-trackers]]
 - [[frontend-src-pages-media-components]]
 - [[frontend-src-seo]]

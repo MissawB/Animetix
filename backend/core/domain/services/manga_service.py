@@ -57,6 +57,32 @@ class MangaService:
             return self.repo.get_chapter(manga_id, chapter_number)
         return None
 
+    def _resolve_suwayomi_manga_id(self, manga_id: str, manga: Any) -> Optional[str]:
+        """Quelle œuvre Suwayomi alimente cette fiche.
+
+        L'ordre est le contrat :
+
+        1. Une liaison ACTIVE prime. C'est le chemin normal, et c'est ce qui
+           permet de rebasculer une œuvre importée sur une autre source sans que
+           son identifiant historique la ramène en arrière.
+        2. Sinon l'identifiant `suwayomi:<source>:<id>`, comme avant. Ce repli
+           garde en marche toutes les œuvres déjà importées, sans migration de
+           données ni rétro-remplissage.
+        3. Sinon rien : la ChapterList reste vide et la fiche invite à lancer la
+           découverte.
+        """
+        from animetix.models import MangaSourceBinding
+
+        binding = MangaSourceBinding.objects.filter(manga=manga, is_active=True).first()
+        if binding is not None:
+            return binding.suwayomi_manga_id
+
+        if manga_id.startswith("suwayomi:"):
+            parts = manga_id.split(":")
+            if len(parts) >= 3:
+                return parts[2]
+        return None
+
     def _sync_chapters_from_external(self, manga_id: str):
         """
         Récupère les chapitres depuis un backend externe (Suwayomi ou Mock).
@@ -68,29 +94,24 @@ class MangaService:
             )
             return
 
-        if manga_id.startswith("suwayomi:") and self.suwayomi_adapter:
-            # Format: suwayomi:<source_id>:<suwayomi_manga_id>
-            parts = manga_id.split(":")
-            if len(parts) >= 3:
-                suwayomi_manga_id = parts[2]
-                logger.info(
-                    f"Syncing chapters from Suwayomi for manga {suwayomi_manga_id}"
+        suwayomi_manga_id = self._resolve_suwayomi_manga_id(manga_id, manga)
+        if suwayomi_manga_id and self.suwayomi_adapter:
+            logger.info(f"Syncing chapters from Suwayomi for manga {suwayomi_manga_id}")
+            chapters_data = self.suwayomi_adapter.get_chapters(suwayomi_manga_id)
+            new_chapters = []
+            for ch in chapters_data:
+                _chapter, created = self.repo.upsert_chapter(
+                    manga,
+                    float(ch.get("chapterNumber", 0.0) or 0.0),
+                    ch.get("name", f"Chapitre {ch.get('chapterNumber')}"),
+                    external_id=str(ch.get("id")),
                 )
-                chapters_data = self.suwayomi_adapter.get_chapters(suwayomi_manga_id)
-                new_chapters = []
-                for ch in chapters_data:
-                    _chapter, created = self.repo.upsert_chapter(
-                        manga,
-                        float(ch.get("chapterNumber", 0.0) or 0.0),
-                        ch.get("name", f"Chapitre {ch.get('chapterNumber')}"),
-                        external_id=str(ch.get("id")),
-                    )
-                    if created:
-                        new_chapters.append(_chapter)
-                logger.info(
-                    f"✅ Synced {len(new_chapters)} chapters from Suwayomi for {manga.title}"
-                )
-                return
+                if created:
+                    new_chapters.append(_chapter)
+            logger.info(
+                f"✅ Synced {len(new_chapters)} chapters from Suwayomi for {manga.title}"
+            )
+            return
 
         # Mock: Création de 3 chapitres de démo si rien n'existe
         new_chapters = []
@@ -107,11 +128,18 @@ class MangaService:
         """
         Récupère les pages depuis Suwayomi ou génère des placeholders.
         """
-        if (
-            chapter.manga.external_id.startswith("suwayomi:")
-            and self.suwayomi_adapter
-            and chapter.external_id
-        ):
+        # MÊME résolution que `_sync_chapters_from_external` : une fiche AniList
+        # correctement liée n'a pas d'identifiant `suwayomi:`, et la détection
+        # par préfixe la faisait tomber dans la branche mock — le lecteur
+        # affichait cinq images picsum.photos sous 308 vrais chapitres.
+        # Ce qui compte ici est l'EXISTENCE d'une source (liaison active ou
+        # identifiant préfixé) : les pages se récupèrent par
+        # `chapter.external_id`, pas par l'identifiant de l'œuvre.
+        manga = chapter.manga
+        has_suwayomi_source = (
+            self._resolve_suwayomi_manga_id(manga.external_id, manga) is not None
+        )
+        if has_suwayomi_source and self.suwayomi_adapter and chapter.external_id:
             logger.info(
                 f"Syncing pages from Suwayomi for chapter {chapter.external_id}"
             )
