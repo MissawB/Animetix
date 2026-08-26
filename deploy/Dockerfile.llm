@@ -74,14 +74,30 @@ ENV GUARDRAIL_MODEL=${GUARDRAIL_MODEL}
 # token (64 couches x 4 têtes KV x head_dim 256 x 2 x 2 octets) : 1.0 GiB à 4096,
 # 8 GiB à 32768. Budget de la carte : 16.8 (poids) + 1.0 (KV) + 1.5 (guardrail)
 # + 0.7 (buffers) = ~20.0 GiB sur 22.0. Monter num_ctx fait déborder.
+#
+# TEMPLATE et PARAMETER stop ne sont PAS décoratifs (spec §1). Un `FROM` nu
+# laisse le modèle générer jusqu'au bout de sa fenêtre : le client abandonne à
+# 90 s avec ZÉRO token rendu, et rien dans les logs ne dit pourquoi. Ce dépôt a
+# déjà payé exactement ça sur le brain.
+#
+# Le `ollama show ... | grep` qui suit vérifie CE QUI A ÉTÉ ÉCRIT, pas ce qu'on
+# croit avoir écrit : une erreur de quoting qui avalerait le TEMPLATE ne se
+# verrait autrement qu'en prod, en timeouts.
 RUN ollama serve & \
     OLLAMA_PID=$!; \
     for _ in $(seq 1 30); do ollama list >/dev/null 2>&1 && break; sleep 1; done; \
     ollama pull "$OLLAMA_MODEL" \
     && ollama pull "$GUARDRAIL_MODEL" \
-    && printf 'FROM %s\nPARAMETER num_ctx 4096\n' "$OLLAMA_MODEL" > /tmp/Modelfile.capped \
+    && { printf 'FROM %s\nPARAMETER num_ctx 4096\n' "$OLLAMA_MODEL"; \
+         printf 'PARAMETER stop "<|im_start|>"\nPARAMETER stop "<|im_end|>"\n'; \
+         printf 'TEMPLATE """{{ if .System }}<|im_start|>system\n{{ .System }}<|im_end|>\n{{ end }}{{ if .Prompt }}<|im_start|>user\n{{ .Prompt }}<|im_end|>\n{{ end }}<|im_start|>assistant\n{{ .Response }}<|im_end|>\n"""\n'; \
+       } > /tmp/Modelfile.capped \
     && ollama create "$OLLAMA_MODEL" -f /tmp/Modelfile.capped \
-    && ollama show "$OLLAMA_MODEL" --modelfile | grep -q 'num_ctx 4096' \
+    && ollama show "$OLLAMA_MODEL" --modelfile > /tmp/Modelfile.effective \
+    && grep -q 'num_ctx 4096' /tmp/Modelfile.effective \
+    && grep -q 'PARAMETER stop' /tmp/Modelfile.effective \
+    && grep -q 'TEMPLATE' /tmp/Modelfile.effective \
+    && grep -q 'im_end' /tmp/Modelfile.effective \
     && ollama list \
     && kill "$OLLAMA_PID"
 
@@ -105,4 +121,4 @@ HEALTHCHECK --interval=30s --timeout=10s --start-period=180s --retries=3 \
 # premières secondes du cold start et le routeur écarte le service pour tout le
 # TTL. Le warm-up est ce qui rend la première vraie requête survivable : charger
 # ~17 GiB en VRAM prend des dizaines de secondes et le client abandonne à 90 s.
-CMD ["sh", "-c", "ollama serve & for _ in $(seq 1 60); do curl -fs http://127.0.0.1:11434/api/tags >/dev/null 2>&1 && break; sleep 1; done; echo 'warming up $OLLAMA_MODEL...'; curl -s -X POST http://127.0.0.1:11434/api/generate -d \"{\\\"model\\\":\\\"$OLLAMA_MODEL\\\",\\\"prompt\\\":\\\"hi\\\",\\\"stream\\\":false,\\\"options\\\":{\\\"num_predict\\\":1}}\" >/dev/null; echo 'warming up $GUARDRAIL_MODEL...'; curl -s -X POST http://127.0.0.1:11434/api/generate -d \"{\\\"model\\\":\\\"$GUARDRAIL_MODEL\\\",\\\"prompt\\\":\\\"hi\\\",\\\"stream\\\":false,\\\"options\\\":{\\\"num_predict\\\":1}}\" >/dev/null; echo 'models resident'; exec uvicorn adapters.inference.brain_service:app --host 0.0.0.0 --port ${PORT:-7861}"]
+CMD ["sh", "-c", "ollama serve & for _ in $(seq 1 60); do curl -fs http://127.0.0.1:11434/api/tags >/dev/null 2>&1 && break; sleep 1; done; echo \"warming up $OLLAMA_MODEL...\"; curl -s -X POST http://127.0.0.1:11434/api/generate -d \"{\\\"model\\\":\\\"$OLLAMA_MODEL\\\",\\\"prompt\\\":\\\"hi\\\",\\\"stream\\\":false,\\\"options\\\":{\\\"num_predict\\\":1}}\" >/dev/null; echo \"warming up $GUARDRAIL_MODEL...\"; curl -s -X POST http://127.0.0.1:11434/api/generate -d \"{\\\"model\\\":\\\"$GUARDRAIL_MODEL\\\",\\\"prompt\\\":\\\"hi\\\",\\\"stream\\\":false,\\\"options\\\":{\\\"num_predict\\\":1}}\" >/dev/null; echo 'models resident'; exec uvicorn adapters.inference.brain_service:app --host 0.0.0.0 --port ${PORT:-7861}"]

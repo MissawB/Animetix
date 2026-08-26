@@ -102,3 +102,58 @@ def test_cloudbuild_has_a_dedicated_llm_target():
         "l'image LLM pèse ~19 GB : la construire dans le target `all` ferait "
         "exploser tout build générique"
     )
+
+
+# --- le Modelfile doit dire au modèle QUAND s'arrêter -----------------------
+#
+# Spec §1 : « Modelfile : PARAMETER num_ctx 4096, plus les PARAMETER stop et le
+# TEMPLATE ChatML. Un FROM nu laisse le modèle générer jusqu'au bout de sa
+# fenêtre et mourir sur le timeout client à zéro token rendu. »
+#
+# Ce n'est pas théorique : ce dépôt l'a déjà payé sur le brain (cf. la note
+# « Modelfile needs TEMPLATE+stop or it never stops »).
+
+
+def _modelfile_recipe() -> str:
+    """La portion du RUN qui écrit puis vérifie le Modelfile."""
+    start = DOCKERFILE.index("ollama pull")
+    return DOCKERFILE[start : DOCKERFILE.index("COPY . .")]
+
+
+def test_modelfile_declares_a_chatml_template():
+    recipe = _modelfile_recipe()
+    assert "TEMPLATE" in recipe, (
+        "un FROM nu laisse le modèle générer jusqu'au bout de num_ctx : le "
+        "client abandonne à 90 s avec zéro token rendu"
+    )
+    for marker in ("<|im_start|>", "<|im_end|>"):
+        assert marker in recipe, f"template ChatML incomplet : {marker} manquant"
+
+
+def test_modelfile_declares_stop_tokens():
+    assert "PARAMETER stop" in _modelfile_recipe(), (
+        "sans jeton d'arrêt, la génération ne se termine que par épuisement de "
+        "la fenêtre de contexte"
+    )
+
+
+def test_the_build_verifies_what_it_wrote():
+    """Le `grep` de vérification ne lisait que num_ctx : un TEMPLATE avalé par
+    une erreur de quoting serait passé inaperçu et n'aurait fait surface qu'en
+    prod, en timeouts."""
+    recipe = _modelfile_recipe()
+    verification = recipe[recipe.index("ollama show") :]
+    assert "num_ctx 4096" in verification
+    assert "TEMPLATE" in verification
+    assert "PARAMETER stop" in verification
+
+
+def test_the_warm_up_log_actually_names_the_model():
+    """`echo 'warming up $OLLAMA_MODEL...'` en quotes SIMPLES n'interpole rien :
+    le log affichait la chaîne littérale et ne servait à rien pendant un cold
+    start de plusieurs dizaines de secondes."""
+    cmd = DOCKERFILE[DOCKERFILE.index("CMD [") :]
+    assert (
+        "'warming up $OLLAMA_MODEL" not in cmd
+    ), "quotes simples : $OLLAMA_MODEL n'est pas interpolé"
+    assert "warming up" in cmd
