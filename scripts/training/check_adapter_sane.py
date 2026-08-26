@@ -108,7 +108,7 @@ def scan_adapter(
     }
 
 
-def _format_report(result: dict) -> str:
+def format_report(result: dict) -> str:
     lines = [
         f"Adaptateur : {result['path']} ({result['tensor_count']} tenseurs)",
     ]
@@ -170,7 +170,7 @@ def main() -> int:
         print(f"ERREUR: {exc}", file=sys.stderr)
         return 1
 
-    print(_format_report(result))
+    print(format_report(result))
     return 0 if result["sane"] else 1
 
 

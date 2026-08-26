@@ -142,10 +142,22 @@ bnb_config = BitsAndBytesConfig(
 
 config = SFTConfig(
     output_dir="otaku-qwen38-27b-adapter",
-    push_to_hub=not SMOKE,
+    # JAMAIS de publication automatique. `transformers` publie a DEUX endroits
+    # quand `push_to_hub` est vrai, tous deux AVANT le garde de sante :
+    #   - a chaque checkpoint (`_push_from_checkpoint`, saute uniquement en
+    #     hub_strategy END) : pas 250, 500, 750, soit des heures avant la fin ;
+    #   - dans `Trainer.save_model()` appele par l'utilisateur
+    #     (`_internal_call=False` -> `push_to_hub("Model save")`) -- et ce
+    #     script appelle `save_model()` JUSTE AVANT le garde.
+    # Avec `push_to_hub=True`, le commentaire du garde plus bas etait donc faux :
+    # un adaptateur divergent atteignait le Hub quand meme. La publication est
+    # desormais un appel EXPLICITE, apres le verdict (voir la fin du fichier).
+    push_to_hub=False,
     hub_model_id=HUB_MODEL_ID,
     hub_token=HF_TOKEN,
-    hub_strategy="every_save",
+    # Sans effet tant que push_to_hub reste faux : garde de defense en
+    # profondeur si quelqu'un le rallume un jour.
+    hub_strategy="end",
     num_train_epochs=1,
     max_steps=5 if SMOKE else -1,
     # 27B en 4-bit sur A100 40 Go : le lot par device descend, l'accumulation
@@ -231,8 +243,10 @@ trainer.train()
 # - en fumee, `max_steps=5` avec `save_steps=250` ne declenche AUCUN
 #   checkpoint : sans cette ligne, `output_dir` reste vide et la conversion
 #   GGUF du probe echoue apres le pull de 18 Go et les ~54 Go de safetensors ;
-# - sur le run reel, si `push_to_hub()` echoue (401), 25 h payees ne
-#   survivraient que dans le dernier checkpoint a 250 pas.
+# - sur le run reel, si la publication explicite de la fin echoue (401), 25 h
+#   payees ne survivraient que dans le dernier checkpoint a 250 pas.
+# `save_model()` n'ecrit QUE sur disque : `push_to_hub` est faux dans la
+# config, precisement pour que cet appel-ci ne publie rien (voir SFTConfig).
 trainer.save_model()
 print(f"Adaptateur ecrit dans {config.output_dir}")
 
@@ -253,9 +267,15 @@ print(f"Adaptateur ecrit dans {config.output_dir}")
 # scenario precis : apres save_model(), avant push_to_hub(), sur un run reel
 # deja paye 25 h. La forme frere fonctionne parce que les deux fichiers sont
 # dans le meme repertoire, deja sur sys.path[0].
-from check_adapter_sane import scan_adapter  # noqa: E402
+from check_adapter_sane import format_report, scan_adapter  # noqa: E402
 
 sanity = scan_adapter(config.output_dir)
+# Le rapport COMPLET, succes comme echec. Le script ne lisait que
+# `sanity["sane"]` : les tenseurs nommes, leurs comptes de valeurs et les
+# avertissements (tenseurs entierement nuls) mouraient dans le seul chemin qui
+# compte -- le log d'un run paye 25 h, souvent la seule trace qui survit a la
+# machine louee.
+print(format_report(sanity))
 if not sanity["sane"]:
     bad = ", ".join(
         name for name, _count, _total in sanity["nan_tensors"] + sanity["inf_tensors"]
@@ -266,6 +286,11 @@ if not sanity["sane"]:
     )
 
 if not SMOKE:
+    # La SEULE publication du script, et elle est ici : apres le garde, jamais
+    # avant. `Trainer.push_to_hub()` fonctionne malgre `push_to_hub=False` dans
+    # la config -- il appelle `init_hf_repo(token=self.args.hub_token)` lui-meme
+    # quand le depot n'a pas ete initialise (transformers/trainer.py,
+    # « In case the user calls this method with args.push_to_hub = False »).
     print(f"Pushing adapter to {HUB_MODEL_ID}...")
     trainer.push_to_hub()
 

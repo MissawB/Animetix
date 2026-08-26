@@ -195,11 +195,11 @@ def _extract_check_adapter_import_line() -> str:
         if (
             stripped.startswith("from")
             and "check_adapter_sane" in stripped
-            and "import scan_adapter" in stripped
+            and "scan_adapter" in stripped
         ):
             return stripped
     raise AssertionError(
-        "aucune ligne 'from ... check_adapter_sane import scan_adapter' "
+        "aucune ligne 'from ... check_adapter_sane import ... scan_adapter' "
         "trouvee dans train_otaku_qwen38.py"
     )
 
@@ -284,7 +284,16 @@ def test_the_sibling_form_succeeds_in_direct_execution():
 
 
 def _config_block() -> str:
-    return SCRIPT[SCRIPT.index("SFTConfig(") : SCRIPT.index("peft_config")]
+    """La tranche `SFTConfig(...)` SANS ses commentaires.
+
+    Ce bloc est plus commente que code : un commentaire qui cite
+    `push_to_hub=True` ou `hub_strategy="every_save"` pour expliquer pourquoi
+    on ne les veut PAS ferait lire au test la valeur inverse de celle qui est
+    reellement passee."""
+    block = SCRIPT[SCRIPT.index("SFTConfig(") : SCRIPT.index("peft_config")]
+    return "\n".join(
+        line for line in block.splitlines() if not line.lstrip().startswith("#")
+    )
 
 
 def _smoke_value(expr: str):
@@ -338,3 +347,91 @@ def test_the_smoke_run_exercises_at_least_one_evaluation():
         "eval_dataset=None" not in trainer_block
     ), "eval_dataset est annule (en fumee ou ailleurs) : rien n'est evalue."
     assert "eval_dataset=eval_dataset" in trainer_block
+
+
+# --- Publier APRES le garde, et imprimer ce que le garde a vu --------------
+#
+# Le commentaire du script pretendait que le garde NaN empeche un adaptateur
+# divergent d'atteindre le Hub. Deux chemins le contredisaient, tous deux dans
+# `transformers` :
+#   - `hub_strategy="every_save"` publie a chaque checkpoint (pas 250, 500,
+#     750), des heures avant que le garde ne tourne ;
+#   - `Trainer.save_model()` appele par l'utilisateur (`_internal_call=False`)
+#     publie AUSSI, immediatement, quand `args.push_to_hub` est vrai -- et le
+#     script appelle `save_model()` juste avant le garde.
+# La seule forme qui tienne la promesse : `push_to_hub=False` dans la config,
+# et un `trainer.push_to_hub()` explicite APRES le verdict.
+
+
+def _value(expr: str, smoke: bool):
+    return eval(expr.strip(), {"__builtins__": {}}, {"SMOKE": smoke})  # noqa: S307
+
+
+def test_the_trainer_never_publishes_on_its_own():
+    """`push_to_hub=True` rend la publication automatique : a chaque
+    checkpoint ET dans le save_model() qui precede le garde."""
+    config_block = _config_block()
+    push = re.search(r"push_to_hub=(?P<expr>[^,\n]+)", config_block)
+    assert push, "push_to_hub a disparu de la config"
+    for smoke in (True, False):
+        assert _value(push.group("expr"), smoke) is False, (
+            "push_to_hub est vrai dans la config : transformers publie a chaque "
+            "checkpoint et dans le save_model() explicite -- des heures avant "
+            "que le garde NaN ne tourne."
+        )
+    strategy = re.search(r'hub_strategy="(?P<v>[^"]+)"', config_block)
+    if strategy:
+        assert strategy.group("v") == "end", (
+            "hub_strategy publie des checkpoints intermediaires : un adaptateur "
+            "divergent atteint le Hub avant le garde."
+        )
+
+
+def test_the_only_publication_happens_after_the_sanity_verdict():
+    tail = SCRIPT[SCRIPT.index("trainer.train()") :]
+    scan = tail.index("scan_adapter(")
+    refusal = tail.index("raise SystemExit")
+    push = tail.index("trainer.push_to_hub()")
+    assert scan < refusal < push, (
+        "la publication ne suit pas le verdict du garde : l'ordre reel est "
+        f"scan={scan} refus={refusal} push={push}."
+    )
+
+
+def test_transformers_still_publishes_from_an_explicit_save_model():
+    """Le FAIT sur lequel repose le test precedent, lu dans la source
+    installee (sans importer transformers). S'il cesse d'etre vrai, le
+    commentaire du script doit etre relu, pas conserve tel quel."""
+    trainer_py = (
+        pathlib.Path(sys.prefix)
+        / "Lib"
+        / "site-packages"
+        / "transformers"
+        / "trainer.py"
+    )
+    if not trainer_py.exists():
+        import pytest
+
+        pytest.skip("transformers n'est pas installe dans cet environnement")
+    source = trainer_py.read_text(encoding="utf-8", errors="replace")
+    assert "if self.args.push_to_hub and not _internal_call:" in source
+    assert "self._push_from_checkpoint(output_dir)" in source
+
+
+def test_the_sanity_report_is_printed_whatever_the_verdict():
+    """Le garde ne rendait que `sanity["sane"]` : tenseurs nommes, comptes et
+    avertissements mouraient dans le seul chemin qui compte -- le log d'un run
+    paye 25 h."""
+    tail = SCRIPT[SCRIPT.index("trainer.train()") :]
+    assert "format_report" in tail, (
+        "le rapport du garde n'est jamais formate : le diagnostic (tenseurs "
+        "nommes, comptes, avertissements) n'atteint aucun log."
+    )
+    scan = tail.index("scan_adapter(")
+    printed = tail.index("format_report(")
+    refusal = tail.index("raise SystemExit")
+    assert scan < printed < refusal, (
+        "le rapport doit etre imprime avant le refus, donc dans les DEUX cas "
+        "(succes comme echec)."
+    )
+    assert "print(" in tail[printed - 40 : printed], "le rapport n'est pas imprime"
