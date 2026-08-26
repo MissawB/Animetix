@@ -76,7 +76,8 @@ def test_expected_api_key_loaded_from_env():
 # --- health (no auth) --------------------------------------------------------
 
 
-def test_health_reports_the_vision_role_without_lying():
+def test_health_reports_the_vision_role_without_lying(monkeypatch):
+    monkeypatch.setattr(brain_service_module, "SERVES_TEXT", False)
     resp = TestClient(app).get("/health")
     assert resp.status_code == 200
     body = resp.json()
@@ -84,9 +85,10 @@ def test_health_reports_the_vision_role_without_lying():
     # `remote_status` and demotes the adapter out of rotation on anything
     # other than "online" -- this contract must never break.
     assert body["status"] == "online"
+    assert body["role"] == "vision"
 
 
-def test_health_no_longer_probes_a_model_server(monkeypatch):
+def test_health_no_longer_probes_a_model_server_on_the_brain_image(monkeypatch):
     """Le brain n'embarque plus Ollama depuis le 2026-08-26 : si /health
     sondait encore `brain_engine.health_check()` (qui dial /api/tags), il
     répondrait "offline" à perpétuité une fois le serveur de modèles retiré,
@@ -97,10 +99,54 @@ def test_health_no_longer_probes_a_model_server(monkeypatch):
             "/health must not probe a model server -- none exists on this image"
         )
 
+    monkeypatch.setattr(brain_service_module, "SERVES_TEXT", False)
     monkeypatch.setattr(brain_engine, "health_check", boom)
     resp = TestClient(app).get("/health")
     assert resp.status_code == 200
     assert resp.json()["status"] == "online"
+
+
+def test_health_on_the_brain_image_advertises_no_model_list(monkeypatch):
+    """`.models` est le contrat que lit le garde de déploiement du brain. Sur
+    l'image vision il n'y a AUCUN serveur de modèles : annoncer une liste,
+    fût-elle vide, serait un mensonge de plus dans un fichier qui en a déjà
+    payé deux."""
+    monkeypatch.setattr(brain_service_module, "SERVES_TEXT", False)
+    assert "models" not in TestClient(app).get("/health").json()
+
+
+# --- health on the LLM image: the payload must be the ENGINE's verdict -------
+
+
+def test_health_on_the_llm_image_reports_the_engine_verdict(monkeypatch):
+    """`brain_service` est le MÊME module sur les deux images. Sur animetix-llm
+    (SERVES_TEXT=1) il sert Ollama : rendre la charge utile de rôle vision en
+    dur y mettrait hors circuit `_downgrade_if_model_unserved` -- le mécanisme
+    même qui a rattrapé la panne `qwen3.5:9b` (tag non baké, 404 sur chaque
+    génération, /health « online » pendant six semaines)."""
+    monkeypatch.setattr(brain_service_module, "SERVES_TEXT", True)
+    monkeypatch.setattr(
+        brain_engine,
+        "health_check",
+        lambda: {"status": "online", "models": [{"name": "qwen3.8:27b"}]},
+    )
+    body = TestClient(app).get("/health").json()
+    assert body["status"] == "online"
+    assert [m["name"] for m in body["models"]] == ["qwen3.8:27b"]
+
+
+def test_health_on_the_llm_image_propagates_a_degraded_engine(monkeypatch):
+    """La démotion se joue ici : `BrainAPIAdapter.health_check` lit `status` et
+    sort l'adaptateur de la rotation sur toute valeur autre qu'« online ». Si
+    /health répondait « online » en dur, un moteur qui 404 resterait dans la
+    rotation."""
+    monkeypatch.setattr(brain_service_module, "SERVES_TEXT", True)
+    monkeypatch.setattr(
+        brain_engine,
+        "health_check",
+        lambda: {"status": "degraded", "models": []},
+    )
+    assert TestClient(app).get("/health").json()["status"] == "degraded"
 
 
 # --- authentication (generate) ------------------------------------------------

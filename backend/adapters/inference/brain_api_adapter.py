@@ -283,11 +283,21 @@ class BrainAPIAdapter(
             with_latency=True,
             ok_extra=lambda res: {"remote_status": res.json().get("status", "online")},
         )
-        # A 200 only proves the brain's FastAPI answered. The brain grades ITS
-        # OWN engine in the body (e.g. "degraded" when Ollama does not serve the
-        # configured model), and that verdict is the one that matters: trusting
-        # the status code alone is what kept a brain that 404ed on every
-        # generation in the FallbackAdapter rotation.
+        # `self.api_url` is the TEXT service (animetix-llm since 2026-08-26), so
+        # this probe grades the adapter's generation path, not the vision one.
+        #
+        # A 200 only proves that service's FastAPI answered. It grades ITS OWN
+        # engine in the body (`brain_service.health()` returns
+        # `brain_engine.health_check()` when SERVES_TEXT is set, which is
+        # "degraded" when Ollama does not serve the configured model), and that
+        # verdict is the one that matters: trusting the status code alone is
+        # what kept a service that 404ed on every generation in the
+        # FallbackAdapter rotation.
+        #
+        # This comment was momentarily false: the shared module returned a
+        # hard-coded vision payload on BOTH images, so `remote_status` was
+        # always "online" and the demotion below could never fire. Restored in
+        # the final review of the extraction branch.
         # Only an explicit, well-formed negative verdict demotes the adapter: a
         # body that could not be parsed is missing evidence, not bad news.
         remote = probe.get("remote_status")

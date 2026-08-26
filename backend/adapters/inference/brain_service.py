@@ -254,20 +254,33 @@ async def add_telemetry_headers(request: Request, call_next):
 @app.get("/health")
 @handle_brain_errors
 def health():
-    """Le brain ne sert plus de serveur de modèles depuis le retrait d'Ollama
-    (2026-08-26) : sonder un port qui n'existe plus répondrait "offline" à
+    """Ce module est servi par DEUX images : la réponse dépend du rôle.
+
+    **animetix-llm (`SERVES_TEXT=1`)** sert Ollama. On rend le verdict que le
+    moteur porte sur LUI-MÊME (`brain_engine.health_check()`), qui contient
+    `models` et applique `_downgrade_if_model_unserved` : c'est exactement le
+    mécanisme qui a rattrapé la panne `qwen3.5:9b` (tag non baké, 404 sur
+    chaque génération, /health « online » pendant six semaines). Rendre ici une
+    charge utile en dur le mettrait hors circuit, et `BrainAPIAdapter`, qui lit
+    `status` pour décider de la démotion, n'aurait plus rien à lire.
+
+    **animetix-brain (pas de `SERVES_TEXT`)** n'embarque plus Ollama depuis le
+    2026-08-26 : sonder un port qui n'existe plus répondrait "offline" à
     perpétuité, et le routeur écarte un brain "offline" de la rotation en
     entier -- ce qui emporterait la vision avec lui. Rien à sonder non plus :
     CLIP/CCIP/SmolVLM se chargent paresseusement en mémoire via transformers,
     il n'y a pas de processus séparé dont l'accessibilité se vérifie par un
     ping HTTP. Si ce handler répond, le processus qui sert la vision est vivant
-    -- c'est tout ce que ce service a désormais à déclarer.
+    -- c'est tout ce que cette image a à déclarer. Pas de clé `models` : il n'y
+    a pas de serveur de modèles, et en annoncer une, fût-elle vide, serait un
+    mensonge de plus.
 
-    Le corps garde la clé `status` que lit `BrainAPIAdapter.health_check`
-    (`remote_status = body.get("status", "online")`) : ce contrat ne doit
-    jamais mentir, donc `status` reste "online" tant que le processus répond,
-    et ne prétend rien sur un serveur de modèles absent.
+    Dans les deux cas le corps porte la clé `status` que lit
+    `BrainAPIAdapter.health_check` (`remote_status = body.get("status",
+    "online")`) : ce contrat ne doit jamais mentir.
     """
+    if SERVES_TEXT:
+        return brain_engine.health_check()
     return {"status": "online", "engine": "vision", "role": "vision"}
 
 
