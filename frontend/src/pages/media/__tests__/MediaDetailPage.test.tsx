@@ -26,6 +26,12 @@ vi.mock('../../../features/media/hooks/useMediaCharacters', () => ({
 vi.mock('../../../features/manga-reader/components/ChapterList', () => ({
   ChapterList: () => <div data-testid="chapter-list" />,
 }));
+// Section testée séparément dans features/media/sources/__tests__ ; ici on ne
+// vérifie que son emplacement, pas son comportement (elle utilise i18n.language,
+// absent du mock react-i18next de ce fichier).
+vi.mock('../../../features/media/sources/SourceBindingsSection', () => ({
+  SourceBindingsSection: () => <div data-testid="source-bindings-section" />,
+}));
 vi.mock('../../../utils/apiClient', () => ({ apiClient: vi.fn() }));
 // react-force-graph-2d ne tourne pas sous jsdom (canvas) — on mocke le composant
 vi.mock('../components/CharacterGraph', () => ({

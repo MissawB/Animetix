@@ -7,6 +7,7 @@ import { Button } from '../../components/ui/Button';
 import { AnimatedPage } from '../../components/ui/AnimatedPage';
 import { CardSkeleton } from '../../components/ui/Skeleton';
 import { ChapterList } from '../../features/manga-reader/components/ChapterList';
+import { SourceBindingsSection } from '../../features/media/sources/SourceBindingsSection';
 import { TrackerLinkCard } from '../../features/media/trackers/TrackerLinkCard';
 import { useTranslation } from 'react-i18next';
 import { DetailHero } from './components/DetailHero';
@@ -280,6 +281,9 @@ const MediaDetailPage: React.FC = () => {
 
           {mediaType?.toLowerCase() === 'manga' && itemId && (
             <>
+              {/* AVANT la liste de chapitres : c'est la source active qui
+                  décide de ce que cette liste affiche. */}
+              <SourceBindingsSection mediaId={itemId} mangaTitle={item.title} />
               <ChapterList mediaId={itemId} mediaTitle={item.title} />
               <TrackerLinkCard mediaId={itemId} />
             </>
