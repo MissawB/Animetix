@@ -47,6 +47,15 @@ class MangaChapter(models.Model):
     title = models.CharField(max_length=255, null=True, blank=True)
     external_id = models.CharField(max_length=100, db_index=True, null=True, blank=True)
 
+    # Un chapitre connu localement mais ABSENT de la source active. On ne le
+    # supprime pas : `MangaReadingProgress` est en CASCADE sur le chapitre, donc
+    # une suppression emporterait la progression de lecture. On le marque, la
+    # fiche le grise, et sa progression attend un retour à la source d'avant.
+    # `db_default` en plus de `default`, comme `is_bookmarked` : une révision
+    # candidate migre pendant que l'ancienne sert 100 % du trafic, et tout
+    # INSERT de l'ancien code (qui ignore la colonne) violerait le NOT NULL.
+    is_available = models.BooleanField(default=True, db_default=True)
+
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
