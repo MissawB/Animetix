@@ -9,6 +9,7 @@ import pathlib
 import re
 import subprocess
 import sys
+import sysconfig
 import types
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -424,24 +425,87 @@ def test_the_only_publication_happens_after_the_sanity_verdict():
     )
 
 
+def _transformers_trainer_source() -> str | None:
+    """La source de `transformers/trainer.py`, sans importer transformers.
+
+    Le chemin etait code au layout Windows (`sys.prefix/Lib/site-packages`) :
+    sur Linux -- la CI -- le fichier n'etait jamais trouve et le test se
+    `skip`ait EN SILENCE. Or c'est le fait qui fonde tout le point 5 (pourquoi
+    `push_to_hub` doit rester faux dans la config). Un garde qui se saute
+    lui-meme sur la moitie des machines ne garde rien.
+
+    `sysconfig` donne les vrais repertoires de la plateforme ; le glob couvre
+    les venv exotiques. `find_spec` n'EXECUTE pas le module -- il ne fait que
+    demander aux finders ou il se trouve.
+    """
+    candidates = [
+        pathlib.Path(sysconfig.get_paths()[key]) / "transformers" / "trainer.py"
+        for key in ("purelib", "platlib")
+    ]
+    candidates += list(
+        pathlib.Path(sys.prefix).glob("**/site-packages/transformers/trainer.py")
+    )
+    for candidate in candidates:
+        if candidate.is_file():
+            return candidate.read_text(encoding="utf-8", errors="replace")
+    return None
+
+
 def test_transformers_still_publishes_from_an_explicit_save_model():
     """Le FAIT sur lequel repose le test precedent, lu dans la source
     installee (sans importer transformers). S'il cesse d'etre vrai, le
     commentaire du script doit etre relu, pas conserve tel quel."""
-    trainer_py = (
-        pathlib.Path(sys.prefix)
-        / "Lib"
-        / "site-packages"
-        / "transformers"
-        / "trainer.py"
-    )
-    if not trainer_py.exists():
+    source = _transformers_trainer_source()
+    if source is None:
+        import importlib.util
+
         import pytest
 
+        installed = importlib.util.find_spec("transformers") is not None
+        assert not installed, (
+            "transformers EST installe mais ce test ne trouve pas sa source : "
+            "le garde se sauterait lui-meme alors qu'il a de quoi mesurer. "
+            f"Cherche dans {sysconfig.get_paths()['purelib']} et "
+            f"{sys.prefix}/**/site-packages."
+        )
         pytest.skip("transformers n'est pas installe dans cet environnement")
-    source = trainer_py.read_text(encoding="utf-8", errors="replace")
     assert "if self.args.push_to_hub and not _internal_call:" in source
     assert "self._push_from_checkpoint(output_dir)" in source
+
+
+def test_the_transformers_fact_check_is_not_silently_skipped():
+    """Si transformers est installe, le fait DOIT etre mesure. Le chemin code
+    au layout Windows faisait passer ce garde en `skip` muet sur la CI Linux,
+    et le point 5 reposait alors sur rien."""
+    import importlib.util
+
+    import pytest
+
+    if importlib.util.find_spec("transformers") is None:
+        pytest.skip("transformers n'est pas installe dans cet environnement")
+    assert _transformers_trainer_source() is not None
+
+
+def test_the_lookup_survives_a_posix_layout(tmp_path, monkeypatch):
+    """Preuve de la portabilite sans Linux sous la main : on fabrique un venv
+    au layout POSIX et on constate que l'ancienne expression (`sys.prefix /
+    "Lib" / "site-packages"`) ne le trouve pas, alors que la nouvelle si."""
+    site = tmp_path / "lib" / "python3.12" / "site-packages" / "transformers"
+    site.mkdir(parents=True)
+    (site / "trainer.py").write_text("SENTINELLE", encoding="utf-8")
+
+    monkeypatch.setattr(sys, "prefix", str(tmp_path))
+    monkeypatch.setattr(
+        sysconfig,
+        "get_paths",
+        lambda *a, **k: {"purelib": str(site.parent), "platlib": str(site.parent)},
+    )
+
+    ancienne = tmp_path / "Lib" / "site-packages" / "transformers" / "trainer.py"
+    assert (
+        not ancienne.is_file()
+    ), "le layout de test n'est pas POSIX : la demonstration ne prouve rien"
+    assert _transformers_trainer_source() == "SENTINELLE"
 
 
 def test_the_sanity_report_is_printed_whatever_the_verdict():

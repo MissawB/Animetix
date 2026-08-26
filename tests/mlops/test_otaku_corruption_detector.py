@@ -382,3 +382,40 @@ def test_the_probe_scores_return_the_answers_they_scored():
     source = inspect.getsource(evaluate_otaku_adapter.score)
     assert "answers" in source, "score() ne collecte pas les reponses"
     assert re.search(r"return correct, corrupted, answers", source)
+
+
+# --- La marge est une CALIBRATION, pas un detail d'implementation ----------
+#
+# Ronde de correction 1 (2026-08-27) : les tests de la marge ne rougissaient
+# qu'a des valeurs absurdes. Mesure : `_FALSE_POSITIVE_RATE` triple (0,30) et
+# `_MARGIN_SIGMAS` a 6,0 donnent une marge de 26 sur 43 reponses -- la
+# barriere tolererait que le fine-tune soit corrompu sur 60 % des reponses de
+# plus que le stock -- et la suite complete restait verte (395 passed).
+
+
+def test_the_margin_calibration_is_pinned():
+    """Ces trois valeurs sont une DECISION, pas un detail : elles fixent le
+    taux de faux NO-GO. Les changer doit obliger a relire la derivation du
+    commentaire de `corruption_margin`, pas passer pour un refactor.
+
+    Derivation : l'ecart entre deux tirages binomiaux de meme loi a pour
+    ecart-type sqrt(2 n p (1-p)) ~ 2,8 sur 43 reponses a p = 0,10. Deux
+    ecarts-types ramenent le faux NO-GO de ~50 % (tolerance zero) a ~5 %."""
+    from evaluate_otaku_adapter import _FALSE_POSITIVE_RATE, _MARGIN_SIGMAS
+
+    assert _FALSE_POSITIVE_RATE == 0.10
+    assert _MARGIN_SIGMAS == 2.0
+    assert corruption_margin(TOTAL) == 6
+
+
+def test_the_margin_can_never_tolerate_a_large_share_of_the_responses():
+    """Garde de comportement, independant des constantes : quelle que soit la
+    calibration, une marge qui absorbe une part importante des reponses n'est
+    plus une marge de bruit, c'est une barriere decorative."""
+    for total in (20, 43, 100, 400):
+        margin = corruption_margin(total)
+        assert margin <= total // 5, (
+            f"sur {total} reponses la marge vaut {margin} : la barriere "
+            f"tolererait que le fine-tune soit corrompu sur "
+            f"{100 * margin / total:.0f} % de reponses de plus que le stock."
+        )
