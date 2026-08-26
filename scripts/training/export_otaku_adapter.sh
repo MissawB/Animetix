@@ -78,10 +78,15 @@ GATE_ARGS=()
 [ -n "${HELD_OUT_PATH:-}" ] && GATE_ARGS+=(--held-out "$HELD_OUT_PATH")
 if ! python "$REPO_ROOT/scripts/training/evaluate_otaku_adapter.py" "${GATE_ARGS[@]}"; then
   echo "" >&2
-  echo "NO-GO : publication refusee." >&2
-  echo "  L'adaptateur est converti ($OUT) et le tag est enregistre : on peut" >&2
-  echo "  relire le verdict ci-dessus et rejouer la barriere seule. Rien n'a" >&2
-  echo "  ete publie." >&2
+  echo "NO-GO : publication du GGUF refusee." >&2
+  echo "  L'adaptateur est converti ($OUT) et les deux tags sont enregistres :" >&2
+  echo "  on peut relire le verdict ci-dessus et rejouer la barriere seule." >&2
+  echo "" >&2
+  echo "  ATTENTION -- « rien n'a ete publie » serait FAUX. L'adaptateur PEFT" >&2
+  echo "  est deja sur $REPO : scripts/training/train_otaku_qwen38.py l'y" >&2
+  echo "  pousse a la fin de l'entrainement, avant toute barriere" >&2
+  echo "  comportementale. Ce garde-ci protege le GGUF et le tag servi, pas le" >&2
+  echo "  depot HF. Sur ce NO-GO, retirer ou marquer $REPO." >&2
   exit 1
 fi
 

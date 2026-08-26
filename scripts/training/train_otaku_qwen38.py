@@ -40,6 +40,23 @@ Note on the base: the whole Qwen3.5/3.8 family is natively multimodal
 fine for a text SFT: the vision tower uses fused `qkv`/`proj`/`linear_fc*`
 modules, so the LoRA target_modules below (`q_proj`, `gate_proj`, ...) match
 the language tower only and leave the vision encoder untouched.
+
+CE QUE LA BARRIERE NE PROTEGE PAS -- a lire avant de faire confiance au Hub.
+La publication de la fin de ce script envoie l'adaptateur PEFT vers
+MissawB/otaku-qwen38-27b-adapter. Elle est protegee par le garde de sante
+(NaN/Inf, adaptateur inerte), qui tourne juste avant -- mais PAS par la
+barriere d'evaluation : celle-ci ne tourne qu'ensuite, sur la machine louee,
+et c'est elle seule qui mesure le COMPORTEMENT (corruption, exactitude,
+divergence d'avec le stock). Elle commande le `hf upload` du GGUF et le tag
+servi (scripts/training/export_otaku_adapter.sh), pas ce push-ci.
+
+Autrement dit : « rien n'est publie avant le GO » est vrai du GGUF et du tag,
+FAUX de l'adaptateur PEFT. Le depot HF peut donc contenir, dans le meme
+depot, un adaptateur qu'aucune barriere comportementale n'a valide. Ce projet
+a deja laisse un adaptateur corrompu publie pendant des mois : ne pas lire
+MissawB/otaku-qwen38-27b-adapter comme un artefact valide tant que la
+barriere n'a pas rendu GO, et le retirer si elle rend NO-GO.
+
 """
 
 import json

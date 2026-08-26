@@ -152,9 +152,27 @@ llama.cpp le convertit en GGUF. L'artefact est publié sur le Hub sous
 
 L'ordre de `scripts/training/export_otaku_adapter.sh` n'est pas arbitraire :
 garde de santé (`check_adapter_sane.py --trained`) → conversion GGUF →
-**enregistrement du tag Ollama** (`register_otaku_tag.sh`) → publication. Le
-tag est créé avant la publication pour que la barrière puisse rendre son
-go/no-go **avant** qu'on publie quoi que ce soit.
+**enregistrement des deux tags Ollama** (`register_otaku_tag.sh` : le témoin
+puis le fine-tune) → **barrière d'évaluation** → publication. La barrière
+commande le `hf upload` : un NO-GO sort en 1 et rien ne part.
+
+> **Ce que la barrière NE protège PAS.** `train_otaku_qwen38.py` pousse
+> l'adaptateur PEFT vers `MissawB/otaku-qwen38-27b-adapter` **à la fin de
+> l'entraînement**, donc avant toute mesure de comportement — et dans le
+> **même dépôt** que le GGUF publié plus tard sous condition de GO. Ce push-là
+> est protégé par le garde de santé (NaN/Inf, adaptateur inerte), pas par la
+> barrière.
+>
+> Conséquence à écrire noir sur blanc : « rien n'est publié avant le GO » est
+> vrai du GGUF et du tag servi, **faux de l'adaptateur PEFT**. Le dépôt HF
+> n'est donc **pas un artefact validé** tant que la barrière n'a pas rendu GO.
+> Ce projet a déjà laissé un adaptateur corrompu publié pendant des mois : sur
+> un NO-GO, retirer le dépôt ou le marquer, ne pas le laisser là.
+>
+> Le corriger vraiment demanderait de pousser vers un dépôt de quarantaine puis
+> de promouvoir après GO — un changement de la recette de publication, pas une
+> ligne. Non fait ; la limite est documentée pour que personne ne lise le Hub
+> comme un verdict.
 
 **Ne pas fusionner sur Cloud Build.** La chaîne actuelle fusionne les LoRA sur
 `E2_HIGHCPU_32`, soit 32 Go de RAM. Ça passait pour un 7B (~15 Go en fp16) ;

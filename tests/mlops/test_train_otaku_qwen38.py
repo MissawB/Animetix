@@ -559,6 +559,8 @@ def test_the_training_refuses_an_adapter_that_learned_nothing():
 # spec qui decrit une autre pile fait planifier sur des chiffres qui ne sont
 # pas ceux de la pile qu'on va payer.
 
+HUB_REPO_NAME = "MissawB/otaku-qwen38-27b-adapter"
+
 SPEC_PATH = REPO_ROOT / "docs" / "specs" / "2026-08-26-otaku-finetune-qwen38-design.md"
 
 
@@ -770,3 +772,56 @@ def test_the_smoke_run_publishes_nothing():
     assert raised is None
     assert ("push_to_hub", None) not in events
     assert ("save_model", None) in events
+
+
+# --- Ce que la barrière NE protège PAS ------------------------------------
+#
+# Ronde 2 (2026-08-27). `trainer.push_to_hub()` envoie l'adaptateur PEFT vers
+# `MissawB/otaku-qwen38-27b-adapter` à la fin de l'entraînement — donc AVANT
+# toute barrière comportementale, et dans le même dépôt que le `hf upload` du
+# GGUF que l'export, lui, conditionne au GO.
+#
+# Le garde NaN et le refus d'adaptateur inerte protègent cette publication-là.
+# La barrière d'évaluation, non : elle protège le GGUF et le tag servi. Dire
+# « rien n'est publié avant le GO » n'est donc pas littéralement vrai, et ce
+# dépôt a déjà laissé un adaptateur corrompu publié pendant des mois. La limite
+# doit être écrite là où on la lit, pas seulement connue.
+
+
+def _script_docstring() -> str:
+    start = SCRIPT.index('"""')
+    return SCRIPT[start : SCRIPT.index('"""', start + 3)]
+
+
+def test_the_script_says_what_the_gate_does_not_protect():
+    # Aplati : la limite est un paragraphe, et un retour a la ligne au milieu
+    # d'une phrase ne doit pas faire passer le garde pour une absence.
+    flat = " ".join(_script_docstring().split())
+    assert HUB_REPO_NAME in flat, "le docstring ne nomme pas le depot concerne"
+    assert re.search(r"PAS par la barri|pas .{0,60}barri", flat, re.IGNORECASE), (
+        "le docstring ne dit pas que l'adaptateur PEFT part sur le Hub sans "
+        "passer par la barriere comportementale : quelqu'un lira le depot HF "
+        "comme un artefact valide."
+    )
+    assert "artefact valide" in flat
+
+
+def test_the_spec_says_it_too():
+    spec = SPEC_PATH.read_text(encoding="utf-8")
+    section = " ".join(spec[spec.index("### 3. Export et publication") :].split())
+    assert HUB_REPO_NAME in section
+    assert "artefact valid" in section, (
+        "la spec laisse croire que tout ce qui est sur le Hub a passe la " "barriere."
+    )
+
+
+def test_the_export_no_go_message_does_not_overclaim():
+    """« Rien n'a ete publie » etait faux : l'adaptateur PEFT y est deja."""
+    export = (REPO_ROOT / "scripts" / "training" / "export_otaku_adapter.sh").read_text(
+        encoding="utf-8"
+    )
+    no_go = export[export.index("NO-GO") :]
+    assert HUB_REPO_NAME in no_go or "adaptateur PEFT" in no_go, (
+        "le message de NO-GO ne rappelle pas que l'adaptateur PEFT est deja "
+        "sur le Hub, publie par le script d'entrainement."
+    )
