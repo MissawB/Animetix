@@ -1,7 +1,5 @@
 import logging
 
-from django.db.models import Max
-
 from animetix.containers import get_container
 from animetix.models import MangaChapter, MediaItem, Notification
 from animetix.tasks_registry import register_task
@@ -87,41 +85,6 @@ def check_manga_updates_task():
             except Exception as e:
                 logger.error(
                     f"Error checking Suwayomi updates for manga {manga.title}: {e}",
-                    exc_info=True,
-                )
-
-        else:
-            # Simulated/mock manga updates for local testing/CI
-            try:
-                # Find maximum chapter number
-                max_num = (
-                    MangaChapter.objects.filter(manga=manga).aggregate(Max("number"))[
-                        "number__max"
-                    ]
-                    or 0.0
-                )
-                new_num = max_num + 1.0
-
-                new_chapter = MangaChapter.objects.create(
-                    manga=manga,
-                    number=new_num,
-                    title=f"Chapitre {new_num} (Mock)",
-                )
-                new_chapters_total += 1
-                logger.info(f"Simulated new chapter: {manga.title} - Ch.{new_num}")
-
-                # Notify all users who favorited this manga
-                for fav in manga.favorited_by.all():
-                    Notification.objects.create(
-                        user=fav.user,
-                        title="Nouveau chapitre disponible !",
-                        message=f"Le chapitre {new_num} de '{manga.title}' ({new_chapter.title}) est maintenant disponible.",
-                        notification_type="info",
-                        link=f"/media/manga/{manga.external_id}/{new_num}/",
-                    )
-            except Exception as e:
-                logger.error(
-                    f"Error checking simulated updates for manga {manga.title}: {e}",
                     exc_info=True,
                 )
 
