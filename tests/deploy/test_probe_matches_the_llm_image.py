@@ -111,19 +111,21 @@ def test_probe_fails_explicitly_when_ollama_never_answers():
 
 def test_probe_modelfile_repeats_the_chatml_frame_of_the_image():
     """Un Modelfile dérivé n'hérite ni de `TEMPLATE` ni des `PARAMETER stop`.
-    Le probe doit écrire EXACTEMENT ce que la Task 5 bakera, sinon son troisième
-    critère (« produit du texte cohérent ») mesure une absence de cadre ChatML
-    plutôt que la qualité de l'adaptateur."""
-    end = PROBE_TEXT.index('"$WORK/Modelfile"')
-    recipe = PROBE_TEXT[PROBE_TEXT.rindex("FROM", 0, end) : end]
-    assert "ADAPTER" in recipe
-    assert "PARAMETER num_ctx 4096" in recipe
-    assert 'PARAMETER stop "<|im_start|>"' in recipe
-    assert 'PARAMETER stop "<|im_end|>"' in recipe
-    assert "TEMPLATE" in recipe
-    assert "{{ .System }}" in recipe
-    assert "{{ .Prompt }}" in recipe
-    assert "{{ .Response }}" in recipe
+    Le probe doit exercer EXACTEMENT le Modelfile que l'export écrira, sinon
+    son troisième critère (« produit du texte cohérent ») mesure une absence de
+    cadre ChatML plutôt que la qualité de l'adaptateur.
+
+    La façon la plus sûre de ne pas diverger est de ne pas dupliquer : depuis
+    la ronde de correction 1, le probe DÉLÈGUE à `register_otaku_tag.sh`. La
+    forme du Modelfile est donc vérifiée une seule fois, sur le script qui
+    l'écrit — `test_the_registered_modelfile_has_the_shape_the_image_bakes` et
+    `test_the_two_sides_differ_only_by_the_adapter_line` ci-dessous. Ce test-ci
+    ne garde plus qu'une chose : que la délégation existe."""
+    code = _code_only(PROBE_TEXT)
+    assert "register_otaku_tag.sh" in code, (
+        "le probe n'exerce plus le script qui écrit le Modelfile : sa recette "
+        "peut de nouveau diverger de celle de l'export."
+    )
 
 
 def test_probe_runs_the_training_script_with_its_declared_dependencies():
@@ -599,3 +601,35 @@ def test_the_export_does_not_offer_a_way_to_skip_the_gate():
     fois », à 25 h de GPU et deux heures du matin."""
     code = _code_only(EXPORT_TEXT)
     assert not re.search(r"SKIP_GATE|NO_GATE|FORCE_UPLOAD", code)
+
+
+# --- IMPORTANT 5 : l'étape neuve doit être répétée AVANT l'heure 25 --------
+
+
+def test_the_probe_rehearses_the_registration_script_itself():
+    """Le probe réécrivait la recette Modelfile en ligne. Le maillon qui
+    manquait — `register_otaku_tag.sh` — se serait donc exécuté pour la
+    PREMIÈRE fois après le run payé, alors que le probe existe précisément
+    pour payer les inconnues d'avance.
+
+    Deux mutations le montraient mou : remplacer son `ollama create` par
+    `true` restait vert (vérifié : 393 passed), et rien n'obligeait la recette
+    en ligne à rester celle du script d'enregistrement."""
+    code = _code_only(PROBE_TEXT)
+    assert re.search(
+        r"^\s*[A-Z_=\"$/{}. -]*\bbash\b[^\n]*register_otaku_tag\.sh", code, re.MULTILINE
+    ), "le probe n'appelle pas le script d'enregistrement : l'étape neuve n'est jamais répétée"
+    assert re.search(
+        r"toy-adapter\.gguf", code
+    ), "le probe ne lui passe pas le GGUF jouet"
+
+
+def test_the_probe_no_longer_keeps_a_second_copy_of_the_recipe():
+    """Une recette dupliquée est une recette qui divergera — et le probe
+    validerait alors un Modelfile que l'export n'écrit plus."""
+    code = _code_only(PROBE_TEXT)
+    assert "printf 'ADAPTER" not in code, "le probe garde sa propre copie de la recette"
+    assert 'TEMPLATE """' not in code
+    assert not re.search(
+        r"^\s*ollama create", code, re.MULTILINE
+    ), "le probe crée encore un tag lui-même au lieu de déléguer"

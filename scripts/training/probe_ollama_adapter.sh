@@ -122,30 +122,30 @@ python "$WORK/llama.cpp/convert_lora_to_gguf.py" \
   --base "$BASE_HF_DIR" "$ADAPTER_DIR" --outfile "$WORK/toy-adapter.gguf"
 
 echo "== 6. Ollama accepte-t-il l'ADAPTER ? =="
-# EXACTEMENT le Modelfile que la Task 5 bakera. TEMPLATE et PARAMETER stop ne
-# sont PAS decoratifs et ne sont PAS herites par un Modelfile derive (spec §1,
-# deploy/Dockerfile.llm:78-81) : sans cadre ChatML, le modele genere jusqu'au
-# bout de sa fenetre. Or le troisieme critere du verdict est « produit du texte
-# coherent » -- un adaptateur sain se lirait rouge.
-{ printf 'FROM %s\n' "$BASE_TAG"; \
-  printf 'ADAPTER %s/toy-adapter.gguf\n' "$WORK"; \
-  printf 'PARAMETER num_ctx 4096\n'; \
-  printf 'PARAMETER stop "<|im_start|>"\nPARAMETER stop "<|im_end|>"\n'; \
-  printf 'TEMPLATE """{{ if .System }}<|im_start|>system\n{{ .System }}<|im_end|>\n{{ end }}{{ if .Prompt }}<|im_start|>user\n{{ .Prompt }}<|im_end|>\n{{ end }}<|im_start|>assistant\n{{ .Response }}<|im_end|>\n"""\n'; \
-} > "$WORK/Modelfile"
-ollama create probe-adapter -f "$WORK/Modelfile"
-# On relit CE QUI A ETE ECRIT, pas ce qu'on croit avoir ecrit : une erreur de
-# quoting qui avalerait le TEMPLATE ne se verrait autrement qu'en generation
-# interminable, et serait imputee a l'adaptateur.
-ollama show probe-adapter --modelfile > "$WORK/Modelfile.effective"
-grep -q 'num_ctx 4096' "$WORK/Modelfile.effective"
-grep -q 'PARAMETER stop' "$WORK/Modelfile.effective"
-grep -q 'TEMPLATE' "$WORK/Modelfile.effective"
-grep -q 'im_end' "$WORK/Modelfile.effective"
+# On DELEGUE a scripts/training/register_otaku_tag.sh -- le script que
+# l'export lancera sur la vraie machine, avec le vrai adaptateur. Le probe
+# ecrivait auparavant sa propre copie de la recette Modelfile : le maillon
+# neuf de la chaine se serait execute pour la PREMIERE fois apres le run paye,
+# alors que ce probe existe exactement pour payer les inconnues d'avance. Et
+# deux copies de la meme recette divergent : le probe aurait fini par valider
+# un Modelfile que l'export n'ecrit plus.
+#
+# Le script enregistre DEUX tags : le temoin ($BASE_TAG, recree avec le
+# Modelfile cape de l'image) puis le fine-tune. C'est ce que la barriere
+# compare, donc c'est ce que le probe doit repeter.
+#
+# FINETUNE_TAG est force ici : le tag jouet de ce probe sort d'un
+# entrainement de cinq pas et n'a rien a faire sous le nom du vrai fine-tune.
+PROBE_TAG="${PROBE_TAG:-probe-adapter}"
+GGUF="$WORK/toy-adapter.gguf" \
+  WORK="$WORK" \
+  FINETUNE_TAG="$PROBE_TAG" \
+  bash "$REPO_ROOT/scripts/training/register_otaku_tag.sh"
+
 # Le code de sortie de `create`/`run` ne vaut pas verdict : les deux peuvent
 # reussir (exit 0) alors que l'adaptateur produit du charabia (le
 # "comportement erratique" documente par Ollama pour une base non supportee).
 # Les trois criteres de la Task 1 Step 3 se lisent a l'oeil dans ce log, pas
 # dans un code de retour -- ce projet a deja promu une revision morte pour
 # avoir fait confiance a une sonde qui ne lisait qu'un code HTTP.
-ollama run probe-adapter "dis bonjour" --verbose 2>&1 | tail -20
+ollama run "$PROBE_TAG" "dis bonjour" --verbose 2>&1 | tail -20
