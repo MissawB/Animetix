@@ -10,6 +10,14 @@ from core.ports.compute_lifecycle_port import ComputeLifecyclePort, WakeState
 
 
 class NullLifecycleAdapter(ComputeLifecyclePort):
+    def manages_machine(self) -> bool:
+        """Aucune machine ici : un lot de fond doit travailler sans réveil.
+
+        `UNREACHABLE` répond à la question « dans quel état est la machine ? »,
+        pas à « Suwayomi est-il joignable ? ». Les confondre ferait renoncer la
+        veille nocturne en local et en CI, Suwayomi fût-il debout."""
+        return False
+
     def peek(self) -> WakeState:
         return WakeState.UNREACHABLE
 

@@ -278,6 +278,34 @@ def test_attend_que_la_machine_reponde_avant_de_sonder(
 
 
 @pytest.mark.django_db
+def test_travaille_quand_AUCUNE_machine_n_est_pilotee(
+    test_user, mock_suwayomi_adapter, machine_debout
+):
+    """Local et CI : l'adaptateur nul rend toujours `UNREACHABLE`.
+
+    Cet état répond à « dans quel état est la machine ? », pas à « Suwayomi
+    est-il joignable ? ». Les confondre ferait renoncer la veille en local,
+    Suwayomi fût-il debout juste à côté.
+    """
+    manga = MediaItem.objects.create(
+        external_id="116778", media_type="Manga", title="Chainsaw Man"
+    )
+    FavoriteManga.objects.create(user=test_user, manga=manga)
+    _binding(manga)
+    machine_debout.manages_machine.return_value = False
+    machine_debout.ensure_awake.return_value = WakeState.UNREACHABLE
+    machine_debout.peek.return_value = WakeState.UNREACHABLE
+    mock_suwayomi_adapter.get_chapters.return_value = [
+        {"id": "c1", "chapterNumber": 1.0, "name": "Chapitre 1"},
+    ]
+
+    result = check_manga_updates_task()
+
+    assert "Synced 1 new chapters." in result
+    machine_debout.ensure_awake.assert_not_called()
+
+
+@pytest.mark.django_db
 def test_renonce_si_la_machine_ne_se_leve_pas(
     test_user, mock_suwayomi_adapter, machine_debout
 ):

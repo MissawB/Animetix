@@ -45,6 +45,22 @@ def machine_state(status: str) -> WakeState:
 
 
 class ComputeLifecyclePort(ABC):
+    def manages_machine(self) -> bool:
+        """Y a-t-il une machine à piloter ?
+
+        `False` quand il n'y en a aucune — développement local, CI. L'appelant
+        doit alors procéder SANS réveil : là où rien n'est piloté, Suwayomi est
+        joignable ou non, et c'est l'appel à la source qui le dira.
+
+        Sans cette distinction, un lot de fond confondrait « aucune machine à
+        réveiller » avec « la machine est en panne » et refuserait de travailler
+        en local, alors qu'un Suwayomi tourne peut-être juste à côté.
+
+        Volontairement NON abstraite : piloter est le cas courant, et un
+        adaptateur qui n'en dit rien est présumé le faire.
+        """
+        return True
+
     @abstractmethod
     def peek(self) -> WakeState:
         """État courant, SANS effet de bord. Ne démarre jamais rien."""

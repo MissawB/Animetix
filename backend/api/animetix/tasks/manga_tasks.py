@@ -181,17 +181,21 @@ def check_manga_updates_task():
         logger.info("Aucune œuvre suivie n'a de source : machine laissée en veille.")
         return "Synced 0 new chapters."
 
-    etat = _reveiller(container.persistence.suwayomi_lifecycle())
-    if etat is not WakeState.RUNNING:
-        # Sonder une machine absente rendrait des listes vides, et l'activation
-        # marquerait alors toutes les fiches indisponibles. Mieux vaut ne rien
-        # faire et repasser dans six heures.
-        logger.warning(
-            "Machine Suwayomi indisponible (%s) : %d œuvre(s) non vérifiée(s).",
-            etat.value,
-            len(travail),
-        )
-        return "Synced 0 new chapters."
+    # Là où aucune machine n'est pilotée (local, CI), il n'y a rien à réveiller
+    # et l'état rendu ne dit RIEN de la joignabilité de Suwayomi : on procède.
+    lifecycle = container.persistence.suwayomi_lifecycle()
+    if lifecycle.manages_machine():
+        etat = _reveiller(lifecycle)
+        if etat is not WakeState.RUNNING:
+            # Sonder une machine absente rendrait des listes vides, et
+            # l'activation marquerait alors toutes les fiches indisponibles.
+            # Mieux vaut ne rien faire et repasser dans six heures.
+            logger.warning(
+                "Machine Suwayomi indisponible (%s) : %d œuvre(s) non vérifiée(s).",
+                etat.value,
+                len(travail),
+            )
+            return "Synced 0 new chapters."
 
     total = 0
     for manga, binding in travail:
