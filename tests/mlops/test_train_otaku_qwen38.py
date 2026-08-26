@@ -9,6 +9,7 @@ import pathlib
 import re
 import subprocess
 import sys
+import types
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
 TRAINING_DIR = REPO_ROOT / "scripts" / "training"
@@ -532,3 +533,176 @@ def test_the_spec_does_not_keep_vram_numbers_from_another_stack():
     assert not re.search(
         r"1,0 de KV", spec
     ), "la spec garde le chiffre de KV non mesure (1,0 GiB)"
+
+
+# --- Le garde, EXECUTE, pas relu ------------------------------------------
+#
+# Ronde de correction 1 (2026-08-27). Les deux gardes ci-dessus n'asseraient
+# qu'un ordre de chaines dans le source. Deux mutations les traversaient sans
+# rougir, sur une suite de 385 tests :
+#
+#   - deplacer `print(format_report(...))` DANS la branche
+#     `if not sanity["sane"]:` -- c'est-a-dire restaurer « rapport imprime
+#     seulement en cas d'echec », la panne exacte du point 7 ;
+#   - ecrire `if False and sanity["all_lora_b_zero"]:` -- la chaine cherchee
+#     reste presente, et un adaptateur inerte part sur le Hub.
+#
+# Un test qui cherche une chaine ne peut pas voir ca. Ceux qui suivent
+# EXECUTENT la queue du script (tout ce qui suit `trainer.train()`) avec des
+# doublures pour `trainer`, `config`, `trackio` et le module frere
+# `check_adapter_sane`, et observent ce qui arrive VRAIMENT : le rapport
+# est-il imprime, la publication a-t-elle lieu.
+
+
+def _sanity(sane: bool = True, all_lora_b_zero: bool = False) -> dict:
+    """Un retour de `scan_adapter()` de la forme reelle (cf. son docstring)."""
+    return {
+        "path": "fake-adapter-dir/adapter_model.safetensors",
+        "tensor_count": 4,
+        "nan_tensors": (
+            [] if sane else [("layers.7.self_attn.q_proj.lora_A.weight", 8, 16)]
+        ),
+        "inf_tensors": [],
+        "zero_tensors": [],
+        "lora_b_count": 2,
+        "lora_b_zero_count": 2 if all_lora_b_zero else 0,
+        "all_lora_b_zero": all_lora_b_zero,
+        "sane": sane,
+    }
+
+
+REPORT_MARKER = "== RAPPORT DU GARDE =="
+
+
+def _execute_guard_tail(sanity: dict, smoke: bool = False):
+    """Execute tout ce qui suit `trainer.train()` dans le script.
+
+    Rend `(events, printed, systemexit_ou_None)`. `events` est la trace des
+    appels reellement passes aux doublures : c'est la seule facon de constater
+    qu'une publication a eu lieu ou non."""
+    marker = "trainer.train()"
+    tail = SCRIPT[SCRIPT.index(marker) + len(marker) :]
+
+    events: list[tuple[str, object]] = []
+    printed: list[str] = []
+
+    fake_guard = types.ModuleType("check_adapter_sane")
+    fake_guard.scan_adapter = lambda path, **kwargs: sanity
+
+    def _format_report(result, trained=False):
+        events.append(("format_report", trained))
+        return REPORT_MARKER
+
+    fake_guard.format_report = _format_report
+
+    namespace = {
+        "trainer": types.SimpleNamespace(
+            save_model=lambda: events.append(("save_model", None)),
+            push_to_hub=lambda: events.append(("push_to_hub", None)),
+        ),
+        "config": types.SimpleNamespace(output_dir="fake-adapter-dir"),
+        "SMOKE": smoke,
+        "HUB_MODEL_ID": "MissawB/fake-adapter",
+        "trackio": types.SimpleNamespace(
+            finish=lambda: events.append(("trackio.finish", None))
+        ),
+        # Shadow du builtin : la sortie du script est ce qu'on mesure.
+        "print": lambda *args, **kwargs: printed.append(" ".join(str(a) for a in args)),
+    }
+
+    previous = sys.modules.get("check_adapter_sane")
+    sys.modules["check_adapter_sane"] = fake_guard
+    raised = None
+    try:
+        exec(compile(tail, "<train_tail>", "exec"), namespace)  # noqa: S102
+    except SystemExit as exc:
+        raised = exc
+    finally:
+        # Ne PAS laisser la doublure derriere soi : les autres fichiers de test
+        # importent le vrai module.
+        if previous is None:
+            sys.modules.pop("check_adapter_sane", None)
+        else:
+            sys.modules["check_adapter_sane"] = previous
+    return events, printed, raised
+
+
+def test_the_harness_sees_a_publication_when_there_is_one():
+    """Controle d'anti-vacuite. Sans lui, les deux tests « rien n'est publie »
+    ci-dessous passeraient meme si la doublure n'observait jamais rien."""
+    events, printed, raised = _execute_guard_tail(_sanity())
+
+    assert raised is None
+    assert ("push_to_hub", None) in events, (
+        "la doublure ne voit pas la publication : tout ce fichier mesurerait "
+        "du vide."
+    )
+    assert ("save_model", None) in events
+
+
+def test_the_report_is_printed_on_a_HEALTHY_adapter():
+    """Mutation tuee : `print(format_report(...))` deplace dans la branche
+    d'echec. Sur un adaptateur sain, le diagnostic disparaissait du log du run
+    -- souvent la seule trace qui survit a la machine louee."""
+    _events, printed, raised = _execute_guard_tail(_sanity())
+
+    assert raised is None
+    assert any(REPORT_MARKER in line for line in printed), (
+        "le rapport du garde n'est PAS imprime quand l'adaptateur est sain : "
+        "l'impression est redevenue conditionnelle.\n"
+        f"sortie reelle = {printed}"
+    )
+
+
+def test_the_report_is_printed_on_a_REJECTED_adapter_too():
+    _events, printed, raised = _execute_guard_tail(_sanity(sane=False))
+
+    assert isinstance(raised, SystemExit)
+    assert any(REPORT_MARKER in line for line in printed)
+
+
+def test_the_report_is_formatted_in_trained_mode():
+    """`trained=False` dirait AVERTISSEMENT la ou il faut lire ADAPTATEUR
+    INERTE."""
+    events, _printed, _raised = _execute_guard_tail(_sanity())
+    assert ("format_report", True) in events
+
+
+def test_a_NaN_adapter_is_never_published():
+    events, _printed, raised = _execute_guard_tail(_sanity(sane=False))
+
+    assert isinstance(raised, SystemExit)
+    assert ("push_to_hub", None) not in events
+
+
+def test_an_INERT_adapter_is_never_published():
+    """Mutation tuee : `if False and sanity["all_lora_b_zero"]:` conserve la
+    chaine cherchee par l'ancien garde et laisse partir sur le Hub un
+    adaptateur qui n'a rien appris."""
+    events, _printed, raised = _execute_guard_tail(_sanity(all_lora_b_zero=True))
+
+    assert isinstance(raised, SystemExit), (
+        "un adaptateur inerte (tous les lora_B nuls apres entrainement) ne "
+        "fait pas echouer le script."
+    )
+    assert (
+        "push_to_hub",
+        None,
+    ) not in events, "un adaptateur qui n'a RIEN APPRIS a ete publie sur le Hub."
+    assert "inerte" in str(raised).lower()
+
+
+def test_the_adapter_is_written_to_disk_before_any_verdict():
+    """Meme sur un adaptateur refuse : 25 h payees ne doivent pas disparaitre
+    avec la machine louee."""
+    for sanity in (_sanity(sane=False), _sanity(all_lora_b_zero=True)):
+        events, _printed, _raised = _execute_guard_tail(sanity)
+        assert events[0] == ("save_model", None)
+
+
+def test_the_smoke_run_publishes_nothing():
+    events, _printed, raised = _execute_guard_tail(_sanity(), smoke=True)
+
+    assert raised is None
+    assert ("push_to_hub", None) not in events
+    assert ("save_model", None) in events
