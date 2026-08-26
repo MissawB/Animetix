@@ -8,10 +8,11 @@
 set -euo pipefail
 
 ADAPTER_DIR="${ADAPTER_DIR:-./otaku-qwen38-27b-adapter}"
-BASE_TAG="${BASE_TAG:-qwen3.8:27b}"           # tag Ollama, sert a `ollama pull`/`run`
-# Depot HF de la meme base, distinct de BASE_TAG : convert_lora_to_gguf.py attend
-# un repertoire au format HF (config.json, tokenizer), pas un tag Ollama -- les
-# deux-points de BASE_TAG n'y sont d'ailleurs pas valides comme identifiant.
+# Depot HF de la base : convert_lora_to_gguf.py attend un repertoire au format
+# HF (config.json, tokenizer). Un tag Ollama comme "qwen3.8:27b" ne conviendrait
+# pas ici -- ni chemin local, ni identifiant de depot HF valide (les deux-points
+# n'y sont pas acceptes) -- mais ce script ne lance jamais Ollama et n'a donc
+# pas besoin d'un tel tag.
 BASE_MODEL="${BASE_MODEL:-Qwen/Qwen3.8-27B}"
 WORK="${WORK:-/workspace/export}"
 OUT="${OUT:-./otaku-adapter.gguf}"

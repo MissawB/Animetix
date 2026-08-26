@@ -33,3 +33,14 @@ def test_accepts_legitimate_numbers_with_spacing():
     """Une annee ou un compte correctement espace n'est PAS le motif de panne.
     Un detecteur qui les signale rendrait la barriere inutilisable."""
     assert detect_corruption("Diffuse en 2022, il compte 12 episodes.") == []
+
+
+def test_accepts_domain_sigles_and_ordinals():
+    """Vocabulaire anime/manga courant : sigles et ordinaux ne sont PAS de la
+    corruption. Le regex initial (branche chiffre-puis-lettre, et lettre-puis-
+    chiffre sans seuil de longueur) les signalait a tort -- une bonne reponse
+    mentionnant "OP2" ou "la 2e saison" aurait fait echouer la barriere."""
+    assert (
+        detect_corruption("Le 1er episode de la 2e saison est en 4K, avec OP2 et ED1.")
+        == []
+    )

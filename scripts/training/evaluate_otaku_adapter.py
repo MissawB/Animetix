@@ -13,9 +13,14 @@ import re
 import sys
 import urllib.request
 
-# Un chiffre colle a une lettre ou a une ponctuation, dans les deux sens.
-# C'est la signature exacte des emplacements numeriques remplis au hasard.
-_GLUED_DIGITS = re.compile(r"(?:[A-Za-zÀ-ÿ][0-9])|(?:[:,;][0-9])|(?:[0-9][A-Za-zÀ-ÿ])")
+# Signature reelle de juillet : des chiffres colles A LA FIN d'un mot long
+# ("Eikichi1", "moins1400", "incontournable22"), ou colles apres une
+# ponctuation (":23"). Le seuil de 4 lettres est ce qui distingue un mot
+# corrompu d'un sigle legitime du domaine -- "OP2", "ED1", "S2", "4K" sont du
+# vocabulaire anime courant, pas de la corruption. La branche
+# chiffre-puis-lettre a ete retiree pour la meme raison : elle attrapait
+# "1er episode" et "2e saison".
+_GLUED_DIGITS = re.compile(r"(?:[A-Za-zÀ-ÿ]{4,}[0-9])|(?:[:,;][0-9])")
 
 # Questions a reponse connue. La premiere est celle sur laquelle juillet a
 # echoue : elle reste en tete, comme temoin.
