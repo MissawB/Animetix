@@ -15,8 +15,12 @@ def test_qwen3_vl_not_implemented():
 
 
 def test_brain_api_not_implemented(monkeypatch):
-    # Clear the env fallback so the test is independent of the local environment.
+    # Clear the env fallback so the test is independent of the local
+    # environment. The adapter's own fallback targets LLM_API_URL (review 1,
+    # 2026-08-26), not BRAIN_API_URL -- clear both so this stays true either
+    # way.
     monkeypatch.delenv("BRAIN_API_URL", raising=False)
+    monkeypatch.delenv("LLM_API_URL", raising=False)
     with pytest.raises(ConfigurationError, match="BRAIN_API_URL is not configured"):
         BrainAPIAdapter(api_url="", api_key="")
 

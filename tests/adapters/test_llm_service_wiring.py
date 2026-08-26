@@ -89,3 +89,54 @@ def test_guardrail_is_pinned_to_the_small_model():
     adapter = container.brain_guardrail_adapter()
     assert adapter.model == GUARDRAIL_OLLAMA_MODEL
     assert "1.5b" in adapter.model
+
+
+# --- Correction 1 (revue) : le repli interne de l'adaptateur -----------------
+#
+# Le conteneur passe déjà `api_url=os.getenv("LLM_API_URL", "")` -- une chaîne
+# VIDE si la variable manque. Avant ce correctif, le repli interne de
+# `BrainAPIAdapter` (`api_url or os.getenv("BRAIN_API_URL")`) composait alors
+# SILENCIEUSEMENT le brain : une chaîne vide est falsy, et `check_brain_config`
+# valide une URL de brain bien formée sans rien lever. Exactement le mode de
+# panne que les tâches 7/8 existent pour supprimer.
+
+
+def test_adapter_env_fallback_never_composes_the_brain(monkeypatch):
+    from adapters.inference.brain_api_adapter import BrainAPIAdapter
+    from core.domain.exceptions import ConfigurationError
+
+    monkeypatch.delenv("LLM_API_URL", raising=False)
+    monkeypatch.setenv("BRAIN_API_URL", "https://brain.example/")
+
+    # api_url="" reproduit exactement ce que le conteneur passe quand
+    # LLM_API_URL est absente : sans repli sur le brain, ceci doit échouer
+    # bruyamment plutôt que de composer silencieusement brain.example.
+    with pytest.raises(ConfigurationError):
+        BrainAPIAdapter(api_url="")
+
+
+def test_adapter_env_fallback_targets_the_llm_key_not_the_brain_key(monkeypatch):
+    from adapters.inference.brain_api_adapter import BrainAPIAdapter
+
+    monkeypatch.setenv("LLM_API_URL", "https://animetix-llm.example/")
+    monkeypatch.setenv("LLM_API_KEY", "llm-secret")
+    monkeypatch.setenv("BRAIN_API_KEY", "brain-secret")
+
+    adapter = BrainAPIAdapter(api_url="", api_key="")
+    assert adapter.api_url == "https://animetix-llm.example/"
+    assert adapter.api_key == "llm-secret"
+
+
+def test_container_brain_api_adapter_splits_text_and_vision_urls():
+    """`container.brain_api_adapter()` doit porter LLM_API_URL pour le texte
+    ET BRAIN_API_URL pour la vision, sur la MÊME instance -- pas deux
+    adaptateurs séparés."""
+    container = _reloaded_container(
+        {
+            "LLM_API_URL": "https://animetix-llm.example/",
+            "BRAIN_API_URL": "https://brain.example/",
+        }
+    )
+    adapter = container.brain_api_adapter()
+    assert adapter.api_url == "https://animetix-llm.example/"
+    assert adapter.vision_api_url == "https://brain.example/"

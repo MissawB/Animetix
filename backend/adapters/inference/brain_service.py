@@ -66,12 +66,31 @@ logger = logging.getLogger("animetix.brain")
 API_KEY_NAME = "X-API-Key"
 api_key_header = APIKeyHeader(name=API_KEY_NAME, auto_error=False)
 
-EXPECTED_API_KEY = os.getenv("BRAIN_API_KEY")
+
+def _pick_api_key(llm_key: Optional[str], brain_key: Optional[str]) -> Optional[str]:
+    """Ce module est servi par DEUX images (Dockerfile.llm ET Dockerfile.brain,
+    revue 1 -- 2026-08-26) : chacune ne monte qu'un seul secret. LLM_API_KEY
+    est prioritaire (c'est le service texte, sur le chemin de chat critique) ;
+    BRAIN_API_KEY reste un repli valide pour l'image vision, qui ne monte que
+    celui-là.
+
+    Fonction pure -- séparée de la lecture d'env ci-dessous -- pour être
+    testable sans réimporter ce module (son import a un effet de bord,
+    `sys.exit(1)`, et sa fonction FastAPI capture le module comme un
+    singleton partagé par toute la suite de tests : un `importlib.reload`
+    depuis un test casserait silencieusement tous les autres fichiers de
+    test qui capturent `app`/`brain_engine` à la collecte).
+    """
+    return llm_key or brain_key
+
+
+EXPECTED_API_KEY = _pick_api_key(os.getenv("LLM_API_KEY"), os.getenv("BRAIN_API_KEY"))
 DEV_INSECURE_KEY = "dev-insecure-key-animetix-2026"
 
 if not EXPECTED_API_KEY or EXPECTED_API_KEY == DEV_INSECURE_KEY:
     logger.critical(
-        "FATAL: BRAIN_API_KEY non configurée ou non sécurisée. Le cerveau ne peut pas démarrer."
+        "FATAL: ni LLM_API_KEY ni BRAIN_API_KEY ne sont configurées (ou sécurisées)."
+        " Le service ne peut pas démarrer."
     )
     sys.exit(1)
 

@@ -50,7 +50,7 @@ def test_extract_parses_json_from_noisy_reply(mocker):
     assert args[1].endswith("/generate")
     assert "Guts" in kwargs["json"]["prompt"]
     assert "system_prompt" in kwargs["json"]
-    assert kwargs["headers"]["X-API-Key"] == ak.BRAIN_API_KEY
+    assert kwargs["headers"]["X-API-Key"] == ak.LLM_API_KEY
     assert kwargs["allow_internal"] is True
 
 

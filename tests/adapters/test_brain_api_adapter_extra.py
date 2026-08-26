@@ -29,12 +29,15 @@ def _resp(payload, status=200):
 
 @pytest.fixture(autouse=True)
 def _clean_brain_env(monkeypatch):
-    # The repo `.env` defines BRAIN_API_URL/BRAIN_API_KEY, and the adapter falls
-    # back to them when api_url/api_key are None. Clear both for every test so the
+    # The repo `.env` defines BRAIN_API_URL/BRAIN_API_KEY, and (review 1,
+    # 2026-08-26) the adapter's env fallback now targets LLM_API_URL/
+    # LLM_API_KEY instead -- clear all four for every test so the
     # "url/key missing" cases stay deterministic regardless of ambient env /
     # whichever earlier test loaded .env into os.environ.
     monkeypatch.delenv("BRAIN_API_URL", raising=False)
     monkeypatch.delenv("BRAIN_API_KEY", raising=False)
+    monkeypatch.delenv("LLM_API_URL", raising=False)
+    monkeypatch.delenv("LLM_API_KEY", raising=False)
 
 
 @pytest.fixture

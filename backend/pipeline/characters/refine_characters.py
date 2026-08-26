@@ -25,7 +25,12 @@ OUTPUT_FILE = os.path.join(BASE_DIR, "data", "processed", "refined_characters.js
 # Le brain n'embarque plus de serveur de modèles depuis l'extraction du LLM
 # (2026-08-26) : la génération de texte vit sur animetix-llm.
 LLM_URL = os.getenv("LLM_API_URL")
-BRAIN_API_KEY = os.getenv("BRAIN_API_KEY", "dev-insecure-key-animetix-2026")
+# LLM_API_KEY d'abord (c'est desormais animetix-llm qui sert /generate et
+# valide contre elle) ; repli sur BRAIN_API_KEY tant que le secret n'est pas
+# monte sur le nouveau service.
+LLM_API_KEY = os.getenv("LLM_API_KEY") or os.getenv(
+    "BRAIN_API_KEY", "dev-insecure-key-animetix-2026"
+)
 
 
 def call_brain_for_extraction(name, description):
@@ -33,7 +38,7 @@ def call_brain_for_extraction(name, description):
     if not LLM_URL:
         return None
 
-    headers = {"X-API-Key": BRAIN_API_KEY}
+    headers = {"X-API-Key": LLM_API_KEY}
 
     # Sécurisation des entrées
     clean_name = sanitize_for_prompt(name, max_length=100)

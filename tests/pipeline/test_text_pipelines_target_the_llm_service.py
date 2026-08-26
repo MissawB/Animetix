@@ -40,6 +40,26 @@ def test_they_read_llm_api_url_instead():
         ), f"{path} ne lit pas LLM_API_URL"
 
 
+def test_they_authenticate_with_llm_api_key():
+    """Revue 1 (2026-08-26) : le serveur LLM valide désormais contre
+    LLM_API_KEY (voir brain_service.py). Un pipeline resté sur BRAIN_API_KEY
+    seul enverrait un en-tête X-API-Key que le serveur rejette -- 401 à
+    chaque exécution nocturne. Le repli sur BRAIN_API_KEY reste légitime
+    (voir test_no_text_pipeline_still_reads_brain_api_url, qui ne porte que
+    sur l'URL) : seule l'ABSENCE de LLM_API_KEY est une faute ici."""
+    offenders = [
+        path
+        for path in TEXT_GENERATING_MODULES
+        if not re.search(
+            r'getenv\(\s*"LLM_API_KEY"', (ROOT / path).read_text(encoding="utf-8")
+        )
+    ]
+    assert not offenders, (
+        f"{offenders} n'authentifient pas avec LLM_API_KEY : le serveur LLM "
+        "les rejettera en 401 tant que seul BRAIN_API_KEY est lu."
+    )
+
+
 def test_vision_consumers_are_left_alone():
     """PipelineSyncAdapter et workflows_client parlent au brain pour la synchro et
     la vision, qui y restent. Les repointer casserait la vision."""

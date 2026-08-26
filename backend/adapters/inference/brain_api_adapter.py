@@ -33,17 +33,31 @@ class BrainAPIAdapter(
         api_key: Optional[str] = None,
         usage_port: Optional[UsagePort] = None,
         model: Optional[str] = None,
+        vision_api_url: Optional[str] = None,
     ):
         super().__init__(usage_port=usage_port)
-        self.api_url = api_url or os.getenv("BRAIN_API_URL")
+        # Revue 1 (2026-08-26) : le repli d'environnement visait BRAIN_API_URL.
+        # Le conteneur passe déjà api_url=os.getenv("LLM_API_URL", "") -- une
+        # chaîne VIDE si la variable manque -- donc ce repli composait
+        # SILENCIEUSEMENT le brain (une chaîne vide est falsy) et
+        # check_brain_config validait une URL de brain bien formée sans rien
+        # lever. Le repli vise désormais LLM_API_URL/LLM_API_KEY : sans eux,
+        # l'adaptateur échoue bruyamment plutôt que de dialer le mauvais
+        # service.
+        self.api_url = api_url or os.getenv("LLM_API_URL")
         config_error = check_brain_config(self.api_url)
         if config_error:
             raise ConfigurationError(config_error)
-        self.api_key = api_key or os.getenv("BRAIN_API_KEY")
+        self.api_key = api_key or os.getenv("LLM_API_KEY")
         # Tag servi par le brain pour CET adaptateur. None = le modèle par défaut du
         # brain. Permet d'épingler un rôle (modération) sur un modèle plus petit sans
         # dupliquer l'adaptateur ni router côté serveur.
         self.model = model
+        # `BrainAPICapabilitiesMixin` (vision/audio/3D/manga) n'a PAS déménagé
+        # avec le texte : ces routes restent servies par le brain. Sans
+        # vision_api_url explicite, repli sur api_url pour ne pas casser les
+        # constructions existantes (adaptateur texte-seul, tests).
+        self.vision_api_url = vision_api_url or self.api_url
 
     def _get_headers(self) -> Dict[str, str]:
         return {"X-API-Key": self.api_key} if self.api_key else {}
@@ -59,6 +73,7 @@ class BrainAPIAdapter(
         key: Optional[str] = None,
         *,
         what: str,
+        base_url: Optional[str] = None,
     ) -> Any:
         """Le seul point de sortie HTTP pour les appels de données.
 
@@ -80,7 +95,7 @@ class BrainAPIAdapter(
         try:
             response = safe_http_request(
                 "POST",
-                f"{self.api_url}{path}",
+                f"{base_url or self.api_url}{path}",
                 json=body,
                 headers=self._get_headers(),
             )

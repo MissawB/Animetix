@@ -114,10 +114,16 @@ class InferenceContainer(containers.DeclarativeContainer):
         inference_engine=brain_guardrail_adapter,
     )
 
+    # Revue 1 (2026-08-26) : `BrainAPICapabilitiesMixin` (vision/audio/3D/manga)
+    # n'a pas déménagé -- ces routes restent servies par le brain. Repointer
+    # cet adaptateur en bloc sur LLM_API_URL aurait envoyé toute la vision vers
+    # un service qui ne sert aucune de ces routes. `vision_api_url` porte donc
+    # BRAIN_API_URL séparément ; `api_url` (texte) porte LLM_API_URL.
     brain_api_adapter = providers.Singleton(
         LazyClass("adapters.inference.brain_api_adapter", "BrainAPIAdapter"),
         api_url=os.getenv("LLM_API_URL", ""),
         api_key=settings.LLM_API_KEY,
+        vision_api_url=os.getenv("BRAIN_API_URL", ""),
     )
 
     compact_reasoning_adapter = providers.Singleton(

@@ -40,7 +40,10 @@ class RAGEvaluator:
         if not self.brain_url.endswith("/generate"):
             self.brain_url = f"{self.brain_url}/generate"
 
-        self.brain_api_key = os.getenv(
+        # LLM_API_KEY d'abord (c'est desormais animetix-llm qui sert
+        # /generate et valide contre elle) ; repli sur BRAIN_API_KEY tant
+        # que le secret n'est pas monte sur le nouveau service.
+        self.brain_api_key = os.getenv("LLM_API_KEY") or os.getenv(
             "BRAIN_API_KEY", "dev-insecure-key-animetix-2026"
         )
         self.embed_model = SentenceTransformer("paraphrase-multilingual-mpnet-base-v2")
