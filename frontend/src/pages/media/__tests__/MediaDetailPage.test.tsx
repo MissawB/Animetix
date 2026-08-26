@@ -168,6 +168,23 @@ it('shows the chapter list only for manga', () => {
   expect(screen.getByTestId('chapter-list')).toBeInTheDocument();
 });
 
+it('affiche la section des sources AVANT la liste de chapitres', () => {
+  // L'ordre porte du sens : c'est la source active qui decide de ce que la
+  // liste de chapitres affiche. Sans ce test, seule une relecture du JSX
+  // garantit le placement.
+  mockedUseMediaDetail.mockReturnValue({
+    data: { ...item, media_type: 'Manga' },
+    isLoading: false,
+    isError: false,
+  } as unknown as ReturnType<typeof useMediaDetail>);
+  renderPage('Manga', '99');
+  const section = screen.getByTestId('source-bindings-section');
+  const chapitres = screen.getByTestId('chapter-list');
+  expect(
+    section.compareDocumentPosition(chapitres) & Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
+});
+
 it('shows the characters section when characters exist', () => {
   mockedUseMediaCharacters.mockReturnValue({
     data: { characters: [{ id: '126071', name: 'Tanjirou Kamado', image: '' }] },

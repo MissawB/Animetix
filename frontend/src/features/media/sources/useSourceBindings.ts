@@ -38,13 +38,11 @@ export function useSourceBindings(mediaId: string, appLang: string) {
   }, [mediaId]);
 
   useEffect(() => {
-    // `reload` setState après un await : pas de cascade synchrone. Le nested
-    // function déjoue l'heuristique de la règle set-state-in-effect, qui sinon
-    // signale à tort un appel direct à un callback mémoïsé qui met à jour l'état.
-    function run() {
-      void reload();
-    }
-    run();
+    // `reload` ne pose son setState qu'après l'await : pas de rendu en
+    // cascade ici. Si `reload` change un jour pour poser un setState AVANT
+    // tout await, ce commentaire devient faux et la règle doit reprendre la main.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void reload();
   }, [reload]);
 
   const discover = useCallback(async () => {
