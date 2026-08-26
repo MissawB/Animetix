@@ -40,7 +40,14 @@ class SourceDiscoveryService:
         manga_id: str,
         sources: List[Dict[str, Any]],
         max_sources: int = 40,
+        extension_pkg: Optional[str] = None,
     ) -> Dict[str, List[Dict[str, Any]]]:
+        # Déplier une extension ne sonde QUE ses déclinaisons de langue. C'est
+        # ce qui évite les 61 recherches MangaDex à la découverte initiale : on
+        # ne paie les langues que des extensions réellement ouvertes.
+        if extension_pkg:
+            sources = [s for s in sources if s.get("pkg") == extension_pkg]
+
         if len(sources) > max_sources:
             raise TooManySourcesError(
                 f"{len(sources)} sources demandées, plafond {max_sources}"

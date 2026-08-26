@@ -118,7 +118,24 @@ def test_la_decouverte_transmet_les_sources_du_client(manga, discovery, auth_cli
     )
 
     assert res.status_code == 200
-    discovery.discover.assert_called_once_with("one-piece", sources)
+    discovery.discover.assert_called_once_with("one-piece", sources, extension_pkg=None)
+
+
+@pytest.mark.django_db
+def test_la_decouverte_lit_le_parametre_extension(manga, discovery, auth_client):
+    """Le depliage d'une extension (Task 10) passe par `?extension=<pkg>` : la
+    vue doit le transmettre au service tel quel."""
+    sources = [{"id": "md-en", "name": "MangaDex", "lang": "en", "pkg": "p"}]
+
+    res = auth_client.post(
+        reverse("api_manga_source_bindings_discover", args=["one-piece"])
+        + "?extension=p",
+        {"sources": sources},
+        format="json",
+    )
+
+    assert res.status_code == 200
+    discovery.discover.assert_called_once_with("one-piece", sources, extension_pkg="p")
 
 
 @pytest.mark.django_db

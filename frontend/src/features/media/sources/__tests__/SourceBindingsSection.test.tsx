@@ -85,4 +85,28 @@ describe('SourceBindingsSection', () => {
     // annoncer une absence qu'on n'a jamais vérifiée.
     expect(await screen.findByText(/pas encore cherché/i)).toBeInTheDocument();
   });
+
+  it('déplie une extension et ne sonde que ses langues', async () => {
+    useAuthStore.setState({ isAuthenticated: true, user: { is_staff: false } as never });
+    vi.mocked(sourceBindingsService.list).mockResolvedValue([
+      binding({ id: 1, source_name: 'MangaDex', extension_pkg: 'pkg.md', lang: 'en' }),
+    ] as never);
+    vi.mocked(sourceBindingsService.discover).mockResolvedValue({
+      bindings: [],
+      suggestions: [],
+      unreachable: [],
+    } as never);
+
+    render(<SourceBindingsSection mediaId="one-piece" />);
+    const bouton = await screen.findByRole('button', { name: /autres langues/i });
+    bouton.click();
+
+    await waitFor(() =>
+      expect(sourceBindingsService.discover).toHaveBeenCalledWith(
+        'one-piece',
+        expect.anything(),
+        'pkg.md',
+      ),
+    );
+  });
 });

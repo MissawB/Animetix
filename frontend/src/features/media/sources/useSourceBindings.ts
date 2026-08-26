@@ -74,6 +74,29 @@ export function useSourceBindings(mediaId: string, appLang: string) {
     }
   }, [mediaId, appLang, reload]);
 
+  /** Ne sonde que les déclinaisons de langue d'UNE extension.
+   *
+   *  La découverte initiale n'en rend qu'une par extension, faute de quoi elle
+   *  coûterait 106 recherches dont 61 pour MangaDex seul. C'est donc ce geste
+   *  qui rend le rangement par langue non vide. */
+  const expand = useCallback(
+    async (pkg: string) => {
+      setState((s) => ({ ...s, discovering: true }));
+      try {
+        const sources = (await exploreService.getSuwayomiSources()) as unknown as Source[];
+        const ofExtension = sources
+          .filter((s) => s.pkg === pkg)
+          .slice(0, 40)
+          .map((s) => ({ id: s.id, name: s.name, lang: s.lang, pkg: s.pkg ?? undefined }));
+        await sourceBindingsService.discover(mediaId, ofExtension, pkg);
+        await reload();
+      } finally {
+        setState((s) => ({ ...s, discovering: false }));
+      }
+    },
+    [mediaId, reload],
+  );
+
   const activate = useCallback(
     async (bindingId: number) => {
       await sourceBindingsService.activate(bindingId);
@@ -82,5 +105,5 @@ export function useSourceBindings(mediaId: string, appLang: string) {
     [reload],
   );
 
-  return { ...state, discover, activate };
+  return { ...state, discover, expand, activate };
 }

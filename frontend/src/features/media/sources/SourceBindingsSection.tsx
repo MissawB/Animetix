@@ -20,10 +20,8 @@ export function SourceBindingsSection({ mediaId, mangaTitle }: Props) {
   const { t, i18n } = useTranslation();
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const appLang = (i18n.language || 'fr').toLowerCase();
-  const { bindings, loading, discovering, searched, error, discover, activate } = useSourceBindings(
-    mediaId,
-    appLang,
-  );
+  const { bindings, loading, discovering, searched, error, discover, expand, activate } =
+    useSourceBindings(mediaId, appLang);
 
   if (loading) return null;
 
@@ -45,7 +43,19 @@ export function SourceBindingsSection({ mediaId, mangaTitle }: Props) {
 
       {groups.map((group) => (
         <div key={group.pkg} className={SHELL}>
-          <div className="font-bold text-surface-text">{group.name}</div>
+          <div className="flex items-center justify-between">
+            <span className="font-bold text-surface-text">{group.name}</span>
+            {isAuthenticated && (
+              <button
+                type="button"
+                onClick={() => void expand(group.pkg)}
+                disabled={discovering}
+                className="text-xs underline disabled:opacity-40"
+              >
+                {t('manga.sources.expand', 'Autres langues')}
+              </button>
+            )}
+          </div>
           <ul className="mt-2 space-y-1">
             {group.bindings.map((binding) => (
               <li key={binding.id} className="flex items-center gap-3">

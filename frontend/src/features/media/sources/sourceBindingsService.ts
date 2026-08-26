@@ -34,12 +34,16 @@ export const sourceBindingsService = {
       skipToast: true,
     }),
 
-  discover: async (mediaId: string, sources: ProbeSource[]): Promise<DiscoverResult> =>
-    apiClient(`/api/v1/media/Manga/${encodeURIComponent(mediaId)}/source-bindings/discover/`, {
-      method: 'POST',
-      body: JSON.stringify({ sources }),
-      skipToast: true,
-    }),
+  discover: async (
+    mediaId: string,
+    sources: ProbeSource[],
+    extensionPkg?: string,
+  ): Promise<DiscoverResult> =>
+    apiClient(
+      `/api/v1/media/Manga/${encodeURIComponent(mediaId)}/source-bindings/discover/` +
+        (extensionPkg ? `?extension=${encodeURIComponent(extensionPkg)}` : ''),
+      { method: 'POST', body: JSON.stringify({ sources }), skipToast: true },
+    ),
 
   activate: async (bindingId: number): Promise<{ synced: number; unavailable: number }> =>
     apiClient(`/api/v1/manga/source-bindings/${bindingId}/activate/`, {

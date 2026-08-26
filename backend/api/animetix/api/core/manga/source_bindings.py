@@ -52,7 +52,11 @@ class MangaSourceBindingDiscoverView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
         try:
-            result = self.discovery.discover(media_id, sources)
+            result = self.discovery.discover(
+                media_id,
+                sources,
+                extension_pkg=request.query_params.get("extension"),
+            )
         except TooManySourcesError as exc:
             # 400 explicite et non une troncature : tronquer ferait croire à une
             # découverte complète alors qu'elle serait partielle.
