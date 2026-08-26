@@ -275,7 +275,15 @@ sanity = scan_adapter(config.output_dir)
 # avertissements (tenseurs entierement nuls) mouraient dans le seul chemin qui
 # compte -- le log d'un run paye 25 h, souvent la seule trace qui survit a la
 # machine louee.
-print(format_report(sanity))
+# `trained=True` : ici, l'adaptateur SORT d'un entrainement. La distinction
+# n'est pas cosmetique. PEFT initialise `lora_B` a zero par construction, donc
+# des `lora_B` nuls sont l'etat NORMAL d'un adaptateur fraichement initialise
+# -- mais apres entrainement, TOUS les `lora_B` nuls signifient que rien n'a
+# ete appris : B x A vaut zero partout et la sortie est exactement celle de la
+# base. Un tel adaptateur se convertit, se charge et repond ; la barriere
+# d'evaluation le verrait simplement identique au stock, et rien d'autre en
+# aval ne le nommerait.
+print(format_report(sanity, trained=True))
 if not sanity["sane"]:
     bad = ", ".join(
         name for name, _count, _total in sanity["nan_tensors"] + sanity["inf_tensors"]
@@ -283,6 +291,13 @@ if not sanity["sane"]:
     raise SystemExit(
         f"Adaptateur divergent : NaN/Inf dans {bad}. "
         "Publication refusee -- voir scripts/training/check_adapter_sane.py."
+    )
+if sanity["all_lora_b_zero"]:
+    raise SystemExit(
+        f"Adaptateur inerte : les {sanity['lora_b_count']} lora_B sont "
+        "entierement nuls apres entrainement -- rien n'a ete appris. "
+        "Publication refusee ; relire le rapport ci-dessus, puis la config "
+        "LoRA (target_modules, learning_rate, gradient checkpointing)."
     )
 
 if not SMOKE:

@@ -435,3 +435,26 @@ def test_the_sanity_report_is_printed_whatever_the_verdict():
         "(succes comme echec)."
     )
     assert "print(" in tail[printed - 40 : printed], "le rapport n'est pas imprime"
+
+
+def test_the_training_refuses_an_adapter_that_learned_nothing():
+    """Apres entrainement, TOUS les `lora_B` nuls veut dire « rien appris » :
+    B x A vaut zero partout, la sortie est celle de la base. L'adaptateur se
+    convertit, se charge et repond -- la barriere d'evaluation le verrait
+    identique au stock, et rien d'autre en aval ne le signalerait.
+
+    Le garde doit donc lire le fait ET le lire en mode « entraine » : sur un
+    adaptateur fraichement initialise, des `lora_B` nuls sont l'etat NORMAL de
+    PEFT, et les refuser serait un faux positif."""
+    tail = SCRIPT[SCRIPT.index("trainer.train()") :]
+    assert "all_lora_b_zero" in tail, (
+        "le script ne lit pas si l'adaptateur a appris quelque chose : un "
+        "adaptateur inerte serait publie, converti et servi."
+    )
+    assert "trained=True" in tail, (
+        "le rapport est formate en mode « pas encore entraine » : il dirait "
+        "AVERTISSEMENT la ou il doit dire ADAPTATEUR INERTE."
+    )
+    inert = tail.index("all_lora_b_zero")
+    push = tail.index("trainer.push_to_hub()")
+    assert inert < push, "le controle d'inertie arrive apres la publication"

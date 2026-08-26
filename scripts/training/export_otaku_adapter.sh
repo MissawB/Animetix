@@ -27,7 +27,12 @@ REPO="${REPO:-MissawB/otaku-qwen38-27b-adapter}"
 # couche 7, attention q/k/v/o). Inutile de convertir puis publier un
 # adaptateur empoisonne.
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-python "$REPO_ROOT/scripts/training/check_adapter_sane.py" "$ADAPTER_DIR"
+# --trained : ce script ne voit QUE des adaptateurs post-entrainement. Dans
+# ce mode, des lora_B tous nuls cessent d etre un avertissement (etat normal
+# a l initialisation PEFT) et deviennent un ECHEC -- ils signifient que rien
+# n a ete appris, et un tel adaptateur se convertit, se publie et se sert
+# sans que rien en aval ne le distingue de la base.
+python "$REPO_ROOT/scripts/training/check_adapter_sane.py" "$ADAPTER_DIR" --trained
 
 # Meme convention que probe_ollama_adapter.sh : l'outillage vit sous $WORK.
 git clone --depth 1 https://github.com/ggml-org/llama.cpp "$WORK/llama.cpp"

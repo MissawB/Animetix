@@ -317,3 +317,16 @@ def test_probe_no_longer_reproves_what_the_local_probe_already_settled():
     machine louée paierait pour redécouvrir une réponse déjà connue."""
     assert "ALLOW_UNKNOWN_ARCH" not in PROBE_TEXT
     assert 'ARCH="$(python' not in PROBE_TEXT
+
+
+def test_export_checks_the_adapter_as_a_TRAINED_one():
+    """`export_otaku_adapter.sh` ne tourne QUE sur un adaptateur post-
+    entrainement. Sans `--trained`, un adaptateur dont tous les `lora_B` sont
+    nuls -- rien appris, sortie identique à la base -- n'est qu'un
+    avertissement, et la conversion, la publication puis le bake suivent."""
+    assert re.search(
+        r"check_adapter_sane\.py\"?\s+\"\$ADAPTER_DIR\"\s+--trained", EXPORT_TEXT
+    ), (
+        "le garde est appelé sans --trained : un adaptateur inerte passe en "
+        "avertissement au lieu d'être refusé."
+    )

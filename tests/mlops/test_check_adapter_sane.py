@@ -213,3 +213,88 @@ def test_cli_exits_0_on_clean_adapter(tmp_path, capsys):
         sys.argv = old_argv
 
     assert exit_code == 0
+
+
+# --- Un lora_B nul ne veut pas dire la meme chose avant et apres -----------
+#
+# PEFT initialise `lora_B` a zero par construction : l'adaptation est neutre a
+# l'init. Un `lora_B` nul est donc un avertissement legitime sur un adaptateur
+# FRAICHEMENT INITIALISE. Apres entrainement, TOUS les `lora_B` nuls veulent
+# dire autre chose : l'adaptateur n'a rien appris. Il se convertit, se charge,
+# repond -- exactement comme la base, sans que rien ne le signale. Le garde
+# doit exposer de quoi distinguer les deux cas, et le script d'entrainement
+# doit s'en servir.
+
+
+def _all_zero_lora_b() -> dict[str, torch.Tensor]:
+    return {
+        "layers.0.self_attn.q_proj.lora_A.weight": torch.randn(16, 64),
+        "layers.0.self_attn.q_proj.lora_B.weight": torch.zeros(64, 16),
+        "layers.1.mlp.gate_proj.lora_A.weight": torch.randn(16, 64),
+        "layers.1.mlp.gate_proj.lora_B.weight": torch.zeros(64, 16),
+    }
+
+
+def test_an_adapter_whose_lora_b_are_all_zero_is_reported_as_inert(tmp_path):
+    result = scan_adapter(_write_adapter(tmp_path, _all_zero_lora_b()))
+
+    assert result["lora_b_count"] == 2
+    assert result["lora_b_zero_count"] == 2
+    assert result["all_lora_b_zero"] is True
+    # Toujours pas un NaN : l'adaptateur est mathematiquement valide, juste
+    # sans effet. Les deux verdicts restent distincts.
+    assert result["sane"] is True
+
+
+def test_one_non_zero_lora_b_is_enough_to_prove_something_was_learned(tmp_path):
+    tensors = _all_zero_lora_b()
+    tensors["layers.1.mlp.gate_proj.lora_B.weight"] = torch.randn(64, 16) * 0.01
+    result = scan_adapter(_write_adapter(tmp_path, tensors))
+
+    assert result["lora_b_zero_count"] == 1
+    assert result["all_lora_b_zero"] is False
+
+
+def test_an_adapter_without_any_lora_b_is_not_called_inert(tmp_path):
+    """Aucun `lora_B` du tout : le fichier n'est pas un adaptateur LoRA, ou ses
+    tenseurs portent une autre convention. Repondre « inerte » serait un
+    diagnostic invente."""
+    tensors = {"some.other.weight": torch.randn(4, 4)}
+    result = scan_adapter(_write_adapter(tmp_path, tensors))
+
+    assert result["lora_b_count"] == 0
+    assert result["all_lora_b_zero"] is False
+
+
+def _run_cli(adapter_dir, *extra) -> int:
+    import sys
+
+    from scripts.training.check_adapter_sane import main
+
+    old_argv = sys.argv
+    sys.argv = ["check_adapter_sane.py", str(adapter_dir), *extra]
+    try:
+        return main()
+    finally:
+        sys.argv = old_argv
+
+
+def test_cli_exits_1_on_an_inert_adapter_only_when_told_it_was_trained(
+    tmp_path, capsys
+):
+    adapter_dir = _write_adapter(tmp_path, _all_zero_lora_b())
+
+    assert _run_cli(adapter_dir) == 0, (
+        "sans --trained, un lora_B nul reste un avertissement : c'est l'etat "
+        "normal d'un adaptateur fraichement initialise."
+    )
+    capsys.readouterr()
+
+    assert _run_cli(adapter_dir, "--trained") == 1
+    out = capsys.readouterr().out
+    assert "lora_B" in out
+    assert "appris" in out.lower() or "inerte" in out.lower()
+
+
+def test_cli_stays_green_on_a_trained_adapter_that_learned(tmp_path):
+    assert _run_cli(_write_adapter(tmp_path, _clean_lora_tensors()), "--trained") == 0
