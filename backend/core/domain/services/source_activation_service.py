@@ -13,6 +13,18 @@ from django.utils import timezone
 logger = logging.getLogger("animetix.manga.activation")
 
 
+class EmptySourceError(RuntimeError):
+    """La source visée n'a rendu aucun chapitre.
+
+    On refuse la bascule plutôt que de marquer toute la fiche indisponible.
+    `get_chapters` passe par `_query`, qui AVALE les erreurs GraphQL et de
+    scraping pour rendre `{}` : une liste vide ne distingue donc pas « cette
+    œuvre n'a plus de chapitres » d'« la requête a échoué ». Traiter les deux
+    pareil viderait une bibliothèque entière sur une panne passagère, en
+    rendant un résultat d'apparence légitime.
+    """
+
+
 class SourceActivationService:
     def __init__(self, suwayomi_adapter: Any, manga_repository: Any) -> None:
         self.suwayomi_adapter = suwayomi_adapter
@@ -37,6 +49,12 @@ class SourceActivationService:
         chapters: List[Dict[str, Any]] = (
             self.suwayomi_adapter.get_chapters(binding.suwayomi_manga_id) or []
         )
+
+        if not chapters:
+            raise EmptySourceError(
+                f"{binding.source_name} ({binding.lang}) n'a rendu aucun chapitre : "
+                "bascule refusée."
+            )
 
         seen_numbers = []
         changed_chapter_ids = []

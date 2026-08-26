@@ -176,3 +176,37 @@ def test_les_pages_d_un_chapitre_INCHANGE_sont_conservees(manga, bindings):
     _service([{"id": "n1", "chapterNumber": 1.0, "name": "Ch.1"}]).activate(nouvelle.id)
 
     assert MangaPage.objects.filter(chapter=chapitre).count() == 1
+
+
+@pytest.mark.django_db
+def test_une_source_muette_ne_vide_PAS_la_fiche(manga, bindings):
+    """`get_chapters` avale les erreurs et rend `{}` : une liste vide ne
+    distingue pas « plus de chapitres » de « la requete a echoue ». Marquer
+    toute la fiche indisponible sur ce signal viderait une bibliotheque sur une
+    panne passagere."""
+    from core.domain.services.source_activation_service import EmptySourceError
+
+    ancienne, nouvelle = bindings
+    chapitre = MangaChapter.objects.create(manga=manga, number=1.0, external_id="v1")
+
+    with pytest.raises(EmptySourceError):
+        _service([]).activate(nouvelle.id)
+
+    chapitre.refresh_from_db()
+    assert chapitre.is_available is True
+
+
+@pytest.mark.django_db
+def test_une_source_muette_laisse_la_liaison_precedente_active(manga, bindings):
+    """La transaction annule tout : l'etat d'avant est integralement preserve."""
+    from core.domain.services.source_activation_service import EmptySourceError
+
+    ancienne, nouvelle = bindings
+
+    with pytest.raises(EmptySourceError):
+        _service([]).activate(nouvelle.id)
+
+    ancienne.refresh_from_db()
+    nouvelle.refresh_from_db()
+    assert ancienne.is_active is True
+    assert nouvelle.is_active is False
