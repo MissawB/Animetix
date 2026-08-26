@@ -27,7 +27,16 @@ class BrainAPICapabilitiesMixin:
     # Déclarés pour que mypy voie le contrat : sans eux, chaque `self._post`
     # est une erreur `attr-defined`. Même motif que les mixins de `fallback`
     # et de `google_genai`.
+    #
+    # Le stub de `_post` doit rester le MIROIR EXACT de la vraie signature
+    # (`BrainAPIAdapter._post`) : c'est lui, et lui seul, que mypy voit depuis
+    # ce fichier. Quand `base_url` y a été ajouté sans être répercuté ici, le
+    # job `lint` est parti à 50 erreurs sur ce seul module (revue finale,
+    # 2026-08-26). Toute nouvelle option de transport se déclare aux DEUX
+    # endroits.
     if TYPE_CHECKING:
+
+        vision_api_url: Optional[str]
 
         def _post(
             self,
@@ -36,6 +45,7 @@ class BrainAPICapabilitiesMixin:
             key: Optional[str] = None,
             *,
             what: str,
+            base_url: Optional[str] = None,
         ) -> Any: ...
 
         @staticmethod
