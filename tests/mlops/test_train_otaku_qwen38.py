@@ -71,6 +71,27 @@ def test_a_smoke_mode_exists_and_is_opt_in():
     assert "max_steps=5 if SMOKE else -1" in SCRIPT
 
 
+def test_the_adapter_is_written_to_disk_unconditionally():
+    """Sans `save_model()` inconditionnel, RIEN n'écrit l'adaptateur en mode
+    fumée (`max_steps=5` avec `save_steps=250` ne produit aucun checkpoint) et
+    la conversion GGUF du probe échoue APRÈS le pull de 18 Go, le chargement
+    GPU et les ~54 Go de safetensors. Sur le run réel, c'est le filet du push :
+    un 401 à la publication ne doit pas réduire 25 h payées au dernier
+    checkpoint à 250 pas."""
+    tail = SCRIPT[SCRIPT.index("trainer.train()") :]
+    assert "trainer.save_model()" in tail, "aucun save_model() après train()"
+    save = tail.index("trainer.save_model()")
+    push = tail.index("trainer.push_to_hub()")
+    assert save < push, "le save doit précéder le push, pas en dépendre"
+    # Rien de conditionnel entre la fin de l'entraînement et l'écriture sur
+    # disque : c'est CE point qui a manqué, pas la présence de l'appel.
+    between = tail[len("trainer.train()") : save]
+    assert "if " not in between, (
+        "save_model() est repassé sous condition : en mode fumée l'adaptateur "
+        "ne serait plus écrit."
+    )
+
+
 def test_a_held_out_split_is_reserved_for_the_evaluation_gate():
     """La barrière d'évaluation de la Task 3 a besoin d'exemples que le modèle
     n'a jamais vus. Une graine fixe rend la découpe reproductible."""

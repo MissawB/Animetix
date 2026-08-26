@@ -187,6 +187,15 @@ trainer = SFTTrainer(
 
 trainer.train()
 
+# INCONDITIONNEL, et avant toute publication. Deux pannes distinctes :
+# - en fumee, `max_steps=5` avec `save_steps=250` ne declenche AUCUN
+#   checkpoint : sans cette ligne, `output_dir` reste vide et la conversion
+#   GGUF du probe echoue apres le pull de 18 Go et les ~54 Go de safetensors ;
+# - sur le run reel, si `push_to_hub()` echoue (401), 25 h payees ne
+#   survivraient que dans le dernier checkpoint a 250 pas.
+trainer.save_model()
+print(f"Adaptateur ecrit dans {config.output_dir}")
+
 if not SMOKE:
     print(f"Pushing adapter to {HUB_MODEL_ID}...")
     trainer.push_to_hub()
