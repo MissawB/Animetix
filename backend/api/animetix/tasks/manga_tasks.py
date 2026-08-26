@@ -11,14 +11,39 @@ personne ne suit serait un coût sec.
 """
 
 import logging
+import time
 
 from core.domain.services.source_activation_service import EmptySourceError
+from core.ports.compute_lifecycle_port import WakeState
 
 from animetix.containers import get_container
 from animetix.models import MangaChapter, MediaItem, Notification
 from animetix.tasks_registry import register_task
 
 logger = logging.getLogger("animetix.manga_tasks")
+
+# Un démarrage à froid de la VM dure environ une minute (mesuré au déploiement).
+# Cinq minutes laissent de la marge à une machine lente sans qu'un incident
+# transforme la tâche en attente sans fin.
+_ATTENTE_MAX_S = 300
+_PAUSE_S = 10
+
+
+def _reveiller(lifecycle) -> WakeState:
+    """Démarre la machine et ATTEND qu'elle réponde.
+
+    `ensure_awake` ne bloque volontairement pas : côté vue, une requête HTTP ne
+    peut pas durer une minute. Une tâche de fond n'a pas cette contrainte, et
+    doit attendre elle-même — sinon elle sonde une machine encore en
+    PROVISIONING, chaque source rend une liste vide, et l'activation conclut
+    que les œuvres n'ont plus de chapitres.
+    """
+    etat = lifecycle.ensure_awake()
+    limite = time.monotonic() + _ATTENTE_MAX_S
+    while etat is WakeState.STARTING and time.monotonic() < limite:
+        time.sleep(_PAUSE_S)
+        etat = lifecycle.peek()
+    return etat
 
 
 def _notifier(manga, numeros, titres):
@@ -135,24 +160,48 @@ def check_manga_updates_task():
     suwayomi_adapter = container.persistence.suwayomi_adapter()
     activation = container.core.source_activation_service()
 
-    total = 0
+    if not suwayomi_adapter:
+        logger.warning("Adaptateur Suwayomi absent : vérification ignorée.")
+        return "Synced 0 new chapters."
+
+    # Le travail est établi AVANT tout réveil. La machine dort par défaut, et la
+    # réveiller pour découvrir qu'il n'y a rien à faire coûterait une VM quatre
+    # fois par jour — c'est l'état actuel de la production, où aucune œuvre
+    # n'est en favori.
+    # La LIAISON prime sur l'`external_id` : c'est elle qui décide de ce que la
+    # fiche affiche. Une œuvre peut porter un ancien `suwayomi:` ET une liaison
+    # plus récente.
+    travail = []
     for manga in favoris:
+        binding = MangaSourceBinding.objects.filter(manga=manga, is_active=True).first()
+        if binding is not None or manga.external_id.startswith("suwayomi:"):
+            travail.append((manga, binding))
+
+    if not travail:
+        logger.info("Aucune œuvre suivie n'a de source : machine laissée en veille.")
+        return "Synced 0 new chapters."
+
+    etat = _reveiller(container.persistence.suwayomi_lifecycle())
+    if etat is not WakeState.RUNNING:
+        # Sonder une machine absente rendrait des listes vides, et l'activation
+        # marquerait alors toutes les fiches indisponibles. Mieux vaut ne rien
+        # faire et repasser dans six heures.
+        logger.warning(
+            "Machine Suwayomi indisponible (%s) : %d œuvre(s) non vérifiée(s).",
+            etat.value,
+            len(travail),
+        )
+        return "Synced 0 new chapters."
+
+    total = 0
+    for manga, binding in travail:
         logger.info(
             f"Checking updates for manga: {manga.title} (ID: {manga.external_id})"
         )
-        if not suwayomi_adapter:
-            logger.warning("Adaptateur Suwayomi absent : vérification ignorée.")
-            continue
-
-        # La LIAISON prime sur l'`external_id` : c'est elle qui décide de ce que
-        # la fiche affiche, donc c'est elle qu'il faut suivre. Une fiche peut
-        # porter un ancien `suwayomi:` ET une liaison plus récente.
-        binding = MangaSourceBinding.objects.filter(manga=manga, is_active=True).first()
-
         try:
             if binding is not None:
                 total += _rafraichir_par_liaison(manga, binding, activation)
-            elif manga.external_id.startswith("suwayomi:"):
+            else:
                 total += _rafraichir_ancien_schema(manga, suwayomi_adapter)
         except Exception:  # noqa: BLE001 - une œuvre en échec n'arrête pas la veille
             logger.error("Échec de la vérification pour %s", manga.title, exc_info=True)

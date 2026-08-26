@@ -3,13 +3,31 @@ from unittest.mock import MagicMock
 import pytest
 from animetix.containers import get_container
 from animetix.models import FavoriteManga, MangaChapter, MediaItem, Notification
+from animetix.tasks import manga_tasks
 from animetix.tasks.manga_tasks import check_manga_updates_task
+from core.ports.compute_lifecycle_port import WakeState
 from django.contrib.auth.models import User
 
 
 @pytest.fixture
 def test_user(db):
     return User.objects.create_user(username="testuser", password="password")
+
+
+@pytest.fixture(autouse=True)
+def machine_debout(monkeypatch):
+    """Par défaut la machine répond déjà : les tests de contenu n'ont pas à
+    s'occuper du réveil. Ceux qui le visent remplacent ce double."""
+    lifecycle = MagicMock()
+    lifecycle.ensure_awake.return_value = WakeState.RUNNING
+    lifecycle.peek.return_value = WakeState.RUNNING
+    container = get_container()
+    container.persistence.suwayomi_lifecycle.override(lifecycle)
+    # L'attente réelle dure une minute : la simuler ferait durer la suite
+    # autant, sans rien mesurer de plus.
+    monkeypatch.setattr(manga_tasks.time, "sleep", lambda _s: None)
+    yield lifecycle
+    container.persistence.suwayomi_lifecycle.reset_last_overriding()
 
 
 @pytest.fixture
@@ -192,3 +210,92 @@ def test_suwayomi_manga_updates(test_user, mock_suwayomi_adapter):
     ]
     result = check_manga_updates_task()
     assert "Synced 0 new chapters." in result
+
+
+@pytest.mark.django_db
+def test_reveille_la_machine_AVANT_de_sonder(
+    test_user, mock_suwayomi_adapter, machine_debout
+):
+    """Sans réveil, la tâche sondait une VM endormie et concluait au silence.
+
+    Le réveil vivait dans la couche vue (`resolve_wake_state(request)`) : une
+    tâche planifiée, qui n'a pas de requête, n'y avait pas accès.
+    """
+    manga = MediaItem.objects.create(
+        external_id="116778", media_type="Manga", title="Chainsaw Man"
+    )
+    FavoriteManga.objects.create(user=test_user, manga=manga)
+    _binding(manga)
+    mock_suwayomi_adapter.get_chapters.return_value = [
+        {"id": "c1", "chapterNumber": 1.0, "name": "Chapitre 1"},
+    ]
+
+    check_manga_updates_task()
+
+    machine_debout.ensure_awake.assert_called_once()
+
+
+@pytest.mark.django_db
+def test_ne_reveille_RIEN_quand_il_n_y_a_rien_a_faire(test_user, machine_debout):
+    """Le cas d'aujourd'hui, et le plus coûteux si on l'ignore.
+
+    Aucune œuvre en favori en production : réveiller la VM toutes les six
+    heures pour ne rien faire, c'est payer une machine quatre fois par jour
+    pour zéro travail.
+    """
+    result = check_manga_updates_task()
+
+    assert "Synced 0 new chapters." in result
+    machine_debout.ensure_awake.assert_not_called()
+
+
+@pytest.mark.django_db
+def test_attend_que_la_machine_reponde_avant_de_sonder(
+    test_user, mock_suwayomi_adapter, machine_debout
+):
+    """`ensure_awake` ne bloque pas — c'est voulu, une requête HTTP ne dure pas
+    une minute. Une tâche de fond doit donc attendre elle-même, sinon elle
+    sonde une machine encore en démarrage."""
+    manga = MediaItem.objects.create(
+        external_id="116778", media_type="Manga", title="Chainsaw Man"
+    )
+    FavoriteManga.objects.create(user=test_user, manga=manga)
+    _binding(manga)
+    machine_debout.ensure_awake.return_value = WakeState.STARTING
+    machine_debout.peek.side_effect = [
+        WakeState.STARTING,
+        WakeState.STARTING,
+        WakeState.RUNNING,
+    ]
+    mock_suwayomi_adapter.get_chapters.return_value = [
+        {"id": "c1", "chapterNumber": 1.0, "name": "Chapitre 1"},
+    ]
+
+    result = check_manga_updates_task()
+
+    assert machine_debout.peek.call_count == 3
+    assert "Synced 1 new chapters." in result
+
+
+@pytest.mark.django_db
+def test_renonce_si_la_machine_ne_se_leve_pas(
+    test_user, mock_suwayomi_adapter, machine_debout
+):
+    """Sonder une machine qui n'est pas là rendrait des listes vides, et
+    l'activation marquerait toute la fiche indisponible."""
+    manga = MediaItem.objects.create(
+        external_id="116778", media_type="Manga", title="Chainsaw Man"
+    )
+    FavoriteManga.objects.create(user=test_user, manga=manga)
+    _binding(manga)
+    MangaChapter.objects.create(
+        manga=manga, number=1.0, title="Chapitre 1", external_id="c1"
+    )
+    machine_debout.ensure_awake.return_value = WakeState.UNREACHABLE
+    machine_debout.peek.return_value = WakeState.UNREACHABLE
+
+    result = check_manga_updates_task()
+
+    assert "Synced 0 new chapters." in result
+    mock_suwayomi_adapter.get_chapters.assert_not_called()
+    assert MangaChapter.objects.get(manga=manga, number=1.0).is_available is True
