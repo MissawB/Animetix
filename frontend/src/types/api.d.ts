@@ -2831,6 +2831,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/manga/extensions/{pkg}/icon/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Le logo d'une extension, servi depuis NOTRE base.
+         *
+         *     Public et sans un seul appel à Suwayomi : c'est tout l'intérêt du cache.
+         *     Une icône ne bouge qu'à une mise à jour d'extension, d'où le cache long —
+         *     posé sur le 200 uniquement, pour ne pas graver une absence chez tous les
+         *     lecteurs (même règle que le proxy d'images).
+         */
+        get: operations["api_v1_manga_extensions_icon_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/manga/source-bindings/{binding_id}/activate/": {
         parameters: {
             query?: never;
@@ -3095,6 +3119,28 @@ export interface paths {
         get: operations["api_v1_media_Manga_source_bindings_retrieve"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/media/Manga/{media_id}/source-bindings/counts/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Compte les chapitres de liaisons déjà connues, sans rien basculer.
+         *
+         *     Réveille la VM comme la découverte : même règle de permission. C'est ce qui
+         *     permet de comparer la couverture des sources SANS les activer une par une.
+         */
+        post: operations["api_v1_media_Manga_source_bindings_counts_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8432,6 +8478,26 @@ export interface operations {
             };
         };
     };
+    api_v1_manga_extensions_icon_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pkg: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     api_v1_manga_source_bindings_activate_create: {
         parameters: {
             query?: never;
@@ -8758,6 +8824,26 @@ export interface operations {
         };
     };
     api_v1_media_Manga_source_bindings_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                media_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    api_v1_media_Manga_source_bindings_counts_create: {
         parameters: {
             query?: never;
             header?: never;

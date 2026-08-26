@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { exploreService } from '../../explore/services/exploreService';
 import { groupSourcesByExtension } from '../../../pages/explore/tachidesk/globalSearch/sourceGrouping';
@@ -9,6 +9,11 @@ import type { Source } from '../../../pages/explore/tachidesk/types';
  *  Le relever ici ne ferait que déplacer le refus. */
 const MAX_PROBED = 40;
 
+/** Plafond du comptage, imposé par le SERVEUR. Il vise UNE langue de la
+ *  fenêtre, pas le catalogue : compter les 61 déclinaisons de MangaDex
+ *  coûterait aussi cher qu'une découverte, alors que compter sert à l'éviter. */
+const MAX_COUNTED = 20;
+
 export interface SourceBindingsState {
   bindings: SourceBinding[];
   loading: boolean;
@@ -17,6 +22,8 @@ export interface SourceBindingsState {
   discovering: boolean;
   /** L'extension en cours de dépliage, ou `null`. Un seul bouton se grise. */
   expandingPkg: string | null;
+  /** La langue dont on compte les chapitres, ou `null`. */
+  countingLang: string | null;
   searched: boolean;
   error: string | null;
   /** Ce que l'utilisateur doit savoir sans que ce soit une panne — la
@@ -43,10 +50,25 @@ export function useSourceBindings(mediaId: string, appLang: string) {
     loading: true,
     discovering: false,
     expandingPkg: null,
+    countingLang: null,
     searched: false,
     error: null,
     notice: null,
   });
+
+  // La dernière valeur d'état, lisible sans re-fabriquer les rappels à chaque
+  // changement de liaison — un rappel dont l'identité bouge relancerait l'effet
+  // qui l'appelle, et donc le comptage.
+  const stateRef = useRef(state);
+  useEffect(() => {
+    stateRef.current = state;
+  }, [state]);
+
+  // Les langues DÉJÀ tentées. Une source injoignable reste sans compte : sans
+  // cette mémoire, chaque retour sur sa langue la re-sonderait — et réveillerait
+  // la VM — pour l'apprendre à nouveau. Un échec réseau, lui, n'est pas
+  // enregistré : il doit rester retentable.
+  const countedLangsRef = useRef<Set<string>>(new Set());
 
   const reload = useCallback(async () => {
     try {
@@ -158,10 +180,62 @@ export function useSourceBindings(mediaId: string, appLang: string) {
     [mediaId, reload, queryClient],
   );
 
-  return { ...state, discover, expand, activate };
+  /** Compte les chapitres des sources d'UNE langue dont on ne sait rien.
+   *
+   *  Sans ce geste, `chapter_count` n'est écrit qu'à l'activation : toute
+   *  source non activée affiche « — ch » et la barre de couverture ne compare
+   *  rien. On paie au moment où l'utilisateur REGARDE cette langue — jamais à
+   *  l'ouverture d'une fiche, qui doit rester sans réveil.
+   *
+   *  Ne redemande jamais un compte déjà connu ni une langue déjà en cours. */
+  const countLang = useCallback(
+    async (lang: string) => {
+      if (countedLangsRef.current.has(lang) || stateRef.current.countingLang) return;
+      const inconnues = stateRef.current.bindings.filter(
+        (b) => b.lang === lang && b.chapter_count === null && !b.is_active,
+      );
+      if (inconnues.length === 0) return;
+
+      const cibles = inconnues.slice(0, MAX_COUNTED).map((b) => b.id);
+      setState((s) => ({ ...s, countingLang: lang, error: null, notice: null }));
+      try {
+        const { counts } = await sourceBindingsService.counts(mediaId, cibles);
+        countedLangsRef.current.add(lang);
+        setState((s) => ({
+          ...s,
+          countingLang: null,
+          // On recopie les comptes reçus PLUTÔT que de recharger : un `list`
+          // écraserait un dépliage arrivé entre-temps.
+          bindings: s.bindings.map((b) =>
+            counts[b.id] === undefined ? b : { ...b, chapter_count: counts[b.id] },
+          ),
+          notice: truncationNotice(
+            cibles.length,
+            inconnues.length,
+            'sources comptées',
+            MAX_COUNTED,
+          ),
+        }));
+      } catch (err) {
+        setState((s) => ({
+          ...s,
+          countingLang: null,
+          error: messageOf(err, 'Comptage des chapitres impossible.'),
+        }));
+      }
+    },
+    [mediaId],
+  );
+
+  return { ...state, discover, expand, activate, countLang };
 }
 
-function truncationNotice(probed: number, total: number, quoi: string): string | null {
+function truncationNotice(
+  probed: number,
+  total: number,
+  quoi: string,
+  plafond: number = MAX_PROBED,
+): string | null {
   if (total <= probed) return null;
-  return `${probed} ${quoi} sondées sur ${total} : le serveur en refuse plus de ${MAX_PROBED} à la fois.`;
+  return `${probed} ${quoi} sondées sur ${total} : le serveur en refuse plus de ${plafond} à la fois.`;
 }

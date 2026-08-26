@@ -110,7 +110,6 @@ const FROZEN: Record<string, number> = {
   'components/Navbar.tsx': 5,
   'components/shared/PersonalizationPanel.tsx': 3,
   'features/manga-reader/components/ChapterBookmarkButton.tsx': 1,
-  'features/manga-reader/components/ChapterList.tsx': 2,
   'features/manga-reader/components/ChapterReadBadge.tsx': 1,
   'features/manga-reader/offline/QueueBadge.tsx': 1,
   // Les deux suivants rendent DANS `Modal`, DÉCLARÉE `data-bs-theme="dark"`

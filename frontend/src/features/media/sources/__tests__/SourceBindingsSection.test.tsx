@@ -7,7 +7,7 @@ import { exploreService } from '../../../explore/services/exploreService';
 import { useAuthStore } from '../../../../store/authStore';
 
 vi.mock('../sourceBindingsService', () => ({
-  sourceBindingsService: { list: vi.fn(), discover: vi.fn(), activate: vi.fn() },
+  sourceBindingsService: { list: vi.fn(), discover: vi.fn(), activate: vi.fn(), counts: vi.fn() },
 }));
 
 // `useQueryClient` est mocké plutôt qu'enveloppé dans un `QueryClientProvider` :
@@ -35,12 +35,100 @@ const binding = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
+/** Les sources autres que celle en lecture vivent derrière un bouton : la
+ *  fiche ne montre plus que la source active. */
+const ouvrirLesAutres = async () => {
+  (await screen.findByRole('button', { name: /autres sources/i })).click();
+};
+
 beforeEach(() => {
   vi.clearAllMocks();
   useAuthStore.setState({ isAuthenticated: false, user: null });
 });
 
 describe('SourceBindingsSection', () => {
+  it('compte les chapitres de MA langue à l ouverture, et d elle seule', async () => {
+    // Sans ce comptage, toute source non activée affiche « — ch » : la barre de
+    // couverture ne compare rien et il faut activer les sources une par une
+    // pour savoir laquelle est la plus complète.
+    //
+    // La langue applicative vaut `en` en test (mock i18n partagé, src/test/setup) :
+    // c'est donc la source ANGLAISE inconnue qui doit être comptée.
+    useAuthStore.setState({ isAuthenticated: true, user: { is_staff: false } as never });
+    vi.mocked(sourceBindingsService.list).mockResolvedValue([
+      binding({ id: 1, lang: 'en', source_name: 'Bbato', chapter_count: null, is_active: false }),
+      binding({
+        id: 2,
+        lang: 'fr',
+        source_name: 'AnimeSama',
+        chapter_count: null,
+        is_active: false,
+      }),
+      binding({
+        id: 3,
+        lang: 'en',
+        source_name: 'Weeb Central',
+        chapter_count: 146,
+        is_active: false,
+      }),
+    ] as never);
+    vi.mocked(sourceBindingsService.counts).mockResolvedValue({
+      counts: { 1: 233 },
+      unreachable: [],
+    } as never);
+
+    render(<SourceBindingsSection mediaId="one-piece" />);
+    await ouvrirLesAutres();
+
+    await waitFor(() => expect(sourceBindingsService.counts).toHaveBeenCalled());
+    // Ni AnimeSama (autre langue), ni Weeb Central (déjà compté).
+    expect(sourceBindingsService.counts).toHaveBeenCalledWith('one-piece', [1]);
+    expect(await screen.findByText('233')).toBeInTheDocument();
+  });
+
+  it('ne relance PAS le comptage quand une source reste injoignable', async () => {
+    // Le piège : la source injoignable garde `chapter_count: null`, donc la
+    // condition « il reste des inconnues » redevient vraie à chaque rendu. Sans
+    // mémoire des langues déjà tentées, la fenêtre re-sonde en boucle — et
+    // réveille la VM à chaque tour.
+    useAuthStore.setState({ isAuthenticated: true, user: { is_staff: false } as never });
+    vi.mocked(sourceBindingsService.list).mockResolvedValue([
+      binding({
+        id: 1,
+        lang: 'en',
+        source_name: 'Scan Reader',
+        chapter_count: null,
+        is_active: false,
+      }),
+    ] as never);
+    vi.mocked(sourceBindingsService.counts).mockResolvedValue({
+      counts: {},
+      unreachable: [1],
+    } as never);
+
+    render(<SourceBindingsSection mediaId="one-piece" />);
+    await ouvrirLesAutres();
+
+    await waitFor(() => expect(sourceBindingsService.counts).toHaveBeenCalledTimes(1));
+    // Laisser passer plusieurs rendus : le compte doit rester à UN.
+    await new Promise((r) => setTimeout(r, 120));
+    expect(sourceBindingsService.counts).toHaveBeenCalledTimes(1);
+  });
+
+  it('ne recompte pas une langue dont tous les comptes sont connus', async () => {
+    // Le comptage réveille la VM : le déclencher pour rien est un coût sec.
+    useAuthStore.setState({ isAuthenticated: true, user: { is_staff: false } as never });
+    vi.mocked(sourceBindingsService.list).mockResolvedValue([
+      binding({ id: 1, lang: 'en', chapter_count: 308, is_active: false }),
+    ] as never);
+
+    render(<SourceBindingsSection mediaId="one-piece" />);
+    await ouvrirLesAutres();
+
+    await screen.findByText('308');
+    expect(sourceBindingsService.counts).not.toHaveBeenCalled();
+  });
+
   it('affiche extension, langue et nombre de chapitres', async () => {
     vi.mocked(sourceBindingsService.list).mockResolvedValue([binding()] as never);
 
@@ -105,7 +193,13 @@ describe('SourceBindingsSection', () => {
     // dans le lot envoyé au service — c'est ce que l'assertion finale détecte.
     useAuthStore.setState({ isAuthenticated: true, user: { is_staff: false } as never });
     vi.mocked(sourceBindingsService.list).mockResolvedValue([
-      binding({ id: 1, source_name: 'MangaDex', extension_pkg: 'pkg.md', lang: 'en' }),
+      binding({
+        id: 1,
+        source_name: 'MangaDex',
+        extension_pkg: 'pkg.md',
+        lang: 'en',
+        is_active: false,
+      }),
     ] as never);
     vi.mocked(exploreService.getSuwayomiSources).mockResolvedValue([
       { id: 'md-en', name: 'MangaDex', lang: 'en', pkg: 'pkg.md' },
@@ -119,6 +213,7 @@ describe('SourceBindingsSection', () => {
     } as never);
 
     render(<SourceBindingsSection mediaId="one-piece" />);
+    await ouvrirLesAutres();
     const bouton = await screen.findByRole('button', { name: /autres langues/i });
     bouton.click();
 
@@ -142,7 +237,8 @@ describe('SourceBindingsSection', () => {
     } as never);
 
     render(<SourceBindingsSection mediaId="one-piece" />);
-    (await screen.findByRole('button', { name: /utiliser/i })).click();
+    await ouvrirLesAutres();
+    (await screen.findByRole('button', { name: /lire cette source/i })).click();
 
     await waitFor(() => expect(invalidateQueriesMock).toHaveBeenCalled());
     expect(invalidateQueriesMock).toHaveBeenCalledWith({
@@ -163,7 +259,8 @@ describe('SourceBindingsSection', () => {
     );
 
     render(<SourceBindingsSection mediaId="one-piece" />);
-    (await screen.findByRole('button', { name: /utiliser/i })).click();
+    await ouvrirLesAutres();
+    (await screen.findByRole('button', { name: /lire cette source/i })).click();
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/aucun chapitre/i);
     expect(invalidateQueriesMock).not.toHaveBeenCalled();
@@ -172,13 +269,14 @@ describe('SourceBindingsSection', () => {
   it('remonte l échec du dépliage au lieu de le taire', async () => {
     useAuthStore.setState({ isAuthenticated: true, user: { is_staff: false } as never });
     vi.mocked(sourceBindingsService.list).mockResolvedValue([
-      binding({ extension_pkg: 'pkg.md', source_name: 'MangaDex' }),
+      binding({ extension_pkg: 'pkg.md', source_name: 'MangaDex', is_active: false }),
     ] as never);
     vi.mocked(exploreService.getSuwayomiSources).mockRejectedValue(
       new Error('Suwayomi injoignable'),
     );
 
     render(<SourceBindingsSection mediaId="one-piece" />);
+    await ouvrirLesAutres();
     (await screen.findByRole('button', { name: /autres langues/i })).click();
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/injoignable/i);
@@ -189,7 +287,7 @@ describe('SourceBindingsSection', () => {
     // « troncature silencieuse » que la spec §8 interdit.
     useAuthStore.setState({ isAuthenticated: true, user: { is_staff: false } as never });
     vi.mocked(sourceBindingsService.list).mockResolvedValue([
-      binding({ extension_pkg: 'pkg.md', source_name: 'MangaDex' }),
+      binding({ extension_pkg: 'pkg.md', source_name: 'MangaDex', is_active: false }),
     ] as never);
     vi.mocked(exploreService.getSuwayomiSources).mockResolvedValue(
       Array.from({ length: 61 }, (_, i) => ({
@@ -206,6 +304,7 @@ describe('SourceBindingsSection', () => {
     } as never);
 
     render(<SourceBindingsSection mediaId="one-piece" />);
+    await ouvrirLesAutres();
     (await screen.findByRole('button', { name: /autres langues/i })).click();
 
     const avis = await screen.findByText(/40 langues sondées sur 61/i);
@@ -217,13 +316,14 @@ describe('SourceBindingsSection', () => {
   it('déplier une extension ne grise NI la découverte NI les autres extensions', async () => {
     useAuthStore.setState({ isAuthenticated: true, user: { is_staff: false } as never });
     vi.mocked(sourceBindingsService.list).mockResolvedValue([
-      binding({ id: 1, source_name: 'MangaDex', extension_pkg: 'pkg.md' }),
-      binding({ id: 2, source_name: 'Scan VF', extension_pkg: 'pkg.scanvf' }),
+      binding({ id: 1, source_name: 'MangaDex', extension_pkg: 'pkg.md', is_active: false }),
+      binding({ id: 2, source_name: 'Scan VF', extension_pkg: 'pkg.scanvf', is_active: false }),
     ] as never);
     // Jamais résolue : le dépliage reste EN COURS pendant les assertions.
     vi.mocked(exploreService.getSuwayomiSources).mockReturnValue(new Promise(() => {}) as never);
 
     render(<SourceBindingsSection mediaId="one-piece" />);
+    await ouvrirLesAutres();
     const deplier = await screen.findAllByRole('button', { name: /autres langues/i });
     deplier[0].click();
 

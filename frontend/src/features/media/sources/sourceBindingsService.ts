@@ -27,6 +27,14 @@ export interface ProbeSource {
   pkg?: string;
 }
 
+export interface CountResult {
+  /** Identifiant de liaison -> nombre de chapitres. */
+  counts: Record<number, number>;
+  /** Liaisons dont on ne sait TOUJOURS rien : une source muette n'est pas
+   *  une source à zéro chapitre. */
+  unreachable: number[];
+}
+
 export const sourceBindingsService = {
   /** Public, et sans réveil de machine : tout vient de la base. */
   list: async (mediaId: string): Promise<SourceBinding[]> =>
@@ -44,6 +52,16 @@ export const sourceBindingsService = {
         (extensionPkg ? `?extension=${encodeURIComponent(extensionPkg)}` : ''),
       { method: 'POST', body: JSON.stringify({ sources }), skipToast: true },
     ),
+
+  /** Écrit `chapter_count` pour des liaisons déjà connues, sans rien basculer.
+   *
+   *  Réveille la VM : à n'appeler que quand l'utilisateur REGARDE ces sources. */
+  counts: async (mediaId: string, bindingIds: number[]): Promise<CountResult> =>
+    apiClient(`/api/v1/media/Manga/${encodeURIComponent(mediaId)}/source-bindings/counts/`, {
+      method: 'POST',
+      body: JSON.stringify({ binding_ids: bindingIds }),
+      skipToast: true,
+    }),
 
   activate: async (bindingId: number): Promise<{ synced: number; unavailable: number }> =>
     apiClient(`/api/v1/manga/source-bindings/${bindingId}/activate/`, {

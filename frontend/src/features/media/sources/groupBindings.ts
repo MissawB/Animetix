@@ -36,3 +36,38 @@ export function groupBindingsByExtension(bindings: SourceBinding[]): ExtensionGr
     return aActive - bActive;
   });
 }
+
+export interface LangGroup {
+  lang: string;
+  bindings: SourceBinding[];
+}
+
+/**
+ * Range les liaisons par LANGUE, pour la popup des autres sources.
+ *
+ * L'axe est volontairement l'inverse de celui de la fiche. On choisit une autre
+ * source parce qu'on veut lire dans une langue donnée, pas parce qu'on tient à
+ * une extension ; à l'intérieur d'une langue, c'est la couverture qui départage.
+ */
+export function groupBindingsByLang(bindings: SourceBinding[]): LangGroup[] {
+  const byLang = new Map<string, SourceBinding[]>();
+  for (const binding of bindings) {
+    const key = binding.lang || '??';
+    const bucket = byLang.get(key);
+    if (bucket) bucket.push(binding);
+    else byLang.set(key, [binding]);
+  }
+
+  return [...byLang.entries()]
+    .map(([lang, items]) => ({
+      lang,
+      bindings: [...items].sort(
+        // La mieux fournie d'abord. `null` (jamais activée, donc jamais
+        // comptée) descend en bas : c'est une inconnue, pas un zéro.
+        (a, b) =>
+          (b.chapter_count ?? -1) - (a.chapter_count ?? -1) ||
+          a.source_name.localeCompare(b.source_name),
+      ),
+    }))
+    .sort((a, b) => a.lang.localeCompare(b.lang));
+}
