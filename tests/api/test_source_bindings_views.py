@@ -7,23 +7,31 @@ Suwayomi et lance des recherches, la LECTURE des liaisons ne touche a rien.
 from unittest.mock import MagicMock
 
 import pytest
-from animetix.containers import Container, get_container
+from animetix.containers import get_container
 from animetix.models import MangaSourceBinding, MediaItem
 from django.contrib.auth import get_user_model
 from django.urls import reverse
 from rest_framework.test import APIClient
 
-# `source_discovery_service` et `source_activation_service` sont consommes par
-# les vues via `@inject`/`Provide[Container.core.X]` (voir source_bindings.py).
-# Une fois cable par `container.wire(...)` (dans AnimetixConfig.ready()), la
-# resolution passe par l'INSTANCE `get_container()`, pas par la classe
-# `Container` : ce sont deux objets differents (`Container()` copie ses
-# providers a l'instanciation), et overrider la classe ne touche jamais ce que
-# la vue recoit reellement -- verifie empiriquement, une bascule muette
-# laisserait un vrai appel reseau passer. C'est l'inverse du precedent de
+# `source_discovery_service` et `source_activation_service` sont resolus en
+# production via `@inject`/`Provide[Container.core.X]` (voir
+# source_bindings.py). Une fois cable par `container.wire(...)` (dans
+# AnimetixConfig.ready()), la resolution passe par l'INSTANCE
+# `get_container()`, pas par la classe `Container` : ce sont deux objets
+# differents (`Container()` copie ses providers a l'instanciation), et
+# overrider la classe ne touche jamais ce que la vue recoit reellement --
+# verifie empiriquement, une bascule muette laisserait un vrai appel reseau
+# passer. C'est l'inverse du precedent de
 # `library_migration.py`/`suwayomi.py:_lifecycle()`, qui eux appellent
 # `Container.xxx()` DIRECTEMENT (sans `@inject`) et doivent donc etre
 # overrides sur la classe.
+#
+# `suwayomi_adapter` suit la meme regle par coherence et par defense en
+# profondeur : `MangaSourceBindingListView` ne le consulte via AUCUN chemin
+# aujourd'hui (d'ou l'assertion `assert_not_called()` plus bas), mais si une
+# evolution future l'injectait via `@inject`, seule une surcharge sur
+# l'instance l'intercepterait -- verifie par mutation, voir le rapport de
+# tache.
 _container = get_container()
 
 
@@ -71,12 +79,12 @@ def test_lire_les_liaisons_est_public_et_ne_touche_PAS_suwayomi(manga, binding):
     """Le dividende des colonnes denormalisees : un visiteur anonyme, machine
     eteinte, voit ou l'oeuvre existe."""
     fake_adapter = MagicMock()
-    Container.persistence.suwayomi_adapter.override(fake_adapter)
+    _container.persistence.suwayomi_adapter.override(fake_adapter)
     try:
         res = APIClient().get(reverse("api_manga_source_bindings", args=["one-piece"]))
     finally:
-        Container.persistence.suwayomi_adapter.reset_last_overriding()
-        Container.persistence.suwayomi_adapter.reset()
+        _container.persistence.suwayomi_adapter.reset_last_overriding()
+        _container.persistence.suwayomi_adapter.reset()
 
     assert res.status_code == 200
     body = res.json()

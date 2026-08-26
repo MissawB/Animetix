@@ -75,10 +75,14 @@ class MangaSourceBindingActivateView(APIView):
 
     def post(self, request, binding_id):
         try:
-            result = self.activation.activate(int(binding_id))
+            result = self.activation.activate(binding_id)
         except MangaSourceBinding.DoesNotExist:
             return Response(
-                {"error": "binding_not_found"}, status=status.HTTP_404_NOT_FOUND
+                {
+                    "error": "binding_not_found",
+                    "message": "Cette liaison de source n'existe pas.",
+                },
+                status=status.HTTP_404_NOT_FOUND,
             )
         except EmptySourceError as exc:
             # La source visée n'a rendu aucun chapitre : la bascule a été
