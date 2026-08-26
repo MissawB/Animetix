@@ -6,13 +6,19 @@ incontournable22 ». Chiffres colles aux mots, noms propres inventes.
 """
 
 import pathlib
+import re
 import sys
 
 sys.path.insert(
     0, str(pathlib.Path(__file__).resolve().parents[2] / "scripts" / "training")
 )
 
-from evaluate_otaku_adapter import detect_corruption, verdict
+from evaluate_otaku_adapter import (  # noqa: E402
+    SYSTEM_FR,
+    build_request_body,
+    detect_corruption,
+    verdict,
+)
 
 
 def test_flags_digits_glued_to_words():
@@ -75,3 +81,37 @@ def test_the_corruption_verdict_is_comparative_like_the_accuracy_one():
 def test_the_accuracy_verdict_stays_comparative():
     assert verdict(stock_ok=3, stock_bad=0, ft_ok=2, ft_bad=0)[0] == 1
     assert verdict(stock_ok=2, stock_bad=0, ft_ok=3, ft_bad=0)[0] == 0
+
+
+def test_the_barrier_is_deterministic():
+    """Ollama echantillonne a temperature 0.8 par defaut : sans temperature ni
+    seed fixes, un go/no-go rendu apres 25 h de GPU pouvait basculer entre deux
+    executions de la meme barriere."""
+    body = build_request_body("otaku-qwen3.8:27b", "Qui a cree Naruto ?")
+    assert body["options"]["temperature"] == 0
+    assert body["options"]["seed"] == 0
+
+
+def test_the_barrier_asks_under_the_training_system_prompt():
+    """Chaque exemple d'entrainement porte SYSTEM_FR et la production en pose un.
+    Sans systeme, la barriere mesurait le modele sur un regime qu'il n'a jamais
+    vu -- et le mesurait sur les deux tags, donc sans meme s'en apercevoir."""
+    body = build_request_body("otaku-qwen3.8:27b", "Qui a cree Naruto ?")
+    assert body["system"] == SYSTEM_FR
+    assert "Animetix" in body["system"]
+
+
+def _system_fr_of(path: pathlib.Path) -> str:
+    text = path.read_text(encoding="utf-8")
+    match = re.search(r"SYSTEM_FR = \((?P<body>.*?)\)\n", text, re.S)
+    assert match, f"SYSTEM_FR introuvable dans {path}"
+    return "".join(re.findall(r'"([^"]*)"', match.group("body")))
+
+
+def test_the_system_prompt_matches_the_training_one_verbatim():
+    """La chaine est DUPLIQUEE dans l'evaluateur (l'importer ferait charger
+    torch/trl/trackio). Une duplication sans garde derive."""
+    root = pathlib.Path(__file__).resolve().parents[2] / "scripts" / "training"
+    assert _system_fr_of(root / "evaluate_otaku_adapter.py") == _system_fr_of(
+        root / "train_otaku_qwen38.py"
+    )

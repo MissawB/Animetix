@@ -81,15 +81,39 @@ def detect_corruption(text: str) -> list[str]:
     return found
 
 
+# Duplique depuis scripts/training/train_otaku_qwen38.py (SYSTEM_FR). L'importer
+# ferait charger torch, trl, trackio et bitsandbytes -- des gigaoctets de
+# dependances qu'une barriere qui ne fait que des requetes HTTP n'a aucune
+# raison d'installer. Le garde
+# tests/mlops/test_otaku_corruption_detector.py::test_the_system_prompt_matches_the_training_one_verbatim
+# echoue si les deux chaines divergent.
+SYSTEM_FR = (
+    "Tu es Animetix, un expert absolu de la culture otaku, des mangas et des "
+    "anime japonais. Tu reponds de maniere tres complete et precise en francais."
+)
+
+
+def build_request_body(model: str, prompt: str) -> dict:
+    """Corps de `/api/generate`. Isole pour etre verifiable sans reseau.
+
+    - `temperature` et `seed` sont FIXES : Ollama echantillonne a 0.8 par
+      defaut, donc un go/no-go rendu apres 25 h de GPU pouvait basculer entre
+      deux executions de la meme barriere.
+    - `system` est celui de l'entrainement : chaque exemple porte SYSTEM_FR et
+      la production en pose un. Sans systeme, la barriere mesurait le modele
+      sur un regime qu'il n'a jamais vu.
+    """
+    return {
+        "model": model,
+        "prompt": prompt,
+        "system": SYSTEM_FR,
+        "stream": False,
+        "options": {"num_predict": 200, "temperature": 0, "seed": 0},
+    }
+
+
 def ask(base_url: str, model: str, prompt: str) -> str:
-    body = json.dumps(
-        {
-            "model": model,
-            "prompt": prompt,
-            "stream": False,
-            "options": {"num_predict": 200},
-        }
-    ).encode()
+    body = json.dumps(build_request_body(model, prompt)).encode()
     req = urllib.request.Request(
         f"{base_url}/api/generate",
         data=body,
