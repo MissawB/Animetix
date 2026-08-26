@@ -24,6 +24,16 @@ from fastapi.testclient import TestClient
 # setdefault avoids clobbering a real key from the environment / CI secrets.
 os.environ.setdefault("BRAIN_API_KEY", "secure-test-key-brain-api")
 
+# SERVES_TEXT is read once, as a module-level global, at import time (only
+# Dockerfile.llm sets it in prod -- correction 1, 2026-08-26). This suite
+# exercises /generate and /moderate as the LLM image would see them, so it
+# must be "1" before the import below; individual tests that want the brain
+# image's 503 branch monkeypatch the module attribute instead of re-importing
+# (a reload would silently break every OTHER test file that already captured
+# `app`/`brain_engine` at collection -- see test_brain_service_api_key_source.py).
+os.environ.setdefault("SERVES_TEXT", "1")
+
+import adapters.inference.brain_service as brain_service_module  # noqa: E402
 from adapters.inference.brain_service import (  # noqa: E402
     EXPECTED_API_KEY,
     app,
@@ -41,6 +51,13 @@ def client():
     c = TestClient(app)
     yield c
     app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def raw_client():
+    """TestClient WITHOUT the auth override, to exercise the real auth path."""
+    app.dependency_overrides.clear()
+    return TestClient(app)
 
 
 def _b64(data: bytes) -> str:
@@ -84,6 +101,139 @@ def test_health_no_longer_probes_a_model_server(monkeypatch):
     resp = TestClient(app).get("/health")
     assert resp.status_code == 200
     assert resp.json()["status"] == "online"
+
+
+# --- authentication (generate) ------------------------------------------------
+#
+# Correction 1 (2026-08-26): /generate and /moderate were restored to this
+# shared module -- deleting them would have shipped animetix-llm, the ONLY
+# consumer of these two routes, with no way to generate text. What separates
+# the two images is SERVES_TEXT (Dockerfile.llm sets it, Dockerfile.brain does
+# not), tested below and in tests/deploy/test_brain_image_serves_a_model.py.
+
+
+def test_generate_requires_api_key(raw_client):
+    # No X-API-Key header -> verify_api_key raises 401.
+    resp = raw_client.post("/generate", json={"prompt": "hi"})
+    assert resp.status_code == 401
+    assert resp.json()["detail"] == "Invalid or missing API Key"
+
+
+def test_generate_wrong_api_key_rejected(raw_client):
+    resp = raw_client.post(
+        "/generate", json={"prompt": "hi"}, headers={"X-API-Key": "nope"}
+    )
+    assert resp.status_code == 401
+
+
+def test_generate_correct_api_key_accepted(raw_client, monkeypatch):
+    class _Res:
+        text = "ok"
+        metadata = None
+
+    monkeypatch.setattr(brain_engine, "generate", lambda *a, **k: _Res())
+    resp = raw_client.post(
+        "/generate", json={"prompt": "hi"}, headers={"X-API-Key": VALID_KEY}
+    )
+    assert resp.status_code == 200
+
+
+# --- SERVES_TEXT: the brain image never sets it, animetix-llm always does ----
+
+
+def test_generate_503s_when_this_image_does_not_serve_text(client, monkeypatch):
+    """Simulates the brain image (no SERVES_TEXT=1): a 503 that names
+    animetix-llm is honest. A missing route or a 500 would lie about why the
+    call failed -- this repo has already paid for that twice (a /health that
+    said "online" over a dead engine, a model tag that 404ed in silence)."""
+    monkeypatch.setattr(brain_service_module, "SERVES_TEXT", False)
+    resp = client.post("/generate", json={"prompt": "hi"})
+    assert resp.status_code == 503
+    assert "animetix-llm" in resp.json()["detail"]
+
+
+def test_moderate_503s_when_this_image_does_not_serve_text(client, monkeypatch):
+    monkeypatch.setattr(brain_service_module, "SERVES_TEXT", False)
+    resp = client.post("/moderate", json={"text": "t", "categories": ["x"]})
+    assert resp.status_code == 503
+    assert "animetix-llm" in resp.json()["detail"]
+
+
+# --- generate: response shaping ----------------------------------------------
+
+
+def test_generate_serializes_text_usage_and_logprobs(client, monkeypatch):
+    class _LP:
+        token = "Na"
+        logprob = -0.5
+        top_logprobs = [{"Na": -0.5}]
+
+    class _Meta:
+        usage = {"prompt_tokens": 3, "completion_tokens": 5}
+        logprobs = [_LP()]
+
+    class _Res:
+        text = "Naruto"
+        metadata = _Meta()
+
+    captured = {}
+
+    def fake_generate(prompt, system_prompt, **kwargs):
+        captured["prompt"] = prompt
+        captured["system_prompt"] = system_prompt
+        captured["kwargs"] = kwargs
+        return _Res()
+
+    monkeypatch.setattr(brain_engine, "generate", fake_generate)
+    resp = client.post(
+        "/generate",
+        json={
+            "prompt": "Who is the MC?",
+            "system_prompt": "SYS",
+            "thinking_budget": 32,
+            "thinking_mode": True,
+            "include_logprobs": True,
+        },
+        headers={"X-API-Key": VALID_KEY},
+    )
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["text"] == "Naruto"
+    assert body["usage"] == {"prompt_tokens": 3, "completion_tokens": 5}
+    assert body["logprobs"] == [
+        {"token": "Na", "logprob": -0.5, "top_logprobs": [{"Na": -0.5}]}
+    ]
+    # The engine received the request fields it should.
+    assert captured["prompt"] == "Who is the MC?"
+    assert captured["system_prompt"] == "SYS"
+    assert captured["kwargs"]["thinking_budget"] == 32
+    assert captured["kwargs"]["thinking_mode"] is True
+    assert captured["kwargs"]["include_logprobs"] is True
+
+
+def test_generate_without_metadata_yields_empty_usage_null_logprobs(
+    client, monkeypatch
+):
+    class _Res:
+        text = "bare"
+        metadata = None
+
+    monkeypatch.setattr(brain_engine, "generate", lambda *a, **k: _Res())
+    resp = client.post("/generate", json={"prompt": "x"})
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["usage"] == {}
+    assert body["logprobs"] is None
+
+
+def test_generate_error_branch_returns_500(client, monkeypatch):
+    def boom(*a, **k):
+        raise RuntimeError("engine down")
+
+    monkeypatch.setattr(brain_engine, "generate", boom)
+    resp = client.post("/generate", json={"prompt": "x"})
+    assert resp.status_code == 500
+    assert resp.json()["detail"] == "Internal server error"
 
 
 # --- similarity --------------------------------------------------------------

@@ -26,13 +26,18 @@ RUN pip install --no-cache-dir -r requirements-brain.txt
 # ---------------------------------------------------------------------------
 FROM python:3.12-slim
 
+# SERVES_TEXT=1 est le drapeau que /generate et /moderate (brain_service.py,
+# module partage avec Dockerfile.brain) lisent pour savoir s'ils repondent ou
+# renvoient 503 : cette image est la SEULE des deux a le poser (correction 1,
+# 2026-08-26).
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PATH="/opt/venv/bin:$PATH" \
     PYTHONPATH="/app/backend:${PYTHONPATH}" \
     OLLAMA_HOST=127.0.0.1:11434 \
     OLLAMA_MODELS=/opt/ollama/models \
-    OLLAMA_KEEP_ALIVE=24h
+    OLLAMA_KEEP_ALIVE=24h \
+    SERVES_TEXT=1
 
 WORKDIR /app
 
