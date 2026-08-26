@@ -1,0 +1,78 @@
+"""Gardes statiques sur la recette d'entraînement.
+
+Aucun de ces pièges ne lève d'erreur à l'exécution : ils produisent un
+adaptateur qui s'entraîne proprement et que personne ne peut servir. C'est
+exactement ce qui s'est passé en juillet.
+"""
+
+import pathlib
+import re
+
+SCRIPT = (
+    pathlib.Path(__file__).resolve().parents[2]
+    / "scripts"
+    / "training"
+    / "train_otaku_qwen38.py"
+).read_text(encoding="utf-8")
+
+
+def test_trains_on_the_base_the_image_actually_serves():
+    """Un LoRA est lié à l'architecture de sa base. En juillet, l'adaptateur
+    publié visait Qwen2.5-7B alors que le produit servait autre chose : il ne
+    pouvait être chargé nulle part."""
+    assert 'BASE_MODEL = os.getenv("BASE_MODEL", "Qwen/Qwen3.8-27B")' in SCRIPT
+
+
+def test_the_hub_repo_names_the_base_it_belongs_to():
+    """`otaku-qwen-7b-adapter` contenait un LoRA sur une base qui n'était pas
+    celle du nom. Le dépôt doit être honnête."""
+    assert "otaku-qwen38-27b-adapter" in SCRIPT
+
+
+def test_lora_targets_the_language_tower_only():
+    """Cette base est multimodale. Les blocs vision utilisent des noms fusionnés
+    (`qkv`, `proj`, `linear_fc*`) ; les matcher entraînerait l'encodeur visuel
+    au passage, sans que rien ne le signale."""
+    for module in (
+        "q_proj",
+        "k_proj",
+        "v_proj",
+        "o_proj",
+        "gate_proj",
+        "up_proj",
+        "down_proj",
+    ):
+        assert f'"{module}"' in SCRIPT
+    for forbidden in ('"qkv"', '"linear_fc1"', '"linear_fc2"'):
+        assert forbidden not in SCRIPT
+
+
+def test_model_init_kwargs_is_on_the_config_not_the_trainer():
+    """Dans TRL courant, le passer à SFTTrainer lève TypeError. Le piège a déjà
+    coûté une session."""
+    config_block = SCRIPT[SCRIPT.index("SFTConfig(") : SCRIPT.index("peft_config")]
+    assert "model_init_kwargs" in config_block
+
+
+def test_hf_token_is_read_explicitly():
+    """Le CLI `hf` est authentifié en svc-n8n (lecture seule) ; le jeton
+    d'écriture MissawB ne vit que dans l'environnement. S'appuyer sur
+    l'authentification par défaut fait échouer le push APRÈS les heures payées."""
+    assert re.search(
+        r'os\.environ\[\s*"HF_TOKEN"\s*\]|os\.getenv\(\s*"HF_TOKEN"', SCRIPT
+    )
+    assert "hub_token" in SCRIPT
+
+
+def test_a_smoke_mode_exists_and_is_opt_in():
+    """`max_steps=100` en dur avait fait de CHAQUE run un test de fumée. Le mode
+    doit exister — le probe de la Task 1 s'en sert — mais rester opt-in."""
+    assert 'SMOKE = os.getenv("SMOKE"' in SCRIPT
+    assert "max_steps=5 if SMOKE else -1" in SCRIPT
+
+
+def test_a_held_out_split_is_reserved_for_the_evaluation_gate():
+    """La barrière d'évaluation de la Task 3 a besoin d'exemples que le modèle
+    n'a jamais vus. Une graine fixe rend la découpe reproductible."""
+    assert "train_test_split" in SCRIPT
+    assert "seed=42" in SCRIPT
