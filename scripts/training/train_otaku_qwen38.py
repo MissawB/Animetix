@@ -228,7 +228,16 @@ print(f"Adaptateur ecrit dans {config.output_dir}")
 # est entierement silencieuse : sans ce garde ICI, un adaptateur divergent
 # atteindrait le Hub, serait converti, bake dans l'image, et accuserait Ollama
 # ou la quantification a sa place.
-from scripts.training.check_adapter_sane import scan_adapter  # noqa: E402
+# Import FRERE, pas "scripts.training.check_adapter_sane" : ce script est
+# lance en execution DIRECTE (`uv run scripts/training/train_otaku_qwen38.py`,
+# voir le docstring). En execution directe, sys.path[0] est le repertoire du
+# script lui-meme (scripts/training), pas la racine du depot -- et il
+# n'existe ni scripts/__init__.py ni scripts/training/__init__.py. La forme
+# scripts.training.check_adapter_sane leve ModuleNotFoundError dans CE
+# scenario precis : apres save_model(), avant push_to_hub(), sur un run reel
+# deja paye 25 h. La forme frere fonctionne parce que les deux fichiers sont
+# dans le meme repertoire, deja sur sys.path[0].
+from check_adapter_sane import scan_adapter  # noqa: E402
 
 sanity = scan_adapter(config.output_dir)
 if not sanity["sane"]:
