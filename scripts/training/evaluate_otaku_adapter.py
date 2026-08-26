@@ -9,18 +9,34 @@ peuvent etre charges successivement -- JAMAIS sur l'instance de production, ou
 
 import argparse
 import json
-import os
 import pathlib
-import random
 import re
 import sys
 import urllib.request
 
-# Doit rester egal a HELD_OUT_PATH dans scripts/training/train_otaku_qwen38.py :
-# c'est ce script-la qui produit le fichier. Le garde
-# tests/mlops/test_train_otaku_qwen38.py echoue si les deux divergent.
-HELD_OUT_DEFAULT = "otaku-heldout.jsonl"
+# Import FRERE (pas `scripts.training.held_out`) : ce script est lance
+# directement sur la machine louee, ou sys.path[0] est scripts/training et ou
+# il n'existe aucun __init__.py -- meme raison, et meme piege, que l'import de
+# check_adapter_sane dans train_otaku_qwen38.py.
+#
+# Le nom du fichier, sa taille minimale et le nom de son producteur vivent
+# dans held_out.py, importe AUSSI par le script d'entrainement : une seule
+# source, pas deux constantes qu'un garde regex doit maintenir egales.
+from held_out import (  # noqa: E402
+    HELD_OUT_DEFAULT,
+    HeldOutUnusable,
+    load_held_out_prompts,
+    resolve_held_out,
+)
+
 HELD_OUT_SAMPLES = 40
+
+__all__ = [
+    "HELD_OUT_DEFAULT",
+    "HeldOutUnusable",
+    "load_held_out_prompts",
+    "resolve_held_out",
+]
 
 _DOCKERFILE_LLM = (
     pathlib.Path(__file__).resolve().parents[2] / "deploy" / "Dockerfile.llm"
@@ -148,50 +164,6 @@ def ask(base_url: str, model: str, prompt: str) -> str:
         return json.load(res).get("response", "")
 
 
-def load_held_out_prompts(path, count: int, seed: int = 0) -> list[str]:
-    """`count` questions du jeu retenu, tirees de facon deterministe.
-
-    Le fichier est le JSONL ecrit par train_otaku_qwen38.py : une ligne par
-    exemple, au format conversationnel de TRL. On n'en garde que le premier
-    tour utilisateur -- c'est la question ; la reponse de reference ne sert pas
-    ici (voir le partage des roles documente plus haut : cet axe mesure la
-    forme, pas les faits).
-    """
-    prompts: list[str] = []
-    with open(path, encoding="utf-8") as fh:
-        for line in fh:
-            line = line.strip()
-            if not line:
-                continue
-            for message in json.loads(line).get("messages", []):
-                if message.get("role") == "user":
-                    prompts.append(message["content"])
-                    break
-    # Tirage FIXE : un go/no-go rendu apres 25 h de GPU ne doit pas dependre de
-    # l'echantillon tombe ce jour-la.
-    random.Random(seed).shuffle(prompts)
-    return prompts[:count]
-
-
-def resolve_held_out(path, count: int) -> list[str] | None:
-    """Questions du jeu retenu, `[]` si renoncement explicite, `None` si arret.
-
-    Une barriere qui se rabat silencieusement sur trois questions codees en dur
-    quand le fichier manque, c'est exactement la barriere qui a laisse passer
-    juillet. L'absence est donc un ARRET, pas un repli -- sauf demande explicite
-    par `--held-out-samples 0`.
-    """
-    if count <= 0:
-        print(
-            "AVERTISSEMENT: jeu retenu explicitement saute -- la barriere perd "
-            "sa puissance statistique sur l'axe corruption."
-        )
-        return []
-    if not os.path.exists(path):
-        return None
-    return load_held_out_prompts(path, count)
-
-
 def score_corruption(base_url: str, model: str, prompts: list[str]) -> int:
     """Nombre de reponses corrompues sur `prompts` (jeu retenu)."""
     corrupted = 0
@@ -254,15 +226,12 @@ def main(argv: list[str] | None = None) -> int:
 
     # AVANT tout appel reseau : rien ne sert de charger 2 x 16,8 GiB pour
     # decouvrir ensuite que la moitie de la barriere n'a pas ses donnees.
-    held_out = resolve_held_out(args.held_out, args.held_out_samples)
-    if held_out is None:
-        print(
-            f"ERREUR: jeu retenu introuvable ({args.held_out}). Il est ecrit par "
-            f"scripts/training/train_otaku_qwen38.py (HELD_OUT_PATH) a la fin du "
-            f"decoupage. Le recuperer depuis la machine d'entrainement, ou "
-            f"renoncer sciemment avec --held-out-samples 0.",
-            file=sys.stderr,
-        )
+    # Absent, vide, ou plus petit que demande : trois facons de perdre l'axe
+    # corruption, toutes muettes avant ce garde (voir held_out.py).
+    try:
+        held_out = resolve_held_out(args.held_out, args.held_out_samples)
+    except HeldOutUnusable as exc:
+        print(f"ERREUR: {exc}", file=sys.stderr)
         return 2
 
     print("== stock ==")

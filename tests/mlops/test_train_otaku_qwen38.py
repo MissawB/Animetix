@@ -143,27 +143,52 @@ def test_the_held_out_split_is_persisted_where_the_gate_can_read_it():
     """Le split partait dans l'`eval_dataset` de TRL et n'était persisté nulle
     part : une fois le run terminé, ces ~788 exemples n'existaient plus pour
     personne, et la barrière retombait sur 3 questions codées en dur."""
-    assert 'HELD_OUT_PATH = os.getenv("HELD_OUT_PATH"' in SCRIPT
+    assert re.search(
+        r'HELD_OUT_PATH = held_out_path\(SMOKE, os\.getenv\("HELD_OUT_PATH"\)\)',
+        SCRIPT,
+    ), "le chemin du jeu retenu n'est plus derive de la source unique"
     tail = SCRIPT[SCRIPT.index("train_test_split") :]
     assert "open(HELD_OUT_PATH" in tail, "le jeu retenu n'est écrit nulle part"
     assert "json.dumps" in tail
 
 
-def test_the_gate_reads_the_file_the_training_writes():
-    """Deux constantes, deux fichiers : sans garde elles divergent, et la
-    barrière chercherait un jeu retenu que rien ne produit."""
-    evaluator = (
-        pathlib.Path(__file__).resolve().parents[2]
-        / "scripts"
-        / "training"
-        / "evaluate_otaku_adapter.py"
-    ).read_text(encoding="utf-8")
-    produced = re.search(
-        r'HELD_OUT_PATH = os\.getenv\(\s*"HELD_OUT_PATH",\s*"(?P<path>[^"]+)"', SCRIPT
+def test_the_gate_and_the_training_share_ONE_source_for_the_held_out():
+    """Deux constantes dans deux fichiers, maintenues egales par un regex :
+    le garde tenait, mais il ne pouvait rien dire du reste du contrat (fichier
+    vide, fichier plus petit que demande, chemin de fumee). Le nom, la taille
+    minimale et le producteur vivent maintenant dans scripts/training/held_out.py,
+    importe par les DEUX."""
+    training_dir = pathlib.Path(__file__).resolve().parents[2] / "scripts" / "training"
+    evaluator = (training_dir / "evaluate_otaku_adapter.py").read_text(encoding="utf-8")
+    assert (training_dir / "held_out.py").exists()
+    for text, name in (
+        (SCRIPT, "train_otaku_qwen38.py"),
+        (evaluator, "evaluate_otaku_adapter.py"),
+    ):
+        assert re.search(
+            r"^from held_out import", text, re.MULTILINE
+        ), f"{name} n'importe plus la source unique du jeu retenu"
+        assert (
+            '"otaku-heldout' not in text
+        ), f"{name} recopie le nom du fichier au lieu de l'importer"
+
+
+def test_the_smoke_run_cannot_overwrite_a_real_held_out():
+    """probe_ollama_adapter.sh lance SMOKE=1 : le split de fumee vient de
+    `dataset.select(range(256))`, donc de lignes D'ENTRAINEMENT. Ecrit au
+    chemin du vrai jeu retenu, il le remplace par cinq questions que le modele
+    a vues."""
+    assert "held_out_path(SMOKE" in SCRIPT, (
+        "le chemin du jeu retenu ne depend pas de SMOKE : la fumee ecrit la ou "
+        "le vrai jeu retenu est attendu."
     )
-    consumed = re.search(r'HELD_OUT_DEFAULT = "(?P<path>[^"]+)"', evaluator)
-    assert produced and consumed
-    assert produced.group("path") == consumed.group("path")
+    tail = SCRIPT[SCRIPT.index("train_test_split") :]
+    clobber = tail.index("refuse_to_clobber(")
+    write = tail.index("open(HELD_OUT_PATH")
+    assert clobber < write, (
+        "le refus d'ecrasement arrive apres l'ouverture en ecriture : le "
+        "fichier est deja tronque."
+    )
 
 
 # --- Le garde de sante doit survivre a l'execution DIRECTE ----------------

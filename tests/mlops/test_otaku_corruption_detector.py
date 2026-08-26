@@ -10,12 +10,15 @@ import pathlib
 import re
 import sys
 
+import pytest
+
 sys.path.insert(
     0, str(pathlib.Path(__file__).resolve().parents[2] / "scripts" / "training")
 )
 
 from evaluate_otaku_adapter import (  # noqa: E402
     SYSTEM_FR,
+    HeldOutUnusable,
     build_request_body,
     detect_corruption,
     load_held_out_prompts,
@@ -172,5 +175,6 @@ def test_the_reserved_set_can_be_waived_only_explicitly(tmp_path):
     """`--held-out-samples 0` est le seul chemin qui saute le jeu retenu, et il
     doit etre tape a la main. Toute autre absence est un arret."""
     absent = str(tmp_path / "absent.jsonl")
-    assert resolve_held_out(absent, 20) is None
+    with pytest.raises(HeldOutUnusable):
+        resolve_held_out(absent, 20)
     assert resolve_held_out(absent, 0) == []

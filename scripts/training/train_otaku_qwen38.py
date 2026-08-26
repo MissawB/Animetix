@@ -55,14 +55,29 @@ from trl import SFTConfig, SFTTrainer
 BASE_MODEL = os.getenv("BASE_MODEL", "Qwen/Qwen3.8-27B")
 DATASET = os.getenv("DATASET", "MissawB/otaku-expert-dataset")
 HUB_MODEL_ID = os.getenv("HUB_MODEL_ID", "MissawB/otaku-qwen38-27b-adapter")
-# Le jeu retenu est le PREMIER element de la barriere d'evaluation (spec §2).
-# Doit rester egal a HELD_OUT_DEFAULT dans evaluate_otaku_adapter.py.
-HELD_OUT_PATH = os.getenv("HELD_OUT_PATH", "otaku-heldout.jsonl")
 # A smoke run proves the model loads, the collator accepts our text-only
 # samples and a step runs -- before committing to the 25h real run. On a
 # rented-by-the-hour box the hour is paid either way; what SMOKE buys is not
 # money, it is catching a load/collator/config failure before those 25h start.
 SMOKE = os.getenv("SMOKE", "").strip().lower() in ("1", "true", "yes")
+
+# Import FRERE (voir la note detaillee sur check_adapter_sane en fin de
+# fichier : ce script tourne en execution directe, sys.path[0] est
+# scripts/training et il n'existe aucun __init__.py).
+#
+# Le jeu retenu est le PREMIER element de la barriere d'evaluation (spec §2).
+# Son nom, sa taille minimale et le nom de son producteur vivent dans
+# held_out.py, importe AUSSI par evaluate_otaku_adapter.py : une seule source,
+# pas deux constantes qu'un garde regex doit maintenir egales.
+from held_out import held_out_path, refuse_to_clobber  # noqa: E402
+
+# Chemin DISTINCT en fumee. `probe_ollama_adapter.sh` lance ce script en
+# SMOKE=1, et le jeu retenu d'un run de fumee n'en est pas un : c'est un split
+# de `dataset.select(range(256))`, donc cinq exemples tires des lignes
+# D'ENTRAINEMENT. Ecrits au chemin du vrai jeu retenu, ils l'ecrasent -- et
+# rejouer le probe apres le run reel transformerait la barriere en cinq
+# questions apprises par coeur.
+HELD_OUT_PATH = held_out_path(SMOKE, os.getenv("HELD_OUT_PATH"))
 
 # Le CLI `hf` de ce poste est authentifie en svc-n8n (lecture seule). Le jeton
 # d'ecriture MissawB ne vit que dans l'environnement. On le lit ICI et on le
@@ -127,6 +142,11 @@ print(f"   train={len(train_dataset)}  eval={len(eval_dataset)}")
 # sur trois questions codees en dur. On le persiste donc a cote de
 # l'adaptateur. Ecrit AVANT l'entrainement : si le run casse en cours, le jeu
 # retenu existe deja et une reprise sur checkpoint reste evaluable.
+#
+# Second filet AVANT d'ouvrir le fichier en ecriture : si quelqu'un pose
+# HELD_OUT_PATH a la main sur le chemin d'un vrai jeu retenu, 788 exemples ne
+# se laissent pas remplacer par les 5 d'un run de fumee.
+refuse_to_clobber(HELD_OUT_PATH, len(eval_dataset))
 with open(HELD_OUT_PATH, "w", encoding="utf-8") as fh:
     for row in eval_dataset:
         fh.write(json.dumps(row, ensure_ascii=False) + "\n")
