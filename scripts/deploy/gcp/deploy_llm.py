@@ -1,7 +1,10 @@
+import json
 import os
 import shutil
 import subprocess
 import sys
+import time
+import urllib.request
 
 import yaml
 
@@ -59,6 +62,79 @@ def get_git_tag():
     except Exception:
         pass
     return "latest"
+
+
+def _expected_tags():
+    """Tags que le CODE demandera, lus à leur source unique.
+
+    `local_models.py` est un module pur (il n'importe qu'`os`) : l'importer ici
+    ne tire ni Django ni torch. Le lire plutôt que le recopier est le point
+    entier de l'assertion -- un tag dupliqué dans un script de déploiement
+    resterait vert après une dérive du code.
+    """
+    root = find_project_root()
+    backend = os.path.join(root, "backend")
+    if backend not in sys.path:
+        sys.path.insert(0, backend)
+    from core.utils.local_models import (  # noqa: E402
+        GUARDRAIL_OLLAMA_MODEL,
+        LLM_OLLAMA_MODEL,
+    )
+
+    return [LLM_OLLAMA_MODEL, GUARDRAIL_OLLAMA_MODEL]
+
+
+def _probe_served_tags(url, attempts=60, delay=10):
+    """Échoue le déploiement si /health ne registre pas les tags attendus.
+
+    Le service démarre à froid (~19 GB de poids à charger en VRAM) : on
+    réessaie jusqu'à ~10 min avant de conclure. Un `/health` injoignable est un
+    échec, pas un doute -- promouvoir sans preuve est exactement ce que cette
+    sonde existe pour empêcher.
+    """
+    expected = _expected_tags()
+    print(f"Probing {url}/health (expecting tags: {', '.join(expected)})")
+    body = None
+    for i in range(1, attempts + 1):
+        try:
+            with urllib.request.urlopen(
+                f"{url}/health", timeout=15
+            ) as resp:  # nosec B310
+                body = json.loads(resp.read().decode("utf-8"))
+            break
+        except Exception as exc:
+            print(f"Attempt {i}/{attempts}: {exc} - retrying in {delay}s")
+            time.sleep(delay)
+    if body is None:
+        print("ERROR: the LLM service never answered /health. Deployment is NOT sane.")
+        sys.exit(1)
+
+    registered = {
+        entry.get("name") for entry in body.get("models", []) if isinstance(entry, dict)
+    }
+    if not registered:
+        print(
+            "ERROR: /health advertises no model list. Either the image does not set "
+            "SERVES_TEXT=1 (it is not the LLM image), or Ollama is not running -- "
+            f"body: {body}"
+        )
+        sys.exit(1)
+    missing = [
+        tag
+        for tag in expected
+        if tag not in registered and f"{tag}:latest" not in registered
+    ]
+    if missing:
+        print(f"registered tags: {', '.join(sorted(registered))}")
+        print(
+            f"ERROR: the LLM service does not register {missing} - every call routed "
+            "to it would 404 while /health keeps saying online."
+        )
+        sys.exit(1)
+    if body.get("status") != "online":
+        print(f"ERROR: the LLM service grades itself as {body.get('status')!r}.")
+        sys.exit(1)
+    print(f"OK: {sorted(registered)} registered, status online.")
 
 
 def main():
@@ -132,7 +208,50 @@ def main():
             f"--project={project_id}",
         ]
     ).stdout.strip()
+    # Garde reprise de deploy_brain.py : sans elle, l'étape de liaison ci-dessous
+    # poserait une chaîne VIDE sur animetix-web, et `check_llm_config` ne le
+    # dirait qu'au prochain démarrage du web, en ConfigurationError.
+    if not url:
+        print("Error: Could not retrieve the LLM service URL.")
+        sys.exit(1)
+    print(f"LLM API URL is: {url}")
+
+    # Step 4 : la sonde post-déploiement. Elle vient du canari du brain, qui ne
+    # peut plus la porter (le brain ne sert plus de texte et son /health n'a
+    # plus de clé `models`). Elle vit ici parce que c'est ICI que le texte est
+    # servi.
+    #
+    # Ce qu'elle ferme : la panne de juillet 2026. LLM_MODEL_NAME pointait un
+    # tag que nulle image n'enregistrait, Ollama 404ait sur CHAQUE génération,
+    # et une simple sonde de joignabilité rendait 200/online pendant six
+    # semaines. Un code HTTP ne prouve rien ; la liste des tags registrés, si.
+    #
+    # Le tag attendu est LU dans local_models.py, jamais recopié : deux sources
+    # de vérité pour un même tag, c'est une assertion qui reste verte après une
+    # dérive.
+    print("\n--- Step 4: Probing that the served tag is actually registered ---")
+    _probe_served_tags(url)
+
+    # Step 5 : liaison dans le service web Django principal. Un `print` n'est
+    # pas un déploiement : sans ce `--update-env-vars`, LLM_API_URL n'est posée
+    # sur AUCUN service, `os.getenv("LLM_API_URL", "")` rend une chaîne vide et
+    # le Singleton d'inférence lève ConfigurationError à django.setup().
+    print("\n--- Step 5: Linking LLM_API_URL to animetix-web ---")
+    run_command(
+        [
+            "gcloud",
+            "run",
+            "services",
+            "update",
+            config["gcp_services"].get("web", {}).get("name", "animetix-web"),
+            f"--region={config['global']['regions']['web']}",
+            f"--update-env-vars=LLM_API_URL={url}",
+            f"--project={project_id}",
+        ]
+    )
+
     print(f"\nLLM_API_URL={url}")
+    print("\n✅ animetix-llm deployed, tag verified, and linked to Django!")
 
 
 if __name__ == "__main__":

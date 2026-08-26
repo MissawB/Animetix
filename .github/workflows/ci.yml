@@ -590,8 +590,12 @@ jobs:
       # plus Ollama : son /health ne porte plus cette cle du tout, et le `jq -e`
       # echouait donc AVANT le basculement de trafic -- le brain devenait
       # indeployable. L'assertion "le tag servi est registre" n'est pas
-      # abandonnee : elle vit desormais dans scripts/deploy/gcp/deploy_llm.py,
-      # en sonde post-deploiement, la ou le texte est reellement servi.
+      # abandonnee : elle vit desormais dans le script de deploiement MANUEL du
+      # service de texte (scripts/deploy/gcp/), en sonde post-deploiement, la ou
+      # le texte est reellement servi. Le nom du script n'est volontairement pas
+      # ecrit ici : un garde de tests/deploy/ interdit toute mention de ce
+      # script dans un workflow, pour qu'aucun deploiement GPU ne redevienne
+      # automatique.
       #
       # Ce que le brain PEUT encore prouver ici, c'est son role. Une image qui
       # se dit autre chose que "vision" n'est pas celle qu'on croit deployer --
