@@ -43,13 +43,6 @@ def client():
     app.dependency_overrides.clear()
 
 
-@pytest.fixture
-def raw_client():
-    """TestClient WITHOUT the auth override, to exercise the real auth path."""
-    app.dependency_overrides.clear()
-    return TestClient(app)
-
-
 def _b64(data: bytes) -> str:
     return base64.b64encode(data).decode("utf-8")
 
@@ -63,122 +56,34 @@ def test_expected_api_key_loaded_from_env():
     assert EXPECTED_API_KEY == VALID_KEY
 
 
-# --- authentication ----------------------------------------------------------
-
-
-def test_generate_requires_api_key(raw_client):
-    # No X-API-Key header -> verify_api_key raises 401.
-    resp = raw_client.post("/generate", json={"prompt": "hi"})
-    assert resp.status_code == 401
-    assert resp.json()["detail"] == "Invalid or missing API Key"
-
-
-def test_generate_wrong_api_key_rejected(raw_client):
-    resp = raw_client.post(
-        "/generate", json={"prompt": "hi"}, headers={"X-API-Key": "nope"}
-    )
-    assert resp.status_code == 401
-
-
-def test_generate_correct_api_key_accepted(raw_client, monkeypatch):
-    class _Res:
-        text = "ok"
-        metadata = None
-
-    monkeypatch.setattr(brain_engine, "generate", lambda *a, **k: _Res())
-    resp = raw_client.post(
-        "/generate", json={"prompt": "hi"}, headers={"X-API-Key": VALID_KEY}
-    )
-    assert resp.status_code == 200
-
-
 # --- health (no auth) --------------------------------------------------------
 
 
-def test_health_delegates_to_engine(monkeypatch):
-    monkeypatch.setattr(
-        brain_engine, "health_check", lambda: {"status": "online", "engine": "Unified"}
-    )
+def test_health_reports_the_vision_role_without_lying():
     resp = TestClient(app).get("/health")
     assert resp.status_code == 200
-    assert resp.json() == {"status": "online", "engine": "Unified"}
-
-
-# --- generate: response shaping ----------------------------------------------
-
-
-def test_generate_serializes_text_usage_and_logprobs(client, monkeypatch):
-    class _LP:
-        token = "Na"
-        logprob = -0.5
-        top_logprobs = [{"Na": -0.5}]
-
-    class _Meta:
-        usage = {"prompt_tokens": 3, "completion_tokens": 5}
-        logprobs = [_LP()]
-
-    class _Res:
-        text = "Naruto"
-        metadata = _Meta()
-
-    captured = {}
-
-    def fake_generate(prompt, system_prompt, **kwargs):
-        captured["prompt"] = prompt
-        captured["system_prompt"] = system_prompt
-        captured["kwargs"] = kwargs
-        return _Res()
-
-    monkeypatch.setattr(brain_engine, "generate", fake_generate)
-    resp = client.post(
-        "/generate",
-        json={
-            "prompt": "Who is the MC?",
-            "system_prompt": "SYS",
-            "thinking_budget": 32,
-            "thinking_mode": True,
-            "include_logprobs": True,
-        },
-        headers={"X-API-Key": VALID_KEY},
-    )
-    assert resp.status_code == 200
     body = resp.json()
-    assert body["text"] == "Naruto"
-    assert body["usage"] == {"prompt_tokens": 3, "completion_tokens": 5}
-    assert body["logprobs"] == [
-        {"token": "Na", "logprob": -0.5, "top_logprobs": [{"Na": -0.5}]}
-    ]
-    # The engine received the request fields it should.
-    assert captured["prompt"] == "Who is the MC?"
-    assert captured["system_prompt"] == "SYS"
-    assert captured["kwargs"]["thinking_budget"] == 32
-    assert captured["kwargs"]["thinking_mode"] is True
-    assert captured["kwargs"]["include_logprobs"] is True
+    # `BrainAPIAdapter.health_check` reads `status` from this body as
+    # `remote_status` and demotes the adapter out of rotation on anything
+    # other than "online" -- this contract must never break.
+    assert body["status"] == "online"
 
 
-def test_generate_without_metadata_yields_empty_usage_null_logprobs(
-    client, monkeypatch
-):
-    class _Res:
-        text = "bare"
-        metadata = None
+def test_health_no_longer_probes_a_model_server(monkeypatch):
+    """Le brain n'embarque plus Ollama depuis le 2026-08-26 : si /health
+    sondait encore `brain_engine.health_check()` (qui dial /api/tags), il
+    répondrait "offline" à perpétuité une fois le serveur de modèles retiré,
+    et le routeur écarterait tout le brain -- vision comprise."""
 
-    monkeypatch.setattr(brain_engine, "generate", lambda *a, **k: _Res())
-    resp = client.post("/generate", json={"prompt": "x"})
+    def boom():
+        raise AssertionError(
+            "/health must not probe a model server -- none exists on this image"
+        )
+
+    monkeypatch.setattr(brain_engine, "health_check", boom)
+    resp = TestClient(app).get("/health")
     assert resp.status_code == 200
-    body = resp.json()
-    assert body["usage"] == {}
-    assert body["logprobs"] is None
-
-
-def test_generate_error_branch_returns_500(client, monkeypatch):
-    def boom(*a, **k):
-        raise RuntimeError("engine down")
-
-    monkeypatch.setattr(brain_engine, "generate", boom)
-    resp = client.post("/generate", json={"prompt": "x"})
-    assert resp.status_code == 500
-    assert resp.json()["detail"] == "Internal server error"
+    assert resp.json()["status"] == "online"
 
 
 # --- similarity --------------------------------------------------------------

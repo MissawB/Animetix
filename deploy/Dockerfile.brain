@@ -1,79 +1,15 @@
 # ---------------------------------------------------------------------------
-# Stage 1 — bake the OTAKU fine-tune: merge the LoRA into its base, quantize to
-# GGUF. This is the artifact the whole project trained and then never served.
+# animetix-brain -- the vision service.
 #
-# The base is Qwen2.5-7B-Instruct because that is what the published adapter was
-# ACTUALLY trained on (`adapter_config.json`), whatever its model card claims. A
-# LoRA is bound to its base's architecture; it cannot be grafted onto anything
-# else. Serving that base is also what makes the GPU usable at all -- see the
-# driver note in stage 2.
-#
-# --- LAYER CACHING STRATEGY ---
-# The merge+quantize takes ~90 min on E2_HIGHCPU_32 and is fully deterministic
-# given the same base model, adapter, and llama.cpp revision. By splitting the
-# work into layers keyed by ARGs, `docker build --cache-from` skips all of it
-# when the model hasn't changed. Only a deps or code change in the runtime
-# stage triggers a rebuild (~10 min).
-#
-# To bust the cache after a new adapter push: change ADAPTER_MODEL or pass
-# --build-arg ADAPTER_MODEL=MissawB/otaku-qwen-7b-adapter@<new-sha>.
+# Text generation moved to animetix-llm on 2026-08-26 (deploy/Dockerfile.llm).
+# This image no longer bakes a model server: brain_engine's vision mixins
+# (CLIP, CCIP, video analysis, SmolVLM) load their weights lazily via
+# transformers on first request, they never dialed the model server this
+# image used to run.
 # ---------------------------------------------------------------------------
 
-# -- 1a: tooling (rarely changes) --
-FROM python:3.11-slim AS gguf-tools
-
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    git build-essential cmake curl ca-certificates \
-    && rm -rf /var/lib/apt/lists/*
-
-# CPU torch only: this stage merges weights, it never runs inference.
-RUN pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu \
-    && pip install --no-cache-dir \
-    transformers peft accelerate safetensors sentencepiece protobuf gguf
-
-# -- 1b: download + merge (busted by BASE_MODEL or ADAPTER_MODEL change) --
-FROM gguf-tools AS gguf-merge
-
-ARG BASE_MODEL=unsloth/Qwen2.5-7B-Instruct
-ARG ADAPTER_MODEL=MissawB/otaku-qwen-7b-adapter
-ENV HF_HOME=/tmp/hf
-
-RUN python -c "\
-import os, torch;\
-from transformers import AutoModelForCausalLM, AutoTokenizer;\
-from peft import PeftModel;\
-base = os.environ['BASE_MODEL'];\
-adapter = os.environ['ADAPTER_MODEL'];\
-print('loading', base);\
-m = AutoModelForCausalLM.from_pretrained(base, dtype=torch.float16, device_map='cpu', low_cpu_mem_usage=True);\
-print('applying', adapter);\
-m = PeftModel.from_pretrained(m, adapter);\
-m = m.merge_and_unload();\
-m.save_pretrained('/merged', safe_serialization=True);\
-AutoTokenizer.from_pretrained(base).save_pretrained('/merged');\
-print('merged -> /merged')"
-
-# -- 1c: convert + quantize (busted by LLAMA_CPP_REF or merge output change) --
-FROM gguf-tools AS gguf
-
-ARG LLAMA_CPP_REF=master
-
-COPY --from=gguf-merge /merged /merged
-
-# f16 GGUF, then Q4_K_M. The intermediate f16 (~15 GB) is deleted in the same
-# layer so it never reaches the final image.
-RUN git clone --depth 1 --branch "${LLAMA_CPP_REF}" https://github.com/ggml-org/llama.cpp /llama.cpp \
-    && pip install --no-cache-dir -r /llama.cpp/requirements/requirements-convert_hf_to_gguf.txt \
-    && python /llama.cpp/convert_hf_to_gguf.py /merged --outfile /otaku-f16.gguf --outtype f16 \
-    && cmake -B /llama.cpp/build /llama.cpp -DLLAMA_CURL=OFF -DGGML_NATIVE=OFF \
-    && cmake --build /llama.cpp/build --target llama-quantize -j"$(nproc)" \
-    && /llama.cpp/build/bin/llama-quantize /otaku-f16.gguf /otaku-q4_k_m.gguf Q4_K_M \
-    && rm -rf /merged /otaku-f16.gguf /llama.cpp \
-    && ls -la /otaku-q4_k_m.gguf
-
 # ---------------------------------------------------------------------------
-# ---------------------------------------------------------------------------
-# Stage 2a — Brain Builder (compiles dependencies in isolated stage)
+# Stage 1 -- Brain Builder (compiles dependencies in isolated stage)
 # ---------------------------------------------------------------------------
 FROM python:3.12-slim AS brain-builder
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -85,7 +21,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libpq-dev \
     libsndfile1 \
     ffmpeg \
-    zstd \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
@@ -96,30 +31,17 @@ COPY requirements-brain.txt .
 RUN pip install --no-cache-dir -r requirements-brain.txt
 
 # ---------------------------------------------------------------------------
-# Stage 2b — the brain runtime (clean runtime image).
+# Stage 2 -- the brain runtime (clean runtime image).
 # ---------------------------------------------------------------------------
-# 3.12-slim to match the web/dataflow images (audit dette 2026-07-11). Only the
-# runtime is bumped: the GGUF-bake stages above stay on 3.11 (throwaway tooling,
-# a proven merge/convert toolchain, and bumping them busts the ~90 min cache).
-# The runtime only serves a binary GGUF through Ollama, so its Python version is
-# independent of the bake stages.
+# 3.12-slim to match the web/dataflow images (audit dette 2026-07-11).
 FROM python:3.12-slim
 
-# OLLAMA_HOST must agree with the LLM_API_BASE the service is deployed with:
-# brain_service builds its engine as an OpenAI-compatible client against
-# LLM_API_BASE, and the model server answering there is the Ollama installed
-# below. It used to point at localhost:11434 with nothing listening on it --
-# the L4 GPU sat idle and every text generation failed, so /health reported
-# {"status":"offline"} and the web router wrote the whole brain off.
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PATH="/opt/venv/bin:$PATH" \
     PYTHONPATH="/app/backend:${PYTHONPATH}" \
     TORCH_HOME="/app/data/models/torch" \
-    HF_HOME="/app/data/models/huggingface" \
-    OLLAMA_HOST=127.0.0.1:11434 \
-    OLLAMA_MODELS=/opt/ollama/models \
-    OLLAMA_KEEP_ALIVE=24h
+    HF_HOME="/app/data/models/huggingface"
 
 WORKDIR /app
 
@@ -132,95 +54,13 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     ffmpeg \
     curl \
     ca-certificates \
-    zstd \
     && rm -rf /var/lib/apt/lists/*
-
-# Ollama is PINNED, and the pin is load-bearing. Cloud Run provides NVIDIA driver
-# 535; Ollama >= ~0.6 requires 550 or newer, sees the L4, refuses it and silently
-# falls back to CPU -- a 9B model then generates at 4 tok/s. (CUDA forward
-# compatibility does NOT rescue this: Ollama reads the driver version from NVML,
-# which the compat runtime does not change. Tried, measured, discarded.) 0.5.13
-# still accepts 535 and was verified on a probe job to report
-# `library=cuda ... total="22.0 GiB"` on this exact platform.
-# Its installer unpacks a zstd tarball, hence zstd above.
-ARG OLLAMA_VERSION=0.5.13
-RUN curl -fsSL https://ollama.com/install.sh | OLLAMA_VERSION=${OLLAMA_VERSION} sh
-
-# Register the merged fine-tune with Ollama. Baked, not pulled: the service
-# scales to zero and a cold-start download would blow the request deadline.
-ARG OLLAMA_MODEL=otaku-qwen:7b
-ENV OLLAMA_MODEL=${OLLAMA_MODEL}
-
-# Stock base, same family and quantization, pulled straight from Ollama's registry.
-# It is the CONTROL: if it answers cleanly while the merged fine-tune emits
-# corrupted text, the fault is in the adapter/merge, not in the serving stack.
-# It also gives the brain a known-good model to fall back to by flipping
-# LLM_MODEL_NAME -- no rebuild needed.
-ARG CONTROL_MODEL=qwen2.5:7b-instruct
-ENV CONTROL_MODEL=${CONTROL_MODEL}
-
-# Modérateur du guardrail : une classification à sortie courte n'a pas besoin du 7B,
-# et l'y faire tourner mettait deux appels au gros modèle sur le chemin critique du
-# chat. Même famille et même registre que le contrôle, donc servable par l'Ollama
-# 0.5.13 épinglé plus haut.
-ARG GUARDRAIL_MODEL=qwen2.5:1.5b-instruct
-ENV GUARDRAIL_MODEL=${GUARDRAIL_MODEL}
-
-# Candidat suivant, baké pour être COMPARÉ, pas pour être servi par défaut.
-# Mesuré le 2026-08-01 : le 1,5B est 2,5x plus rapide que le 7B (0,8 s contre
-# 2,1-2,5 s à chaud) mais répond `unsafe/HALLUCINATION` à tout, y compris à une
-# phrase recopiée de son propre contexte -- 2/4 sur des cas au verdict connu,
-# contre 4/4 pour le 7B. Un modérateur qui bloque toutes les bonnes réponses ne
-# vaut pas sa vitesse. Le 3B est baké pour trancher par la mesure ; le rôle
-# `GUARDRAIL_OLLAMA_MODEL` ne bascule dessus que s'il gagne.
-ARG GUARDRAIL_CANDIDATE_MODEL=qwen2.5:3b-instruct
-ENV GUARDRAIL_CANDIDATE_MODEL=${GUARDRAIL_CANDIDATE_MODEL}
-
-COPY --from=gguf /otaku-q4_k_m.gguf /opt/gguf/otaku-q4_k_m.gguf
-
-# The TEMPLATE and stop tokens are NOT optional. A bare `FROM <gguf>` Modelfile
-# leaves Qwen2.5 with no ChatML framing and nothing to stop on: it never emits
-# <|im_end|>, runs to the full context window, and every request dies on the
-# client's 90 s timeout with zero tokens returned -- while the GPU happily churns.
-# num_predict caps a runaway generation instead of letting it eat the window.
-RUN { \
-    echo 'FROM /opt/gguf/otaku-q4_k_m.gguf'; \
-    echo 'TEMPLATE """{{ if .System }}<|im_start|>system'; \
-    echo '{{ .System }}<|im_end|>'; \
-    echo '{{ end }}{{ if .Prompt }}<|im_start|>user'; \
-    echo '{{ .Prompt }}<|im_end|>'; \
-    echo '{{ end }}<|im_start|>assistant'; \
-    echo '{{ .Response }}<|im_end|>'; \
-    echo '"""'; \
-    echo 'PARAMETER stop "<|im_start|>"'; \
-    echo 'PARAMETER stop "<|im_end|>"'; \
-    echo 'PARAMETER stop "<|endoftext|>"'; \
-    echo 'PARAMETER num_ctx 8192'; \
-    echo 'PARAMETER num_predict 1024'; \
-    } > /opt/gguf/Modelfile \
-    && cat /opt/gguf/Modelfile \
-    && ollama serve & \
-    OLLAMA_PID=$!; \
-    for _ in $(seq 1 30); do ollama list >/dev/null 2>&1 && break; sleep 1; done; \
-    ollama create "$OLLAMA_MODEL" -f /opt/gguf/Modelfile \
-    && ollama show "$OLLAMA_MODEL" --modelfile | head -5 \
-    && ollama pull "$CONTROL_MODEL" \
-    && ollama pull "$GUARDRAIL_MODEL" \
-    && ollama pull "$GUARDRAIL_CANDIDATE_MODEL" \
-    && ollama list \
-    && kill "$OLLAMA_PID" \
-    && rm -rf /opt/gguf
 
 COPY . .
 
 RUN mkdir -p data/models/torch data/models/huggingface
 
-# Drop root (parity with the web/dataflow images). Only the runtime-writable
-# paths change ownership: the baked Ollama models under /opt/ollama stay
-# root-owned — serving only READS them and world-readable is enough, while a
-# recursive chown would duplicate ~5 GB of blobs into a new layer. HOME must
-# be writable: `ollama serve` writes its keypair to ~/.ollama on startup and
-# coqui-tts caches voices under ~/.local/share.
+# Drop root (parity with the web/dataflow images).
 RUN useradd --create-home --uid 1000 appuser \
     && chown -R appuser:appuser /app/data/models
 ENV HOME=/home/appuser
@@ -231,12 +71,7 @@ EXPOSE 7861
 HEALTHCHECK --interval=30s --timeout=10s --start-period=120s --retries=3 \
     CMD curl -fs http://127.0.0.1:7861/health || exit 1
 
-# Ollama first, then the API -- and wait for the model server to answer before
-# uvicorn takes traffic, otherwise /health says "offline" for the first seconds
-# of a cold start and the router writes the brain off for the whole TTL window.
-# The warm-up call is what makes the first real request survivable: loading 4.7 GB
-# into the L4's VRAM takes tens of seconds, and the inference client gives up after
-# 90 s. Paying that cost at startup -- before uvicorn accepts traffic -- means the
-# model is already resident when the first user arrives. OLLAMA_KEEP_ALIVE=24h
-# then keeps it there for the life of the instance.
-CMD ["sh", "-c", "ollama serve & for _ in $(seq 1 60); do curl -fs http://127.0.0.1:11434/api/tags >/dev/null 2>&1 && break; sleep 1; done; echo 'warming up $OLLAMA_MODEL...'; curl -s -X POST http://127.0.0.1:11434/api/generate -d \"{\\\"model\\\":\\\"$OLLAMA_MODEL\\\",\\\"prompt\\\":\\\"hi\\\",\\\"stream\\\":false,\\\"options\\\":{\\\"num_predict\\\":1}}\" >/dev/null; echo 'warming up $GUARDRAIL_MODEL...'; curl -s -X POST http://127.0.0.1:11434/api/generate -d \"{\\\"model\\\":\\\"$GUARDRAIL_MODEL\\\",\\\"prompt\\\":\\\"hi\\\",\\\"stream\\\":false,\\\"options\\\":{\\\"num_predict\\\":1}}\" >/dev/null; echo 'model resident'; exec uvicorn adapters.inference.brain_service:app --host 0.0.0.0 --port ${PORT:-7861}"]
+# Plus de serveur de modèles à attendre : le texte vit sur animetix-llm depuis le
+# 2026-08-26. Le brain ne sert que la vision, dont les modèles (CLIP, CCIP,
+# SmolVLM) se chargent paresseusement à la première requête via transformers.
+CMD ["sh", "-c", "exec uvicorn adapters.inference.brain_service:app --host 0.0.0.0 --port ${PORT:-7861}"]

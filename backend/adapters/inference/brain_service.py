@@ -40,7 +40,6 @@ from adapters.inference.brain_schemas import (  # noqa: E402
     DiagnosticsRequest,
     DocumentRerankRequest,
     Generate3DRequest,
-    GenerateRequest,
     ImageGenerateRequest,
     MangaInpaintRequest,
     MangaTranslateRequest,
@@ -110,62 +109,9 @@ from contextlib import asynccontextmanager  # noqa: E402
 api_base = os.getenv("LLM_API_BASE", "http://localhost:11434/v1")
 model_name = LLM_OLLAMA_MODEL
 
-# Initialisation de l'unité de calcul locale (Unified avec GPU)
+# Initialisation de l'unité de calcul locale (Unified avec GPU) -- ne sert plus
+# que la vision (CLIP, CCIP, SmolVLM) depuis le retrait d'Ollama le 2026-08-26.
 brain_engine = UnifiedInferenceAdapter(api_base=api_base, model_name=model_name)
-
-# Un engine par modèle servi, construit à la demande et conservé. Les modèles sont
-# bakés dans l'image, donc la liste ne bouge pas de la vie du process.
-_engines: dict[str, UnifiedInferenceAdapter] = {model_name: brain_engine}
-_served_models_cache: Optional[set[str]] = None
-
-
-def _served_models() -> set[str]:
-    """Tags réellement registrés auprès d'Ollama, d'après la sonde /api/tags.
-
-    Un résultat vide n'est PAS mis en cache : au tout début du démarrage Ollama
-    peut ne pas encore répondre, et figer un ensemble vide condamnerait toute
-    sélection de modèle pour la vie du process.
-    """
-    global _served_models_cache
-    if _served_models_cache:
-        return _served_models_cache
-    probe = brain_engine.health_check()
-    # Narrowing par isinstance plutôt qu'un `- {None}` après coup : la soustraction
-    # retire bien le None à l'exécution, mais laisse le type à set[Any | None], que
-    # mypy refuse d'assigner au cache set[str].
-    served: set[str] = set()
-    for entry in probe.get("models", []):
-        if isinstance(entry, dict):
-            name = entry.get("name")
-            if isinstance(name, str):
-                served.add(name)
-    if served:
-        _served_models_cache = served
-    return served
-
-
-def engine_for(model: Optional[str]) -> UnifiedInferenceAdapter:
-    """Engine servant `model`, ou l'engine par défaut si `model` est absent.
-
-    Un client ne choisit pas un tag arbitraire : un tag inconnu part en 404 côté
-    Ollama, que rien en aval ne distingue d'une panne du service. On le refuse
-    explicitement, en 400.
-    """
-    if not model or model == model_name:
-        return brain_engine
-    if model not in _engines:
-        # Ollama résout un nom sans tag en ":latest" : même règle d'appartenance
-        # que `_downgrade_if_model_unserved` côté adaptateur, sinon un
-        # `mistral` parfaitement servi (registré `mistral:latest`) se ferait
-        # refuser en 400 ici alors que le health check le dit sain.
-        served = _served_models()
-        if model not in served and f"{model}:latest" not in served:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Model '{model}' is not served by this brain.",
-            )
-        _engines[model] = UnifiedInferenceAdapter(api_base=api_base, model_name=model)
-    return _engines[model]
 
 
 @asynccontextmanager
@@ -228,36 +174,21 @@ async def add_telemetry_headers(request: Request, call_next):
 @app.get("/health")
 @handle_brain_errors
 def health():
-    return brain_engine.health_check()
+    """Le brain ne sert plus de serveur de modèles depuis le retrait d'Ollama
+    (2026-08-26) : sonder un port qui n'existe plus répondrait "offline" à
+    perpétuité, et le routeur écarte un brain "offline" de la rotation en
+    entier -- ce qui emporterait la vision avec lui. Rien à sonder non plus :
+    CLIP/CCIP/SmolVLM se chargent paresseusement en mémoire via transformers,
+    il n'y a pas de processus séparé dont l'accessibilité se vérifie par un
+    ping HTTP. Si ce handler répond, le processus qui sert la vision est vivant
+    -- c'est tout ce que ce service a désormais à déclarer.
 
-
-@app.post("/generate", dependencies=[Depends(verify_api_key)])
-@handle_brain_errors
-def generate(req: GenerateRequest):
-    res = engine_for(req.model).generate(
-        req.prompt,
-        req.system_prompt,
-        thinking_budget=req.thinking_budget,
-        thinking_mode=req.thinking_mode,
-        include_logprobs=req.include_logprobs,
-        json_mode=req.json_mode,
-    )
-    return {
-        "text": res.text,
-        "usage": res.metadata.usage if res.metadata else {},
-        "logprobs": (
-            [
-                {
-                    "token": lp.token,
-                    "logprob": lp.logprob,
-                    "top_logprobs": lp.top_logprobs,
-                }
-                for lp in res.metadata.logprobs
-            ]
-            if res.metadata and res.metadata.logprobs
-            else None
-        ),
-    }
+    Le corps garde la clé `status` que lit `BrainAPIAdapter.health_check`
+    (`remote_status = body.get("status", "online")`) : ce contrat ne doit
+    jamais mentir, donc `status` reste "online" tant que le processus répond,
+    et ne prétend rien sur un serveur de modèles absent.
+    """
+    return {"status": "online", "engine": "vision", "role": "vision"}
 
 
 @app.post("/similarity/visual", dependencies=[Depends(verify_api_key)])
@@ -469,7 +400,23 @@ def generate_3d(req: Generate3DRequest):
 @app.post("/moderate", dependencies=[Depends(verify_api_key)])
 @handle_brain_errors
 def moderate(req: ModerateRequest):
-    res = engine_for(req.model).moderate_content(req.text, req.categories or [])
+    """La modération est une capacité TEXTE (guardrail), pas de la vision : ce
+    handler n'est appelé que sur animetix-llm, où `brain_guardrail_adapter`
+    (containers/inference.py) envoie `model=GUARDRAIL_OLLAMA_MODEL` pour
+    router sur le petit modèle plutôt que sur le gros. `engine_for` -- retiré
+    avec le reste de l'aiguillage texte en même temps que `/generate` -- a
+    disparu, mais ce routage par modèle reste nécessaire : sans lui la
+    modération tournerait silencieusement sur le modèle de génération. Pas de
+    cache ni de validation contre un `/api/tags` sondé (c'était `_served_models`,
+    lui aussi retiré) : un tag absent remonte en 500 via `handle_brain_errors`
+    plutôt qu'en 400 explicite -- une dégradation acceptée, pas un oubli.
+    """
+    engine = (
+        brain_engine
+        if not req.model or req.model == model_name
+        else UnifiedInferenceAdapter(api_base=api_base, model_name=req.model)
+    )
+    res = engine.moderate_content(req.text, req.categories or [])
     return {"moderation": res}
 
 

@@ -17,8 +17,10 @@ import os
 LLM_OLLAMA_MODEL = os.getenv("LLM_MODEL_NAME", "qwen3.8:27b")
 # Modérateur du guardrail. Un rôle SÉPARÉ de LLM_OLLAMA_MODEL : la modération est
 # une classification à sortie courte, pas de la synthèse, et la faire tourner sur
-# le 7B coûtait deux appels au gros modèle par tour de chat. Doit nommer un tag que
-# l'image brain registre (cf. tests/deploy/test_brain_model_tag_is_baked.py).
+# le 27B coûterait deux appels au gros modèle par tour de chat. Depuis
+# l'extraction du LLM (2026-08-26), le guardrail a déménagé avec le texte : ce
+# tag doit nommer un modèle que `deploy/Dockerfile.llm` registre, pas le brain
+# (qui n'embarque plus Ollama). Garde : tests/deploy/test_llm_model_tag_is_baked.py.
 GUARDRAIL_OLLAMA_MODEL = os.getenv("GUARDRAIL_MODEL_NAME", "qwen2.5:1.5b-instruct")
 LOCAL_TEXT_MODEL = os.getenv("LOCAL_MODEL_ID", "Qwen/Qwen3.5-9B")
 DRAFT_TEXT_MODEL = os.getenv("DRAFT_MODEL_ID", "Qwen/Qwen2.5-0.5B-Instruct")
