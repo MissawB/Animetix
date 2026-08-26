@@ -1,9 +1,12 @@
 """L'image LLM doit réellement faire tourner un serveur de modèles.
 
 `brain_service` construit son engine en client OpenAI-compatible contre
-LLM_API_BASE et expose /health comme la santé de cet engine. Une image sans
-serveur sur ce port = GPU inerte, /health "offline", et le routeur web qui
-écarte le service entier.
+LLM_API_BASE. Sur CETTE image -- la seule à poser `SERVES_TEXT=1` -- `/health`
+rend le verdict de cet engine (`brain_engine.health_check()`, liste de tags
+comprise) ; sur l'image brain, qui ne pose pas le drapeau, il rend une charge
+utile de rôle vision et ne sonde rien. Une image sans serveur sur ce port =
+GPU inerte, /health "degraded" ou "offline", et le routeur web qui écarte le
+service entier.
 
 Ces assertions portent sur le CONTRAT entre le code et l'image -- le port que
 le client compose, et le serveur que l'image démarre. Aucun test unitaire ne

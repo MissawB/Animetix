@@ -128,17 +128,20 @@ déployée, pas un service qui répond à l'instant où tu lis.
 
 ### Ce qui est câblé nulle part, ou câblé mais pas servi
 
-**Le fine-tune « otaku » est dans l'image et n'est pas servi — délibérément.**
-Le tag `otaku-qwen:7b` est déclaré en [`Dockerfile.brain:151`](../../deploy/Dockerfile.brain)
-(`ARG OLLAMA_MODEL`) et réellement enregistré auprès d'Ollama en
-[`:205`](../../deploy/Dockerfile.brain) (`ollama create "$OLLAMA_MODEL"`) ; mais
+**Le fine-tune « otaku » n'est dans AUCUNE image, et n'est pas servi.**
+_(corrigé le 2026-08-26 — ce paragraphe renvoyait à `Dockerfile.brain:151` et `:205`, lignes qui
+n'existent plus : le fichier fait 77 lignes depuis que le brain a perdu Ollama, et
+`deploy/Dockerfile.llm` ne bake que `qwen3.8:27b` et `qwen2.5:1.5b-instruct`.)_
+Le tag `otaku-qwen:7b` était déclaré en `ARG OLLAMA_MODEL` puis enregistré auprès d'Ollama par
+`ollama create "$OLLAMA_MODEL"` dans l'ancien `Dockerfile.brain` ; aucune image ne le cuit plus.
 `LLM_OLLAMA_MODEL` pointe sur le modèle **de base**. La raison est écrite en
 commentaire dans [`local_models.py:13-25`](../../backend/core/utils/local_models.py) : servi à
 l'identique, le fine-tune produit du texte corrompu (des chiffres injectés au milieu des mots,
 des personnages inventés — « Izanagi Eikichi1 » comme héros de Chainsaw Man) là où le modèle de
 base répond « Denji » proprement. Deux hypothèses ont été écartées avant ce verdict : dérive du
-tokenizer et contamination du jeu de données. Basculer dessus ne demande pas de rebuild, juste
-`LLM_MODEL_NAME`.
+tokenizer et contamination du jeu de données. **Basculer dessus demande désormais un rebuild** :
+poser `LLM_MODEL_NAME=otaku-qwen:7b` sur une image qui ne le cuit pas donne un 404 Ollama sur
+chaque génération — précisément l'incident `qwen3.5:9b` décrit plus bas.
 
 **L'étage de modération 1.5B est câblé, et le modèle qu'il demande n'est pas dans l'image
 déployée.** C'est le même piège que l'incident `qwen3.5:9b` décrit plus bas, une deuxième fois, et
