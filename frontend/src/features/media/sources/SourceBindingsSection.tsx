@@ -20,8 +20,18 @@ export function SourceBindingsSection({ mediaId, mangaTitle }: Props) {
   const { t, i18n } = useTranslation();
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const appLang = (i18n.language || 'fr').toLowerCase();
-  const { bindings, loading, discovering, searched, error, discover, expand, activate } =
-    useSourceBindings(mediaId, appLang);
+  const {
+    bindings,
+    loading,
+    discovering,
+    expandingPkg,
+    searched,
+    error,
+    notice,
+    discover,
+    expand,
+    activate,
+  } = useSourceBindings(mediaId, appLang);
 
   if (loading) return null;
 
@@ -49,7 +59,9 @@ export function SourceBindingsSection({ mediaId, mangaTitle }: Props) {
               <button
                 type="button"
                 onClick={() => void expand(group.pkg)}
-                disabled={discovering}
+                // CETTE extension seulement : griser tous les dépliages parce
+                // qu'un seul est en cours n'apprend rien à l'utilisateur.
+                disabled={expandingPkg === group.pkg}
                 className="text-xs underline disabled:opacity-40"
               >
                 {t('manga.sources.expand', 'Autres langues')}
@@ -96,6 +108,12 @@ export function SourceBindingsSection({ mediaId, mangaTitle }: Props) {
             ? t('manga.sources.searching', 'Recherche en cours…')
             : t('manga.sources.search', 'Chercher où lire ce manga')}
         </button>
+      )}
+
+      {notice && (
+        <div role="status" className={SHELL}>
+          {notice}
+        </div>
       )}
 
       {error && (
