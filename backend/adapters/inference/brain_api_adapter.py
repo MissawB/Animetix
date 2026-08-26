@@ -14,7 +14,7 @@ from core.domain.entities.ai_schemas import (
 from core.domain.exceptions import ConfigurationError
 from core.ports.inference_port import InferencePort
 from core.ports.usage_port import UsagePort
-from core.utils.inference_config import check_brain_config
+from core.utils.inference_config import check_llm_config
 from core.utils.security import safe_http_request
 
 logger = logging.getLogger("animetix.inference.brain")
@@ -41,12 +41,12 @@ class BrainAPIAdapter(
         # Le conteneur passe déjà api_url=os.getenv("LLM_API_URL", "") -- une
         # chaîne VIDE si la variable manque -- donc ce repli composait
         # SILENCIEUSEMENT le brain (une chaîne vide est falsy) et
-        # check_brain_config validait une URL de brain bien formée sans rien
+        # check_llm_config validait une URL de brain bien formée sans rien
         # lever. Le repli vise désormais LLM_API_URL/LLM_API_KEY : sans eux,
         # l'adaptateur échoue bruyamment plutôt que de dialer le mauvais
         # service.
         self.api_url = api_url or os.getenv("LLM_API_URL")
-        config_error = check_brain_config(self.api_url)
+        config_error = check_llm_config(self.api_url)
         if config_error:
             raise ConfigurationError(config_error)
         self.api_key = api_key or os.getenv("LLM_API_KEY")

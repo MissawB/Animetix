@@ -8,13 +8,14 @@ what it asserts on.
 import pytest
 from core.domain.exceptions import ConfigurationError
 from core.utils.inference_config import (
-    check_brain_config,
     check_google_genai_config,
+    check_llm_config,
     check_unified_config,
     validate_inference_config,
 )
 
 INFERENCE_ENV = (
+    "LLM_API_URL",
     "BRAIN_API_URL",
     "LLM_API_BASE",
     "GEMINI_API_KEY",
@@ -29,22 +30,27 @@ def _clean_inference_env(monkeypatch):
         monkeypatch.delenv(var, raising=False)
 
 
-# --- check_brain_config: REQUIRED -------------------------------------------
+# --- check_llm_config: REQUIRED ---------------------------------------------
+#
+# Revue finale (2026-08-26) : la validation portait le nom BRAIN, et son message
+# aussi -- alors que l'URL reellement lue par l'adaptateur et par le conteneur
+# est LLM_API_URL depuis l'extraction. Qui deploie lit ce message : lui faire
+# chercher une variable qui n'est pas celle qui manque coute une heure.
 
 
 @pytest.mark.parametrize("missing", [None, "", "   "])
-def test_check_brain_config_required_when_missing(missing):
-    assert check_brain_config(missing) == "BRAIN_API_URL is not configured"
+def test_check_llm_config_required_when_missing(missing):
+    assert check_llm_config(missing) == "LLM_API_URL is not configured"
 
 
-def test_check_brain_config_malformed():
-    msg = check_brain_config("not-a-url")
+def test_check_llm_config_malformed():
+    msg = check_llm_config("not-a-url")
     assert msg is not None
-    assert "BRAIN_API_URL" in msg and "malformed" in msg
+    assert "LLM_API_URL" in msg and "malformed" in msg
 
 
-def test_check_brain_config_ok():
-    assert check_brain_config("https://brain.internal/api") is None
+def test_check_llm_config_ok():
+    assert check_llm_config("https://animetix-llm.internal/api") is None
 
 
 # --- check_unified_config: coherence-only -----------------------------------
@@ -90,14 +96,15 @@ def test_check_google_genai_config_blank_raises(blank):
 # --- validate_inference_config: aggregation ---------------------------------
 
 
-def test_validate_ok_when_brain_set(monkeypatch):
-    monkeypatch.setenv("BRAIN_API_URL", "https://brain.internal/api")
+def test_validate_ok_when_llm_set(monkeypatch):
+    monkeypatch.setenv("LLM_API_URL", "https://animetix-llm.internal/api")
     # unified/google_genai absent -> degraded, OK. Should not raise.
     validate_inference_config()
 
 
 def test_validate_aggregates_all_problems(monkeypatch):
-    # BRAIN missing + LLM_API_BASE malformed + GEMINI blank -> ONE error, 3 lines.
+    # LLM_API_URL missing + LLM_API_BASE malformed + GEMINI blank -> ONE error,
+    # 3 lines.
     monkeypatch.setenv("LLM_API_BASE", "not-a-url")
     monkeypatch.setenv("GEMINI_API_KEY", "  ")
     with pytest.raises(ConfigurationError) as exc:
@@ -106,6 +113,18 @@ def test_validate_aggregates_all_problems(monkeypatch):
     # Header and sub-messages are all English (no mixed-language strings).
     assert "Invalid inference configuration:" in text
     assert "invalide" not in text
-    assert "BRAIN_API_URL is not configured" in text
+    assert "LLM_API_URL is not configured" in text
     assert "LLM_API_BASE" in text
     assert "GEMINI_API_KEY" in text
+
+
+def test_validate_names_the_variable_that_is_actually_missing(monkeypatch):
+    """BRAIN_API_URL pose et LLM_API_URL absente : c'est le cas exact d'un
+    deploiement fait avant que deploy_llm.py ne lie la nouvelle URL. Le message
+    doit nommer LLM_API_URL, pas l'autre."""
+    monkeypatch.setenv("BRAIN_API_URL", "https://brain.internal/api")
+    with pytest.raises(ConfigurationError) as exc:
+        validate_inference_config()
+    text = str(exc.value)
+    assert "LLM_API_URL is not configured" in text
+    assert "BRAIN_API_URL" not in text

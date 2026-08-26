@@ -512,6 +512,7 @@ def print_out_of_scope():
         "  - Vertex AI Feature Store / Vector Search (flagged/simulated in code)\n"
         "  - Secret VALUES: add versions to the placeholder secrets above.\n"
         "  - BRAIN_API_URL on animetix-web: set by scripts/deploy/deploy_brain.py.\n"
+        "  - LLM_API_URL on animetix-web: set by the LLM deploy script (same dir).\n"
     )
 
 

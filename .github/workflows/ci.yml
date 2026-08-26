@@ -179,10 +179,13 @@ jobs:
         DJANGO_SECRET_KEY: test-secret-key
         DJANGO_DEBUG: "True"
         # containers/inference.py runs validate_inference_config() at import,
-        # which requires a well-formed BRAIN_API_URL. The pytest step gets this
-        # from tests/conftest.py, but `manage.py spectacular` doesn't load
-        # conftest, so set a dummy here or Django won't boot.
+        # which requires a well-formed LLM_API_URL (the text service, extracted
+        # from the brain on 2026-08-26). The pytest step gets this from
+        # tests/conftest.py, but `manage.py spectacular` doesn't load conftest,
+        # so set a dummy here or Django won't boot. BRAIN_API_URL stays: the
+        # vision half of BrainAPIAdapter composes it.
         BRAIN_API_URL: 'http://localhost:8001'
+        LLM_API_URL: 'http://localhost:8002'
       run: |
         python backend/api/manage.py spectacular --file schema.yaml
         git diff --exit-code schema.yaml || {

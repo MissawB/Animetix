@@ -96,7 +96,7 @@ def test_guardrail_is_pinned_to_the_small_model():
 # Le conteneur passe déjà `api_url=os.getenv("LLM_API_URL", "")` -- une chaîne
 # VIDE si la variable manque. Avant ce correctif, le repli interne de
 # `BrainAPIAdapter` (`api_url or os.getenv("BRAIN_API_URL")`) composait alors
-# SILENCIEUSEMENT le brain : une chaîne vide est falsy, et `check_brain_config`
+# SILENCIEUSEMENT le brain : une chaîne vide est falsy, et `check_llm_config`
 # valide une URL de brain bien formée sans rien lever. Exactement le mode de
 # panne que les tâches 7/8 existent pour supprimer.
 

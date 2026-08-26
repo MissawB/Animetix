@@ -21,7 +21,7 @@ def test_brain_api_not_implemented(monkeypatch):
     # way.
     monkeypatch.delenv("BRAIN_API_URL", raising=False)
     monkeypatch.delenv("LLM_API_URL", raising=False)
-    with pytest.raises(ConfigurationError, match="BRAIN_API_URL is not configured"):
+    with pytest.raises(ConfigurationError, match="LLM_API_URL is not configured"):
         BrainAPIAdapter(api_url="", api_key="")
 
 
@@ -95,11 +95,14 @@ def test_inference_container_raises_on_missing_url(monkeypatch):
 
     from django.conf import settings
 
-    # Simulate a non-test environment and remove BRAIN_API_URL
+    # Simulate a non-test environment and remove the URL the container needs.
+    # C'est LLM_API_URL depuis l'extraction du texte (2026-08-26) : effacer
+    # BRAIN_API_URL seule ne prouvait plus rien, le conteneur bootait tres bien
+    # sans elle.
     monkeypatch.setattr(settings, "SETTINGS_MODULE", "animetix_project.settings")
-    monkeypatch.delenv("BRAIN_API_URL", raising=False)
+    monkeypatch.delenv("LLM_API_URL", raising=False)
 
-    with pytest.raises(ConfigurationError, match="BRAIN_API_URL is not configured"):
+    with pytest.raises(ConfigurationError, match="LLM_API_URL is not configured"):
         importlib.reload(importlib.import_module("animetix.containers.inference"))
 
 
@@ -108,9 +111,9 @@ def test_inference_container_succeeds_when_url_present(monkeypatch):
 
     from django.conf import settings
 
-    # Simulate a non-test environment and configure BRAIN_API_URL
+    # Simulate a non-test environment and configure the URL the container needs.
     monkeypatch.setattr(settings, "SETTINGS_MODULE", "animetix_project.settings")
-    monkeypatch.setenv("BRAIN_API_URL", "http://brain-api:7861")
+    monkeypatch.setenv("LLM_API_URL", "http://animetix-llm:7861")
 
     module = importlib.reload(importlib.import_module("animetix.containers.inference"))
     assert module.InferenceContainer is not None
