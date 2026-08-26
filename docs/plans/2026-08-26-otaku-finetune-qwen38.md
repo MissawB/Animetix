@@ -42,56 +42,114 @@ Si ce choix est renversé, seule la Task 2 change.
 
 ### Task 1: Probe bloquant — Ollama applique-t-il un LoRA GGUF sur `qwen3_5` ?
 
+**Volet local : FAIT le 2026-08-26, verdict positif.** Le mécanisme est
+tranché : `ADAPTER_SUPPORTED = OUI` sur les quatre maillons (conversion,
+`ollama create`, inférence valide, adaptateur réellement appliqué — prouvé par
+mutation `lora_B × 50`). Verdict et détail dans
+`docs/specs/2026-08-26-otaku-finetune-qwen38-design.md`.
+
+Le probe a aussi révélé un risque non anticipé : le premier essai sortait du
+charabia (`0000000000…` puis `@@@@@@…`), causé non par Ollama ni par la
+quantification mais par 8 tenseurs NaN dans l'adaptateur public de test
+(couche 7, attention). D'où l'ajout de `scripts/training/check_adapter_sane.py`,
+branché avant toute conversion GGUF (probe local, export, entraînement).
+
+**Volet loué : reste à faire.** Il tranche ce que le volet local ne peut pas
+prouver — VRAM, débit et comportement sur la vraie base 27B — et ne se lance
+qu'après un verdict positif ici, ce qui est désormais le cas.
+
 La documentation Ollama liste Llama, Mistral et Gemma pour les adaptateurs
 safetensors ; `qwen3_5` n'y figure pas. Elle prévient que si la base n'est pas
 celle de l'entraînement, « le comportement sera erratique ». Découvrir le refus
-**après** l'entraînement coûterait 25 h et 20 à 50 $. Ce probe coûte une heure
-de location.
+**après** l'entraînement coûterait 25 h et 20 à 50 $.
+
+La question se scinde en deux volets, parce qu'une partie se tranche sans
+dépenser un centime :
+
+1. **Volet local, gratuit** (`scripts/training/probe_ollama_adapter_local.sh`) —
+   tranche le **mécanisme** avec une base publique 0.8B de la même architecture
+   (`qwen3.5:0.8b`, ~1,0 Go) et un LoRA public de cette même architecture
+   (`nex1ff/Qwen3.5-0.8B-finetuned-LoRA-adapters`). Pas d'entraînement, pas de
+   GPU loué, ~1 Go de téléchargement. Répond à « llama.cpp sait-il convertir ce
+   LoRA ? » et « Ollama accepte-t-il l'ADAPTER résultant ? ».
+2. **Volet loué** (`scripts/training/probe_ollama_adapter.sh`) — ne se lance
+   **qu'après un verdict positif du volet local** : ce qu'il coûte n'a de sens
+   qu'une fois le mécanisme acquis gratuitement. Il tranche ce que le volet
+   local ne peut pas prouver — la VRAM, le débit, et le comportement de
+   l'adaptateur sur la **vraie** base 27B — via un LoRA jouet entraîné en
+   quelques minutes sur la machine louée.
 
 Il valide aussi, gratuitement, le pin `OLLAMA_VERSION=0.32.15` qui n'a jamais
-démarré sur autre chose qu'un poste de dev.
+démarré sur autre chose qu'un poste de dev — le volet local compare sa version
+locale à ce pin, mais **avertit seulement** en cas d'écart : c'est un test de
+mécanisme, pas de version, et il tourne sur l'Ollama déjà installé sur le poste
+de dev, pas sur celui de l'image.
 
 **Files:**
+- Create: `scripts/training/probe_ollama_adapter_local.sh`
 - Create: `scripts/training/probe_ollama_adapter.sh`
 
 **Interfaces:**
-- Consumes: `scripts/training/train_otaku_qwen38.py` (Task 2), en mode `SMOKE=1`.
-- Produces: un verdict booléen `ADAPTER_SUPPORTED`. La Task 5 en dépend ; s'il est faux, tout le plan bascule sur le repli fusionné décrit dans la spec.
+- Consumes: `scripts/training/train_otaku_qwen38.py` (Task 2), en mode `SMOKE=1` — volet loué uniquement.
+- Produces: deux verdicts. Le volet local rend `ADAPTER_MECHANISM_SUPPORTED` ; s'il est faux, ne pas lancer le volet loué. Le volet loué rend `ADAPTER_SUPPORTED` (VRAM/débit/comportement sur la vraie base) ; la Task 5 en dépend, et s'il est faux, tout le plan bascule sur le repli fusionné décrit dans la spec.
 
 > **Ordre d'exécution : la Task 2 s'écrit AVANT cette task-ci.** Écrire le
-> script d'entraînement ne coûte rien ; ce probe est la première étape qui
-> dépense de l'argent, et c'est ELLE que le mot « bloquant » désigne. Le probe
-> réutilise le script en mode fumée plutôt que d'entretenir une seconde recette
-> d'entraînement qui divergerait de la vraie.
+> script d'entraînement ne coûte rien ; le volet loué est la première étape qui
+> dépense de l'argent, et c'est LUI que le mot « bloquant » désigne. Il
+> réutilise le script d'entraînement en mode fumée plutôt que d'entretenir une
+> seconde recette d'entraînement qui divergerait de la vraie.
 
-- [ ] **Step 1: Écrire le probe**
+- [ ] **Step 1: Écrire les deux probes**
 
-L'ébauche qui figurait ici a été **remplacée par le script committé**,
-`scripts/training/probe_ollama_adapter.sh`, qui fait autorité. Le recopier ici
-garantissait deux versions divergentes de la même recette. Ce que le script
-committé fait et que l'ébauche ne faisait pas, chaque point ayant coûté un
-échec tardif dans la revue :
+Les deux scripts **committés font autorité** —
+`scripts/training/probe_ollama_adapter_local.sh` et
+`scripts/training/probe_ollama_adapter.sh`. Les recopier ici garantirait des
+versions divergentes de la même recette. Ce que ces scripts font, chaque point
+ayant coûté un échec tardif dans la revue :
 
 - `OLLAMA_VERSION` et le tag de base sont **lus dans `deploy/Dockerfile.llm`**
-  au lieu d'être recopiés à la main (gardé par
+  dans les deux scripts, au lieu d'être recopiés à la main (gardé par
   `tests/deploy/test_probe_matches_the_llm_image.py`) ;
-- l'outillage de conversion — clone de llama.cpp, config HF, contrôle de
-  l'architecture — passe **avant** l'entraînement de fumée : le risque neuf
-  coûte deux minutes, l'entraînement coûte ~54 Go et une heure de GPU ;
-- l'entraînement de fumée est lancé par **`uv run`**, seul à honorer le bloc
-  PEP 723 du script ;
-- le Modelfile écrit est **exactement** celui de la Task 5, `TEMPLATE` ChatML et
-  `PARAMETER stop` compris ;
-- la version d'Ollama installée est **comparée** à celle demandée, et la boucle
-  d'attente échoue explicitement.
+- le volet local **n'installe rien et n'épingle rien** : il utilise l'Ollama
+  déjà présent sur le poste, et un écart de version vis-à-vis du pin
+  **avertit sans échouer** ;
+- le volet loué : l'outillage de conversion — clone de llama.cpp, config HF —
+  passe **avant** l'entraînement de fumée : le risque neuf coûte deux minutes,
+  l'entraînement coûte ~54 Go et une heure de GPU. Le contrôle d'architecture
+  qui vivait ici en a été retiré : le volet local le prouve déjà gratuitement,
+  le refaire sur la machine louée paierait pour redécouvrir une réponse connue ;
+- l'entraînement de fumée (volet loué) est lancé par **`uv run`**, seul à
+  honorer le bloc PEP 723 du script ;
+- les deux Modelfiles écrits sont **exactement** celui de la Task 5, `TEMPLATE`
+  ChatML et `PARAMETER stop` compris ;
+- le volet loué **compare** la version d'Ollama installée à celle demandée, et
+  échoue si elles divergent ; sa boucle d'attente échoue explicitement.
 
-- [ ] **Step 2: Lancer le probe sur la machine louée**
+- [ ] **Step 2: Lancer le volet local**
+
+```bash
+bash scripts/training/probe_ollama_adapter_local.sh 2>&1 | tee probe-local.log
+```
+
+Deux conditions, **toutes obligatoires**, et un avertissement à lire avant de
+juger :
+
+1. La conversion GGUF réussit (`ECHEC 1` absent du log).
+2. `ollama create probe-local-adapter` réussit ET `probe-local-adapter` produit
+   du texte cohérent (`ECHEC 2`/`ECHEC 3` absents).
+
+**Le tag `qwen3.5:0.8b` servi par Ollama est quantifié**, alors que l'adaptateur
+public a été entraîné sur les poids pleins de sa base. Ce volet est donc
+concluant sur le **mécanisme**, pas sur la **qualité** de génération : une
+sortie médiocre ne signe pas un échec du mécanisme.
+
+Si le mécanisme échoue (`ECHEC 1` ou `ECHEC 2`), **arrêter ici** — voir Step 4.
+
+- [ ] **Step 3: Lancer le volet loué sur la machine louée**
 
 ```bash
 SMOKE=1 bash scripts/training/probe_ollama_adapter.sh 2>&1 | tee probe.log
 ```
-
-- [ ] **Step 3: Lire le verdict**
 
 Trois conditions, **toutes obligatoires** :
 
@@ -104,16 +162,17 @@ Trois conditions, **toutes obligatoires** :
    pas réellement supporté, même si `create` a réussi. C'est le piège : la
    commande peut passer sans que l'inférence soit valide.
 
-- [ ] **Step 4: Si le verdict est négatif, arrêter et rapporter**
+- [ ] **Step 4: Si un verdict est négatif, arrêter et rapporter**
 
-Ne pas enchaîner sur l'entraînement complet. Le plan bascule sur le repli
-fusionné de la spec : Task 5 change (un seul tag, remplaçant le stock), et on
-perd le retour arrière. C'est une décision à rendre par l'humain, pas à glisser.
+Ne pas enchaîner sur l'étape suivante (volet loué, ou entraînement complet).
+Le plan bascule sur le repli fusionné de la spec : Task 5 change (un seul tag,
+remplaçant le stock), et on perd le retour arrière. C'est une décision à
+rendre par l'humain, pas à glisser.
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add scripts/training/probe_ollama_adapter.sh
+git add scripts/training/probe_ollama_adapter_local.sh scripts/training/probe_ollama_adapter.sh
 git commit -m "chore(finetune): probe l adapter Ollama avant de payer 25 h de GPU"
 ```
 

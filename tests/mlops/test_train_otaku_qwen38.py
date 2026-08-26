@@ -7,13 +7,14 @@ exactement ce qui s'est passé en juillet.
 
 import pathlib
 import re
+import subprocess
+import sys
 
-SCRIPT = (
-    pathlib.Path(__file__).resolve().parents[2]
-    / "scripts"
-    / "training"
-    / "train_otaku_qwen38.py"
-).read_text(encoding="utf-8")
+REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
+TRAINING_DIR = REPO_ROOT / "scripts" / "training"
+SCRIPT_PATH = TRAINING_DIR / "train_otaku_qwen38.py"
+
+SCRIPT = SCRIPT_PATH.read_text(encoding="utf-8")
 
 
 def test_trains_on_the_base_the_image_actually_serves():
@@ -163,3 +164,108 @@ def test_the_gate_reads_the_file_the_training_writes():
     consumed = re.search(r'HELD_OUT_DEFAULT = "(?P<path>[^"]+)"', evaluator)
     assert produced and consumed
     assert produced.group("path") == consumed.group("path")
+
+
+# --- Le garde de sante doit survivre a l'execution DIRECTE ----------------
+#
+# Ronde de correction 1 (2026-08-26) : `from scripts.training.check_adapter_sane
+# import scan_adapter` lisait bien dans le script, et TOUS les tests
+# ci-dessus etaient verts -- parce qu'ils asserted uniquement du TEXTE. Le
+# script est lance en execution directe (`uv run
+# scripts/training/train_otaku_qwen38.py`, voir son docstring) : dans ce
+# scenario, sys.path[0] est le repertoire du script (scripts/training), pas
+# la racine du depot, et il n'existe ni scripts/__init__.py ni
+# scripts/training/__init__.py. La forme "scripts.training.check_adapter_sane"
+# y leve ModuleNotFoundError -- APRES save_model(), AVANT push_to_hub(), sur
+# un run reel deja paye 25 h. Rien n'est publie, ni un adaptateur sain ni un
+# adaptateur NaN, et le message ne dit rien de l'etat de l'adaptateur.
+#
+# Un test qui aurait cherche la chaine "from check_adapter_sane import" dans
+# le source serait le meme defaut sous un autre nom : il passerait si
+# quelqu'un deplacait le fichier ou ajoutait un __init__.py qui change la
+# resolution. Les tests ci-dessous EXECUTENT l'import, dans un sous-processus
+# dont sys.path[0] reproduit exactement l'execution directe.
+
+
+def _extract_check_adapter_import_line() -> str:
+    """La ligne d'import REELLEMENT presente dans le script -- pas une
+    supposition sur sa forme."""
+    for line in SCRIPT.splitlines():
+        stripped = line.strip()
+        if (
+            stripped.startswith("from")
+            and "check_adapter_sane" in stripped
+            and "import scan_adapter" in stripped
+        ):
+            return stripped
+    raise AssertionError(
+        "aucune ligne 'from ... check_adapter_sane import scan_adapter' "
+        "trouvee dans train_otaku_qwen38.py"
+    )
+
+
+def _try_import_in_direct_execution(import_line: str) -> subprocess.CompletedProcess:
+    """Reproduit le sys.path d'une execution directe
+    (`uv run scripts/training/train_otaku_qwen38.py`) : sys.path[0] est le
+    repertoire du script, PAS la racine du depot -- exactement ce que fait
+    Python pour tout script lance directement."""
+    code = (
+        "import sys\n"
+        f"sys.path.insert(0, {str(TRAINING_DIR)!r})\n"
+        f"{import_line}\n"
+        "print('IMPORT_OK')\n"
+    )
+    return subprocess.run(
+        [sys.executable, "-c", code],
+        cwd=str(TRAINING_DIR),
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+
+
+def test_the_import_actually_used_by_the_script_survives_direct_execution():
+    """Le garde de test : execute L'IMPORT REEL du script, pas une chaine
+    attendue. C'est celui-ci qui aurait attrape la regression -- tous les
+    tests `in SCRIPT` ci-dessus restaient verts avec le bug en place."""
+    import_line = _extract_check_adapter_import_line()
+
+    result = _try_import_in_direct_execution(import_line)
+
+    assert result.returncode == 0, (
+        "L'import du garde de sante, tel qu'ecrit dans "
+        "train_otaku_qwen38.py, echoue en execution directe -- exactement le "
+        "scenario `uv run scripts/training/train_otaku_qwen38.py` : apres "
+        "25 h payees et save_model(), avant push_to_hub().\n"
+        f"import teste: {import_line}\n"
+        f"stdout={result.stdout}\nstderr={result.stderr}"
+    )
+    assert "IMPORT_OK" in result.stdout
+
+
+def test_the_package_qualified_form_fails_in_direct_execution():
+    """Mutation n°1 : sans scripts/__init__.py ni scripts/training/__init__.py,
+    la forme qualifiee par le paquet doit ECHOUER dans ce scenario -- sinon le
+    test precedent ne prouverait rien de specifique a la bonne forme."""
+    result = _try_import_in_direct_execution(
+        "from scripts.training.check_adapter_sane import scan_adapter"
+    )
+
+    assert result.returncode != 0, (
+        "la forme scripts.training.check_adapter_sane a reussi en execution "
+        "directe -- le scenario reproduit ne correspond plus a `uv run "
+        "scripts/training/train_otaku_qwen38.py`"
+    )
+    assert "ModuleNotFoundError" in result.stderr
+
+
+def test_the_sibling_form_succeeds_in_direct_execution():
+    """Mutation n°2 : la forme frere doit REUSSIR -- sans ce test, un
+    sys.path mal reconstruit pourrait faire echouer les DEUX formes et le
+    test precedent passerait pour une mauvaise raison."""
+    result = _try_import_in_direct_execution(
+        "from check_adapter_sane import scan_adapter"
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert "IMPORT_OK" in result.stdout

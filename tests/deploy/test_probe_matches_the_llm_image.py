@@ -39,17 +39,30 @@ def _dockerfile_arg(name: str) -> str:
     return match.group("value")
 
 
-def _probe_fallback(name: str) -> str:
-    """Le repli codé dans le probe pour l'ARG `name` du Dockerfile."""
+def _probe_fallback(name: str, text: str = PROBE_TEXT) -> str:
+    """Le repli codé dans le script `text` pour l'ARG `name` du Dockerfile."""
     match = re.search(
         rf"_arg_from_dockerfile\s+{name}\s+(?P<value>[^\s)}}]+)",
-        PROBE_TEXT,
+        text,
     )
     assert match, (
-        f"le probe ne dérive plus {name} de Dockerfile.llm : la valeur est "
+        f"le script ne dérive plus {name} de Dockerfile.llm : la valeur est "
         f"redevenue un doublon manuel."
     )
     return match.group("value").strip("\"'")
+
+
+LOCAL_PROBE = ROOT / "scripts" / "training" / "probe_ollama_adapter_local.sh"
+
+
+def _read_or_fail(path: pathlib.Path) -> str:
+    """Lecture différée : contrairement aux constantes `_TEXT` du haut de ce
+    fichier, `LOCAL_PROBE` n'existait pas encore quand ces tests ont été
+    écrits. Un `read_text` au niveau module aurait fait échouer TOUT le
+    fichier à la collecte, y compris les tests sur les scripts déjà commités —
+    un signal rouge bruyant plutôt que ciblé."""
+    assert path.exists(), f"{path} n'existe pas (encore)"
+    return path.read_text(encoding="utf-8")
 
 
 def test_probe_derives_its_values_from_the_dockerfile():
@@ -141,9 +154,14 @@ def test_the_cheap_unknown_runs_before_the_expensive_training():
 
 
 def test_both_scripts_clone_llama_cpp_to_the_same_place():
-    """Deux conventions (`/tmp/llama.cpp` contre `$WORK/llama.cpp`) pour le même
-    outil, dans deux scripts qui tournent sur la même machine."""
-    for text, name in ((PROBE_TEXT, "probe"), (EXPORT_TEXT, "export")):
+    """Trois conventions (`/tmp/llama.cpp` contre `$WORK/llama.cpp`) pour le
+    même outil, dans des scripts qui tournent sur la même machine."""
+    texts = [
+        (PROBE_TEXT, "probe"),
+        (EXPORT_TEXT, "export"),
+        (_read_or_fail(LOCAL_PROBE), "probe local"),
+    ]
+    for text, name in texts:
         assert "/tmp/llama.cpp" not in text, f"{name} garde l'ancienne convention"
         assert '"$WORK/llama.cpp"' in text or "$WORK/llama.cpp" in text
 
@@ -152,6 +170,150 @@ def test_the_download_recipe_is_documented_once():
     """Le même pavé de douze lignes était dupliqué mot pour mot dans les deux
     scripts. Une explication dupliquée est une explication qui divergera."""
     marker = "ne charge jamais les poids"
+    local_probe_text = _read_or_fail(LOCAL_PROBE)
     assert EXPORT_TEXT.count(marker) == 1, "la référence canonique a disparu"
     assert PROBE_TEXT.count(marker) == 0, "le pavé est de nouveau dupliqué"
+    assert (
+        local_probe_text.count(marker) == 0
+    ), "le pavé est dupliqué dans le volet local"
     assert "export_otaku_adapter.sh" in PROBE_TEXT, "le renvoi croisé manque"
+    assert (
+        "export_otaku_adapter.sh" in local_probe_text
+    ), "le renvoi croisé manque au volet local"
+
+
+# ---------------------------------------------------------------------------
+# Volet local (scripts/training/probe_ollama_adapter_local.sh) : même question
+# de mécanisme, sans louer de carte -- base 0.8B + LoRA public de la même
+# architecture. Ces tests gardent les propriétés qui rendent ce volet gratuit
+# et non trompeur : il ne pin/installe rien, un écart de version AVERTIT sans
+# faire échouer, le Modelfile a la même forme que la production, et les trois
+# échecs distincts (conversion / create / charabia) sont nommés explicitement.
+# ---------------------------------------------------------------------------
+
+
+def test_local_probe_derives_its_version_comparison_from_the_dockerfile():
+    """Même piège que le probe loué : une valeur recopiée à la main diverge au
+    premier changement de deploy/Dockerfile.llm."""
+    text = _read_or_fail(LOCAL_PROBE)
+    assert "Dockerfile.llm" in text
+    assert "_arg_from_dockerfile" in text
+
+
+def test_local_probe_version_fallback_matches_the_dockerfile():
+    text = _read_or_fail(LOCAL_PROBE)
+    assert _probe_fallback("OLLAMA_VERSION", text) == _dockerfile_arg("OLLAMA_VERSION")
+
+
+def test_local_probe_does_not_install_or_pin_ollama():
+    """Contrainte du volet local : utiliser l'Ollama déjà présent sur la
+    machine, n'en installer ni n'en épingler aucun."""
+    text = _read_or_fail(LOCAL_PROBE)
+    assert "install.sh" not in text
+
+
+def test_local_probe_warns_instead_of_failing_on_version_mismatch():
+    """Ce volet teste un MÉCANISME, pas une version : contrairement au probe
+    loué, un écart de version doit avertir, jamais arrêter le script."""
+    text = _read_or_fail(LOCAL_PROBE)
+    match = re.search(
+        r'if \[ "\$INSTALLED_VERSION" != "\$OLLAMA_VERSION" \]; then'
+        r"(?P<body>.*?)\bfi\b",
+        text,
+        re.DOTALL,
+    )
+    assert match, "aucune comparaison de version trouvée dans le volet local"
+    body = match.group("body")
+    assert "AVERTISSEMENT" in body
+    assert "exit" not in body, "un écart de version fait échouer le volet local"
+
+
+def test_local_probe_fails_explicitly_when_ollama_never_answers():
+    """Même garde que le probe loué : sans elle, l'absence de serveur ne se
+    manifeste qu'une commande plus loin, avec un message sans rapport."""
+    text = _read_or_fail(LOCAL_PROBE)
+    assert "OLLAMA_READY" in text
+    assert re.search(r'\[\s*"\$OLLAMA_READY"\s*=\s*1\s*\]', text)
+
+
+def test_local_probe_downloads_the_public_adapter_and_config_only_base():
+    """Les trois faits établis du probe : la base 0.8B, le LoRA public de la
+    même architecture, et la config-only (pas les poids) de sa propre base."""
+    text = _read_or_fail(LOCAL_PROBE)
+    assert "qwen3.5:0.8b" in text
+    assert "nex1ff/Qwen3.5-0.8B-finetuned-LoRA-adapters" in text
+    assert "unsloth/Qwen3.5-0.8B" in text
+    assert '"config.json"' in text
+    assert "tokenizer*" in text
+
+
+def test_local_probe_modelfile_has_the_same_shape_as_production():
+    """Un Modelfile dérivé n'hérite ni de TEMPLATE ni des PARAMETER stop
+    (spec §1) : le volet local doit écrire EXACTEMENT ce que la production
+    bake, sinon son verdict sur le comportement de génération ne prouve rien
+    sur l'image."""
+    text = _read_or_fail(LOCAL_PROBE)
+    end = text.index('"$WORK/Modelfile"')
+    recipe = text[text.rindex("FROM", 0, end) : end]
+    assert "ADAPTER" in recipe
+    assert "PARAMETER num_ctx" in recipe
+    assert 'PARAMETER stop "<|im_start|>"' in recipe
+    assert 'PARAMETER stop "<|im_end|>"' in recipe
+    assert "TEMPLATE" in recipe
+    assert "{{ .System }}" in recipe
+    assert "{{ .Prompt }}" in recipe
+    assert "{{ .Response }}" in recipe
+
+
+def test_local_probe_re_reads_what_it_actually_wrote_to_the_modelfile():
+    """Comme le probe loué : une erreur de quoting qui avalerait le TEMPLATE
+    ne se verrait autrement qu'en génération interminable."""
+    text = _read_or_fail(LOCAL_PROBE)
+    assert "ollama show probe-local-adapter --modelfile" in text
+    assert "grep -q 'TEMPLATE'" in text
+
+
+def test_local_probe_names_the_three_distinct_failure_modes():
+    """Les trois échecs appellent des décisions opposées : la conversion GGUF
+    a échoué (llama.cpp ne sait pas), `ollama create` a échoué (Ollama refuse
+    l'adaptateur), ou la génération sort du charabia (accepté mais
+    inutilisable). Un verdict qui ne les distingue pas ne dit pas quoi faire
+    ensuite."""
+    text = _read_or_fail(LOCAL_PROBE)
+    assert re.search(r"ECHEC 1.*CONVERSION", text)
+    assert re.search(r"ECHEC 2.*OLLAMA CREATE", text)
+    assert re.search(r"ECHEC 3.*CHARABIA", text, re.IGNORECASE)
+
+
+def test_local_probe_warns_the_served_base_tag_is_quantized():
+    """Sans cette phrase, une génération médiocre se lit comme un échec du
+    mécanisme et fait abandonner une approche qui marche : le tag Ollama
+    qwen3.5:0.8b est quantifié, l'adaptateur a été entraîné sur les poids
+    pleins de sa base."""
+    text = _read_or_fail(LOCAL_PROBE)
+    verdict = text[text.index("VERDICT ==") :]
+    assert re.search(r"quantifi", verdict, re.IGNORECASE)
+    assert re.search(r"m[ée]canisme", verdict, re.IGNORECASE)
+    assert re.search(r"qualit", verdict, re.IGNORECASE)
+
+
+# ---------------------------------------------------------------------------
+# Réduction du probe loué (scripts/training/probe_ollama_adapter.sh) : il ne
+# doit plus payer pour redécouvrir ce que le volet local a déjà tranché
+# gratuitement, et doit dire explicitement qu'il ne se lance qu'après.
+# ---------------------------------------------------------------------------
+
+
+def test_probe_only_runs_after_a_positive_local_verdict():
+    """Ce que le probe loué coûte n'a de sens qu'une fois le mécanisme acquis
+    gratuitement par le volet local."""
+    header = PROBE_TEXT[: PROBE_TEXT.index("set -euo pipefail")]
+    assert "probe_ollama_adapter_local.sh" in header
+
+
+def test_probe_no_longer_reproves_what_the_local_probe_already_settled():
+    """L'enregistrement de l'architecture qwen3_5 dans llama.cpp est déjà
+    prouvé gratuitement par le volet local (fait établi) ; le refaire sur la
+    machine louée paierait pour redécouvrir une réponse déjà connue."""
+    assert "ALLOW_UNKNOWN_ARCH" not in PROBE_TEXT
+    assert 'ARCH="$(python' not in PROBE_TEXT

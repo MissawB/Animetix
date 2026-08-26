@@ -6,6 +6,15 @@
 #
 # A LANCER SUR LA MACHINE LOUEE, pas en local : il faut les 18 Go de la base.
 #
+# NE LANCER CE SCRIPT QU'APRES UN VERDICT POSITIF DE
+# scripts/training/probe_ollama_adapter_local.sh. Ce volet-la tranche deja,
+# gratuitement, le mecanisme lui-meme (convert_lora_to_gguf.py sait convertir
+# un LoRA qwen3_5, Ollama accepte l'ADAPTER resultant) avec une base 0.8B et un
+# LoRA public. Ce que CE script-ci coute -- une carte louee -- n'a de sens que
+# pour ce que le local ne peut pas prouver : la VRAM, le debit, et le
+# comportement de l'adaptateur sur la VRAIE base 27B. Le lancer avant le volet
+# local, c'est payer pour redecouvrir une reponse deja connue gratuitement.
+#
 # Ordre des etapes : le PAS CHER et l'INCONNU d'abord. L'outillage de conversion
 # (deux minutes) porte le risque neuf du plan ; l'entrainement de fumee coute
 # ~54 Go de telechargement et une heure de GPU. Un echec cher devient gratuit.
@@ -90,24 +99,10 @@ pip install -r "$WORK/llama.cpp/requirements/requirements-convert_lora_to_gguf.t
 BASE_HF_DIR="$WORK/base-hf"
 hf download "$BASE_MODEL" --local-dir "$BASE_HF_DIR" \
   --include "config.json" "*.json" "tokenizer*"
-# convert_lora_to_gguf.py ne sait convertir que les architectures enregistrees
-# dans convert_hf_to_gguf.py. Le constater ici coute une seconde ; le constater
-# a l'etape 5 coute l'entrainement de fumee.
-ARCH="$(python - "$BASE_HF_DIR/config.json" <<'PY'
-import json
-import sys
-
-with open(sys.argv[1], encoding="utf-8") as fh:
-    print(json.load(fh)["architectures"][0])
-PY
-)"
-echo "Architecture declaree par la base : $ARCH"
-if ! grep -rq "$ARCH" "$WORK/llama.cpp"/convert_*.py; then
-  echo "ERREUR: le master du jour de llama.cpp ne connait pas $ARCH." >&2
-  echo "  La conversion de l'etape 5 echouerait, apres l'entrainement paye." >&2
-  echo "  Relancer avec ALLOW_UNKNOWN_ARCH=1 pour passer outre sciemment." >&2
-  [ "${ALLOW_UNKNOWN_ARCH:-0}" = "1" ] || exit 1
-fi
+# Pas de controle d'architecture ici : que convert_lora_to_gguf.py connaisse
+# Qwen3_5ForConditionalGeneration est deja prouve, gratuitement, par
+# scripts/training/probe_ollama_adapter_local.sh -- le refaire sur la machine
+# louee paierait pour redecouvrir une reponse deja connue.
 
 echo "== 3. La base se charge-t-elle sur GPU ? =="
 ollama pull "$BASE_TAG"
