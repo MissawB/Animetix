@@ -3,10 +3,15 @@ import { render, screen, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { SourceBindingsSection } from '../SourceBindingsSection';
 import { sourceBindingsService } from '../sourceBindingsService';
+import { exploreService } from '../../../explore/services/exploreService';
 import { useAuthStore } from '../../../../store/authStore';
 
 vi.mock('../sourceBindingsService', () => ({
   sourceBindingsService: { list: vi.fn(), discover: vi.fn(), activate: vi.fn() },
+}));
+
+vi.mock('../../../explore/services/exploreService', () => ({
+  exploreService: { getSuwayomiSources: vi.fn() },
 }));
 
 const binding = (over: Record<string, unknown> = {}) => ({
@@ -87,9 +92,17 @@ describe('SourceBindingsSection', () => {
   });
 
   it('déplie une extension et ne sonde que ses langues', async () => {
+    // Catalogue MULTI-extensions : si le filtre du hook disparaissait,
+    // s'inversait ou se cassait, `sv-fr` (une AUTRE extension) se retrouverait
+    // dans le lot envoyé au service — c'est ce que l'assertion finale détecte.
     useAuthStore.setState({ isAuthenticated: true, user: { is_staff: false } as never });
     vi.mocked(sourceBindingsService.list).mockResolvedValue([
       binding({ id: 1, source_name: 'MangaDex', extension_pkg: 'pkg.md', lang: 'en' }),
+    ] as never);
+    vi.mocked(exploreService.getSuwayomiSources).mockResolvedValue([
+      { id: 'md-en', name: 'MangaDex', lang: 'en', pkg: 'pkg.md' },
+      { id: 'md-fr', name: 'MangaDex', lang: 'fr', pkg: 'pkg.md' },
+      { id: 'sv-fr', name: 'Scan VF', lang: 'fr', pkg: 'pkg.scanvf' },
     ] as never);
     vi.mocked(sourceBindingsService.discover).mockResolvedValue({
       bindings: [],
@@ -101,12 +114,9 @@ describe('SourceBindingsSection', () => {
     const bouton = await screen.findByRole('button', { name: /autres langues/i });
     bouton.click();
 
-    await waitFor(() =>
-      expect(sourceBindingsService.discover).toHaveBeenCalledWith(
-        'one-piece',
-        expect.anything(),
-        'pkg.md',
-      ),
-    );
+    await waitFor(() => expect(sourceBindingsService.discover).toHaveBeenCalled());
+    const [, sondees, pkg] = vi.mocked(sourceBindingsService.discover).mock.calls[0];
+    expect(pkg).toBe('pkg.md');
+    expect((sondees as { id: string }[]).map((s) => s.id).sort()).toEqual(['md-en', 'md-fr']);
   });
 });
