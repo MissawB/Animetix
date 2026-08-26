@@ -52,8 +52,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # plateforme sert désormais 580.x (CUDA 13.0), vérifié en prod le 2026-08-25 par
 # `msg="inference compute" library=cuda ... driver=13.0 name="NVIDIA L4"`.
 # 0.5.13 est antérieur à l'architecture `qwen3_5` et ne charge pas qwen3.8.
-# La version ci-dessous est celle validée par le probe GPU (cf. plan Task 1) :
-# elle démarre en `library=cuda` sur cette plateforme exacte.
+# La version ci-dessous n'a été validée par AUCUN probe : le job de la Task 1 du
+# plan n'a jamais été exécuté. Ce fichier a affirmé le contraire trois lignes
+# au-dessus du paragraphe qui disait l'inverse ; la phrase a été retirée le
+# 2026-08-26 plutôt que de laisser choisir entre deux versions du même fait.
 #
 # Cette valeur (0.32.15, dernière release réelle d'Ollama au 2026-08-19) reste
 # À CONFIRMER par le job probe décrit en Task 1 du plan, qui n'a pas encore été

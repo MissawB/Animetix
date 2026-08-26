@@ -1,0 +1,228 @@
+#!/usr/bin/env python3
+# /// script
+# requires-python = ">=3.10"
+# dependencies = [
+#     "trl>=0.12.0",
+#     "peft>=0.7.0",
+#     "transformers>=4.57.0",
+#     "accelerate>=0.24.0",
+#     "datasets",
+#     "trackio",
+#     "bitsandbytes",
+#     "torch",
+# ]
+# ///
+"""QLoRA SFT of the Otaku expert adapter on Qwen3.8-27B, on a rented GPU box.
+
+Launch it directly on the rented machine (no HF Jobs orchestration for this
+run -- the box is already provisioned and billed by the hour). Use `uv run`,
+NOT a bare `python`: the dependencies above live in a PEP 723 `# /// script`
+block, which only uv honours. A bare `python` on a fresh rented box dies in
+`ModuleNotFoundError: torch` -- after the probe has already pulled 18 GB.
+
+    HF_TOKEN=... SMOKE=1 uv run scripts/training/train_otaku_qwen38.py   # fumee
+    HF_TOKEN=... uv run scripts/training/train_otaku_qwen38.py           # reel
+
+Two things this script used to get wrong, both of which silently produced an
+adapter nobody could serve:
+
+- It pushed to `otaku-qwen-7b-adapter`. The adapter published under that name is
+  a LoRA on unsloth/Qwen2.5-7B-Instruct (see its adapter_config.json) -- a
+  DIFFERENT base from the Qwen3.8-27B this script trains on. A LoRA is bound to
+  its base's architecture, so the artifact could never be loaded onto the model
+  the product actually serves. This run has its own, honestly named repo.
+- `max_steps=100` made every run a smoke test. That is now opt-in via SMOKE=1.
+
+Note on the base: the whole Qwen3.5/3.8 family is natively multimodal
+(Qwen3_5ForConditionalGeneration) -- there is no text-only variant. Verified
+2026-08-26 in `config.json` of `Qwen/Qwen3.8-27B`: architecture
+`Qwen3_5ForConditionalGeneration`, 64 layers, 4 KV heads, head_dim 256. That is
+fine for a text SFT: the vision tower uses fused `qkv`/`proj`/`linear_fc*`
+modules, so the LoRA target_modules below (`q_proj`, `gate_proj`, ...) match
+the language tower only and leave the vision encoder untouched.
+"""
+
+import json
+import os
+
+import torch
+import trackio
+from datasets import load_dataset
+from peft import LoraConfig
+from transformers import BitsAndBytesConfig
+from trl import SFTConfig, SFTTrainer
+
+BASE_MODEL = os.getenv("BASE_MODEL", "Qwen/Qwen3.8-27B")
+DATASET = os.getenv("DATASET", "MissawB/otaku-expert-dataset")
+HUB_MODEL_ID = os.getenv("HUB_MODEL_ID", "MissawB/otaku-qwen38-27b-adapter")
+# Le jeu retenu est le PREMIER element de la barriere d'evaluation (spec §2).
+# Doit rester egal a HELD_OUT_DEFAULT dans evaluate_otaku_adapter.py.
+HELD_OUT_PATH = os.getenv("HELD_OUT_PATH", "otaku-heldout.jsonl")
+# A smoke run proves the model loads, the collator accepts our text-only
+# samples and a step runs -- before committing to the 25h real run. On a
+# rented-by-the-hour box the hour is paid either way; what SMOKE buys is not
+# money, it is catching a load/collator/config failure before those 25h start.
+SMOKE = os.getenv("SMOKE", "").strip().lower() in ("1", "true", "yes")
+
+# Le CLI `hf` de ce poste est authentifie en svc-n8n (lecture seule). Le jeton
+# d'ecriture MissawB ne vit que dans l'environnement. On le lit ICI et on le
+# passe explicitement a TRL : sans ca, push_to_hub echoue a la FIN d'un
+# entrainement de 25 h deja paye.
+HF_TOKEN = os.getenv("HF_TOKEN")
+if not SMOKE and not HF_TOKEN:
+    raise SystemExit(
+        "HF_TOKEN absent. L'entrainement irait au bout puis echouerait a la "
+        "publication. Exporte le jeton d'ecriture MissawB avant de lancer."
+    )
+
+SYSTEM_FR = (
+    "Tu es Animetix, un expert absolu de la culture otaku, des mangas et des "
+    "anime japonais. Tu reponds de maniere tres complete et precise en francais."
+)
+SYSTEM_EN = (
+    "You are Animetix, an absolute expert in otaku culture, Japanese manga and "
+    "anime. You answer in a very comprehensive and precise manner in English."
+)
+
+print(f"Otaku SFT — base={BASE_MODEL} dataset={DATASET} smoke={SMOKE}")
+
+dataset = load_dataset(DATASET, split="train")
+print(f"Dataset loaded: {len(dataset)} examples.")
+
+
+def to_messages(item):
+    """Conversational format: TRL applies the model's chat template itself.
+
+    The previous version pre-rendered the template into a `text` field. Letting
+    TRL do it keeps us compatible with the VLM collator this base requires.
+    """
+    system = SYSTEM_EN if item.get("language") == "English" else SYSTEM_FR
+    messages = [{"role": "system", "content": system}]
+
+    if item.get("turns"):
+        for turn in item["turns"]:
+            messages.append({"role": "user", "content": turn["user"]})
+            messages.append({"role": "assistant", "content": turn["assistant"]})
+    else:
+        user_content = item["instruction"]
+        if item.get("input"):
+            label = "Context" if item.get("language") == "English" else "Contexte"
+            user_content = f"{item['instruction']}\n\n{label} : {item['input']}"
+        messages.append({"role": "user", "content": user_content})
+        messages.append({"role": "assistant", "content": item["output"]})
+
+    return {"messages": messages}
+
+
+if SMOKE:
+    dataset = dataset.select(range(256))
+
+dataset = dataset.map(to_messages, remove_columns=dataset.column_names)
+split = dataset.train_test_split(test_size=0.02, seed=42)
+train_dataset, eval_dataset = split["train"], split["test"]
+print(f"   train={len(train_dataset)}  eval={len(eval_dataset)}")
+
+# Le passer au seul `eval_dataset` de TRL ne le rend accessible a PERSONNE une
+# fois le run termine : la barriere de la Task 3 en avait besoin et retombait
+# sur trois questions codees en dur. On le persiste donc a cote de
+# l'adaptateur. Ecrit AVANT l'entrainement : si le run casse en cours, le jeu
+# retenu existe deja et une reprise sur checkpoint reste evaluable.
+with open(HELD_OUT_PATH, "w", encoding="utf-8") as fh:
+    for row in eval_dataset:
+        fh.write(json.dumps(row, ensure_ascii=False) + "\n")
+print(f"   jeu retenu persiste dans {HELD_OUT_PATH}")
+
+# 4-bit QLoRA: a 27B base does not fit an a100 40GB in fp16.
+bnb_config = BitsAndBytesConfig(
+    load_in_4bit=True,
+    bnb_4bit_quant_type="nf4",
+    bnb_4bit_use_double_quant=True,
+    bnb_4bit_compute_dtype=torch.bfloat16,
+)
+
+config = SFTConfig(
+    output_dir="otaku-qwen38-27b-adapter",
+    push_to_hub=not SMOKE,
+    hub_model_id=HUB_MODEL_ID,
+    hub_token=HF_TOKEN,
+    hub_strategy="every_save",
+    num_train_epochs=1,
+    max_steps=5 if SMOKE else -1,
+    # 27B en 4-bit sur A100 40 Go : le lot par device descend, l'accumulation
+    # monte pour garder un lot effectif de 32.
+    per_device_train_batch_size=1,
+    gradient_accumulation_steps=32,
+    # Borne EXPLICITE. Sans elle, le pic memoire depend de l'exemple le plus
+    # long du jeu : un debordement peut survenir des heures apres le depart, sur
+    # un run paye a l'heure. 4096 n'est pas arbitraire -- c'est le `num_ctx` que
+    # deploy/Dockerfile.llm sert (garde du budget VRAM, 256 KiB par token sur
+    # cette base) ; entrainer au-dela apprendrait des longueurs que le service
+    # ne peut pas reproduire.
+    max_length=4096,
+    gradient_checkpointing=True,
+    learning_rate=2e-4,
+    warmup_ratio=0.1,
+    lr_scheduler_type="cosine",
+    logging_steps=10,
+    save_strategy="steps",
+    save_steps=250,
+    save_total_limit=2,
+    eval_strategy="no" if SMOKE else "steps",
+    eval_steps=250,
+    bf16=True,
+    report_to="trackio",
+    project="animetix-expert",
+    run_name="qwen38-27b-otaku-sft" + ("-smoke" if SMOKE else ""),
+    # In current TRL these belong to the CONFIG, not to the trainer: passing
+    # model_init_kwargs= to SFTTrainer raises TypeError.
+    model_init_kwargs={
+        "quantization_config": bnb_config,
+        "dtype": torch.bfloat16,
+        "trust_remote_code": True,
+    },
+)
+
+peft_config = LoraConfig(
+    r=16,
+    lora_alpha=32,
+    lora_dropout=0.05,
+    bias="none",
+    task_type="CAUSAL_LM",
+    # Language tower only -- the vision blocks use fused qkv/proj/linear_fc names
+    # and are deliberately not matched here.
+    target_modules=[
+        "q_proj",
+        "k_proj",
+        "v_proj",
+        "o_proj",
+        "gate_proj",
+        "up_proj",
+        "down_proj",
+    ],
+)
+
+trainer = SFTTrainer(
+    model=BASE_MODEL,
+    train_dataset=train_dataset,
+    eval_dataset=None if SMOKE else eval_dataset,
+    peft_config=peft_config,
+    args=config,
+)
+
+trainer.train()
+
+# INCONDITIONNEL, et avant toute publication. Deux pannes distinctes :
+# - en fumee, `max_steps=5` avec `save_steps=250` ne declenche AUCUN
+#   checkpoint : sans cette ligne, `output_dir` reste vide et la conversion
+#   GGUF du probe echoue apres le pull de 18 Go et les ~54 Go de safetensors ;
+# - sur le run reel, si `push_to_hub()` echoue (401), 25 h payees ne
+#   survivraient que dans le dernier checkpoint a 250 pas.
+trainer.save_model()
+print(f"Adaptateur ecrit dans {config.output_dir}")
+
+if not SMOKE:
+    print(f"Pushing adapter to {HUB_MODEL_ID}...")
+    trainer.push_to_hub()
+
+trackio.finish()
+print("Done.")
