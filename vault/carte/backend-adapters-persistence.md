@@ -2,7 +2,7 @@
 
 # backend/adapters/persistence
 
-Couche **backend** - 29 fichiers, 3481 lignes.
+Couche **backend** - 29 fichiers, 3487 lignes.
 
 ## Fichiers
 
@@ -17,7 +17,7 @@ Couche **backend** - 29 fichiers, 3481 lignes.
 - `backend/adapters/persistence/django_gold_dataset_adapter.py` (132 l.)
 - `backend/adapters/persistence/django_manga_category_repository_adapter.py` (106 l.)
 - `backend/adapters/persistence/django_manga_progress_repository_adapter.py` (208 l.)
-- `backend/adapters/persistence/django_manga_repository_adapter.py` (58 l.)
+- `backend/adapters/persistence/django_manga_repository_adapter.py` (64 l.)
 - `backend/adapters/persistence/django_profile_adapter.py` (42 l.)
 - `backend/adapters/persistence/django_repository_adapter.py` (260 l.)
 - `backend/adapters/persistence/django_safety_adapter.py` (91 l.)

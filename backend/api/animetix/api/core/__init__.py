@@ -10,6 +10,11 @@ from .config import *  # noqa: F401, F403
 from .library_backup import *  # noqa: F401, F403
 from .library_migration import *  # noqa: F401, F403
 from .manga import *  # noqa: F401, F403
+from .manga.source_bindings import (  # noqa: F401
+    MangaSourceBindingActivateView,
+    MangaSourceBindingDiscoverView,
+    MangaSourceBindingListView,
+)
 from .media import *  # noqa: F401, F403
 from .suwayomi import *  # noqa: F401, F403
 from .suwayomi_downloads import *  # noqa: F401, F403

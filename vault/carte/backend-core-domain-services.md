@@ -2,7 +2,7 @@
 
 # backend/core/domain/services
 
-Couche **backend** - 88 fichiers, 14572 lignes.
+Couche **backend** - 90 fichiers, 14902 lignes.
 
 ## Fichiers
 
@@ -50,7 +50,7 @@ Couche **backend** - 88 fichiers, 14572 lignes.
 - `backend/core/domain/services/long_term_memory_service.py` (83 l.)
 - `backend/core/domain/services/manga_category_service.py` (134 l.)
 - `backend/core/domain/services/manga_progress_service.py` (210 l.)
-- `backend/core/domain/services/manga_service.py` (153 l.)
+- `backend/core/domain/services/manga_service.py` (174 l.)
 - `backend/core/domain/services/manga_tracker_service.py` (161 l.)
 - `backend/core/domain/services/media_sync_service.py` (33 l.)
 - `backend/core/domain/services/multi_agent_bus.py` (233 l.)
@@ -78,6 +78,8 @@ Couche **backend** - 88 fichiers, 14572 lignes.
 - `backend/core/domain/services/semantic_cache_service.py` (67 l.)
 - `backend/core/domain/services/similarity_service.py` (100 l.)
 - `backend/core/domain/services/sota_benchmark_service.py` (98 l.)
+- `backend/core/domain/services/source_activation_service.py` (123 l.)
+- `backend/core/domain/services/source_discovery_service.py` (186 l.)
 - `backend/core/domain/services/spatial_audio_service.py` (49 l.)
 - `backend/core/domain/services/spatial_computing_service.py` (84 l.)
 - `backend/core/domain/services/star_mlops_service.py` (118 l.)

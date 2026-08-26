@@ -86,6 +86,8 @@
 | `core.similarity_service` | Singleton | `LazyClass('core.domain.services.similarity_service', 'SimilarityService')` |
 | `core.sota_benchmark_service` | Singleton | `LazyClass('core.domain.services.sota_benchmark_service', 'SOTABenchmarkService')` |
 | `core.soundscape_service` | Singleton | `LazyClass('core.domain.services.creative.soundscape', 'SoundscapeGenerationSe...` |
+| `core.source_activation_service` | Singleton | `LazyClass('core.domain.services.source_activation_service', 'SourceActivation...` |
+| `core.source_discovery_service` | Singleton | `LazyClass('core.domain.services.source_discovery_service', 'SourceDiscoverySe...` |
 | `core.spatial_computing_service` | Singleton | `LazyClass('core.domain.services.spatial_computing_service', 'SpatialComputing...` |
 | `core.star_mlops_service` | Singleton | `LazyClass('core.domain.services.star_mlops_service', 'StarMLOpsDomainService')` |
 | `core.star_reasoner_service` | Singleton | `LazyClass('core.domain.services.star_reasoner_service', 'StarReasonerService')` |
@@ -171,6 +173,8 @@
 | `backend/api/animetix/api/core/manga/favorites.py` | `core.manga_service` |
 | `backend/api/animetix/api/core/manga/favorites.py` | `persistence.suwayomi_adapter` |
 | `backend/api/animetix/api/core/manga/progress.py` | `core.manga_progress_service` |
+| `backend/api/animetix/api/core/manga/source_bindings.py` | `core.source_activation_service` |
+| `backend/api/animetix/api/core/manga/source_bindings.py` | `core.source_discovery_service` |
 | `backend/api/animetix/api/core/manga/trackers.py` | `core.manga_tracker_service` |
 | `backend/api/animetix/api/core/media.py` | `core.catalog_service` |
 | `backend/api/animetix/api/core/media.py` | `core.guardrail_service` |

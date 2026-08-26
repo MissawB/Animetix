@@ -2540,6 +2540,20 @@ paths:
       responses:
         '200':
           description: No response body
+  /api/v1/manga/source-bindings/{binding_id}/activate/:
+    post:
+      operationId: api_v1_manga_source_bindings_activate_create
+      parameters:
+      - in: path
+        name: binding_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
   /api/v1/market/wiki/:
     get:
       operationId: api_v1_market_wiki_retrieve
@@ -2807,6 +2821,38 @@ paths:
     post:
       operationId: api_v1_media_Manga_progress_mark_read_create
       description: Marque un ou plusieurs chapitres comme lus / non lus.
+      parameters:
+      - in: path
+        name: media_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+  /api/v1/media/Manga/{media_id}/source-bindings/:
+    get:
+      operationId: api_v1_media_Manga_source_bindings_retrieve
+      description: Public, et sans un seul appel à Suwayomi.
+      parameters:
+      - in: path
+        name: media_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - api
+      security:
+      - {}
+      responses:
+        '200':
+          description: No response body
+  /api/v1/media/Manga/{media_id}/source-bindings/discover/:
+    post:
+      operationId: api_v1_media_Manga_source_bindings_discover_create
+      description: 'La découverte réveille la machine : elle exige un compte.'
       parameters:
       - in: path
         name: media_id
