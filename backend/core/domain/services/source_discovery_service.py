@@ -18,6 +18,13 @@ logger = logging.getLogger("animetix.manga.discovery")
 # noyer un Suwayomi qui tourne sur une machine à 2 vCPU.
 _MAX_WORKERS = 8
 
+# Une source française indexe « L'Attaque des Titans » là où le catalogue
+# porte « Shingeki no Kyojin » : le titre principal ne rend alors rien, et un
+# titre alternatif sert de requête de repli. Sans plafond, une fiche à vingt
+# titres alternatifs multiplierait par vingt le coût d'une découverte, sur une
+# machine qui se réveille pour l'occasion.
+_MAX_FALLBACK_QUERIES = 3
+
 
 class TooManySourcesError(ValueError):
     """Le client a demandé plus de sources que le plafond."""
@@ -45,14 +52,14 @@ class SourceDiscoveryService:
             return {"bindings": [], "suggestions": [], "unreachable": []}
 
         known_titles = self._known_titles(manga)
+        queries = self._queries(manga)
         bindings: List[Dict[str, Any]] = []
         suggestions: List[Dict[str, Any]] = []
         unreachable: List[Dict[str, Any]] = []
 
         with ThreadPoolExecutor(max_workers=_MAX_WORKERS) as pool:
             futures = {
-                pool.submit(self._search, source, manga.title): source
-                for source in sources
+                pool.submit(self._search, source, queries): source for source in sources
             }
             for future in as_completed(futures):
                 source = futures[future]
@@ -76,11 +83,47 @@ class SourceDiscoveryService:
             "unreachable": unreachable,
         }
 
-    def _search(self, source: Dict[str, Any], query: str) -> List[Dict[str, Any]]:
-        response = self.suwayomi_adapter.search_manga(
-            source_id=str(source.get("id")), query=query, page=1
-        )
-        return (response or {}).get("mangas") or []
+    @staticmethod
+    def _queries(manga: Any) -> List[str]:
+        """Le titre principal, puis jusqu'à trois titres alternatifs en repli.
+
+        Repris dans l'ordre où ils sont posés sur la fiche : le premier qui
+        rend un résultat non vide arrête la recherche (voir `_search`).
+        """
+        queries: List[str] = []
+        primary = getattr(manga, "title", None)
+        if primary:
+            queries.append(primary)
+
+        fallback_count = 0
+        for alt in getattr(manga, "alternative_titles", None) or []:
+            if fallback_count >= _MAX_FALLBACK_QUERIES:
+                break
+            if not alt:
+                continue
+            queries.append(alt)
+            fallback_count += 1
+
+        return queries
+
+    def _search(
+        self, source: Dict[str, Any], queries: List[str]
+    ) -> List[Dict[str, Any]]:
+        """Essaie chaque requête dans l'ordre, s'arrête à la première non vide.
+
+        Une réponse non vide signifie que la source a répondu — qu'elle ait ou
+        non l'œuvre se décide ensuite dans `_classify` par comparaison des
+        titres, pas ici. Insister avec un autre titre à ce stade ne ferait que
+        coûter une requête réseau pour rien.
+        """
+        for query in queries:
+            response = self.suwayomi_adapter.search_manga(
+                source_id=str(source.get("id")), query=query, page=1
+            )
+            candidates = (response or {}).get("mangas") or []
+            if candidates:
+                return candidates
+        return []
 
     @staticmethod
     def _known_titles(manga: Any) -> List[Optional[str]]:

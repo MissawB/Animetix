@@ -169,3 +169,78 @@ def test_une_fiche_inconnue_ne_cherche_rien(db):
 
     assert result["bindings"] == []
     adapter.search_manga.assert_not_called()
+
+
+@pytest.mark.django_db
+def test_un_titre_alternatif_sert_de_REQUETE_quand_le_principal_ne_rend_rien(manga):
+    """Le cas qui vaut la fonctionnalite pour un site francophone : les sources
+    FR indexent le titre francais, le catalogue porte le romaji."""
+    appels = []
+
+    def search(source_id, **kwargs):
+        appels.append(kwargs.get("query"))
+        if kwargs.get("query") == "Wan Pisu":
+            return {"mangas": [{"id": "42", "title": "Wan Pisu"}]}
+        return {"mangas": []}
+
+    adapter = MagicMock()
+    adapter.search_manga.side_effect = search
+    repository = MagicMock()
+    repository.get_manga.return_value = manga
+    service = SourceDiscoveryService(
+        suwayomi_adapter=adapter, manga_repository=repository
+    )
+
+    result = service.discover("one-piece", SOURCES[:1])
+
+    assert "One Piece" in appels and "Wan Pisu" in appels
+    assert len(result["bindings"]) == 1
+
+
+@pytest.mark.django_db
+def test_aucun_repli_si_la_source_a_DEJA_repondu(manga):
+    """Une liste non vide dont rien ne correspond signifie que la source a
+    repondu et n'a pas l'oeuvre. Insister ne ferait que couter."""
+    appels = []
+
+    def search(source_id, **kwargs):
+        appels.append(kwargs.get("query"))
+        return {"mangas": [{"id": "99", "title": "Autre Oeuvre"}]}
+
+    adapter = MagicMock()
+    adapter.search_manga.side_effect = search
+    repository = MagicMock()
+    repository.get_manga.return_value = manga
+    service = SourceDiscoveryService(
+        suwayomi_adapter=adapter, manga_repository=repository
+    )
+
+    service.discover("one-piece", SOURCES[:1])
+
+    assert appels == ["One Piece"]
+
+
+@pytest.mark.django_db
+def test_les_replis_sont_plafonnes(manga):
+    """Sans plafond, une fiche a vingt titres alternatifs multiplierait par
+    vingt le cout d'une decouverte, sur une machine reveillee pour l'occasion."""
+    manga.alternative_titles = [f"Titre {i}" for i in range(20)]
+    manga.save()
+    appels = []
+
+    def search(source_id, **kwargs):
+        appels.append(kwargs.get("query"))
+        return {"mangas": []}
+
+    adapter = MagicMock()
+    adapter.search_manga.side_effect = search
+    repository = MagicMock()
+    repository.get_manga.return_value = manga
+    service = SourceDiscoveryService(
+        suwayomi_adapter=adapter, manga_repository=repository
+    )
+
+    service.discover("one-piece", SOURCES[:1])
+
+    # 1 requete principale + 3 replis au maximum
+    assert len(appels) <= 4
