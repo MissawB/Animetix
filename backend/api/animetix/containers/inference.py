@@ -124,6 +124,11 @@ class InferenceContainer(containers.DeclarativeContainer):
         api_url=os.getenv("LLM_API_URL", ""),
         api_key=settings.LLM_API_KEY,
         vision_api_url=os.getenv("BRAIN_API_URL", ""),
+        # La CLÉ suit la destination (revue finale, 2026-08-26). Les deux
+        # images ne montent pas le même secret : l'image LLM valide contre
+        # LLM_API_KEY, l'image vision contre BRAIN_API_KEY. Envoyer la clé du
+        # LLM au brain, c'est un 401 sur les 28 routes vision.
+        vision_api_key=settings.BRAIN_API_KEY,
     )
 
     compact_reasoning_adapter = providers.Singleton(
