@@ -12,7 +12,7 @@ sys.path.insert(
     0, str(pathlib.Path(__file__).resolve().parents[2] / "scripts" / "training")
 )
 
-from evaluate_otaku_adapter import detect_corruption
+from evaluate_otaku_adapter import detect_corruption, verdict
 
 
 def test_flags_digits_glued_to_words():
@@ -44,3 +44,34 @@ def test_accepts_domain_sigles_and_ordinals():
         detect_corruption("Le 1er episode de la 2e saison est en 4K, avec OP2 et ED1.")
         == []
     )
+
+
+def test_accepts_french_decimals_and_grouped_numbers():
+    """Une decimale a la francaise est du vocabulaire courant pour un expert qui
+    cite une note, un tirage ou une heure de diffusion. La branche `[:,;][0-9]`
+    signalait les trois phrases ci-dessous, et `ft_bad > 0` declenchait NO-GO :
+    la barriere refusait un adaptateur sain des qu'il citait un chiffre."""
+    assert detect_corruption("Il obtient la note 8,5 sur 10 sur MyAnimeList.") == []
+    assert detect_corruption("Le premier tome s'est vendu a 12,000 exemplaires.") == []
+    assert detect_corruption("Il est diffuse a 23:30 sur Tokyo MX.") == []
+
+
+def test_still_flags_punctuation_glued_digits_that_are_not_decimals():
+    """L'exclusion vise les chiffres ENCADRES par des chiffres, pas la
+    signature de juillet : « les suivantes :23 ans » reste de la corruption."""
+    assert "digits_glued_to_words" in detect_corruption("les suivantes :23 ans")
+    assert "digits_glued_to_words" in detect_corruption("le studio ,4 ans plus tard")
+
+
+def test_the_corruption_verdict_is_comparative_like_the_accuracy_one():
+    """`ft_bad > 0` rendait NO-GO des qu'une seule reponse portait un motif,
+    meme si le stock en portait autant -- et `stock_bad` etait calcule sans
+    jamais servir. La barriere ne pouvait pas constater que le mode d'echec
+    vient de la BASE et non du fine-tune."""
+    assert verdict(stock_ok=3, stock_bad=2, ft_ok=3, ft_bad=2)[0] == 0
+    assert verdict(stock_ok=3, stock_bad=1, ft_ok=3, ft_bad=2)[0] == 1
+
+
+def test_the_accuracy_verdict_stays_comparative():
+    assert verdict(stock_ok=3, stock_bad=0, ft_ok=2, ft_bad=0)[0] == 1
+    assert verdict(stock_ok=2, stock_bad=0, ft_ok=3, ft_bad=0)[0] == 0

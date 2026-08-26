@@ -55,7 +55,14 @@ STOCK_TAG = _dockerfile_arg("OLLAMA_MODEL", "qwen3.8:27b")
 # vocabulaire anime courant, pas de la corruption. La branche
 # chiffre-puis-lettre a ete retiree pour la meme raison : elle attrapait
 # "1er episode" et "2e saison".
-_GLUED_DIGITS = re.compile(r"(?:[A-Za-zÀ-ÿ]{4,}[0-9])|(?:[:,;][0-9])")
+#
+# La branche ponctuation exclut les chiffres ENCADRES par des chiffres
+# (lookbehind `(?<![0-9])`) : "note 8,5", "12,000 exemplaires", "23:30 sur
+# Tokyo MX" sont des decimales, des groupements de milliers et des heures --
+# du vocabulaire courant pour un expert qui cite une note ou une grille de
+# diffusion, pas la signature de juillet. Sans cette exclusion, un adaptateur
+# sain se faisait refuser des qu'il citait un chiffre.
+_GLUED_DIGITS = re.compile(r"(?:[A-Za-zÀ-ÿ]{4,}[0-9])|(?:(?<![0-9])[:,;][0-9])")
 
 # Questions a reponse connue. La premiere est celle sur laquelle juillet a
 # echoue : elle reste en tete, comme temoin.
@@ -106,6 +113,29 @@ def score(base_url: str, model: str) -> tuple[int, int]:
     return correct, corrupted
 
 
+def verdict(stock_ok: int, stock_bad: int, ft_ok: int, ft_bad: int) -> tuple[int, str]:
+    """(code de sortie, message) du go/no-go.
+
+    Les DEUX axes sont comparatifs. `ft_bad > 0` rendait NO-GO des qu'une seule
+    reponse portait un motif, meme quand le stock en portait autant : la
+    barriere ne pouvait pas constater que le mode d'echec vient de la BASE et
+    non du fine-tune -- `stock_bad` etait d'ailleurs calcule sans jamais servir.
+    Un modele peut etre correct ET corrompu dans sa formulation, c'etait le cas
+    en juillet : les deux conditions restent independantes.
+    """
+    if ft_bad > stock_bad:
+        return 1, (
+            f"NO-GO : le fine-tune est plus corrompu que le stock "
+            f"({ft_bad} contre {stock_bad})."
+        )
+    if ft_ok < stock_ok:
+        return 1, (
+            f"NO-GO : le fine-tune fait moins bien que le stock "
+            f"({ft_ok} contre {stock_ok})."
+        )
+    return 0, "GO : le fine-tune est servable."
+
+
 def main() -> int:
     p = argparse.ArgumentParser()
     p.add_argument("--base-url", default="http://127.0.0.1:11434")
@@ -121,16 +151,9 @@ def main() -> int:
     print(f"\nstock     : {stock_ok}/{len(PROBES)} corrects, {stock_bad} corrompues")
     print(f"fine-tune : {ft_ok}/{len(PROBES)} corrects, {ft_bad} corrompues")
 
-    # Go/no-go. Deux conditions, pas une : un modele peut etre correct ET
-    # corrompu dans sa formulation, c'etait le cas en juillet.
-    if ft_bad > 0:
-        print("\nNO-GO : corruption detectee dans les reponses du fine-tune.")
-        return 1
-    if ft_ok < stock_ok:
-        print("\nNO-GO : le fine-tune fait moins bien que le stock.")
-        return 1
-    print("\nGO : le fine-tune est servable.")
-    return 0
+    code, message = verdict(stock_ok, stock_bad, ft_ok, ft_bad)
+    print(f"\n{message}")
+    return code
 
 
 if __name__ == "__main__":
