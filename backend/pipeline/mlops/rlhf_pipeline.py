@@ -22,26 +22,36 @@ from core.utils.security import safe_http_request  # noqa: E402
 
 
 def monitor_inference_health():
-    """Surveille la latence et la disponibilité de l'API Brain (Inférence)."""
-    brain_url = os.getenv("BRAIN_API_URL")
-    brain_api_key = os.getenv("BRAIN_API_KEY", "dev-insecure-key-animetix-2026")
-    if not brain_url:
-        return "⚠️ BRAIN_API_URL non configuré."
+    """Surveille la latence et la disponibilité du service de GÉNÉRATION.
+
+    Cette sonde POST `/generate` : depuis l'extraction du LLM (2026-08-26),
+    cette route n'est servie que par `animetix-llm`. Le brain répond 503 en la
+    nommant. Restée sur l'URL du brain, cette fonction aurait produit un 503
+    permanent ET ~24 réveils de GPU par jour -- elle tourne dans le workflow
+    HORAIRE (`pipeline_tasks.py`), là où une panne est avalée par les logs.
+    """
+    llm_url = os.getenv("LLM_API_URL")
+    # LLM_API_KEY d'abord (c'est animetix-llm qui sert /generate et valide
+    # contre elle) ; repli sur BRAIN_API_KEY pour les environnements où seul
+    # l'ancien secret est monté.
+    llm_api_key = os.getenv("LLM_API_KEY") or os.getenv(
+        "BRAIN_API_KEY", "dev-insecure-key-animetix-2026"
+    )
+    if not llm_url:
+        return "⚠️ LLM_API_URL non configuré."
 
     start_time = time.time()
     try:
         # On teste une génération simple via safe_http_request
         # Assurez-vous que l'URL se termine par /generate
         actual_url = (
-            f"{brain_url}/generate"
-            if not brain_url.endswith("/generate")
-            else brain_url
+            f"{llm_url}/generate" if not llm_url.endswith("/generate") else llm_url
         )
         res = safe_http_request(
             "POST",
             actual_url,
             json={"prompt": "ping", "system_prompt": "Répond uniquement 'pong'"},
-            headers={"X-API-Key": brain_api_key},
+            headers={"X-API-Key": llm_api_key},
             timeout=10,
             allow_internal=True,
         )

@@ -17,6 +17,12 @@ TEXT_GENERATING_MODULES = [
     "backend/pipeline/evaluation/eval_ragas.py",
     "backend/pipeline/evaluation/compare_models_wandb.py",
     "backend/pipeline/mlops/evaluation_metrics.py",
+    # Septième appelant, oublié de la première passe (revue finale,
+    # 2026-08-26) : `monitor_inference_health` POST /generate et tourne dans le
+    # workflow HORAIRE (`pipeline_tasks.py`). Laissé sur le brain, c'était un
+    # 503 permanent ET ~24 réveils de GPU par jour pour une sonde qui ne peut
+    # plus réussir.
+    "backend/pipeline/mlops/rlhf_pipeline.py",
 ]
 
 
