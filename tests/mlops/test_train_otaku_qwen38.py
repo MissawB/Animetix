@@ -109,3 +109,30 @@ def test_a_held_out_split_is_reserved_for_the_evaluation_gate():
     n'a jamais vus. Une graine fixe rend la découpe reproductible."""
     assert "train_test_split" in SCRIPT
     assert "seed=42" in SCRIPT
+
+
+def test_the_held_out_split_is_persisted_where_the_gate_can_read_it():
+    """Le split partait dans l'`eval_dataset` de TRL et n'était persisté nulle
+    part : une fois le run terminé, ces ~788 exemples n'existaient plus pour
+    personne, et la barrière retombait sur 3 questions codées en dur."""
+    assert 'HELD_OUT_PATH = os.getenv("HELD_OUT_PATH"' in SCRIPT
+    tail = SCRIPT[SCRIPT.index("train_test_split") :]
+    assert "open(HELD_OUT_PATH" in tail, "le jeu retenu n'est écrit nulle part"
+    assert "json.dumps" in tail
+
+
+def test_the_gate_reads_the_file_the_training_writes():
+    """Deux constantes, deux fichiers : sans garde elles divergent, et la
+    barrière chercherait un jeu retenu que rien ne produit."""
+    evaluator = (
+        pathlib.Path(__file__).resolve().parents[2]
+        / "scripts"
+        / "training"
+        / "evaluate_otaku_adapter.py"
+    ).read_text(encoding="utf-8")
+    produced = re.search(
+        r'HELD_OUT_PATH = os\.getenv\(\s*"HELD_OUT_PATH",\s*"(?P<path>[^"]+)"', SCRIPT
+    )
+    consumed = re.search(r'HELD_OUT_DEFAULT = "(?P<path>[^"]+)"', evaluator)
+    assert produced and consumed
+    assert produced.group("path") == consumed.group("path")

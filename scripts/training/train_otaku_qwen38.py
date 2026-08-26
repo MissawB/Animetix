@@ -42,6 +42,7 @@ modules, so the LoRA target_modules below (`q_proj`, `gate_proj`, ...) match
 the language tower only and leave the vision encoder untouched.
 """
 
+import json
 import os
 
 import torch
@@ -54,6 +55,9 @@ from trl import SFTConfig, SFTTrainer
 BASE_MODEL = os.getenv("BASE_MODEL", "Qwen/Qwen3.8-27B")
 DATASET = os.getenv("DATASET", "MissawB/otaku-expert-dataset")
 HUB_MODEL_ID = os.getenv("HUB_MODEL_ID", "MissawB/otaku-qwen38-27b-adapter")
+# Le jeu retenu est le PREMIER element de la barriere d'evaluation (spec §2).
+# Doit rester egal a HELD_OUT_DEFAULT dans evaluate_otaku_adapter.py.
+HELD_OUT_PATH = os.getenv("HELD_OUT_PATH", "otaku-heldout.jsonl")
 # A smoke run proves the model loads, the collator accepts our text-only
 # samples and a step runs -- before committing to the 25h real run. On a
 # rented-by-the-hour box the hour is paid either way; what SMOKE buys is not
@@ -117,6 +121,16 @@ dataset = dataset.map(to_messages, remove_columns=dataset.column_names)
 split = dataset.train_test_split(test_size=0.02, seed=42)
 train_dataset, eval_dataset = split["train"], split["test"]
 print(f"   train={len(train_dataset)}  eval={len(eval_dataset)}")
+
+# Le passer au seul `eval_dataset` de TRL ne le rend accessible a PERSONNE une
+# fois le run termine : la barriere de la Task 3 en avait besoin et retombait
+# sur trois questions codees en dur. On le persiste donc a cote de
+# l'adaptateur. Ecrit AVANT l'entrainement : si le run casse en cours, le jeu
+# retenu existe deja et une reprise sur checkpoint reste evaluable.
+with open(HELD_OUT_PATH, "w", encoding="utf-8") as fh:
+    for row in eval_dataset:
+        fh.write(json.dumps(row, ensure_ascii=False) + "\n")
+print(f"   jeu retenu persiste dans {HELD_OUT_PATH}")
 
 # 4-bit QLoRA: a 27B base does not fit an a100 40GB in fp16.
 bnb_config = BitsAndBytesConfig(

@@ -5,6 +5,7 @@ Sortie reelle de `otaku-qwen:7b` a l'epoque : « Le heros est Izanagi Eikichi1
 incontournable22 ». Chiffres colles aux mots, noms propres inventes.
 """
 
+import json
 import pathlib
 import re
 import sys
@@ -17,6 +18,9 @@ from evaluate_otaku_adapter import (  # noqa: E402
     SYSTEM_FR,
     build_request_body,
     detect_corruption,
+    load_held_out_prompts,
+    main,
+    resolve_held_out,
     verdict,
 )
 
@@ -115,3 +119,58 @@ def test_the_system_prompt_matches_the_training_one_verbatim():
     assert _system_fr_of(root / "evaluate_otaku_adapter.py") == _system_fr_of(
         root / "train_otaku_qwen38.py"
     )
+
+
+def _write_held_out(tmp_path: pathlib.Path, count: int) -> pathlib.Path:
+    path = tmp_path / "held.jsonl"
+    with path.open("w", encoding="utf-8") as fh:
+        for i in range(count):
+            fh.write(
+                json.dumps(
+                    {
+                        "messages": [
+                            {"role": "system", "content": "Tu es Animetix."},
+                            {"role": "user", "content": f"Question numero {i} ?"},
+                            {"role": "assistant", "content": f"Reponse {i}."},
+                        ]
+                    },
+                    ensure_ascii=False,
+                )
+                + "\n"
+            )
+    return path
+
+
+def test_held_out_prompts_are_the_user_turns_of_the_reserved_split(tmp_path):
+    """Le split 2 % partait dans l'eval_dataset de TRL et n'etait persiste nulle
+    part : la barriere reposait sur 3 questions codees en dur, alors que la spec
+    fait du jeu retenu son PREMIER element."""
+    prompts = load_held_out_prompts(_write_held_out(tmp_path, 30), 5)
+    assert len(prompts) == 5
+    assert all(p.startswith("Question numero ") for p in prompts)
+
+
+def test_held_out_sampling_is_deterministic(tmp_path):
+    """Un go/no-go a 25 h ne doit pas dependre du tirage."""
+    path = _write_held_out(tmp_path, 30)
+    assert load_held_out_prompts(path, 5) == load_held_out_prompts(path, 5)
+
+
+def test_held_out_sampling_takes_everything_when_asked_more_than_available(tmp_path):
+    assert len(load_held_out_prompts(_write_held_out(tmp_path, 4), 50)) == 4
+
+
+def test_the_barrier_refuses_to_run_without_the_reserved_set(tmp_path):
+    """Absence du fichier = arret AVANT tout appel reseau, avec un message qui
+    nomme le producteur. Une barriere qui se rabat silencieusement sur 3
+    questions est celle qui a laisse passer juillet."""
+    code = main(["--held-out", str(tmp_path / "absent.jsonl")])
+    assert code == 2
+
+
+def test_the_reserved_set_can_be_waived_only_explicitly(tmp_path):
+    """`--held-out-samples 0` est le seul chemin qui saute le jeu retenu, et il
+    doit etre tape a la main. Toute autre absence est un arret."""
+    absent = str(tmp_path / "absent.jsonl")
+    assert resolve_held_out(absent, 20) is None
+    assert resolve_held_out(absent, 0) == []

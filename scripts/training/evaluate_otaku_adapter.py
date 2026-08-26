@@ -9,10 +9,18 @@ peuvent etre charges successivement -- JAMAIS sur l'instance de production, ou
 
 import argparse
 import json
+import os
 import pathlib
+import random
 import re
 import sys
 import urllib.request
+
+# Doit rester egal a HELD_OUT_PATH dans scripts/training/train_otaku_qwen38.py :
+# c'est ce script-la qui produit le fichier. Le garde
+# tests/mlops/test_train_otaku_qwen38.py echoue si les deux divergent.
+HELD_OUT_DEFAULT = "otaku-heldout.jsonl"
+HELD_OUT_SAMPLES = 40
 
 _DOCKERFILE_LLM = (
     pathlib.Path(__file__).resolve().parents[2] / "deploy" / "Dockerfile.llm"
@@ -63,6 +71,23 @@ STOCK_TAG = _dockerfile_arg("OLLAMA_MODEL", "qwen3.8:27b")
 # diffusion, pas la signature de juillet. Sans cette exclusion, un adaptateur
 # sain se faisait refuser des qu'il citait un chiffre.
 _GLUED_DIGITS = re.compile(r"(?:[A-Za-zÀ-ÿ]{4,}[0-9])|(?:(?<![0-9])[:,;][0-9])")
+
+# ---------------------------------------------------------------------------
+# La barriere a DEUX axes, et le partage n'est evident dans aucun des deux :
+#
+# - le JEU RETENU (2 % du dataset, mis de cote avant l'entrainement, jamais vu
+#   par le modele) donne de la PUISSANCE STATISTIQUE sur l'axe ou juillet a
+#   echoue : la corruption de forme. Des dizaines de reponses reelles au lieu
+#   de trois, sur des questions du domaine et non choisies apres coup. Il ne
+#   peut PAS noter la justesse : personne ne sait juger automatiquement une
+#   reponse libre.
+# - les SONDES a reponse connue verifient les FAITS. Elles sont peu nombreuses
+#   par construction -- il faut connaitre la reponse -- donc sans puissance sur
+#   la forme.
+#
+# Retirer l'un des deux rend la barriere aveugle a une moitie du mode d'echec
+# de juillet, qui etait a la fois faux ET malforme.
+# ---------------------------------------------------------------------------
 
 # Questions a reponse connue. La premiere est celle sur laquelle juillet a
 # echoue : elle reste en tete, comme temoin.
@@ -123,6 +148,64 @@ def ask(base_url: str, model: str, prompt: str) -> str:
         return json.load(res).get("response", "")
 
 
+def load_held_out_prompts(path, count: int, seed: int = 0) -> list[str]:
+    """`count` questions du jeu retenu, tirees de facon deterministe.
+
+    Le fichier est le JSONL ecrit par train_otaku_qwen38.py : une ligne par
+    exemple, au format conversationnel de TRL. On n'en garde que le premier
+    tour utilisateur -- c'est la question ; la reponse de reference ne sert pas
+    ici (voir le partage des roles documente plus haut : cet axe mesure la
+    forme, pas les faits).
+    """
+    prompts: list[str] = []
+    with open(path, encoding="utf-8") as fh:
+        for line in fh:
+            line = line.strip()
+            if not line:
+                continue
+            for message in json.loads(line).get("messages", []):
+                if message.get("role") == "user":
+                    prompts.append(message["content"])
+                    break
+    # Tirage FIXE : un go/no-go rendu apres 25 h de GPU ne doit pas dependre de
+    # l'echantillon tombe ce jour-la.
+    random.Random(seed).shuffle(prompts)
+    return prompts[:count]
+
+
+def resolve_held_out(path, count: int) -> list[str] | None:
+    """Questions du jeu retenu, `[]` si renoncement explicite, `None` si arret.
+
+    Une barriere qui se rabat silencieusement sur trois questions codees en dur
+    quand le fichier manque, c'est exactement la barriere qui a laisse passer
+    juillet. L'absence est donc un ARRET, pas un repli -- sauf demande explicite
+    par `--held-out-samples 0`.
+    """
+    if count <= 0:
+        print(
+            "AVERTISSEMENT: jeu retenu explicitement saute -- la barriere perd "
+            "sa puissance statistique sur l'axe corruption."
+        )
+        return []
+    if not os.path.exists(path):
+        return None
+    return load_held_out_prompts(path, count)
+
+
+def score_corruption(base_url: str, model: str, prompts: list[str]) -> int:
+    """Nombre de reponses corrompues sur `prompts` (jeu retenu)."""
+    corrupted = 0
+    for prompt in prompts:
+        answer = ask(base_url, model, prompt)
+        flags = detect_corruption(answer)
+        corrupted += bool(flags)
+        if flags:
+            print(f"  [{model}] {prompt[:80]}\n    -> {answer[:160]}")
+            print(f"       corruption={flags}")
+    print(f"  [{model}] jeu retenu : {corrupted}/{len(prompts)} corrompues")
+    return corrupted
+
+
 def score(base_url: str, model: str) -> tuple[int, int]:
     """(reponses correctes, reponses corrompues) sur les sondes."""
     correct = corrupted = 0
@@ -160,20 +243,40 @@ def verdict(stock_ok: int, stock_bad: int, ft_ok: int, ft_bad: int) -> tuple[int
     return 0, "GO : le fine-tune est servable."
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser()
     p.add_argument("--base-url", default="http://127.0.0.1:11434")
     p.add_argument("--stock", default=STOCK_TAG)
     p.add_argument("--finetune", default="otaku-qwen3.8:27b")
-    args = p.parse_args()
+    p.add_argument("--held-out", default=HELD_OUT_DEFAULT)
+    p.add_argument("--held-out-samples", type=int, default=HELD_OUT_SAMPLES)
+    args = p.parse_args(argv)
+
+    # AVANT tout appel reseau : rien ne sert de charger 2 x 16,8 GiB pour
+    # decouvrir ensuite que la moitie de la barriere n'a pas ses donnees.
+    held_out = resolve_held_out(args.held_out, args.held_out_samples)
+    if held_out is None:
+        print(
+            f"ERREUR: jeu retenu introuvable ({args.held_out}). Il est ecrit par "
+            f"scripts/training/train_otaku_qwen38.py (HELD_OUT_PATH) a la fin du "
+            f"decoupage. Le recuperer depuis la machine d'entrainement, ou "
+            f"renoncer sciemment avec --held-out-samples 0.",
+            file=sys.stderr,
+        )
+        return 2
 
     print("== stock ==")
-    stock_ok, stock_bad = score(args.base_url, args.stock)
+    stock_ok, stock_probe_bad = score(args.base_url, args.stock)
+    stock_bad = stock_probe_bad + score_corruption(args.base_url, args.stock, held_out)
     print("== fine-tune ==")
-    ft_ok, ft_bad = score(args.base_url, args.finetune)
+    ft_ok, ft_probe_bad = score(args.base_url, args.finetune)
+    ft_bad = ft_probe_bad + score_corruption(args.base_url, args.finetune, held_out)
 
-    print(f"\nstock     : {stock_ok}/{len(PROBES)} corrects, {stock_bad} corrompues")
-    print(f"fine-tune : {ft_ok}/{len(PROBES)} corrects, {ft_bad} corrompues")
+    total = len(PROBES) + len(held_out)
+    print(
+        f"\nstock     : {stock_ok}/{len(PROBES)} corrects, {stock_bad}/{total} corrompues"
+    )
+    print(f"fine-tune : {ft_ok}/{len(PROBES)} corrects, {ft_bad}/{total} corrompues")
 
     code, message = verdict(stock_ok, stock_bad, ft_ok, ft_bad)
     print(f"\n{message}")
