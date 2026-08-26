@@ -89,6 +89,13 @@ class SourceActivationService:
         # progression est en CASCADE sur le chapitre.
         unavailable = self._mark_unavailable(manga, seen_numbers)
 
+        # Seul chemin de production qui CONNAÎT ce décompte : la découverte ne
+        # l'a pas sans un appel supplémentaire, et le deviner rendrait un
+        # « 308 chapitres » que rien n'a compté. Sans cette écriture la fiche
+        # affiche « — ch » à vie.
+        binding.chapter_count = len(seen_numbers)
+        binding.save(update_fields=["chapter_count"])
+
         logger.info(
             "bascule de %s vers %s: %d chapitres, %d indisponibles",
             manga.title,

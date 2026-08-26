@@ -210,3 +210,55 @@ def test_une_source_muette_laisse_la_liaison_precedente_active(manga, bindings):
     nouvelle.refresh_from_db()
     assert ancienne.is_active is True
     assert nouvelle.is_active is False
+
+
+@pytest.mark.django_db
+def test_l_activation_renseigne_le_decompte_de_chapitres(manga, bindings):
+    """Aucun autre chemin de production ne l'ecrit : la decouverte ne l'a pas
+    sans un appel de plus. Sans cette ligne la fiche affiche « — ch » a vie."""
+    _, nouvelle = bindings
+    chapitres = [
+        {"id": f"n{i}", "chapterNumber": float(i), "name": f"Ch.{i}"}
+        for i in range(1, 309)
+    ]
+
+    resultat = _service(chapitres).activate(nouvelle.id)
+
+    nouvelle.refresh_from_db()
+    assert nouvelle.chapter_count == 308
+    assert resultat["synced"] == 308
+
+
+@pytest.mark.django_db
+def test_le_decompte_suit_la_source_a_la_BAISSE(manga, bindings):
+    """Rebasculer sur une source plus pauvre doit corriger le chiffre affiche,
+    pas garder l'ancien maximum."""
+    ancienne, nouvelle = bindings
+    nouvelle.chapter_count = 1196
+    nouvelle.save(update_fields=["chapter_count"])
+
+    _service([{"id": "n1", "chapterNumber": 1.0, "name": "Ch.1"}]).activate(nouvelle.id)
+
+    nouvelle.refresh_from_db()
+    assert nouvelle.chapter_count == 1
+
+
+@pytest.mark.django_db
+def test_is_available_atteint_la_charge_utile_du_serialiseur(manga, bindings):
+    """Ecrit par le service et lu par PERSONNE : sans ce champ expose, la liste
+    proposait des liens normaux vers les chapitres absents de la nouvelle
+    source, et on lisait les pages en cache de l'ancienne."""
+    from animetix.serializers import MangaChapterSerializer
+
+    _, nouvelle = bindings
+    MangaChapter.objects.create(manga=manga, number=1.0, title="Ch.1", external_id="v1")
+    MangaChapter.objects.create(
+        manga=manga, number=900.0, title="Ch.900", external_id="v900"
+    )
+
+    _service([{"id": "n1", "chapterNumber": 1.0, "name": "Ch.1"}]).activate(nouvelle.id)
+
+    charge = MangaChapterSerializer(
+        MangaChapter.objects.filter(manga=manga).order_by("number"), many=True
+    ).data
+    assert {c["number"]: c["is_available"] for c in charge} == {1.0: True, 900.0: False}
