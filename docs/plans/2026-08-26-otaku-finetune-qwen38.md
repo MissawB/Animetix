@@ -273,8 +273,8 @@ Remplacer enfin le docstring de tête : il décrit un lancement par `hf jobs`,
 qui n'est pas le chemin retenu. Documenter le lancement réel :
 
 ```bash
-    HF_TOKEN=... SMOKE=1 python scripts/training/train_otaku_qwen38.py   # fumee
-    HF_TOKEN=... python scripts/training/train_otaku_qwen38.py           # reel
+    HF_TOKEN=... SMOKE=1 uv run scripts/training/train_otaku_qwen38.py   # fumee
+    HF_TOKEN=... uv run scripts/training/train_otaku_qwen38.py           # reel
 ```
 
 - [ ] **Step 4: Lancer les tests**
@@ -306,43 +306,20 @@ corrompu **après** avoir été servi.
 
 - [ ] **Step 1: Écrire les tests du détecteur**
 
-Le détecteur vise le mode d'échec **précis** observé en juillet, avec les
-chaînes réelles relevées à l'époque.
+L'ébauche qui figurait ici a été **remplacée par le fichier committé**,
+`tests/mlops/test_otaku_corruption_detector.py`, qui fait autorité. Elle ne
+portait que 4 tests ; le fichier en porte **17**, et les treize ajoutés sont
+tous nés d'un faux positif trouvé par exécution, pas par relecture :
 
-```python
-# tests/mlops/test_otaku_corruption_detector.py
-"""Le detecteur vise le mode d'echec de juillet, pas une notion vague de qualite.
+- les sigles et ordinaux du domaine — `OP2`, `ED1`, `4K`, `1er`, `2e` — que
+  l'ébauche signalait comme corrompus ;
+- les décimales à la française et les horaires — `note 8,5`,
+  `12,000 exemplaires`, `à 23:30` — même chose ;
+- les signatures réelles de juillet, conservées et vérifiées non régressées.
 
-Sortie reelle de `otaku-qwen:7b` a l'epoque : « Le heros est Izanagi Eikichi1
-… suivantes :23 ans … auprès 0 … pas moins1400 votes d'admiration2 …
-incontournable22 ». Chiffres colles aux mots, noms propres inventes.
-"""
+Un détecteur trop bavard est aussi inutilisable qu'un détecteur aveugle : le
+premier fait rejeter un modèle sain, et finit désactivé.
 
-import sys, pathlib
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "scripts" / "training"))
-
-from evaluate_otaku_adapter import detect_corruption
-
-
-def test_flags_digits_glued_to_words():
-    corrupted = "Le heros est Izanagi Eikichi1 et il jouit d'une popularite22"
-    assert "digits_glued_to_words" in detect_corruption(corrupted)
-
-
-def test_flags_digits_glued_after_punctuation():
-    assert "digits_glued_to_words" in detect_corruption("les suivantes :23 ans")
-
-
-def test_accepts_a_clean_grounded_answer():
-    clean = "Le heros de Chainsaw Man est Denji, un jeune homme endette."
-    assert detect_corruption(clean) == []
-
-
-def test_accepts_legitimate_numbers_with_spacing():
-    """Une annee ou un compte correctement espace n'est PAS le motif de panne.
-    Un detecteur qui les signale rendrait la barriere inutilisable."""
-    assert detect_corruption("Diffuse en 2022, il compte 12 episodes.") == []
-```
 
 - [ ] **Step 2: Lancer les tests pour vérifier qu'ils échouent**
 
@@ -351,105 +328,38 @@ Expected: FAIL — `ModuleNotFoundError: evaluate_otaku_adapter`
 
 - [ ] **Step 3: Écrire l'évaluateur**
 
-```python
-#!/usr/bin/env python3
-"""Barriere d'evaluation : le fine-tune est-il servable ?
+L'ébauche qui figurait ici a été **remplacée par le script committé**,
+`scripts/training/evaluate_otaku_adapter.py`, qui fait autorité. La recopier
+garantissait deux versions divergentes de la même barrière — et c'est
+exactement ce qui s'est produit : l'ébauche est restée figée pendant que le
+script recevait quatre corrections issues de la revue finale. Ce que le script
+committé fait et que l'ébauche ne faisait pas, chaque point ayant été trouvé
+par exécution :
 
-En juillet, l'adaptateur otaku a ete decouvert corrompu APRES avoir ete servi.
-Ce script est ce qui manquait. Il tourne sur la machine louee, ou les deux tags
-peuvent etre charges successivement -- JAMAIS sur l'instance de production, ou
-2 x 16,8 GiB ne tiennent pas sur une carte de 22,0.
-"""
+- le détecteur **ne mord plus les décimales à la française** (`note 8,5`,
+  `12,000 exemplaires`, `à 23:30`), qui déclenchaient un NO-GO sur une réponse
+  parfaitement saine, ni les sigles du domaine (`OP2`, `ED1`, `4K`, `1er`,
+  `2e`) ;
+- le verdict est **comparatif** (`ft_bad > stock_bad`) : `stock_bad` était
+  calculé sans jamais servir, donc la barrière ne pouvait même pas constater
+  que le modèle stock faisait exactement pareil ;
+- les requêtes posent `temperature: 0`, `seed: 0` et **le même prompt système
+  que l'entraînement** — sans quoi le go/no-go d'une décision à 25 h peut
+  basculer d'une exécution à l'autre, et mesure le modèle sur un régime qu'il
+  n'a jamais vu ;
+- le **jeu retenu** est réellement consommé : l'évaluateur en échantillonne
+  40 exemples et leur applique le détecteur, là où l'ébauche reposait sur
+  trois questions codées en dur — une puissance statistique de trois ;
+- le tag de base est **dérivé de `deploy/Dockerfile.llm`** au lieu d'être
+  recopié.
 
-import argparse
-import json
-import re
-import sys
-import urllib.request
-
-# Un chiffre colle a une lettre ou a une ponctuation, dans les deux sens.
-# C'est la signature exacte des emplacements numeriques remplis au hasard.
-_GLUED_DIGITS = re.compile(r"(?:[A-Za-zÀ-ÿ][0-9])|(?:[:,;][0-9])|(?:[0-9][A-Za-zÀ-ÿ])")
-
-# Questions a reponse connue. La premiere est celle sur laquelle juillet a
-# echoue : elle reste en tete, comme temoin.
-PROBES = [
-    ("Qui est le heros de Chainsaw Man ?", ["denji"]),
-    ("Qui a cree Naruto ?", ["kishimoto"]),
-    ("Dans quel studio a ete produit Cowboy Bebop ?", ["sunrise"]),
-]
-
-
-def detect_corruption(text: str) -> list[str]:
-    """Motifs de corruption trouves dans `text`. Liste vide = propre."""
-    found = []
-    if _GLUED_DIGITS.search(text):
-        found.append("digits_glued_to_words")
-    return found
-
-
-def ask(base_url: str, model: str, prompt: str) -> str:
-    body = json.dumps(
-        {"model": model, "prompt": prompt, "stream": False,
-         "options": {"num_predict": 200}}
-    ).encode()
-    req = urllib.request.Request(
-        f"{base_url}/api/generate", data=body,
-        headers={"Content-Type": "application/json"},
-    )
-    with urllib.request.urlopen(req, timeout=180) as res:
-        return json.load(res).get("response", "")
-
-
-def score(base_url: str, model: str) -> tuple[int, int]:
-    """(reponses correctes, reponses corrompues) sur les sondes."""
-    correct = corrupted = 0
-    for prompt, expected in PROBES:
-        answer = ask(base_url, model, prompt)
-        flags = detect_corruption(answer)
-        ok = any(e in answer.lower() for e in expected)
-        correct += ok
-        corrupted += bool(flags)
-        print(f"  [{model}] {prompt}\n    -> {answer[:160]}")
-        print(f"       correct={ok} corruption={flags or 'aucune'}")
-    return correct, corrupted
-
-
-def main() -> int:
-    p = argparse.ArgumentParser()
-    p.add_argument("--base-url", default="http://127.0.0.1:11434")
-    p.add_argument("--stock", default="qwen3.8:27b")
-    p.add_argument("--finetune", default="otaku-qwen3.8:27b")
-    args = p.parse_args()
-
-    print("== stock ==")
-    stock_ok, stock_bad = score(args.base_url, args.stock)
-    print("== fine-tune ==")
-    ft_ok, ft_bad = score(args.base_url, args.finetune)
-
-    print(f"\nstock     : {stock_ok}/{len(PROBES)} corrects, {stock_bad} corrompues")
-    print(f"fine-tune : {ft_ok}/{len(PROBES)} corrects, {ft_bad} corrompues")
-
-    # Go/no-go. Deux conditions, pas une : un modele peut etre correct ET
-    # corrompu dans sa formulation, c'etait le cas en juillet.
-    if ft_bad > 0:
-        print("\nNO-GO : corruption detectee dans les reponses du fine-tune.")
-        return 1
-    if ft_ok < stock_ok:
-        print("\nNO-GO : le fine-tune fait moins bien que le stock.")
-        return 1
-    print("\nGO : le fine-tune est servable.")
-    return 0
-
-
-if __name__ == "__main__":
-    sys.exit(main())
-```
+Les quatre premiers points sont des défauts que l'ébauche ci-dessus contenait.
+Les relire avant d'exécuter cette tâche évite de les réintroduire.
 
 - [ ] **Step 4: Lancer les tests**
 
 Run: `.venv/Scripts/python -m pytest tests/mlops/test_otaku_corruption_detector.py -v`
-Expected: PASS (4 tests)
+Expected: PASS (17 tests)
 
 - [ ] **Step 5: Commit**
 
