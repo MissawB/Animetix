@@ -9,9 +9,44 @@ peuvent etre charges successivement -- JAMAIS sur l'instance de production, ou
 
 import argparse
 import json
+import pathlib
 import re
 import sys
 import urllib.request
+
+_DOCKERFILE_LLM = (
+    pathlib.Path(__file__).resolve().parents[2] / "deploy" / "Dockerfile.llm"
+)
+
+
+def _dockerfile_arg(name: str, fallback: str) -> str:
+    """Valeur d'un `ARG` de deploy/Dockerfile.llm, sinon `fallback`.
+
+    Le tag stock est le TEMOIN de la barriere : le recopier a la main dans ce
+    script ET dans le probe garantit qu'un jour la barriere comparera le
+    fine-tune a un modele que l'image ne sert plus. On lit donc la source.
+    Le repli reste explicite pour rendre le script lancable hors du depot ;
+    tests/deploy/test_probe_matches_the_llm_image.py echoue s'il diverge.
+    """
+    try:
+        text = _DOCKERFILE_LLM.read_text(encoding="utf-8")
+    except OSError:
+        print(
+            f"AVERTISSEMENT: {_DOCKERFILE_LLM} illisible -- repli sur {fallback}",
+            file=sys.stderr,
+        )
+        return fallback
+    match = re.search(rf"^ARG {name}=(\S+)", text, re.MULTILINE)
+    if match is None:
+        print(
+            f"AVERTISSEMENT: ARG {name} absent du Dockerfile -- repli sur {fallback}",
+            file=sys.stderr,
+        )
+        return fallback
+    return match.group(1)
+
+
+STOCK_TAG = _dockerfile_arg("OLLAMA_MODEL", "qwen3.8:27b")
 
 # Signature reelle de juillet : des chiffres colles A LA FIN d'un mot long
 # ("Eikichi1", "moins1400", "incontournable22"), ou colles apres une
@@ -74,7 +109,7 @@ def score(base_url: str, model: str) -> tuple[int, int]:
 def main() -> int:
     p = argparse.ArgumentParser()
     p.add_argument("--base-url", default="http://127.0.0.1:11434")
-    p.add_argument("--stock", default="qwen3.8:27b")
+    p.add_argument("--stock", default=STOCK_TAG)
     p.add_argument("--finetune", default="otaku-qwen3.8:27b")
     args = p.parse_args()
 

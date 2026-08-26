@@ -5,10 +5,37 @@
 # un LoRA GGUF sur une base qwen3_5 ? Tout le design de service en depend.
 #
 # A LANCER SUR LA MACHINE LOUEE, pas en local : il faut les 18 Go de la base.
+#
+# Ordre des etapes : le PAS CHER et l'INCONNU d'abord. L'outillage de conversion
+# (deux minutes) porte le risque neuf du plan ; l'entrainement de fumee coute
+# ~54 Go de telechargement et une heure de GPU. Un echec cher devient gratuit.
 set -euo pipefail
 
-OLLAMA_VERSION="${OLLAMA_VERSION:-0.32.15}"   # doit rester egal a Dockerfile.llm
-BASE_TAG="${BASE_TAG:-qwen3.8:27b}"           # tag Ollama, sert a `ollama pull`/`run`
+REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+DOCKERFILE_LLM="${DOCKERFILE_LLM:-$REPO_ROOT/deploy/Dockerfile.llm}"
+
+# La version d'Ollama et le tag de base ne sont PAS des reglages du probe : ce
+# sont les valeurs que deploy/Dockerfile.llm bake. Recopiees a la main, elles
+# divergent au premier changement et le probe validerait alors une version que
+# l'image ne sert pas. On les LIT donc dans le Dockerfile. Le repli reste ecrit
+# ici pour rendre le script lancable hors du depot ; le garde statique
+# tests/deploy/test_probe_matches_the_llm_image.py echoue s'il diverge.
+_arg_from_dockerfile() {
+  # $1 = nom de l'ARG a lire, $2 = repli explicite
+  local value=""
+  if [ -f "$DOCKERFILE_LLM" ]; then
+    value="$(sed -n "s/^ARG $1=\\([^[:space:]]*\\).*/\\1/p" "$DOCKERFILE_LLM" | head -1)"
+  fi
+  if [ -z "$value" ]; then
+    echo "AVERTISSEMENT: ARG $1 introuvable dans $DOCKERFILE_LLM -- repli sur $2" >&2
+    value="$2"
+  fi
+  printf '%s' "$value"
+}
+
+OLLAMA_VERSION="${OLLAMA_VERSION:-$(_arg_from_dockerfile OLLAMA_VERSION 0.32.15)}"
+# Tag Ollama, sert a `ollama pull`/`run`.
+BASE_TAG="${BASE_TAG:-$(_arg_from_dockerfile OLLAMA_MODEL qwen3.8:27b)}"
 # Depot HF de la meme base, distinct de BASE_TAG : convert_lora_to_gguf.py attend
 # un repertoire au format HF (config.json, tokenizer), pas un tag Ollama -- les
 # deux-points de BASE_TAG n'y sont d'ailleurs pas valides comme identifiant.
@@ -19,41 +46,107 @@ WORK="${WORK:-/workspace/probe}"
 # l'outillage de conversion GGUF.
 ADAPTER_DIR="${ADAPTER_DIR:-./otaku-qwen38-27b-adapter}"
 
-echo "== 1. Ollama $OLLAMA_VERSION =="
+echo "== 1. Ollama $OLLAMA_VERSION (valeur lue dans $DOCKERFILE_LLM) =="
 curl -fsSL https://ollama.com/install.sh | OLLAMA_VERSION="$OLLAMA_VERSION" sh
 ollama serve &
-for _ in $(seq 1 60); do curl -fs http://127.0.0.1:11434/api/tags >/dev/null 2>&1 && break; sleep 1; done
-ollama --version
+OLLAMA_READY=0
+for _ in $(seq 1 60); do
+  curl -fs http://127.0.0.1:11434/api/tags >/dev/null 2>&1 && { OLLAMA_READY=1; break; }
+  sleep 1
+done
+# Sans ce test, l'absence de serveur ne se manifestait qu'une commande plus loin,
+# avec un message sans rapport (`ollama pull` qui echoue a joindre 11434).
+[ "$OLLAMA_READY" = 1 ] || {
+  echo "ERREUR: ollama serve n'a pas repondu sur 11434 en 60 s." >&2
+  exit 1
+}
+# Imprimer la version ne verifie rien : le verdict porterait sur une version que
+# personne n'a lue. L'installateur peut servir autre chose que ce qu'on demande.
+INSTALLED_VERSION="$(ollama --version 2>&1 | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1)"
+echo "ollama installe : $INSTALLED_VERSION (demande : $OLLAMA_VERSION)"
+[ "$INSTALLED_VERSION" = "$OLLAMA_VERSION" ] || {
+  echo "ERREUR: version installee ($INSTALLED_VERSION) != version demandee ($OLLAMA_VERSION)." >&2
+  echo "  Le verdict porterait sur une version que l'image ne sert pas." >&2
+  exit 1
+}
 
-echo "== 2. La base se charge-t-elle sur GPU ? =="
-ollama pull "$BASE_TAG"
-ollama run "$BASE_TAG" "dis bonjour" --verbose 2>&1 | tail -20
+# uv est indispensable a l'etape 4 (bloc PEP 723 du script d'entrainement). On
+# le constate MAINTENANT, pas apres le pull de 18 Go.
+command -v uv >/dev/null 2>&1 || {
+  curl -LsSf https://astral.sh/uv/install.sh | sh
+  export PATH="$HOME/.local/bin:$PATH"
+}
+command -v uv >/dev/null 2>&1 || { echo "ERREUR: uv introuvable apres installation." >&2; exit 1; }
 
-echo "== 3. LoRA jouet : quelques dizaines d'exemples, quelques minutes =="
-SMOKE=1 python "$(dirname "$0")/train_otaku_qwen38.py"
-
-echo "== 4. Conversion en GGUF =="
+echo "== 2. Outillage de conversion GGUF (le risque neuf, deux minutes) =="
+# `git clone --depth 1` prend le master DU JOUR : c'est ici que vit l'inconnu du
+# plan, pas dans l'entrainement. On le paie avant les ~54 Go de l'etape 4.
 git clone --depth 1 https://github.com/ggml-org/llama.cpp "$WORK/llama.cpp"
 pip install -r "$WORK/llama.cpp/requirements/requirements-convert_lora_to_gguf.txt"
-# convert_lora_to_gguf.py ne lit du repertoire --base que la config et le
-# tokenizer pour mapper les noms de tenseurs -- il ne charge jamais les poids
-# pour un LoRA. On telecharge donc uniquement les fichiers de config : les
-# poids pesent des dizaines de Go et le probe n'en a pas besoin. Les blobs
-# d'`ollama pull` ne conviennent pas ici : ce sont des GGUF deja quantifies,
-# illisibles par ce script qui attend un repertoire HF standard.
-# Si une future version de llama.cpp exige malgre tout les poids pour cette
-# base, il faudra tirer le depot HF complet (`hf download "$BASE_MODEL"
-# --local-dir "$BASE_HF_DIR"` sans --include).
+# Telechargement config-only : convert_lora_to_gguf.py ne lit du repertoire
+# --base que la config et le tokenizer. Le detail, et le repli si une future
+# version de llama.cpp exigeait les poids, sont documentes une seule fois --
+# dans scripts/training/export_otaku_adapter.sh.
 BASE_HF_DIR="$WORK/base-hf"
 hf download "$BASE_MODEL" --local-dir "$BASE_HF_DIR" \
   --include "config.json" "*.json" "tokenizer*"
+# convert_lora_to_gguf.py ne sait convertir que les architectures enregistrees
+# dans convert_hf_to_gguf.py. Le constater ici coute une seconde ; le constater
+# a l'etape 5 coute l'entrainement de fumee.
+ARCH="$(python - "$BASE_HF_DIR/config.json" <<'PY'
+import json
+import sys
+
+with open(sys.argv[1], encoding="utf-8") as fh:
+    print(json.load(fh)["architectures"][0])
+PY
+)"
+echo "Architecture declaree par la base : $ARCH"
+if ! grep -rq "$ARCH" "$WORK/llama.cpp"/convert_*.py; then
+  echo "ERREUR: le master du jour de llama.cpp ne connait pas $ARCH." >&2
+  echo "  La conversion de l'etape 5 echouerait, apres l'entrainement paye." >&2
+  echo "  Relancer avec ALLOW_UNKNOWN_ARCH=1 pour passer outre sciemment." >&2
+  [ "${ALLOW_UNKNOWN_ARCH:-0}" = "1" ] || exit 1
+fi
+
+echo "== 3. La base se charge-t-elle sur GPU ? =="
+ollama pull "$BASE_TAG"
+ollama run "$BASE_TAG" "dis bonjour" --verbose 2>&1 | tail -20
+
+echo "== 4. LoRA jouet : quelques dizaines d'exemples, quelques minutes =="
+# `uv run` et non `python` : les dependances du script (torch, trl, peft,
+# bitsandbytes) sont declarees dans son bloc PEP 723, que SEUL uv honore. Lance
+# par un `python` nu sur une machine louee fraiche, il meurt en
+# `ModuleNotFoundError: torch` -- apres le pull de 18 Go de l'etape 3.
+SMOKE=1 uv run "$(dirname "$0")/train_otaku_qwen38.py"
+
+echo "== 5. Conversion en GGUF =="
+# `python` et non `uv run` ici : ce script-la n'a pas de bloc PEP 723, ses
+# dependances ont ete installees dans l'environnement ambiant a l'etape 2.
 python "$WORK/llama.cpp/convert_lora_to_gguf.py" \
   --base "$BASE_HF_DIR" "$ADAPTER_DIR" --outfile "$WORK/toy-adapter.gguf"
 
-echo "== 5. Ollama accepte-t-il l'ADAPTER ? =="
-printf 'FROM %s\nADAPTER %s/toy-adapter.gguf\nPARAMETER num_ctx 4096\n' \
-  "$BASE_TAG" "$WORK" > "$WORK/Modelfile"
+echo "== 6. Ollama accepte-t-il l'ADAPTER ? =="
+# EXACTEMENT le Modelfile que la Task 5 bakera. TEMPLATE et PARAMETER stop ne
+# sont PAS decoratifs et ne sont PAS herites par un Modelfile derive (spec §1,
+# deploy/Dockerfile.llm:78-81) : sans cadre ChatML, le modele genere jusqu'au
+# bout de sa fenetre. Or le troisieme critere du verdict est « produit du texte
+# coherent » -- un adaptateur sain se lirait rouge.
+{ printf 'FROM %s\n' "$BASE_TAG"; \
+  printf 'ADAPTER %s/toy-adapter.gguf\n' "$WORK"; \
+  printf 'PARAMETER num_ctx 4096\n'; \
+  printf 'PARAMETER stop "<|im_start|>"\nPARAMETER stop "<|im_end|>"\n'; \
+  printf 'TEMPLATE """{{ if .System }}<|im_start|>system\n{{ .System }}<|im_end|>\n{{ end }}{{ if .Prompt }}<|im_start|>user\n{{ .Prompt }}<|im_end|>\n{{ end }}<|im_start|>assistant\n{{ .Response }}<|im_end|>\n"""\n'; \
+} > "$WORK/Modelfile"
 ollama create probe-adapter -f "$WORK/Modelfile"
+# On relit CE QUI A ETE ECRIT, pas ce qu'on croit avoir ecrit : une erreur de
+# quoting qui avalerait le TEMPLATE ne se verrait autrement qu'en generation
+# interminable, et serait imputee a l'adaptateur.
+ollama show probe-adapter --modelfile > "$WORK/Modelfile.effective"
+grep -q 'num_ctx 4096' "$WORK/Modelfile.effective"
+grep -q 'PARAMETER stop' "$WORK/Modelfile.effective"
+grep -q 'TEMPLATE' "$WORK/Modelfile.effective"
+grep -q 'im_end' "$WORK/Modelfile.effective"
 # Le code de sortie de `create`/`run` ne vaut pas verdict : les deux peuvent
 # reussir (exit 0) alors que l'adaptateur produit du charabia (le
 # "comportement erratique" documente par Ollama pour une base non supportee).

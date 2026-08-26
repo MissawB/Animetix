@@ -20,8 +20,9 @@ REPO="${REPO:-MissawB/otaku-qwen38-27b-adapter}"
 
 : "${HF_TOKEN:?HF_TOKEN absent -- le CLI hf est en svc-n8n (lecture seule), il faut le jeton d ecriture MissawB}"
 
-git clone --depth 1 https://github.com/ggml-org/llama.cpp /tmp/llama.cpp
-pip install -r /tmp/llama.cpp/requirements/requirements-convert_lora_to_gguf.txt
+# Meme convention que probe_ollama_adapter.sh : l'outillage vit sous $WORK.
+git clone --depth 1 https://github.com/ggml-org/llama.cpp "$WORK/llama.cpp"
+pip install -r "$WORK/llama.cpp"/requirements/requirements-convert_lora_to_gguf.txt
 # convert_lora_to_gguf.py ne lit du repertoire --base que la config et le
 # tokenizer pour mapper les noms de tenseurs -- il ne charge jamais les poids
 # pour un LoRA. On telecharge donc uniquement les fichiers de config : les
@@ -34,7 +35,7 @@ pip install -r /tmp/llama.cpp/requirements/requirements-convert_lora_to_gguf.txt
 BASE_HF_DIR="$WORK/base-hf"
 hf download "$BASE_MODEL" --local-dir "$BASE_HF_DIR" \
   --include "config.json" "*.json" "tokenizer*"
-python /tmp/llama.cpp/convert_lora_to_gguf.py \
+python "$WORK/llama.cpp/convert_lora_to_gguf.py" \
   --base "$BASE_HF_DIR" "$ADAPTER_DIR" --outfile "$OUT"
 
 ls -la "$OUT"
