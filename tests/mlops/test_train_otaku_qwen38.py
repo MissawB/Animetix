@@ -49,9 +49,36 @@ def test_lora_targets_the_language_tower_only():
 
 def test_model_init_kwargs_is_on_the_config_not_the_trainer():
     """Dans TRL courant, le passer à SFTTrainer lève TypeError. Le piège a déjà
-    coûté une session."""
+    coûté une session.
+
+    Les deux moitiés comptent : n'assertir que la présence dans la tranche
+    config laissait passer la panne exacte que ce docstring nomme — le kwarg
+    présent AUSSI sur le trainer."""
     config_block = SCRIPT[SCRIPT.index("SFTConfig(") : SCRIPT.index("peft_config")]
     assert "model_init_kwargs" in config_block
+    trainer_block = SCRIPT[
+        SCRIPT.index("SFTTrainer(") : SCRIPT.index("trainer.train()")
+    ]
+    assert (
+        "model_init_kwargs" not in trainer_block
+    ), "model_init_kwargs est passé à SFTTrainer : TypeError au démarrage."
+
+
+def test_the_sequence_length_is_capped_at_what_the_image_serves():
+    """Sans `max_length` explicite, un exemple long peut faire déborder la
+    mémoire d'un 27B QLoRA plusieurs heures après le départ. Et la borne n'est
+    pas arbitraire : l'image sert `num_ctx 4096` (garde du budget VRAM,
+    256 KiB par token) — entraîner au-delà apprendrait des longueurs que le
+    service ne peut pas reproduire."""
+    config_block = SCRIPT[SCRIPT.index("SFTConfig(") : SCRIPT.index("peft_config")]
+    trained = re.search(r"max_length=(?P<value>\d+)", config_block)
+    assert trained, "aucun max_length : la mémoire dépend de l'exemple le plus long"
+    dockerfile = (
+        pathlib.Path(__file__).resolve().parents[2] / "deploy" / "Dockerfile.llm"
+    ).read_text(encoding="utf-8")
+    served = re.search(r"PARAMETER num_ctx (?P<value>\d+)", dockerfile)
+    assert served, "num_ctx a disparu de Dockerfile.llm"
+    assert trained.group("value") == served.group("value")
 
 
 def test_hf_token_is_read_explicitly():
