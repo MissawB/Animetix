@@ -129,6 +129,7 @@ Notes generees, une par repertoire.
 - [[frontend-src-features-media-library]]
 - [[frontend-src-features-media-routes]]
 - [[frontend-src-features-media-services]]
+- [[frontend-src-features-media-sources]]
 - [[frontend-src-features-media-trackers]]
 - [[frontend-src-features-research-components]]
 - [[frontend-src-features-research-data]]

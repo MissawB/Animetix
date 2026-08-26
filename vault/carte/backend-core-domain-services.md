@@ -2,7 +2,7 @@
 
 # backend/core/domain/services
 
-Couche **backend** - 90 fichiers, 14902 lignes.
+Couche **backend** - 90 fichiers, 14909 lignes.
 
 ## Fichiers
 
@@ -79,7 +79,7 @@ Couche **backend** - 90 fichiers, 14902 lignes.
 - `backend/core/domain/services/similarity_service.py` (100 l.)
 - `backend/core/domain/services/sota_benchmark_service.py` (98 l.)
 - `backend/core/domain/services/source_activation_service.py` (123 l.)
-- `backend/core/domain/services/source_discovery_service.py` (186 l.)
+- `backend/core/domain/services/source_discovery_service.py` (193 l.)
 - `backend/core/domain/services/spatial_audio_service.py` (49 l.)
 - `backend/core/domain/services/spatial_computing_service.py` (84 l.)
 - `backend/core/domain/services/star_mlops_service.py` (118 l.)

@@ -15,6 +15,7 @@ Couche **frontend** - 1 fichiers, 45 lignes.
 ## Utilise par
 
 - [[frontend-src-features-media-library]]
+- [[frontend-src-features-media-sources]]
 - [[frontend-src-pages-explore-tachidesk-components]]
 - [[frontend-src-pages-explore-tachidesk-globalSearch]]
 - [[frontend-src-pages-explore-tachidesk-hooks]]
