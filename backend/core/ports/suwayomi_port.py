@@ -85,6 +85,16 @@ class SuwayomiPort(ABC):
         """Fetch all extensions (installed and available) from Suwayomi."""
         pass
 
+    def get_extension_icon(self, pkg: str) -> Optional[Dict[str, Any]]:
+        """Les octets du logo d'une extension : `{content_type, data}` ou `None`.
+
+        Volontairement NON abstraite. Un adaptateur incapable de rendre une
+        icône reste un adaptateur valable — l'appelant doit de toute façon
+        savoir se passer d'image. La rendre abstraite obligerait chaque double
+        de test à l'implémenter pour un détail d'affichage.
+        """
+        return None
+
     @abstractmethod
     def update_extensions(self, ids: List[str], action: str) -> List[Dict[str, Any]]:
         """Perform an action (install, uninstall, update) on specific extensions in Suwayomi."""

@@ -43,7 +43,7 @@ from .social import (
     Profile,
     SupportTicket,
 )
-from .source_binding import MangaSourceBinding  # noqa: F401
+from .source_binding import MangaExtensionIcon, MangaSourceBinding  # noqa: F401
 from .system import AdEvent, SiteConfiguration, TrackerConnection, WalletTransaction
 
 __all__ = [
@@ -56,6 +56,7 @@ __all__ = [
     "MangaCover",
     "MangaReadingProgress",
     "MangaTrackerLink",
+    "MangaExtensionIcon",
     "MangaSourceBinding",
     "Profile",
     "Friendship",

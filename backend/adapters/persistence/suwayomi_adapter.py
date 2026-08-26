@@ -526,6 +526,34 @@ class SuwayomiAdapter(SuwayomiPort):
         data = self._query(q)
         return data.get("extensions", {}).get("nodes", [])
 
+    def get_extension_icon(self, pkg: str) -> Optional[Dict[str, Any]]:
+        """Les octets du logo d'une extension, ou `None`.
+
+        Suwayomi sert ses icônes hors GraphQL, sur un chemin REST à lui. On rend
+        `None` plutôt que de lever : une icône absente doit dégrader l'affichage,
+        jamais faire échouer la découverte qui l'accompagne.
+        """
+        base = settings.SUWAYOMI_URL.rstrip("/")
+        try:
+            response = httpx.get(
+                f"{base}/api/v1/extension/icon/{pkg}",
+                headers={k: v for k, v in self.headers.items() if k != "Content-Type"},
+                timeout=20.0,
+                follow_redirects=True,
+            )
+        except httpx.HTTPError as exc:
+            logger.warning("Icône %s injoignable : %s", pkg, exc)
+            return None
+
+        if response.status_code != 200 or not response.content:
+            logger.warning("Icône %s : HTTP %s", pkg, response.status_code)
+            return None
+
+        return {
+            "content_type": response.headers.get("content-type", "image/png"),
+            "data": response.content,
+        }
+
     def update_extensions(self, ids: List[str], action: str) -> List[Dict[str, Any]]:
         mut = """
         mutation UpdateExtensions($ids: [String!]!, $patch: UpdateExtensionPatchInput!) {
