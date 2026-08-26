@@ -128,11 +128,18 @@ class MangaService:
         """
         Récupère les pages depuis Suwayomi ou génère des placeholders.
         """
-        if (
-            chapter.manga.external_id.startswith("suwayomi:")
-            and self.suwayomi_adapter
-            and chapter.external_id
-        ):
+        # MÊME résolution que `_sync_chapters_from_external` : une fiche AniList
+        # correctement liée n'a pas d'identifiant `suwayomi:`, et la détection
+        # par préfixe la faisait tomber dans la branche mock — le lecteur
+        # affichait cinq images picsum.photos sous 308 vrais chapitres.
+        # Ce qui compte ici est l'EXISTENCE d'une source (liaison active ou
+        # identifiant préfixé) : les pages se récupèrent par
+        # `chapter.external_id`, pas par l'identifiant de l'œuvre.
+        manga = chapter.manga
+        has_suwayomi_source = (
+            self._resolve_suwayomi_manga_id(manga.external_id, manga) is not None
+        )
+        if has_suwayomi_source and self.suwayomi_adapter and chapter.external_id:
             logger.info(
                 f"Syncing pages from Suwayomi for chapter {chapter.external_id}"
             )
