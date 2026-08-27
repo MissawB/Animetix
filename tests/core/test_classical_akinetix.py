@@ -52,12 +52,17 @@ def test_propose_next_question(sample_db, catalog_service):
 
 def test_format_question(sample_db, catalog_service):
     service = AkinetixService(catalog_service=catalog_service, catalog_db=sample_db)
-    assert "Action" in service.format_question("genre:Action")
+    # Le genre est servi traduit et accordé, plus recopié tel quel depuis le
+    # catalogue anglais. On exige le fragment entier : « action » seul passerait
+    # aussi sur une question qui aurait perdu son partitif.
+    assert "de l'action" in service.format_question("genre:Action")
 
 
 def test_get_best_guess(sample_db, catalog_service):
     service = AkinetixService(catalog_service=catalog_service, catalog_db=sample_db)
-    service.update_probabilities("tag:ninja", "yes")
+    # L'attribut porte l'étiquette canonique du lexique : le catalogue écrit
+    # « ninja », le pool retient « Ninja ».
+    service.update_probabilities("tag:Ninja", "yes")
     title, prob = service.get_best_guess()
     assert title == "Naruto"
     assert prob > 0.5

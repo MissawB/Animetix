@@ -4,6 +4,7 @@ from typing import Dict, List, Tuple
 
 import numpy as np
 
+from .akinetix import lexicon
 from .akinetix.question_formatter import is_valid_micro_tag
 
 
@@ -21,7 +22,14 @@ class AkinetixRLEnvironment:
         self.reset()
 
     def _extract_all_attributes(self, db: List[Dict]) -> List[str]:
-        """Extrait tous les genres, tags et studios possibles pour former l'espace d'action."""
+        """Espace d'action : les genres, tags et studios que l'on sait demander.
+
+        Le filtre par ``lexicon.is_askable`` n'est pas cosmétique. Le formateur
+        refuse de rendre une étiquette qu'il ne sait pas dire en français, donc
+        une action non posable ne produirait aucune question : le mode RL
+        construit son espace ici, à part du pool classique, et doit appliquer la
+        même règle sous peine d'afficher un repli au lieu d'un tour de jeu.
+        """
         attrs = set()
         for item in db:
             attrs.update([f"genre:{g}" for g in item.get("genres", [])])
@@ -33,7 +41,7 @@ class AkinetixRLEnvironment:
                 ]
             )
             attrs.update([f"studio:{s}" for s in item.get("studios", [])])
-        return list(attrs)
+        return [a for a in attrs if lexicon.is_askable(a)]
 
     def reset(self) -> Tuple[np.ndarray, Dict]:
         """Réinitialise l'environnement pour une nouvelle partie."""

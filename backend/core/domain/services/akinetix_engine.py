@@ -54,6 +54,9 @@ class AkinetixEngine:
     # le moteur énumérerait le catalogue nom par nom jusqu'à tomber juste.
     MAX_GUESSES = 3
 
+    # Repli d'affichage quand aucun attribut n'est posable (cf. `_question_for`).
+    NO_QUESTION_LEFT = "Je n'ai plus de question à poser…"
+
     # Answer mapping (anything else falls back to "dont_know")
     ANSWER_MAPPING = {
         "OUI": "yes",
@@ -151,7 +154,7 @@ class AkinetixEngine:
             return state
 
         best_title, best_prob = self._get_classical_best_guess(items, probs)
-        state.current_q = self.formatter.format(next_attr)
+        state.current_q = self._question_for(next_attr)
         state.current_attr = next_attr
         state.ai_guess = None
         state.game_over = False
@@ -172,7 +175,7 @@ class AkinetixEngine:
 
         return AkinetixGameState(
             history=[],
-            current_q=self.formatter.format(next_attr or ""),
+            current_q=self._question_for(next_attr),
             current_attr=next_attr,
             game_over=False,
             ai_guess=None,
@@ -237,7 +240,7 @@ class AkinetixEngine:
                 items, attributes, probs, asked_attrs, fine_attrs
             )
             if next_attr:
-                state.current_q = self.formatter.format(next_attr)
+                state.current_q = self._question_for(next_attr)
                 state.current_attr = next_attr
             else:
                 state.current_q = (
@@ -247,6 +250,18 @@ class AkinetixEngine:
                 state.game_over = True
 
         return state
+
+    def _question_for(self, attribute: Optional[str]) -> str:
+        """Texte affiché pour cet attribut, jamais vide.
+
+        ``QuestionFormatter.format`` rend ``None`` pour ce qu'il ne sait pas
+        dire en français — c'est ce refus qui empêche le vocabulaire anglais du
+        catalogue d'atteindre le joueur. Le pool est filtré en amont par le même
+        lexique, donc ce repli ne devrait pas servir ; s'il sert, mieux vaut une
+        phrase qu'un écran vide.
+        """
+        question = self.formatter.format(attribute) if attribute else None
+        return question or self.NO_QUESTION_LEFT
 
     def _prepare_classical_data(
         self, catalog_db: List[Dict], fine_attributes: Dict
@@ -518,4 +533,4 @@ class AkinetixEngine:
         return candidates if candidates else db[:1]
 
     def _rl_format_question(self, attribute: str) -> str:
-        return self.formatter.format(attribute)
+        return self._question_for(attribute)

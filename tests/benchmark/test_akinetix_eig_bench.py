@@ -205,31 +205,41 @@ def test_unknown_difficulty_is_rejected():
 def test_the_truncation_alone_can_hide_the_best_question():
     """Le bras `full` existe pour separer le critere de la troncature.
 
-    Construction : 250 attributs, dont 249 possedes par TOUS les items (donc
-    sans pouvoir discriminant) et un seul, en position 249, qui partage le
-    catalogue en deux moities exactes. `legacy` s'arrete a 200 et ne peut pas
-    le voir ; `full` le trouve. Si ce test tombait, la comparaison publiee
-    attribuerait au gain d'information un ecart qui vient de la troncature.
+    Construction : tout le vocabulaire posable (225 attributs), dont 224
+    possedes par TOUS les items (donc sans pouvoir discriminant) et un seul, en
+    derniere position, qui partage le catalogue en deux moities exactes.
+    `legacy` s'arrete a 200 et ne peut pas le voir ; `full` le trouve. Si ce
+    test tombait, la comparaison publiee attribuerait au gain d'information un
+    ecart qui vient de la troncature.
+
+    Les etiquettes viennent du lexique et non de noms fabriques : la masse d'un
+    attribut se mesure sur ce que les fiches derivent reellement, et un
+    « tag:Tag042 » ne derive plus rien depuis que le pool est filtre.
     """
     from unittest.mock import MagicMock
 
+    from core.domain.services.akinetix import lexicon
     from core.domain.services.akinetix_engine import AkinetixEngine
 
     from scripts.benchmark.akinetix_eig.policies import balanced_propose
 
     engine = AkinetixEngine(MagicMock())
-    useless = [f"Tag{i:03d}" for i in range(249)]
-    splitter = "Tag249"
+    all_tags = sorted({lexicon.canonical("tag", t) for t in lexicon.TAGS})
+    all_genres = sorted({lexicon.canonical("genre", g) for g in lexicon.GENRES})
+    splitter = all_tags[-1]
+    useless = [t for t in all_tags if t != splitter]
     items = [
         {
             "id": str(i),
             "tags": useless + ([splitter] if i < 10 else []),
-            "genres": [],
+            "genres": all_genres,
             "studios": [],
         }
         for i in range(20)
     ]
-    attributes = sorted(f"tag:{t}" for t in useless + [splitter])
+    attributes = sorted(
+        [f"genre:{g}" for g in all_genres] + [f"tag:{t}" for t in useless + [splitter]]
+    )
     probs = np.full(20, 1.0 / 20)
 
     truncated = balanced_propose(engine, items, attributes, probs, set(), {}, cap=200)

@@ -1,5 +1,7 @@
 import random
-from typing import Any
+from typing import Any, Optional
+
+from . import lexicon
 
 # Some catalogue entries have polluted micro_tags (e.g. an inference error string
 # stored as a tag when the offline tagging pipeline ran without a compute unit).
@@ -15,6 +17,54 @@ _INVALID_TAG_MARKERS = (
     "error",
 )
 
+# Mots-clés TMDB qui décrivent la **fiche**, pas l'œuvre : sa place dans une
+# franchise, son support d'origine, la façon dont elle a été produite. « Y a-t-il
+# une scène post-générique ? » ne se répond pas quand on pense à une œuvre.
+_FICHE_DESCRIPTORS = frozenset(
+    {
+        "duringcreditsstinger",
+        "aftercreditsstinger",
+        "sequel",
+        "prequel",
+        "spin off",
+        "remake",
+        "reboot",
+        "anime",
+        "live action",
+        "3d animation",
+        "cgi",
+        "woman director",
+        "marvel cinematic universe (mcu)",
+        "long strip",
+        "full color",
+        "full cgi",
+        "black and white",
+    }
+)
+
+# Étiquettes d'humeur produites par le pipeline de sentiment. Elles qualifient la
+# réaction attendue du spectateur et pas le contenu : deux joueurs qui pensent à
+# la même œuvre ne répondent pas pareil à « est-ce intense ? ».
+_MOOD_DESCRIPTORS = frozenset(
+    {
+        "absurd",
+        "admiring",
+        "adoring",
+        "amused",
+        "bold",
+        "cheerful",
+        "complex",
+        "dramatic",
+        "excited",
+        "hilarious",
+        "hopeful",
+        "inspirational",
+        "intense",
+        "playful",
+        "suspenseful",
+    }
+)
+
 
 def is_valid_micro_tag(tag: Any) -> bool:
     """A real micro-tag is a short thematic label, not a sentence or error."""
@@ -24,64 +74,78 @@ def is_valid_micro_tag(tag: Any) -> bool:
     if not t or len(t) > 50:
         return False
     low = t.lower()
+    if low in _FICHE_DESCRIPTORS or low in _MOOD_DESCRIPTORS:
+        return False
+    if low.startswith("based on"):
+        return False
     return not any(marker in low for marker in _INVALID_TAG_MARKERS)
 
 
 class QuestionFormatter:
-    """
-    Formate les attributs techniques du moteur Akinetix en questions naturelles.
-    Permet de séparer la logique algorithmique de la présentation (i18n ready).
+    """Habille un attribut du moteur en question française.
+
+    Le formateur **ne sait pas inventer** : il rend ``None`` pour un attribut
+    qu'il ne peut pas dire en français. C'est délibéré — l'ancien repli affichait
+    la valeur brute du catalogue, et c'est par là que « Y a-t-il une dimension
+    Slice of Life ? » atteignait le joueur. Le pool est filtré en amont par
+    ``lexicon.is_askable`` ; ce ``None`` est la ceinture qui va avec.
+
+    Chaque espace a plusieurs tournures, tirées au hasard à chaque question puis
+    figées dans l'état de la partie. La contrainte que toutes respectent : le
+    fragment inséré arrive **déjà accordé** du lexique, donc aucun gabarit n'a à
+    accorder un article ni à deviner un genre grammatical.
     """
 
-    # Plusieurs tournures par type pour éviter la monotonie : une variante est
-    # tirée au hasard à chaque question (le texte est figé ensuite dans l'état).
     TEMPLATES = {
+        # Fragment partitif : « de l'action », « de la tranche de vie ».
         "genre": [
-            "Est-ce une œuvre de type {} ?",
-            "Le genre {} colle-t-il ?",
-            "On est plutôt sur du {} ?",
-            "Dirais-tu que c'est du {} ?",
-            "Y a-t-il une dimension {} ?",
+            "C'est plutôt {} ?",
+            "On est sur {} ?",
+            "Il y a {} là-dedans ?",
+            "Dirais-tu que c'est {} ?",
         ],
+        # Fragment nominal avec article : « des démons », « de la magie ».
         "tag": [
-            "Y a-t-il une notion de « {} » ?",
-            "Le thème « {} » est-il présent ?",
-            "Ça parle de « {} » ?",
-            "Trouve-t-on du « {} » là-dedans ?",
-            "L'élément « {} » est-il là ?",
+            "Est-ce qu'il y a {} ?",
+            "On y trouve {} ?",
+            "Y a-t-il {} ?",
+            "L'histoire comporte-t-elle {} ?",
         ],
+        # Fragment défini : « la survie », « le monde ouvert ».
+        "theme": [
+            "Est-ce centré sur {} ?",
+            "Le thème central, c'est {} ?",
+            "Est-ce que ça repose surtout sur {} ?",
+        ],
+        # Nom propre, servi tel quel.
         "studio": [
-            "Est-ce que le studio {} a travaillé dessus ?",
             "C'est signé {} ?",
+            "Est-ce que le studio {} a travaillé dessus ?",
             "Le studio {} est-il derrière l'œuvre ?",
         ],
-        "theme": [
-            "Le thème « {} » est-il central ?",
-            "Est-ce centré sur « {} » ?",
-            "« {} » est-il au cœur de l'œuvre ?",
-        ],
-        # attr_val est déjà un fragment prêt : "avant 1990" / "dans les années 2010".
+        # Fragment déjà prêt : « avant 1990 », « dans les années 2010 ».
         "era": [
             "Est-ce sorti {} ?",
             "L'œuvre est-elle sortie {} ?",
+            "C'est sorti {} ?",
         ],
-        # Fragment prêt lui aussi : "adaptée d'un manga" / "une création originale".
+        # « adaptée d'un manga » / « une création originale ».
         "origin": [
             "Est-ce {} ?",
             "Dirais-tu que c'est {} ?",
             "L'œuvre est-elle {} ?",
         ],
-        # "une série télévisée" / "un film".
+        # « une série télévisée » / « un film ».
         "format": [
             "Est-ce {} ?",
             "On est bien sur {} ?",
         ],
-        # "moins de 13 épisodes" / "entre 13 et 26 épisodes" / "plus de 26".
+        # « moins de 13 épisodes » / « entre 13 et 26 épisodes ».
         "length": [
             "Est-ce que ça fait {} ?",
             "L'œuvre compte-t-elle {} ?",
         ],
-        # Famille de machines, pas modèle exact : "Nintendo", "PC", "mobile".
+        # Famille de machines, pas modèle exact : « Nintendo », « PC », « mobile ».
         "platform": [
             "Est-ce sorti sur {} ?",
             "Peut-on y jouer sur {} ?",
@@ -89,30 +153,36 @@ class QuestionFormatter:
         ],
     }
 
+    # Un trait de personnage est un groupe verbal (« est une fille », « pilote un
+    # mecha ») : chaque gabarit lui donne un sujet. L'ancien « {q} ? » n'en avait
+    # aucun et produisait « Est une fille ? ».
     FINE_TEMPLATES = [
-        "{q} ?",
-        "Ton personnage {ql} ?",
-        "Est-ce que ton perso {ql} ?",
-        "Dirais-tu qu'il/elle {ql} ?",
+        "Ton personnage {} ?",
+        "Est-ce que ton perso {} ?",
+        "Dirais-tu que ton personnage {} ?",
     ]
 
-    def format(self, attribute: str) -> str:
-        """Transforme l'attribut interne en question naturelle (phrasé varié)."""
-        if not attribute:
-            return "Es-tu prêt ?"
-
-        if ":" not in attribute:
-            return f"Est-ce que l'attribut {attribute} est présent ?"
+    def format(self, attribute: str) -> Optional[str]:
+        """Question française pour cet attribut, ou None s'il n'est pas posable."""
+        if not attribute or ":" not in attribute:
+            return None
 
         attr_type, attr_val = attribute.split(":", 1)
+        if not attr_val:
+            return None
 
         if attr_type == "fine":
-            # Trait perso en snake_case français, ex: a_des_cheveux_blonds.
-            phrase = attr_val.replace("_", " ").strip()
-            template = random.choice(self.FINE_TEMPLATES)  # nosec B311
-            return template.format(q=phrase.capitalize(), ql=phrase.lower())
+            # Trait en snake_case ASCII, ex: porte_une_epee -> « porte une épée ».
+            phrase = lexicon.fine_trait(attr_val)
+            if not phrase:
+                return None
+            return random.choice(self.FINE_TEMPLATES).format(phrase)  # nosec B311
 
         variants = self.TEMPLATES.get(attr_type)
         if not variants:
-            return f"L'attribut {attr_val} est-il présent ?"
-        return random.choice(variants).format(attr_val)  # nosec B311
+            return None
+
+        french = lexicon.translate(attr_type, attr_val)
+        if french is None:
+            return None
+        return random.choice(variants).format(french)  # nosec B311

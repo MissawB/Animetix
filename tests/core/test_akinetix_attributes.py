@@ -134,8 +134,12 @@ class TestThemesAuBonEndroit:
         )
 
     def test_themes_under_metadata_still_work(self):
-        assert "theme:Mecha" in attr.item_attribute_set(
-            {"metadata": {"themes": ["Mecha"]}}, {}
+        # « Mecha » servait ici d'exemple ; l'espace `theme:` vient d'IGDB, dont
+        # le vocabulaire est fermé à 21 valeurs qui ne l'incluent pas. Depuis que
+        # le lexique filtre le pool, un thème inventé ne se dérive plus — d'où
+        # une étiquette réellement servie.
+        assert "theme:Stealth" in attr.item_attribute_set(
+            {"metadata": {"themes": ["Stealth"]}}, {}
         )
 
     def test_both_places_merge_without_duplicating(self):
@@ -172,7 +176,10 @@ class TestCompatibiliteDesEspacesExistants:
         result = attr.item_attribute_set(item, {"42": {"porte_une_epee": True}})
         assert result == {
             "genre:Action",
-            "tag:ninja",
+            # Le tag entre sous son étiquette canonique : « ninja » (TMDB) et
+            # « Ninja » (AniList) sont la même question, et le pool n'en garde
+            # qu'une.
+            "tag:Ninja",
             "studio:MAPPA",
             "era:dans les années 2010",
             "fine:porte_une_epee",
@@ -248,3 +255,75 @@ class TestFormulationDesNouveauxAxes:
         }
         for attribute in derived:
             assert "L'attribut" not in formatter.format(attribute), attribute
+
+
+class TestLePoolNeContientQueDuPosable:
+    """Un attribut qui n'a pas de phrase française n'a rien à faire au pool.
+
+    Le formateur rend désormais ``None`` plutôt qu'un repli en anglais ; si le
+    pool laissait entrer une étiquette hors lexique, le moteur finirait par la
+    choisir et la partie n'aurait plus de question à afficher. Le filtre est
+    donc ici, à la construction, et pas seulement à l'affichage.
+    """
+
+    def test_an_untranslated_tag_never_enters(self):
+        derived = attr.item_attribute_set(
+            {"tags": ["Magic", "Some Unlisted Tag Nobody Wrote"]}, {}
+        )
+        assert derived == {"tag:Magic"}
+
+    def test_a_fiche_descriptor_never_enters(self):
+        """« Scène post-générique » décrit la fiche, pas l'œuvre."""
+        assert (
+            attr.item_attribute_set(
+                {"tags": ["duringcreditsstinger", "based on novel or book"]}, {}
+            )
+            == set()
+        )
+
+    def test_a_mood_keyword_never_enters(self):
+        """Deux joueurs ne répondent pas pareil à « est-ce intense ? »."""
+        assert attr.item_attribute_set({"tags": ["intense", "amused"]}, {}) == set()
+
+    def test_two_spellings_of_one_notion_are_one_question(self):
+        """« Magic » et « magic » cohabitent au catalogue : une seule question."""
+        assert attr.item_attribute_set({"tags": ["Magic", "magic"]}, {}) == {
+            "tag:Magic"
+        }
+
+    def test_two_languages_of_one_genre_are_one_question(self):
+        """Les genres arrivent en anglais d'AniList et en français de TMDB."""
+        assert attr.item_attribute_set({"genres": ["Comedy", "Comédie"]}, {}) == {
+            "genre:Comedy"
+        }
+
+    def test_an_untranslated_genre_or_theme_never_enters(self):
+        assert (
+            attr.item_attribute_set(
+                {"genres": ["Genre Inexistant"], "themes": ["Theme Inexistant"]}, {}
+            )
+            == set()
+        )
+
+    def test_everything_the_pool_holds_can_be_asked(self):
+        """Le garde de bout en bout : rien de dérivable n'est muet."""
+        from core.domain.services.akinetix import lexicon
+        from core.domain.services.akinetix.question_formatter import QuestionFormatter
+
+        sample = {
+            "id": 1,
+            "genres": ["Action", "Comédie"],
+            "tags": ["Magic", "magic", "intense", "Inconnu Total"],
+            "studios": ["MADHOUSE"],
+            "themes": ["Open world"],
+            "source": "MANGA",
+            "format": "TV",
+            "episode_count": 12,
+            "platforms": ["Nintendo Switch"],
+            "year": 2015,
+        }
+        derived = attr.item_attribute_set(sample, {"1": {"porte_une_epee": True}})
+        formatter = QuestionFormatter()
+        for attribute in derived:
+            assert lexicon.is_askable(attribute), attribute
+            assert formatter.format(attribute) is not None, attribute

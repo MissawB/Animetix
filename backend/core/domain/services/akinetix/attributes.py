@@ -21,6 +21,7 @@ le catalogue. Les deux critères ont éliminé des candidats :
 
 from typing import Dict, List, Optional, Set
 
+from . import lexicon
 from .question_formatter import is_valid_micro_tag
 
 # `source` d'AniList. La valeur stockée est un fragment de phrase prêt à poser,
@@ -93,13 +94,21 @@ def item_era(item: Dict) -> Optional[str]:
 
 
 def item_tags(item: Dict) -> List[str]:
-    """Tags thématiques valides d'une œuvre.
+    """Tags thématiques d'une œuvre, canoniques et posables en français.
 
-    Fusionne le champ riche ``tags`` (tags AniList) avec ``micro_tags`` et
-    écarte les entrées polluées (pipeline de tagging lancé sans unité de calcul).
+    Fusionne le champ riche ``tags`` (tags AniList) avec ``micro_tags``, écarte
+    les entrées polluées (pipeline de tagging lancé sans unité de calcul) puis
+    passe le reste par le lexique. Deux conséquences voulues :
+
+    - un tag **hors lexique disparaît**. Il n'a pas de phrase française, et le
+      servir en anglais est précisément le défaut qu'on corrige ;
+    - deux orthographes d'une même notion — le catalogue porte « Magic » (AniList)
+      et « magic » (TMDB) — **se replient sur une seule** étiquette, sinon le
+      joueur se voit poser deux fois « Est-ce qu'il y a de la magie ? ».
     """
     raw = list(item.get("tags") or []) + list(item.get("micro_tags") or [])
-    return [t for t in raw if is_valid_micro_tag(t)]
+    canonical = [lexicon.canonical("tag", t) for t in raw if is_valid_micro_tag(t)]
+    return sorted({t for t in canonical if t})
 
 
 def item_length(item: Dict) -> Optional[str]:
@@ -143,7 +152,8 @@ def item_themes(item: Dict) -> List[str]:
     meta = item.get("metadata")
     if isinstance(meta, dict):
         themes += list(meta.get("themes") or [])
-    return [t for t in themes if t]
+    canonical = [lexicon.canonical("theme", t) for t in themes if t]
+    return sorted({t for t in canonical if t})
 
 
 def item_attribute_set(item: Dict, fine_attributes: Dict) -> Set[str]:
@@ -151,7 +161,12 @@ def item_attribute_set(item: Dict, fine_attributes: Dict) -> Set[str]:
     attrs: Set[str] = set()
 
     for genre in item.get("genres") or []:
-        attrs.add(f"genre:{genre}")
+        # Hors lexique, pas de question : les genres arrivent en anglais
+        # d'AniList et d'IGDB, en français de TMDB, et « Comedy » comme
+        # « Comédie » se replient sur une seule étiquette.
+        canonical_genre = lexicon.canonical("genre", genre)
+        if canonical_genre:
+            attrs.add(f"genre:{canonical_genre}")
     for tag in item_tags(item):
         attrs.add(f"tag:{tag}")
     for studio in item.get("studios") or []:

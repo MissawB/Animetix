@@ -13,6 +13,7 @@ from unittest.mock import MagicMock
 import numpy as np
 import pytest
 from core.domain.entities.akinetix import AkinetixGameState
+from core.domain.services.akinetix import lexicon
 from core.domain.services.akinetix.budget import FLOOR_MAX_STEPS, max_steps_for
 from core.domain.services.akinetix_engine import AkinetixEngine
 
@@ -24,14 +25,26 @@ def catalog_service():
     return service
 
 
+# Le pool n'accepte que des etiquettes que le lexique sait dire en francais :
+# des noms fabriques (« g3 », « t42 ») ne derivent plus aucun attribut, les
+# fiches sortent du catalogue et le budget retombe au plancher quelle que soit
+# la taille demandee. Ces tests portent sur la TAILLE du vivier, pas sur le
+# vocabulaire : on tire donc dans le lexique reel.
+_LEXICON_TAGS = sorted({lexicon.canonical("tag", t) for t in lexicon.TAGS})
+_LEXICON_GENRES = sorted({lexicon.canonical("genre", g) for g in lexicon.GENRES})
+
+
 def _db(size: int):
     """Catalogue de `size` oeuvres, toutes distinguables deux a deux."""
+    n_tags = len(_LEXICON_TAGS)
     return [
         {
             "id": str(i),
             "title": f"Oeuvre {i}",
-            "genres": [f"g{i % 7}"],
-            "tags": [f"t{i}", f"u{i % 13}"],
+            "genres": [_LEXICON_GENRES[i % len(_LEXICON_GENRES)]],
+            # Le couple (i // n_tags, i % n_tags) est unique pour chaque i, donc
+            # deux oeuvres ne portent jamais la meme paire de tags.
+            "tags": [_LEXICON_TAGS[i % n_tags], _LEXICON_TAGS[(i // n_tags) % n_tags]],
         }
         for i in range(size)
     ]
