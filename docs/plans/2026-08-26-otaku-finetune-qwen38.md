@@ -193,6 +193,18 @@ et la lecture explicite de `HF_TOKEN`.
 - Consumes: rien.
 - Produits: un adaptateur PEFT dans `./otaku-qwen38-27b-adapter`, publié sur `MissawB/otaku-qwen38-27b-adapter`. Les Tasks 3 et 4 le consomment.
 
+> **Superseded le 2026-08-27 — vaut pour TOUT ce Task (voir l'encadré
+> « Point de départ » de la spec).** La recette part désormais du checkpoint
+> déjà quantifié `unsloth/Qwen3.8-27B-unsloth-bnb-4bit` (22,4 Go au lieu de
+> ~54), sous la variable `TRAIN_BASE_MODEL` — `BASE_MODEL` reste le dépôt de
+> poids pleins que `convert_lora_to_gguf.py` consomme, et un `BASE_MODEL`
+> périmé dans l'environnement est refusé des deux côtés.
+>
+> Cela concerne le Step 1 (le garde `test_trains_on_the_base_the_image_
+> actually_serves`, qui vérifie maintenant une RELATION avec le tag baké et
+> non une chaîne) **et** le Step 2 (le code). Les blocs ci-dessous sont
+> conservés tels qu'ils ont été planifiés ; ne pas les réappliquer.
+
 - [ ] **Step 1: Écrire les tests qui échouent**
 
 Ce sont des tests **statiques** : on ne lance pas un entraînement de 25 h dans
@@ -279,13 +291,6 @@ Expected: FAIL — `FileNotFoundError: scripts/training/train_otaku_qwen38.py`
 Copier `scripts/deploy/huggingface/hf_train_qwen35.py` et appliquer exactement
 ces changements, en conservant tout le reste (la fonction `to_messages`, les
 deux invites système, la configuration NF4, la `LoraConfig`) :
-
-> **Superseded le 2026-08-27 (voir l'encadré « Point de départ » de la spec).**
-> La recette part désormais du checkpoint déjà quantifié
-> `unsloth/Qwen3.8-27B-unsloth-bnb-4bit` (22,4 Go au lieu de ~54), sous la
-> variable `TRAIN_BASE_MODEL` — `BASE_MODEL` reste le dépôt de poids pleins que
-> `convert_lora_to_gguf.py` consomme. Le bloc ci-dessous est conservé tel qu'il
-> a été planifié ; ne pas le réappliquer.
 
 ```python
 BASE_MODEL = os.getenv("BASE_MODEL", "Qwen/Qwen3.8-27B")

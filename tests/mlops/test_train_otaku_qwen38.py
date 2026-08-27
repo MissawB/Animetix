@@ -119,9 +119,9 @@ def _training_base_default() -> str:
             name, default = call.args
             assert name.value == "TRAIN_BASE_MODEL", (
                 f"la variable d'environnement lue est {name.value!r} : "
-                "`BASE_MODEL` désigne déjà, dans l'export et les probes, le "
-                "dépôt de poids pleins dont convert_lora_to_gguf.py lit la "
-                "config."
+                "`BASE_MODEL` désigne déjà, dans l'export et le probe "
+                "loué, le dépôt de poids pleins dont convert_lora_to_gguf.py "
+                "lit la config."
             )
             return default.value
     raise AssertionError(
@@ -204,9 +204,11 @@ def test_the_base_relation_refuses_a_different_model():
 
 # --- Un seul nom pour deux dépôts, c'est une collision silencieuse ---------
 #
-# `BASE_MODEL` désigne, dans `export_otaku_adapter.sh` et les deux probes, le
-# dépôt HF dont `convert_lora_to_gguf.py` lit la config et le tokenizer pour
-# mapper les noms de tenseurs — et il reste le dépôt de poids PLEINS. Le point
+# `BASE_MODEL` désigne, dans `export_otaku_adapter.sh` et `probe_ollama_adapter.sh`
+# (le probe loué — le probe LOCAL a ses propres variables et ne lit jamais
+# celle-ci), le dépôt HF dont `convert_lora_to_gguf.py` lit la config et le
+# tokenizer pour mapper les noms de tenseurs — et il reste le dépôt de poids
+# PLEINS. Le point
 # de départ de l'entraînement, lui, est désormais un AUTRE dépôt. Garder un seul
 # nom, c'est qu'un `export BASE_MODEL=...` fait pour l'un s'applique à l'autre
 # sans que rien ne le dise.
@@ -295,6 +297,66 @@ def test_the_gguf_conversion_still_reads_the_full_weights_config():
 # parle — et ça ne se révélerait qu'à la conversion, APRÈS l'entraînement payé.
 # La recette refuse déjà un `BASE_MODEL` périmé ; l'export doit refuser
 # symétriquement un `BASE_MODEL` quantifié.
+
+
+def _scripts_reading_base_model() -> list:
+    """Les scripts shell qui lisent RÉELLEMENT `$BASE_MODEL`.
+
+    Mesuré, parce que la prose s'était déjà trompée : elle comptait un probe de
+    trop, alors que `probe_ollama_adapter_local.sh` a ses propres variables
+    (`ADAPTER_BASE_MODEL`) et ne touche jamais à celle-ci. (La formule fautive
+    n'est pas recopiée ici : ce fichier fait partie de ceux que le garde
+    scanne.) Se tromper de
+    périmètre dans le paragraphe qui JUSTIFIE le split des deux variables est
+    exactement la dérive que le split devait éviter."""
+    return sorted(
+        path.name
+        for path in TRAINING_DIR.glob("*.sh")
+        if re.search(
+            r'^BASE_MODEL="\$\{BASE_MODEL',
+            path.read_text(encoding="utf-8"),
+            re.MULTILINE,
+        )
+    )
+
+
+def test_the_prose_matches_how_many_scripts_actually_read_BASE_MODEL():
+    readers = _scripts_reading_base_model()
+    assert readers == ["export_otaku_adapter.sh", "probe_ollama_adapter.sh"], (
+        f"le périmètre de BASE_MODEL a changé : {readers}. Toute la prose qui "
+        "le décrit doit être relue."
+    )
+    probes = [name for name in readers if name.startswith("probe_")]
+    assert len(probes) == 1
+
+    # La formule est COMPOSÉE à partir du compte mesuré, jamais écrite en dur :
+    # ce fichier se scanne lui-même, et une chaîne littérale ferait rougir le
+    # garde sur son propre message d'erreur.
+    number_words = {2: "deux", 3: "trois", 4: "quatre"}
+    overclaim = f"{number_words[len(probes) + 1]} probes"
+
+    for path in (
+        SCRIPT_PATH,
+        SPEC_PATH,
+        TRAINING_DIR / "export_otaku_adapter.sh",
+        TRAINING_DIR / "probe_ollama_adapter.sh",
+        pathlib.Path(__file__),
+    ):
+        # APLATI : la formule se coupe en fin de ligne dans les trois formats
+        # (blockquote Markdown, commentaire Python, docstring), et un retour a
+        # la ligne au milieu la rendait invisible a une recherche brute --
+        # mutation constatee VERTE le 2026-08-27 avant cette ligne. On ote donc
+        # les marqueurs de citation et on ecrase les blancs avant de chercher.
+        # constatée verte le 2026-08-27 avant cette ligne.
+        text = " ".join(
+            path.read_text(encoding="utf-8").replace(">", " ").replace("#", " ").split()
+        )
+        assert overclaim not in text, (
+            f"{path.name} annonce « {overclaim} » alors qu'un seul lit "
+            f"BASE_MODEL ({probes[0]}). Se tromper de périmètre dans la prose "
+            "qui justifie le split des deux variables est la dérive même que "
+            "le split devait éviter."
+        )
 
 
 def _run_export_with(environ: dict):
@@ -1006,6 +1068,35 @@ def _spec_callout(title: str) -> str:
                 index += 1
             return " ".join(" ".join(block).split())
     raise AssertionError(f"aucun encadré « {title} » dans {SPEC_PATH.name}")
+
+
+PLAN_PATH = REPO_ROOT / "docs" / "plans" / "2026-08-26-otaku-finetune-qwen38.md"
+
+
+def test_the_plan_marks_the_superseded_recipe_before_prescribing_it():
+    """Le plan prescrit la recette ligne a ligne, garde compris. Sa note
+    « superseded » etait posee sur le Step 2 (le code) alors que le Step 1 (le
+    garde) prescrit lui aussi la forme perimee, PLUS HAUT dans le meme Task :
+    un rejoueur du plan reecrivait le garde d'origine sans jamais croiser la
+    note. Elle doit donc preceder TOUTE occurrence, pas seulement la
+    derniere."""
+    plan = PLAN_PATH.read_text(encoding="utf-8")
+    task = plan[plan.index("### Task 2:") : plan.index("### Task 3:")]
+
+    prescriptions = [
+        match.start()
+        for match in re.finditer(r'BASE_MODEL = os\.getenv\(\s*"BASE_MODEL"', task)
+    ]
+    assert prescriptions, (
+        "le Task 2 ne prescrit plus l'ancienne forme : cette garde peut etre "
+        "retiree."
+    )
+    assert "Superseded" in task, "la note de correction a disparu du Task 2"
+    note = task.index("Superseded")
+    assert note < min(prescriptions), (
+        "la note « superseded » arrive APRES une prescription de la forme "
+        "perimee : un rejoueur du plan la reecrit avant de la lire."
+    )
 
 
 def test_the_spec_does_not_still_call_the_prequantized_start_unapplied():

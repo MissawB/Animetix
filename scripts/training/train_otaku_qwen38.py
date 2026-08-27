@@ -56,9 +56,11 @@ dont le stockage est contraint.
    `base_quantization.py`, qui la prend sur la config REELLE du depot ; le fait
    est re-mesure a chaque execution de tests/mlops/test_base_quantization.py.
 2. La variable d'environnement s'appelle TRAIN_BASE_MODEL, pas BASE_MODEL.
-   `BASE_MODEL` est deja pris : dans export_otaku_adapter.sh et les deux
-   probes, il designe le depot de poids PLEINS dont convert_lora_to_gguf.py lit
-   la config et le tokenizer pour mapper les noms de tenseurs. Ce chemin-la ne
+   `BASE_MODEL` est deja pris : dans export_otaku_adapter.sh et
+   probe_ollama_adapter.sh -- le probe LOUE ; le probe local a ses propres
+   variables (ADAPTER_BASE_MODEL) et ne lit jamais celle-ci -- il designe le
+   depot de poids PLEINS dont convert_lora_to_gguf.py lit la config et le
+   tokenizer pour mapper les noms de tenseurs. Ce chemin-la ne
    bouge pas -- rien n'a prouve que le convertisseur accepte une config
    bnb-4bit, et le probe local qui a tranche le mecanisme l'a fait sur une
    config de poids pleins. Un seul nom pour deux depots, et un
@@ -109,8 +111,9 @@ if os.getenv("BASE_MODEL"):
     raise SystemExit(
         "BASE_MODEL est pose dans l'environnement, et ce script ne le lit "
         "plus : son point de depart s'appelle TRAIN_BASE_MODEL. BASE_MODEL "
-        "designe, pour scripts/training/export_otaku_adapter.sh et les deux "
-        "probes, le depot de poids PLEINS dont convert_lora_to_gguf.py lit la "
+        "designe, pour scripts/training/export_otaku_adapter.sh et "
+        "probe_ollama_adapter.sh, le depot de poids PLEINS dont "
+        "convert_lora_to_gguf.py lit la "
         "config -- un autre depot depuis que l'entrainement part du 4-bit. "
         "Renommer l'intention avant de relancer."
     )

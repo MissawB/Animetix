@@ -158,8 +158,9 @@ bitsandbytes en 4-bit NF4, `gradient_checkpointing`, lot par device de 1
 > tenseurs. Rien n'a prouvé qu'il accepte une config bnb-4bit (elle porte un
 > `quantization_config` et des `llm_int8_skip_modules` que cette chaîne ne lui a
 > jamais donnés à lire), et le probe local qui a tranché le mécanisme l'a fait
-> sur une config de poids **pleins**. `export_otaku_adapter.sh` et les deux
-> probes gardent donc `Qwen/Qwen3.8-27B`. Ce n'est pas une incohérence à
+> sur une config de poids **pleins**. `export_otaku_adapter.sh` et
+> `probe_ollama_adapter.sh` — le probe **loué** ; le probe local a ses propres
+> variables et ne lit jamais celle-ci — gardent donc `Qwen/Qwen3.8-27B`. Ce n'est pas une incohérence à
 > aligner : les deux dépôts ont deux rôles distincts, et c'est pour ça que la
 > variable d'entraînement s'appelle désormais `TRAIN_BASE_MODEL` — un
 > `BASE_MODEL` posé dans l'environnement est **refusé**, pas interprété au
