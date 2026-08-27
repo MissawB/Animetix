@@ -30,9 +30,9 @@ Depuis l'extraction du service de texte (2026-08-26), la base servie est
 ## Décision
 
 Réentraîner l'expert otaku sur Qwen3.8-27B en **QLoRA sur TRL** (`SFTTrainer` +
-PEFT + bitsandbytes, quantification 4-bit NF4), sur un A100 40 Go loué à
-l'heure, et **le servir comme adaptateur Ollama** plutôt que comme un modèle
-fusionné.
+PEFT + bitsandbytes, quantification 4-bit NF4), sur une carte louée à l'heure
+— une 24 Go est plausible, 40 Go est le choix sûr, voir §1 — et **le servir
+comme adaptateur Ollama** plutôt que comme un modèle fusionné.
 
 > **Correction 2026-08-26.** Cette section annonçait « QLoRA via Unsloth », et
 > deux chiffres structurants en découlaient : le plancher de 24 Go de VRAM
@@ -99,19 +99,42 @@ découvrir en production :
 
 ### 1. Entraînement — machine louée, script versionné
 
-Un A100 40 Go loué à l'heure (RunPod, Lambda ou vast.ai). **QLoRA sur TRL** :
-`SFTTrainer` + PEFT + bitsandbytes en 4-bit NF4, `gradient_checkpointing`, lot
-par device de 1 (entraînement **et** évaluation) et accumulation × 32 pour un
-lot effectif de 32, `max_length=4096`.
+Une carte louée à l'heure. **QLoRA sur TRL** : `SFTTrainer` + PEFT +
+bitsandbytes en 4-bit NF4, `gradient_checkpointing`, lot par device de 1
+(entraînement **et** évaluation) et accumulation × 32 pour un lot effectif de
+32, `max_length=4096`.
 
-> **Plancher de VRAM : non re-dérivé.** Les 24 Go annoncés ici venaient de la
-> documentation Unsloth, qui n'est pas la pile retenue. Aucun plancher n'a été
-> mesuré pour TRL + bitsandbytes sur ce modèle ; les 40 Go de l'A100 restent le
-> pari, à confirmer par le run de fumée du probe loué (Task 1) — c'est
-> précisément ce que ce run existe pour mesurer. Le lot d'évaluation est la
-> pointe de consommation et il était resté au défaut de `transformers` (8)
-> alors que l'entraînement tourne à 1 : corrigé le 2026-08-26, sans quoi le run
-> serait mort d'un OOM vers l'heure 5, **avant** le premier checkpoint.
+> **Correction 2026-08-27 — le plancher de 24 Go désignait une classe de carte
+> bien plus large que ce que cette spec supposait.** Elle écartait la L4 au
+> motif qu'elle « plafonne à 22,0 GiB, sous le plancher de 24 Go ». C'était une
+> confusion d'unités : **24 Go = 22,35 Gio**. Une L4 *est* une carte de 24 Go ;
+> `total="22.0 GiB"` est la même quantité exprimée en gibioctets. La
+> documentation Unsloth, en écrivant « QLoRA works with 24GB », vise donc aussi
+> les RTX 3090 et 4090 — louables autour de 0,25 $/h, soit cinq à huit fois
+> moins qu'un A100 40 Go.
+>
+> Ce que cela ne change pas : le plancher **pour TRL** reste non mesuré.
+> Unsloth annonce ~50 % de VRAM en moins que les montages classiques, donc son
+> chiffre n'est pas transposable tel quel à la pile retenue. Une carte de 24 Go
+> est désormais *plausible* au lieu d'être exclue à tort ; 40 Go reste le choix
+> sûr. Le run de fumée tranche.
+>
+> Le lot d'évaluation est la pointe de consommation, et il était resté au
+> défaut de `transformers` (8) alors que l'entraînement tourne à 1 : corrigé le
+> 2026-08-26, sans quoi le run serait mort d'un OOM vers l'heure 5, **avant**
+> le premier checkpoint.
+
+> **Point de départ : partir du 4-bit déjà quantifié, pas des poids pleins.**
+> La recette charge aujourd'hui `Qwen/Qwen3.8-27B` et quantifie à la volée —
+> ce qui tire **~54 Go** de poids bf16 pour n'en garder qu'un quart. Unsloth
+> publie [`unsloth/Qwen3.8-27B-unsloth-bnb-4bit`](https://huggingface.co/unsloth/Qwen3.8-27B-unsloth-bnb-4bit),
+> mesuré à **22,4 Go**, prévu pour exactement cet usage.
+>
+> Le gain n'est pas que du temps de téléchargement : il conditionne l'accès aux
+> plateformes dont le stockage est contraint. **Non appliqué à ce jour** — le
+> changement n'est pas cosmétique, un point de départ pré-quantifié ne se
+> combine pas avec le `BitsAndBytesConfig` que `model_init_kwargs` passe
+> actuellement, et cette interaction demande ses propres tests.
 
 Le script d'entraînement est **versionné dans le dépôt**, sous
 `scripts/training/train_otaku_qwen38.py`, pas tapé dans un notebook. C'est ce
@@ -280,7 +303,7 @@ que dans `.env`. Conséquence pour le script d'entraînement : il doit lire
 `HF_TOKEN` **explicitement** depuis l'environnement et le passer à l'appel de
 publication. S'appuyer sur l'authentification par défaut du CLI republierait
 l'échec de juillet, sous une forme plus sournoise — un `push_to_hub` qui
-échoue en fin d'entraînement, après les 25 h et les 20 à 50 $.
+échoue en fin d'entraînement, après les heures de carte déjà payées.
 
 **Le pin Ollama n'est pas validé sur GPU.** `ARG OLLAMA_VERSION=0.32.15` est la
 dernière release réelle mais n'a jamais démarré sur le driver 580 de Cloud Run.
