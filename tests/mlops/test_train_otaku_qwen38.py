@@ -35,38 +35,70 @@ DOCKERFILE_LLM = REPO_ROOT / "deploy" / "Dockerfile.llm"
 # d'entraînement est le modèle derrière le tag que `deploy/Dockerfile.llm` bake,
 # ou une quantification de ce modèle-là.
 
-# Marqueurs de quantification : ce qui distingue « une quantification du même
-# modèle » (acceptable, c'est le même réseau) de « un autre modèle » (le bug de
-# juillet). Une variante d'entraînement — `-Instruct`, `-Base` — n'en est PAS
-# une : elle ne partage pas les poids, et tombe donc en « autre modèle ».
-QUANTIZATION_MARKERS = ("4bit", "8bit", "int4", "int8", "nf4", "awq", "gptq")
+# Ronde 3 (2026-08-27) : LISTE BLANCHE, pas « contient un marqueur ».
+#
+# La première version aplatissait le nom (`re.sub(r"[^a-z0-9]", "", ...)`) puis
+# demandait qu'un marqueur de quantification apparaisse N'IMPORTE OÙ dans ce qui
+# reste. Cinq dépôts passaient la suite entière sans faire rougir un test :
+#
+#   Qwen/Qwen3.8-27B-Instruct-bnb-4bit      -> reste « instructbnb4bit »
+#   Qwen/Qwen3.8-27B-Thinking-int4          -> reste « thinkingint4 »
+#   somebody/Qwen3.8-27B-abliterated-AWQ    -> reste « abliteratedawq »
+#   evil/qwen3827b-totally-different-gptq   -> le préfixe aplati matche
+#   Qwen/Qwen3.8-27Beta-4bit                -> « eta4bit » contient « 4bit »
+#
+# Ce ne sont pas la panne de juillet stricte (l'autre famille reste attrapée) :
+# c'est « même famille, même taille, AUTRES POIDS, quantifiés ». Un LoRA entraîné
+# là se charge sans erreur sur la base servie et dégrade la qualité en silence.
+#
+# Le nom est donc découpé en SEGMENTS, et chaque segment qui suit l'identité doit
+# être dans une liste blanche. Un segment inconnu — `instruct`, `thinking`,
+# `abliterated` — vaut « autre modèle ».
+
+# Segments neutres : un miroir de dépôt, pas un autre entraînement.
+NEUTRAL_TOKENS = frozenset({"unsloth"})
+# Segments qui SIGNENT une quantification.
+QUANTIZATION_TOKENS = frozenset(
+    {"bnb", "4bit", "8bit", "int4", "int8", "nf4", "fp4", "awq", "gptq", "gguf"}
+)
 
 
-def _normalise_model_name(name: str) -> str:
-    """`Qwen/Qwen3.8-27B` et le tag Ollama `qwen3.8:27b` désignent le même
-    modèle ; seule la ponctuation les sépare."""
-    return re.sub(r"[^a-z0-9]", "", name.rsplit("/", 1)[-1].lower())
+def _model_tokens(name: str) -> list:
+    """Le nom d'un modèle, découpé sur ses séparateurs de segments.
+
+        `Qwen/Qwen3.8-27B-unsloth-bnb-4bit` -> ['qwen3.8', '27b', 'unsloth', 'bnb', '4bit']
+        `qwen3.8:27b`                       -> ['qwen3.8', '27b']
+
+    Le point est CONSERVÉ : il fait partie du numéro de version (`qwen3.8`),
+    alors que `-`, `_` et `:` séparent des segments. C'est ce qui distingue
+    `27b` de `27beta`, et ce qui empêche un nom aplati de faire passer
+    `qwen3827b-totally-different` pour le modèle servi."""
+    basename = name.rsplit("/", 1)[-1].lower()
+    return [token for token in re.split(r"[-_:]+", basename) if token]
 
 
-def _served_model_identity() -> str:
-    """Le modèle derrière le tag que l'image bake, normalisé."""
+def _served_model_tokens() -> list:
+    """Les segments du modèle derrière le tag que l'image bake."""
     dockerfile = DOCKERFILE_LLM.read_text(encoding="utf-8")
     match = re.search(r"^ARG OLLAMA_MODEL=(?P<tag>\S+)", dockerfile, re.MULTILINE)
     assert match, "ARG OLLAMA_MODEL a disparu de deploy/Dockerfile.llm"
-    return _normalise_model_name(match.group("tag"))
+    return _model_tokens(match.group("tag"))
 
 
-def _relation_to_served(repo: str, served: str) -> str:
+def _relation_to_served(repo: str, served: list) -> str:
     """« même modèle », « quantification » ou « autre modèle »."""
-    normalised = _normalise_model_name(repo)
-    if not normalised.startswith(served):
+    tokens = _model_tokens(repo)
+    # L'identité doit matcher SEGMENT PAR SEGMENT : `27beta` n'est pas `27b`.
+    if tokens[: len(served)] != served:
         return "autre modele"
-    remainder = normalised[len(served) :]
-    if remainder == "":
-        return "meme modele"
-    if any(marker in remainder for marker in QUANTIZATION_MARKERS):
+    remainder = tokens[len(served) :]
+    # Un seul segment hors liste blanche suffit : `instruct`, `thinking`,
+    # `abliterated`, `distill`... désignent d'autres poids.
+    if any(token not in NEUTRAL_TOKENS | QUANTIZATION_TOKENS for token in remainder):
+        return "autre modele"
+    if any(token in QUANTIZATION_TOKENS for token in remainder):
         return "quantification"
-    return "autre modele"
+    return "meme modele"
 
 
 def _training_base_default() -> str:
@@ -101,7 +133,7 @@ def test_trains_on_the_base_the_image_actually_serves():
     """L'intention du garde de juillet, mesurée sur la relation et non sur une
     chaîne : la base d'entraînement doit être le modèle que l'image sert, ou
     une quantification de ce modèle."""
-    served = _served_model_identity()
+    served = _served_model_tokens()
     base = _training_base_default()
 
     assert _relation_to_served(base, served) in ("meme modele", "quantification"), (
@@ -117,7 +149,7 @@ def test_the_default_starting_point_is_the_prequantized_checkpoint():
     après quantification. Le checkpoint 4-bit du même modèle en pèse 22,4 — et
     ce n'est pas qu'un temps de téléchargement : c'est ce qui conditionne
     l'accès aux plateformes dont le stockage est contraint."""
-    served = _served_model_identity()
+    served = _served_model_tokens()
     base = _training_base_default()
 
     assert _relation_to_served(base, served) == "quantification", (
@@ -130,8 +162,8 @@ def test_the_base_relation_refuses_a_different_model():
     """Anti-vacuité. Sans ce test, `_relation_to_served` pourrait rendre
     « quantification » pour n'importe quoi et les deux gardes ci-dessus
     passeraient sur la base de juillet."""
-    served = _served_model_identity()
-    assert served == "qwen3827b", (
+    served = _served_model_tokens()
+    assert served == ["qwen3.8", "27b"], (
         "le tag servi par deploy/Dockerfile.llm a changé : les contre-exemples "
         f"ci-dessous ont été choisis pour {served!r} et doivent être relus."
     )
@@ -142,16 +174,32 @@ def test_the_base_relation_refuses_a_different_model():
         "unsloth/Qwen3.5-9B-unsloth-bnb-4bit",  # l'autre famille servie ici
         "Qwen/Qwen3.8-27B-Instruct",  # même taille, autres poids
         "MissawB/otaku-qwen-7b-adapter",
+        # Ronde 3 (2026-08-27). Les cinq ci-dessous sont le contre-exemple
+        # RÉALISTE maintenant que le défaut est lui-même un dépôt quantifié :
+        # même famille, même taille, AUTRES POIDS, et quantifiés. Un LoRA
+        # entraîné là se charge sans la moindre erreur sur la base servie —
+        # mêmes noms de modules, mêmes formes — et dégrade la qualité en
+        # silence. Ça ne se verrait qu'à la barrière d'évaluation, ou jamais.
+        "Qwen/Qwen3.8-27B-Instruct-bnb-4bit",
+        "Qwen/Qwen3.8-27B-Thinking-int4",
+        "somebody/Qwen3.8-27B-abliterated-AWQ",
+        "evil/qwen3827b-totally-different-gptq",
+        # Et celui-ci n'est même pas la même taille : `27Beta` n'est pas `27B`.
+        "Qwen/Qwen3.8-27Beta-4bit",
     ):
         assert (
             _relation_to_served(stranger, served) == "autre modele"
         ), f"{stranger} passe pour la base servie : le garde ne garde rien."
 
     assert _relation_to_served("Qwen/Qwen3.8-27B", served) == "meme modele"
+    # Segment neutre seul : un miroir de dépôt, pas une quantification. Le
+    # distinguer est ce qui donne son sens au garde du DÉFAUT juste au-dessus.
+    assert _relation_to_served("unsloth/Qwen3.8-27B", served) == "meme modele"
     assert (
         _relation_to_served("unsloth/Qwen3.8-27B-unsloth-bnb-4bit", served)
         == "quantification"
     )
+    assert _relation_to_served("Qwen/Qwen3.8-27B-GGUF", served) == "quantification"
 
 
 # --- Un seul nom pour deux dépôts, c'est une collision silencieuse ---------
@@ -224,7 +272,7 @@ def test_the_gguf_conversion_still_reads_the_full_weights_config():
     poids PLEINS (`unsloth/Qwen3.5-0.8B`). Le chemin d'export garde donc la
     config non quantifiée : le changement de point de départ ne le traverse
     pas."""
-    served = _served_model_identity()
+    served = _served_model_tokens()
     for name in ("export_otaku_adapter.sh", "probe_ollama_adapter.sh"):
         text = (TRAINING_DIR / name).read_text(encoding="utf-8")
         match = re.search(
