@@ -287,6 +287,80 @@ def test_the_gguf_conversion_still_reads_the_full_weights_config():
         )
 
 
+# --- Le refus symétrique, EXÉCUTÉ, côté export ----------------------------
+#
+# Ronde 3 (2026-08-27). Le garde ci-dessus ne lit que le LITTÉRAL commité. Un
+# `export BASE_MODEL=unsloth/…-bnb-4bit` posé dans le shell de la machine louée
+# donnerait la config 4-bit à `convert_lora_to_gguf.py` sans qu'aucun garde ne
+# parle — et ça ne se révélerait qu'à la conversion, APRÈS l'entraînement payé.
+# La recette refuse déjà un `BASE_MODEL` périmé ; l'export doit refuser
+# symétriquement un `BASE_MODEL` quantifié.
+
+
+def _run_export_with(environ: dict):
+    """Lance `export_otaku_adapter.sh` avec cet environnement.
+
+    Rien n'est cloné, téléchargé ni publié : le refus visé est posé juste après
+    l'affectation de `BASE_MODEL`, et le `: "${HF_TOKEN:?…}"` qui suit tue le
+    script quelques lignes plus bas. HF_TOKEN est forcé à vide pour garantir
+    cette borne même si le garde disparaissait."""
+    import os
+    import shutil
+    import subprocess
+
+    import pytest
+
+    bash = shutil.which("bash")
+    if bash is None:
+        pytest.skip("bash introuvable sur cette machine")
+    env = {**os.environ, "HF_TOKEN": ""}
+    env.pop("BASE_MODEL", None)
+    env.update(environ)
+    return subprocess.run(
+        [bash, str(TRAINING_DIR / "export_otaku_adapter.sh")],
+        capture_output=True,
+        text=True,
+        timeout=60,
+        env=env,
+        cwd=str(REPO_ROOT),
+    )
+
+
+def test_the_export_refuses_a_quantized_BASE_MODEL_at_runtime():
+    result = _run_export_with({"BASE_MODEL": "unsloth/Qwen3.8-27B-unsloth-bnb-4bit"})
+    output = result.stdout + result.stderr
+
+    assert result.returncode != 0, (
+        "l'export accepte un BASE_MODEL quantifié : convert_lora_to_gguf.py "
+        "recevrait une config bnb-4bit dont rien n'a prouvé qu'il sait la lire."
+    )
+    assert "TRAIN_BASE_MODEL" in output, (
+        "le script s'arrête mais ne nomme pas la confusion : personne ne saura "
+        f"qu'il fallait TRAIN_BASE_MODEL. sortie = {output}"
+    )
+    assert "HF_TOKEN" not in output, (
+        "le script est allé jusqu'au contrôle du jeton : le refus arrive trop "
+        f"tard, ou n'a pas eu lieu. sortie = {output}"
+    )
+
+
+def test_the_export_lets_the_full_weights_repo_through():
+    """Anti-vacuité. Sans lui, un `exit 1` inconditionnel en tête de script
+    ferait passer le test précédent."""
+    result = _run_export_with({})
+    output = result.stdout + result.stderr
+
+    assert "TRAIN_BASE_MODEL" not in output, (
+        "le refus se déclenche sur le dépôt de poids pleins légitime : "
+        f"l'export ne peut plus tourner du tout. sortie = {output}"
+    )
+    assert result.returncode != 0 and "HF_TOKEN" in output, (
+        "le script n'est pas allé jusqu'au contrôle du jeton : le harnais ne "
+        f"prouve pas que c'est bien le refus qui a arrêté le cas précédent. "
+        f"code={result.returncode} sortie = {output}"
+    )
+
+
 # --- La quantification se décide sur la config du dépôt, pas ici ----------
 
 
