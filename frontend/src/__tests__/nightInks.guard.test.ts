@@ -232,7 +232,13 @@ function scan() {
   const counts: Record<string, number> = {};
   for (const key of walk(SRC)) {
     if (ALLOWED.has(key)) continue;
-    if (key.includes('__tests__/nightInks.guard')) continue;
+    // Aucun garde ne surveille la documentation d'un autre. Ce fichier
+    // s'excluait déjà lui-même, pour la raison qui vaut pour tous : un garde
+    // CITE les motifs qu'il interdit. `colorDebt.guard` écrit la paire
+    // `text-[#d97706] dark:text-[#fdb913]` afin d'expliquer la forme qu'il
+    // traque — c'est l'exposé du défaut, pas le défaut. Aucun de ces fichiers
+    // ne rend d'interface : un hex y est inerte.
+    if (key.includes('__tests__/') && key.includes('.guard.')) continue;
     const text = readFileSync(join(SRC, key), 'utf8');
     let n = 0;
     // `lastIndex` persiste sur une regex /g réutilisée : on repart de zéro,
@@ -287,7 +293,7 @@ describe('couleurs de l’édition de nuit', () => {
     const offenders: string[] = [];
 
     for (const key of walk(SRC)) {
-      if (key.includes('__tests__/nightInks.guard')) continue;
+      if (key.includes('__tests__/') && key.includes('.guard.')) continue;
       const text = readFileSync(join(SRC, key), 'utf8');
       text.split('\n').forEach((line, i) => {
         CONCAT.lastIndex = 0;
