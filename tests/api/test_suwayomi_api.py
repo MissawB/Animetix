@@ -54,7 +54,12 @@ def test_suwayomi_sources_view(api_client, mock_suwayomi_adapter):
     url = reverse("api_suwayomi_sources")
     response = api_client.get(url)
     assert response.status_code == 200
-    assert response.data == [{"id": "1", "name": "MangaDex", "lang": "en"}]
+    # `pkg` vient du MIROIR local, pas de l'adaptateur : depuis b1576a46 la vue
+    # sert `extension_catalog_service`, qui normalise chaque source et expose le
+    # paquet d'extension. Le mock n'en fournit pas, d'ou None -- ce qui prouve
+    # au passage que la normalisation s'applique meme aux sources venues du
+    # repli adaptateur, emprunte ici parce que le miroir est vide.
+    assert response.data == [{"id": "1", "name": "MangaDex", "lang": "en", "pkg": None}]
     mock_suwayomi_adapter.get_sources.assert_called_once()
 
 

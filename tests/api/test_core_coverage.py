@@ -575,6 +575,11 @@ def test_suwayomi_image_success(factory):
 # --------------------------------------------------------------------------- #
 # Suwayomi adapter-backed views
 # --------------------------------------------------------------------------- #
+# Ces deux vues touchent desormais la BASE : depuis b1576a46,
+# SuwayomiSourcesView sert le miroir local du catalogue (une table) au lieu
+# d'appeler l'adaptateur a chaque fois. Sans `django_db`, pytest-django
+# leve RuntimeError: Database access not allowed.
+@pytest.mark.django_db
 def test_suwayomi_sources_not_configured(factory):
     request = factory.get("/explore/suwayomi/sources/")
     with patch.object(SuwayomiSourcesView, "permission_classes", []):
@@ -586,16 +591,27 @@ def test_suwayomi_sources_not_configured(factory):
     assert response.status_code == 500
 
 
+@pytest.mark.django_db
 def test_suwayomi_sources_success(factory):
+    # La vue ne renvoie JAMAIS l'adaptateur directement : depuis b1576a46 elle
+    # sert toujours le miroir, en l'amorcant d'abord s'il est vide. Mocker
+    # `get_sources` ne decrit donc plus rien -- c'est le catalogue qu'il faut
+    # doubler. On garde l'intention d'origine : configure, miroir vide, on
+    # amorce puis on sert.
     request = factory.get("/explore/suwayomi/sources/")
     view = SuwayomiSourcesView()
     view.suwayomi_adapter = MagicMock()
-    view.suwayomi_adapter.get_sources.return_value = [{"id": "1"}]
+    view.catalog = MagicMock()
+    view.catalog.last_synced.return_value = None
+    view.catalog.sources.return_value = [{"id": "1"}]
     from rest_framework.request import Request
 
     response = view.get(Request(request))
     assert response.status_code == 200
     assert response.data == [{"id": "1"}]
+    # L'amorcage a bien eu lieu : sans lui, le miroir resterait vide et la
+    # route reveillerait la VM a chaque appel -- ce que ce changement visait.
+    view.catalog.refresh.assert_called_once()
 
 
 def test_suwayomi_search_missing_source(factory):
