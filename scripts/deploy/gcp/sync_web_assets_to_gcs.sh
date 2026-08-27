@@ -38,6 +38,36 @@ guard_hydrated() {
 guard_hydrated data/processed/combat_data.json
 guard_hydrated frontend/public/favicon-32x32.png
 
+# Garde: le modele du pre-filtre CPU du garde-fou est gitignore
+# (.gitignore : data/artifacts/*.joblib), donc ABSENT de tout clone frais.
+# Le `rsync -d` de l'etape 2 miroite les suppressions : lancer cette etape sans
+# le .joblib EFFACERAIT le modele du bucket. Le deploiement suivant serait vert,
+# l'etage se desactiverait proprement (design 7.2) et le garde-fou ne ferait
+# plus rien -- sans panne visible. On refuse plutot que de supprimer.
+GUARDRAIL_ARTIFACT="data/artifacts/prompt_guard_char_ngram.joblib"
+if [ ! -f "$GUARDRAIL_ARTIFACT" ]; then
+  if [ "${ALLOW_MISSING_GUARDRAIL_ARTIFACT:-0}" = "1" ]; then
+    echo "AVERTISSEMENT: $GUARDRAIL_ARTIFACT est absent, et le contournement"
+    echo "               ALLOW_MISSING_GUARDRAIL_ARTIFACT=1 est pose."
+    echo "               Le bucket va donc PERDRE ce modele s'il s'y trouvait."
+    echo "               Le pre-filtre CPU du garde-fou sera INERTE en prod."
+    echo ""
+  else
+    echo "ERREUR: $GUARDRAIL_ARTIFACT est absent."
+    echo "        Ce fichier n'est pas dans git : ce script est son SEUL chemin"
+    echo "        vers l'image web. Le 'rsync -d' de l'etape 2 l'effacerait du"
+    echo "        bucket, et le pre-filtre CPU du garde-fou repartirait inerte"
+    echo "        en prod derriere un deploiement vert."
+    echo ""
+    echo "        Le regenerer :"
+    echo "          python scripts/benchmark/prompt_guard/train.py"
+    echo ""
+    echo "        Ou synchroniser le reste en connaissance de cause :"
+    echo "          ALLOW_MISSING_GUARDRAIL_ARTIFACT=1 $0"
+    exit 1
+  fi
+fi
+
 # Create the bucket if it doesn't exist yet (idempotent).
 if ! gsutil ls -b "gs://${BUCKET}" >/dev/null 2>&1; then
   echo "Creating bucket gs://${BUCKET} (${REGION}) ..."
@@ -72,14 +102,21 @@ echo "Next: trigger a deploy — gh workflow run ci.yml -f deploy_to_prod=true -
 # d'audit. Il est arme par defaut ; le mode ombre est le SEUL moyen de lire les
 # textes qu'il aurait bloques avant de le laisser decider, et c'est une variable
 # d'environnement, donc des minutes et aucun redeploiement.
-if [ -f data/artifacts/prompt_guard_char_ngram.joblib ]; then
-  echo ""
-  echo "NOTE — pre-filtre CPU du garde-fou (prompt_guard_char_ngram.joblib) :"
-  echo "  Il est ARME par defaut (GUARDRAIL_CPU_STAGE non defini => 'on')."
-  echo "  Au PREMIER deploiement de cet etage, passer d'abord par le mode ombre :"
-  echo "    gcloud run services update animetix-web --region europe-west9 \\"
-  echo "      --update-env-vars GUARDRAIL_CPU_STAGE=shadow"
-  echo "  ... quelques jours, lire AISafetyEvent(reasoning contains 'mode=shadow'),"
-  echo "  puis --remove-env-vars GUARDRAIL_CPU_STAGE pour armer."
-  echo "  Details : docs/DEPLOY_LFS_TO_GCS.md"
-fi
+#
+# Plus de `if [ -f ...joblib ]` : la garde du haut a deja tranche ce cas, donc
+# le test etait mort. Les DEUX variables se posent explicitement --
+# GUARDRAIL_CPU_SHADOW_SAMPLE_RATE vaut deja 1.0 par defaut, mais une
+# instruction obligatoire ne s'appuie pas sur un defaut qu'un reglage anterieur
+# a pu changer. C'est la formulation unique de docs/DEPLOY_LFS_TO_GCS.md et du
+# design 4.5 ter.
+echo ""
+echo "NOTE — pre-filtre CPU du garde-fou (prompt_guard_char_ngram.joblib) :"
+echo "  Il est ARME par defaut (GUARDRAIL_CPU_STAGE non defini => 'on')."
+echo "  Au PREMIER deploiement de cet etage, passer d'abord par le mode ombre :"
+echo "    gcloud run services update animetix-web --region europe-west9 \\"
+echo "      --update-env-vars GUARDRAIL_CPU_STAGE=shadow,GUARDRAIL_CPU_SHADOW_SAMPLE_RATE=1.0"
+echo "  ... quelques jours, puis lire les echantillons par la COLONNE"
+echo "  (migration 0061, pas une sous-chaine de texte libre) :"
+echo "    AISafetyEvent.objects.filter(shadow=True)"
+echo "  puis --remove-env-vars GUARDRAIL_CPU_STAGE pour armer."
+echo "  Details : docs/DEPLOY_LFS_TO_GCS.md"

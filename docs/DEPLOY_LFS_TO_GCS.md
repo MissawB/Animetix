@@ -69,6 +69,28 @@ fait simplement rien. Un déploiement « vert » ne prouve donc pas qu'elle marc
 le compteur `animetix_guardrail_cpu_band_total{band="unavailable"}` est le seul
 signal.
 
+### Le script refuse de tourner sans l'artefact — et c'est délibéré
+
+Le `rsync` de `data/artifacts` porte **`-d`**, qui **miroite les suppressions**.
+Comme le `.joblib` est gitignoré, il est absent de tout clone frais : lancer
+l'étape de pré-déploiement depuis un tel clone ne se contentait pas d'oublier le
+modèle, cela l'**effaçait du bucket**. Le déploiement suivant restait vert et le
+garde-fou repartait inerte.
+
+Le script **s'arrête donc avant le moindre envoi** si
+`data/artifacts/prompt_guard_char_ngram.joblib` manque, et dit comment le
+régénérer (`python scripts/benchmark/prompt_guard/train.py`). Pour synchroniser
+le catalogue seul en connaissance de cause :
+
+```bash
+ALLOW_MISSING_GUARDRAIL_ARTIFACT=1 ./scripts/deploy/gcp/sync_web_assets_to_gcs.sh
+```
+
+Ce contournement **avertit bruyamment** que le bucket va perdre le modèle et que
+le pré-filtre sera inerte en prod. Le comportement des deux chemins est tenu par
+[`tests/deploy/test_guardrail_artifact_sync_guard.py`](../tests/deploy/test_guardrail_artifact_sync_guard.py),
+qui exécute réellement le script contre un `gsutil` bouchonné.
+
 **Sécurité.** Ces `.joblib` sont du pickle, que `joblib.load` **exécute** au
 chargement dans le conteneur web. L'accès en **écriture** à
 `gs://animetix-deploy-assets` vaut donc l'exécution de code en production.
