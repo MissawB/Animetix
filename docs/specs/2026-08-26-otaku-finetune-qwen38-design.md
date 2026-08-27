@@ -167,6 +167,15 @@ bitsandbytes en 4-bit NF4, `gradient_checkpointing`, lot par device de 1
 > hasard. Pour aligner un jour les deux, il faudrait d'abord mesurer le
 > convertisseur sur la config 4-bit.
 
+> **La plateforme retenue est Hugging Face Jobs, et son environnement est
+> éphémère.** Ce n'est pas un détail d'exécution : tout ce qui n'est pas poussé
+> sur le Hub disparaît à la fin du job — pas de disque à récupérer, pas de
+> `scp` après coup. Le script tourne aussi sur une VM louée (même commande, un
+> `uv run` direct), mais la recette de publication doit tenir sur le cas
+> éphémère, qui est le plus contraint. Conséquences décrites en §3 : les
+> checkpoints partent vers un **dépôt de quarantaine** pendant l'entraînement,
+> et le jeu retenu voyage avec eux.
+
 Le script d'entraînement est **versionné dans le dépôt**, sous
 `scripts/training/train_otaku_qwen38.py`, pas tapé dans un notebook. C'est ce
 qui rend l'entraînement rejouable et la recette auditable ; juillet n'avait
@@ -205,28 +214,78 @@ llama.cpp le convertit en GGUF. L'artefact est publié sur le Hub sous
 `MissawB/`.
 
 L'ordre de `scripts/training/export_otaku_adapter.sh` n'est pas arbitraire :
-garde de santé (`check_adapter_sane.py --trained`) → conversion GGUF →
-**enregistrement des deux tags Ollama** (`register_otaku_tag.sh` : le témoin
-puis le fine-tune) → **barrière d'évaluation** → publication. La barrière
-commande le `hf upload` : un NO-GO sort en 1 et rien ne part.
+**résolution de la source de l'adaptateur** (répertoire local, sinon
+quarantaine) → garde de santé (`check_adapter_sane.py --trained`) → conversion
+GGUF → **enregistrement des deux tags Ollama** (`register_otaku_tag.sh` : le
+témoin puis le fine-tune) → **barrière d'évaluation** → **promotion**. La
+barrière commande les deux `hf upload` : un NO-GO sort en 1 et rien ne part.
 
-> **Ce que la barrière NE protège PAS.** `train_otaku_qwen38.py` pousse
-> l'adaptateur PEFT vers `MissawB/otaku-qwen38-27b-adapter` **à la fin de
-> l'entraînement**, donc avant toute mesure de comportement — et dans le
-> **même dépôt** que le GGUF publié plus tard sous condition de GO. Ce push-là
-> est protégé par le garde de santé (NaN/Inf, adaptateur inerte), pas par la
-> barrière.
+Le script ne suppose plus l'adaptateur en local. Sur HF Jobs l'export tourne
+ailleurs que l'entraînement — autre job, ou ce poste — et récupère alors
+l'adaptateur (et le jeu retenu) depuis la quarantaine. Il annonce laquelle des
+deux sources il a prise : convertir un adaptateur d'un run précédent resté sur
+le disque produirait un GGUF qui se convertit, se charge et répond, et la
+barrière mesurerait l'autre run.
+
+> **Dépôt de quarantaine, puis promotion après GO. Appliqué le 2026-08-27.**
 >
-> Conséquence à écrire noir sur blanc : « rien n'est publié avant le GO » est
-> vrai du GGUF et du tag servi, **faux de l'adaptateur PEFT**. Le dépôt HF
-> n'est donc **pas un artefact validé** tant que la barrière n'a pas rendu GO.
-> Ce projet a déjà laissé un adaptateur corrompu publié pendant des mois : sur
-> un NO-GO, retirer le dépôt ou le marquer, ne pas le laisser là.
+> L'état corrigé ici était le suivant : `train_otaku_qwen38.py` poussait
+> l'adaptateur PEFT vers `MissawB/otaku-qwen38-27b-adapter` à la fin de
+> l'entraînement, donc avant toute mesure de comportement, et dans le **même
+> dépôt** que le GGUF publié plus tard sous condition de GO. « Rien n'est
+> publié avant le GO » était vrai du GGUF et du tag servi, **faux de
+> l'adaptateur PEFT** — et ce projet a déjà laissé un adaptateur corrompu
+> publié sur le Hub pendant des mois, jusqu'à ce que quelqu'un le prenne pour
+> un artefact utilisable.
 >
-> Le corriger vraiment demanderait de pousser vers un dépôt de quarantaine puis
-> de promouvoir après GO — un changement de la recette de publication, pas une
-> ligne. Non fait ; la limite est documentée pour que personne ne lise le Hub
-> comme un verdict.
+> Deux dépôts, désormais, et un seul sens de circulation :
+>
+> - **Quarantaine** — `MissawB/otaku-qwen38-27b-adapter-quarantine`, dérivé du
+>   nom canonique par `scripts/training/hub_repos.py` (une seule source ; le
+>   script shell le demande à ce fichier plutôt que de le recopier).
+>   L'entraînement y pousse ses checkpoints, y compris avant le garde de santé.
+>   Rien n'y est promis : c'est le sens du mot. Sa carte, publiée avec le
+>   dépôt et **reposée après chaque `push_to_hub()`** (voir plus bas), dit en
+>   première ligne que ce contenu n'a pas passé la barrière et ne doit pas être
+>   servi.
+> - **Canonique** — `MissawB/otaku-qwen38-27b-adapter`. Le dépôt canonique
+>   n'est atteint qu'après un GO de la barrière d'évaluation, par
+>   `export_otaku_adapter.sh` et par aucun autre chemin du dépôt. C'est le seul
+>   des deux à lire comme un **artefact validé**.
+>
+> Le garde de santé garde exactement son rôle : il arrête la chaîne, donc il
+> protège le dépôt canonique, qui est au bout de cette chaîne. Il ne protège
+> pas la quarantaine, et n'a pas à le faire.
+>
+> **Pourquoi publier pendant l'entraînement, alors ?** Parce que la plateforme
+> retenue est **Hugging Face Jobs**, dont l'environnement est **éphémère** :
+> tout ce qui n'est pas poussé sur le Hub disparaît à la fin du job (c'est
+> écrit dans `scripts/deploy/huggingface/hf_train_qwen35.py`, et c'est pourquoi
+> la recette d'origine utilisait `hub_strategy="every_save"`). Sans publication
+> intermédiaire, un crash ou un dépassement de `--timeout` à l'heure 20 d'un
+> run de 15 à 40 h perdrait les 20 heures.
+>
+> **Deux pièges mesurés, pas supposés** (`tests/mlops/test_quarantine_promotion.py`
+> les lit dans la source installée de `transformers`) :
+>
+> 1. `hub_strategy="every_save"` — la valeur d'origine — ne pousse **que** les
+>    fichiers de modélisation : `_push_from_checkpoint` appelle `upload_folder`
+>    avec `ignore_patterns=["_*", "checkpoint-*"]`. Ni `optimizer.pt`, ni
+>    `scheduler.pt`, ni `trainer_state.json`. Reprendre depuis un tel
+>    « checkpoint », c'est repartir avec un Adam remis à zéro et un scheduler
+>    de LR relancé : une reprise qui a l'air d'en être une. La recette utilise
+>    donc `hub_strategy="checkpoint"`.
+> 2. `_push_from_checkpoint` **renonce** au push quand le précédent n'est pas
+>    terminé et que `hub_always_push` est faux — le défaut. Sur un dossier de
+>    plusieurs Go, la quarantaine porterait un état plus vieux que ce que le
+>    log laisse croire, sans un mot. `hub_always_push=True`.
+>
+> **Ce que la quarantaine ne règle pas.** `save_steps=250` reste la granularité
+> de la reprise : sur un run d'environ 600 pas, un crash peut coûter jusqu'à
+> 40 % de l'époque. La quarantaine borne la perte, elle ne la rend pas
+> négligeable. Baisser `save_steps` échange du GPU perdu contre des Go poussés
+> et de l'attente (`hub_always_push` bloque) ; l'arbitrage se fera sur le débit
+> mesuré aux cent premiers pas, pas ici.
 
 **Ne pas fusionner sur Cloud Build.** La chaîne actuelle fusionne les LoRA sur
 `E2_HIGHCPU_32`, soit 32 Go de RAM. Ça passait pour un 7B (~15 Go en fp16) ;
