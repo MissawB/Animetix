@@ -1,7 +1,7 @@
 import React from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { motion, MotionConfig } from 'framer-motion';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 
 import { apiClient } from '../../utils/apiClient';
 import { FeedRow, FeedRowData, RowHeader } from './components/FeedRow';
@@ -16,8 +16,20 @@ interface ExploreFeed {
   personalized: boolean;
 }
 
+/** Les types que la barre d'outils sait afficher. Un `?type=` inventé est
+ *  ignoré plutôt que servi : le feed partirait chercher un média_type que
+ *  l'API ne connaît pas, et l'utilisateur verrait une page vide sans savoir
+ *  pourquoi. */
+const TYPES_CONNUS = ['Anime', 'Manga', 'Game', 'Movie'];
+
 const ExplorePage: React.FC = () => {
-  const [mediaType, setMediaType] = React.useState('Anime');
+  // Le type vit aussi dans l'URL : c'est ce qui permet d'arriver ici déjà
+  // filtré (les dos de l'étagère, sur l'accueil) et de partager un lien.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const typeDemande = searchParams.get('type');
+  const [mediaType, setMediaType] = React.useState(
+    typeDemande && TYPES_CONNUS.includes(typeDemande) ? typeDemande : 'Anime',
+  );
   const [query, setQuery] = React.useState('');
   const [selectedGenres, setSelectedGenres] = React.useState<Set<string>>(new Set());
 
@@ -38,6 +50,10 @@ const ExplorePage: React.FC = () => {
   const changeMediaType = (type: string) => {
     setMediaType(type);
     setSelectedGenres(new Set());
+    // `replace` : changer d'onglet n'est pas une nouvelle page. Empiler une
+    // entrée d'historique par clic obligerait à appuyer dix fois sur Retour
+    // pour quitter l'explorateur.
+    setSearchParams(type === 'Anime' ? {} : { type }, { replace: true });
   };
 
   const toggleGenre = (genre: string) => {

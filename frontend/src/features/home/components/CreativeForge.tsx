@@ -31,7 +31,11 @@ export const CreativeForge: React.FC = () => {
 
             <div className="relative z-30 mt-auto">
               <h1
-                className="text-surface-text text-4xl md:text-7xl lg:text-9xl font-black uppercase tracking-tighter leading-none mb-3 font-manga italic"
+                // `text-anime-dark-text` et non `text-surface-text` : ce
+                // titre repose sur un voile sombre PERMANENT (le dégradé
+                // ci-dessus, posé sur l'image). Le faire suivre le thème le
+                // rendait encre-sur-noir en mode clair, illisible.
+                className="text-anime-dark-text text-4xl md:text-7xl lg:text-9xl font-black uppercase tracking-tighter leading-none mb-3 font-manga italic"
                 style={{ textShadow: '0 10px 30px rgba(0,0,0,0.5)' }}
               >
                 {mode.titre}

@@ -57,7 +57,6 @@ const FROZEN: Record<string, number> = {
   // seuil non-texte de 3:1 sur le papier (3.19 / 3.10) et sont correctes en
   // littéral. Quatre de ces fichiers mélangent aussi des classes Tailwind
   // arbitraires `-[#hex]` (raison b) : leur compte inclut donc les deux.
-  'features/home/components/WorldBossBanner.tsx': 3, // 2 classes arbitraires + 1 lueur shu
   'pages/games/ClassicGamePage.tsx': 6, // 5 classes arbitraires + 1 lueur shu
   'pages/games/components/VsBattleResult.tsx': 3, // 2 classes arbitraires + 1 lueur shu
   'pages/games/VsBattlePage.tsx': 7, // 6 classes arbitraires + 1 lueur shu
@@ -109,6 +108,7 @@ const FROZEN: Record<string, number> = {
   'components/layout/SidebarDrawer.tsx': 4,
   'components/Navbar.tsx': 5,
   'components/shared/PersonalizationPanel.tsx': 3,
+  'features/home/components/WorldBossBanner.tsx': 3, // 2 classes arbitraires + 1 lueur shu
   'features/manga-reader/components/ChapterBookmarkButton.tsx': 1,
   'features/manga-reader/components/ChapterReadBadge.tsx': 1,
   'features/manga-reader/offline/QueueBadge.tsx': 1,
