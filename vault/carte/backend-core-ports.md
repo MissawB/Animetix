@@ -2,14 +2,14 @@
 
 # backend/core/ports
 
-Couche **backend** - 33 fichiers, 1746 lignes.
+Couche **backend** - 33 fichiers, 1772 lignes.
 
 ## Fichiers
 
 - `backend/core/ports/__init__.py` (1 l.)
 - `backend/core/ports/achievement_port.py` (44 l.)
 - `backend/core/ports/cache_port.py` (21 l.)
-- `backend/core/ports/compute_lifecycle_port.py` (58 l.)
+- `backend/core/ports/compute_lifecycle_port.py` (74 l.)
 - `backend/core/ports/config_port.py` (27 l.)
 - `backend/core/ports/eval_port.py` (33 l.)
 - `backend/core/ports/fandom_port.py` (14 l.)
@@ -30,7 +30,7 @@ Couche **backend** - 33 fichiers, 1746 lignes.
 - `backend/core/ports/repository_port.py` (132 l.)
 - `backend/core/ports/safety_port.py` (33 l.)
 - `backend/core/ports/state_port.py` (19 l.)
-- `backend/core/ports/suwayomi_port.py` (91 l.)
+- `backend/core/ports/suwayomi_port.py` (101 l.)
 - `backend/core/ports/sync_port.py` (14 l.)
 - `backend/core/ports/tracker_port.py` (23 l.)
 - `backend/core/ports/tracker_repository_port.py` (47 l.)
@@ -54,6 +54,7 @@ Couche **backend** - 33 fichiers, 1746 lignes.
 - [[backend-api-animetix-api]]
 - [[backend-api-animetix-api-core]]
 - [[backend-api-animetix-api-games]]
+- [[backend-api-animetix-tasks]]
 - [[backend-core]]
 - [[backend-core-domain-services]]
 - [[backend-core-domain-services-creative]]

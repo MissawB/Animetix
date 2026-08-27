@@ -2,12 +2,12 @@
 
 # backend/core
 
-Couche **backend** - 3 fichiers, 158 lignes.
+Couche **backend** - 3 fichiers, 163 lignes.
 
 ## Fichiers
 
 - `backend/core/__init__.py` (1 l.)
-- `backend/core/config.py` (80 l.)
+- `backend/core/config.py` (85 l.)
 - `backend/core/constants.py` (77 l.)
 
 ## Depend de

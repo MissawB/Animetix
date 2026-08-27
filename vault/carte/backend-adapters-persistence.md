@@ -2,7 +2,7 @@
 
 # backend/adapters/persistence
 
-Couche **backend** - 29 fichiers, 3487 lignes.
+Couche **backend** - 29 fichiers, 3515 lignes.
 
 ## Fichiers
 
@@ -32,7 +32,7 @@ Couche **backend** - 29 fichiers, 3487 lignes.
 - `backend/adapters/persistence/pgvector_repository_adapter.py` (535 l.)
 - `backend/adapters/persistence/pipeline_sync_adapter.py` (33 l.)
 - `backend/adapters/persistence/session_state_adapter.py` (28 l.)
-- `backend/adapters/persistence/suwayomi_adapter.py` (671 l.)
+- `backend/adapters/persistence/suwayomi_adapter.py` (699 l.)
 - `backend/adapters/persistence/unified_repository_adapter.py` (129 l.)
 - `backend/adapters/persistence/web_search_adapter.py` (134 l.)
 

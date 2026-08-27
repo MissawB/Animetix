@@ -30,4 +30,6 @@ Couche **frontend** - 9 fichiers, 872 lignes.
 
 ## Utilise par
 
+- [[frontend-src-features-manga-reader-components]]
+- [[frontend-src-features-media-sources]]
 - [[frontend-src-pages-media]]

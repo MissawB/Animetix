@@ -2,12 +2,12 @@
 
 # backend/api/animetix/tasks
 
-Couche **backend** - 5 fichiers, 926 lignes.
+Couche **backend** - 5 fichiers, 1021 lignes.
 
 ## Fichiers
 
 - `backend/api/animetix/tasks/__init__.py` (161 l.)
-- `backend/api/animetix/tasks/manga_tasks.py` (131 l.)
+- `backend/api/animetix/tasks/manga_tasks.py` (226 l.)
 - `backend/api/animetix/tasks/meta_tasks.py` (126 l.)
 - `backend/api/animetix/tasks/pipeline_tasks.py` (429 l.)
 - `backend/api/animetix/tasks/telemetry_tasks.py` (79 l.)
@@ -17,6 +17,8 @@ Couche **backend** - 5 fichiers, 926 lignes.
 - [[backend-api-animetix]]
 - [[backend-api-animetix-models]]
 - [[backend-api-animetix_project]]
+- [[backend-core-domain-services]]
+- [[backend-core-ports]]
 - [[backend-pipeline-mlops]]
 
 ## Utilise par

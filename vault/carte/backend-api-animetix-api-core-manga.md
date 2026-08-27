@@ -2,7 +2,7 @@
 
 # backend/api/animetix/api/core/manga
 
-Couche **backend** - 8 fichiers, 1043 lignes.
+Couche **backend** - 8 fichiers, 1114 lignes.
 
 ## Fichiers
 
@@ -12,7 +12,7 @@ Couche **backend** - 8 fichiers, 1043 lignes.
 - `backend/api/animetix/api/core/manga/favorites.py` (198 l.)
 - `backend/api/animetix/api/core/manga/helpers.py` (39 l.)
 - `backend/api/animetix/api/core/manga/progress.py` (177 l.)
-- `backend/api/animetix/api/core/manga/source_bindings.py` (99 l.)
+- `backend/api/animetix/api/core/manga/source_bindings.py` (170 l.)
 - `backend/api/animetix/api/core/manga/trackers.py` (242 l.)
 
 ## Depend de

@@ -55,6 +55,8 @@
 | `core.dspy_prompt_optimizer` | Singleton | `LazyClass('core.domain.services.dspy_prompt_optimizer', 'DSPyPromptOptimizer')` |
 | `core.emoji_service` | Singleton | `LazyClass('core.domain.services.emoji_service', 'EmojiDomainService')` |
 | `core.episodic_memory_compressor` | Singleton | `LazyClass('core.domain.services.episodic_memory_compressor', 'EpisodicMemoryC...` |
+| `core.extension_catalog_service` | Singleton | `LazyClass('core.domain.services.extension_catalog_service', 'ExtensionCatalog...` |
+| `core.extension_icon_service` | Singleton | `LazyClass('core.domain.services.extension_icon_service', 'ExtensionIconService')` |
 | `core.feed_composer` | Factory | `LazyClass('core.domain.services.explore.feed_composer', 'FeedComposer')` |
 | `core.fusion_service` | Singleton | `LazyClass('core.domain.services.creative.fusion_service', 'FusionDomainService')` |
 | `core.game_service` | Singleton | `LazyClass('core.domain.services.game_service', 'GameService')` |
@@ -87,6 +89,7 @@
 | `core.sota_benchmark_service` | Singleton | `LazyClass('core.domain.services.sota_benchmark_service', 'SOTABenchmarkService')` |
 | `core.soundscape_service` | Singleton | `LazyClass('core.domain.services.creative.soundscape', 'SoundscapeGenerationSe...` |
 | `core.source_activation_service` | Singleton | `LazyClass('core.domain.services.source_activation_service', 'SourceActivation...` |
+| `core.source_count_service` | Singleton | `LazyClass('core.domain.services.source_count_service', 'SourceCountService')` |
 | `core.source_discovery_service` | Singleton | `LazyClass('core.domain.services.source_discovery_service', 'SourceDiscoverySe...` |
 | `core.spatial_computing_service` | Singleton | `LazyClass('core.domain.services.spatial_computing_service', 'SpatialComputing...` |
 | `core.star_mlops_service` | Singleton | `LazyClass('core.domain.services.star_mlops_service', 'StarMLOpsDomainService')` |
@@ -173,13 +176,16 @@
 | `backend/api/animetix/api/core/manga/favorites.py` | `core.manga_service` |
 | `backend/api/animetix/api/core/manga/favorites.py` | `persistence.suwayomi_adapter` |
 | `backend/api/animetix/api/core/manga/progress.py` | `core.manga_progress_service` |
+| `backend/api/animetix/api/core/manga/source_bindings.py` | `core.extension_icon_service` |
 | `backend/api/animetix/api/core/manga/source_bindings.py` | `core.source_activation_service` |
+| `backend/api/animetix/api/core/manga/source_bindings.py` | `core.source_count_service` |
 | `backend/api/animetix/api/core/manga/source_bindings.py` | `core.source_discovery_service` |
 | `backend/api/animetix/api/core/manga/trackers.py` | `core.manga_tracker_service` |
 | `backend/api/animetix/api/core/media.py` | `core.catalog_service` |
 | `backend/api/animetix/api/core/media.py` | `core.guardrail_service` |
 | `backend/api/animetix/api/core/media.py` | `core.visual_index_service` |
 | `backend/api/animetix/api/core/media.py` | `infrastructure.usage_port` |
+| `backend/api/animetix/api/core/suwayomi.py` | `core.extension_catalog_service` |
 | `backend/api/animetix/api/core/suwayomi.py` | `core.manga_service` |
 | `backend/api/animetix/api/core/suwayomi.py` | `persistence.suwayomi_adapter` |
 | `backend/api/animetix/api/developer.py` | `agentic.agentic_rag` |

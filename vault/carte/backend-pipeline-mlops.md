@@ -2,7 +2,7 @@
 
 # backend/pipeline/mlops
 
-Couche **backend** - 31 fichiers, 7919 lignes.
+Couche **backend** - 31 fichiers, 7937 lignes.
 
 ## Fichiers
 
@@ -11,7 +11,7 @@ Couche **backend** - 31 fichiers, 7919 lignes.
 - `backend/pipeline/mlops/creators_db.py` (17 l.)
 - `backend/pipeline/mlops/dpo_dataset_compiler.py` (1093 l.)
 - `backend/pipeline/mlops/dpo_feedback_loop.py` (25 l.)
-- `backend/pipeline/mlops/evaluation_metrics.py` (372 l.)
+- `backend/pipeline/mlops/evaluation_metrics.py` (380 l.)
 - `backend/pipeline/mlops/fandom_lore_scraper.py` (300 l.)
 - `backend/pipeline/mlops/finetuning_dataset.py` (871 l.)
 - `backend/pipeline/mlops/french_market_db.py` (24 l.)
@@ -25,7 +25,7 @@ Couche **backend** - 31 fichiers, 7919 lignes.
 - `backend/pipeline/mlops/merge_lora_weights.py` (82 l.)
 - `backend/pipeline/mlops/otaku_concepts.py` (26 l.)
 - `backend/pipeline/mlops/remote_train_expert.py` (107 l.)
-- `backend/pipeline/mlops/rlhf_pipeline.py` (142 l.)
+- `backend/pipeline/mlops/rlhf_pipeline.py` (152 l.)
 - `backend/pipeline/mlops/run_provenance.py` (84 l.)
 - `backend/pipeline/mlops/semantic_drift_analyzer.py` (604 l.)
 - `backend/pipeline/mlops/songs_and_seiyuu_db.py` (355 l.)

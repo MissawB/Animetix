@@ -35,6 +35,7 @@ Couche **frontend** - 13 fichiers, 797 lignes.
 - [[frontend-src-features-labs-components]]
 - [[frontend-src-features-media-categories]]
 - [[frontend-src-features-media-library]]
+- [[frontend-src-features-media-sources]]
 - [[frontend-src-features-media-trackers]]
 - [[frontend-src-features-social-components]]
 - [[frontend-src-pages-admin]]
