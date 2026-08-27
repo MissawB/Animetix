@@ -111,19 +111,21 @@ def test_probe_fails_explicitly_when_ollama_never_answers():
 
 def test_probe_modelfile_repeats_the_chatml_frame_of_the_image():
     """Un Modelfile dérivé n'hérite ni de `TEMPLATE` ni des `PARAMETER stop`.
-    Le probe doit écrire EXACTEMENT ce que la Task 5 bakera, sinon son troisième
-    critère (« produit du texte cohérent ») mesure une absence de cadre ChatML
-    plutôt que la qualité de l'adaptateur."""
-    end = PROBE_TEXT.index('"$WORK/Modelfile"')
-    recipe = PROBE_TEXT[PROBE_TEXT.rindex("FROM", 0, end) : end]
-    assert "ADAPTER" in recipe
-    assert "PARAMETER num_ctx 4096" in recipe
-    assert 'PARAMETER stop "<|im_start|>"' in recipe
-    assert 'PARAMETER stop "<|im_end|>"' in recipe
-    assert "TEMPLATE" in recipe
-    assert "{{ .System }}" in recipe
-    assert "{{ .Prompt }}" in recipe
-    assert "{{ .Response }}" in recipe
+    Le probe doit exercer EXACTEMENT le Modelfile que l'export écrira, sinon
+    son troisième critère (« produit du texte cohérent ») mesure une absence de
+    cadre ChatML plutôt que la qualité de l'adaptateur.
+
+    La façon la plus sûre de ne pas diverger est de ne pas dupliquer : depuis
+    la ronde de correction 1, le probe DÉLÈGUE à `register_otaku_tag.sh`. La
+    forme du Modelfile est donc vérifiée une seule fois, sur le script qui
+    l'écrit — `test_the_registered_modelfile_has_the_shape_the_image_bakes` et
+    `test_the_two_sides_differ_only_by_the_adapter_line` ci-dessous. Ce test-ci
+    ne garde plus qu'une chose : que la délégation existe."""
+    code = _code_only(PROBE_TEXT)
+    assert "register_otaku_tag.sh" in code, (
+        "le probe n'exerce plus le script qui écrit le Modelfile : sa recette "
+        "peut de nouveau diverger de celle de l'export."
+    )
 
 
 def test_probe_runs_the_training_script_with_its_declared_dependencies():
@@ -317,3 +319,451 @@ def test_probe_no_longer_reproves_what_the_local_probe_already_settled():
     machine louée paierait pour redécouvrir une réponse déjà connue."""
     assert "ALLOW_UNKNOWN_ARCH" not in PROBE_TEXT
     assert 'ARCH="$(python' not in PROBE_TEXT
+
+
+def test_export_checks_the_adapter_as_a_TRAINED_one():
+    """`export_otaku_adapter.sh` ne tourne QUE sur un adaptateur post-
+    entrainement. Sans `--trained`, un adaptateur dont tous les `lora_B` sont
+    nuls -- rien appris, sortie identique à la base -- n'est qu'un
+    avertissement, et la conversion, la publication puis le bake suivent."""
+    assert re.search(
+        r"check_adapter_sane\.py\"?\s+\"\$ADAPTER_DIR\"\s+--trained", EXPORT_TEXT
+    ), (
+        "le garde est appelé sans --trained : un adaptateur inerte passe en "
+        "avertissement au lieu d'être refusé."
+    )
+
+
+# ---------------------------------------------------------------------------
+# Le tag du fine-tune : la barrière l'interrogeait, rien ne le créait.
+#
+# `evaluate_otaku_adapter.py --finetune` avait pour défaut `otaku-qwen3.8:27b`
+# écrit en dur, et AUCUN script du dépôt n'enregistrait ce tag. La barrière
+# serait partie en 404 Ollama à l'heure 25, après l'entraînement, la conversion
+# et la publication — un 404 que rien en aval ne distingue d'une panne de
+# service.
+# ---------------------------------------------------------------------------
+
+REGISTER = ROOT / "scripts" / "training" / "register_otaku_tag.sh"
+
+
+def test_the_finetune_tag_is_derived_from_the_stock_tag_not_retyped():
+    """Une seule source. Recopié à la main dans l'évaluateur ET dans le script
+    d'enregistrement, le nom du tag divergerait au premier renommage — et la
+    barrière interrogerait de nouveau un tag que rien ne crée."""
+    assert re.search(
+        r'FINETUNE_TAG\s*=\s*f"otaku-\{STOCK_TAG\}"', EVALUATOR_TEXT
+    ), "le tag du fine-tune n'est plus dérivé du tag stock lu dans Dockerfile.llm"
+    assert re.search(
+        r'"--finetune",\s*default=FINETUNE_TAG', EVALUATOR_TEXT
+    ), "le défaut de --finetune ne pointe plus sur la source unique"
+    assert (
+        '"otaku-qwen3.8:27b"' not in EVALUATOR_TEXT
+    ), "le tag est de nouveau écrit en dur dans l'évaluateur"
+
+
+def test_a_script_actually_registers_the_tag_the_gate_asks_for():
+    text = _read_or_fail(REGISTER)
+    assert "ollama create" in text, "aucun tag n'est créé"
+    assert "--print-finetune-tag" in text, (
+        "le script d'enregistrement ne demande pas son nom de tag à "
+        "l'évaluateur : la valeur est redevenue un doublon."
+    )
+    assert "otaku-qwen3.8" not in text, "le nom du tag est recopié en dur"
+
+
+def test_the_registered_modelfile_has_the_shape_the_image_bakes():
+    """Un Modelfile dérivé n'hérite ni de `TEMPLATE` ni des `PARAMETER stop`
+    (spec §1). Enregistrer le tag sans le cadre ChatML, c'est enregistrer un
+    tag qui génère jusqu'au bout de sa fenêtre — et la barrière mesurerait ça
+    plutôt que l'adaptateur."""
+    code = _code_only(_read_or_fail(REGISTER))
+    block = _modelfile_block(code, "FINETUNE_MODELFILE")
+    assert "FROM" in block
+    assert "ADAPTER" in block
+    # Le cadre lui-même vit dans la fonction partagée (voir le test suivant) :
+    # c'est là qu'on va le lire, pas dans une copie.
+    frame = re.search(
+        r"^_modelfile_frame\(\) \{(?P<body>.*?)^\}", code, re.DOTALL | re.MULTILINE
+    )
+    assert frame, "le cadre commun n'est plus émis par une fonction"
+    recipe = frame.group("body")
+    assert "PARAMETER num_ctx 4096" in recipe
+    assert 'PARAMETER stop "<|im_start|>"' in recipe
+    assert 'PARAMETER stop "<|im_end|>"' in recipe
+    assert "TEMPLATE" in recipe
+    assert "{{ .System }}" in recipe
+    assert "{{ .Prompt }}" in recipe
+    assert "{{ .Response }}" in recipe
+
+
+def test_the_registration_re_reads_what_ollama_actually_recorded():
+    """`ollama create` sort en 0 sur un Modelfile dont le quoting a avalé le
+    TEMPLATE. On relit donc l'enregistrement réel, ADAPTER compris : sans lui,
+    le tag existe et sert la base nue."""
+    text = _read_or_fail(REGISTER)
+    assert "--modelfile" in text
+    for needle in ("ADAPTER", "num_ctx 4096", "PARAMETER stop", "TEMPLATE", "im_end"):
+        assert re.search(
+            rf"grep -q '[^']*{re.escape(needle)}", text
+        ), f"l'enregistrement effectif n'est pas vérifié sur {needle}"
+
+
+def test_the_export_chain_registers_the_tag():
+    """Sinon l'étape existe et personne ne la lance : c'est exactement l'état
+    d'avant, avec un fichier de plus."""
+    assert "register_otaku_tag.sh" in EXPORT_TEXT
+
+
+def test_the_registration_checks_the_gguf_exists_before_calling_ollama():
+    """`ollama create` sur un ADAPTER absent échoue avec un message qui parle
+    de chemin, pas d'adaptateur."""
+    text = _read_or_fail(REGISTER)
+    assert re.search(r"\[ -f \"\$GGUF\" \]|-f \"\$GGUF\"", text)
+
+
+# ---------------------------------------------------------------------------
+# Ronde de correction 1 (2026-08-27).
+#
+# Les gardes ci-dessus lisent du TEXTE, commentaires compris. Deux d'entre eux
+# restaient verts sur la panne qu'ils nomment : un commentaire qui mentionne
+# `register_otaku_tag.sh` suffisait a « prouver » que l'export l'appelle, et
+# remplacer `ollama create` par `true` ne faisait rougir personne. Tout ce qui
+# suit lit le CODE, jamais les commentaires.
+# ---------------------------------------------------------------------------
+
+
+def _code_only(text: str) -> str:
+    """Le script sans ses lignes de commentaire.
+
+    Un shell très commenté rend `assert "x" in text` sans valeur : la phrase
+    qui explique pourquoi on fait `x` suffit à faire passer le test qui vérifie
+    qu'on fait `x`."""
+    return "\n".join(
+        line for line in text.splitlines() if not line.lstrip().startswith("#")
+    )
+
+
+def _shell_statements(block: str) -> list[str]:
+    """Les instructions d'un bloc shell, quelle que soit sa mise en forme.
+
+    `{ a; b; } > f` et le même bloc reflowé sur trois lignes sont le même
+    shell : on découpe sur `;` ET sur les retours à la ligne, pour qu'un
+    reflow au comportement identique ne fasse rougir personne."""
+    return [part.strip() for part in re.split(r"[;\n]", block) if part.strip()]
+
+
+def _modelfile_block(code: str, variable: str) -> str:
+    """Le bloc `{ ... } > "$VARIABLE"` qui écrit un Modelfile.
+
+    Une regex `\\{.*?\\} > "\\$VAR"` ne marche pas ici, deux fois : elle part du
+    premier `{` du fichier (une expansion `${VAR:-defaut}`), et pour le second
+    bloc elle repart de l'accolade du PREMIER — « le bloc » avale alors tout ce
+    qui sépare les deux. On remonte donc à l'accolade ouvrante la plus proche.
+    """
+    lines = code.splitlines()
+    # Regex plutot que sous-chaine : `} > "$X"`, `} >"$X"` et `}   > "$X"` sont
+    # le meme shell. Un test qui exige une seule de ces formes rougit sur un
+    # reflow au comportement identique.
+    closing = re.compile(r"\}\s*>\s*\"\$" + re.escape(variable) + r"\"")
+    end = next((i for i, line in enumerate(lines) if closing.search(line)), None)
+    assert end is not None, f"aucun bloc n'écrit ${variable}"
+    start = next(
+        (i for i in range(end, -1, -1) if lines[i].lstrip().startswith("{")), None
+    )
+    assert start is not None, f"bloc ${variable} sans accolade ouvrante"
+    body = "\n".join(lines[start : end + 1])
+    return body[body.index("{") + 1 : body.rindex("}")]
+
+
+# --- CRITICAL 1 : le témoin doit être encadré comme le fine-tune -----------
+
+
+def test_the_stock_witness_is_registered_from_the_same_recipe():
+    """Sur la machine louée, le tag stock restait le `ollama pull` brut, avec
+    le gabarit du registre — alors que le fine-tune recevait un `TEMPLATE`
+    ChatML, des `stop` et `num_ctx 4096`, et qu'en production
+    `deploy/Dockerfile.llm` recrée AUSSI le stock avec ce Modelfile capé.
+
+    Deux dégâts : toute différence systématique de gabarit rend
+    `count_divergences` ≥ 1 automatiquement, ce qui désamorce la branche
+    « Ollama ignore l'ADAPTER » du NO-GO ; et les comptes de corruption
+    comparent deux modèles encadrés différemment, ce qui biaise la marge."""
+    code = _code_only(_read_or_fail(REGISTER))
+
+    assert re.search(r'ollama create "\$BASE_TAG"', code), (
+        "le tag stock n'est pas recréé sur la machine louée : le témoin de la "
+        "barrière n'est pas celui que l'image sert."
+    )
+    assert re.search(r'ollama create "\$FINETUNE_TAG"', code)
+
+    stock = _modelfile_block(code, "STOCK_MODELFILE")
+    finetune = _modelfile_block(code, "FINETUNE_MODELFILE")
+    assert "ADAPTER" not in stock, "le témoin porte l'adaptateur : il ne témoigne plus"
+    assert "ADAPTER" in finetune
+
+
+def test_the_two_sides_differ_only_by_the_adapter_line():
+    """Le cadre ChatML est émis par UN seul endroit, appelé des deux côtés.
+    Deux recettes recopiées divergeraient, et la comparaison mesurerait cette
+    divergence-là plutôt que l'adaptateur."""
+    code = _code_only(_read_or_fail(REGISTER))
+
+    assert code.count('TEMPLATE """') == 1, (
+        "le cadre ChatML est écrit plus d'une fois : les deux côtés de la "
+        "comparaison peuvent diverger sans qu'on le voie."
+    )
+    frame = re.search(r"^_modelfile_frame\(\)", code, re.MULTILINE)
+    assert frame, "aucune fonction ne factorise le cadre commun"
+
+    stock = _modelfile_block(code, "STOCK_MODELFILE")
+    finetune = _modelfile_block(code, "FINETUNE_MODELFILE")
+    for block, name in ((stock, "stock"), (finetune, "fine-tune")):
+        assert (
+            "_modelfile_frame" in block
+        ), f"le bloc {name} n'utilise pas le cadre commun"
+
+    # Le fine-tune, c'est le stock PLUS une instruction. Retirée, les deux
+    # blocs doivent redevenir identiques — comparés comme des LISTES
+    # D'INSTRUCTIONS, pas comme du texte.
+    stock_statements = _shell_statements(stock)
+    finetune_statements = [
+        statement
+        for statement in _shell_statements(finetune)
+        if not statement.startswith("printf 'ADAPTER")
+    ]
+    assert finetune_statements == stock_statements, (
+        "les deux Modelfiles diffèrent par autre chose que la ligne ADAPTER :\n"
+        f"stock     = {stock_statements}\n"
+        f"fine-tune = {finetune_statements}"
+    )
+
+
+def test_the_witness_is_re_read_and_proved_free_of_any_adapter():
+    """`ollama create` sort en 0 même si le Modelfile a été mal interprété. Un
+    témoin qui porterait un ADAPTER ne se verrait qu'en « zéro divergence »."""
+    code = _code_only(_read_or_fail(REGISTER))
+    assert re.search(r'ollama show "\$BASE_TAG" --modelfile', code)
+    guard = re.search(
+        r"if grep -q 'ADAPTER' \"\$STOCK_EFFECTIVE\"; then(?P<body>.*?)\nfi",
+        code,
+        re.DOTALL,
+    )
+    assert guard, (
+        "l'enregistrement effectif du témoin n'est pas vérifié SANS ADAPTER : "
+        "un témoin adapté rendrait « zéro divergence » sur deux modèles "
+        "pourtant tous deux adaptés."
+    )
+    assert "exit 1" in guard.group(
+        "body"
+    ), "un témoin porteur d'ADAPTER n'arrête pas le script"
+
+
+def test_the_witness_is_registered_before_the_finetune():
+    """Le fine-tune dérive (`FROM`) du tag stock : le recréer après laisserait
+    le fine-tune bâti sur la version non capée."""
+    code = _code_only(_read_or_fail(REGISTER))
+    assert code.index('ollama create "$BASE_TAG"') < code.index(
+        'ollama create "$FINETUNE_TAG"'
+    )
+
+
+# --- CRITICAL 2 : rien ne se publie avant le verdict -----------------------
+
+
+def test_the_export_actually_invokes_the_registration_script():
+    """`"register_otaku_tag.sh" in EXPORT_TEXT` restait vrai si l'appel était
+    remplacé par un commentaire qui le mentionne. On lit le code."""
+    code = _code_only(EXPORT_TEXT)
+    assert re.search(
+        r"^\s*[A-Z_=\"$/{}. -]*\bbash\b[^\n]*register_otaku_tag\.sh", code, re.MULTILINE
+    ), "l'export ne lance pas le script d'enregistrement (seul un commentaire le cite)"
+
+
+def test_the_export_publishes_only_after_a_GO():
+    """`export_otaku_adapter.sh` enchaînait enregistrement puis `hf upload`,
+    sans rien entre les deux — et personne, nulle part dans le dépôt, ne
+    lançait la barrière. Le GGUF partait sur le Hub sans que le seul contrôle
+    qui mesure le COMPORTEMENT ait tourné. Même famille que la publication qui
+    précédait le garde NaN, un cran plus bas."""
+    code = _code_only(EXPORT_TEXT)
+    assert "evaluate_otaku_adapter.py" in code, (
+        "l'export ne lance pas la barrière : la publication ne dépend d'aucun "
+        "verdict."
+    )
+    gate = code.index("evaluate_otaku_adapter.py")
+    upload = code.index("hf upload")
+    register = code.index("register_otaku_tag.sh")
+    assert register < gate < upload, (
+        "l'ordre prescrit par la spec est enregistrement -> verdict GO -> "
+        f"publication ; ordre réel : register={register} gate={gate} "
+        f"upload={upload}."
+    )
+
+
+def test_a_no_go_stops_the_export_instead_of_publishing_anyway():
+    """Un code de retour ignoré, c'est une barrière décorative."""
+    code = _code_only(EXPORT_TEXT)
+    gate_block = code[
+        code.index("evaluate_otaku_adapter.py") - 400 : code.index("hf upload")
+    ]
+    assert re.search(r"if\s*!\s*python[^\n]*evaluate_otaku_adapter", gate_block) or (
+        "set -e" in code and "|| exit" in gate_block
+    ), "le code de sortie de la barrière n'arrête pas la publication"
+    assert "exit 1" in gate_block
+
+
+def test_the_export_does_not_offer_a_way_to_skip_the_gate():
+    """Une variable d'échappement finit toujours par être posée « juste cette
+    fois », à 25 h de GPU et deux heures du matin."""
+    code = _code_only(EXPORT_TEXT)
+    assert not re.search(r"SKIP_GATE|NO_GATE|FORCE_UPLOAD", code)
+
+
+# --- IMPORTANT 5 : l'étape neuve doit être répétée AVANT l'heure 25 --------
+
+
+def test_the_probe_rehearses_the_registration_script_itself():
+    """Le probe réécrivait la recette Modelfile en ligne. Le maillon qui
+    manquait — `register_otaku_tag.sh` — se serait donc exécuté pour la
+    PREMIÈRE fois après le run payé, alors que le probe existe précisément
+    pour payer les inconnues d'avance.
+
+    Deux mutations le montraient mou : remplacer son `ollama create` par
+    `true` restait vert (vérifié : 393 passed), et rien n'obligeait la recette
+    en ligne à rester celle du script d'enregistrement."""
+    code = _code_only(PROBE_TEXT)
+    assert re.search(
+        r"^\s*[A-Z_=\"$/{}. -]*\bbash\b[^\n]*register_otaku_tag\.sh", code, re.MULTILINE
+    ), "le probe n'appelle pas le script d'enregistrement : l'étape neuve n'est jamais répétée"
+    assert re.search(
+        r"toy-adapter\.gguf", code
+    ), "le probe ne lui passe pas le GGUF jouet"
+
+
+def test_the_probe_no_longer_keeps_a_second_copy_of_the_recipe():
+    """Une recette dupliquée est une recette qui divergera — et le probe
+    validerait alors un Modelfile que l'export n'écrit plus."""
+    code = _code_only(PROBE_TEXT)
+    assert "printf 'ADAPTER" not in code, "le probe garde sa propre copie de la recette"
+    assert 'TEMPLATE """' not in code
+    assert not re.search(
+        r"^\s*ollama create", code, re.MULTILINE
+    ), "le probe crée encore un tag lui-même au lieu de déléguer"
+
+
+# ---------------------------------------------------------------------------
+# Ronde 2 (2026-08-27) : la répétition doit répéter les PRÉREQUIS.
+#
+# `register_otaku_tag.sh` faisait `ollama create` sans jamais
+# `ollama pull "$BASE_TAG"`, et `export_otaku_adapter.sh` n'installe rien, ne
+# sert rien, ne tire rien. `deploy/Dockerfile.llm` fait pull PUIS create : le
+# motif prouvé en production n'était reproduit qu'à moitié. Le probe passait
+# seulement parce que LUI pull et sert avant de déléguer — le maillon neuf
+# était donc répété dans un environnement que la vraie chaîne ne construit
+# jamais. Ça échoue fermé, mais à l'heure 25.
+# ---------------------------------------------------------------------------
+
+
+def test_the_dockerfile_still_pulls_before_it_creates():
+    """Le motif de référence. S'il change dans l'image, le test suivant
+    n'épingle plus rien de réel."""
+    pull = DOCKERFILE_TEXT.index('ollama pull "$OLLAMA_MODEL"')
+    create = DOCKERFILE_TEXT.index('ollama create "$OLLAMA_MODEL"')
+    assert pull < create
+
+
+def test_the_registration_pulls_the_base_before_creating_anything():
+    """Sans `pull`, `ollama create` échoue sur une base absente — après
+    l'entraînement, la conversion GGUF et 25 h payées."""
+    code = _code_only(_read_or_fail(REGISTER))
+    assert re.search(r'ollama pull "\$BASE_TAG"', code), (
+        "le script ne tire pas la base : il ne reproduit qu'à moitié le motif "
+        "pull-puis-create prouvé par deploy/Dockerfile.llm."
+    )
+    assert code.index('ollama pull "$BASE_TAG"') < code.index(
+        'ollama create "$BASE_TAG"'
+    )
+
+
+def test_the_registration_says_so_when_ollama_is_not_even_reachable():
+    """`ollama create` sur un démon absent sort un message qui parle de
+    connexion refusée sur 11434 — sans rapport visible avec l'adaptateur, et lu
+    à l'heure 25."""
+    code = _code_only(_read_or_fail(REGISTER))
+    assert "11434" in code, "la joignabilité d'Ollama n'est jamais vérifiée"
+    guard = code[code.index("11434") - 300 : code.index("11434") + 600]
+    assert "exit 1" in guard
+
+
+# ---------------------------------------------------------------------------
+# Ronde 2 : le cadre du Modelfile était épinglé contre des LITTÉRAUX.
+#
+# Les tags et la version d'Ollama sont dérivés de `deploy/Dockerfile.llm`, mais
+# le contenu de `_modelfile_frame` était comparé à des chaînes écrites en dur
+# dans ce fichier de test. Changer `num_ctx` ou le `TEMPLATE` dans le
+# Dockerfile désynchronisait le témoin EN SILENCE — c'est exactement le bug du
+# CRITICAL 1, un étage au-dessus : deux modèles encadrés différemment.
+#
+# On ne dérive pas le cadre dans le shell : il faudrait parser un `RUN`
+# multi-ligne à continuations depuis bash, sur la machine louée, ce qui
+# ajouterait un maillon non prouvé au moment le plus cher. On le compare donc
+# ici, où l'échec est gratuit et immédiat.
+# ---------------------------------------------------------------------------
+
+
+def _printf_directives(block: str) -> list[str]:
+    """Les lignes de Modelfile qu'un bloc shell de `printf` produit.
+
+    On interprète les formats simple-quotés comme le ferait `printf` (seul
+    l'échappement `\\n` est utilisé ici), puis on retire `FROM` et `ADAPTER` :
+    ce sont les deux seules lignes qui ont le droit de différer entre l'image,
+    le témoin et le fine-tune."""
+    formats = re.findall(r"printf '([^']*)'", block)
+    rendered = "".join(fmt.replace("\\n", "\n") for fmt in formats)
+    return [
+        line
+        for line in rendered.split("\n")
+        if line.strip() and not line.startswith(("FROM", "ADAPTER"))
+    ]
+
+
+def _dockerfile_frame() -> list[str]:
+    start = DOCKERFILE_TEXT.index("{ printf 'FROM %s")
+    end = DOCKERFILE_TEXT.index("} > /tmp/Modelfile.capped")
+    return _printf_directives(DOCKERFILE_TEXT[start:end])
+
+
+def _register_frame() -> list[str]:
+    code = _read_or_fail(REGISTER)
+    match = re.search(
+        r"^_modelfile_frame\(\) \{(?P<body>.*?)^\}", code, re.DOTALL | re.MULTILINE
+    )
+    assert match, "le cadre commun n'est plus émis par une fonction"
+    return _printf_directives(match.group("body"))
+
+
+def test_the_registration_frame_is_the_one_the_image_bakes():
+    """Le témoin et le fine-tune doivent porter EXACTEMENT le cadre de
+    l'image. Comparé à des littéraux, ce cadre pouvait dériver du Dockerfile
+    sans qu'aucun test ne bouge."""
+    baked = _dockerfile_frame()
+    registered = _register_frame()
+
+    assert baked, "le bloc Modelfile de deploy/Dockerfile.llm est introuvable"
+    assert registered == baked, (
+        "le cadre enregistré sur la machine louée n'est plus celui que l'image "
+        "bake : le témoin de la barrière et le service de production "
+        "n'encadrent plus le modèle de la même façon.\n"
+        f"image    = {baked}\n"
+        f"register = {registered}"
+    )
+
+
+def test_the_frame_comparison_actually_sees_num_ctx():
+    """Anti-vacuité : si l'extraction rendait deux listes vides, le test
+    ci-dessus passerait sur du néant."""
+    baked = _dockerfile_frame()
+    assert any("num_ctx" in line for line in baked)
+    assert any("PARAMETER stop" in line for line in baked)
+    assert any(line.startswith("TEMPLATE") for line in baked)

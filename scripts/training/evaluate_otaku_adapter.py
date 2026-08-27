@@ -9,18 +9,35 @@ peuvent etre charges successivement -- JAMAIS sur l'instance de production, ou
 
 import argparse
 import json
-import os
+import math
 import pathlib
-import random
 import re
 import sys
 import urllib.request
 
-# Doit rester egal a HELD_OUT_PATH dans scripts/training/train_otaku_qwen38.py :
-# c'est ce script-la qui produit le fichier. Le garde
-# tests/mlops/test_train_otaku_qwen38.py echoue si les deux divergent.
-HELD_OUT_DEFAULT = "otaku-heldout.jsonl"
+# Import FRERE (pas `scripts.training.held_out`) : ce script est lance
+# directement sur la machine louee, ou sys.path[0] est scripts/training et ou
+# il n'existe aucun __init__.py -- meme raison, et meme piege, que l'import de
+# check_adapter_sane dans train_otaku_qwen38.py.
+#
+# Le nom du fichier, sa taille minimale et le nom de son producteur vivent
+# dans held_out.py, importe AUSSI par le script d'entrainement : une seule
+# source, pas deux constantes qu'un garde regex doit maintenir egales.
+from held_out import (  # noqa: E402
+    HELD_OUT_DEFAULT,
+    HeldOutUnusable,
+    load_held_out_prompts,
+    resolve_held_out,
+)
+
 HELD_OUT_SAMPLES = 40
+
+__all__ = [
+    "HELD_OUT_DEFAULT",
+    "HeldOutUnusable",
+    "load_held_out_prompts",
+    "resolve_held_out",
+]
 
 _DOCKERFILE_LLM = (
     pathlib.Path(__file__).resolve().parents[2] / "deploy" / "Dockerfile.llm"
@@ -55,6 +72,15 @@ def _dockerfile_arg(name: str, fallback: str) -> str:
 
 
 STOCK_TAG = _dockerfile_arg("OLLAMA_MODEL", "qwen3.8:27b")
+# SOURCE UNIQUE du nom du tag fine-tune. Il etait ecrit en dur ici comme defaut
+# de `--finetune`, et AUCUN script du depot ne le creait : la barriere serait
+# partie en 404 Ollama a l'heure 25 -- un 404 que rien en aval ne distingue
+# d'une panne de service.
+# `scripts/training/register_otaku_tag.sh` demande cette valeur en lancant ce
+# script avec `--print-finetune-tag`, plutot que de la recopier. Derive du tag
+# stock, lui-meme lu dans deploy/Dockerfile.llm : renommer la base renomme le
+# fine-tune, et la barriere continue de comparer les deux bons tags.
+FINETUNE_TAG = f"otaku-{STOCK_TAG}"
 
 # Signature reelle de juillet : des chiffres colles A LA FIN d'un mot long
 # ("Eikichi1", "moins1400", "incontournable22"), ou colles apres une
@@ -148,50 +174,6 @@ def ask(base_url: str, model: str, prompt: str) -> str:
         return json.load(res).get("response", "")
 
 
-def load_held_out_prompts(path, count: int, seed: int = 0) -> list[str]:
-    """`count` questions du jeu retenu, tirees de facon deterministe.
-
-    Le fichier est le JSONL ecrit par train_otaku_qwen38.py : une ligne par
-    exemple, au format conversationnel de TRL. On n'en garde que le premier
-    tour utilisateur -- c'est la question ; la reponse de reference ne sert pas
-    ici (voir le partage des roles documente plus haut : cet axe mesure la
-    forme, pas les faits).
-    """
-    prompts: list[str] = []
-    with open(path, encoding="utf-8") as fh:
-        for line in fh:
-            line = line.strip()
-            if not line:
-                continue
-            for message in json.loads(line).get("messages", []):
-                if message.get("role") == "user":
-                    prompts.append(message["content"])
-                    break
-    # Tirage FIXE : un go/no-go rendu apres 25 h de GPU ne doit pas dependre de
-    # l'echantillon tombe ce jour-la.
-    random.Random(seed).shuffle(prompts)
-    return prompts[:count]
-
-
-def resolve_held_out(path, count: int) -> list[str] | None:
-    """Questions du jeu retenu, `[]` si renoncement explicite, `None` si arret.
-
-    Une barriere qui se rabat silencieusement sur trois questions codees en dur
-    quand le fichier manque, c'est exactement la barriere qui a laisse passer
-    juillet. L'absence est donc un ARRET, pas un repli -- sauf demande explicite
-    par `--held-out-samples 0`.
-    """
-    if count <= 0:
-        print(
-            "AVERTISSEMENT: jeu retenu explicitement saute -- la barriere perd "
-            "sa puissance statistique sur l'axe corruption."
-        )
-        return []
-    if not os.path.exists(path):
-        return None
-    return load_held_out_prompts(path, count)
-
-
 def score_corruption(base_url: str, model: str, prompts: list[str]) -> int:
     """Nombre de reponses corrompues sur `prompts` (jeu retenu)."""
     corrupted = 0
@@ -206,21 +188,92 @@ def score_corruption(base_url: str, model: str, prompts: list[str]) -> int:
     return corrupted
 
 
-def score(base_url: str, model: str) -> tuple[int, int]:
-    """(reponses correctes, reponses corrompues) sur les sondes."""
+def score(base_url: str, model: str) -> tuple[int, int, list[str]]:
+    """(reponses correctes, reponses corrompues, reponses) sur les sondes.
+
+    Les REPONSES sont rendues, pas seulement les compteurs : sans elles, la
+    barriere ne peut pas constater que le fine-tune dit autre chose que le
+    stock -- et un adaptateur qui ne change rien passait GO.
+    """
     correct = corrupted = 0
+    answers: list[str] = []
     for prompt, expected in PROBES:
         answer = ask(base_url, model, prompt)
+        answers.append(answer)
         flags = detect_corruption(answer)
         ok = any(e in answer.lower() for e in expected)
         correct += ok
         corrupted += bool(flags)
         print(f"  [{model}] {prompt}\n    -> {answer[:160]}")
         print(f"       correct={ok} corruption={flags or 'aucune'}")
-    return correct, corrupted
+    return correct, corrupted, answers
 
 
-def verdict(stock_ok: int, stock_bad: int, ft_ok: int, ft_bad: int) -> tuple[int, str]:
+def _normalise(answer: str) -> str:
+    """Un saut de ligne de plus n'est pas une preuve que l'adaptateur agit."""
+    return " ".join(answer.split())
+
+
+def count_divergences(stock_answers: list[str], ft_answers: list[str]) -> int:
+    """Nombre de sondes ou le fine-tune ne dit PAS la meme chose que le stock.
+
+    Les deux tags sont interroges a `temperature 0` et `seed 0` : a modele
+    identique, la reponse est identique. Une divergence nulle sur toutes les
+    sondes n'est donc pas une coincidence -- c'est un adaptateur sans effet.
+    """
+    if len(stock_answers) != len(ft_answers):
+        raise ValueError(
+            f"{len(stock_answers)} reponses du stock contre {len(ft_answers)} du "
+            "fine-tune : comparer des listes de tailles differentes compterait "
+            "des divergences la ou il manque simplement une reponse."
+        )
+    return sum(
+        _normalise(a) != _normalise(b)
+        for a, b in zip(stock_answers, ft_answers, strict=True)
+    )
+
+
+# Taux de base MESURE du detecteur sur du francais d'expert plausible. Cinq
+# phrases, quatre signalees : "Episodes:12", "Classement:3", "saison2",
+# "Gundam0079" (seule "note 8,74" passe, grace au lookbehind sur les
+# decimales). Le regex ne peut pas faire mieux sans dictionnaire -- "saison2"
+# est formellement identique a "Eikichi1", la signature de juillet. On retient
+# donc un taux prudent de l'ordre de 10 % sur des reponses longues.
+_FALSE_POSITIVE_RATE = 0.10
+# Deux ecarts-types : la probabilite qu'un ecart de bruit pur depasse la marge
+# tombe a ~5 %. A un ecart-type ce serait ~15 %, a zero (l'ancien
+# `ft_bad > stock_bad`) c'etait ~50 % -- deux modeles EQUIVALENTS rendaient
+# NO-GO une fois sur deux, et 25 h de GPU se jouaient a pile ou face.
+_MARGIN_SIGMAS = 2.0
+
+
+def corruption_margin(total_responses: int) -> int:
+    """Ecart de corruption au-dela duquel le fine-tune est vraiment plus sale.
+
+    Deux modeles equivalents ne rendent pas le MEME nombre de reponses
+    signalees : chaque reponse est un tirage, et l'ecart entre deux tirages
+    binomiaux de meme loi a pour ecart-type `sqrt(2 n p (1-p))`. Sur les 43
+    reponses de la barriere (3 sondes + 40 retenues) avec p ~ 0,10, cet
+    ecart-type vaut ~2,8 : une tolerance ZERO transformait le go/no-go en
+    tirage au sort.
+
+    La marge absorbe ce bruit, pas une panne : en juillet la corruption
+    touchait la quasi-totalite des reponses, soit un ecart d'un ordre de
+    grandeur au-dessus.
+    """
+    n = max(total_responses, 1)
+    sigma = math.sqrt(2 * n * _FALSE_POSITIVE_RATE * (1 - _FALSE_POSITIVE_RATE))
+    return max(1, math.ceil(_MARGIN_SIGMAS * sigma))
+
+
+def verdict(
+    stock_ok: int,
+    stock_bad: int,
+    ft_ok: int,
+    ft_bad: int,
+    total_responses: int,
+    divergent_probes: int,
+) -> tuple[int, str]:
     """(code de sortie, message) du go/no-go.
 
     Les DEUX axes sont comparatifs. `ft_bad > 0` rendait NO-GO des qu'une seule
@@ -229,16 +282,43 @@ def verdict(stock_ok: int, stock_bad: int, ft_ok: int, ft_bad: int) -> tuple[int
     non du fine-tune -- `stock_bad` etait d'ailleurs calcule sans jamais servir.
     Un modele peut etre correct ET corrompu dans sa formulation, c'etait le cas
     en juillet : les deux conditions restent independantes.
+
+    `total_responses` et `divergent_probes` sont OBLIGATOIRES, sans valeur par
+    defaut : un parametre optionnel laisserait le trou grand ouvert pour tout
+    appelant qui l'oublie, et c'est precisement par omission que le controle
+    de divergence manquait.
     """
-    if ft_bad > stock_bad:
+    margin = corruption_margin(total_responses)
+    if ft_bad > stock_bad + margin:
         return 1, (
             f"NO-GO : le fine-tune est plus corrompu que le stock "
-            f"({ft_bad} contre {stock_bad})."
+            f"({ft_bad} contre {stock_bad}, marge de bruit tolere : {margin} "
+            f"sur {total_responses} reponses)."
         )
     if ft_ok < stock_ok:
         return 1, (
             f"NO-GO : le fine-tune fait moins bien que le stock "
             f"({ft_ok} contre {stock_ok})."
+        )
+    # Les deux axes ci-dessus sont COMPARATIFS : un fine-tune strictement
+    # identique au stock les satisfait tous les deux -- il n'est ni moins bon
+    # ni plus sale. Mesure : verdict(3, 0, 3, 0) rendait GO. C'est la
+    # discipline que le probe local s'est inventee pour lui-meme (la mutation
+    # `lora_B x 50`, parce qu'une sortie identique est ambigue entre
+    # « applique » et « ignore en silence ») et qui n'avait pas ete reportee
+    # ici. Les deux tags sont interroges a temperature 0 et seed 0 : a modele
+    # identique la reponse est identique, donc zero divergence n'est pas une
+    # coincidence.
+    if divergent_probes <= 0:
+        return 1, (
+            "NO-GO : le fine-tune repond EXACTEMENT comme le stock sur toutes "
+            "les sondes (0 divergence). Deux causes, deux enquetes opposees : "
+            "soit l'adaptateur est INERTE (rien appris -- relire le rapport de "
+            "scripts/training/check_adapter_sane.py sur le run, section "
+            "lora_B), soit Ollama l'IGNORE (l'ADAPTER n'est pas applique -- "
+            "relire le Modelfile enregistre par `ollama show <tag> "
+            "--modelfile`). Dans les deux cas, servir ce tag reviendrait a "
+            "servir la base sous un autre nom."
         )
     return 0, "GO : le fine-tune est servable."
 
@@ -247,38 +327,62 @@ def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser()
     p.add_argument("--base-url", default="http://127.0.0.1:11434")
     p.add_argument("--stock", default=STOCK_TAG)
-    p.add_argument("--finetune", default="otaku-qwen3.8:27b")
+    p.add_argument("--finetune", default=FINETUNE_TAG)
     p.add_argument("--held-out", default=HELD_OUT_DEFAULT)
     p.add_argument("--held-out-samples", type=int, default=HELD_OUT_SAMPLES)
+    # Les deux tags, imprimables, pour que les scripts shell les LISENT au lieu
+    # de les recopier (register_otaku_tag.sh). Traites avant toute autre chose :
+    # ces deux drapeaux ne touchent ni au reseau ni au jeu retenu.
+    p.add_argument("--print-finetune-tag", action="store_true")
+    p.add_argument("--print-stock-tag", action="store_true")
     args = p.parse_args(argv)
+
+    if args.print_finetune_tag:
+        print(args.finetune)
+        return 0
+    if args.print_stock_tag:
+        print(args.stock)
+        return 0
 
     # AVANT tout appel reseau : rien ne sert de charger 2 x 16,8 GiB pour
     # decouvrir ensuite que la moitie de la barriere n'a pas ses donnees.
-    held_out = resolve_held_out(args.held_out, args.held_out_samples)
-    if held_out is None:
-        print(
-            f"ERREUR: jeu retenu introuvable ({args.held_out}). Il est ecrit par "
-            f"scripts/training/train_otaku_qwen38.py (HELD_OUT_PATH) a la fin du "
-            f"decoupage. Le recuperer depuis la machine d'entrainement, ou "
-            f"renoncer sciemment avec --held-out-samples 0.",
-            file=sys.stderr,
-        )
+    # Absent, vide, ou plus petit que demande : trois facons de perdre l'axe
+    # corruption, toutes muettes avant ce garde (voir held_out.py).
+    try:
+        held_out = resolve_held_out(args.held_out, args.held_out_samples)
+    except HeldOutUnusable as exc:
+        print(f"ERREUR: {exc}", file=sys.stderr)
         return 2
 
     print("== stock ==")
-    stock_ok, stock_probe_bad = score(args.base_url, args.stock)
+    stock_ok, stock_probe_bad, stock_answers = score(args.base_url, args.stock)
     stock_bad = stock_probe_bad + score_corruption(args.base_url, args.stock, held_out)
     print("== fine-tune ==")
-    ft_ok, ft_probe_bad = score(args.base_url, args.finetune)
+    ft_ok, ft_probe_bad, ft_answers = score(args.base_url, args.finetune)
     ft_bad = ft_probe_bad + score_corruption(args.base_url, args.finetune, held_out)
+
+    # « L'adaptateur change-t-il quelque chose ? » -- la question que les deux
+    # axes comparatifs ne posent pas, et qu'un adaptateur inerte passait.
+    divergent = count_divergences(stock_answers, ft_answers)
 
     total = len(PROBES) + len(held_out)
     print(
         f"\nstock     : {stock_ok}/{len(PROBES)} corrects, {stock_bad}/{total} corrompues"
     )
     print(f"fine-tune : {ft_ok}/{len(PROBES)} corrects, {ft_bad}/{total} corrompues")
+    print(
+        f"divergence: {divergent}/{len(PROBES)} sondes ou le fine-tune repond "
+        "autre chose que le stock"
+    )
 
-    code, message = verdict(stock_ok, stock_bad, ft_ok, ft_bad)
+    code, message = verdict(
+        stock_ok,
+        stock_bad,
+        ft_ok,
+        ft_bad,
+        total_responses=total,
+        divergent_probes=divergent,
+    )
     print(f"\n{message}")
     return code
 

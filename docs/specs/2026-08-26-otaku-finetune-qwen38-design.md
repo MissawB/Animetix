@@ -29,9 +29,20 @@ Depuis l'extraction du service de texte (2026-08-26), la base servie est
 
 ## Décision
 
-Réentraîner l'expert otaku sur Qwen3.8-27B en QLoRA via Unsloth, sur un A100
-40 Go loué à l'heure, et **le servir comme adaptateur Ollama** plutôt que comme
-un modèle fusionné.
+Réentraîner l'expert otaku sur Qwen3.8-27B en **QLoRA sur TRL** (`SFTTrainer` +
+PEFT + bitsandbytes, quantification 4-bit NF4), sur une carte louée à l'heure
+— une 24 Go est plausible, 40 Go est le choix sûr, voir §1 — et **le servir
+comme adaptateur Ollama** plutôt que comme un modèle fusionné.
+
+> **Correction 2026-08-26.** Cette section annonçait « QLoRA via Unsloth », et
+> deux chiffres structurants en découlaient : le plancher de 24 Go de VRAM
+> (« 40 Go laisse de la marge ») et l'estimation 15-25 h / 20-50 $. Or
+> `scripts/training/train_otaku_qwen38.py` n'utilise pas Unsloth : c'est du TRL
+> + PEFT + bitsandbytes nu, choix assumé et documenté dans le plan. La spec
+> décrivait donc une pile que personne n'allait payer. Les chiffres hérités
+> d'Unsloth sont retirés ou marqués **non re-dérivés** ci-dessous — ils ne sont
+> pas transposables tels quels : Unsloth annonce ~50 % de VRAM en moins et
+> ~1,5× plus vite qu'un montage FA2, avantage que la pile TRL n'a pas.
 
 ### Pourquoi un adaptateur et non un modèle fusionné
 
@@ -62,8 +73,17 @@ Options écartées :
 
 ## Contrainte de VRAM : les deux tags ne cohabitent pas
 
-La carte fait 22,0 GiB et le budget actuel en consomme ~20,0 (16,8 de poids,
-1,0 de KV à `num_ctx 4096`, ~1,5 pour le guardrail, ~0,7 de buffers).
+La carte fait 22,0 GiB et le budget actuel en consomme ~19,3 : 16,8 de poids,
+**256 Mio** de KV à `num_ctx 4096`, ~1,5 pour le guardrail, ~0,7 de buffers.
+
+> **Correction 2026-08-26.** Cette ligne annonçait 1,0 GiB de KV, chiffre
+> *dérivé* (256 KiB/token × 4096) et jamais mesuré. Le KV **mesuré sur L4** à
+> `n_ctx 4096` est de **256 Mio**, soit 64 KiB/token — quatre fois moins. Le
+> budget reste sous la carte dans les deux cas, mais la marge réelle est de
+> ~2,7 GiB et non ~2,0. `deploy/Dockerfile.llm` porte encore la dérivation à
+> 1,0 GiB dans son commentaire `num_ctx` : à corriger **avec** l'étape de bake
+> du second tag (section 4), pour ne pas toucher ce fichier avant que
+> l'adaptateur soit publié.
 
 Stock et fine-tune partagent la même base, mais Ollama en chargerait **deux
 instances** : 2 × 16,8 GiB ne tient pas. Conséquence de conception, à ne pas
@@ -79,9 +99,73 @@ découvrir en production :
 
 ### 1. Entraînement — machine louée, script versionné
 
-Un A100 40 Go loué à l'heure (RunPod, Lambda ou vast.ai). QLoRA via Unsloth,
-qui annonce ~1,5× plus rapide et ~50 % de VRAM en moins qu'un montage FA2, et
-donne 24 Go comme plancher pour du 27B en QLoRA — 40 Go laisse de la marge.
+Une carte louée à l'heure. **QLoRA sur TRL** : `SFTTrainer` + PEFT +
+bitsandbytes en 4-bit NF4, `gradient_checkpointing`, lot par device de 1
+(entraînement **et** évaluation) et accumulation × 32 pour un lot effectif de
+32, `max_length=4096`.
+
+> **Correction 2026-08-27 — le plancher de 24 Go désignait une classe de carte
+> bien plus large que ce que cette spec supposait.** Elle écartait la L4 au
+> motif qu'elle « plafonne à 22,0 GiB, sous le plancher de 24 Go ». C'était une
+> confusion d'unités : **24 Go = 22,35 Gio**. Une L4 *est* une carte de 24 Go ;
+> `total="22.0 GiB"` est la même quantité exprimée en gibioctets. La
+> documentation Unsloth, en écrivant « QLoRA works with 24GB », vise donc aussi
+> les RTX 3090 et 4090 — louables autour de 0,25 $/h, soit cinq à huit fois
+> moins qu'un A100 40 Go.
+>
+> Ce que cela ne change pas : le plancher **pour TRL** reste non mesuré.
+> Unsloth annonce ~50 % de VRAM en moins que les montages classiques, donc son
+> chiffre n'est pas transposable tel quel à la pile retenue. Une carte de 24 Go
+> est désormais *plausible* au lieu d'être exclue à tort ; 40 Go reste le choix
+> sûr. Le run de fumée tranche.
+>
+> Le lot d'évaluation est la pointe de consommation, et il était resté au
+> défaut de `transformers` (8) alors que l'entraînement tourne à 1 : corrigé le
+> 2026-08-26, sans quoi le run serait mort d'un OOM vers l'heure 5, **avant**
+> le premier checkpoint.
+
+> **Point de départ : partir du 4-bit déjà quantifié, pas des poids pleins.**
+> **Appliqué le 2026-08-27.** La recette chargeait `Qwen/Qwen3.8-27B` et
+> quantifiait à la volée — ce qui tirait **~54 Go** de poids bf16 pour n'en
+> garder qu'un quart. Elle part maintenant de
+> [`unsloth/Qwen3.8-27B-unsloth-bnb-4bit`](https://huggingface.co/unsloth/Qwen3.8-27B-unsloth-bnb-4bit),
+> **22,4 Go** — la taille réelle du téléchargement de la base. Le gain n'est pas
+> que du temps : il conditionne l'accès aux plateformes dont le stockage est
+> contraint.
+>
+> L'interaction qui rendait ce changement non trivial a été **mesurée, pas
+> supposée** (`tests/mlops/test_base_quantization.py` appelle la fonction que
+> `from_pretrained` appelle) : quand le checkpoint porte déjà un
+> `quantization_config` et qu'on lui passe en plus un `BitsAndBytesConfig`,
+> `transformers` **n'échoue pas et ne fusionne pas — il ignore celui qu'on
+> passe** et garde celui du checkpoint, avec pour seule trace un
+> `warnings.warn` (`transformers/quantizers/auto.py`,
+> `merge_quantization_configs`). Continuer à le passer décrirait donc une
+> quantification qui ne serait jamais appliquée. `model_init_kwargs` ne le porte
+> plus, et la décision se prend sur la config **réelle** du dépôt
+> (`scripts/training/base_quantization.py`), pas sur son nom — un dépôt peut
+> s'appeler `-4bit` sans l'être.
+>
+> L'adaptateur ne change pas de forme : `bitsandbytes` remplace `nn.Linear` par
+> `bnb.nn.Linear4bit` **sous le même nom**
+> (`transformers/integrations/bitsandbytes.py`, `_replace_with_bnb_linear`),
+> donc `target_modules` matche à l'identique — la tour langage, jamais les blocs
+> vision fusionnés — et les clés de `adapter_model.safetensors` sont les mêmes
+> qu'avec les poids pleins.
+>
+> **Ce qui NE change PAS : le chemin d'export.** `convert_lora_to_gguf.py` lit
+> la config et le tokenizer du dépôt passé en `--base` pour mapper les noms de
+> tenseurs. Rien n'a prouvé qu'il accepte une config bnb-4bit (elle porte un
+> `quantization_config` et des `llm_int8_skip_modules` que cette chaîne ne lui a
+> jamais donnés à lire), et le probe local qui a tranché le mécanisme l'a fait
+> sur une config de poids **pleins**. `export_otaku_adapter.sh` et
+> `probe_ollama_adapter.sh` — le probe **loué** ; le probe local a ses propres
+> variables et ne lit jamais celle-ci — gardent donc `Qwen/Qwen3.8-27B`. Ce n'est pas une incohérence à
+> aligner : les deux dépôts ont deux rôles distincts, et c'est pour ça que la
+> variable d'entraînement s'appelle désormais `TRAIN_BASE_MODEL` — un
+> `BASE_MODEL` posé dans l'environnement est **refusé**, pas interprété au
+> hasard. Pour aligner un jour les deux, il faudrait d'abord mesurer le
+> convertisseur sur la config 4-bit.
 
 Le script d'entraînement est **versionné dans le dépôt**, sous
 `scripts/training/train_otaku_qwen38.py`, pas tapé dans un notebook. C'est ce
@@ -90,13 +174,13 @@ laissé aucune trace reproductible. Il ne rejoint PAS
 `scripts/deploy/gcp/`, qui vise Vertex AI — plateforme dont le quota est à
 zéro et que ce design n'utilise pas.
 
-Ordre de grandeur : 39,4 K exemples sur un 27B en QLoRA ≈ 15 à 25 h pour une
-époque, soit ~20 à 50 $. À mesurer sur les cent premiers pas avant de lancer
-l'époque complète — une extrapolation vaut mieux qu'une facture surprise.
-
-Point de recette explicite dans la documentation Unsloth : pour préserver la
-capacité de raisonnement, mélanger des exemples de style raisonnement avec des
-réponses directes et garder au moins 75 % de données de raisonnement.
+> **Durée et coût : non re-dérivés.** L'estimation « 15 à 25 h pour une époque,
+> ~20 à 50 $ » supposait le gain de vitesse d'Unsloth. Sur TRL elle n'a pas été
+> recalculée, et le sens de l'écart est défavorable. Aucun chiffre n'est donc
+> engagé ici : **mesurer le débit sur les cent premiers pas** du run réel et
+> extrapoler avant de laisser l'époque aller au bout. Une extrapolation vaut
+> mieux qu'une facture surprise — et c'est la seule mesure qui porte sur la
+> pile qu'on paie.
 
 ### 2. Barrière d'évaluation — la pièce que juillet n'avait pas
 
@@ -116,8 +200,33 @@ Cette barrière existe pour que ça ne se reproduise pas.
 
 ### 3. Export et publication
 
-Unsloth exporte l'adaptateur ; `convert_lora_to_gguf.py` de llama.cpp le
-convertit en GGUF. L'artefact est publié sur le Hub sous `MissawB/`.
+`trainer.save_model()` écrit l'adaptateur PEFT ; `convert_lora_to_gguf.py` de
+llama.cpp le convertit en GGUF. L'artefact est publié sur le Hub sous
+`MissawB/`.
+
+L'ordre de `scripts/training/export_otaku_adapter.sh` n'est pas arbitraire :
+garde de santé (`check_adapter_sane.py --trained`) → conversion GGUF →
+**enregistrement des deux tags Ollama** (`register_otaku_tag.sh` : le témoin
+puis le fine-tune) → **barrière d'évaluation** → publication. La barrière
+commande le `hf upload` : un NO-GO sort en 1 et rien ne part.
+
+> **Ce que la barrière NE protège PAS.** `train_otaku_qwen38.py` pousse
+> l'adaptateur PEFT vers `MissawB/otaku-qwen38-27b-adapter` **à la fin de
+> l'entraînement**, donc avant toute mesure de comportement — et dans le
+> **même dépôt** que le GGUF publié plus tard sous condition de GO. Ce push-là
+> est protégé par le garde de santé (NaN/Inf, adaptateur inerte), pas par la
+> barrière.
+>
+> Conséquence à écrire noir sur blanc : « rien n'est publié avant le GO » est
+> vrai du GGUF et du tag servi, **faux de l'adaptateur PEFT**. Le dépôt HF
+> n'est donc **pas un artefact validé** tant que la barrière n'a pas rendu GO.
+> Ce projet a déjà laissé un adaptateur corrompu publié pendant des mois : sur
+> un NO-GO, retirer le dépôt ou le marquer, ne pas le laisser là.
+>
+> Le corriger vraiment demanderait de pousser vers un dépôt de quarantaine puis
+> de promouvoir après GO — un changement de la recette de publication, pas une
+> ligne. Non fait ; la limite est documentée pour que personne ne lise le Hub
+> comme un verdict.
 
 **Ne pas fusionner sur Cloud Build.** La chaîne actuelle fusionne les LoRA sur
 `E2_HIGHCPU_32`, soit 32 Go de RAM. Ça passait pour un 7B (~15 Go en fp16) ;
@@ -142,6 +251,31 @@ timeout client à zéro token rendu, et `num_ctx` est le garde du budget VRAM.
 Le garde de tag existant (`tests/deploy/test_llm_model_tag_is_baked.py`) doit
 couvrir le nouveau tag : un tag demandé mais non registré donne un 404 Ollama
 que rien en aval ne distingue d'une panne de service.
+
+**Cette section est l'étape d'APRÈS la publication, et `deploy/Dockerfile.llm`
+ne doit pas être touché avant.** Y ajouter dès maintenant l'`ADD` du GGUF
+rendrait l'image **inconstructible** tant que l'adaptateur n'existe pas sur le
+Hub — le build échouerait sur un 404 à chaque `docker build`, y compris pour
+les déploiements qui n'ont rien à voir avec le fine-tune. La séquence est donc,
+dans cet ordre strict :
+
+1. entraînement, garde de santé, conversion GGUF ;
+2. `scripts/training/register_otaku_tag.sh` enregistre `otaku-qwen3.8:27b`
+   **sur la machine louée** (même Modelfile que celui baké ici : `FROM`,
+   `ADAPTER`, `num_ctx 4096`, `PARAMETER stop`, `TEMPLATE` ChatML, relu par
+   `ollama show --modelfile`). C'est ce tag que la barrière interroge ;
+3. verdict GO de la barrière ;
+4. publication du GGUF sur le Hub ;
+5. **seulement ensuite**, l'`ADD` et le second `ollama create` dans
+   `deploy/Dockerfile.llm` — et, dans le même changement, la correction du
+   commentaire `num_ctx` qui annonce encore 1,0 GiB de KV au lieu des 256 Mio
+   mesurés.
+
+Le nom du tag a **une seule source** : `FINETUNE_TAG` dans
+`scripts/training/evaluate_otaku_adapter.py`, dérivé du tag stock lu dans
+`deploy/Dockerfile.llm`. Le script d'enregistrement le lui demande
+(`--print-finetune-tag`) au lieu de le recopier — un nom recopié diverge au
+premier renommage, et la barrière repart interroger un tag que rien ne crée.
 
 ## Risques et ce qu'on en fait
 
@@ -200,7 +334,7 @@ que dans `.env`. Conséquence pour le script d'entraînement : il doit lire
 `HF_TOKEN` **explicitement** depuis l'environnement et le passer à l'appel de
 publication. S'appuyer sur l'authentification par défaut du CLI republierait
 l'échec de juillet, sous une forme plus sournoise — un `push_to_hub` qui
-échoue en fin d'entraînement, après les 25 h et les 20 à 50 $.
+échoue en fin d'entraînement, après les heures de carte déjà payées.
 
 **Le pin Ollama n'est pas validé sur GPU.** `ARG OLLAMA_VERSION=0.32.15` est la
 dernière release réelle mais n'a jamais démarré sur le driver 580 de Cloud Run.
@@ -215,6 +349,6 @@ composant du design et non une étape de vérification finale.
 
 - Le fine-tune vision de Qwen3.8 (le modèle est multimodal ; on n'entraîne que
   le texte).
-- Le GRPO / apprentissage par renforcement mentionné par Unsloth.
+- Le GRPO / apprentissage par renforcement (TRL le propose ; pas ce run-ci).
 - Toute modification du service brain ou de la chaîne vision.
 - La demande de hausse de quota GCP — on loue, on ne débloque pas.

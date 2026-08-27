@@ -115,7 +115,7 @@ ayant coûté un échec tardif dans la revue :
   **avertit sans échouer** ;
 - le volet loué : l'outillage de conversion — clone de llama.cpp, config HF —
   passe **avant** l'entraînement de fumée : le risque neuf coûte deux minutes,
-  l'entraînement coûte ~54 Go et une heure de GPU. Le contrôle d'architecture
+  l'entraînement coûte 22,4 Go et une heure de GPU. Le contrôle d'architecture
   qui vivait ici en a été retiré : le volet local le prouve déjà gratuitement,
   le refaire sur la machine louée paierait pour redécouvrir une réponse connue ;
 - l'entraînement de fumée (volet loué) est lancé par **`uv run`**, seul à
@@ -192,6 +192,18 @@ et la lecture explicite de `HF_TOKEN`.
 **Interfaces:**
 - Consumes: rien.
 - Produits: un adaptateur PEFT dans `./otaku-qwen38-27b-adapter`, publié sur `MissawB/otaku-qwen38-27b-adapter`. Les Tasks 3 et 4 le consomment.
+
+> **Superseded le 2026-08-27 — vaut pour TOUT ce Task (voir l'encadré
+> « Point de départ » de la spec).** La recette part désormais du checkpoint
+> déjà quantifié `unsloth/Qwen3.8-27B-unsloth-bnb-4bit` (22,4 Go au lieu de
+> ~54), sous la variable `TRAIN_BASE_MODEL` — `BASE_MODEL` reste le dépôt de
+> poids pleins que `convert_lora_to_gguf.py` consomme, et un `BASE_MODEL`
+> périmé dans l'environnement est refusé des deux côtés.
+>
+> Cela concerne le Step 1 (le garde `test_trains_on_the_base_the_image_
+> actually_serves`, qui vérifie maintenant une RELATION avec le tag baké et
+> non une chaîne) **et** le Step 2 (le code). Les blocs ci-dessous sont
+> conservés tels qu'ils ont été planifiés ; ne pas les réappliquer.
 
 - [ ] **Step 1: Écrire les tests qui échouent**
 

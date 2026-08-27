@@ -48,8 +48,16 @@ def scan_adapter(
             "nan_tensors": [(name, nan_count, total_count), ...],
             "inf_tensors": [(name, inf_count, total_count), ...],
             "zero_tensors": [(name, total_count, kind), ...],  # kind = "lora_B" | "lora_A" | "autre"
+            "lora_b_count": int,         # nombre de tenseurs lora_B trouves
+            "lora_b_zero_count": int,    # combien d'entre eux sont entierement nuls
+            "all_lora_b_zero": bool,     # lora_b_count > 0 et tous nuls -> adaptateur INERTE
             "sane": bool,                # False si nan_tensors ou inf_tensors non vide
         }
+
+    `all_lora_b_zero` est le fait, pas le verdict : c'est l'appelant qui sait
+    si l'adaptateur sort d'une initialisation (auquel cas des `lora_B` nuls
+    sont NORMAUX, PEFT les initialise ainsi) ou d'un entrainement (auquel cas
+    ils signifient que rien n'a ete appris). Voir l'option `--trained` du CLI.
 
     Ne charge jamais l'adaptateur en entier en memoire d'un coup : chaque
     tenseur est lu, teste, puis relache avant le suivant.
@@ -66,12 +74,16 @@ def scan_adapter(
     inf_tensors: list[tuple[str, int, int]] = []
     zero_tensors: list[tuple[str, int, str]] = []
     tensor_count = 0
+    lora_b_count = 0
+    lora_b_zero_count = 0
 
     with safe_open(str(tensor_file), framework="pt") as handle:
         for name in handle.keys():
             tensor_count += 1
             tensor = handle.get_tensor(name)
             total = tensor.numel()
+            is_lora_b = name.endswith(".lora_B.weight") or ".lora_B." in name
+            lora_b_count += is_lora_b
 
             nan_count = int(tensor.isnan().sum().item())
             if nan_count:
@@ -90,8 +102,9 @@ def scan_adapter(
                 and total
                 and bool((tensor == 0).all().item())
             ):
-                if name.endswith(".lora_B.weight") or ".lora_B." in name:
+                if is_lora_b:
                     kind = "lora_B"
+                    lora_b_zero_count += 1
                 elif name.endswith(".lora_A.weight") or ".lora_A." in name:
                     kind = "lora_A"
                 else:
@@ -104,11 +117,24 @@ def scan_adapter(
         "nan_tensors": nan_tensors,
         "inf_tensors": inf_tensors,
         "zero_tensors": zero_tensors,
+        "lora_b_count": lora_b_count,
+        "lora_b_zero_count": lora_b_zero_count,
+        "all_lora_b_zero": lora_b_count > 0 and lora_b_zero_count == lora_b_count,
         "sane": not nan_tensors and not inf_tensors,
     }
 
 
-def _format_report(result: dict) -> str:
+INERT_MESSAGE = (
+    "TOUS les lora_B sont entierement nuls ({zero}/{total}) : cet adaptateur "
+    "n'a RIEN APPRIS. B x A vaut zero partout, donc la sortie est exactement "
+    "celle de la base. Sur un adaptateur fraichement initialise c'est l'etat "
+    "normal (PEFT initialise lora_B a zero) ; APRES un entrainement, c'est un "
+    "entrainement qui n'a pas mordu -- gradients coupes, LoRA non attache aux "
+    "bons modules, ou lr nul."
+)
+
+
+def format_report(result: dict, trained: bool = False) -> str:
     lines = [
         f"Adaptateur : {result['path']} ({result['tensor_count']} tenseurs)",
     ]
@@ -137,15 +163,41 @@ def _format_report(result: dict) -> str:
                 note = "tenseur nul hors convention lora_A/lora_B -- a verifier"
             lines.append(f"  - {name} : {total}/{total} valeurs nulles ({note})")
 
-    if result["sane"]:
-        lines.append("VERDICT : sain (aucun NaN, aucun Inf).")
-    else:
+    if result["all_lora_b_zero"]:
+        message = INERT_MESSAGE.format(
+            zero=result["lora_b_zero_count"], total=result["lora_b_count"]
+        )
+        prefix = "ADAPTATEUR INERTE" if trained else "AVERTISSEMENT"
+        lines.append(f"{prefix} : {message}")
+
+    if not result["sane"]:
         lines.append(
             "VERDICT : REJETE -- un pas d'entrainement divergent produit exactement "
             "ce signal (converti et charge sans erreur, puis charabia)."
         )
+    elif trained and result["all_lora_b_zero"]:
+        lines.append(
+            "VERDICT : REJETE -- adaptateur inerte apres entrainement (aucun NaN, "
+            "aucun Inf, mais aucun apprentissage non plus)."
+        )
+    else:
+        lines.append("VERDICT : sain (aucun NaN, aucun Inf).")
 
     return "\n".join(lines)
+
+
+def verdict_for(result: dict, trained: bool = False) -> bool:
+    """`True` si l'adaptateur peut continuer sa route.
+
+    Deux motifs de refus, distincts et nommes separement :
+      - NaN/Inf : divergence, toujours refusee ;
+      - tous les `lora_B` nuls ET `trained=True` : rien appris. Ce second
+        motif n'existe QUE sur un adaptateur post-entrainement -- avant, c'est
+        l'initialisation normale de PEFT.
+    """
+    if not result["sane"]:
+        return False
+    return not (trained and result["all_lora_b_zero"])
 
 
 def main() -> int:
@@ -162,6 +214,15 @@ def main() -> int:
         default="adapter_model.safetensors",
         help="Nom du fichier safetensors a l'interieur de adapter_dir (defaut : adapter_model.safetensors)",
     )
+    parser.add_argument(
+        "--trained",
+        action="store_true",
+        help=(
+            "L'adaptateur sort d'un entrainement : des lors, TOUS les lora_B "
+            "nuls deviennent un ECHEC (rien appris) au lieu d'un avertissement "
+            "-- avant entrainement, c'est l'initialisation normale de PEFT."
+        ),
+    )
     args = parser.parse_args()
 
     try:
@@ -170,8 +231,8 @@ def main() -> int:
         print(f"ERREUR: {exc}", file=sys.stderr)
         return 1
 
-    print(_format_report(result))
-    return 0 if result["sane"] else 1
+    print(format_report(result, trained=args.trained))
+    return 0 if verdict_for(result, trained=args.trained) else 1
 
 
 if __name__ == "__main__":

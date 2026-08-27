@@ -17,7 +17,7 @@
 #
 # Ordre des etapes : le PAS CHER et l'INCONNU d'abord. L'outillage de conversion
 # (deux minutes) porte le risque neuf du plan ; l'entrainement de fumee coute
-# ~54 Go de telechargement et une heure de GPU. Un echec cher devient gratuit.
+# 22,4 Go de telechargement et une heure de GPU. Un echec cher devient gratuit.
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -48,6 +48,9 @@ BASE_TAG="${BASE_TAG:-$(_arg_from_dockerfile OLLAMA_MODEL qwen3.8:27b)}"
 # Depot HF de la meme base, distinct de BASE_TAG : convert_lora_to_gguf.py attend
 # un repertoire au format HF (config.json, tokenizer), pas un tag Ollama -- les
 # deux-points de BASE_TAG n'y sont d'ailleurs pas valides comme identifiant.
+# Distinct AUSSI du point de depart de l'entrainement, qui est un checkpoint
+# deja quantifie sous TRAIN_BASE_MODEL : voir la note de
+# scripts/training/export_otaku_adapter.sh.
 BASE_MODEL="${BASE_MODEL:-Qwen/Qwen3.8-27B}"
 WORK="${WORK:-/workspace/probe}"
 # Le script d'entrainement (Task 2) ecrit son adaptateur dans ./otaku-qwen38-27b-adapter
@@ -89,7 +92,7 @@ command -v uv >/dev/null 2>&1 || { echo "ERREUR: uv introuvable apres installati
 
 echo "== 2. Outillage de conversion GGUF (le risque neuf, deux minutes) =="
 # `git clone --depth 1` prend le master DU JOUR : c'est ici que vit l'inconnu du
-# plan, pas dans l'entrainement. On le paie avant les ~54 Go de l'etape 4.
+# plan, pas dans l'entrainement. On le paie avant les 22,4 Go de l'etape 4.
 git clone --depth 1 https://github.com/ggml-org/llama.cpp "$WORK/llama.cpp"
 pip install -r "$WORK/llama.cpp/requirements/requirements-convert_lora_to_gguf.txt"
 # Telechargement config-only : convert_lora_to_gguf.py ne lit du repertoire
@@ -122,30 +125,30 @@ python "$WORK/llama.cpp/convert_lora_to_gguf.py" \
   --base "$BASE_HF_DIR" "$ADAPTER_DIR" --outfile "$WORK/toy-adapter.gguf"
 
 echo "== 6. Ollama accepte-t-il l'ADAPTER ? =="
-# EXACTEMENT le Modelfile que la Task 5 bakera. TEMPLATE et PARAMETER stop ne
-# sont PAS decoratifs et ne sont PAS herites par un Modelfile derive (spec §1,
-# deploy/Dockerfile.llm:78-81) : sans cadre ChatML, le modele genere jusqu'au
-# bout de sa fenetre. Or le troisieme critere du verdict est « produit du texte
-# coherent » -- un adaptateur sain se lirait rouge.
-{ printf 'FROM %s\n' "$BASE_TAG"; \
-  printf 'ADAPTER %s/toy-adapter.gguf\n' "$WORK"; \
-  printf 'PARAMETER num_ctx 4096\n'; \
-  printf 'PARAMETER stop "<|im_start|>"\nPARAMETER stop "<|im_end|>"\n'; \
-  printf 'TEMPLATE """{{ if .System }}<|im_start|>system\n{{ .System }}<|im_end|>\n{{ end }}{{ if .Prompt }}<|im_start|>user\n{{ .Prompt }}<|im_end|>\n{{ end }}<|im_start|>assistant\n{{ .Response }}<|im_end|>\n"""\n'; \
-} > "$WORK/Modelfile"
-ollama create probe-adapter -f "$WORK/Modelfile"
-# On relit CE QUI A ETE ECRIT, pas ce qu'on croit avoir ecrit : une erreur de
-# quoting qui avalerait le TEMPLATE ne se verrait autrement qu'en generation
-# interminable, et serait imputee a l'adaptateur.
-ollama show probe-adapter --modelfile > "$WORK/Modelfile.effective"
-grep -q 'num_ctx 4096' "$WORK/Modelfile.effective"
-grep -q 'PARAMETER stop' "$WORK/Modelfile.effective"
-grep -q 'TEMPLATE' "$WORK/Modelfile.effective"
-grep -q 'im_end' "$WORK/Modelfile.effective"
+# On DELEGUE a scripts/training/register_otaku_tag.sh -- le script que
+# l'export lancera sur la vraie machine, avec le vrai adaptateur. Le probe
+# ecrivait auparavant sa propre copie de la recette Modelfile : le maillon
+# neuf de la chaine se serait execute pour la PREMIERE fois apres le run paye,
+# alors que ce probe existe exactement pour payer les inconnues d'avance. Et
+# deux copies de la meme recette divergent : le probe aurait fini par valider
+# un Modelfile que l'export n'ecrit plus.
+#
+# Le script enregistre DEUX tags : le temoin ($BASE_TAG, recree avec le
+# Modelfile cape de l'image) puis le fine-tune. C'est ce que la barriere
+# compare, donc c'est ce que le probe doit repeter.
+#
+# FINETUNE_TAG est force ici : le tag jouet de ce probe sort d'un
+# entrainement de cinq pas et n'a rien a faire sous le nom du vrai fine-tune.
+PROBE_TAG="${PROBE_TAG:-probe-adapter}"
+GGUF="$WORK/toy-adapter.gguf" \
+  WORK="$WORK" \
+  FINETUNE_TAG="$PROBE_TAG" \
+  bash "$REPO_ROOT/scripts/training/register_otaku_tag.sh"
+
 # Le code de sortie de `create`/`run` ne vaut pas verdict : les deux peuvent
 # reussir (exit 0) alors que l'adaptateur produit du charabia (le
 # "comportement erratique" documente par Ollama pour une base non supportee).
 # Les trois criteres de la Task 1 Step 3 se lisent a l'oeil dans ce log, pas
 # dans un code de retour -- ce projet a deja promu une revision morte pour
 # avoir fait confiance a une sonde qui ne lisait qu'un code HTTP.
-ollama run probe-adapter "dis bonjour" --verbose 2>&1 | tail -20
+ollama run "$PROBE_TAG" "dis bonjour" --verbose 2>&1 | tail -20

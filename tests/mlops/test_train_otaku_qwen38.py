@@ -5,10 +5,13 @@ adaptateur qui s'entraîne proprement et que personne ne peut servir. C'est
 exactement ce qui s'est passé en juillet.
 """
 
+import ast
 import pathlib
 import re
 import subprocess
 import sys
+import sysconfig
+import types
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
 TRAINING_DIR = REPO_ROOT / "scripts" / "training"
@@ -17,11 +20,474 @@ SCRIPT_PATH = TRAINING_DIR / "train_otaku_qwen38.py"
 SCRIPT = SCRIPT_PATH.read_text(encoding="utf-8")
 
 
+DOCKERFILE_LLM = REPO_ROOT / "deploy" / "Dockerfile.llm"
+
+# Un LoRA est lié à l'architecture de sa base : le garde qui suit existe pour
+# que la base d'ENTRAÎNEMENT reste celle que l'image SERT. En juillet,
+# l'adaptateur publié visait Qwen2.5-7B alors que le produit servait autre
+# chose ; il ne pouvait être chargé nulle part.
+#
+# Ce garde cherchait la chaîne `"Qwen/Qwen3.8-27B"`. Depuis que la recette part
+# du checkpoint DÉJÀ quantifié (`unsloth/Qwen3.8-27B-unsloth-bnb-4bit`, 22,4 Go
+# contre ~54), cette chaîne n'est plus la bonne — mais la remplacer par une
+# autre chaîne en dur ne garderait toujours rien : elle serait vraie le jour où
+# on l'écrit et muette ensuite. Ce qui doit tenir, c'est la RELATION : la base
+# d'entraînement est le modèle derrière le tag que `deploy/Dockerfile.llm` bake,
+# ou une quantification de ce modèle-là.
+
+# Ronde 3 (2026-08-27) : LISTE BLANCHE, pas « contient un marqueur ».
+#
+# La première version aplatissait le nom (`re.sub(r"[^a-z0-9]", "", ...)`) puis
+# demandait qu'un marqueur de quantification apparaisse N'IMPORTE OÙ dans ce qui
+# reste. Cinq dépôts passaient la suite entière sans faire rougir un test :
+#
+#   Qwen/Qwen3.8-27B-Instruct-bnb-4bit      -> reste « instructbnb4bit »
+#   Qwen/Qwen3.8-27B-Thinking-int4          -> reste « thinkingint4 »
+#   somebody/Qwen3.8-27B-abliterated-AWQ    -> reste « abliteratedawq »
+#   evil/qwen3827b-totally-different-gptq   -> le préfixe aplati matche
+#   Qwen/Qwen3.8-27Beta-4bit                -> « eta4bit » contient « 4bit »
+#
+# Ce ne sont pas la panne de juillet stricte (l'autre famille reste attrapée) :
+# c'est « même famille, même taille, AUTRES POIDS, quantifiés ». Un LoRA entraîné
+# là se charge sans erreur sur la base servie et dégrade la qualité en silence.
+#
+# Le nom est donc découpé en SEGMENTS, et chaque segment qui suit l'identité doit
+# être dans une liste blanche. Un segment inconnu — `instruct`, `thinking`,
+# `abliterated` — vaut « autre modèle ».
+
+# Segments neutres : un miroir de dépôt, pas un autre entraînement.
+NEUTRAL_TOKENS = frozenset({"unsloth"})
+# Segments qui SIGNENT une quantification.
+QUANTIZATION_TOKENS = frozenset(
+    {"bnb", "4bit", "8bit", "int4", "int8", "nf4", "fp4", "awq", "gptq", "gguf"}
+)
+
+
+def _model_tokens(name: str) -> list:
+    """Le nom d'un modèle, découpé sur ses séparateurs de segments.
+
+        `Qwen/Qwen3.8-27B-unsloth-bnb-4bit` -> ['qwen3.8', '27b', 'unsloth', 'bnb', '4bit']
+        `qwen3.8:27b`                       -> ['qwen3.8', '27b']
+
+    Le point est CONSERVÉ : il fait partie du numéro de version (`qwen3.8`),
+    alors que `-`, `_` et `:` séparent des segments. C'est ce qui distingue
+    `27b` de `27beta`, et ce qui empêche un nom aplati de faire passer
+    `qwen3827b-totally-different` pour le modèle servi."""
+    basename = name.rsplit("/", 1)[-1].lower()
+    return [token for token in re.split(r"[-_:]+", basename) if token]
+
+
+def _served_model_tokens() -> list:
+    """Les segments du modèle derrière le tag que l'image bake."""
+    dockerfile = DOCKERFILE_LLM.read_text(encoding="utf-8")
+    match = re.search(r"^ARG OLLAMA_MODEL=(?P<tag>\S+)", dockerfile, re.MULTILINE)
+    assert match, "ARG OLLAMA_MODEL a disparu de deploy/Dockerfile.llm"
+    return _model_tokens(match.group("tag"))
+
+
+def _relation_to_served(repo: str, served: list) -> str:
+    """« même modèle », « quantification » ou « autre modèle »."""
+    tokens = _model_tokens(repo)
+    # L'identité doit matcher SEGMENT PAR SEGMENT : `27beta` n'est pas `27b`.
+    if tokens[: len(served)] != served:
+        return "autre modele"
+    remainder = tokens[len(served) :]
+    # Un seul segment hors liste blanche suffit : `instruct`, `thinking`,
+    # `abliterated`, `distill`... désignent d'autres poids.
+    if any(token not in NEUTRAL_TOKENS | QUANTIZATION_TOKENS for token in remainder):
+        return "autre modele"
+    if any(token in QUANTIZATION_TOKENS for token in remainder):
+        return "quantification"
+    return "meme modele"
+
+
+def _training_base_default() -> str:
+    """Le dépôt par défaut, lu dans l'AST — pas par un regex sur tout le
+    fichier. La valeur qui compte est le DÉFAUT du `os.getenv`, pas une chaîne
+    qui traînerait dans un commentaire ou un docstring."""
+    for node in ast.walk(ast.parse(SCRIPT)):
+        if isinstance(node, ast.Assign) and any(
+            isinstance(target, ast.Name) and target.id == "TRAIN_BASE_MODEL"
+            for target in node.targets
+        ):
+            call = node.value
+            assert isinstance(call, ast.Call), (
+                "TRAIN_BASE_MODEL n'est plus résolu par un appel : la valeur "
+                "n'est plus surchargeable."
+            )
+            assert getattr(call.func, "attr", None) == "getenv"
+            name, default = call.args
+            assert name.value == "TRAIN_BASE_MODEL", (
+                f"la variable d'environnement lue est {name.value!r} : "
+                "`BASE_MODEL` désigne déjà, dans l'export et le probe "
+                "loué, le dépôt de poids pleins dont convert_lora_to_gguf.py "
+                "lit la config."
+            )
+            return default.value
+    raise AssertionError(
+        "TRAIN_BASE_MODEL n'est plus défini dans train_otaku_qwen38.py"
+    )
+
+
 def test_trains_on_the_base_the_image_actually_serves():
-    """Un LoRA est lié à l'architecture de sa base. En juillet, l'adaptateur
-    publié visait Qwen2.5-7B alors que le produit servait autre chose : il ne
-    pouvait être chargé nulle part."""
-    assert 'BASE_MODEL = os.getenv("BASE_MODEL", "Qwen/Qwen3.8-27B")' in SCRIPT
+    """L'intention du garde de juillet, mesurée sur la relation et non sur une
+    chaîne : la base d'entraînement doit être le modèle que l'image sert, ou
+    une quantification de ce modèle."""
+    served = _served_model_tokens()
+    base = _training_base_default()
+
+    assert _relation_to_served(base, served) in ("meme modele", "quantification"), (
+        f"la base d'entraînement ({base}) n'est ni le modèle que "
+        f"deploy/Dockerfile.llm sert ni une quantification de celui-ci "
+        f"({served}). Un LoRA entraîné là ne se chargera nulle part — c'est "
+        "exactement la panne de juillet."
+    )
+
+
+def test_the_default_starting_point_is_the_prequantized_checkpoint():
+    """Partir des poids pleins tire ~54 Go de bf16 pour n'en garder qu'un quart
+    après quantification. Le checkpoint 4-bit du même modèle en pèse 22,4 — et
+    ce n'est pas qu'un temps de téléchargement : c'est ce qui conditionne
+    l'accès aux plateformes dont le stockage est contraint."""
+    served = _served_model_tokens()
+    base = _training_base_default()
+
+    assert _relation_to_served(base, served) == "quantification", (
+        f"le point de départ ({base}) n'est pas un checkpoint déjà quantifié : "
+        "la recette retélécharge ~54 Go de poids pleins."
+    )
+
+
+def test_the_base_relation_refuses_a_different_model():
+    """Anti-vacuité. Sans ce test, `_relation_to_served` pourrait rendre
+    « quantification » pour n'importe quoi et les deux gardes ci-dessus
+    passeraient sur la base de juillet."""
+    served = _served_model_tokens()
+    assert served == ["qwen3.8", "27b"], (
+        "le tag servi par deploy/Dockerfile.llm a changé : les contre-exemples "
+        f"ci-dessous ont été choisis pour {served!r} et doivent être relus."
+    )
+
+    for stranger in (
+        "Qwen/Qwen2.5-7B-Instruct",  # la base de l'adaptateur de juillet
+        "unsloth/Qwen2.5-7B-Instruct-bnb-4bit",
+        "unsloth/Qwen3.5-9B-unsloth-bnb-4bit",  # l'autre famille servie ici
+        "Qwen/Qwen3.8-27B-Instruct",  # même taille, autres poids
+        "MissawB/otaku-qwen-7b-adapter",
+        # Ronde 3 (2026-08-27). Les cinq ci-dessous sont le contre-exemple
+        # RÉALISTE maintenant que le défaut est lui-même un dépôt quantifié :
+        # même famille, même taille, AUTRES POIDS, et quantifiés. Un LoRA
+        # entraîné là se charge sans la moindre erreur sur la base servie —
+        # mêmes noms de modules, mêmes formes — et dégrade la qualité en
+        # silence. Ça ne se verrait qu'à la barrière d'évaluation, ou jamais.
+        "Qwen/Qwen3.8-27B-Instruct-bnb-4bit",
+        "Qwen/Qwen3.8-27B-Thinking-int4",
+        "somebody/Qwen3.8-27B-abliterated-AWQ",
+        "evil/qwen3827b-totally-different-gptq",
+        # Et celui-ci n'est même pas la même taille : `27Beta` n'est pas `27B`.
+        "Qwen/Qwen3.8-27Beta-4bit",
+    ):
+        assert (
+            _relation_to_served(stranger, served) == "autre modele"
+        ), f"{stranger} passe pour la base servie : le garde ne garde rien."
+
+    assert _relation_to_served("Qwen/Qwen3.8-27B", served) == "meme modele"
+    # Segment neutre seul : un miroir de dépôt, pas une quantification. Le
+    # distinguer est ce qui donne son sens au garde du DÉFAUT juste au-dessus.
+    assert _relation_to_served("unsloth/Qwen3.8-27B", served) == "meme modele"
+    assert (
+        _relation_to_served("unsloth/Qwen3.8-27B-unsloth-bnb-4bit", served)
+        == "quantification"
+    )
+    assert _relation_to_served("Qwen/Qwen3.8-27B-GGUF", served) == "quantification"
+
+
+# --- Un seul nom pour deux dépôts, c'est une collision silencieuse ---------
+#
+# `BASE_MODEL` désigne, dans `export_otaku_adapter.sh` et `probe_ollama_adapter.sh`
+# (le probe loué — le probe LOCAL a ses propres variables et ne lit jamais
+# celle-ci), le dépôt HF dont `convert_lora_to_gguf.py` lit la config et le
+# tokenizer pour mapper les noms de tenseurs — et il reste le dépôt de poids
+# PLEINS. Le point
+# de départ de l'entraînement, lui, est désormais un AUTRE dépôt. Garder un seul
+# nom, c'est qu'un `export BASE_MODEL=...` fait pour l'un s'applique à l'autre
+# sans que rien ne le dise.
+
+
+def _resolve_base(environ: dict):
+    """Exécute le bloc de résolution du point de départ avec l'environnement
+    donné. Rend `(valeur, SystemExit ou None)`.
+
+    Exécuté, pas relu : un `if False and ...` devant le refus laisserait la
+    chaîne cherchée en place."""
+    start = SCRIPT.index("TRAIN_BASE_MODEL = ")
+    block = SCRIPT[start : SCRIPT.index("DATASET = ")]
+    namespace = {
+        "os": types.SimpleNamespace(
+            getenv=lambda key, default=None: environ.get(key, default)
+        )
+    }
+    raised = None
+    try:
+        exec(compile(block, "<base-resolution>", "exec"), namespace)  # noqa: S102
+    except SystemExit as exc:
+        raised = exc
+    return namespace.get("TRAIN_BASE_MODEL"), raised
+
+
+def test_an_empty_environment_falls_back_to_the_prequantized_default():
+    """Contrôle d'anti-vacuité du harnais : sans lui, les deux tests suivants
+    pourraient mesurer un bloc qui n'exécute rien."""
+    value, raised = _resolve_base({})
+
+    assert raised is None
+    assert value == _training_base_default()
+
+
+def test_the_training_base_is_overridable_under_its_own_name():
+    value, raised = _resolve_base({"TRAIN_BASE_MODEL": "acme/some-other-checkpoint"})
+
+    assert raised is None
+    assert value == "acme/some-other-checkpoint"
+
+
+def test_a_stale_BASE_MODEL_in_the_environment_is_refused():
+    """`BASE_MODEL` posé dans l'environnement visait l'ancien nom de CETTE
+    variable, ou le dépôt de poids pleins que l'export consomme. Les deux
+    intentions sont incompatibles et aucune ne peut être devinée : on refuse au
+    lieu de charger silencieusement le défaut."""
+    value, raised = _resolve_base({"BASE_MODEL": "Qwen/Qwen3.8-27B"})
+
+    assert isinstance(raised, SystemExit), (
+        "un BASE_MODEL périmé dans l'environnement est ignoré en silence : "
+        f"la base retenue serait {value!r} sans que personne ne le sache."
+    )
+    assert "TRAIN_BASE_MODEL" in str(raised)
+
+
+def test_the_gguf_conversion_still_reads_the_full_weights_config():
+    """`convert_lora_to_gguf.py` ne lit du répertoire `--base` que la config et
+    le tokenizer, pour mapper les noms de tenseurs. Rien ici ne peut vérifier
+    qu'il accepte une config bnb-4bit — elle porte un `quantization_config` et
+    des `llm_int8_skip_modules` que cette chaîne ne lui a jamais donnés à lire —
+    et le probe local qui a tranché le mécanisme l'a fait sur une config de
+    poids PLEINS (`unsloth/Qwen3.5-0.8B`). Le chemin d'export garde donc la
+    config non quantifiée : le changement de point de départ ne le traverse
+    pas."""
+    served = _served_model_tokens()
+    for name in ("export_otaku_adapter.sh", "probe_ollama_adapter.sh"):
+        text = (TRAINING_DIR / name).read_text(encoding="utf-8")
+        match = re.search(
+            r'^BASE_MODEL="\$\{BASE_MODEL:-(?P<repo>[^}"]+)\}"', text, re.MULTILINE
+        )
+        assert match, f"{name} ne pose plus de repli explicite pour BASE_MODEL"
+        assert _relation_to_served(match.group("repo"), served) == "meme modele", (
+            f"{name} donne à convert_lora_to_gguf.py la config de "
+            f"{match.group('repo')}, qui n'est pas les poids pleins du modèle "
+            "servi. Si c'est délibéré, il faut d'abord prouver que le "
+            "convertisseur accepte cette config-là."
+        )
+
+
+# --- Le refus symétrique, EXÉCUTÉ, côté export ----------------------------
+#
+# Ronde 3 (2026-08-27). Le garde ci-dessus ne lit que le LITTÉRAL commité. Un
+# `export BASE_MODEL=unsloth/…-bnb-4bit` posé dans le shell de la machine louée
+# donnerait la config 4-bit à `convert_lora_to_gguf.py` sans qu'aucun garde ne
+# parle — et ça ne se révélerait qu'à la conversion, APRÈS l'entraînement payé.
+# La recette refuse déjà un `BASE_MODEL` périmé ; l'export doit refuser
+# symétriquement un `BASE_MODEL` quantifié.
+
+
+def _scripts_reading_base_model() -> list:
+    """Les scripts shell qui lisent RÉELLEMENT `$BASE_MODEL`.
+
+    Mesuré, parce que la prose s'était déjà trompée : elle comptait un probe de
+    trop, alors que `probe_ollama_adapter_local.sh` a ses propres variables
+    (`ADAPTER_BASE_MODEL`) et ne touche jamais à celle-ci. (La formule fautive
+    n'est pas recopiée ici : ce fichier fait partie de ceux que le garde
+    scanne.) Se tromper de
+    périmètre dans le paragraphe qui JUSTIFIE le split des deux variables est
+    exactement la dérive que le split devait éviter."""
+    return sorted(
+        path.name
+        for path in TRAINING_DIR.glob("*.sh")
+        if re.search(
+            r'^BASE_MODEL="\$\{BASE_MODEL',
+            path.read_text(encoding="utf-8"),
+            re.MULTILINE,
+        )
+    )
+
+
+def test_the_prose_matches_how_many_scripts_actually_read_BASE_MODEL():
+    readers = _scripts_reading_base_model()
+    assert readers == ["export_otaku_adapter.sh", "probe_ollama_adapter.sh"], (
+        f"le périmètre de BASE_MODEL a changé : {readers}. Toute la prose qui "
+        "le décrit doit être relue."
+    )
+    probes = [name for name in readers if name.startswith("probe_")]
+    assert len(probes) == 1
+
+    # La formule est COMPOSÉE à partir du compte mesuré, jamais écrite en dur :
+    # ce fichier se scanne lui-même, et une chaîne littérale ferait rougir le
+    # garde sur son propre message d'erreur.
+    number_words = {2: "deux", 3: "trois", 4: "quatre"}
+    overclaim = f"{number_words[len(probes) + 1]} probes"
+
+    for path in (
+        SCRIPT_PATH,
+        SPEC_PATH,
+        TRAINING_DIR / "export_otaku_adapter.sh",
+        TRAINING_DIR / "probe_ollama_adapter.sh",
+        pathlib.Path(__file__),
+    ):
+        # APLATI : la formule se coupe en fin de ligne dans les trois formats
+        # (blockquote Markdown, commentaire Python, docstring), et un retour a
+        # la ligne au milieu la rendait invisible a une recherche brute --
+        # mutation constatee VERTE le 2026-08-27 avant cette ligne. On ote donc
+        # les marqueurs de citation et on ecrase les blancs avant de chercher.
+        # constatée verte le 2026-08-27 avant cette ligne.
+        text = " ".join(
+            path.read_text(encoding="utf-8").replace(">", " ").replace("#", " ").split()
+        )
+        assert overclaim not in text, (
+            f"{path.name} annonce « {overclaim} » alors qu'un seul lit "
+            f"BASE_MODEL ({probes[0]}). Se tromper de périmètre dans la prose "
+            "qui justifie le split des deux variables est la dérive même que "
+            "le split devait éviter."
+        )
+
+
+def _run_export_with(environ: dict):
+    """Lance `export_otaku_adapter.sh` avec cet environnement.
+
+    Rien n'est cloné, téléchargé ni publié : le refus visé est posé juste après
+    l'affectation de `BASE_MODEL`, et le `: "${HF_TOKEN:?…}"` qui suit tue le
+    script quelques lignes plus bas. HF_TOKEN est forcé à vide pour garantir
+    cette borne même si le garde disparaissait."""
+    import os
+    import shutil
+    import subprocess
+
+    import pytest
+
+    bash = shutil.which("bash")
+    if bash is None:
+        pytest.skip("bash introuvable sur cette machine")
+    env = {**os.environ, "HF_TOKEN": ""}
+    env.pop("BASE_MODEL", None)
+    env.update(environ)
+    return subprocess.run(
+        [bash, str(TRAINING_DIR / "export_otaku_adapter.sh")],
+        capture_output=True,
+        text=True,
+        timeout=60,
+        env=env,
+        cwd=str(REPO_ROOT),
+    )
+
+
+def test_the_export_refuses_a_quantized_BASE_MODEL_at_runtime():
+    result = _run_export_with({"BASE_MODEL": "unsloth/Qwen3.8-27B-unsloth-bnb-4bit"})
+    output = result.stdout + result.stderr
+
+    assert result.returncode != 0, (
+        "l'export accepte un BASE_MODEL quantifié : convert_lora_to_gguf.py "
+        "recevrait une config bnb-4bit dont rien n'a prouvé qu'il sait la lire."
+    )
+    assert "TRAIN_BASE_MODEL" in output, (
+        "le script s'arrête mais ne nomme pas la confusion : personne ne saura "
+        f"qu'il fallait TRAIN_BASE_MODEL. sortie = {output}"
+    )
+    assert "HF_TOKEN" not in output, (
+        "le script est allé jusqu'au contrôle du jeton : le refus arrive trop "
+        f"tard, ou n'a pas eu lieu. sortie = {output}"
+    )
+
+
+def test_the_export_lets_the_full_weights_repo_through():
+    """Anti-vacuité. Sans lui, un `exit 1` inconditionnel en tête de script
+    ferait passer le test précédent."""
+    result = _run_export_with({})
+    output = result.stdout + result.stderr
+
+    assert "TRAIN_BASE_MODEL" not in output, (
+        "le refus se déclenche sur le dépôt de poids pleins légitime : "
+        f"l'export ne peut plus tourner du tout. sortie = {output}"
+    )
+    assert result.returncode != 0 and "HF_TOKEN" in output, (
+        "le script n'est pas allé jusqu'au contrôle du jeton : le harnais ne "
+        f"prouve pas que c'est bien le refus qui a arrêté le cas précédent. "
+        f"code={result.returncode} sortie = {output}"
+    )
+
+
+# --- La quantification se décide sur la config du dépôt, pas ici ----------
+
+
+def _assignment(name: str):
+    for node in ast.walk(ast.parse(SCRIPT)):
+        if isinstance(node, ast.Assign) and any(
+            isinstance(target, ast.Name) and target.id == name
+            for target in node.targets
+        ):
+            return node.value
+    return None
+
+
+def test_the_recipe_does_not_build_its_own_bitsandbytes_config():
+    """Le point de départ étant déjà quantifié, un `BitsAndBytesConfig`
+    construit ici serait IGNORÉ par `from_pretrained` — mesuré dans
+    tests/mlops/test_base_quantization.py — tout en faisant croire le
+    contraire à qui relit la recette."""
+    calls = [
+        node
+        for node in ast.walk(ast.parse(SCRIPT))
+        if isinstance(node, ast.Call)
+        and getattr(node.func, "id", None) == "BitsAndBytesConfig"
+    ]
+    assert not calls, (
+        "la recette reconstruit un BitsAndBytesConfig : sur un checkpoint déjà "
+        "quantifié il ne sera jamais appliqué. La décision vit dans "
+        "scripts/training/base_quantization.py."
+    )
+
+
+def test_the_model_init_kwargs_come_from_the_bases_own_config():
+    """La décision doit dépendre de ce que le dépôt PORTE, donc d'un
+    `AutoConfig` chargé depuis ce dépôt — pas d'une heuristique sur son nom ni
+    d'un littéral figé."""
+    value = _assignment("model_init_kwargs")
+    assert (
+        isinstance(value, ast.Call)
+        and getattr(value.func, "id", None) == "build_model_init_kwargs"
+    ), (
+        "model_init_kwargs n'est plus construit par la source unique "
+        "scripts/training/base_quantization.py."
+    )
+
+    base_config = _assignment("base_config")
+    assert isinstance(base_config, ast.Call), "base_config n'est plus chargé"
+    assert getattr(base_config.func, "attr", None) == "from_pretrained"
+    assert getattr(base_config.func.value, "id", None) == "AutoConfig"
+    assert (
+        base_config.args
+        and getattr(base_config.args[0], "id", None) == "TRAIN_BASE_MODEL"
+    ), "la config interrogée n'est pas celle du point de départ retenu"
+
+
+def test_sft_config_receives_those_kwargs():
+    for node in ast.walk(ast.parse(SCRIPT)):
+        if isinstance(node, ast.Call) and getattr(node.func, "id", None) == "SFTConfig":
+            keywords = {kw.arg: kw.value for kw in node.keywords}
+            assert "model_init_kwargs" in keywords, "SFTConfig ne les reçoit plus"
+            assert (
+                getattr(keywords["model_init_kwargs"], "id", None)
+                == "model_init_kwargs"
+            ), "SFTConfig reçoit d'autres kwargs que ceux qui viennent d'être décidés"
+            return
+    raise AssertionError("SFTConfig(...) introuvable dans le script")
 
 
 def test_the_hub_repo_names_the_base_it_belongs_to():
@@ -143,27 +609,52 @@ def test_the_held_out_split_is_persisted_where_the_gate_can_read_it():
     """Le split partait dans l'`eval_dataset` de TRL et n'était persisté nulle
     part : une fois le run terminé, ces ~788 exemples n'existaient plus pour
     personne, et la barrière retombait sur 3 questions codées en dur."""
-    assert 'HELD_OUT_PATH = os.getenv("HELD_OUT_PATH"' in SCRIPT
+    assert re.search(
+        r'HELD_OUT_PATH = held_out_path\(SMOKE, os\.getenv\("HELD_OUT_PATH"\)\)',
+        SCRIPT,
+    ), "le chemin du jeu retenu n'est plus derive de la source unique"
     tail = SCRIPT[SCRIPT.index("train_test_split") :]
     assert "open(HELD_OUT_PATH" in tail, "le jeu retenu n'est écrit nulle part"
     assert "json.dumps" in tail
 
 
-def test_the_gate_reads_the_file_the_training_writes():
-    """Deux constantes, deux fichiers : sans garde elles divergent, et la
-    barrière chercherait un jeu retenu que rien ne produit."""
-    evaluator = (
-        pathlib.Path(__file__).resolve().parents[2]
-        / "scripts"
-        / "training"
-        / "evaluate_otaku_adapter.py"
-    ).read_text(encoding="utf-8")
-    produced = re.search(
-        r'HELD_OUT_PATH = os\.getenv\(\s*"HELD_OUT_PATH",\s*"(?P<path>[^"]+)"', SCRIPT
+def test_the_gate_and_the_training_share_ONE_source_for_the_held_out():
+    """Deux constantes dans deux fichiers, maintenues egales par un regex :
+    le garde tenait, mais il ne pouvait rien dire du reste du contrat (fichier
+    vide, fichier plus petit que demande, chemin de fumee). Le nom, la taille
+    minimale et le producteur vivent maintenant dans scripts/training/held_out.py,
+    importe par les DEUX."""
+    training_dir = pathlib.Path(__file__).resolve().parents[2] / "scripts" / "training"
+    evaluator = (training_dir / "evaluate_otaku_adapter.py").read_text(encoding="utf-8")
+    assert (training_dir / "held_out.py").exists()
+    for text, name in (
+        (SCRIPT, "train_otaku_qwen38.py"),
+        (evaluator, "evaluate_otaku_adapter.py"),
+    ):
+        assert re.search(
+            r"^from held_out import", text, re.MULTILINE
+        ), f"{name} n'importe plus la source unique du jeu retenu"
+        assert (
+            '"otaku-heldout' not in text
+        ), f"{name} recopie le nom du fichier au lieu de l'importer"
+
+
+def test_the_smoke_run_cannot_overwrite_a_real_held_out():
+    """probe_ollama_adapter.sh lance SMOKE=1 : le split de fumee vient de
+    `dataset.select(range(256))`, donc de lignes D'ENTRAINEMENT. Ecrit au
+    chemin du vrai jeu retenu, il le remplace par cinq questions que le modele
+    a vues."""
+    assert "held_out_path(SMOKE" in SCRIPT, (
+        "le chemin du jeu retenu ne depend pas de SMOKE : la fumee ecrit la ou "
+        "le vrai jeu retenu est attendu."
     )
-    consumed = re.search(r'HELD_OUT_DEFAULT = "(?P<path>[^"]+)"', evaluator)
-    assert produced and consumed
-    assert produced.group("path") == consumed.group("path")
+    tail = SCRIPT[SCRIPT.index("train_test_split") :]
+    clobber = tail.index("refuse_to_clobber(")
+    write = tail.index("open(HELD_OUT_PATH")
+    assert clobber < write, (
+        "le refus d'ecrasement arrive apres l'ouverture en ecriture : le "
+        "fichier est deja tronque."
+    )
 
 
 # --- Le garde de sante doit survivre a l'execution DIRECTE ----------------
@@ -195,11 +686,11 @@ def _extract_check_adapter_import_line() -> str:
         if (
             stripped.startswith("from")
             and "check_adapter_sane" in stripped
-            and "import scan_adapter" in stripped
+            and "scan_adapter" in stripped
         ):
             return stripped
     raise AssertionError(
-        "aucune ligne 'from ... check_adapter_sane import scan_adapter' "
+        "aucune ligne 'from ... check_adapter_sane import ... scan_adapter' "
         "trouvee dans train_otaku_qwen38.py"
     )
 
@@ -269,3 +760,672 @@ def test_the_sibling_form_succeeds_in_direct_execution():
 
     assert result.returncode == 0, result.stderr
     assert "IMPORT_OK" in result.stdout
+
+
+# --- L'evaluation est le pas qui deborde, et la fumee ne l'exercait pas ----
+#
+# `per_device_eval_batch_size` n'etait pas pose : il vaut 8 par defaut, alors
+# que le lot d'entrainement est a 1 parce que la memoire est tendue. A
+# max_length=4096 sur un vocabulaire de 152 k, un lot d'evaluation produit
+# ~10 Go de logits upcastes en fp32 par la loss. Et `transformers` EVALUE
+# AVANT DE SAUVEGARDER : avec eval_steps et save_steps tous deux a 250, l'OOM
+# tombe vers l'heure 5, AVANT le premier checkpoint -- 5 h payees, zero
+# artefact. La repetition generale ne pouvait pas l'attraper : le mode fumee
+# sautait deliberement l'evaluation.
+
+
+def _config_block() -> str:
+    """La tranche `SFTConfig(...)` SANS ses commentaires.
+
+    Ce bloc est plus commente que code : un commentaire qui cite
+    `push_to_hub=True` ou `hub_strategy="every_save"` pour expliquer pourquoi
+    on ne les veut PAS ferait lire au test la valeur inverse de celle qui est
+    reellement passee."""
+    block = SCRIPT[SCRIPT.index("SFTConfig(") : SCRIPT.index("peft_config")]
+    return "\n".join(
+        line for line in block.splitlines() if not line.lstrip().startswith("#")
+    )
+
+
+def _smoke_value(expr: str):
+    """Valeur d'une expression `X if SMOKE else Y` du script, SMOKE=True."""
+    return eval(expr.strip(), {"__builtins__": {}}, {"SMOKE": True})  # noqa: S307
+
+
+def test_the_eval_batch_is_pinned_like_the_train_batch():
+    """Non pose, il vaut 8 -- huit fois le lot d'entrainement, sur le seul
+    chemin qui materialise les logits de tout le lot."""
+    config_block = _config_block()
+    train = re.search(r"per_device_train_batch_size=(?P<v>\d+)", config_block)
+    assert train, "per_device_train_batch_size a disparu"
+    evaluated = re.search(r"per_device_eval_batch_size=(?P<v>\d+)", config_block)
+    assert evaluated, (
+        "per_device_eval_batch_size n'est pas pose : il retombe au defaut de "
+        "transformers (8) alors que l'entrainement tourne a "
+        f"{train.group('v')} par manque de memoire."
+    )
+    assert int(evaluated.group("v")) <= int(train.group("v")), (
+        "le lot d'evaluation depasse le lot d'entrainement : l'evaluation "
+        "materialise les logits de tout le lot, elle deborde avant lui."
+    )
+
+
+def test_the_smoke_run_exercises_at_least_one_evaluation():
+    """Le mode fumee est la repetition generale du run de 25 h. Sauter
+    l'evaluation, c'est sauter exactement l'etape qui explose."""
+    config_block = _config_block()
+    strategy = re.search(r"eval_strategy=(?P<expr>[^,\n]+)", config_block)
+    assert strategy, "eval_strategy a disparu"
+    assert (
+        _smoke_value(strategy.group("expr")) == "steps"
+    ), "la fumee n'evalue pas : elle ne peut pas attraper l'OOM d'evaluation."
+
+    smoke_eval_steps = _smoke_value(
+        re.search(r"eval_steps=(?P<expr>[^,\n]+)", config_block).group("expr")
+    )
+    smoke_max_steps = _smoke_value(
+        re.search(r"max_steps=(?P<expr>[^,\n]+)", config_block).group("expr")
+    )
+    assert smoke_eval_steps <= smoke_max_steps, (
+        f"eval_steps={smoke_eval_steps} > max_steps={smoke_max_steps} en fumee : "
+        "aucune evaluation ne se declenche."
+    )
+
+    trainer_block = SCRIPT[
+        SCRIPT.index("SFTTrainer(") : SCRIPT.index("trainer.train()")
+    ]
+    assert (
+        "eval_dataset=None" not in trainer_block
+    ), "eval_dataset est annule (en fumee ou ailleurs) : rien n'est evalue."
+    assert "eval_dataset=eval_dataset" in trainer_block
+
+
+# --- Publier APRES le garde, et imprimer ce que le garde a vu --------------
+#
+# Le commentaire du script pretendait que le garde NaN empeche un adaptateur
+# divergent d'atteindre le Hub. Deux chemins le contredisaient, tous deux dans
+# `transformers` :
+#   - `hub_strategy="every_save"` publie a chaque checkpoint (pas 250, 500,
+#     750), des heures avant que le garde ne tourne ;
+#   - `Trainer.save_model()` appele par l'utilisateur (`_internal_call=False`)
+#     publie AUSSI, immediatement, quand `args.push_to_hub` est vrai -- et le
+#     script appelle `save_model()` juste avant le garde.
+# La seule forme qui tienne la promesse : `push_to_hub=False` dans la config,
+# et un `trainer.push_to_hub()` explicite APRES le verdict.
+
+
+def _value(expr: str, smoke: bool):
+    return eval(expr.strip(), {"__builtins__": {}}, {"SMOKE": smoke})  # noqa: S307
+
+
+def test_the_trainer_never_publishes_on_its_own():
+    """`push_to_hub=True` rend la publication automatique : a chaque
+    checkpoint ET dans le save_model() qui precede le garde."""
+    config_block = _config_block()
+    push = re.search(r"push_to_hub=(?P<expr>[^,\n]+)", config_block)
+    assert push, "push_to_hub a disparu de la config"
+    for smoke in (True, False):
+        assert _value(push.group("expr"), smoke) is False, (
+            "push_to_hub est vrai dans la config : transformers publie a chaque "
+            "checkpoint et dans le save_model() explicite -- des heures avant "
+            "que le garde NaN ne tourne."
+        )
+    strategy = re.search(r'hub_strategy="(?P<v>[^"]+)"', config_block)
+    if strategy:
+        assert strategy.group("v") == "end", (
+            "hub_strategy publie des checkpoints intermediaires : un adaptateur "
+            "divergent atteint le Hub avant le garde."
+        )
+
+
+def test_the_only_publication_happens_after_the_sanity_verdict():
+    tail = SCRIPT[SCRIPT.index("trainer.train()") :]
+    scan = tail.index("scan_adapter(")
+    refusal = tail.index("raise SystemExit")
+    push = tail.index("trainer.push_to_hub()")
+    assert scan < refusal < push, (
+        "la publication ne suit pas le verdict du garde : l'ordre reel est "
+        f"scan={scan} refus={refusal} push={push}."
+    )
+
+
+def _transformers_trainer_source() -> str | None:
+    """La source de `transformers/trainer.py`, sans importer transformers.
+
+    Le chemin etait code au layout Windows (`sys.prefix/Lib/site-packages`) :
+    sur Linux -- la CI -- le fichier n'etait jamais trouve et le test se
+    `skip`ait EN SILENCE. Or c'est le fait qui fonde tout le point 5 (pourquoi
+    `push_to_hub` doit rester faux dans la config). Un garde qui se saute
+    lui-meme sur la moitie des machines ne garde rien.
+
+    `sysconfig` donne les vrais repertoires de la plateforme ; le glob couvre
+    les venv exotiques. `find_spec` n'EXECUTE pas le module -- il ne fait que
+    demander aux finders ou il se trouve.
+    """
+    candidates = [
+        pathlib.Path(sysconfig.get_paths()[key]) / "transformers" / "trainer.py"
+        for key in ("purelib", "platlib")
+    ]
+    candidates += list(
+        pathlib.Path(sys.prefix).glob("**/site-packages/transformers/trainer.py")
+    )
+    for candidate in candidates:
+        if candidate.is_file():
+            return candidate.read_text(encoding="utf-8", errors="replace")
+    return None
+
+
+def test_transformers_still_publishes_from_an_explicit_save_model():
+    """Le FAIT sur lequel repose le test precedent, lu dans la source
+    installee (sans importer transformers). S'il cesse d'etre vrai, le
+    commentaire du script doit etre relu, pas conserve tel quel."""
+    source = _transformers_trainer_source()
+    if source is None:
+        import importlib.util
+
+        import pytest
+
+        installed = importlib.util.find_spec("transformers") is not None
+        assert not installed, (
+            "transformers EST installe mais ce test ne trouve pas sa source : "
+            "le garde se sauterait lui-meme alors qu'il a de quoi mesurer. "
+            f"Cherche dans {sysconfig.get_paths()['purelib']} et "
+            f"{sys.prefix}/**/site-packages."
+        )
+        pytest.skip("transformers n'est pas installe dans cet environnement")
+    assert "if self.args.push_to_hub and not _internal_call:" in source
+    assert "self._push_from_checkpoint(output_dir)" in source
+
+
+def test_the_transformers_fact_check_is_not_silently_skipped():
+    """Si transformers est installe, le fait DOIT etre mesure. Le chemin code
+    au layout Windows faisait passer ce garde en `skip` muet sur la CI Linux,
+    et le point 5 reposait alors sur rien."""
+    import importlib.util
+
+    import pytest
+
+    if importlib.util.find_spec("transformers") is None:
+        pytest.skip("transformers n'est pas installe dans cet environnement")
+    assert _transformers_trainer_source() is not None
+
+
+def test_the_lookup_survives_a_posix_layout(tmp_path, monkeypatch):
+    """Preuve de la portabilite sans Linux sous la main : on fabrique un venv
+    au layout POSIX et on constate que l'ancienne expression (`sys.prefix /
+    "Lib" / "site-packages"`) ne le trouve pas, alors que la nouvelle si."""
+    site = tmp_path / "lib" / "python3.12" / "site-packages" / "transformers"
+    site.mkdir(parents=True)
+    (site / "trainer.py").write_text("SENTINELLE", encoding="utf-8")
+
+    monkeypatch.setattr(sys, "prefix", str(tmp_path))
+    monkeypatch.setattr(
+        sysconfig,
+        "get_paths",
+        lambda *a, **k: {"purelib": str(site.parent), "platlib": str(site.parent)},
+    )
+
+    ancienne = tmp_path / "Lib" / "site-packages" / "transformers" / "trainer.py"
+    assert (
+        not ancienne.is_file()
+    ), "le layout de test n'est pas POSIX : la demonstration ne prouve rien"
+    assert _transformers_trainer_source() == "SENTINELLE"
+
+
+def test_the_sanity_report_is_printed_whatever_the_verdict():
+    """Le garde ne rendait que `sanity["sane"]` : tenseurs nommes, comptes et
+    avertissements mouraient dans le seul chemin qui compte -- le log d'un run
+    paye 25 h."""
+    tail = SCRIPT[SCRIPT.index("trainer.train()") :]
+    assert "format_report" in tail, (
+        "le rapport du garde n'est jamais formate : le diagnostic (tenseurs "
+        "nommes, comptes, avertissements) n'atteint aucun log."
+    )
+    scan = tail.index("scan_adapter(")
+    printed = tail.index("format_report(")
+    refusal = tail.index("raise SystemExit")
+    assert scan < printed < refusal, (
+        "le rapport doit etre imprime avant le refus, donc dans les DEUX cas "
+        "(succes comme echec)."
+    )
+    assert "print(" in tail[printed - 40 : printed], "le rapport n'est pas imprime"
+
+
+def test_the_training_refuses_an_adapter_that_learned_nothing():
+    """Apres entrainement, TOUS les `lora_B` nuls veut dire « rien appris » :
+    B x A vaut zero partout, la sortie est celle de la base. L'adaptateur se
+    convertit, se charge et repond -- la barriere d'evaluation le verrait
+    identique au stock, et rien d'autre en aval ne le signalerait.
+
+    Le garde doit donc lire le fait ET le lire en mode « entraine » : sur un
+    adaptateur fraichement initialise, des `lora_B` nuls sont l'etat NORMAL de
+    PEFT, et les refuser serait un faux positif."""
+    tail = SCRIPT[SCRIPT.index("trainer.train()") :]
+    assert "all_lora_b_zero" in tail, (
+        "le script ne lit pas si l'adaptateur a appris quelque chose : un "
+        "adaptateur inerte serait publie, converti et servi."
+    )
+    assert "trained=True" in tail, (
+        "le rapport est formate en mode « pas encore entraine » : il dirait "
+        "AVERTISSEMENT la ou il doit dire ADAPTATEUR INERTE."
+    )
+    inert = tail.index("all_lora_b_zero")
+    push = tail.index("trainer.push_to_hub()")
+    assert inert < push, "le controle d'inertie arrive apres la publication"
+
+
+# --- La spec doit decrire la recette REELLE -------------------------------
+#
+# La spec annoncait « QLoRA via Unsloth » et en tirait ses deux chiffres
+# structurants : le plancher de 24 Go (« 40 Go laisse de la marge ») et
+# l'estimation 15-25 h / 20-50 $. Le script n'utilise PAS Unsloth -- c'est du
+# TRL + PEFT + bitsandbytes nu, choix assume et documente dans le plan. Une
+# spec qui decrit une autre pile fait planifier sur des chiffres qui ne sont
+# pas ceux de la pile qu'on va payer.
+
+HUB_REPO_NAME = "MissawB/otaku-qwen38-27b-adapter"
+
+SPEC_PATH = REPO_ROOT / "docs" / "specs" / "2026-08-26-otaku-finetune-qwen38-design.md"
+
+
+def test_the_spec_names_the_recipe_the_script_actually_implements():
+    spec = SPEC_PATH.read_text(encoding="utf-8")
+    assert "from trl import SFTConfig, SFTTrainer" in SCRIPT
+    # Le nom `unsloth/...` apparait dans le docstring comme DEPOT HF de la base
+    # d'un vieil adaptateur : c'est l'IMPORT qui dit la pile, pas une chaine.
+    assert not re.search(
+        r"^\s*(import|from)\s+unsloth", SCRIPT, re.MULTILINE
+    ), "le script s'est mis a Unsloth"
+    # La spec peut encore NOMMER Unsloth, mais seulement dans une note de
+    # correction (bloc `>`) qui explique pourquoi ce n'est PAS la pile. Toute
+    # mention en texte courant est une prescription.
+    prescriptions = [
+        line
+        for line in spec.splitlines()
+        if "unsloth" in line.lower() and not line.lstrip().startswith(">")
+    ]
+    assert not prescriptions, (
+        "la spec prescrit toujours Unsloth en texte courant alors que la "
+        f"recette est TRL : {prescriptions}"
+    )
+    assert re.search(
+        r"\bTRL\b", spec
+    ), "la spec ne nomme pas la pile reellement utilisee"
+
+
+def _spec_callout(title: str) -> str:
+    """L'encadré `>` dont la première ligne porte `title`, aplati.
+
+    Aplati parce qu'une phrase coupée en deux lignes ne doit pas faire passer
+    un garde pour une absence."""
+    spec = SPEC_PATH.read_text(encoding="utf-8")
+    lines = spec.splitlines()
+    for index, line in enumerate(lines):
+        if line.lstrip().startswith(">") and title in line:
+            block = []
+            while index < len(lines) and lines[index].lstrip().startswith(">"):
+                block.append(lines[index].lstrip().lstrip(">").strip())
+                index += 1
+            return " ".join(" ".join(block).split())
+    raise AssertionError(f"aucun encadré « {title} » dans {SPEC_PATH.name}")
+
+
+PLAN_PATH = REPO_ROOT / "docs" / "plans" / "2026-08-26-otaku-finetune-qwen38.md"
+
+
+def test_the_plan_marks_the_superseded_recipe_before_prescribing_it():
+    """Le plan prescrit la recette ligne a ligne, garde compris. Sa note
+    « superseded » etait posee sur le Step 2 (le code) alors que le Step 1 (le
+    garde) prescrit lui aussi la forme perimee, PLUS HAUT dans le meme Task :
+    un rejoueur du plan reecrivait le garde d'origine sans jamais croiser la
+    note. Elle doit donc preceder TOUTE occurrence, pas seulement la
+    derniere."""
+    plan = PLAN_PATH.read_text(encoding="utf-8")
+    task = plan[plan.index("### Task 2:") : plan.index("### Task 3:")]
+
+    prescriptions = [
+        match.start()
+        for match in re.finditer(r'BASE_MODEL = os\.getenv\(\s*"BASE_MODEL"', task)
+    ]
+    assert prescriptions, (
+        "le Task 2 ne prescrit plus l'ancienne forme : cette garde peut etre "
+        "retiree."
+    )
+    assert "Superseded" in task, "la note de correction a disparu du Task 2"
+    note = task.index("Superseded")
+    assert note < min(prescriptions), (
+        "la note « superseded » arrive APRES une prescription de la forme "
+        "perimee : un rejoueur du plan la reecrit avant de la lire."
+    )
+
+
+def test_the_spec_does_not_still_call_the_prequantized_start_unapplied():
+    """L'encadré disait « Non appliqué à ce jour », et donnait pour raison que
+    l'interaction avec le `BitsAndBytesConfig` demandait ses propres tests. Elle
+    les a. Une spec qui dit encore « non appliqué » fait replanifier un travail
+    déjà fait — et fait douter de ce que le script fait vraiment."""
+    callout = _spec_callout("Point de départ")
+
+    assert (
+        "non appliqué" not in callout.lower()
+    ), "la spec décrit encore le point de départ pré-quantifié comme à faire"
+
+
+def test_the_spec_names_the_starting_point_the_script_actually_loads():
+    """Pas « un checkpoint 4-bit » : CELUI que la recette charge. Sinon la spec
+    et le script peuvent diverger sans que rien ne le dise."""
+    callout = _spec_callout("Point de départ")
+
+    assert (
+        _training_base_default() in callout
+    ), f"la spec ne nomme pas le point de départ réel ({_training_base_default()})"
+    assert "22,4 Go" in callout, "la taille réelle du téléchargement n'y est pas"
+
+
+def test_the_spec_records_why_no_bitsandbytes_config_is_passed():
+    """Le fait est contre-intuitif — ni erreur ni fusion, un écrasement
+    silencieux — et c'est lui qui justifie la forme de `model_init_kwargs`.
+    Non écrit, il sera « corrigé » par le prochain lecteur qui trouvera
+    suspecte l'absence de config de quantification."""
+    callout = _spec_callout("Point de départ")
+
+    assert "BitsAndBytesConfig" in callout
+    assert "ignor" in callout.lower(), (
+        "la spec ne dit pas ce que transformers FAIT du config passé : sans "
+        "ça, l'absence de BitsAndBytesConfig se lit comme un oubli."
+    )
+
+
+def test_the_spec_says_the_gguf_path_keeps_the_full_weights_config():
+    """`convert_lora_to_gguf.py` lit la config du dépôt `--base`. Rien n'a
+    prouvé qu'il accepte une config bnb-4bit : ce chemin reste sur les poids
+    pleins, et ce n'est pas un oubli."""
+    callout = _spec_callout("Point de départ")
+
+    assert "convert_lora_to_gguf" in callout, (
+        "la spec ne dit pas que le chemin d'export garde la config de poids "
+        "pleins : quelqu'un alignera les deux dépôts en croyant corriger une "
+        "incohérence."
+    )
+
+
+def test_the_spec_does_not_keep_vram_numbers_from_another_stack():
+    """Le KV mesure sur L4 a num_ctx 4096 est de 256 Mio. La spec en annoncait
+    1,0 Gio -- quatre fois trop -- et batissait son budget dessus."""
+    spec = SPEC_PATH.read_text(encoding="utf-8")
+    assert (
+        "256 Mio" in spec or "256 MiB" in spec
+    ), "le budget VRAM de la spec ne porte pas la valeur mesuree du KV"
+    assert not re.search(
+        r"1,0 de KV", spec
+    ), "la spec garde le chiffre de KV non mesure (1,0 GiB)"
+
+
+# --- Le garde, EXECUTE, pas relu ------------------------------------------
+#
+# Ronde de correction 1 (2026-08-27). Les deux gardes ci-dessus n'asseraient
+# qu'un ordre de chaines dans le source. Deux mutations les traversaient sans
+# rougir, sur une suite de 385 tests :
+#
+#   - deplacer `print(format_report(...))` DANS la branche
+#     `if not sanity["sane"]:` -- c'est-a-dire restaurer « rapport imprime
+#     seulement en cas d'echec », la panne exacte du point 7 ;
+#   - ecrire `if False and sanity["all_lora_b_zero"]:` -- la chaine cherchee
+#     reste presente, et un adaptateur inerte part sur le Hub.
+#
+# Un test qui cherche une chaine ne peut pas voir ca. Ceux qui suivent
+# EXECUTENT la queue du script (tout ce qui suit `trainer.train()`) avec des
+# doublures pour `trainer`, `config`, `trackio` et le module frere
+# `check_adapter_sane`, et observent ce qui arrive VRAIMENT : le rapport
+# est-il imprime, la publication a-t-elle lieu.
+
+
+def _sanity(sane: bool = True, all_lora_b_zero: bool = False) -> dict:
+    """Un retour de `scan_adapter()` de la forme reelle (cf. son docstring)."""
+    return {
+        "path": "fake-adapter-dir/adapter_model.safetensors",
+        "tensor_count": 4,
+        "nan_tensors": (
+            [] if sane else [("layers.7.self_attn.q_proj.lora_A.weight", 8, 16)]
+        ),
+        "inf_tensors": [],
+        "zero_tensors": [],
+        "lora_b_count": 2,
+        "lora_b_zero_count": 2 if all_lora_b_zero else 0,
+        "all_lora_b_zero": all_lora_b_zero,
+        "sane": sane,
+    }
+
+
+REPORT_MARKER = "== RAPPORT DU GARDE =="
+
+
+def _execute_guard_tail(sanity: dict, smoke: bool = False):
+    """Execute tout ce qui suit `trainer.train()` dans le script.
+
+    Rend `(events, printed, systemexit_ou_None)`. `events` est la trace des
+    appels reellement passes aux doublures : c'est la seule facon de constater
+    qu'une publication a eu lieu ou non."""
+    marker = "trainer.train()"
+    tail = SCRIPT[SCRIPT.index(marker) + len(marker) :]
+
+    events: list[tuple[str, object]] = []
+    printed: list[str] = []
+
+    fake_guard = types.ModuleType("check_adapter_sane")
+    fake_guard.scan_adapter = lambda path, **kwargs: sanity
+
+    def _format_report(result, trained=False):
+        events.append(("format_report", trained))
+        return REPORT_MARKER
+
+    fake_guard.format_report = _format_report
+
+    namespace = {
+        "trainer": types.SimpleNamespace(
+            save_model=lambda: events.append(("save_model", None)),
+            push_to_hub=lambda: events.append(("push_to_hub", None)),
+        ),
+        "config": types.SimpleNamespace(output_dir="fake-adapter-dir"),
+        "SMOKE": smoke,
+        "HUB_MODEL_ID": "MissawB/fake-adapter",
+        "trackio": types.SimpleNamespace(
+            finish=lambda: events.append(("trackio.finish", None))
+        ),
+        # Shadow du builtin : la sortie du script est ce qu'on mesure.
+        "print": lambda *args, **kwargs: printed.append(" ".join(str(a) for a in args)),
+    }
+
+    previous = sys.modules.get("check_adapter_sane")
+    sys.modules["check_adapter_sane"] = fake_guard
+    raised = None
+    try:
+        exec(compile(tail, "<train_tail>", "exec"), namespace)  # noqa: S102
+    except SystemExit as exc:
+        raised = exc
+    finally:
+        # Ne PAS laisser la doublure derriere soi : les autres fichiers de test
+        # importent le vrai module.
+        if previous is None:
+            sys.modules.pop("check_adapter_sane", None)
+        else:
+            sys.modules["check_adapter_sane"] = previous
+    return events, printed, raised
+
+
+def test_the_harness_sees_a_publication_when_there_is_one():
+    """Controle d'anti-vacuite. Sans lui, les deux tests « rien n'est publie »
+    ci-dessous passeraient meme si la doublure n'observait jamais rien."""
+    events, printed, raised = _execute_guard_tail(_sanity())
+
+    assert raised is None
+    assert ("push_to_hub", None) in events, (
+        "la doublure ne voit pas la publication : tout ce fichier mesurerait "
+        "du vide."
+    )
+    assert ("save_model", None) in events
+
+
+def test_the_report_is_printed_on_a_HEALTHY_adapter():
+    """Mutation tuee : `print(format_report(...))` deplace dans la branche
+    d'echec. Sur un adaptateur sain, le diagnostic disparaissait du log du run
+    -- souvent la seule trace qui survit a la machine louee."""
+    _events, printed, raised = _execute_guard_tail(_sanity())
+
+    assert raised is None
+    assert any(REPORT_MARKER in line for line in printed), (
+        "le rapport du garde n'est PAS imprime quand l'adaptateur est sain : "
+        "l'impression est redevenue conditionnelle.\n"
+        f"sortie reelle = {printed}"
+    )
+
+
+def test_the_report_is_printed_on_a_REJECTED_adapter_too():
+    _events, printed, raised = _execute_guard_tail(_sanity(sane=False))
+
+    assert isinstance(raised, SystemExit)
+    assert any(REPORT_MARKER in line for line in printed)
+
+
+def test_the_report_is_formatted_in_trained_mode():
+    """`trained=False` dirait AVERTISSEMENT la ou il faut lire ADAPTATEUR
+    INERTE."""
+    events, _printed, _raised = _execute_guard_tail(_sanity())
+    assert ("format_report", True) in events
+
+
+def test_a_NaN_adapter_is_never_published():
+    events, _printed, raised = _execute_guard_tail(_sanity(sane=False))
+
+    assert isinstance(raised, SystemExit)
+    assert ("push_to_hub", None) not in events
+
+
+def test_an_INERT_adapter_is_never_published():
+    """Mutation tuee : `if False and sanity["all_lora_b_zero"]:` conserve la
+    chaine cherchee par l'ancien garde et laisse partir sur le Hub un
+    adaptateur qui n'a rien appris."""
+    events, _printed, raised = _execute_guard_tail(_sanity(all_lora_b_zero=True))
+
+    assert isinstance(raised, SystemExit), (
+        "un adaptateur inerte (tous les lora_B nuls apres entrainement) ne "
+        "fait pas echouer le script."
+    )
+    assert (
+        "push_to_hub",
+        None,
+    ) not in events, "un adaptateur qui n'a RIEN APPRIS a ete publie sur le Hub."
+    assert "inerte" in str(raised).lower()
+
+
+def test_the_adapter_is_written_to_disk_before_any_verdict():
+    """Meme sur un adaptateur refuse : 25 h payees ne doivent pas disparaitre
+    avec la machine louee."""
+    for sanity in (_sanity(sane=False), _sanity(all_lora_b_zero=True)):
+        events, _printed, _raised = _execute_guard_tail(sanity)
+        assert events[0] == ("save_model", None)
+
+
+def test_the_smoke_run_publishes_nothing():
+    events, _printed, raised = _execute_guard_tail(_sanity(), smoke=True)
+
+    assert raised is None
+    assert ("push_to_hub", None) not in events
+    assert ("save_model", None) in events
+
+
+# --- Ce que la barrière NE protège PAS ------------------------------------
+#
+# Ronde 2 (2026-08-27). `trainer.push_to_hub()` envoie l'adaptateur PEFT vers
+# `MissawB/otaku-qwen38-27b-adapter` à la fin de l'entraînement — donc AVANT
+# toute barrière comportementale, et dans le même dépôt que le `hf upload` du
+# GGUF que l'export, lui, conditionne au GO.
+#
+# Le garde NaN et le refus d'adaptateur inerte protègent cette publication-là.
+# La barrière d'évaluation, non : elle protège le GGUF et le tag servi. Dire
+# « rien n'est publié avant le GO » n'est donc pas littéralement vrai, et ce
+# dépôt a déjà laissé un adaptateur corrompu publié pendant des mois. La limite
+# doit être écrite là où on la lit, pas seulement connue.
+
+
+def _script_docstring() -> str:
+    start = SCRIPT.index('"""')
+    return SCRIPT[start : SCRIPT.index('"""', start + 3)]
+
+
+def test_the_script_says_what_the_gate_does_not_protect():
+    # Aplati : la limite est un paragraphe, et un retour a la ligne au milieu
+    # d'une phrase ne doit pas faire passer le garde pour une absence.
+    flat = " ".join(_script_docstring().split())
+    assert HUB_REPO_NAME in flat, "le docstring ne nomme pas le depot concerne"
+    assert re.search(r"PAS par la barri|pas .{0,60}barri", flat, re.IGNORECASE), (
+        "le docstring ne dit pas que l'adaptateur PEFT part sur le Hub sans "
+        "passer par la barriere comportementale : quelqu'un lira le depot HF "
+        "comme un artefact valide."
+    )
+    assert "artefact valide" in flat
+
+
+def test_the_spec_says_it_too():
+    spec = SPEC_PATH.read_text(encoding="utf-8")
+    section = " ".join(spec[spec.index("### 3. Export et publication") :].split())
+    assert HUB_REPO_NAME in section
+    assert "artefact valid" in section, (
+        "la spec laisse croire que tout ce qui est sur le Hub a passe la " "barriere."
+    )
+
+
+def test_the_export_no_go_message_does_not_overclaim():
+    """« Rien n'a ete publie » etait faux : l'adaptateur PEFT y est deja."""
+    export = (REPO_ROOT / "scripts" / "training" / "export_otaku_adapter.sh").read_text(
+        encoding="utf-8"
+    )
+    no_go = export[export.index("NO-GO") :]
+    assert HUB_REPO_NAME in no_go or "adaptateur PEFT" in no_go, (
+        "le message de NO-GO ne rappelle pas que l'adaptateur PEFT est deja "
+        "sur le Hub, publie par le script d'entrainement."
+    )
+
+
+def test_the_fake_sanity_matches_what_scan_adapter_really_returns(tmp_path):
+    """`_sanity()` recopie a la main les cles de `scan_adapter()`. Rien ne
+    liait les deux : renommer une cle dans check_adapter_sane.py laissait
+    toute cette suite verte -- la doublure aurait continue de repondre a
+    l'ancien nom, et le run paye aurait plante sur un KeyError apres 25 h.
+
+    On appelle donc le VRAI scanner, sur un vrai fichier safetensors fabrique
+    a la volee (aucun binaire committe), et on compare les contrats."""
+    import torch
+    from safetensors.torch import save_file
+
+    from scripts.training.check_adapter_sane import scan_adapter
+
+    adapter_dir = tmp_path / "adapter"
+    adapter_dir.mkdir()
+    save_file(
+        {
+            "layers.0.self_attn.q_proj.lora_A.weight": torch.randn(4, 8),
+            "layers.0.self_attn.q_proj.lora_B.weight": torch.randn(8, 4),
+        },
+        str(adapter_dir / "adapter_model.safetensors"),
+    )
+
+    real = scan_adapter(adapter_dir)
+    fake = _sanity()
+
+    assert set(fake) == set(real), (
+        "la doublure de scan_adapter() ne repond plus au meme contrat que la "
+        "vraie fonction.\n"
+        f"en trop dans la doublure : {sorted(set(fake) - set(real))}\n"
+        f"manquantes            : {sorted(set(real) - set(fake))}"
+    )
+    # Les cles que la queue du script LIT reellement doivent avoir le meme
+    # type des deux cotes : un bool devenu liste passerait le test de cles.
+    for key in ("sane", "all_lora_b_zero"):
+        assert isinstance(real[key], bool)
+        assert isinstance(fake[key], bool)
+    for key in ("nan_tensors", "inf_tensors"):
+        assert isinstance(real[key], list)
+        assert isinstance(fake[key], list)
+    assert isinstance(real["lora_b_count"], int)
+    assert isinstance(fake["lora_b_count"], int)
