@@ -5,6 +5,7 @@ adaptateur qui s'entraîne proprement et que personne ne peut servir. C'est
 exactement ce qui s'est passé en juillet.
 """
 
+import ast
 import pathlib
 import re
 import subprocess
@@ -19,11 +20,290 @@ SCRIPT_PATH = TRAINING_DIR / "train_otaku_qwen38.py"
 SCRIPT = SCRIPT_PATH.read_text(encoding="utf-8")
 
 
+DOCKERFILE_LLM = REPO_ROOT / "deploy" / "Dockerfile.llm"
+
+# Un LoRA est lié à l'architecture de sa base : le garde qui suit existe pour
+# que la base d'ENTRAÎNEMENT reste celle que l'image SERT. En juillet,
+# l'adaptateur publié visait Qwen2.5-7B alors que le produit servait autre
+# chose ; il ne pouvait être chargé nulle part.
+#
+# Ce garde cherchait la chaîne `"Qwen/Qwen3.8-27B"`. Depuis que la recette part
+# du checkpoint DÉJÀ quantifié (`unsloth/Qwen3.8-27B-unsloth-bnb-4bit`, 22,4 Go
+# contre ~54), cette chaîne n'est plus la bonne — mais la remplacer par une
+# autre chaîne en dur ne garderait toujours rien : elle serait vraie le jour où
+# on l'écrit et muette ensuite. Ce qui doit tenir, c'est la RELATION : la base
+# d'entraînement est le modèle derrière le tag que `deploy/Dockerfile.llm` bake,
+# ou une quantification de ce modèle-là.
+
+# Marqueurs de quantification : ce qui distingue « une quantification du même
+# modèle » (acceptable, c'est le même réseau) de « un autre modèle » (le bug de
+# juillet). Une variante d'entraînement — `-Instruct`, `-Base` — n'en est PAS
+# une : elle ne partage pas les poids, et tombe donc en « autre modèle ».
+QUANTIZATION_MARKERS = ("4bit", "8bit", "int4", "int8", "nf4", "awq", "gptq")
+
+
+def _normalise_model_name(name: str) -> str:
+    """`Qwen/Qwen3.8-27B` et le tag Ollama `qwen3.8:27b` désignent le même
+    modèle ; seule la ponctuation les sépare."""
+    return re.sub(r"[^a-z0-9]", "", name.rsplit("/", 1)[-1].lower())
+
+
+def _served_model_identity() -> str:
+    """Le modèle derrière le tag que l'image bake, normalisé."""
+    dockerfile = DOCKERFILE_LLM.read_text(encoding="utf-8")
+    match = re.search(r"^ARG OLLAMA_MODEL=(?P<tag>\S+)", dockerfile, re.MULTILINE)
+    assert match, "ARG OLLAMA_MODEL a disparu de deploy/Dockerfile.llm"
+    return _normalise_model_name(match.group("tag"))
+
+
+def _relation_to_served(repo: str, served: str) -> str:
+    """« même modèle », « quantification » ou « autre modèle »."""
+    normalised = _normalise_model_name(repo)
+    if not normalised.startswith(served):
+        return "autre modele"
+    remainder = normalised[len(served) :]
+    if remainder == "":
+        return "meme modele"
+    if any(marker in remainder for marker in QUANTIZATION_MARKERS):
+        return "quantification"
+    return "autre modele"
+
+
+def _training_base_default() -> str:
+    """Le dépôt par défaut, lu dans l'AST — pas par un regex sur tout le
+    fichier. La valeur qui compte est le DÉFAUT du `os.getenv`, pas une chaîne
+    qui traînerait dans un commentaire ou un docstring."""
+    for node in ast.walk(ast.parse(SCRIPT)):
+        if isinstance(node, ast.Assign) and any(
+            isinstance(target, ast.Name) and target.id == "TRAIN_BASE_MODEL"
+            for target in node.targets
+        ):
+            call = node.value
+            assert isinstance(call, ast.Call), (
+                "TRAIN_BASE_MODEL n'est plus résolu par un appel : la valeur "
+                "n'est plus surchargeable."
+            )
+            assert getattr(call.func, "attr", None) == "getenv"
+            name, default = call.args
+            assert name.value == "TRAIN_BASE_MODEL", (
+                f"la variable d'environnement lue est {name.value!r} : "
+                "`BASE_MODEL` désigne déjà, dans l'export et les probes, le "
+                "dépôt de poids pleins dont convert_lora_to_gguf.py lit la "
+                "config."
+            )
+            return default.value
+    raise AssertionError(
+        "TRAIN_BASE_MODEL n'est plus défini dans train_otaku_qwen38.py"
+    )
+
+
 def test_trains_on_the_base_the_image_actually_serves():
-    """Un LoRA est lié à l'architecture de sa base. En juillet, l'adaptateur
-    publié visait Qwen2.5-7B alors que le produit servait autre chose : il ne
-    pouvait être chargé nulle part."""
-    assert 'BASE_MODEL = os.getenv("BASE_MODEL", "Qwen/Qwen3.8-27B")' in SCRIPT
+    """L'intention du garde de juillet, mesurée sur la relation et non sur une
+    chaîne : la base d'entraînement doit être le modèle que l'image sert, ou
+    une quantification de ce modèle."""
+    served = _served_model_identity()
+    base = _training_base_default()
+
+    assert _relation_to_served(base, served) in ("meme modele", "quantification"), (
+        f"la base d'entraînement ({base}) n'est ni le modèle que "
+        f"deploy/Dockerfile.llm sert ni une quantification de celui-ci "
+        f"({served}). Un LoRA entraîné là ne se chargera nulle part — c'est "
+        "exactement la panne de juillet."
+    )
+
+
+def test_the_default_starting_point_is_the_prequantized_checkpoint():
+    """Partir des poids pleins tire ~54 Go de bf16 pour n'en garder qu'un quart
+    après quantification. Le checkpoint 4-bit du même modèle en pèse 22,4 — et
+    ce n'est pas qu'un temps de téléchargement : c'est ce qui conditionne
+    l'accès aux plateformes dont le stockage est contraint."""
+    served = _served_model_identity()
+    base = _training_base_default()
+
+    assert _relation_to_served(base, served) == "quantification", (
+        f"le point de départ ({base}) n'est pas un checkpoint déjà quantifié : "
+        "la recette retélécharge ~54 Go de poids pleins."
+    )
+
+
+def test_the_base_relation_refuses_a_different_model():
+    """Anti-vacuité. Sans ce test, `_relation_to_served` pourrait rendre
+    « quantification » pour n'importe quoi et les deux gardes ci-dessus
+    passeraient sur la base de juillet."""
+    served = _served_model_identity()
+    assert served == "qwen3827b", (
+        "le tag servi par deploy/Dockerfile.llm a changé : les contre-exemples "
+        f"ci-dessous ont été choisis pour {served!r} et doivent être relus."
+    )
+
+    for stranger in (
+        "Qwen/Qwen2.5-7B-Instruct",  # la base de l'adaptateur de juillet
+        "unsloth/Qwen2.5-7B-Instruct-bnb-4bit",
+        "unsloth/Qwen3.5-9B-unsloth-bnb-4bit",  # l'autre famille servie ici
+        "Qwen/Qwen3.8-27B-Instruct",  # même taille, autres poids
+        "MissawB/otaku-qwen-7b-adapter",
+    ):
+        assert (
+            _relation_to_served(stranger, served) == "autre modele"
+        ), f"{stranger} passe pour la base servie : le garde ne garde rien."
+
+    assert _relation_to_served("Qwen/Qwen3.8-27B", served) == "meme modele"
+    assert (
+        _relation_to_served("unsloth/Qwen3.8-27B-unsloth-bnb-4bit", served)
+        == "quantification"
+    )
+
+
+# --- Un seul nom pour deux dépôts, c'est une collision silencieuse ---------
+#
+# `BASE_MODEL` désigne, dans `export_otaku_adapter.sh` et les deux probes, le
+# dépôt HF dont `convert_lora_to_gguf.py` lit la config et le tokenizer pour
+# mapper les noms de tenseurs — et il reste le dépôt de poids PLEINS. Le point
+# de départ de l'entraînement, lui, est désormais un AUTRE dépôt. Garder un seul
+# nom, c'est qu'un `export BASE_MODEL=...` fait pour l'un s'applique à l'autre
+# sans que rien ne le dise.
+
+
+def _resolve_base(environ: dict):
+    """Exécute le bloc de résolution du point de départ avec l'environnement
+    donné. Rend `(valeur, SystemExit ou None)`.
+
+    Exécuté, pas relu : un `if False and ...` devant le refus laisserait la
+    chaîne cherchée en place."""
+    start = SCRIPT.index("TRAIN_BASE_MODEL = ")
+    block = SCRIPT[start : SCRIPT.index("DATASET = ")]
+    namespace = {
+        "os": types.SimpleNamespace(
+            getenv=lambda key, default=None: environ.get(key, default)
+        )
+    }
+    raised = None
+    try:
+        exec(compile(block, "<base-resolution>", "exec"), namespace)  # noqa: S102
+    except SystemExit as exc:
+        raised = exc
+    return namespace.get("TRAIN_BASE_MODEL"), raised
+
+
+def test_an_empty_environment_falls_back_to_the_prequantized_default():
+    """Contrôle d'anti-vacuité du harnais : sans lui, les deux tests suivants
+    pourraient mesurer un bloc qui n'exécute rien."""
+    value, raised = _resolve_base({})
+
+    assert raised is None
+    assert value == _training_base_default()
+
+
+def test_the_training_base_is_overridable_under_its_own_name():
+    value, raised = _resolve_base({"TRAIN_BASE_MODEL": "acme/some-other-checkpoint"})
+
+    assert raised is None
+    assert value == "acme/some-other-checkpoint"
+
+
+def test_a_stale_BASE_MODEL_in_the_environment_is_refused():
+    """`BASE_MODEL` posé dans l'environnement visait l'ancien nom de CETTE
+    variable, ou le dépôt de poids pleins que l'export consomme. Les deux
+    intentions sont incompatibles et aucune ne peut être devinée : on refuse au
+    lieu de charger silencieusement le défaut."""
+    value, raised = _resolve_base({"BASE_MODEL": "Qwen/Qwen3.8-27B"})
+
+    assert isinstance(raised, SystemExit), (
+        "un BASE_MODEL périmé dans l'environnement est ignoré en silence : "
+        f"la base retenue serait {value!r} sans que personne ne le sache."
+    )
+    assert "TRAIN_BASE_MODEL" in str(raised)
+
+
+def test_the_gguf_conversion_still_reads_the_full_weights_config():
+    """`convert_lora_to_gguf.py` ne lit du répertoire `--base` que la config et
+    le tokenizer, pour mapper les noms de tenseurs. Rien ici ne peut vérifier
+    qu'il accepte une config bnb-4bit — elle porte un `quantization_config` et
+    des `llm_int8_skip_modules` que cette chaîne ne lui a jamais donnés à lire —
+    et le probe local qui a tranché le mécanisme l'a fait sur une config de
+    poids PLEINS (`unsloth/Qwen3.5-0.8B`). Le chemin d'export garde donc la
+    config non quantifiée : le changement de point de départ ne le traverse
+    pas."""
+    served = _served_model_identity()
+    for name in ("export_otaku_adapter.sh", "probe_ollama_adapter.sh"):
+        text = (TRAINING_DIR / name).read_text(encoding="utf-8")
+        match = re.search(
+            r'^BASE_MODEL="\$\{BASE_MODEL:-(?P<repo>[^}"]+)\}"', text, re.MULTILINE
+        )
+        assert match, f"{name} ne pose plus de repli explicite pour BASE_MODEL"
+        assert _relation_to_served(match.group("repo"), served) == "meme modele", (
+            f"{name} donne à convert_lora_to_gguf.py la config de "
+            f"{match.group('repo')}, qui n'est pas les poids pleins du modèle "
+            "servi. Si c'est délibéré, il faut d'abord prouver que le "
+            "convertisseur accepte cette config-là."
+        )
+
+
+# --- La quantification se décide sur la config du dépôt, pas ici ----------
+
+
+def _assignment(name: str):
+    for node in ast.walk(ast.parse(SCRIPT)):
+        if isinstance(node, ast.Assign) and any(
+            isinstance(target, ast.Name) and target.id == name
+            for target in node.targets
+        ):
+            return node.value
+    return None
+
+
+def test_the_recipe_does_not_build_its_own_bitsandbytes_config():
+    """Le point de départ étant déjà quantifié, un `BitsAndBytesConfig`
+    construit ici serait IGNORÉ par `from_pretrained` — mesuré dans
+    tests/mlops/test_base_quantization.py — tout en faisant croire le
+    contraire à qui relit la recette."""
+    calls = [
+        node
+        for node in ast.walk(ast.parse(SCRIPT))
+        if isinstance(node, ast.Call)
+        and getattr(node.func, "id", None) == "BitsAndBytesConfig"
+    ]
+    assert not calls, (
+        "la recette reconstruit un BitsAndBytesConfig : sur un checkpoint déjà "
+        "quantifié il ne sera jamais appliqué. La décision vit dans "
+        "scripts/training/base_quantization.py."
+    )
+
+
+def test_the_model_init_kwargs_come_from_the_bases_own_config():
+    """La décision doit dépendre de ce que le dépôt PORTE, donc d'un
+    `AutoConfig` chargé depuis ce dépôt — pas d'une heuristique sur son nom ni
+    d'un littéral figé."""
+    value = _assignment("model_init_kwargs")
+    assert (
+        isinstance(value, ast.Call)
+        and getattr(value.func, "id", None) == "build_model_init_kwargs"
+    ), (
+        "model_init_kwargs n'est plus construit par la source unique "
+        "scripts/training/base_quantization.py."
+    )
+
+    base_config = _assignment("base_config")
+    assert isinstance(base_config, ast.Call), "base_config n'est plus chargé"
+    assert getattr(base_config.func, "attr", None) == "from_pretrained"
+    assert getattr(base_config.func.value, "id", None) == "AutoConfig"
+    assert (
+        base_config.args
+        and getattr(base_config.args[0], "id", None) == "TRAIN_BASE_MODEL"
+    ), "la config interrogée n'est pas celle du point de départ retenu"
+
+
+def test_sft_config_receives_those_kwargs():
+    for node in ast.walk(ast.parse(SCRIPT)):
+        if isinstance(node, ast.Call) and getattr(node.func, "id", None) == "SFTConfig":
+            keywords = {kw.arg: kw.value for kw in node.keywords}
+            assert "model_init_kwargs" in keywords, "SFTConfig ne les reçoit plus"
+            assert (
+                getattr(keywords["model_init_kwargs"], "id", None)
+                == "model_init_kwargs"
+            ), "SFTConfig reçoit d'autres kwargs que ceux qui viennent d'être décidés"
+            return
+    raise AssertionError("SFTConfig(...) introuvable dans le script")
 
 
 def test_the_hub_repo_names_the_base_it_belongs_to():

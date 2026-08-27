@@ -41,6 +41,35 @@ fine for a text SFT: the vision tower uses fused `qkv`/`proj`/`linear_fc*`
 modules, so the LoRA target_modules below (`q_proj`, `gate_proj`, ...) match
 the language tower only and leave the vision encoder untouched.
 
+LE POINT DE DEPART EST DEJA QUANTIFIE, et cela change deux choses.
+La recette part de `unsloth/Qwen3.8-27B-unsloth-bnb-4bit` (22,4 Go) et non de
+`Qwen/Qwen3.8-27B` (~54 Go de bf16 dont on ne garde qu'un quart). Le gain n'est
+pas que du temps de telechargement : il conditionne l'acces aux plateformes
+dont le stockage est contraint.
+
+1. On ne lui repasse PAS de `BitsAndBytesConfig`. Quand le checkpoint porte
+   deja un `quantization_config`, `from_pretrained` n'echoue pas et ne fusionne
+   pas -- il IGNORE celui qu'on passe et garde celui du checkpoint, avec pour
+   seule trace un `warnings.warn` (transformers/quantizers/auto.py,
+   `merge_quantization_configs`). Une recette qui le passe quand meme decrit
+   une quantification qui ne sera jamais appliquee. La decision vit dans
+   `base_quantization.py`, qui la prend sur la config REELLE du depot ; le fait
+   est re-mesure a chaque execution de tests/mlops/test_base_quantization.py.
+2. La variable d'environnement s'appelle TRAIN_BASE_MODEL, pas BASE_MODEL.
+   `BASE_MODEL` est deja pris : dans export_otaku_adapter.sh et les deux
+   probes, il designe le depot de poids PLEINS dont convert_lora_to_gguf.py lit
+   la config et le tokenizer pour mapper les noms de tenseurs. Ce chemin-la ne
+   bouge pas -- rien n'a prouve que le convertisseur accepte une config
+   bnb-4bit, et le probe local qui a tranche le mecanisme l'a fait sur une
+   config de poids pleins. Un seul nom pour deux depots, et un
+   `export BASE_MODEL=` fait pour l'un s'appliquerait a l'autre en silence.
+
+L'adaptateur produit ne change pas de forme pour autant : bitsandbytes remplace
+`nn.Linear` par `bnb.nn.Linear4bit` SOUS LE MEME NOM
+(transformers/integrations/bitsandbytes.py, `_replace_with_bnb_linear` :
+`model._modules[name] = bnb.nn.Linear4bit(...)`), donc `target_modules` matche
+a l'identique et les cles de `adapter_model.safetensors` sont les memes.
+
 CE QUE LA BARRIERE NE PROTEGE PAS -- a lire avant de faire confiance au Hub.
 La publication de la fin de ce script envoie l'adaptateur PEFT vers
 MissawB/otaku-qwen38-27b-adapter. Elle est protegee par le garde de sante
@@ -66,10 +95,25 @@ import torch
 import trackio
 from datasets import load_dataset
 from peft import LoraConfig
-from transformers import BitsAndBytesConfig
+from transformers import AutoConfig
 from trl import SFTConfig, SFTTrainer
 
-BASE_MODEL = os.getenv("BASE_MODEL", "Qwen/Qwen3.8-27B")
+TRAIN_BASE_MODEL = os.getenv("TRAIN_BASE_MODEL", "unsloth/Qwen3.8-27B-unsloth-bnb-4bit")
+# Refus, pas repli silencieux (voir le point 2 du docstring). Poser BASE_MODEL
+# ici exprime une intention qu'on ne peut pas deviner : l'ancien nom de CETTE
+# variable, ou le depot de poids pleins que l'export consomme. Les deux ne
+# designent plus le meme depot, et c'est la derniere etape ou l'ambiguite est
+# encore lisible -- apres, elle se lit dans un GGUF converti sur la mauvaise
+# config.
+if os.getenv("BASE_MODEL"):
+    raise SystemExit(
+        "BASE_MODEL est pose dans l'environnement, et ce script ne le lit "
+        "plus : son point de depart s'appelle TRAIN_BASE_MODEL. BASE_MODEL "
+        "designe, pour scripts/training/export_otaku_adapter.sh et les deux "
+        "probes, le depot de poids PLEINS dont convert_lora_to_gguf.py lit la "
+        "config -- un autre depot depuis que l'entrainement part du 4-bit. "
+        "Renommer l'intention avant de relancer."
+    )
 DATASET = os.getenv("DATASET", "MissawB/otaku-expert-dataset")
 HUB_MODEL_ID = os.getenv("HUB_MODEL_ID", "MissawB/otaku-qwen38-27b-adapter")
 # A smoke run proves the model loads, the collator accepts our text-only
@@ -86,6 +130,7 @@ SMOKE = os.getenv("SMOKE", "").strip().lower() in ("1", "true", "yes")
 # Son nom, sa taille minimale et le nom de son producteur vivent dans
 # held_out.py, importe AUSSI par evaluate_otaku_adapter.py : une seule source,
 # pas deux constantes qu'un garde regex doit maintenir egales.
+from base_quantization import build_model_init_kwargs  # noqa: E402
 from held_out import held_out_path, refuse_to_clobber  # noqa: E402
 
 # Chemin DISTINCT en fumee. `probe_ollama_adapter.sh` lance ce script en
@@ -107,6 +152,27 @@ if not SMOKE and not HF_TOKEN:
         "publication. Exporte le jeton d'ecriture MissawB avant de lancer."
     )
 
+print(f"Otaku SFT — base={TRAIN_BASE_MODEL} dataset={DATASET} smoke={SMOKE}")
+
+# Config SEULE (quelques Ko), avant le telechargement du dataset : c'est elle
+# qui dit si le point de depart porte deja sa quantification, et c'est
+# exactement le fait que `from_pretrained` lira ensuite
+# (`pre_quantized = hasattr(config, "quantization_config")`). Le lire ici plutot
+# que de le deduire du nom du depot evite qu'un depot mal nomme fasse mentir la
+# recette.
+base_config = AutoConfig.from_pretrained(
+    TRAIN_BASE_MODEL, trust_remote_code=True, token=HF_TOKEN
+)
+model_init_kwargs = build_model_init_kwargs(base_config, torch.bfloat16)
+print(
+    "Point de depart : "
+    + (
+        "checkpoint deja quantifie, aucun BitsAndBytesConfig repasse"
+        if "quantization_config" not in model_init_kwargs
+        else "poids pleins, quantification 4-bit NF4 a la volee"
+    )
+)
+
 SYSTEM_FR = (
     "Tu es Animetix, un expert absolu de la culture otaku, des mangas et des "
     "anime japonais. Tu reponds de maniere tres complete et precise en francais."
@@ -115,8 +181,6 @@ SYSTEM_EN = (
     "You are Animetix, an absolute expert in otaku culture, Japanese manga and "
     "anime. You answer in a very comprehensive and precise manner in English."
 )
-
-print(f"Otaku SFT — base={BASE_MODEL} dataset={DATASET} smoke={SMOKE}")
 
 dataset = load_dataset(DATASET, split="train")
 print(f"Dataset loaded: {len(dataset)} examples.")
@@ -168,14 +232,6 @@ with open(HELD_OUT_PATH, "w", encoding="utf-8") as fh:
     for row in eval_dataset:
         fh.write(json.dumps(row, ensure_ascii=False) + "\n")
 print(f"   jeu retenu persiste dans {HELD_OUT_PATH}")
-
-# 4-bit QLoRA: a 27B base does not fit an a100 40GB in fp16.
-bnb_config = BitsAndBytesConfig(
-    load_in_4bit=True,
-    bnb_4bit_quant_type="nf4",
-    bnb_4bit_use_double_quant=True,
-    bnb_4bit_compute_dtype=torch.bfloat16,
-)
 
 config = SFTConfig(
     output_dir="otaku-qwen38-27b-adapter",
@@ -240,11 +296,10 @@ config = SFTConfig(
     run_name="qwen38-27b-otaku-sft" + ("-smoke" if SMOKE else ""),
     # In current TRL these belong to the CONFIG, not to the trainer: passing
     # model_init_kwargs= to SFTTrainer raises TypeError.
-    model_init_kwargs={
-        "quantization_config": bnb_config,
-        "dtype": torch.bfloat16,
-        "trust_remote_code": True,
-    },
+    # Decides plus haut, sur la config du depot : sur un checkpoint deja
+    # quantifie il n'y a PAS de `quantization_config` la-dedans, parce que
+    # `from_pretrained` l'ignorerait (voir le point 1 du docstring).
+    model_init_kwargs=model_init_kwargs,
 )
 
 peft_config = LoraConfig(
@@ -267,7 +322,7 @@ peft_config = LoraConfig(
 )
 
 trainer = SFTTrainer(
-    model=BASE_MODEL,
+    model=TRAIN_BASE_MODEL,
     train_dataset=train_dataset,
     # INCONDITIONNEL : `None if SMOKE` privait la repetition generale du seul
     # pas qui explose (voir per_device_eval_batch_size dans SFTConfig).
@@ -281,7 +336,7 @@ trainer.train()
 # INCONDITIONNEL, et avant toute publication. Deux pannes distinctes :
 # - en fumee, `max_steps=5` avec `save_steps=250` ne declenche AUCUN
 #   checkpoint : sans cette ligne, `output_dir` reste vide et la conversion
-#   GGUF du probe echoue apres le pull de 18 Go et les ~54 Go de safetensors ;
+#   GGUF du probe echoue apres le pull de 18 Go et les 22,4 Go du checkpoint ;
 # - sur le run reel, si la publication explicite de la fin echoue (401), 25 h
 #   payees ne survivraient que dans le dernier checkpoint a 250 pas.
 # `save_model()` n'ecrit QUE sur disque : `push_to_hub` est faux dans la
