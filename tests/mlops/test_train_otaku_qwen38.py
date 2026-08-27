@@ -869,6 +869,73 @@ def test_the_spec_names_the_recipe_the_script_actually_implements():
     ), "la spec ne nomme pas la pile reellement utilisee"
 
 
+def _spec_callout(title: str) -> str:
+    """L'encadré `>` dont la première ligne porte `title`, aplati.
+
+    Aplati parce qu'une phrase coupée en deux lignes ne doit pas faire passer
+    un garde pour une absence."""
+    spec = SPEC_PATH.read_text(encoding="utf-8")
+    lines = spec.splitlines()
+    for index, line in enumerate(lines):
+        if line.lstrip().startswith(">") and title in line:
+            block = []
+            while index < len(lines) and lines[index].lstrip().startswith(">"):
+                block.append(lines[index].lstrip().lstrip(">").strip())
+                index += 1
+            return " ".join(" ".join(block).split())
+    raise AssertionError(f"aucun encadré « {title} » dans {SPEC_PATH.name}")
+
+
+def test_the_spec_does_not_still_call_the_prequantized_start_unapplied():
+    """L'encadré disait « Non appliqué à ce jour », et donnait pour raison que
+    l'interaction avec le `BitsAndBytesConfig` demandait ses propres tests. Elle
+    les a. Une spec qui dit encore « non appliqué » fait replanifier un travail
+    déjà fait — et fait douter de ce que le script fait vraiment."""
+    callout = _spec_callout("Point de départ")
+
+    assert (
+        "non appliqué" not in callout.lower()
+    ), "la spec décrit encore le point de départ pré-quantifié comme à faire"
+
+
+def test_the_spec_names_the_starting_point_the_script_actually_loads():
+    """Pas « un checkpoint 4-bit » : CELUI que la recette charge. Sinon la spec
+    et le script peuvent diverger sans que rien ne le dise."""
+    callout = _spec_callout("Point de départ")
+
+    assert (
+        _training_base_default() in callout
+    ), f"la spec ne nomme pas le point de départ réel ({_training_base_default()})"
+    assert "22,4 Go" in callout, "la taille réelle du téléchargement n'y est pas"
+
+
+def test_the_spec_records_why_no_bitsandbytes_config_is_passed():
+    """Le fait est contre-intuitif — ni erreur ni fusion, un écrasement
+    silencieux — et c'est lui qui justifie la forme de `model_init_kwargs`.
+    Non écrit, il sera « corrigé » par le prochain lecteur qui trouvera
+    suspecte l'absence de config de quantification."""
+    callout = _spec_callout("Point de départ")
+
+    assert "BitsAndBytesConfig" in callout
+    assert "ignor" in callout.lower(), (
+        "la spec ne dit pas ce que transformers FAIT du config passé : sans "
+        "ça, l'absence de BitsAndBytesConfig se lit comme un oubli."
+    )
+
+
+def test_the_spec_says_the_gguf_path_keeps_the_full_weights_config():
+    """`convert_lora_to_gguf.py` lit la config du dépôt `--base`. Rien n'a
+    prouvé qu'il accepte une config bnb-4bit : ce chemin reste sur les poids
+    pleins, et ce n'est pas un oubli."""
+    callout = _spec_callout("Point de départ")
+
+    assert "convert_lora_to_gguf" in callout, (
+        "la spec ne dit pas que le chemin d'export garde la config de poids "
+        "pleins : quelqu'un alignera les deux dépôts en croyant corriger une "
+        "incohérence."
+    )
+
+
 def test_the_spec_does_not_keep_vram_numbers_from_another_stack():
     """Le KV mesure sur L4 a num_ctx 4096 est de 256 Mio. La spec en annoncait
     1,0 Gio -- quatre fois trop -- et batissait son budget dessus."""

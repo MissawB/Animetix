@@ -125,16 +125,46 @@ bitsandbytes en 4-bit NF4, `gradient_checkpointing`, lot par device de 1
 > le premier checkpoint.
 
 > **Point de départ : partir du 4-bit déjà quantifié, pas des poids pleins.**
-> La recette charge aujourd'hui `Qwen/Qwen3.8-27B` et quantifie à la volée —
-> ce qui tire **~54 Go** de poids bf16 pour n'en garder qu'un quart. Unsloth
-> publie [`unsloth/Qwen3.8-27B-unsloth-bnb-4bit`](https://huggingface.co/unsloth/Qwen3.8-27B-unsloth-bnb-4bit),
-> mesuré à **22,4 Go**, prévu pour exactement cet usage.
+> **Appliqué le 2026-08-27.** La recette chargeait `Qwen/Qwen3.8-27B` et
+> quantifiait à la volée — ce qui tirait **~54 Go** de poids bf16 pour n'en
+> garder qu'un quart. Elle part maintenant de
+> [`unsloth/Qwen3.8-27B-unsloth-bnb-4bit`](https://huggingface.co/unsloth/Qwen3.8-27B-unsloth-bnb-4bit),
+> **22,4 Go** — la taille réelle du téléchargement de la base. Le gain n'est pas
+> que du temps : il conditionne l'accès aux plateformes dont le stockage est
+> contraint.
 >
-> Le gain n'est pas que du temps de téléchargement : il conditionne l'accès aux
-> plateformes dont le stockage est contraint. **Non appliqué à ce jour** — le
-> changement n'est pas cosmétique, un point de départ pré-quantifié ne se
-> combine pas avec le `BitsAndBytesConfig` que `model_init_kwargs` passe
-> actuellement, et cette interaction demande ses propres tests.
+> L'interaction qui rendait ce changement non trivial a été **mesurée, pas
+> supposée** (`tests/mlops/test_base_quantization.py` appelle la fonction que
+> `from_pretrained` appelle) : quand le checkpoint porte déjà un
+> `quantization_config` et qu'on lui passe en plus un `BitsAndBytesConfig`,
+> `transformers` **n'échoue pas et ne fusionne pas — il ignore celui qu'on
+> passe** et garde celui du checkpoint, avec pour seule trace un
+> `warnings.warn` (`transformers/quantizers/auto.py`,
+> `merge_quantization_configs`). Continuer à le passer décrirait donc une
+> quantification qui ne serait jamais appliquée. `model_init_kwargs` ne le porte
+> plus, et la décision se prend sur la config **réelle** du dépôt
+> (`scripts/training/base_quantization.py`), pas sur son nom — un dépôt peut
+> s'appeler `-4bit` sans l'être.
+>
+> L'adaptateur ne change pas de forme : `bitsandbytes` remplace `nn.Linear` par
+> `bnb.nn.Linear4bit` **sous le même nom**
+> (`transformers/integrations/bitsandbytes.py`, `_replace_with_bnb_linear`),
+> donc `target_modules` matche à l'identique — la tour langage, jamais les blocs
+> vision fusionnés — et les clés de `adapter_model.safetensors` sont les mêmes
+> qu'avec les poids pleins.
+>
+> **Ce qui NE change PAS : le chemin d'export.** `convert_lora_to_gguf.py` lit
+> la config et le tokenizer du dépôt passé en `--base` pour mapper les noms de
+> tenseurs. Rien n'a prouvé qu'il accepte une config bnb-4bit (elle porte un
+> `quantization_config` et des `llm_int8_skip_modules` que cette chaîne ne lui a
+> jamais donnés à lire), et le probe local qui a tranché le mécanisme l'a fait
+> sur une config de poids **pleins**. `export_otaku_adapter.sh` et les deux
+> probes gardent donc `Qwen/Qwen3.8-27B`. Ce n'est pas une incohérence à
+> aligner : les deux dépôts ont deux rôles distincts, et c'est pour ça que la
+> variable d'entraînement s'appelle désormais `TRAIN_BASE_MODEL` — un
+> `BASE_MODEL` posé dans l'environnement est **refusé**, pas interprété au
+> hasard. Pour aligner un jour les deux, il faudrait d'abord mesurer le
+> convertisseur sur la config 4-bit.
 
 Le script d'entraînement est **versionné dans le dépôt**, sous
 `scripts/training/train_otaku_qwen38.py`, pas tapé dans un notebook. C'est ce
