@@ -112,13 +112,21 @@ export const ExplorerShelf: React.FC = () => {
 
         <div className="relative flex flex-col gap-8 p-8 md:flex-row md:items-center md:gap-6 md:p-12">
           <div className="relative z-20 min-w-0 md:max-w-sm lg:max-w-md">
-            {/* `h3` et non `h2` : le titre de rubrique est au-dessus, celui-ci
-                lui est subordonné. */}
-            <h3 className="font-manga text-2xl font-black uppercase italic tracking-tight text-surface-text lg:text-3xl">
+            {/* La carte parle une AUTRE langue que ses voisines.
+                Elles crient toutes en Montserrat 900, italique, capitales — la
+                voix du jeu, une accroche de couverture shonen. Le catalogue ne
+                se joue pas, il se consulte : il prend donc l'Inter du corps de
+                texte, en bas-de-casse et sans italique, comme un ouvrage de
+                référence. C'est la seule carte de cette page qu'on lise au lieu
+                de la frapper.
+
+                `h3` et non `h2` : le titre de rubrique est au-dessus, celui-ci
+                lui est subordonné — et il ne reprend pas le point coloré, qui
+                est le motif de ce titre-là. */}
+            <h3 className="text-[26px] font-extrabold leading-[1.15] tracking-[-0.02em] text-surface-text lg:text-[32px]">
               {t('home.explorer_title', 'Parcourir toutes les œuvres')}
-              <span className="text-3xl leading-none text-info-ink lg:text-4xl">.</span>
             </h3>
-            <p className="mt-4 text-sm leading-relaxed text-surface-muted">
+            <p className="mt-4 text-[15px] leading-[1.65] text-surface-muted">
               {t(
                 'home.explorer_body',
                 'Filtre par type et par genre, suis une série, ouvre sa fiche pour savoir où la lire.',
@@ -126,7 +134,9 @@ export const ExplorerShelf: React.FC = () => {
             </p>
             {/* Pas de bouton : la carte entière EST le lien. La flèche dit où
                 l'on va sans prétendre être une seconde cible. */}
-            <p className="font-manga mt-6 inline-flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.14em] text-info-ink transition-transform duration-300 group-hover:translate-x-1 motion-reduce:transform-none">
+            {/* Une étiquette, pas une accroche : demi-gras et lettres
+                espacées plutôt que le noir 900 des boutons de jeu. */}
+            <p className="mt-6 inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-info-ink transition-transform duration-300 group-hover:translate-x-1 motion-reduce:transform-none">
               {t('home.explorer_hint', 'Entrer dans le catalogue')}
               <span aria-hidden>&rarr;</span>
             </p>
