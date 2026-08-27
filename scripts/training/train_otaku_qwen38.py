@@ -10,18 +10,48 @@
 #     "trackio",
 #     "bitsandbytes",
 #     "torch",
+#     "huggingface-hub",
 # ]
 # ///
-"""QLoRA SFT of the Otaku expert adapter on Qwen3.8-27B, on a rented GPU box.
+"""QLoRA SFT of the Otaku expert adapter on Qwen3.8-27B.
 
-Launch it directly on the rented machine (no HF Jobs orchestration for this
-run -- the box is already provisioned and billed by the hour). Use `uv run`,
-NOT a bare `python`: the dependencies above live in a PEP 723 `# /// script`
-block, which only uv honours. A bare `python` on a fresh rented box dies in
-`ModuleNotFoundError: torch` -- after the probe has already pulled 18 GB.
+Use `uv run`, NOT a bare `python`: the dependencies above live in a PEP 723
+`# /// script` block, which only uv honours. A bare `python` on a fresh box
+dies in `ModuleNotFoundError: torch` -- after the probe has already pulled
+18 GB.
 
     HF_TOKEN=... SMOKE=1 uv run scripts/training/train_otaku_qwen38.py   # fumee
     HF_TOKEN=... uv run scripts/training/train_otaku_qwen38.py           # reel
+
+    hf jobs uv run --flavor a100-large --timeout 40h --secrets HF_TOKEN \\
+        scripts/training/train_otaku_qwen38.py                           # HF Jobs
+
+LA PLATEFORME EST EPHEMERE, ET CA COMMANDE LA RECETTE DE PUBLICATION.
+Sur Hugging Face Jobs, tout ce qui n'est pas pousse sur le Hub disparait a la
+fin du job -- c'est ecrit noir sur blanc dans
+scripts/deploy/huggingface/hf_train_qwen35.py, et c'est la raison pour
+laquelle la recette d'origine publiait a chaque sauvegarde. Un crash ou un
+depassement de `--timeout` a l'heure 20 d'un run de 15 a 40 h perdrait les
+20 heures : aucun checkpoint ne survit a la machine.
+
+La correction du 2026-08-27 (`push_to_hub=False`, une seule publication apres
+le garde) etait juste pour une VM louee, ou les checkpoints survivent sur
+disque. Sur un job ephemere, elle transforme chaque panne en perte totale.
+
+D'ou DEUX depots, et la separation est tout le mecanisme :
+
+- QUARANTAINE (`hub_repos.quarantine_repo(HUB_MODEL_ID)`) : `push_to_hub=True`,
+  `hub_strategy="checkpoint"`. Les checkpoints y vont PENDANT l'entrainement,
+  avec l'etat de l'optimiseur, donc une reprise en est vraiment une. Rien n'y
+  est promis, et sa carte le dit. Le garde de sante ne la protege pas ; c'est
+  le sens du mot quarantaine.
+- CANONIQUE (`MissawB/otaku-qwen38-27b-adapter`) : CE SCRIPT NE L'ECRIT
+  JAMAIS. Il n'est atteint que par scripts/training/export_otaku_adapter.sh,
+  APRES le GO de la barriere d'evaluation -- la seule mesure qui regarde le
+  COMPORTEMENT (corruption, exactitude, divergence d'avec le stock).
+
+Le garde de sante garde donc son role entier : il arrete la chaine, donc il
+protege le depot canonique, qui n'est atteint qu'au bout de cette chaine.
 
 Two things this script used to get wrong, both of which silently produced an
 adapter nobody could serve:
@@ -72,21 +102,17 @@ L'adaptateur produit ne change pas de forme pour autant : bitsandbytes remplace
 `model._modules[name] = bnb.nn.Linear4bit(...)`), donc `target_modules` matche
 a l'identique et les cles de `adapter_model.safetensors` sont les memes.
 
-CE QUE LA BARRIERE NE PROTEGE PAS -- a lire avant de faire confiance au Hub.
-La publication de la fin de ce script envoie l'adaptateur PEFT vers
-MissawB/otaku-qwen38-27b-adapter. Elle est protegee par le garde de sante
-(NaN/Inf, adaptateur inerte), qui tourne juste avant -- mais PAS par la
-barriere d'evaluation : celle-ci ne tourne qu'ensuite, sur la machine louee,
-et c'est elle seule qui mesure le COMPORTEMENT (corruption, exactitude,
-divergence d'avec le stock). Elle commande le `hf upload` du GGUF et le tag
-servi (scripts/training/export_otaku_adapter.sh), pas ce push-ci.
+CE QUI EST PUBLIE PENDANT L'ENTRAINEMENT, ET CE QUE CE N'EST PAS.
+Tout ce que ce script pousse va en QUARANTAINE, y compris avant le garde de
+sante : c'est voulu. Un checkpoint NaN en quarantaine est une trace, pas un
+artefact -- il permet de reprendre, de diagnostiquer, et de ne pas repayer 20 h
+de GPU. Ce projet a deja laisse un adaptateur corrompu publie pendant des
+mois parce que rien, sur le depot, ne disait ce qu'il valait : la carte de la
+quarantaine le dit maintenant en premiere ligne (hub_repos.quarantine_readme).
 
-Autrement dit : « rien n'est publie avant le GO » est vrai du GGUF et du tag,
-FAUX de l'adaptateur PEFT. Le depot HF peut donc contenir, dans le meme
-depot, un adaptateur qu'aucune barriere comportementale n'a valide. Ce projet
-a deja laisse un adaptateur corrompu publie pendant des mois : ne pas lire
-MissawB/otaku-qwen38-27b-adapter comme un artefact valide tant que la
-barriere n'a pas rendu GO, et le retirer si elle rend NO-GO.
+« Rien n'est publie avant le GO » redevient vrai du depot canonique -- au sens
+strict, verifie en executant l'export sous doublures
+(tests/mlops/test_quarantine_promotion.py).
 
 """
 
@@ -96,6 +122,7 @@ import os
 import torch
 import trackio
 from datasets import load_dataset
+from huggingface_hub import HfApi
 from peft import LoraConfig
 from transformers import AutoConfig
 from trl import SFTConfig, SFTTrainer
@@ -118,6 +145,9 @@ if os.getenv("BASE_MODEL"):
         "Renommer l'intention avant de relancer."
     )
 DATASET = os.getenv("DATASET", "MissawB/otaku-expert-dataset")
+# Le depot CANONIQUE. Ce script ne l'ecrit jamais : il n'est ici que pour
+# nommer la destination d'apres-GO dans la carte de quarantaine, et pour en
+# deriver le nom du depot de quarantaine (voir juste en dessous).
 HUB_MODEL_ID = os.getenv("HUB_MODEL_ID", "MissawB/otaku-qwen38-27b-adapter")
 # A smoke run proves the model loads, the collator accepts our text-only
 # samples and a step runs -- before committing to the 25h real run. On a
@@ -135,6 +165,14 @@ SMOKE = os.getenv("SMOKE", "").strip().lower() in ("1", "true", "yes")
 # pas deux constantes qu'un garde regex doit maintenir egales.
 from base_quantization import build_model_init_kwargs  # noqa: E402
 from held_out import held_out_path, refuse_to_clobber  # noqa: E402
+
+# Le nom de la quarantaine se DERIVE du depot canonique, dans un seul fichier.
+# Recopie ici, il divergerait au premier renommage de HUB_MODEL_ID -- et
+# l'export promouvrait depuis un depot que personne n'alimente, sans qu'aucune
+# erreur ne parle.
+from hub_repos import publish_quarantine_readme, quarantine_repo  # noqa: E402
+
+QUARANTINE_REPO = quarantine_repo(HUB_MODEL_ID)
 
 # Chemin DISTINCT en fumee. `probe_ollama_adapter.sh` lance ce script en
 # SMOKE=1, et le jeu retenu d'un run de fumee n'en est pas un : c'est un split
@@ -236,24 +274,68 @@ with open(HELD_OUT_PATH, "w", encoding="utf-8") as fh:
         fh.write(json.dumps(row, ensure_ascii=False) + "\n")
 print(f"   jeu retenu persiste dans {HELD_OUT_PATH}")
 
+hf_api = HfApi(token=HF_TOKEN)
+
+# --- QUARANTAINE : le depot existe et se denonce AVANT le premier pas ------
+#
+# Le creer ici, et pas au premier `_push_from_checkpoint`, n'est pas une
+# coquetterie. Si transformers le cree lui-meme a l'heure 4, il le cree NU :
+# un depot qui contient `adapter_model.safetensors` et rien qui dise ce qu'il
+# vaut. C'est exactement la forme sous laquelle un adaptateur corrompu est
+# reste utilisable pendant des mois dans ce projet. Et si le job meurt a
+# l'heure 3, c'est cette carte-la -- la seule -- qui survit avec les poids.
+#
+# Le jeu retenu part avec : il est ecrit sur le disque de la machine
+# d'entrainement, lui aussi ephemere. Sans lui, la barriere lancee ailleurs
+# s'arrete en HeldOutUnusable APRES la conversion GGUF.
+if not SMOKE:
+    hf_api.create_repo(QUARANTINE_REPO, repo_type="model", private=True, exist_ok=True)
+    publish_quarantine_readme(hf_api, HUB_MODEL_ID, QUARANTINE_REPO)
+    if os.path.exists(HELD_OUT_PATH):
+        hf_api.upload_file(
+            path_or_fileobj=HELD_OUT_PATH,
+            path_in_repo=os.path.basename(HELD_OUT_PATH),
+            repo_id=QUARANTINE_REPO,
+            repo_type="model",
+            commit_message="Jeu retenu de la barriere d'evaluation",
+        )
+    print(f"Quarantaine prete : {QUARANTINE_REPO} (contenu NON valide)")
+# --- fin quarantaine ---
+
 config = SFTConfig(
     output_dir="otaku-qwen38-27b-adapter",
-    # JAMAIS de publication automatique. `transformers` publie a DEUX endroits
-    # quand `push_to_hub` est vrai, tous deux AVANT le garde de sante :
-    #   - a chaque checkpoint (`_push_from_checkpoint`, saute uniquement en
-    #     hub_strategy END) : pas 250, 500, 750, soit des heures avant la fin ;
-    #   - dans `Trainer.save_model()` appele par l'utilisateur
-    #     (`_internal_call=False` -> `push_to_hub("Model save")`) -- et ce
-    #     script appelle `save_model()` JUSTE AVANT le garde.
-    # Avec `push_to_hub=True`, le commentaire du garde plus bas etait donc faux :
-    # un adaptateur divergent atteignait le Hub quand meme. La publication est
-    # desormais un appel EXPLICITE, apres le verdict (voir la fin du fichier).
-    push_to_hub=False,
-    hub_model_id=HUB_MODEL_ID,
+    # PUBLICATION AUTOMATIQUE, ET ELLE VISE LA QUARANTAINE.
+    #
+    # `transformers` publie a deux endroits quand `push_to_hub` est vrai, tous
+    # deux AVANT le garde de sante : a chaque checkpoint
+    # (`_push_from_checkpoint`) et dans le `save_model()` explicite
+    # (`_internal_call=False` -> `push_to_hub("Model save")`). C'est
+    # precisement pour ca que `hub_model_id` n'est PAS le depot canonique : la
+    # destination de tout ce qui part avant le verdict doit etre un depot dont
+    # personne n'attend qu'il soit valide.
+    #
+    # La fumee ne pousse rien : elle tourne sans jeton d'ecriture
+    # (probe_ollama_adapter.sh), et cinq pas d'entrainement n'ont rien a faire
+    # dans la quarantaine.
+    push_to_hub=not SMOKE,
+    hub_model_id=QUARANTINE_REPO,
     hub_token=HF_TOKEN,
-    # Sans effet tant que push_to_hub reste faux : garde de defense en
-    # profondeur si quelqu'un le rallume un jour.
-    hub_strategy="end",
+    # "checkpoint", PAS "every_save" -- et l'ecart n'est pas cosmetique.
+    # `_push_from_checkpoint` envoie `output_dir` avec
+    # `ignore_patterns=["_*", "checkpoint-*"]` : en `every_save`, ce qui atteint
+    # le Hub, ce sont les seuls fichiers de modelisation. Ni `optimizer.pt`, ni
+    # `scheduler.pt`, ni `trainer_state.json`, ni l'etat des RNG. Reprendre
+    # depuis ca, c'est repartir avec les poids de l'adaptateur, un Adam remis a
+    # zero et un scheduler de LR relance depuis le debut -- une reprise qui a
+    # l'air d'en etre une. Seules CHECKPOINT et ALL_CHECKPOINTS poussent le
+    # dossier complet ; CHECKPOINT l'ecrit sous `last-checkpoint`.
+    hub_strategy="checkpoint",
+    # `_push_from_checkpoint` RENONCE au push quand le precedent n'est pas
+    # termine et que ceci est faux -- le defaut. Sur un dossier de checkpoint
+    # de plusieurs Go, la quarantaine se retrouverait avec un etat plus vieux
+    # que ce que le log laisse croire, sans un mot. On paie l'attente : c'est
+    # le prix d'un checkpoint qui existe vraiment.
+    hub_always_push=True,
     num_train_epochs=1,
     max_steps=5 if SMOKE else -1,
     # 27B en 4-bit sur A100 40 Go : le lot par device descend, l'accumulation
@@ -342,10 +424,22 @@ trainer.train()
 #   GGUF du probe echoue apres le pull de 18 Go et les 22,4 Go du checkpoint ;
 # - sur le run reel, si la publication explicite de la fin echoue (401), 25 h
 #   payees ne survivraient que dans le dernier checkpoint a 250 pas.
-# `save_model()` n'ecrit QUE sur disque : `push_to_hub` est faux dans la
-# config, precisement pour que cet appel-ci ne publie rien (voir SFTConfig).
+# Hors fumee, cet appel PUBLIE aussi -- vers la QUARANTAINE
+# (`_internal_call=False` avec `push_to_hub=True`). C'est voulu : ce qui part
+# avant le verdict va dans un depot dont rien n'est promis.
 trainer.save_model()
 print(f"Adaptateur ecrit dans {config.output_dir}")
+
+# REPOSER LA CARTE, tout de suite, avant meme le verdict.
+# `Trainer.push_to_hub()` -- que `save_model()` vient d'appeler -- passe par
+# `create_model_card()`, qui ECRASE `README.md` dans `output_dir`
+# (`open(model_card_filepath, "w")`, transformers/trainer.py) avant d'envoyer
+# le dossier. Sans cette ligne, la carte de quarantaine posee avant
+# l'entrainement vient d'etre remplacee par la carte generique de TRL, et le
+# depot a cesse de se denoncer -- en silence, et precisement sur les chemins
+# d'echec qui sortent en SystemExit quelques lignes plus bas.
+if not SMOKE:
+    publish_quarantine_readme(hf_api, HUB_MODEL_ID, QUARANTINE_REPO)
 
 # Garde de sante AVANT toute publication. Un pas d'entrainement divergent
 # produit un adaptateur qui se convertit et se charge sans la moindre erreur
@@ -387,24 +481,35 @@ if not sanity["sane"]:
     )
     raise SystemExit(
         f"Adaptateur divergent : NaN/Inf dans {bad}. "
-        "Publication refusee -- voir scripts/training/check_adapter_sane.py."
+        f"La chaine s'arrete ici : {HUB_MODEL_ID} n'est PAS atteint. Le "
+        f"checkpoint reste en quarantaine ({QUARANTINE_REPO}) pour "
+        "diagnostic -- voir scripts/training/check_adapter_sane.py."
     )
 if sanity["all_lora_b_zero"]:
     raise SystemExit(
         f"Adaptateur inerte : les {sanity['lora_b_count']} lora_B sont "
         "entierement nuls apres entrainement -- rien n'a ete appris. "
-        "Publication refusee ; relire le rapport ci-dessus, puis la config "
-        "LoRA (target_modules, learning_rate, gradient checkpointing)."
+        f"La chaine s'arrete ici : {HUB_MODEL_ID} n'est PAS atteint, le "
+        f"checkpoint reste en quarantaine ({QUARANTINE_REPO}). Relire le "
+        "rapport ci-dessus, puis la config LoRA (target_modules, "
+        "learning_rate, gradient checkpointing)."
     )
 
 if not SMOKE:
-    # La SEULE publication du script, et elle est ici : apres le garde, jamais
-    # avant. `Trainer.push_to_hub()` fonctionne malgre `push_to_hub=False` dans
-    # la config -- il appelle `init_hf_repo(token=self.args.hub_token)` lui-meme
-    # quand le depot n'a pas ete initialise (transformers/trainer.py,
-    # « In case the user calls this method with args.push_to_hub = False »).
-    print(f"Pushing adapter to {HUB_MODEL_ID}...")
+    # Derniere poussee vers la QUARANTAINE, apres le garde. Le depot canonique
+    # n'est PAS ecrit ici et ne peut pas l'etre : `hub_model_id` est la
+    # quarantaine (voir SFTConfig). La promotion vers HUB_MODEL_ID appartient a
+    # scripts/training/export_otaku_adapter.sh, apres le GO de la barriere.
+    print(f"Pushing adapter to {QUARANTINE_REPO} (quarantaine)...")
     trainer.push_to_hub()
+    # ET ON REPOSE LA CARTE : ce push vient, lui aussi, de passer par
+    # `create_model_card()`. C'est le dernier ecrasement possible, donc le
+    # dernier endroit ou la reposer.
+    publish_quarantine_readme(hf_api, HUB_MODEL_ID, QUARANTINE_REPO)
 
 trackio.finish()
-print("Done.")
+print(
+    f"Done. Adaptateur en QUARANTAINE : {QUARANTINE_REPO} -- non valide.\n"
+    f"  Promotion vers {HUB_MODEL_ID} : uniquement apres un GO de\n"
+    "  scripts/training/export_otaku_adapter.sh."
+)

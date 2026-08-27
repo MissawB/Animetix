@@ -23,6 +23,7 @@ Il n'importe QUE la bibliotheque standard : la barriere ne fait que des
 requetes HTTP, elle n'a aucune raison d'installer torch/trl/datasets.
 """
 
+import argparse
 import json
 import os
 import random
@@ -152,3 +153,25 @@ def resolve_held_out(path, count: int, seed: int = 0) -> list[str]:
             "fichier complet, ou baisser --held-out-samples sciemment."
         )
     return prompts
+
+
+def main(argv=None) -> int:
+    """Le nom du fichier, pour les scripts shell.
+
+    `export_otaku_adapter.sh` doit savoir sous quel nom le jeu retenu voyage
+    avec l'adaptateur en quarantaine. Le recopier la-bas creerait une seconde
+    constante a maintenir egale -- exactement ce que ce module existe pour
+    eviter.
+    """
+    parser = argparse.ArgumentParser(description="Le jeu retenu, nomme une fois.")
+    parser.add_argument("--print-default-name", action="store_true")
+    args = parser.parse_args(argv)
+    if args.print_default_name:
+        print(HELD_OUT_DEFAULT)
+        return 0
+    parser.print_help()
+    return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

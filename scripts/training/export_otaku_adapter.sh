@@ -53,9 +53,58 @@ for _segment in $_base_segments; do
 done
 WORK="${WORK:-/workspace/export}"
 OUT="${OUT:-./otaku-adapter.gguf}"
+# LE DEPOT CANONIQUE. Ce script est le SEUL chemin du depot qui l'ecrive, et il
+# ne le fait qu'apres un GO de la barriere (voir la fin du fichier).
 REPO="${REPO:-MissawB/otaku-qwen38-27b-adapter}"
 
 : "${HF_TOKEN:?HF_TOKEN absent -- le CLI hf est en svc-n8n (lecture seule), il faut le jeton d ecriture MissawB}"
+
+REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+
+# Le nom de la quarantaine est DERIVE du canonique, par le meme code que le
+# script d'entrainement (scripts/training/hub_repos.py). Le recopier ici
+# donnerait deux constantes a maintenir egales : au premier renommage de REPO,
+# on promouvrait depuis un depot que personne n'alimente -- et `hf download`
+# sur un depot vide echoue d'une facon qui ne ressemble en rien a un
+# renommage.
+QUARANTINE_REPO="${QUARANTINE_REPO:-$(python "$REPO_ROOT/scripts/training/hub_repos.py" --quarantine "$REPO")}"
+
+mkdir -p "$WORK"
+
+# ---------------------------------------------------------------------------
+# D'OU VIENT L'ADAPTATEUR -- et ce script le DIT.
+#
+# L'hypothese d'origine (« l'adaptateur est dans ./otaku-qwen38-27b-adapter »)
+# tenait sur une VM louee, ou l'export tournait sur la machine d'entrainement.
+# Sur Hugging Face Jobs, l'entrainement est un job EPHEMERE : son disque
+# n'existe plus quand l'export demarre, et l'export tourne ailleurs -- un autre
+# job, ou ce poste. Le repli est le depot de quarantaine, ou les checkpoints
+# ont ete pousses pendant l'entrainement.
+#
+# Le dire a voix haute n'est pas decoratif : convertir le mauvais adaptateur
+# (celui d'un run precedent reste sur le disque) produit un GGUF qui se
+# convertit, se charge et repond -- et la barriere mesurerait l'autre run.
+# ---------------------------------------------------------------------------
+if [ -f "$ADAPTER_DIR/adapter_model.safetensors" ]; then
+  echo "Adaptateur : LOCAL ($ADAPTER_DIR)"
+else
+  echo "Adaptateur : QUARANTAINE ($QUARANTINE_REPO)"
+  echo "  Aucun adaptateur local dans $ADAPTER_DIR : l entrainement a tourne"
+  echo "  ailleurs (job HF Jobs ephemere, ou machine deja rendue)."
+  ADAPTER_DIR="$WORK/adapter-from-quarantine"
+  hf download "$QUARANTINE_REPO" --local-dir "$ADAPTER_DIR"
+  echo "  Recupere dans $ADAPTER_DIR"
+fi
+
+# Le jeu retenu voyage avec l'adaptateur : lui aussi est ecrit sur le disque
+# ephemere de l'entrainement. Sans lui, la barriere s'arrete en
+# HeldOutUnusable APRES la conversion GGUF et l'enregistrement des tags. Le nom
+# du fichier est demande a held_out.py, seul endroit qui le connaisse.
+HELD_OUT_NAME="$(python "$REPO_ROOT/scripts/training/held_out.py" --print-default-name)"
+if [ -z "${HELD_OUT_PATH:-}" ] && [ -f "$ADAPTER_DIR/$HELD_OUT_NAME" ]; then
+  HELD_OUT_PATH="$ADAPTER_DIR/$HELD_OUT_NAME"
+  echo "Jeu retenu : livre avec l adaptateur ($HELD_OUT_PATH)"
+fi
 
 # Garde de sante AVANT la conversion GGUF. Un pas d'entrainement divergent
 # produit un adaptateur que convert_lora_to_gguf.py, ollama create et ollama
@@ -63,7 +112,10 @@ REPO="${REPO:-MissawB/otaku-qwen38-27b-adapter}"
 # charabia -- verifie le 2026-08-26 sur un adaptateur public (8 tenseurs NaN,
 # couche 7, attention q/k/v/o). Inutile de convertir puis publier un
 # adaptateur empoisonne.
-REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+#
+# Il tourne ICI meme si l'adaptateur vient de la quarantaine : celle-ci
+# n'est protegee par aucun garde, c'est le sens du mot. Un checkpoint NaN peut
+# parfaitement s'y trouver.
 # --trained : ce script ne voit QUE des adaptateurs post-entrainement. Dans
 # ce mode, des lora_B tous nuls cessent d etre un avertissement (etat normal
 # a l initialisation PEFT) et deviennent un ECHEC -- ils signifient que rien
@@ -115,16 +167,38 @@ GATE_ARGS=()
 [ -n "${HELD_OUT_PATH:-}" ] && GATE_ARGS+=(--held-out "$HELD_OUT_PATH")
 if ! python "$REPO_ROOT/scripts/training/evaluate_otaku_adapter.py" "${GATE_ARGS[@]}"; then
   echo "" >&2
-  echo "NO-GO : publication du GGUF refusee." >&2
-  echo "  L'adaptateur est converti ($OUT) et les deux tags sont enregistres :" >&2
-  echo "  on peut relire le verdict ci-dessus et rejouer la barriere seule." >&2
+  echo "NO-GO : rien n est promu." >&2
+  echo "  Le depot canonique $REPO n a PAS ete touche -- ni par ce script, ni" >&2
+  echo "  par l entrainement, qui ne peut pas l atteindre." >&2
   echo "" >&2
-  echo "  ATTENTION -- « rien n'a ete publie » serait FAUX. L'adaptateur PEFT" >&2
-  echo "  est deja sur $REPO : scripts/training/train_otaku_qwen38.py l'y" >&2
-  echo "  pousse a la fin de l'entrainement, avant toute barriere" >&2
-  echo "  comportementale. Ce garde-ci protege le GGUF et le tag servi, pas le" >&2
-  echo "  depot HF. Sur ce NO-GO, retirer ou marquer $REPO." >&2
+  echo "  OU EST L ARTEFACT : en quarantaine, sur $QUARANTINE_REPO." >&2
+  echo "  CE QU IL N EST PAS : valide. Aucune barriere comportementale ne l a" >&2
+  echo "  accepte ; la carte de ce depot le dit en premiere ligne. Ne pas le" >&2
+  echo "  servir, ne pas le baker dans une image." >&2
+  echo "" >&2
+  echo "  Localement : le GGUF est converti ($OUT) et les deux tags Ollama" >&2
+  echo "  sont enregistres -- on peut relire le verdict ci-dessus et rejouer" >&2
+  echo "  la barriere seule sans repayer la conversion." >&2
   exit 1
 fi
 
+# ---------------------------------------------------------------------------
+# GO. C'est ICI, et nulle part ailleurs dans le depot, que le depot canonique
+# est ecrit.
+#
+# 1. PROMOTION de l'adaptateur PEFT, de la quarantaine vers le canonique.
+#    --exclude n'est pas une precaution de style : la carte de la quarantaine
+#    dit « ce contenu n a PAS passe la barriere et ne doit pas etre servi ».
+#    Promue telle quelle, elle ferait du depot canonique un depot qui se
+#    declare invalide, et le prochain lecteur ne saurait plus lequel des deux
+#    croire. Le jeu retenu ne monte pas non plus : le publier a cote de
+#    l'artefact invite a l'entrainer dessus au tour suivant.
+# 2. Le GGUF, que le service consomme.
+# ---------------------------------------------------------------------------
+echo ""
+echo "GO : promotion de $QUARANTINE_REPO vers $REPO"
+HF_TOKEN="$HF_TOKEN" hf upload "$REPO" "$ADAPTER_DIR" . \
+  --exclude "README.md" "checkpoint-*" "last-checkpoint*" "$HELD_OUT_NAME" \
+  --commit-message "Promotion depuis $QUARANTINE_REPO apres GO de la barriere"
 HF_TOKEN="$HF_TOKEN" hf upload "$REPO" "$OUT" "$(basename "$OUT")"
+echo "Promu : $REPO (adaptateur PEFT + $(basename "$OUT"))"

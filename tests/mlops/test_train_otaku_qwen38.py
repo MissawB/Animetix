@@ -6,6 +6,7 @@ exactement ce qui s'est passé en juillet.
 """
 
 import ast
+import os
 import pathlib
 import re
 import subprocess
@@ -858,24 +859,30 @@ def _value(expr: str, smoke: bool):
     return eval(expr.strip(), {"__builtins__": {}}, {"SMOKE": smoke})  # noqa: S307
 
 
-def test_the_trainer_never_publishes_on_its_own():
-    """`push_to_hub=True` rend la publication automatique : a chaque
-    checkpoint ET dans le save_model() qui precede le garde."""
+def test_the_trainers_automatic_publication_targets_the_quarantine():
+    """RONDE 4 (2026-08-27) -- ce garde disait le contraire, et il avait
+    raison tant que l'entrainement tournait sur une VM louee.
+
+    Il exigeait `push_to_hub=False` : avec `True`, transformers publie a chaque
+    checkpoint ET dans le `save_model()` qui precede le garde de sante, donc un
+    adaptateur divergent atteignait le Hub. Sur Hugging Face Jobs, dont
+    l'environnement est EPHEMERE, cette meme regle transforme tout crash en
+    perte totale du run -- rien ne survit a la fin du job.
+
+    L'invariant qui remplace celui-la n'est pas « on ne publie pas », c'est
+    « ce qui part avant le verdict ne va PAS dans le depot canonique ». Il est
+    mesure en executant le bloc de config (les kwargs REELS, pas une chaine) :
+    voir tests/mlops/test_quarantine_promotion.py, qui couvre aussi
+    hub_strategy et hub_always_push."""
     config_block = _config_block()
-    push = re.search(r"push_to_hub=(?P<expr>[^,\n]+)", config_block)
-    assert push, "push_to_hub a disparu de la config"
-    for smoke in (True, False):
-        assert _value(push.group("expr"), smoke) is False, (
-            "push_to_hub est vrai dans la config : transformers publie a chaque "
-            "checkpoint et dans le save_model() explicite -- des heures avant "
-            "que le garde NaN ne tourne."
-        )
-    strategy = re.search(r'hub_strategy="(?P<v>[^"]+)"', config_block)
-    if strategy:
-        assert strategy.group("v") == "end", (
-            "hub_strategy publie des checkpoints intermediaires : un adaptateur "
-            "divergent atteint le Hub avant le garde."
-        )
+    destination = re.search(r"hub_model_id=(?P<expr>[^,\n]+)", config_block)
+    assert destination, "hub_model_id a disparu de la config"
+    assert destination.group("expr").strip() != "HUB_MODEL_ID", (
+        "la publication automatique de transformers vise le depot CANONIQUE. "
+        "Elle a lieu a chaque checkpoint et dans le save_model() qui precede "
+        "le garde de sante : le depot canonique serait atteint sans GO."
+    )
+    assert "QUARANTINE" in destination.group("expr")
 
 
 def test_the_only_publication_happens_after_the_sanity_verdict():
@@ -1229,6 +1236,18 @@ def _execute_guard_tail(sanity: dict, smoke: bool = False):
         "config": types.SimpleNamespace(output_dir="fake-adapter-dir"),
         "SMOKE": smoke,
         "HUB_MODEL_ID": "MissawB/fake-adapter",
+        # Depuis la quarantaine (2026-08-27) : la queue repose la carte du
+        # depot apres chaque publication, parce que `create_model_card()`
+        # l'ecrase. Voir tests/mlops/test_quarantine_promotion.py.
+        "QUARANTINE_REPO": "MissawB/fake-adapter-quarantine",
+        "hf_api": types.SimpleNamespace(
+            create_repo=lambda repo_id, **kw: events.append(("create_repo", repo_id)),
+            upload_file=lambda **kw: events.append(("upload_file", kw.get("repo_id"))),
+        ),
+        "publish_quarantine_readme": lambda api, canonical, quarantine: events.append(
+            ("readme", quarantine)
+        ),
+        "os": os,
         "trackio": types.SimpleNamespace(
             finish=lambda: events.append(("trackio.finish", None))
         ),
@@ -1334,18 +1353,20 @@ def test_the_smoke_run_publishes_nothing():
     assert ("save_model", None) in events
 
 
-# --- Ce que la barrière NE protège PAS ------------------------------------
+# --- Ce que la barrière protège, et où le dire -----------------------------
 #
-# Ronde 2 (2026-08-27). `trainer.push_to_hub()` envoie l'adaptateur PEFT vers
-# `MissawB/otaku-qwen38-27b-adapter` à la fin de l'entraînement — donc AVANT
-# toute barrière comportementale, et dans le même dépôt que le `hf upload` du
-# GGUF que l'export, lui, conditionne au GO.
+# Ronde 2 (2026-08-27) : `trainer.push_to_hub()` envoyait l'adaptateur PEFT
+# vers `MissawB/otaku-qwen38-27b-adapter` à la fin de l'entraînement, donc
+# AVANT toute barrière comportementale et dans le même dépôt que le GGUF
+# publié plus tard sous condition de GO. La limite était documentée, faute de
+# mieux.
 #
-# Le garde NaN et le refus d'adaptateur inerte protègent cette publication-là.
-# La barrière d'évaluation, non : elle protège le GGUF et le tag servi. Dire
-# « rien n'est publié avant le GO » n'est donc pas littéralement vrai, et ce
-# dépôt a déjà laissé un adaptateur corrompu publié pendant des mois. La limite
-# doit être écrite là où on la lit, pas seulement connue.
+# Ronde 4 (2026-08-27) : elle ne l'est plus, elle est corrigée. Le dépôt
+# canonique n'est atteint que par l'export, après un GO — mesuré en exécutant
+# l'export sous doublures (tests/mlops/test_quarantine_promotion.py). Ce qui
+# reste à garder ici, c'est que les DEUX dépôts soient nommés là où on les
+# lit : un lecteur qui tombe sur la quarantaine sans savoir ce qu'elle est
+# refait l'erreur de juillet.
 
 
 def _script_docstring() -> str:
@@ -1353,17 +1374,18 @@ def _script_docstring() -> str:
     return SCRIPT[start : SCRIPT.index('"""', start + 3)]
 
 
-def test_the_script_says_what_the_gate_does_not_protect():
+def test_the_script_says_which_repo_it_can_and_cannot_reach():
     # Aplati : la limite est un paragraphe, et un retour a la ligne au milieu
     # d'une phrase ne doit pas faire passer le garde pour une absence.
     flat = " ".join(_script_docstring().split())
-    assert HUB_REPO_NAME in flat, "le docstring ne nomme pas le depot concerne"
-    assert re.search(r"PAS par la barri|pas .{0,60}barri", flat, re.IGNORECASE), (
-        "le docstring ne dit pas que l'adaptateur PEFT part sur le Hub sans "
-        "passer par la barriere comportementale : quelqu'un lira le depot HF "
-        "comme un artefact valide."
+    assert HUB_REPO_NAME in flat, "le docstring ne nomme pas le depot canonique"
+    assert re.search(r"quarantaine", flat, re.IGNORECASE), (
+        "le docstring ne dit pas ou vont les checkpoints : quelqu'un lira le "
+        "depot de quarantaine comme un artefact valide."
     )
-    assert "artefact valide" in flat
+    assert re.search(r"NE L'ECRIT\s+JAMAIS|jamais", flat), (
+        "le docstring ne dit pas que ce script n'ecrit jamais le depot " "canonique."
+    )
 
 
 def test_the_spec_says_it_too():
@@ -1375,16 +1397,21 @@ def test_the_spec_says_it_too():
     )
 
 
-def test_the_export_no_go_message_does_not_overclaim():
-    """« Rien n'a ete publie » etait faux : l'adaptateur PEFT y est deja."""
+def test_the_export_no_go_message_names_both_repos():
+    """« Rien n'a ete publie » etait faux tant que l'entrainement poussait sur
+    le depot canonique. C'est vrai maintenant -- mais le message doit encore
+    dire OU se trouve l'artefact, sans quoi personne ne le retrouve."""
     export = (REPO_ROOT / "scripts" / "training" / "export_otaku_adapter.sh").read_text(
         encoding="utf-8"
     )
     no_go = export[export.index("NO-GO") :]
-    assert HUB_REPO_NAME in no_go or "adaptateur PEFT" in no_go, (
-        "le message de NO-GO ne rappelle pas que l'adaptateur PEFT est deja "
-        "sur le Hub, publie par le script d'entrainement."
+    assert "QUARANTINE_REPO" in no_go, (
+        "le message de NO-GO ne dit pas ou l'artefact se trouve (en "
+        "quarantaine) : il devient introuvable."
     )
+    assert (
+        "$REPO" in no_go
+    ), "le message de NO-GO ne nomme pas le depot canonique reste intact."
 
 
 def test_the_fake_sanity_matches_what_scan_adapter_really_returns(tmp_path):
