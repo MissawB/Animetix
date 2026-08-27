@@ -1,7 +1,6 @@
 import React from 'react';
 import { HeroSection } from './features/home/components/HeroSection';
 import { SoloChallenges } from './features/home/components/SoloChallenges';
-import { WorldBossBanner } from './features/home/components/WorldBossBanner';
 import { MultiplayerModes } from './features/home/components/MultiplayerModes';
 import { ExplorerShelf } from './features/home/components/ExplorerShelf';
 import { CreativeForge } from './features/home/components/CreativeForge';
@@ -22,7 +21,6 @@ const App: React.FC = () => {
       </div>
       <div className="max-w-[1840px] mx-auto px-6 md:px-14 pb-24 mt-12 bg-surface-bg rounded-[3rem] shadow-2xl border border-surface-text/5">
         <SoloChallenges />
-        <WorldBossBanner />
         <MultiplayerModes />
         {/* Après les jeux, avant la création : on cesse de jouer, on part
             chercher une œuvre. */}
