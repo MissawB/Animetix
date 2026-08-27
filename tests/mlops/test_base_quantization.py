@@ -17,6 +17,7 @@ Ce fichier mesure ce fait sur la pile INSTALLEE plutot que de le supposer, puis
 verifie la decision qu'on en tire.
 """
 
+import pathlib
 import textwrap
 import types
 import warnings
@@ -178,3 +179,122 @@ def test_the_compute_dtype_travels_with_the_rest_in_both_cases():
         kwargs = build_model_init_kwargs(base_config, torch.bfloat16)
         assert kwargs["dtype"] == torch.bfloat16
         assert kwargs["trust_remote_code"] is True
+
+
+# --- Un LoRA entraine sur du 4-bit s'applique-t-il a la meme architecture ? --
+#
+# La question n'est pas rhetorique : c'est elle qui decide si l'adaptateur
+# publie pourra etre converti en GGUF contre la config de poids PLEINS que
+# `export_otaku_adapter.sh` donne a `convert_lora_to_gguf.py`. Si les noms de
+# modules ciblables changeaient entre les deux points de depart, le
+# convertisseur ne saurait plus a quoi rattacher les tenseurs -- et rien en
+# aval ne le dirait (ce depot a deja vu convert + ollama create + ollama run
+# sortir tous en code 0 sur un adaptateur inutilisable).
+#
+# On la tranche ICI, sans GPU : `replace_with_bnb_linear` s'execute sur CPU, et
+# `get_peft_model` rend les cles reelles de l'etat sauvegarde.
+
+
+def _script_target_modules() -> list:
+    """Les `target_modules` REELS de la recette, lus dans son AST -- pas une
+    liste recopiee qui divergerait au premier changement."""
+    import ast
+
+    script = (
+        pathlib.Path(__file__).resolve().parents[2]
+        / "scripts"
+        / "training"
+        / "train_otaku_qwen38.py"
+    ).read_text(encoding="utf-8")
+    for node in ast.walk(ast.parse(script)):
+        if (
+            isinstance(node, ast.Call)
+            and getattr(node.func, "id", None) == "LoraConfig"
+        ):
+            for keyword in node.keywords:
+                if keyword.arg == "target_modules":
+                    return [element.value for element in keyword.value.elts]
+    raise AssertionError("LoraConfig(target_modules=...) introuvable dans la recette")
+
+
+def _adapter_keys(model, target_modules):
+    from peft import LoraConfig, get_peft_model
+
+    peft_model = get_peft_model(
+        model, LoraConfig(r=4, target_modules=target_modules, task_type=None)
+    )
+    return sorted(key for key in peft_model.state_dict() if "lora_" in key)
+
+
+def _toy_model(target_modules):
+    import torch.nn as nn
+
+    class Block(nn.Module):
+        def __init__(self):
+            super().__init__()
+            for name in target_modules:
+                setattr(self, name, nn.Linear(8, 8))
+            # Les noms fusionnes de la tour vision, qui ne doivent JAMAIS etre
+            # matches par la recette.
+            self.qkv = nn.Linear(8, 24)
+            self.linear_fc1 = nn.Linear(8, 8)
+
+    class Model(nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.layers = nn.ModuleList([Block()])
+            self.lm_head = nn.Linear(8, 8)
+
+    return Model()
+
+
+def test_the_adapter_keys_are_the_same_on_4bit_and_on_full_weights():
+    """Reponse mesuree : `bitsandbytes` remplace `nn.Linear` par
+    `bnb.nn.Linear4bit` SOUS LE MEME NOM
+    (`transformers/integrations/bitsandbytes.py` :
+    `model._modules[name] = bnb.nn.Linear4bit(...)`), donc `target_modules`
+    matche a l'identique et l'etat sauvegarde porte les memes cles. C'est ce
+    qui rend l'adaptateur convertible contre la config de poids pleins que
+    `export_otaku_adapter.sh` passe a convert_lora_to_gguf.py."""
+    from transformers import BitsAndBytesConfig
+    from transformers.integrations.bitsandbytes import replace_with_bnb_linear
+
+    targets = _script_target_modules()
+
+    on_full_weights = _adapter_keys(_toy_model(targets), targets)
+
+    quantized = _toy_model(targets)
+    quantized = replace_with_bnb_linear(
+        quantized,
+        modules_to_not_convert=["lm_head"],
+        quantization_config=BitsAndBytesConfig(
+            load_in_4bit=True,
+            bnb_4bit_quant_type="nf4",
+            llm_int8_skip_modules=["lm_head"],
+        ),
+    )
+    # Anti-vacuite : sans ca, un `replace_with_bnb_linear` devenu sans effet
+    # ferait passer le test en comparant deux fois le meme modele.
+    replaced = {
+        type(module).__name__
+        for name, module in quantized.named_modules()
+        if name.endswith(tuple(targets))
+    }
+    assert replaced == {"Linear4bit"}, (
+        "les modules cibles n'ont pas ete quantifies : la comparaison "
+        f"ci-dessous ne prouverait rien ({replaced})."
+    )
+
+    on_4bit = _adapter_keys(quantized, targets)
+
+    assert on_full_weights == on_4bit, (
+        "les cles de l'adaptateur different selon le point de depart : "
+        "convert_lora_to_gguf.py ne saurait plus a quoi rattacher les "
+        "tenseurs, et rien en aval ne le dirait.\n"
+        f"poids pleins : {on_full_weights}\n4-bit        : {on_4bit}"
+    )
+    assert on_4bit, "aucune cle LoRA : le harnais ne mesure rien"
+    # Et la tour vision reste hors du LoRA, des deux cotes.
+    assert not any(
+        fragment in key for key in on_4bit for fragment in (".qkv.", ".linear_fc1.")
+    ), "la recette matche des modules fusionnes de la tour vision"
