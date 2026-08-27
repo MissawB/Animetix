@@ -17,7 +17,7 @@
 #
 # Ordre des etapes : le PAS CHER et l'INCONNU d'abord. L'outillage de conversion
 # (deux minutes) porte le risque neuf du plan ; l'entrainement de fumee coute
-# ~54 Go de telechargement et une heure de GPU. Un echec cher devient gratuit.
+# 22,4 Go de telechargement et une heure de GPU. Un echec cher devient gratuit.
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -48,6 +48,9 @@ BASE_TAG="${BASE_TAG:-$(_arg_from_dockerfile OLLAMA_MODEL qwen3.8:27b)}"
 # Depot HF de la meme base, distinct de BASE_TAG : convert_lora_to_gguf.py attend
 # un repertoire au format HF (config.json, tokenizer), pas un tag Ollama -- les
 # deux-points de BASE_TAG n'y sont d'ailleurs pas valides comme identifiant.
+# Distinct AUSSI du point de depart de l'entrainement, qui est un checkpoint
+# deja quantifie sous TRAIN_BASE_MODEL : voir la note de
+# scripts/training/export_otaku_adapter.sh.
 BASE_MODEL="${BASE_MODEL:-Qwen/Qwen3.8-27B}"
 WORK="${WORK:-/workspace/probe}"
 # Le script d'entrainement (Task 2) ecrit son adaptateur dans ./otaku-qwen38-27b-adapter
@@ -89,7 +92,7 @@ command -v uv >/dev/null 2>&1 || { echo "ERREUR: uv introuvable apres installati
 
 echo "== 2. Outillage de conversion GGUF (le risque neuf, deux minutes) =="
 # `git clone --depth 1` prend le master DU JOUR : c'est ici que vit l'inconnu du
-# plan, pas dans l'entrainement. On le paie avant les ~54 Go de l'etape 4.
+# plan, pas dans l'entrainement. On le paie avant les 22,4 Go de l'etape 4.
 git clone --depth 1 https://github.com/ggml-org/llama.cpp "$WORK/llama.cpp"
 pip install -r "$WORK/llama.cpp/requirements/requirements-convert_lora_to_gguf.txt"
 # Telechargement config-only : convert_lora_to_gguf.py ne lit du repertoire

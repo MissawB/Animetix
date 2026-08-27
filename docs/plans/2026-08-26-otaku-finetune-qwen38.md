@@ -115,7 +115,7 @@ ayant coûté un échec tardif dans la revue :
   **avertit sans échouer** ;
 - le volet loué : l'outillage de conversion — clone de llama.cpp, config HF —
   passe **avant** l'entraînement de fumée : le risque neuf coûte deux minutes,
-  l'entraînement coûte ~54 Go et une heure de GPU. Le contrôle d'architecture
+  l'entraînement coûte 22,4 Go et une heure de GPU. Le contrôle d'architecture
   qui vivait ici en a été retiré : le volet local le prouve déjà gratuitement,
   le refaire sur la machine louée paierait pour redécouvrir une réponse connue ;
 - l'entraînement de fumée (volet loué) est lancé par **`uv run`**, seul à
@@ -279,6 +279,13 @@ Expected: FAIL — `FileNotFoundError: scripts/training/train_otaku_qwen38.py`
 Copier `scripts/deploy/huggingface/hf_train_qwen35.py` et appliquer exactement
 ces changements, en conservant tout le reste (la fonction `to_messages`, les
 deux invites système, la configuration NF4, la `LoraConfig`) :
+
+> **Superseded le 2026-08-27 (voir l'encadré « Point de départ » de la spec).**
+> La recette part désormais du checkpoint déjà quantifié
+> `unsloth/Qwen3.8-27B-unsloth-bnb-4bit` (22,4 Go au lieu de ~54), sous la
+> variable `TRAIN_BASE_MODEL` — `BASE_MODEL` reste le dépôt de poids pleins que
+> `convert_lora_to_gguf.py` consomme. Le bloc ci-dessous est conservé tel qu'il
+> a été planifié ; ne pas le réappliquer.
 
 ```python
 BASE_MODEL = os.getenv("BASE_MODEL", "Qwen/Qwen3.8-27B")

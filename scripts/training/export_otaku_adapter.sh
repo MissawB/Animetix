@@ -13,6 +13,18 @@ ADAPTER_DIR="${ADAPTER_DIR:-./otaku-qwen38-27b-adapter}"
 # pas ici -- ni chemin local, ni identifiant de depot HF valide (les deux-points
 # n'y sont pas acceptes) -- mais ce script ne lance jamais Ollama et n'a donc
 # pas besoin d'un tel tag.
+#
+# CE N'EST PLUS LE DEPOT SUR LEQUEL ON ENTRAINE. train_otaku_qwen38.py part
+# depuis le 2026-08-27 d'un checkpoint deja quantifie
+# (unsloth/Qwen3.8-27B-unsloth-bnb-4bit, 22,4 Go au lieu de ~54), sous la
+# variable TRAIN_BASE_MODEL. Ici on garde les poids PLEINS parce que rien n'a
+# prouve que convert_lora_to_gguf.py sache lire une config bnb-4bit (elle porte
+# un quantization_config et des llm_int8_skip_modules qu'il n'a jamais eu a
+# lire dans cette chaine), et parce que le probe local a tranche le mecanisme
+# sur une config de poids pleins. L'adaptateur, lui, s'applique aux deux : les
+# noms de modules sont identiques (bitsandbytes remplace nn.Linear par
+# Linear4bit SOUS LE MEME NOM). Ne pas "aligner" les deux variables sans avoir
+# d'abord mesure le convertisseur sur la config 4-bit.
 BASE_MODEL="${BASE_MODEL:-Qwen/Qwen3.8-27B}"
 WORK="${WORK:-/workspace/export}"
 OUT="${OUT:-./otaku-adapter.gguf}"
