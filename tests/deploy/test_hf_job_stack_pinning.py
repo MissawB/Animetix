@@ -16,10 +16,11 @@ GPU qui paie la difference.
 
 CE QU'UN EPINGLAGE STRICT GARDE, ET CE QU'IL NE GARDE PAS.
 Il garde la REPRODUCTIBILITE : le run relance dans trois mois execute la meme
-recette. Il garde surtout la VALIDITE DES FAITS PORTEURS -- quatre
-comportements de `transformers` fondent des decisions de la recette (quel
-depot recoit les checkpoints, quand le garde de sante s'execute, si le
-`BitsAndBytesConfig` passe sert a quelque chose). Ces faits ont ete mesures
+recette. Il garde surtout la VALIDITE DES FAITS PORTEURS -- cinq
+comportements de `transformers` et de `trl` fondent des decisions de la
+recette (quel depot recoit les checkpoints, quand le garde de sante
+s'execute, si le `BitsAndBytesConfig` passe sert a quelque chose, et d'ou le
+tokenizer tire sa permission de code distant). Ces faits ont ete mesures
 sur une pile precise ; desserrer l'epinglage, c'est garder les decisions en
 perdant les mesures qui les justifiaient.
 

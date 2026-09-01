@@ -1,7 +1,7 @@
 {
   "_comment": "La pile que le job Otaku resout, et le verdict de la derniere mesure faite dessus. Ce fichier n'est pas de la documentation : tests/deploy/test_hf_job_stack_pinning.py le confronte aux blocs PEP 723 et a verify_job_stack.py, et rougit au premier ecart. Bouger un pin sans relancer la sonde casse la suite.",
-  "measured_at": "2026-09-01",
-  "measured_how": "job CPU Hugging Face pour les versions resolues, puis lecture des sources aux tags epingles (github.com/huggingface/{transformers,trl,peft,datasets,huggingface_hub}) pour les signatures et les quatre faits porteurs.",
+  "measured_at": "2026-09-02",
+  "measured_how": "job CPU Hugging Face pour les versions resolues, puis lecture des sources aux tags epingles (github.com/huggingface/{transformers,trl,peft,datasets,huggingface_hub}) pour les signatures et les cinq faits porteurs. Le 2026-09-02, ajout du fait trl the_processor_permission_comes_only_from_the_config, lu verbatim dans trl/trainer/sft_trainer.py au tag v1.12.0.",
   "versions": {
     "trl": "1.12.0",
     "transformers": "5.16.1",
@@ -15,6 +15,14 @@
     "trackio": "0.37.0"
   },
   "facts": {
+    "the_processor_permission_comes_only_from_the_config": {
+      "claim": "trl 1.12.0 lit trust_remote_code a deux endroits qui ne se valent pas : model_init_kwargs.setdefault(...) laisse gagner le True que build_model_init_kwargs pose deja pour les POIDS, tandis que AutoProcessor ne recoit que args.trust_remote_code -- False par defaut. Fonde la ligne trust_remote_code=True de SFTConfig dans la recette : sans elle, le modele est charge avec du code distant et le tokenizer sans, et l'ecart ne se voit qu'au chargement, sur un job deja parti.",
+      "module": "trl.trainer.sft_trainer",
+      "evidence": [
+        "model_init_kwargs.setdefault(\"trust_remote_code\", args.trust_remote_code)",
+        "get_config_model_id(model.config), trust_remote_code=args.trust_remote_code"
+      ]
+    },
     "a_passed_bnb_config_is_ignored": {
       "claim": "Quand le checkpoint porte deja un quantization_config, merge_quantization_configs ne recopie RIEN du BitsAndBytesConfig passe (absent de LOADING_ATTRIBUTES_CONFIG_TYPES) et se contente d'un warnings.warn. Fonde la decision de scripts/training/base_quantization.py.",
       "module": "transformers.quantizers.auto",

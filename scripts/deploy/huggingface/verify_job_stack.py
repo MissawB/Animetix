@@ -43,8 +43,8 @@ donc dans la locale du poste (cp1252 ici). Un accent partirait deforme.
 
 CE QU'IL MESURE, ET CE QU'IL NE MESURE PAS.
 Il mesure ce qui se lit sans GPU : les versions resolues, les arguments que
-les configs ACCEPTENT, et les quatre faits porteurs dans la source de
-`transformers`. Il ne mesure pas ce qui demande des poids -- le pic memoire
+les configs ACCEPTENT, et les cinq faits porteurs dans la source de
+`transformers` et de `trl`. Il ne mesure pas ce qui demande des poids -- le pic memoire
 d'une evaluation, le comportement de bitsandbytes sur A100, la convergence.
 Ces choses-la, seul le run de fumee les voit.
 """
@@ -75,10 +75,28 @@ PINNED = {
     "safetensors": "0.8.0",
 }
 
-# Les quatre faits porteurs. `evidence` porte des EXTRAITS de source, pas des
+# Les cinq faits porteurs. `evidence` porte des EXTRAITS de source, pas des
 # resumes : un resume ne se re-cherche pas, un extrait si. C'est la difference
 # entre un fait mesure et un fait raconte.
 FACTS = {
+    "the_processor_permission_comes_only_from_the_config": {
+        # Le seul fait porteur qui vienne de `trl` et non de `transformers`.
+        # trl 1.12.0 lit `trust_remote_code` a DEUX endroits qui ne se valent
+        # pas : `setdefault` laisse gagner ce que `model_init_kwargs` porte
+        # deja (donc le True de base_quantization.build_model_init_kwargs)
+        # pour les POIDS, tandis que le processeur ne lit que
+        # `args.trust_remote_code` -- False par defaut. Sans
+        # `trust_remote_code=True` dans SFTConfig, la recette demanderait du
+        # code distant pour le modele et le refuserait pour le tokenizer.
+        # Si `setdefault` devenait une affectation seche, ou si le processeur
+        # se mettait a lire model_init_kwargs, la ligne de la recette
+        # changerait de sens : c'est pour ca que ce fait se re-mesure.
+        "module": "trl.trainer.sft_trainer",
+        "evidence": [
+            'model_init_kwargs.setdefault("trust_remote_code", args.trust_remote_code)',
+            "get_config_model_id(model.config), trust_remote_code=args.trust_remote_code",
+        ],
+    },
     "a_passed_bnb_config_is_ignored": {
         "module": "transformers.quantizers.auto",
         "evidence": [
@@ -113,6 +131,7 @@ FACTS = {
 CALL_SITES = {
     "trl:SFTConfig": [
         "output_dir",
+        "trust_remote_code",
         "push_to_hub",
         "hub_model_id",
         "hub_token",

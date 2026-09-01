@@ -841,6 +841,55 @@ def test_the_smoke_run_exercises_at_least_one_evaluation():
     assert "eval_dataset=eval_dataset" in trainer_block
 
 
+# --- Le modèle et le tokenizer doivent avoir la MÊME permission -----------
+#
+# Mesuré dans trl 1.12.0 (`trl/trainer/sft_trainer.py`, la version que le job
+# épingle) : `SFTConfig` y a gagné un champ `trust_remote_code`, à `False` par
+# défaut, et le trainer s'en sert à DEUX endroits qui ne se valent plus :
+#
+#     model_init_kwargs.setdefault("trust_remote_code", args.trust_remote_code)
+#     ...
+#     processing_class = AutoProcessor.from_pretrained(
+#         get_config_model_id(model.config), trust_remote_code=args.trust_remote_code
+#     )
+#
+# `setdefault` : la valeur que `base_quantization.build_model_init_kwargs`
+# pose l'emporte pour le MODÈLE. Le processeur, lui, ne lit que
+# `args.trust_remote_code` — donc `False` tant que la config ne le pose pas.
+# La recette demanderait alors du code distant pour les poids et le
+# refuserait pour le tokenizer : une incohérence qui ne se voit qu'au
+# chargement, sur un job déjà parti.
+
+
+def test_the_processor_gets_the_same_remote_code_permission_as_the_model():
+    """Une seule intention, deux chemins : ils doivent dire la même chose.
+
+    Le garde lit la permission RÉELLE que `build_model_init_kwargs` accorde au
+    modèle (pas une constante recopiée) et exige que `SFTConfig` accorde la
+    même — c'est la seule que verra `AutoProcessor`."""
+    import types
+
+    from scripts.training.base_quantization import build_model_init_kwargs
+
+    for_the_model = build_model_init_kwargs(types.SimpleNamespace(), "bfloat16")[
+        "trust_remote_code"
+    ]
+
+    config_block = _config_block()
+    match = re.search(r"trust_remote_code=(?P<expr>[^,\n]+)", config_block)
+    assert match, (
+        "SFTConfig ne pose pas `trust_remote_code` : trl 1.12 le laisse à "
+        f"False et charge le tokenizer sans, alors que le modèle est chargé "
+        f"avec {for_the_model!r}."
+    )
+    for_the_processor = ast.literal_eval(match.group("expr").strip())
+    assert for_the_processor == for_the_model, (
+        f"le modèle est chargé avec trust_remote_code={for_the_model!r} et le "
+        f"tokenizer avec {for_the_processor!r} : une seule intention, deux "
+        "réponses."
+    )
+
+
 # --- La montée du LR doit avoir un sens dans les DEUX régimes -------------
 #
 # `warmup_ratio=0.1` a tué le run de fumée du 2026-09-01 : transformers 5.x a

@@ -312,6 +312,18 @@ if not SMOKE:
 
 config = SFTConfig(
     output_dir="otaku-qwen38-27b-adapter",
+    # LE MODELE ET LE TOKENIZER DOIVENT AVOIR LA MEME PERMISSION.
+    # `model_init_kwargs` en porte deja un (build_model_init_kwargs), et il
+    # l'emporte pour les POIDS : trl fait
+    # `model_init_kwargs.setdefault("trust_remote_code", args.trust_remote_code)`.
+    # Mais le processeur, lui, ne lit que la config :
+    # `AutoProcessor.from_pretrained(..., trust_remote_code=args.trust_remote_code)`
+    # (trl 1.12.0, sft_trainer.py -- le champ est apparu dans SFTConfig avec
+    # cette version, a False par defaut). Sans cette ligne, la recette demande
+    # du code distant pour les poids et le refuse pour le tokenizer : une
+    # seule intention, deux reponses, et l'ecart ne se voit qu'au chargement,
+    # sur un job deja parti.
+    trust_remote_code=True,
     # PUBLICATION AUTOMATIQUE, ET ELLE VISE LA QUARANTAINE.
     #
     # `transformers` publie a deux endroits quand `push_to_hub` est vrai, tous
