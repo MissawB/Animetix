@@ -1,16 +1,24 @@
 #!/usr/bin/env python3
 # /// script
 # requires-python = ">=3.10"
+# # EPINGLAGE STRICT : les memes dix versions que
+# # scripts/deploy/huggingface/hf_job_entrypoint.py, dont le docstring dit
+# # pourquoi. Ce bloc-ci est INERTE sur HF Jobs (uv ne lit que celui du
+# # fichier LANCE) mais actif pour un `uv run` local. Les laisser diverger,
+# # c'est faire repeter au run local une autre recette que celle du job --
+# # exactement le defaut que le run de fumee du 2026-09-01 a paye.
+# # tests/deploy/test_hf_job_stack_pinning.py garde l'egalite des deux blocs.
 # dependencies = [
-#     "trl>=0.12.0",
-#     "peft>=0.7.0",
-#     "transformers>=4.57.0",
-#     "accelerate>=0.24.0",
-#     "datasets",
-#     "trackio",
-#     "bitsandbytes",
-#     "torch",
-#     "huggingface-hub",
+#     "trl==1.12.0",
+#     "peft==0.20.0",
+#     "transformers==5.16.1",
+#     "accelerate==1.14.0",
+#     "datasets==5.0.1",
+#     "trackio==0.37.0",
+#     "bitsandbytes==0.50.2",
+#     "torch==2.13.0",
+#     "huggingface-hub==1.29.0",
+#     "safetensors==0.8.0",
 # ]
 # ///
 """QLoRA SFT of the Otaku expert adapter on Qwen3.8-27B.
@@ -362,7 +370,28 @@ config = SFTConfig(
     max_length=4096,
     gradient_checkpointing=True,
     learning_rate=2e-4,
-    warmup_ratio=0.1,
+    # `warmup_ratio=0.1` ici a tue le run de fumee du 2026-09-01 :
+    # `SFTConfig.__init__() got an unexpected keyword argument`. transformers
+    # 5.x a FONDU les deux arguments en un seul, et `warmup_steps` y est
+    # desormais un `float` qui porte les deux sens (training_args.py,
+    # `get_warmup_steps`) :
+    #
+    #     int(self.warmup_steps) if self.warmup_steps >= 1
+    #     else math.ceil(num_training_steps * self.warmup_steps)
+    #
+    # La branche `< 1` est mot pour mot l'ancien
+    # `math.ceil(num_training_steps * self.warmup_ratio)` de 4.57. Donc 0.1
+    # n'est pas une approximation du reglage precedent : c'est LE MEME calcul.
+    #
+    # Et c'est pour ca qu'on garde le RATIO plutot que de coder un nombre de
+    # pas. Un nombre de pas n'a de sens que dans un seul regime : 120 pas de
+    # montee (les ~10 % d'une epoque) sur un run de 25 h, c'est vingt-quatre
+    # fois `max_steps=5` en fumee -- le LR n'atteindrait jamais sa valeur de
+    # croisiere et la repetition generale n'exercerait pas le meme scheduler
+    # que le run reel. Le ratio suit la longueur du run, et le `ceil` garantit
+    # au moins UN pas de montee meme en fumee (ceil(5 * 0.1) = 1) : c'est
+    # exactement la borne qu'un int() aurait perdue.
+    warmup_steps=0.1,
     lr_scheduler_type="cosine",
     logging_steps=10,
     save_strategy="steps",

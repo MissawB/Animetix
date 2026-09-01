@@ -1,0 +1,54 @@
+{
+  "_comment": "La pile que le job Otaku resout, et le verdict de la derniere mesure faite dessus. Ce fichier n'est pas de la documentation : tests/deploy/test_hf_job_stack_pinning.py le confronte aux blocs PEP 723 et a verify_job_stack.py, et rougit au premier ecart. Bouger un pin sans relancer la sonde casse la suite.",
+  "measured_at": "2026-09-01",
+  "measured_how": "job CPU Hugging Face pour les versions resolues, puis lecture des sources aux tags epingles (github.com/huggingface/{transformers,trl,peft,datasets,huggingface_hub}) pour les signatures et les quatre faits porteurs.",
+  "versions": {
+    "trl": "1.12.0",
+    "transformers": "5.16.1",
+    "peft": "0.20.0",
+    "accelerate": "1.14.0",
+    "datasets": "5.0.1",
+    "bitsandbytes": "0.50.2",
+    "torch": "2.13.0",
+    "huggingface-hub": "1.29.0",
+    "safetensors": "0.8.0",
+    "trackio": "0.37.0"
+  },
+  "facts": {
+    "a_passed_bnb_config_is_ignored": {
+      "claim": "Quand le checkpoint porte deja un quantization_config, merge_quantization_configs ne recopie RIEN du BitsAndBytesConfig passe (absent de LOADING_ATTRIBUTES_CONFIG_TYPES) et se contente d'un warnings.warn. Fonde la decision de scripts/training/base_quantization.py.",
+      "module": "transformers.quantizers.auto",
+      "evidence": [
+        "already has a `quantization_config` attribute",
+        "LOADING_ATTRIBUTES_CONFIG_TYPES"
+      ]
+    },
+    "save_model_publishes_when_push_to_hub_is_set": {
+      "claim": "Trainer.save_model() publie de lui-meme quand push_to_hub est vrai. Fonde le choix d'un hub_model_id de QUARANTAINE plutot que le depot canonique : ce qui part avant le garde de sante ne doit atteindre qu'un depot dont rien n'est promis.",
+      "module": "transformers.trainer",
+      "evidence": [
+        "if self.args.push_to_hub and not _internal_call:"
+      ]
+    },
+    "checkpoint_pushes_exclude_the_checkpoint_directory": {
+      "claim": "_push_from_checkpoint exclut checkpoint-* de l'upload, donc hub_strategy='every_save' ne pousse PAS l'etat de l'optimiseur ; et sans hub_always_push, un push est saute en silence quand le precedent est encore en vol. Fonde hub_strategy='checkpoint' et hub_always_push=True.",
+      "module": "transformers.trainer",
+      "evidence": [
+        "ignore_patterns=[\"_*\", f\"{PREFIX_CHECKPOINT_DIR}-*\"]",
+        "if not self.args.hub_always_push and self.push_in_progress is not None"
+      ]
+    },
+    "evaluation_runs_before_saving": {
+      "claim": "_maybe_log_save_evaluate evalue AVANT de sauvegarder. Avec eval_steps et save_steps tous deux a 250, un debordement d'evaluation tombe donc avant le premier checkpoint : des heures payees, zero artefact. Fonde per_device_eval_batch_size=1.",
+      "module": "transformers.trainer",
+      "evidence": [
+        "if self.control.should_evaluate:",
+        "if self.control.should_save:"
+      ]
+    }
+  },
+  "rejected_sft_config_kwargs": [
+    "warmup_ratio"
+  ],
+  "_rejected_comment": "Mesure sur la pile ci-dessus : transformers 5.x a FONDU warmup_ratio dans warmup_steps, qui est desormais un float et interprete une valeur < 1 comme un ratio (get_warmup_steps : int(warmup_steps) si >= 1, sinon ceil(num_training_steps * warmup_steps)). Le run de fumee du 2026-09-01 est mort dessus."
+}

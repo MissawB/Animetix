@@ -1,0 +1,386 @@
+#!/usr/bin/env python3
+# /// script
+# requires-python = ">=3.10"
+# dependencies = [
+#     "trl==1.12.0",
+#     "peft==0.20.0",
+#     "transformers==5.16.1",
+#     "accelerate==1.14.0",
+#     "datasets==5.0.1",
+#     "trackio==0.37.0",
+#     "bitsandbytes==0.50.2",
+#     "torch==2.13.0",
+#     "huggingface-hub==1.29.0",
+#     "safetensors==0.8.0",
+# ]
+# ///
+"""Re-mesure, sur la PILE DU JOB, les faits dont la recette Otaku depend.
+
+POURQUOI CE FICHIER EXISTE.
+Les gardes de `tests/mlops/` etablissent des faits en lisant la source
+installee dans `.venv` : transformers 4.57.6, trl 0.12.1. Le job resout
+transformers 5.16.1 et trl 1.12.0 -- deux sauts de version MAJEURE. Un test
+vert sur le poste de developpement ne dit donc rien de l'environnement qui
+paie 25 heures de GPU. C'est ainsi que `warmup_ratio` a survecu a une suite
+entierement verte jusqu'a mourir dans le premier job (`SFTConfig.__init__()
+got an unexpected keyword argument`).
+
+COMMENT L'UTILISER.
+Avant chaque campagne, et apres tout changement d'un pin :
+
+    hf jobs uv run --flavor cpu-basic --secrets HF_TOKEN \\
+        scripts/deploy/huggingface/verify_job_stack.py
+
+C'est un job CPU de quelques minutes : il ne charge aucun poids, ne
+telecharge aucun modele, n'ecrit rien sur le Hub. Il resout la pile epinglee,
+imprime les versions REELLEMENT resolues, et sort non nul au premier ecart.
+Le verdict se reporte ensuite dans `job_stack.json`, que
+`tests/deploy/test_hf_job_stack_pinning.py` confronte a ce fichier.
+
+CE FICHIER EST EN ASCII PUR, comme `hf_job_entrypoint.py` et pour la meme
+raison : `hf jobs uv run` lit le script avec `open(path, "r")` sans encodage,
+donc dans la locale du poste (cp1252 ici). Un accent partirait deforme.
+
+CE QU'IL MESURE, ET CE QU'IL NE MESURE PAS.
+Il mesure ce qui se lit sans GPU : les versions resolues, les arguments que
+les configs ACCEPTENT, et les quatre faits porteurs dans la source de
+`transformers`. Il ne mesure pas ce qui demande des poids -- le pic memoire
+d'une evaluation, le comportement de bitsandbytes sur A100, la convergence.
+Ces choses-la, seul le run de fumee les voit.
+"""
+
+import dataclasses
+import importlib
+import importlib.metadata
+import inspect
+import pathlib
+import sys
+import warnings
+
+# La pile EXACTE que le bloc PEP 723 ci-dessus epingle. Recopiee ici parce que
+# `hf jobs uv run` ne televerse QUE ce fichier : la sonde ne peut lire ni le
+# manifeste, ni le point d'entree, ni quoi que ce soit du depot. Le seul
+# endroit ou la copie et l'original se croisent est
+# tests/deploy/test_hf_job_stack_pinning.py.
+PINNED = {
+    "trl": "1.12.0",
+    "peft": "0.20.0",
+    "transformers": "5.16.1",
+    "accelerate": "1.14.0",
+    "datasets": "5.0.1",
+    "trackio": "0.37.0",
+    "bitsandbytes": "0.50.2",
+    "torch": "2.13.0",
+    "huggingface-hub": "1.29.0",
+    "safetensors": "0.8.0",
+}
+
+# Les quatre faits porteurs. `evidence` porte des EXTRAITS de source, pas des
+# resumes : un resume ne se re-cherche pas, un extrait si. C'est la difference
+# entre un fait mesure et un fait raconte.
+FACTS = {
+    "a_passed_bnb_config_is_ignored": {
+        "module": "transformers.quantizers.auto",
+        "evidence": [
+            "already has a `quantization_config` attribute",
+            "LOADING_ATTRIBUTES_CONFIG_TYPES",
+        ],
+    },
+    "save_model_publishes_when_push_to_hub_is_set": {
+        "module": "transformers.trainer",
+        "evidence": ["if self.args.push_to_hub and not _internal_call:"],
+    },
+    "checkpoint_pushes_exclude_the_checkpoint_directory": {
+        "module": "transformers.trainer",
+        "evidence": [
+            'ignore_patterns=["_*", f"{PREFIX_CHECKPOINT_DIR}-*"]',
+            "if not self.args.hub_always_push and self.push_in_progress is not None",
+        ],
+    },
+    "evaluation_runs_before_saving": {
+        "module": "transformers.trainer",
+        "evidence": [
+            "if self.control.should_evaluate:",
+            "if self.control.should_save:",
+        ],
+    },
+}
+
+# Tout ce que la recette et le point d'entree passent par mot-cle. La liste
+# est confrontee a l'AST des scripts par
+# tests/deploy/test_hf_job_stack_pinning.py : elle ne peut donc pas prendre du
+# retard sur la recette sans faire rougir la suite locale.
+CALL_SITES = {
+    "trl:SFTConfig": [
+        "output_dir",
+        "push_to_hub",
+        "hub_model_id",
+        "hub_token",
+        "hub_strategy",
+        "hub_always_push",
+        "num_train_epochs",
+        "max_steps",
+        "per_device_train_batch_size",
+        "per_device_eval_batch_size",
+        "gradient_accumulation_steps",
+        "max_length",
+        "gradient_checkpointing",
+        "learning_rate",
+        "warmup_steps",
+        "lr_scheduler_type",
+        "logging_steps",
+        "save_strategy",
+        "save_steps",
+        "save_total_limit",
+        "eval_strategy",
+        "eval_steps",
+        "bf16",
+        "report_to",
+        "project",
+        "run_name",
+        "model_init_kwargs",
+    ],
+    "peft:LoraConfig": [
+        "r",
+        "lora_alpha",
+        "lora_dropout",
+        "bias",
+        "task_type",
+        "target_modules",
+    ],
+    "trl:SFTTrainer": [
+        "model",
+        "train_dataset",
+        "eval_dataset",
+        "peft_config",
+        "args",
+    ],
+    "transformers:BitsAndBytesConfig": [
+        "load_in_4bit",
+        "bnb_4bit_quant_type",
+        "bnb_4bit_use_double_quant",
+        "bnb_4bit_compute_dtype",
+    ],
+    "datasets:load_dataset": ["split"],
+    "datasets:Dataset.map": ["remove_columns"],
+    "datasets:Dataset.train_test_split": ["test_size", "seed"],
+    "transformers:AutoConfig.from_pretrained": ["trust_remote_code", "token"],
+    "huggingface_hub:HfApi": ["token"],
+    "huggingface_hub:HfApi.create_repo": ["repo_type", "private", "exist_ok"],
+    "huggingface_hub:HfApi.upload_file": [
+        "path_or_fileobj",
+        "path_in_repo",
+        "repo_id",
+        "repo_type",
+        "commit_message",
+    ],
+    "huggingface_hub:snapshot_download": [
+        "repo_id",
+        "repo_type",
+        "revision",
+        "token",
+        "allow_patterns",
+    ],
+}
+
+
+class Drift(Exception):
+    """Un ecart entre ce qui a ete mesure et ce que la pile fait maintenant."""
+
+
+def check_versions() -> list:
+    """Les versions REELLEMENT resolues valent-elles les versions epinglees ?
+
+    `uv` peut resoudre autre chose qu'un pin exact -- une contrainte
+    transitive, une roue substituee, un pin qu'on a bouge en oubliant ce
+    fichier. On lit ce qui est INSTALLE, pas ce qui est demande.
+    """
+    problems = []
+    for name, expected in sorted(PINNED.items()):
+        try:
+            found = importlib.metadata.version(name)
+        except importlib.metadata.PackageNotFoundError:
+            problems.append(f"{name} : absent de l'environnement du job")
+            continue
+        status = "ok" if found == expected else "ECART"
+        print(f"  {name:<20} attendu {expected:<10} resolu {found:<10} {status}")
+        if found != expected:
+            problems.append(f"{name} : epingle {expected}, resolu {found}")
+    return problems
+
+
+def check_facts() -> list:
+    """Chaque extrait enregistre se retrouve-t-il dans la source installee ?"""
+    problems = []
+    for key, fact in sorted(FACTS.items()):
+        module = importlib.import_module(fact["module"])
+        source = pathlib.Path(module.__file__).read_text(
+            encoding="utf-8", errors="replace"
+        )
+        missing = [snippet for snippet in fact["evidence"] if snippet not in source]
+        print(f"  {key:<52} {'ok' if not missing else 'ECART'}")
+        for snippet in missing:
+            problems.append(
+                f"{key} : extrait absent de {fact['module']} -- {snippet!r}"
+            )
+    return problems
+
+
+def check_evaluation_precedes_saving() -> list:
+    """L'ORDRE, que la seule presence des deux extraits ne prouve pas.
+
+    C'est lui qui fait qu'un debordement d'evaluation tombe AVANT le premier
+    checkpoint -- donc que des heures payees ne laissent aucun artefact. La
+    recette en tire `per_device_eval_batch_size=1`.
+    """
+    from transformers import trainer as trainer_module
+
+    body = inspect.getsource(trainer_module.Trainer._maybe_log_save_evaluate)
+    evaluate = body.find("if self.control.should_evaluate:")
+    save = body.find("if self.control.should_save:")
+    ok = 0 <= evaluate < save
+    print(f"  evaluation avant sauvegarde{'':<26} {'ok' if ok else 'ECART'}")
+    if not ok:
+        return [
+            "_maybe_log_save_evaluate n'evalue plus avant de sauvegarder "
+            f"(evaluate={evaluate}, save={save}) : relire le choix de "
+            "per_device_eval_batch_size dans la recette."
+        ]
+    return []
+
+
+def check_a_passed_bnb_config_is_really_ignored() -> list:
+    """Le fait EXECUTE, pas seulement lu.
+
+    On appelle ce que `from_pretrained` appelle, avec un config de checkpoint
+    et un config d'appel volontairement differents. Si transformers se mettait
+    a honorer celui qu'on passe, `base_quantization.py` perdrait sa raison
+    d'etre -- et la recette decrirait une quantification appliquee alors
+    qu'elle croit le contraire.
+    """
+    from transformers import BitsAndBytesConfig
+    from transformers.quantizers.auto import AutoHfQuantizer
+
+    from_checkpoint = {
+        "quant_method": "bitsandbytes",
+        "load_in_4bit": True,
+        "load_in_8bit": False,
+        "bnb_4bit_quant_type": "nf4",
+        "bnb_4bit_use_double_quant": True,
+        "bnb_4bit_compute_dtype": "bfloat16",
+    }
+    ours = BitsAndBytesConfig(
+        load_in_4bit=True,
+        bnb_4bit_quant_type="fp4",
+        bnb_4bit_use_double_quant=False,
+    )
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        merged = AutoHfQuantizer.merge_quantization_configs(from_checkpoint, ours)
+
+    problems = []
+    if merged.bnb_4bit_quant_type != "nf4":
+        problems.append(
+            "transformers HONORE desormais le quant_type passe a "
+            f"from_pretrained ({merged.bnb_4bit_quant_type!r}) : la decision de "
+            "scripts/training/base_quantization.py doit etre relue."
+        )
+    if merged.bnb_4bit_use_double_quant is not True:
+        problems.append("bnb_4bit_use_double_quant a ete repris du config passe")
+    if not any("already has a `quantization_config`" in str(w.message) for w in caught):
+        problems.append(
+            "aucun avertissement emis : l'ecrasement serait devenu totalement "
+            "muet, ou le mecanisme a change"
+        )
+    print(f"  bnb config passe ignore{'':<30} {'ok' if not problems else 'ECART'}")
+    return problems
+
+
+def _resolve(spec: str):
+    module_name, _, attribute_path = spec.partition(":")
+    target = importlib.import_module(module_name)
+    for part in attribute_path.split("."):
+        target = getattr(target, part)
+    return target
+
+
+def _accepted_names(target):
+    """(noms acceptes, indecidable ?) pour `target`.
+
+    Une dataclass (SFTConfig, LoraConfig, BitsAndBytesConfig...) donne une
+    reponse EXACTE : c'est ce qui aurait attrape `warmup_ratio` avant le job.
+    Une fonction a `**kwargs` n'en donne aucune -- on le DIT au lieu de la
+    compter comme acceptee.
+    """
+    if dataclasses.is_dataclass(target):
+        return {field.name for field in dataclasses.fields(target)}, False
+    signature = inspect.signature(target)
+    parameters = signature.parameters
+    undecidable = any(
+        parameter.kind is inspect.Parameter.VAR_KEYWORD
+        for parameter in parameters.values()
+    )
+    return set(parameters) - {"self", "cls"}, undecidable
+
+
+def check_call_sites() -> list:
+    """Chaque argument que la recette passe existe-t-il encore ?"""
+    problems = []
+    for spec, arguments in sorted(CALL_SITES.items()):
+        try:
+            target = _resolve(spec)
+        except (ImportError, AttributeError) as error:
+            problems.append(f"{spec} : introuvable ({error})")
+            print(f"  {spec:<52} INTROUVABLE")
+            continue
+        accepted, undecidable = _accepted_names(target)
+        rejected = sorted(name for name in arguments if name not in accepted)
+        if rejected and undecidable:
+            # `**kwargs` : la signature ne PEUT PAS trancher. On le dit.
+            print(f"  {spec:<52} indecidable (**kwargs) : {rejected}")
+            continue
+        print(f"  {spec:<52} {'ok' if not rejected else 'REFUSES ' + str(rejected)}")
+        for name in rejected:
+            problems.append(
+                f"{spec} : l'argument {name!r} n'existe plus. La recette le "
+                "passe -- le job mourrait en TypeError, apres le pull des "
+                "poids de depart."
+            )
+    return problems
+
+
+def main() -> int:
+    print("=" * 72)
+    print("Pile du job Otaku -- verification AVANT campagne (aucun GPU, aucun poids)")
+    print(f"  python : {sys.version.split()[0]}")
+    print("=" * 72)
+
+    problems = []
+    print("\n[1/4] Versions resolues")
+    problems += check_versions()
+    print("\n[2/4] Faits porteurs, lus dans la source installee")
+    problems += check_facts()
+    problems += check_evaluation_precedes_saving()
+    print("\n[3/4] Faits porteurs, executes")
+    problems += check_a_passed_bnb_config_is_really_ignored()
+    print("\n[4/4] Arguments que la recette passe")
+    problems += check_call_sites()
+
+    print("\n" + "=" * 72)
+    if problems:
+        print(f"ECART -- {len(problems)} probleme(s). NE PAS lancer la campagne :")
+        for problem in problems:
+            print(f"  - {problem}")
+        print(
+            "\nChaque ligne ci-dessus est une decision de la recette qui repose "
+            "sur un fait qui n'est plus vrai, ou un argument qui n'existe plus. "
+            "Relire, corriger, re-mesurer, puis reporter le verdict dans "
+            "scripts/deploy/huggingface/job_stack.json."
+        )
+        return 1
+    print("Pile conforme au manifeste. La campagne peut partir.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

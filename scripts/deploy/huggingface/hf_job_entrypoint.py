@@ -1,17 +1,23 @@
 #!/usr/bin/env python3
 # /// script
 # requires-python = ">=3.10"
+# # EPINGLAGE STRICT, ET IL N'EST PAS NEGOCIABLE PAR CONFORT.
+# # Ces lignes disaient "trl>=0.20" : uv resolvait donc la DERNIERE version
+# # publiee, un nombre qui change tout seul entre deux lancements. Le run de
+# # fumee du 2026-09-01 est mort sur SFTConfig(warmup_ratio=...) -- l'argument
+# # avait disparu de transformers 5.x. Voir la section EPINGLAGE du docstring
+# # avant de desserrer quoi que ce soit ici.
 # dependencies = [
-#     "trl>=0.20",
-#     "peft>=0.7.0",
-#     "transformers>=4.57.0",
-#     "accelerate>=0.24.0",
-#     "datasets",
-#     "trackio",
-#     "bitsandbytes",
-#     "torch",
-#     "huggingface-hub>=0.34",
-#     "safetensors",
+#     "trl==1.12.0",
+#     "peft==0.20.0",
+#     "transformers==5.16.1",
+#     "accelerate==1.14.0",
+#     "datasets==5.0.1",
+#     "trackio==0.37.0",
+#     "bitsandbytes==0.50.2",
+#     "torch==2.13.0",
+#     "huggingface-hub==1.29.0",
+#     "safetensors==0.8.0",
 # ]
 # ///
 """Point d'entree autonome de l'entrainement Otaku sur Hugging Face Jobs.
@@ -68,6 +74,37 @@ ANCIENNE recette, en silence, pendant 25 heures. Deux verrous, dans cet ordre :
 Le refus tombe AVANT `sys.path`, avant le premier import lourd, donc avant
 toute allocation utile de GPU. Et le journal DIT quel code tourne : depot,
 revision, empreinte, SHA git du checkout d'ou il sort.
+
+EPINGLAGE : POURQUOI IL EST STRICT, ET CE QU'IL PROTEGE.
+Le bloc PEP 723 ci-dessus fixe DIX versions exactes. Il disait auparavant
+`trl>=0.20`, sans borne haute -- donc `uv` resolvait la derniere version
+publiee au moment du lancement. Ce n'etait pas de la souplesse : c'etait une
+recette differente a chaque lancement, sur un entrainement de 25 heures.
+Mesure le 2026-09-01 : la pile ainsi resolue portait trl 1.12.0 et
+transformers 5.16.1, quand le poste de developpement porte trl 0.12.1 et
+transformers 4.57.6. DEUX SAUTS DE VERSION MAJEURE. Le run de fumee est mort
+sur `SFTConfig.__init__() got an unexpected keyword argument 'warmup_ratio'`.
+
+L'epinglage protege deux choses, et la seconde est la moins evidente :
+
+1. La REPRODUCTIBILITE. Un run relance dans trois mois -- une reprise apres
+   panne, une campagne de comparaison -- execute la meme recette.
+
+2. LA VALIDITE DES FAITS PORTEURS. Quatre comportements de `transformers`
+   fondent des decisions de la recette : quel depot recoit les checkpoints
+   (`save_model()` publie de lui-meme), si une reprise en est vraiment une
+   (`_push_from_checkpoint` exclut `checkpoint-*`), quand l'evaluation
+   deborde (elle passe AVANT la sauvegarde), et si le `BitsAndBytesConfig`
+   passe sert a quelque chose (il est ignore). Ces faits ont ete MESURES sur
+   la pile ci-dessus. Desserrer l'epinglage, c'est garder les decisions en
+   perdant les mesures qui les justifiaient -- et rien, dans le depot, ne le
+   dirait.
+
+Ce que l'epinglage ne fait PAS : prouver que ces faits sont encore vrais.
+C'est le role de `verify_job_stack.py`, qui les re-mesure sur la pile reelle
+pour le prix d'un job CPU. Le manifeste `job_stack.json` enregistre son
+verdict, et `tests/deploy/test_hf_job_stack_pinning.py` garde le lien : bouger
+un pin sans re-mesurer fait rougir la suite locale.
 
 CE QUE LE SHA GIT FAIT ET NE FAIT PAS.
 Il est journalise, pas verifie ici -- il n'a aucun sens dans un conteneur qui

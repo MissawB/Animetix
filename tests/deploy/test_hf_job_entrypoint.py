@@ -382,18 +382,27 @@ def test_the_entrypoint_declares_the_dependencies_the_sibling_modules_import():
     ), f"importees par scripts/training mais non declarees : {sorted(missing)}"
 
 
-def test_the_trl_floor_admits_the_max_length_argument():
+def test_the_pinned_trl_admits_the_max_length_argument():
     """MESURE localement : trl 0.12.1 n'a pas de champ `max_length` dans
     `SFTConfig` (il s'appelle `max_seq_length`), et la recette pose
-    `max_length=4096`. Un plancher a 0.12 laisse uv resoudre une version ou
-    l'argument leve `TypeError` -- tot, mais apres le pull de 22 Go."""
-    floors = {_requirement_name(s): s for s in _pep723_dependencies(ENTRYPOINT_PATH)}
-    spec = floors["trl"]
-    match = re.search(r">=\s*(\d+)\.(\d+)", spec)
-    assert match, f"le plancher de trl n'est pas lisible : {spec!r}"
+    `max_length=4096`. Une version <= 0.12 ferait lever `TypeError` -- tot,
+    mais apres le pull de 22 Go.
+
+    Ce test lisait un PLANCHER (`>=`). Le bloc epingle desormais des versions
+    exactes (voir tests/deploy/test_hf_job_stack_pinning.py et la section
+    EPINGLAGE du docstring du point d'entree) : c'est le pin lui-meme qu'on
+    lit, et le garde ne peut plus etre satisfait par un plancher qui laisse
+    uv choisir."""
+    pins = {_requirement_name(s): s for s in _pep723_dependencies(ENTRYPOINT_PATH)}
+    spec = pins["trl"]
+    match = re.search(r"^trl==(\d+)\.(\d+)", spec)
+    assert match, (
+        f"la version de trl n'est pas epinglee exactement : {spec!r}. Un "
+        "plancher laisse uv resoudre ce qu'il veut."
+    )
     major, minor = int(match.group(1)), int(match.group(2))
     assert (major, minor) > (0, 12), (
-        f"plancher trl {spec!r} : 0.12.1 est MESURE sans `max_length`, "
+        f"trl {spec!r} : 0.12.1 est MESURE sans `max_length`, "
         "la recette en a besoin."
     )
 

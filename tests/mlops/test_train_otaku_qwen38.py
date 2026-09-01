@@ -841,6 +841,87 @@ def test_the_smoke_run_exercises_at_least_one_evaluation():
     assert "eval_dataset=eval_dataset" in trainer_block
 
 
+# --- La montée du LR doit avoir un sens dans les DEUX régimes -------------
+#
+# `warmup_ratio=0.1` a tué le run de fumée du 2026-09-01 : transformers 5.x a
+# fondu l'argument dans `warmup_steps`, qui y est un `float` interprétant une
+# valeur < 1 comme un ratio. La traduction n'est pas mécanique : un nombre de
+# pas en dur n'a de sens que dans UN régime. 120 pas (les ~10 % d'une époque
+# du run réel) contre `max_steps=5` en fumée, c'est un LR qui n'atteint jamais
+# sa valeur de croisière — la répétition générale n'exercerait plus le même
+# scheduler que le run qu'elle répète.
+
+
+def _warmup_steps_for(total_steps: int) -> int:
+    """Le nombre de pas de montée que transformers CALCULERA, pour un run de
+    `total_steps` pas.
+
+    On réimplémente `TrainingArguments.get_warmup_steps` de la pile ÉPINGLÉE
+    (transformers 5.16.1) plutôt que d'appeler celle de `.venv` : la locale est
+    en 4.57.6, où l'argument n'existe pas sous cette forme. La formule est
+    citée dans le commentaire de la recette et dans job_stack.json."""
+    import math
+
+    config_block = _config_block()
+    match = re.search(r"warmup_steps=(?P<expr>[^,\n]+)", config_block)
+    assert match, (
+        "aucun `warmup_steps` dans SFTConfig : sans montée, un LR de 2e-4 "
+        "s'applique dès le premier pas sur un 27B en 4-bit."
+    )
+    # `literal_eval` et pas `eval` : la valeur attendue est un littéral
+    # numérique, et un littéral n'a pas besoin d'un évaluateur qui exécute du
+    # code. Une expression conditionnelle (`X if SMOKE else Y`) lèverait ici —
+    # c'est voulu : le réglage doit valoir dans les deux régimes SANS se
+    # dédoubler, sinon la fumée cesse de répéter le run réel.
+    value = ast.literal_eval(match.group("expr").strip())
+    return int(value) if value >= 1 else math.ceil(total_steps * value)
+
+
+def test_the_recipe_does_not_pass_the_argument_the_pinned_stack_removed():
+    """`warmup_ratio` n'existe plus dans transformers 5.x. Le `TypeError`
+    tombe tôt — mais après le pull des 22,4 Go du checkpoint de départ, et
+    seulement une fois le job lancé."""
+    config_block = _config_block()
+    assert "warmup_ratio" not in config_block, (
+        "la recette repasse `warmup_ratio` : la pile épinglée le refuse "
+        "(voir scripts/deploy/huggingface/job_stack.json)."
+    )
+
+
+def test_the_warmup_makes_sense_in_the_smoke_regime_too():
+    """AU MOINS un pas de montée en fumée, et pas plus que le run entier.
+
+    Les deux bornes attrapent les deux traductions naïves : un `warmup_steps`
+    codé sur le run réel (120) dépasse `max_steps=5` et la fumée tournerait
+    tout entière en montée ; un ratio tronqué à l'entier (`int(5 * 0.1) = 0`)
+    supprimerait la montée du seul régime qui la répète."""
+    smoke_max_steps = _smoke_value(
+        re.search(r"max_steps=(?P<expr>[^,\n]+)", _config_block()).group("expr")
+    )
+    warmup = _warmup_steps_for(smoke_max_steps)
+    assert warmup >= 1, (
+        f"la fumée ne monte sur aucun pas (warmup={warmup} pour "
+        f"max_steps={smoke_max_steps}) : elle n'exerce plus le scheduler du "
+        "run réel."
+    )
+    assert warmup <= smoke_max_steps, (
+        f"la fumée passerait ses {smoke_max_steps} pas en montée "
+        f"(warmup={warmup}) : le LR n'atteint jamais sa valeur de croisière, "
+        "et la répétition générale ne répète plus le run de 25 h."
+    )
+
+
+def test_the_warmup_still_covers_a_real_run():
+    """Et sur le run réel — ~1200 pas d'optimiseur pour une époque au lot
+    effectif de 32 — la montée doit rester une vraie montée, pas un pas
+    symbolique hérité d'un réglage de fumée."""
+    warmup = _warmup_steps_for(1200)
+    assert warmup >= 10, (
+        f"seulement {warmup} pas de montée sur un run de ~1200 : un LR de "
+        "2e-4 appliqué presque immédiatement sur un 27B en 4-bit."
+    )
+
+
 # --- Publier APRES le garde, et imprimer ce que le garde a vu --------------
 #
 # Le commentaire du script pretendait que le garde NaN empeche un adaptateur

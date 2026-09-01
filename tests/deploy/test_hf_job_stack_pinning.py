@@ -1,0 +1,315 @@
+"""La pile que le job resout, et le lien entre ce qui est epingle et ce qui a
+ete mesure.
+
+CE QUE CE FICHIER EXISTE POUR EMPECHER.
+Le bloc PEP 723 du point d'entree disait `trl>=0.20`, sans borne haute. `uv`
+resout donc la DERNIERE version publiee, un nombre qui change tout seul entre
+deux lancements. Le run de fumee du 2026-09-01 est mort sur
+`SFTConfig.__init__() got an unexpected keyword argument 'warmup_ratio'` :
+`transformers` 5.x a fondu `warmup_ratio` dans `warmup_steps`, et la recette
+avait ete ecrite contre 4.57. Deux sauts de version MAJEURE separaient la pile
+locale de la pile du job.
+
+Un plancher sans plafond, sur un entrainement de 25 h, ce n'est pas de la
+souplesse : c'est une recette differente a chaque lancement, et une facture
+GPU qui paie la difference.
+
+CE QU'UN EPINGLAGE STRICT GARDE, ET CE QU'IL NE GARDE PAS.
+Il garde la REPRODUCTIBILITE : le run relance dans trois mois execute la meme
+recette. Il garde surtout la VALIDITE DES FAITS PORTEURS -- quatre
+comportements de `transformers` fondent des decisions de la recette (quel
+depot recoit les checkpoints, quand le garde de sante s'execute, si le
+`BitsAndBytesConfig` passe sert a quelque chose). Ces faits ont ete mesures
+sur une pile precise ; desserrer l'epinglage, c'est garder les decisions en
+perdant les mesures qui les justifiaient.
+
+Il ne garde PAS que les faits soient encore vrais : c'est le role de
+`scripts/deploy/huggingface/verify_job_stack.py`, qui les re-mesure sur la
+pile REELLE pour le prix d'un job CPU. Ce fichier-ci garde le lien entre les
+deux : les versions epinglees sont celles que le manifeste dit avoir mesurees,
+et la sonde tourne sur cette pile-la.
+"""
+
+import ast
+import json
+import pathlib
+import re
+
+from tests.deploy.test_hf_job_entrypoint import (
+    _pep723_dependencies,
+    _requirement_name,
+)
+
+REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
+HF_DIR = REPO_ROOT / "scripts" / "deploy" / "huggingface"
+ENTRYPOINT = HF_DIR / "hf_job_entrypoint.py"
+PROBE = HF_DIR / "verify_job_stack.py"
+MANIFEST = HF_DIR / "job_stack.json"
+RECIPE = REPO_ROOT / "scripts" / "training" / "train_otaku_qwen38.py"
+
+EXACT_PIN = re.compile(r"^[A-Za-z0-9._-]+==\d+(\.\d+)*$")
+
+
+def _manifest() -> dict:
+    return json.loads(MANIFEST.read_text(encoding="utf-8"))
+
+
+def _pins(path: pathlib.Path) -> dict:
+    """{nom normalise: version} du bloc PEP 723 de `path`."""
+    pins = {}
+    for spec in _pep723_dependencies(path):
+        name, _, version = spec.partition("==")
+        pins[_requirement_name(name)] = version
+    return pins
+
+
+# --- L'epinglage lui-meme --------------------------------------------------
+
+
+def test_every_job_dependency_is_pinned_to_an_exact_version():
+    """Un plancher (`>=`) laisse uv resoudre la derniere version publiee. Le
+    job d'aujourd'hui et celui de dans trois mois n'executeraient alors pas la
+    meme recette, et personne ne le verrait dans le depot."""
+    loose = sorted(
+        spec for spec in _pep723_dependencies(ENTRYPOINT) if not EXACT_PIN.match(spec)
+    )
+    assert not loose, (
+        f"dependances non epinglees dans {ENTRYPOINT.name} : {loose}. `uv` y "
+        "resoudra la derniere version publiee, donc une pile qui change entre "
+        "deux lancements de 25 h."
+    )
+
+
+def test_the_recipe_pins_the_same_stack_as_the_entrypoint():
+    """`train_otaku_qwen38.py` porte son propre bloc PEP 723 : il est inerte
+    sur HF Jobs (uv lit celui du fichier LANCE) mais actif pour un
+    `uv run scripts/training/train_otaku_qwen38.py` local. Deux blocs qui
+    divergent, ce sont deux piles -- et le run local cesse de repeter le run
+    du job."""
+    assert _pins(RECIPE) == _pins(ENTRYPOINT), (
+        "le bloc PEP 723 de la recette resout une autre pile que celui du "
+        f"point d'entree.\nrecette      : {_pins(RECIPE)}\n"
+        f"point d'entree : {_pins(ENTRYPOINT)}"
+    )
+
+
+def test_the_probe_runs_on_the_stack_it_claims_to_measure():
+    """La sonde qui re-mesure les faits porteurs doit tourner sur la pile
+    EPINGLEE. Sur une autre, elle mesurerait un environnement que le job ne
+    verra jamais -- exactement le defaut qu'elle existe pour corriger."""
+    assert _pins(PROBE) == _pins(ENTRYPOINT), (
+        "la sonde n'epingle pas la pile du job.\n"
+        f"sonde          : {_pins(PROBE)}\npoint d'entree : {_pins(ENTRYPOINT)}"
+    )
+
+
+def test_the_pins_are_the_versions_the_manifest_says_were_measured():
+    """Le manifeste enregistre CE QUI A ETE MESURE, et sur quoi. Bouger un
+    pin sans re-mesurer casse ici : le depot cesserait de savoir si les faits
+    porteurs valent encore."""
+    assert _pins(ENTRYPOINT) == _manifest()["versions"], (
+        "les versions epinglees ne sont plus celles du manifeste. Relancer "
+        "scripts/deploy/huggingface/verify_job_stack.py sur la nouvelle pile "
+        "et reporter son verdict dans job_stack.json AVANT de bouger le pin."
+    )
+
+
+def test_the_probe_embeds_the_same_pins_as_the_manifest():
+    """La sonde est televersee SEULE (`hf jobs uv run` n'envoie qu'un fichier)
+    : elle ne peut pas lire le manifeste a l'execution. Elle en porte donc une
+    copie, et ce test est le seul endroit ou les deux se croisent."""
+    embedded = _probe_literal("PINNED")
+    assert embedded == _manifest()["versions"], (
+        "la sonde et le manifeste ne decrivent pas la meme pile.\n"
+        f"sonde     : {embedded}\nmanifeste : {_manifest()['versions']}"
+    )
+
+
+def test_the_probe_is_pure_ascii():
+    """La sonde se lance par `hf jobs uv run`, donc elle subit exactement la
+    meme lecture que le point d'entree : `open(path, "r")` sans encodage, dans
+    la locale du poste (cp1252 ici). Un accent y serait decode en Latin-1
+    etendu puis re-encode en UTF-8, et le job recevrait un fichier different
+    de celui du depot -- sans la moindre erreur. Meme garde que
+    test_the_entrypoint_is_pure_ascii, pour la meme raison."""
+    offending = [
+        (offset, byte) for offset, byte in enumerate(PROBE.read_bytes()) if byte > 127
+    ]
+    assert not offending, (
+        f"{len(offending)} octet(s) non-ASCII dans {PROBE.name}, premier a "
+        f"l'offset {offending[0][0]}."
+    )
+
+
+# --- Le lien entre les faits enregistres et ce qui les re-mesure -----------
+
+
+def _probe_literal(name: str):
+    """La valeur d'une affectation litterale de la sonde, lue dans son AST.
+
+    On ne l'IMPORTE pas : la sonde importe trl/transformers en tete de ses
+    fonctions et n'a rien a faire dans le processus de test."""
+    tree = ast.parse(PROBE.read_text(encoding="utf-8"))
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and any(
+            getattr(target, "id", None) == name for target in node.targets
+        ):
+            return ast.literal_eval(node.value)
+    raise AssertionError(f"{name} introuvable dans {PROBE.name}")
+
+
+def test_the_probe_remeasures_every_fact_the_manifest_records():
+    """Un fait enregistre qu'aucune sonde ne re-mesure n'est une affirmation,
+    pas une mesure. Il vieillirait en silence dans le manifeste pendant que la
+    pile bouge sous lui."""
+    recorded = set(_manifest()["facts"])
+    probed = set(_probe_literal("FACTS"))
+    assert recorded == probed, (
+        "des faits ne sont pas re-mesurables (ou la sonde mesure des faits que "
+        f"le manifeste n'enregistre pas).\nmanifeste seul : {sorted(recorded - probed)}"
+        f"\nsonde seule    : {sorted(probed - recorded)}"
+    )
+
+
+def test_each_recorded_fact_carries_the_evidence_that_is_searched_for():
+    """Le manifeste garde l'EXTRAIT sur lequel le fait a ete lu, pas un
+    resume. Un resume ne peut pas etre re-cherche dans une source ; un extrait
+    si, et c'est ce que fait la sonde."""
+    facts = _manifest()["facts"]
+    probe_facts = _probe_literal("FACTS")
+    for key, fact in facts.items():
+        assert fact.get("evidence"), f"le fait {key!r} n'a aucun extrait a rechercher"
+        assert fact["evidence"] == probe_facts[key]["evidence"], (
+            f"l'extrait du fait {key!r} differe entre le manifeste et la "
+            "sonde : l'un des deux mesure autre chose."
+        )
+
+
+# --- L'inventaire des appels ne peut pas prendre du retard sur la recette --
+#
+# La sonde ne peut pas lire le depot (`hf jobs uv run` ne televerse qu'un
+# fichier) : elle porte donc la liste des arguments que la recette passe,
+# ecrite a la main. Une liste ecrite a la main qui n'est confrontee a rien
+# devient fausse en silence -- et une sonde qui verifie des arguments que
+# personne ne passe plus est un garde qui ne garde rien.
+#
+# Ce test est le seul endroit ou l'inventaire rencontre le code reel.
+
+# nom d'appel dans le code -> entree de CALL_SITES. Un nom sans point matche
+# n'importe quel receveur (`hf_api.upload_file` comme `api.upload_file`) ; un
+# nom pointe doit matcher exactement.
+CALL_SITE_SOURCES = {
+    "SFTConfig": "trl:SFTConfig",
+    "LoraConfig": "peft:LoraConfig",
+    "SFTTrainer": "trl:SFTTrainer",
+    "BitsAndBytesConfig": "transformers:BitsAndBytesConfig",
+    "load_dataset": "datasets:load_dataset",
+    "dataset.map": "datasets:Dataset.map",
+    "dataset.train_test_split": "datasets:Dataset.train_test_split",
+    "AutoConfig.from_pretrained": "transformers:AutoConfig.from_pretrained",
+    "HfApi": "huggingface_hub:HfApi",
+    "create_repo": "huggingface_hub:HfApi.create_repo",
+    "upload_file": "huggingface_hub:HfApi.upload_file",
+    # Le point d'entree appelle `snapshot_download` par une indirection
+    # (`downloader`) pour rester testable sous doublure : c'est ce site-la qui
+    # porte les arguments.
+    "downloader": "huggingface_hub:snapshot_download",
+}
+
+# Les fichiers que le job execute vraiment : la recette et ses modules
+# freres qui appellent la pile, plus le point d'entree.
+CALL_SITE_FILES = (
+    RECIPE,
+    REPO_ROOT / "scripts" / "training" / "base_quantization.py",
+    REPO_ROOT / "scripts" / "training" / "hub_repos.py",
+    ENTRYPOINT,
+)
+
+
+def _kwargs_by_call_site() -> dict:
+    found = {}
+    for path in CALL_SITE_FILES:
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if not isinstance(node, ast.Call):
+                continue
+            name = _callee_name(node.func)
+            for pattern, spec in CALL_SITE_SOURCES.items():
+                matches = (
+                    name == pattern
+                    if "." in pattern
+                    else name == pattern or name.endswith("." + pattern)
+                )
+                if matches:
+                    found.setdefault(spec, set()).update(
+                        kw.arg for kw in node.keywords if kw.arg
+                    )
+    return found
+
+
+def test_the_probe_checks_exactly_the_arguments_the_code_really_passes():
+    """Anti-vacuite ET anti-retard. Un argument ajoute a la recette et absent
+    de l'inventaire ne serait jamais confronte a la pile epinglee -- c'est le
+    scenario exact de `warmup_ratio`. Un argument qui reste dans l'inventaire
+    alors que la recette ne le passe plus fait verifier du vide."""
+    inventory = {
+        spec: set(names) for spec, names in _probe_literal("CALL_SITES").items()
+    }
+    real = _kwargs_by_call_site()
+
+    assert set(inventory) == set(real), (
+        "l'inventaire de la sonde ne couvre pas les memes appels que le code.\n"
+        f"inventaire seul : {sorted(set(inventory) - set(real))}\n"
+        f"code seul       : {sorted(set(real) - set(inventory))}"
+    )
+    divergent = {
+        spec: {
+            "passes par le code, absent de l'inventaire": sorted(
+                real[spec] - inventory[spec]
+            ),
+            "dans l'inventaire, plus passe": sorted(inventory[spec] - real[spec]),
+        }
+        for spec in sorted(inventory)
+        if inventory[spec] != real[spec]
+    }
+    assert (
+        not divergent
+    ), f"la sonde ne verifie pas les arguments reellement passes : {divergent}"
+
+
+# --- Ce que la pile epinglee REFUSE ----------------------------------------
+
+
+def _recipe_call_kwargs(callee: str) -> set:
+    """Les noms des arguments nommes passes a `callee` dans la recette."""
+    tree = ast.parse(RECIPE.read_text(encoding="utf-8"))
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call) and _callee_name(node.func) == callee:
+            return {kw.arg for kw in node.keywords if kw.arg}
+    raise AssertionError(f"aucun appel a {callee}(...) dans {RECIPE.name}")
+
+
+def _callee_name(func) -> str:
+    if isinstance(func, ast.Name):
+        return func.id
+    if isinstance(func, ast.Attribute):
+        return f"{_callee_name(func.value)}.{func.attr}"
+    return ""
+
+
+def test_the_recipe_passes_no_argument_the_pinned_stack_rejects():
+    """`warmup_ratio` a tue le run de fumee. Le manifeste garde la liste des
+    arguments que la pile epinglee REFUSE, mesuree sur elle ; la recette ne
+    doit en porter aucun. Un TypeError de config tombe tot, mais apres le pull
+    de 22,4 Go du checkpoint de depart."""
+    rejected = set(_manifest()["rejected_sft_config_kwargs"])
+    assert rejected, (
+        "aucun argument refuse n'est enregistre : ce garde ne peut plus "
+        "echouer. La mesure du 2026-09-01 en a trouve un."
+    )
+    passed = _recipe_call_kwargs("SFTConfig")
+    offending = sorted(passed & rejected)
+    assert not offending, (
+        f"la recette passe a SFTConfig des arguments que trl "
+        f"{_manifest()['versions']['trl']} / transformers "
+        f"{_manifest()['versions']['transformers']} refusent : {offending}."
+    )
