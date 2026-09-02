@@ -396,20 +396,45 @@ def _resolve(spec: str):
 def _accepted_names(target):
     """(noms acceptes, indecidable ?) pour `target`.
 
-    Une dataclass (SFTConfig, LoraConfig, BitsAndBytesConfig...) donne une
-    reponse EXACTE : c'est ce qui aurait attrape `warmup_ratio` avant le job.
-    Une fonction a `**kwargs` n'en donne aucune -- on le DIT au lieu de la
-    compter comme acceptee.
+    ON LIT L'APPEL, PAS LA DECLARATION. Un controle d'acceptation d'arguments
+    doit refleter ce que l'appel accepte reellement, et la seule chose qui le
+    decrive est la SIGNATURE : `inspect.signature` d'une classe suit son
+    `__init__` (ou son `__new__`), et pour une dataclass a `__init__` genere
+    elle rend exactement les champs -- moins ceux declares `init=False`, que
+    l'appel refuse alors que `dataclasses.fields()` les liste.
+
+    CE QUE CETTE FONCTION A DEJA EU FAUX. Elle interrogeait
+    `dataclasses.fields()` des que `is_dataclass` disait oui, et refusait
+    donc les quatre arguments de `BitsAndBytesConfig` : cette classe est une
+    dataclass DE NOM (`fields()` -> ['quant_method'] seul), ses parametres
+    vivent dans un `__init__` ecrit a la main. Mesure sur transformers 5.16.1
+    par job CPU le 2026-09-02 ; l'appel a quatre arguments reussit. Une
+    barriere qui crie au loup finit debranchee : mieux vaut INDECIDABLE qu'un
+    refus faux.
+
+    LES CHAMPS RESTENT UTILES DANS UN SEUL CAS : quand la signature porte un
+    `**kwargs`, elle ne peut plus trancher, mais un nom qui EST un champ de
+    la dataclass est accepte quand meme -- le `**kwargs` route vers lui. On
+    les ajoute donc la, et seulement la : sur une signature decidable, un
+    champ absent de l'appel est vraiment refuse, et l'ajouter fabriquerait un
+    faux negatif.
     """
-    if dataclasses.is_dataclass(target):
-        return {field.name for field in dataclasses.fields(target)}, False
-    signature = inspect.signature(target)
-    parameters = signature.parameters
-    undecidable = any(
-        parameter.kind is inspect.Parameter.VAR_KEYWORD
-        for parameter in parameters.values()
-    )
-    return set(parameters) - {"self", "cls"}, undecidable
+    accepted = set()
+    try:
+        parameters = inspect.signature(target).parameters
+    except (TypeError, ValueError):
+        # Un callable dont Python ne sait pas rendre la signature (type natif,
+        # extension C). On ne sait pas : on le DIT.
+        undecidable = True
+    else:
+        accepted |= set(parameters)
+        undecidable = any(
+            parameter.kind is inspect.Parameter.VAR_KEYWORD
+            for parameter in parameters.values()
+        )
+    if undecidable and dataclasses.is_dataclass(target):
+        accepted |= {field.name for field in dataclasses.fields(target) if field.init}
+    return accepted - {"self", "cls"}, undecidable
 
 
 def check_call_sites() -> list:
