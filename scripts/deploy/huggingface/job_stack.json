@@ -1,7 +1,7 @@
 {
   "_comment": "La pile que le job Otaku resout, et le verdict de la derniere mesure faite dessus. Ce fichier n'est pas de la documentation : tests/deploy/test_hf_job_stack_pinning.py le confronte aux blocs PEP 723 et a verify_job_stack.py, et rougit au premier ecart. Bouger un pin sans relancer la sonde casse la suite.",
   "measured_at": "2026-09-02",
-  "measured_how": "job CPU Hugging Face pour les versions resolues, puis lecture des sources aux tags epingles (github.com/huggingface/{transformers,trl,peft,datasets,huggingface_hub}) pour les signatures et les cinq faits porteurs. Le 2026-09-02, ajout du fait trl the_processor_permission_comes_only_from_the_config, lu verbatim dans trl/trainer/sft_trainer.py au tag v1.12.0.",
+  "measured_how": "job CPU Hugging Face pour les versions resolues, puis lecture des sources aux tags epingles (github.com/huggingface/{transformers,trl,peft,datasets,huggingface_hub}) pour les signatures et les cinq faits porteurs. Le 2026-09-02, ajout du fait trl the_processor_permission_comes_only_from_the_config, lu verbatim dans trl/trainer/sft_trainer.py au tag v1.12.0. Le 2026-09-02 toujours, job CPU sur transformers 5.16.1 pour la FORME de BitsAndBytesConfig : dataclass d'un seul champ (fields() -> ['quant_method']) dont les parametres vivent dans un __init__ ecrit a la main, et dont l'appel a quatre arguments reussit. La sonde lisait les champs et refusait la campagne a tort ; elle lit desormais la signature d'appel.",
   "versions": {
     "trl": "1.12.0",
     "transformers": "5.16.1",
