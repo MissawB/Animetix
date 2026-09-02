@@ -53,8 +53,10 @@ import dataclasses
 import importlib
 import importlib.metadata
 import inspect
+import math
 import pathlib
 import sys
+import types
 import warnings
 
 # La pile EXACTE que le bloc PEP 723 ci-dessus epingle. Recopiee ici parce que
@@ -74,6 +76,13 @@ PINNED = {
     "huggingface-hub": "1.29.0",
     "safetensors": "0.8.0",
 }
+
+# La valeur que la recette passe a `warmup_steps`, recopiee ici parce que la
+# sonde ne peut pas lire le depot. C'est le SEUL argument dont la recette
+# depend d'une SEMANTIQUE et pas seulement d'une existence : 0.1 doit vouloir
+# dire "10 % du parcours", pas "0.1 pas". Le lien avec la recette est tenu
+# par tests/deploy/test_hf_job_stack_pinning.py.
+WARMUP_STEPS = 0.1
 
 # Les cinq faits porteurs. `evidence` porte des EXTRAITS de source, pas des
 # resumes : un resume ne se re-cherche pas, un extrait si. C'est la difference
@@ -315,6 +324,67 @@ def check_a_passed_bnb_config_is_really_ignored() -> list:
     return problems
 
 
+def check_warmup_steps_still_means_a_ratio_below_one() -> list:
+    """La SEMANTIQUE de `warmup_steps`, executee -- pas lue.
+
+    `check_call_sites` prouve que l'argument EXISTE. Il ne prouve pas qu'il
+    veuille encore dire la meme chose. transformers 5.x a fondu
+    `warmup_ratio` dans `warmup_steps`, desormais un float dont une valeur
+    < 1 est un RATIO ; la recette y passe 0.1 pour "10 % du parcours". Si
+    cette branche disparaissait, `0.1` retomberait sur `int(0.1) == 0` :
+    aucune montee de LR, aucune erreur, aucun mot dans le log. Une
+    degradation muette sur 25 h de GPU -- exactement le genre de panne qu'un
+    argument accepte mais reinterprete produit.
+
+    On appelle la methode avec un objet minimal plutot que de construire un
+    vrai `TrainingArguments` : `__post_init__` monte accelerate et sonde le
+    materiel, ce qui n'a rien a faire dans une sonde qui doit rester a
+    quelques centimes. Si la methode se met a lire un autre attribut, le
+    `AttributeError` est RAPPORTE, pas propage : une sonde qui plante ne dit
+    pas laquelle des deux choses a bouge.
+    """
+    from transformers import TrainingArguments
+
+    method = getattr(TrainingArguments, "get_warmup_steps", None)
+    if method is None:
+        print(f"  warmup_steps ratio{'':<35} INTROUVABLE")
+        return [
+            "TrainingArguments.get_warmup_steps a disparu : la facon dont "
+            f"warmup_steps={WARMUP_STEPS} est interprete n'est plus lisible "
+            "ici. Relire le reglage de montee du LR dans la recette."
+        ]
+
+    problems = []
+    # Les deux regimes de la recette : max_steps=5 en fumee, ~1200 pas sur
+    # une epoque du run reel. Le premier est le plus revelateur -- c'est la
+    # ou un int() ferait tomber la montee a zero.
+    for total in (5, 1200):
+        expected = math.ceil(total * WARMUP_STEPS)
+        try:
+            measured = method(types.SimpleNamespace(warmup_steps=WARMUP_STEPS), total)
+        except Exception as error:  # noqa: BLE001 -- rapporte, pas propage
+            problems.append(
+                f"get_warmup_steps a lu autre chose que warmup_steps "
+                f"({type(error).__name__}: {error}). La valeur {WARMUP_STEPS} "
+                "de la recette ne veut peut-etre plus dire un ratio."
+            )
+            break
+        if measured != expected:
+            problems.append(
+                f"warmup_steps={WARMUP_STEPS} sur {total} pas donne "
+                f"{measured} pas de montee, et non {expected}. La recette "
+                "croit demander 10 % du parcours."
+            )
+    # La borne que le `ceil` existe pour tenir : en fumee, au moins UN pas.
+    if not problems and math.ceil(5 * WARMUP_STEPS) < 1:
+        problems.append(
+            f"warmup_steps={WARMUP_STEPS} ne donne aucun pas de montee en "
+            "fumee : la repetition generale n'exercerait pas le scheduler."
+        )
+    print(f"  warmup_steps vaut un ratio{'':<27} {'ok' if not problems else 'ECART'}")
+    return problems
+
+
 def _resolve(spec: str):
     module_name, _, attribute_path = spec.partition(":")
     target = importlib.import_module(module_name)
@@ -382,6 +452,7 @@ def main() -> int:
     problems += check_evaluation_precedes_saving()
     print("\n[3/4] Faits porteurs, executes")
     problems += check_a_passed_bnb_config_is_really_ignored()
+    problems += check_warmup_steps_still_means_a_ratio_below_one()
     print("\n[4/4] Arguments que la recette passe")
     problems += check_call_sites()
 

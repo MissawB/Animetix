@@ -277,6 +277,83 @@ def test_the_probe_checks_exactly_the_arguments_the_code_really_passes():
     ), f"la sonde ne verifie pas les arguments reellement passes : {divergent}"
 
 
+# --- Ce que la sonde EXECUTE, et ce que la recette lui a demande de mesurer -
+#
+# `check_call_sites` prouve qu'un argument EXISTE. Il ne prouve pas qu'il
+# veuille encore dire la meme chose. `warmup_steps=0.1` est le seul argument
+# de la recette dont une SEMANTIQUE est porteuse : sur transformers 5.x, une
+# valeur < 1 est un ratio ; si cette branche disparaissait, 0.1 retomberait
+# sur int(0.1) == 0 -- aucune montee de LR, aucune erreur, aucun mot dans le
+# log. Un argument accepte mais reinterprete est precisement ce qu'un test
+# d'existence laisse passer.
+
+# Les verifications STRUCTURELLES de la sonde : elles regardent l'inventaire
+# et les versions, pas un comportement. Elles n'ont donc rien a enregistrer
+# dans le manifeste. Tout le reste est une mesure de comportement, et doit y
+# etre enregistre.
+STRUCTURAL_CHECKS = {"check_versions", "check_facts", "check_call_sites"}
+
+
+def _probe_checks_called_by_main() -> set:
+    """Les fonctions `check_*` que `main()` lance vraiment.
+
+    On lit les APPELS de main(), pas les `def` du fichier : une fonction de
+    verification definie mais jamais appelee ne mesure rien, et ce test ne
+    doit pas la compter comme une garantie."""
+    tree = ast.parse(PROBE.read_text(encoding="utf-8"))
+    main_node = next(
+        node
+        for node in tree.body
+        if isinstance(node, ast.FunctionDef) and node.name == "main"
+    )
+    return {
+        name
+        for node in ast.walk(main_node)
+        if isinstance(node, ast.Call)
+        and (name := _callee_name(node.func)).startswith("check_")
+    }
+
+
+def test_the_manifest_records_every_behaviour_the_probe_executes():
+    """Un comportement mesure que le manifeste n'enregistre pas est une
+    mesure que personne ne peut relire ; une entree du manifeste que la sonde
+    n'execute plus est une garantie qui a disparu sans bruit. Les deux sens
+    comptent."""
+    executed = _probe_checks_called_by_main() - STRUCTURAL_CHECKS
+    recorded = set(_manifest()["executed_checks"])
+    assert executed == recorded, (
+        "le manifeste et la sonde ne s'accordent pas sur les comportements "
+        f"mesures.\nexecute, non enregistre : {sorted(executed - recorded)}\n"
+        f"enregistre, plus execute : {sorted(recorded - executed)}"
+    )
+
+
+def test_the_probe_measures_the_warmup_value_the_recipe_actually_passes():
+    """La sonde ne peut pas lire le depot : elle porte une COPIE de la valeur
+    que la recette passe. Une copie qu'on ne confronte a rien derive -- et la
+    sonde validerait alors la semantique d'un nombre que la recette ne passe
+    plus. C'est ici, et seulement ici, que les deux se croisent."""
+    tree = ast.parse(RECIPE.read_text(encoding="utf-8"))
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call) and _callee_name(node.func) == "SFTConfig":
+            passed = {
+                kw.arg: kw.value for kw in node.keywords if kw.arg == "warmup_steps"
+            }
+            break
+    else:
+        raise AssertionError("aucun appel a SFTConfig(...) dans la recette")
+
+    assert passed, (
+        "la recette ne passe plus `warmup_steps` a SFTConfig : la sonde "
+        "mesurerait la semantique d'un argument que personne n'utilise."
+    )
+    assert ast.literal_eval(passed["warmup_steps"]) == _probe_literal("WARMUP_STEPS"), (
+        "la sonde mesure un warmup different de celui que la recette passe.\n"
+        f"recette : {ast.literal_eval(passed['warmup_steps'])}\n"
+        f"sonde   : {_probe_literal('WARMUP_STEPS')}"
+    )
+
+
 # --- Ce que la pile epinglee REFUSE ----------------------------------------
 
 
