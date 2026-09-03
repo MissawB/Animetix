@@ -175,6 +175,13 @@ HUB_MODEL_ID = os.getenv("HUB_MODEL_ID", "MissawB/otaku-qwen38-27b-adapter")
 # money, it is catching a load/collator/config failure before those 25h start.
 SMOKE = os.getenv("SMOKE", "").strip().lower() in ("1", "true", "yes")
 
+# REPETITION DU CHEMIN DE SAUVEGARDE. Ce n'est PAS une fumee : elle PUBLIE,
+# dans la vraie quarantaine, avec les memes hub_* et les memes droits que le
+# run reel. Seules les PERIODES changent -- deux pas, une sauvegarde a chaque
+# pas. Voir checkpoint_rehearsal.py pour ce qu'elle mesure et pourquoi elle
+# existe : au 2026-09-03, `_push_from_checkpoint`, `hub_strategy="checkpoint"`
+# et `hub_always_push=True` n'avaient jamais tourne une seule fois.
+
 # Import FRERE (voir la note detaillee sur check_adapter_sane en fin de
 # fichier : ce script tourne en execution directe, sys.path[0] est
 # scripts/training et il n'existe aucun __init__.py).
@@ -184,6 +191,13 @@ SMOKE = os.getenv("SMOKE", "").strip().lower() in ("1", "true", "yes")
 # held_out.py, importe AUSSI par evaluate_otaku_adapter.py : une seule source,
 # pas deux constantes qu'un garde regex doit maintenir egales.
 from base_quantization import build_model_init_kwargs  # noqa: E402
+from checkpoint_rehearsal import (  # noqa: E402
+    REHEARSAL_MAX_STEPS,
+    REHEARSAL_SAVE_STEPS,
+    build_probe,
+    format_rehearsal_report,
+    rehearsing,
+)
 from held_out import held_out_path, refuse_to_clobber  # noqa: E402
 
 # Le nom de la quarantaine se DERIVE du depot canonique, dans un seul fichier.
@@ -193,6 +207,19 @@ from held_out import held_out_path, refuse_to_clobber  # noqa: E402
 from hub_repos import publish_quarantine_readme, quarantine_repo  # noqa: E402
 
 QUARANTINE_REPO = quarantine_repo(HUB_MODEL_ID)
+
+# La periode de sauvegarde du RUN REEL, nommee une fois. La repetition la
+# raccourcit pour tourner en minutes, mais son rapport juge la duree des
+# poussees contre CELLE-CI : c'est la periode qui compte.
+REAL_SAVE_STEPS = 50
+
+REHEARSAL = rehearsing()
+if REHEARSAL and SMOKE:
+    raise SystemExit(
+        "SMOKE et REHEARSE_CHECKPOINT sont contradictoires : la fumee "
+        "DESACTIVE la publication (push_to_hub=not SMOKE) et la repetition "
+        "en depend entierement. Choisir l'un des deux."
+    )
 
 # Chemin DISTINCT en fumee. `probe_ollama_adapter.sh` lance ce script en
 # SMOKE=1, et le jeu retenu d'un run de fumee n'en est pas un : c'est un split
@@ -369,7 +396,7 @@ config = SFTConfig(
     # le prix d'un checkpoint qui existe vraiment.
     hub_always_push=True,
     num_train_epochs=1,
-    max_steps=5 if SMOKE else -1,
+    max_steps=5 if SMOKE else (REHEARSAL_MAX_STEPS if REHEARSAL else -1),
     # 27B en 4-bit sur A100 40 Go : le lot par device descend, l'accumulation
     # monte pour garder un lot effectif de 32.
     per_device_train_batch_size=1,
@@ -441,7 +468,7 @@ config = SFTConfig(
     # ca coute : le lien entre ce nombre et le temps reel est garde par
     # tests/deploy/test_hf_job_stack_pinning.py, qui lit le debit mesure dans
     # scripts/deploy/huggingface/job_stack.json.
-    save_steps=50,
+    save_steps=REHEARSAL_SAVE_STEPS if REHEARSAL else REAL_SAVE_STEPS,
     # RESTE A 2, et ce n'est pas un oubli. `save_total_limit` borne le disque
     # LOCAL, pas la frequence : deux dossiers, quelle que soit la cadence.
     # Monter avec `save_steps` ne protegerait rien de plus -- ce qui compte
@@ -457,7 +484,14 @@ config = SFTConfig(
     # attraper. `eval_steps` descend a la portee de `max_steps=5` en fumee,
     # sinon aucune evaluation ne se declencherait avant la fin du run.
     eval_strategy="steps",
-    eval_steps=5 if SMOKE else 250,
+    # En repetition, l'evaluation est DEPERIODISEE, pas coupee : son
+    # mecanisme reste le meme, mais sa periode passe au-dela de
+    # `max_steps` pour qu'elle ne se declenche pas. La faire tourner ici
+    # sur le jeu retenu REEL (~788 exemples, ~8 min extrapolees des
+    # 3,657 s pour 6 exemples de la fumee) noierait la mesure de la
+    # poussee dans une mesure qui n'est pas la sienne. La fumee, elle,
+    # evalue bien -- au pas 5.
+    eval_steps=5 if SMOKE else (REHEARSAL_MAX_STEPS + 1 if REHEARSAL else 250),
     bf16=True,
     # AUCUN REPORTER, ET DIT EXPLICITEMENT.
     #
@@ -483,7 +517,9 @@ config = SFTConfig(
     # majeures est precisement ce que l'epinglage strict existe pour eviter.
     # Garde : tests/deploy/test_hf_job_stack_pinning.py.
     report_to="none",
-    run_name="qwen38-27b-otaku-sft" + ("-smoke" if SMOKE else ""),
+    run_name="qwen38-27b-otaku-sft"
+    + ("-smoke" if SMOKE else "")
+    + ("-rehearsal" if REHEARSAL else ""),
     # In current TRL these belong to the CONFIG, not to the trainer: passing
     # model_init_kwargs= to SFTTrainer raises TypeError.
     # Decides plus haut, sur la config du depot : sur un checkpoint deja
@@ -520,6 +556,14 @@ trainer = SFTTrainer(
     peft_config=peft_config,
     args=config,
 )
+
+# La sonde de repetition, et SEULEMENT en repetition : elle chronometre
+# chaque sauvegarde et pese chaque checkpoint. En run reel elle n'existe
+# pas -- on ne met pas d'instrument neuf dans un chemin de 35 h pour le
+# confort du log.
+rehearsal_records = []
+if REHEARSAL:
+    trainer.add_callback(build_probe(config.output_dir, rehearsal_records))
 
 trainer.train()
 
@@ -611,6 +655,20 @@ if not SMOKE:
     # `create_model_card()`. C'est le dernier ecrasement possible, donc le
     # dernier endroit ou la reposer.
     publish_quarantine_readme(hf_api, HUB_MODEL_ID, QUARANTINE_REPO)
+
+if REHEARSAL:
+    # APRES la derniere poussee : lire le depot plus tot le jugerait a
+    # moitie ecrit. `list_repo_files` est une LECTURE, elle ne modifie
+    # rien dans la quarantaine.
+    print(
+        format_rehearsal_report(
+            records=rehearsal_records,
+            repo_files=hf_api.list_repo_files(QUARANTINE_REPO, repo_type="model"),
+            quarantine_repo=QUARANTINE_REPO,
+            real_save_steps=REAL_SAVE_STEPS,
+        )
+    )
+    raise SystemExit(0)
 
 print(
     f"Done. Adaptateur en QUARANTAINE : {QUARANTINE_REPO} -- non valide.\n"

@@ -563,7 +563,12 @@ def test_a_smoke_mode_exists_and_is_opt_in():
     """`max_steps=100` en dur avait fait de CHAQUE run un test de fumée. Le mode
     doit exister — le probe de la Task 1 s'en sert — mais rester opt-in."""
     assert 'SMOKE = os.getenv("SMOKE"' in SCRIPT
-    assert "max_steps=5 if SMOKE else -1" in SCRIPT
+    # La BRANCHE de fumee, pas la ligne entiere : le `else` porte desormais
+    # le choix entre run reel et repetition de checkpoint. Ce que ce garde
+    # protege est « la fumee borne a 5 pas et reste opt-in » ; la valeur du
+    # run reel se mesure en EVALUANT l'expression, dans
+    # tests/deploy/test_hf_job_stack_pinning.py.
+    assert "max_steps=5 if SMOKE else" in SCRIPT
 
 
 def test_the_documented_launch_installs_the_declared_dependencies():
@@ -1409,7 +1414,7 @@ def _faithful_trackio(events: list):
     return types.SimpleNamespace(finish=finish, init=init)
 
 
-def _execute_guard_tail(sanity: dict, smoke: bool = False):
+def _execute_guard_tail(sanity: dict, smoke: bool = False, rehearsal: bool = False):
     """Execute tout ce qui suit `trainer.train()` dans le script.
 
     Rend `(events, printed, systemexit_ou_None)`. `events` est la trace des
@@ -1437,6 +1442,12 @@ def _execute_guard_tail(sanity: dict, smoke: bool = False):
         ),
         "config": types.SimpleNamespace(output_dir="fake-adapter-dir"),
         "SMOKE": smoke,
+        # La queue porte une branche `if REHEARSAL:` qui imprime le rapport
+        # de repetition puis sort. Par defaut on execute le RUN REEL.
+        "REHEARSAL": rehearsal,
+        "REAL_SAVE_STEPS": 50,
+        "rehearsal_records": [{"step": 1, "seconds": 30.0, "bytes": 1024}],
+        "format_rehearsal_report": lambda **kw: "== RAPPORT DE REPETITION ==",
         "HUB_MODEL_ID": "MissawB/fake-adapter",
         # Depuis la quarantaine (2026-08-27) : la queue repose la carte du
         # depot apres chaque publication, parce que `create_model_card()`
@@ -1445,6 +1456,10 @@ def _execute_guard_tail(sanity: dict, smoke: bool = False):
         "hf_api": types.SimpleNamespace(
             create_repo=lambda repo_id, **kw: events.append(("create_repo", repo_id)),
             upload_file=lambda **kw: events.append(("upload_file", kw.get("repo_id"))),
+            list_repo_files=lambda repo_id, **kw: events.append(
+                ("list_repo_files", repo_id)
+            )
+            or ["last-checkpoint/adapter_model.safetensors"],
         ),
         "publish_quarantine_readme": lambda api, canonical, quarantine: events.append(
             ("readme", quarantine)
@@ -1697,3 +1712,85 @@ def test_the_fake_sanity_matches_what_scan_adapter_really_returns(tmp_path):
         assert isinstance(fake[key], list)
     assert isinstance(real["lora_b_count"], int)
     assert isinstance(fake["lora_b_count"], int)
+
+
+def test_the_rehearsal_tail_emits_its_report_and_stops_there():
+    """L'instrument est-il BRANCHE ? Un rapport parfait qui n'est jamais
+    imprime ne mesure rien -- et c'est la forme d'echec la plus discrete d'une
+    repetition : elle tournerait, elle couterait, et elle ne dirait rien.
+
+    Elle s'arrete la, aussi : la ligne finale du run reel nomme la promotion
+    vers le depot canonique, et une repetition de deux pas n'a rien a promouvoir.
+    """
+    events, printed, raised = _execute_guard_tail(_sanity(), rehearsal=True)
+
+    assert any("RAPPORT DE REPETITION" in line for line in printed), (
+        "la queue n'imprime pas le rapport de repetition : la mesure est "
+        f"perdue. Imprime : {printed}"
+    )
+    assert isinstance(raised, SystemExit) and raised.code == 0
+    assert not any("Promotion vers" in line for line in printed), (
+        "la repetition affiche le message de fin d'un vrai entrainement : "
+        "deux pas n'ont rien a promouvoir."
+    )
+
+
+def test_the_real_run_never_emits_a_rehearsal_report():
+    """Le pendant : hors repetition, l'instrument reste hors du chemin de
+    35 h. On ne met pas un `list_repo_files` de plus dans un run paye."""
+    _events, printed, raised = _execute_guard_tail(_sanity())
+
+    assert raised is None
+    assert not any("RAPPORT DE REPETITION" in line for line in printed)
+
+
+# --- L'instrument est-il BRANCHE au trainer ? -----------------------------
+#
+# Trouve par mutation : decrocher la sonde
+# (`if REHEARSAL: trainer.add_callback(...)` -> `if False:`) laissait la suite
+# ENTIEREMENT verte. La repetition serait partie, aurait paye le chargement du
+# modele, pousse ses checkpoints -- et n'aurait chronometre RIEN. Le rapport
+# aurait dit « AUCUNE sauvegarde », mais seulement une fois le job paye.
+#
+# Ce bloc-ci vit AVANT `trainer.train()`, donc hors de la queue que les autres
+# harnais executent. Il lui faut son propre banc.
+
+
+def _execute_probe_hook(rehearsal: bool):
+    """Execute la tranche qui accroche la sonde, avec un trainer double."""
+    start = SCRIPT.index("rehearsal_records = []")
+    block = SCRIPT[start : SCRIPT.index("trainer.train()", start)]
+
+    added = []
+    namespace = {
+        "REHEARSAL": rehearsal,
+        "trainer": types.SimpleNamespace(add_callback=lambda cb: added.append(cb)),
+        "config": types.SimpleNamespace(output_dir="fake-adapter-dir"),
+        "build_probe": lambda output_dir, records, **kw: ("sonde", output_dir, records),
+    }
+    exec(compile(block, "<probe-hook>", "exec"), namespace)  # noqa: S102
+    return added, namespace["rehearsal_records"]
+
+
+def test_the_rehearsal_actually_hooks_its_probe_to_the_trainer():
+    """Sans cette accroche, la repetition ne mesure rien et ne le dit qu'a la
+    fin d'un job deja paye."""
+    added, records = _execute_probe_hook(rehearsal=True)
+
+    assert len(added) == 1, "la sonde de repetition n'est pas accrochee au trainer"
+    _name, output_dir, given_records = added[0]
+    assert output_dir == "fake-adapter-dir", (
+        "la sonde pese un autre dossier que celui ou le trainer ecrit ses "
+        "checkpoints : les tailles rapportees seraient toutes nulles."
+    )
+    assert given_records is records, (
+        "la sonde ecrit dans une autre liste que celle que le rapport lit : "
+        "le rapport dirait « AUCUNE sauvegarde » quoi qu'il arrive."
+    )
+
+
+def test_the_real_run_carries_no_extra_instrument():
+    """On ne met pas d'instrument neuf dans un chemin de 35 h pour le confort
+    du log : hors repetition, rien ne s'accroche."""
+    added, _records = _execute_probe_hook(rehearsal=False)
+    assert added == []

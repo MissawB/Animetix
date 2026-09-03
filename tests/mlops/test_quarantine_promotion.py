@@ -153,7 +153,32 @@ def test_the_export_asks_the_single_source_for_the_quarantine_name():
 # ===========================================================================
 
 
-def _execute_sft_config(smoke: bool) -> dict:
+def _cr():
+    """Le module frere `checkpoint_rehearsal`, importe comme le job l'importe."""
+    import sys
+
+    path = str(REPO_ROOT / "scripts" / "training")
+    if path not in sys.path:
+        sys.path.insert(0, path)
+    import checkpoint_rehearsal
+
+    return checkpoint_rehearsal
+
+
+def _script_literal(name: str):
+    """Une affectation litterale de premier niveau de la recette, lue dans
+    son AST -- pas une copie ecrite dans ce fichier."""
+    import ast
+
+    for node in ast.parse(SCRIPT).body:
+        if isinstance(node, ast.Assign) and any(
+            getattr(target, "id", None) == name for target in node.targets
+        ):
+            return ast.literal_eval(node.value)
+    raise AssertionError(name + " introuvable dans la recette")
+
+
+def _execute_sft_config(smoke: bool, rehearsal: bool = False) -> dict:
     """Exécute la tranche `config = SFTConfig(...)` avec une doublure.
 
     Les kwargs enregistrés sont ceux réellement passés — un `push_to_hub=True`
@@ -171,6 +196,13 @@ def _execute_sft_config(smoke: bool) -> dict:
     namespace = {
         "SFTConfig": fake_sft_config,
         "SMOKE": smoke,
+        # Les constantes de la repetition de checkpoint viennent du module
+        # FRERE, pas d'une copie ecrite ici : le test doit mesurer ce que la
+        # recette produit, pas ce qu'on lui souffle.
+        "REHEARSAL": rehearsal,
+        "REHEARSAL_MAX_STEPS": _cr().REHEARSAL_MAX_STEPS,
+        "REHEARSAL_SAVE_STEPS": _cr().REHEARSAL_SAVE_STEPS,
+        "REAL_SAVE_STEPS": _script_literal("REAL_SAVE_STEPS"),
         "HUB_MODEL_ID": CANONICAL,
         "QUARANTINE_REPO": QUARANTINE,
         "HF_TOKEN": "fake-token",
@@ -389,7 +421,7 @@ def _sanity(sane: bool = True, all_lora_b_zero: bool = False) -> dict:
     }
 
 
-def _execute_tail(sanity: dict, smoke: bool = False):
+def _execute_tail(sanity: dict, smoke: bool = False, rehearsal: bool = False):
     """Exécute tout ce qui suit `trainer.train()` avec des doublures."""
     marker = "trainer.train()"
     tail = SCRIPT[SCRIPT.index(marker) + len(marker) :]
@@ -408,6 +440,13 @@ def _execute_tail(sanity: dict, smoke: bool = False):
         ),
         "config": types.SimpleNamespace(output_dir="fake-adapter-dir"),
         "SMOKE": smoke,
+        # Les constantes de la repetition de checkpoint viennent du module
+        # FRERE, pas d'une copie ecrite ici : le test doit mesurer ce que la
+        # recette produit, pas ce qu'on lui souffle.
+        "REHEARSAL": rehearsal,
+        "REHEARSAL_MAX_STEPS": _cr().REHEARSAL_MAX_STEPS,
+        "REHEARSAL_SAVE_STEPS": _cr().REHEARSAL_SAVE_STEPS,
+        "REAL_SAVE_STEPS": _script_literal("REAL_SAVE_STEPS"),
         "HUB_MODEL_ID": CANONICAL,
         "QUARANTINE_REPO": QUARANTINE,
         "HELD_OUT_PATH": "fake-heldout.jsonl",
@@ -543,6 +582,7 @@ def _ordered_events(sanity: dict):
         ),
         "config": types.SimpleNamespace(output_dir="fake-adapter-dir"),
         "SMOKE": False,
+        "REHEARSAL": False,
         "HUB_MODEL_ID": CANONICAL,
         "QUARANTINE_REPO": QUARANTINE,
         "HELD_OUT_PATH": "fake-heldout.jsonl",
@@ -587,6 +627,13 @@ def _execute_quarantine_setup(smoke: bool = False):
         "QUARANTINE_REPO": QUARANTINE,
         "HELD_OUT_PATH": "fake-heldout.jsonl",
         "SMOKE": smoke,
+        # Les constantes de la repetition de checkpoint viennent du module
+        # FRERE, pas d'une copie ecrite ici : le test doit mesurer ce que la
+        # recette produit, pas ce qu'on lui souffle.
+        "REHEARSAL": False,
+        "REHEARSAL_MAX_STEPS": _cr().REHEARSAL_MAX_STEPS,
+        "REHEARSAL_SAVE_STEPS": _cr().REHEARSAL_SAVE_STEPS,
+        "REAL_SAVE_STEPS": _script_literal("REAL_SAVE_STEPS"),
         "publish_quarantine_readme": publish_quarantine_readme,
         "os": os,
         "print": lambda *a, **k: None,

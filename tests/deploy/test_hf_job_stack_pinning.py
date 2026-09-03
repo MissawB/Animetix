@@ -553,15 +553,12 @@ ACCEPTABLE_LOSS_SECONDS = 90 * 60
 
 
 def _recipe_sft_kwarg(name: str):
-    """La valeur litterale passee a `SFTConfig(...)` dans la recette."""
-    tree = ast.parse(RECIPE.read_text(encoding="utf-8"))
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Call) and _callee_name(node.func) == "SFTConfig":
-            for keyword in node.keywords:
-                if keyword.arg == name:
-                    return ast.literal_eval(keyword.value)
-            raise AssertionError(f"SFTConfig(...) ne passe pas {name!r}")
-    raise AssertionError(f"aucun appel a SFTConfig(...) dans {RECIPE.name}")
+    """La valeur que `SFTConfig(...)` prend SUR LE RUN REEL.
+
+    `save_steps` et `max_steps` sont des expressions depuis que la repetition
+    de checkpoint existe : un `literal_eval` y echouerait. On evalue donc la
+    branche du run reel -- c'est celle qui paie les 35 heures."""
+    return _sft_kwarg_under(name)
 
 
 def test_the_manifest_records_the_measured_step_duration_with_its_provenance():
@@ -689,4 +686,173 @@ def test_the_recipe_silences_reporting_explicitly_rather_than_by_default():
     assert _recipe_sft_kwarg("report_to") in ("none", ["none"], []), (
         "la recette ne coupe pas explicitement le reporting : un defaut "
         "`all` rebrancherait toute integration presente dans l'image."
+    )
+
+
+# --- Le mode qui exerce le chemin de sauvegarde, avec des periodes courtes --
+#
+# Constat du 2026-09-03, apres deux runs : `_push_from_checkpoint`,
+# `hub_strategy="checkpoint"` et `hub_always_push=True` -- les trois decisions
+# dont depend la survie d'un run de 35 h -- n'ont JAMAIS ete executees. La
+# fumee ne pousse rien (`push_to_hub=not SMOKE`, pas de jeton d'ecriture) et
+# fait 5 pas ; le run reel est mort a 7 h 18, avant le pas 250. Le mecanisme
+# est lu dans la source, jamais vu a l'oeuvre.
+#
+# Une repetition n'atteint pas les regimes periodiques en durant plus
+# longtemps : elle les atteint en RACCOURCISSANT LES PERIODES. D'ou ce mode --
+# vraie publication, vraie quarantaine, memes droits, memes hub_*, seules les
+# periodes changent.
+#
+# Les tests ci-dessous EVALUENT les expressions de `SFTConfig(...)` sous chaque
+# mode plutot que de lire des chaines : une inversion silencieuse de
+# `push_to_hub` rendrait la repetition vide, et c'est exactement ce qu'une
+# lecture de source ne verrait pas.
+
+
+def _recipe_literal(name: str):
+    """La valeur d'une affectation litterale de PREMIER NIVEAU de la recette.
+
+    Lue dans son AST, pas soufflee par le test : c'est la recette qui decide
+    de sa periode de sauvegarde, et le garde doit mesurer ce qu'elle decide."""
+    for node in ast.parse(RECIPE.read_text(encoding="utf-8")).body:
+        if isinstance(node, ast.Assign) and any(
+            getattr(target, "id", None) == name for target in node.targets
+        ):
+            return ast.literal_eval(node.value)
+    raise AssertionError(f"{name} introuvable dans {RECIPE.name}")
+
+
+def _rehearsal_module():
+    """Le module frere, importe comme le job l'importe (sys.path[0] = son
+    repertoire). Les tests lisent ses VRAIES constantes : leur souffler des
+    valeurs reviendrait a mesurer le test au lieu de la recette."""
+    import sys
+
+    path = str(REPO_ROOT / "scripts" / "training")
+    if path not in sys.path:
+        sys.path.insert(0, path)
+    import checkpoint_rehearsal
+
+    return checkpoint_rehearsal
+
+
+REHEARSAL_FLAG = "REHEARSAL"
+
+
+def _sft_kwarg_under(name: str, **flags):
+    """La valeur que `SFTConfig(name=...)` prend sous ces drapeaux.
+
+    On compile et on EVALUE l'expression de la recette (`not SMOKE`,
+    `5 if SMOKE else -1`, ...) : c'est la seule facon de constater ce que le
+    mode produit vraiment.
+
+    `eval` est ici deliberé et borne : l'entree est un noeud d'AST lu dans un
+    fichier DE CE DEPOT (la recette), evalue dans un espace de noms qu'on
+    fournit entierement. `ast.literal_eval` ne peut pas convenir -- il refuse
+    `not SMOKE` et `5 if SMOKE else -1`, qui sont precisement les expressions
+    dont on veut connaitre la BRANCHE. Aucune entree utilisateur n'y entre."""
+    tree = ast.parse(RECIPE.read_text(encoding="utf-8"))
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call) and _callee_name(node.func) == "SFTConfig":
+            for keyword in node.keywords:
+                if keyword.arg == name:
+                    namespace = {
+                        "SMOKE": False,
+                        REHEARSAL_FLAG: False,
+                        "QUARANTINE_REPO": "MissawB/fake-quarantine",
+                        "HF_TOKEN": "jeton",
+                        "model_init_kwargs": {},
+                        "REAL_SAVE_STEPS": _recipe_literal("REAL_SAVE_STEPS"),
+                        "REHEARSAL_MAX_STEPS": _rehearsal_module().REHEARSAL_MAX_STEPS,
+                        "REHEARSAL_SAVE_STEPS": _rehearsal_module().REHEARSAL_SAVE_STEPS,
+                    }
+                    namespace.update(flags)
+                    return eval(  # noqa: S307 -- expression de la recette
+                        compile(ast.Expression(keyword.value), "<sft>", "eval"),
+                        namespace,
+                    )
+            raise AssertionError("SFTConfig(...) ne passe pas " + repr(name))
+    raise AssertionError("aucun appel a SFTConfig(...) dans " + RECIPE.name)
+
+
+def test_smoke_never_publishes_and_the_rehearsal_always_does():
+    """Le garde qui manquait. Une inversion silencieuse de ces deux-la rend la
+    repetition VIDE -- elle tournerait, elle passerait, et le chemin de
+    publication resterait aussi peu exerce qu'avant."""
+    assert _sft_kwarg_under("push_to_hub", SMOKE=True) is False, (
+        "la fumee publierait : elle tourne sans jeton d'ecriture et ses cinq "
+        "pas n'ont rien a faire dans la quarantaine."
+    )
+    rehearsal = {REHEARSAL_FLAG: True}
+    assert _sft_kwarg_under("push_to_hub", **rehearsal) is True, (
+        "la repetition de checkpoint NE PUBLIE PAS : elle n'exerce donc "
+        "aucun des trois mecanismes qu'elle existe pour exercer."
+    )
+    assert _sft_kwarg_under("push_to_hub") is True, "le run reel ne publie plus"
+
+
+def test_the_rehearsal_changes_only_the_periods_never_the_mechanism():
+    """Un mode qui pousserait ailleurs, ou autrement, ne prouverait rien de ce
+    qu'on cherche a prouver. Les trois arguments qui DECIDENT du mecanisme
+    doivent etre identiques a ceux du run reel ; seules les periodes bougent."""
+    rehearsal = {REHEARSAL_FLAG: True}
+    for mechanism in ("hub_strategy", "hub_always_push", "hub_model_id"):
+        assert _sft_kwarg_under(mechanism, **rehearsal) == _sft_kwarg_under(
+            mechanism
+        ), (
+            "la repetition change " + repr(mechanism) + " : elle n'exerce plus "
+            "le chemin du run reel, donc elle ne prouve rien de lui."
+        )
+
+    shortened = {
+        name: (_sft_kwarg_under(name), _sft_kwarg_under(name, **rehearsal))
+        for name in ("max_steps", "save_steps")
+    }
+    for name, (real, short) in shortened.items():
+        assert short != real, "la repetition ne raccourcit pas " + repr(name)
+        assert short >= 1, repr(name) + " ne declenche rien en repetition"
+    assert shortened["save_steps"][1] == 1, (
+        "la repetition doit sauvegarder a CHAQUE pas : c'est la periode la "
+        "plus courte possible, donc la seule qui atteigne le regime en "
+        "quelques minutes."
+    )
+    assert shortened["max_steps"][1] >= 2, (
+        "il faut au moins DEUX sauvegardes : une seule ne dirait pas si "
+        "`last-checkpoint` est reecrit ou accumule, ni si la poussee "
+        "precedente bloque la suivante (hub_always_push=True)."
+    )
+
+
+def test_the_rehearsal_does_not_pay_for_an_evaluation_it_is_not_measuring():
+    """L'evaluation est deja repetee par la fumee (au pas 5). La faire tourner
+    ici sur le jeu retenu REEL (~788 exemples, ~8 min extrapolees) noierait la
+    mesure de la poussee dans une mesure qui n'est pas la sienne. On l'ecarte
+    en allongeant SA periode -- pas en coupant le mecanisme."""
+    rehearsal = {REHEARSAL_FLAG: True}
+    assert _sft_kwarg_under("eval_strategy", **rehearsal) == _sft_kwarg_under(
+        "eval_strategy"
+    ), "le mecanisme d'evaluation a ete coupe au lieu d'etre deperiodise"
+    assert _sft_kwarg_under("eval_steps", **rehearsal) > _sft_kwarg_under(
+        "max_steps", **rehearsal
+    ), (
+        "l'evaluation se declencherait pendant la repetition et son cout "
+        "s'ajouterait a celui de la poussee, qu'on mesure."
+    )
+
+
+def test_the_rehearsal_module_carries_the_throughput_the_manifest_measured():
+    """La repetition tourne dans le job, qui ne voit que `scripts/training/`.
+    Elle porte donc une COPIE du debit mesure, et c'est ici -- seulement ici --
+    que la copie rencontre la mesure."""
+    import sys
+
+    sys.path.insert(0, str(REPO_ROOT / "scripts" / "training"))
+    import checkpoint_rehearsal
+
+    assert (
+        checkpoint_rehearsal.MEASURED_SECONDS_PER_STEP
+        == _manifest()["measured_throughput"]["seconds_per_step"]
+    ), (
+        "la repetition juge la duree d'une poussee contre un debit different "
+        "de celui que le manifeste a mesure."
     )
