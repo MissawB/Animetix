@@ -343,3 +343,58 @@ def test_the_dotenv_reader_keeps_the_behaviour_it_replaces(tmp_path):
     assert values["QUOTED"] == "val"
     assert values["EMPTY"] == ""
     assert "NOEQ" not in values
+
+
+# --- La repetition de checkpoint -------------------------------------------
+#
+# `--smoke` ne pousse rien : `push_to_hub=not SMOKE`. Le chemin de sauvegarde
+# vers le Hub -- `_push_from_checkpoint`, `hub_strategy="checkpoint"`,
+# `hub_always_push=True` -- n'a donc JAMAIS tourne, ni en fumee ni sur le run
+# reel mort a 7 h 18 avant le pas 250. `--rehearse-checkpoint` l'exerce avec
+# des periodes courtes.
+
+
+def test_the_rehearsal_reaches_the_job_as_its_own_variable():
+    _, _, runner = _run(["--rehearse-checkpoint"])
+    env = _env_of(_command(runner))
+    assert env["REHEARSE_CHECKPOINT"] == "1"
+    assert "SMOKE" not in env, (
+        "la repetition partirait en mode fumee : elle ne publierait rien, "
+        "donc elle n'exercerait rien."
+    )
+
+
+def test_the_two_rehearsal_modes_cannot_be_asked_for_together():
+    """`--smoke` desactive la publication, `--rehearse-checkpoint` en depend.
+    Les demander ensemble n'a pas de sens, et le silence donnerait un job qui
+    tourne pour rien."""
+    with pytest.raises(SystemExit):
+        launcher.parse_args(["--smoke", "--rehearse-checkpoint"])
+
+
+def test_the_rehearsal_is_billed_like_a_short_run_not_like_a_real_one():
+    _, _, rehearsal = _run(["--rehearse-checkpoint"])
+    _, _, real = _run([])
+    rehearsal_timeout = _command(rehearsal)[_command(rehearsal).index("--timeout") + 1]
+    real_timeout = _command(real)[_command(real).index("--timeout") + 1]
+    assert launcher._hours(rehearsal_timeout) < launcher._hours(real_timeout)
+
+
+def test_the_rehearsal_help_says_why_it_exists():
+    """Une option dont l'aide ne dit que ce qu'elle FAIT sera lue comme
+    facultative. Celle-ci existe parce que le mecanisme dont depend la survie
+    d'un run de 35 h n'a JAMAIS tourne une seule fois."""
+    import contextlib
+    import io
+
+    buffer = io.StringIO()
+    with contextlib.redirect_stdout(buffer):
+        with pytest.raises(SystemExit):
+            launcher.parse_args(["--help"])
+    text = buffer.getvalue().lower()
+
+    assert "--rehearse-checkpoint" in text
+    assert "jamais" in text, (
+        "l'aide ne dit pas POURQUOI ce mode existe : le chemin de sauvegarde "
+        "vers le Hub n'a jamais ete exerce, ni en fumee ni sur le run reel."
+    )

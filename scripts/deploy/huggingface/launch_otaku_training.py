@@ -95,6 +95,9 @@ DEFAULT_TIMEOUT = "40h"
 # La fumée fait 5 pas et une évaluation. Elle paie quand même le chargement du
 # modèle : ~1 h suffit largement, et borne la facture d'une répétition.
 SMOKE_TIMEOUT = "2h"
+# La répétition de checkpoint fait DEUX pas et deux poussées. Elle paie quand
+# même le chargement du modèle (22,4 Go de poids), donc ~1 h suffit largement.
+REHEARSAL_TIMEOUT = "2h"
 
 # LISTE BLANCHE des variables envoyées au job. Tout le reste du `.env` reste
 # sur ce poste.
@@ -105,6 +108,7 @@ JOB_ENV_KEYS = (
     "OTAKU_CODE_GIT_SHA",
     "OTAKU_WORKDIR",
     "SMOKE",
+    "REHEARSE_CHECKPOINT",
 )
 
 
@@ -166,7 +170,9 @@ def upload_training_code(api, code_repo: str) -> str:
     return commit.oid
 
 
-def build_job_env(*, code_repo, revision, digest, git_sha, smoke, workdir=None) -> dict:
+def build_job_env(
+    *, code_repo, revision, digest, git_sha, smoke, rehearse=False, workdir=None
+) -> dict:
     env = {
         "OTAKU_CODE_REPO": code_repo,
         "OTAKU_CODE_REVISION": revision,
@@ -177,6 +183,8 @@ def build_job_env(*, code_repo, revision, digest, git_sha, smoke, workdir=None) 
         env["OTAKU_WORKDIR"] = workdir
     if smoke:
         env["SMOKE"] = "1"
+    if rehearse:
+        env["REHEARSE_CHECKPOINT"] = "1"
     unknown = set(env) - set(JOB_ENV_KEYS)
     assert not unknown, f"variable hors liste blanche : {sorted(unknown)}"
     return env
@@ -234,6 +242,22 @@ def parse_args(argv=None):
         action="store_true",
         help="5 pas + une evaluation : la repetition generale du run de 25 h",
     )
+    parser.add_argument(
+        "--rehearse-checkpoint",
+        action="store_true",
+        help=(
+            "repetition du chemin de SAUVEGARDE : 2 pas, une sauvegarde a "
+            "chaque pas, vraie publication dans la vraie quarantaine. Existe "
+            "parce que `_push_from_checkpoint`, hub_strategy='checkpoint' et "
+            "hub_always_push=True n'ont JAMAIS tourne une seule fois -- la "
+            "fumee ne publie rien et le run reel est mort a 7 h 18, avant le "
+            "pas 250. Le mecanisme dont depend la survie d'un run de 35 h "
+            "n'avait donc jamais ete exerce. Mesure : la poussee aboutit-elle, "
+            "combien de temps elle prend, combien pese un checkpoint, et si "
+            "last-checkpoint est reecrit ou accumule. LAISSE DES ARTEFACTS "
+            "dans la quarantaine -- depot non valide par construction."
+        ),
+    )
     parser.add_argument("--flavor", default=DEFAULT_FLAVOR)
     parser.add_argument(
         "--timeout",
@@ -257,7 +281,17 @@ def parse_args(argv=None):
         action="store_true",
         help="imprime la commande sans rien televerser ni lancer",
     )
-    return parser.parse_args(argv)
+    args = parser.parse_args(argv)
+    # L'exclusion tombe ICI, avant tout travail : `--smoke` DESACTIVE la
+    # publication (push_to_hub=not SMOKE) et la repetition en depend
+    # entierement. Les demander ensemble donnerait un job qui tourne pour rien.
+    if args.smoke and args.rehearse_checkpoint:
+        parser.error(
+            "--smoke et --rehearse-checkpoint sont contradictoires : la fumee "
+            "DESACTIVE la publication et la repetition en depend entierement. "
+            "Choisir l'un des deux."
+        )
+    return args
 
 
 def main(argv=None, *, api=None, git_runner=None, runner=None, env_file=None) -> int:
@@ -287,7 +321,19 @@ def main(argv=None, *, api=None, git_runner=None, runner=None, env_file=None) ->
     if dirty:
         sha = f"{sha}-sale"
 
-    timeout = args.timeout or (SMOKE_TIMEOUT if args.smoke else DEFAULT_TIMEOUT)
+    if args.smoke and args.rehearse_checkpoint:
+        parser_error = (
+            "--smoke et --rehearse-checkpoint sont contradictoires : la fumee "
+            "DESACTIVE la publication (push_to_hub=not SMOKE) et la "
+            "repetition en depend entierement. Choisir l'un des deux."
+        )
+        raise SystemExit(parser_error)
+
+    timeout = args.timeout or (
+        SMOKE_TIMEOUT
+        if args.smoke
+        else (REHEARSAL_TIMEOUT if args.rehearse_checkpoint else DEFAULT_TIMEOUT)
+    )
     digest = code_digest(TRAINING_DIR)
 
     if args.dry_run:
@@ -297,6 +343,7 @@ def main(argv=None, *, api=None, git_runner=None, runner=None, env_file=None) ->
             digest=digest,
             git_sha=sha,
             smoke=args.smoke,
+            rehearse=args.rehearse_checkpoint,
             workdir=args.workdir,
         )
         command = build_command(
@@ -323,6 +370,7 @@ def main(argv=None, *, api=None, git_runner=None, runner=None, env_file=None) ->
         digest=digest,
         git_sha=sha,
         smoke=args.smoke,
+        rehearse=args.rehearse_checkpoint,
         workdir=args.workdir,
     )
     command = build_command(
