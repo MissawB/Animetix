@@ -183,13 +183,31 @@ laissé aucune trace reproductible. Il ne rejoint PAS
 `scripts/deploy/gcp/`, qui vise Vertex AI — plateforme dont le quota est à
 zéro et que ce design n'utilise pas.
 
-> **Durée et coût : non re-dérivés.** L'estimation « 15 à 25 h pour une époque,
-> ~20 à 50 $ » supposait le gain de vitesse d'Unsloth. Sur TRL elle n'a pas été
-> recalculée, et le sens de l'écart est défavorable. Aucun chiffre n'est donc
-> engagé ici : **mesurer le débit sur les cent premiers pas** du run réel et
-> extrapoler avant de laisser l'époque aller au bout. Une extrapolation vaut
-> mieux qu'une facture surprise — et c'est la seule mesure qui porte sur la
-> pile qu'on paie.
+> **Durée et coût : mesurés le 2026-09-03, sur la pile qu'on paie.**
+> L'estimation d'origine — « 15 à 25 h pour une époque, ~20 à 50 $ » —
+> supposait le gain de vitesse d'Unsloth, que cette recette n'utilise pas, et
+> n'avait jamais été recalculée sur TRL. Elle l'est maintenant.
+>
+> **Mesure.** Run de fumée sur `l40sx1` : `train_runtime` de **526,9 s pour
+> 5 pas**, soit **~111 s/pas**. Sur les **~1 230 pas** d'une époque, cela
+> donne **~38 h**, soit **~68 $** sur L40S. Le run était fonctionnellement
+> réussi par ailleurs : `train_loss` 2,967, `eval_loss` 1,555, adaptateur de
+> 512 tenseurs écrit, garde NaN passé.
+>
+> **Ce que ce chiffre doit.** C'est une **extrapolation de cinq pas**, pas un
+> régime observé. Les premiers pas portent la compilation des noyaux et le
+> remplissage des caches : le régime établi est **probablement plus rapide**,
+> donc ~38 h est à lire comme un plafond plausible, pas comme un plancher. La
+> mesure qui trancherait vraiment reste **le débit sur les cent premiers pas
+> du run réel** — à relever avant de laisser l'époque aller au bout.
+>
+> **Conséquence opérationnelle.** ~38 h passe de peu sous le `--timeout` par
+> défaut de 40 h (`DEFAULT_TIMEOUT` dans
+> `scripts/deploy/huggingface/launch_otaku_training.py`). La marge est de
+> ~2 h, soit ~5 % : un régime un peu plus lent que l'extrapolation, ou une
+> évaluation qui déborde, la mange. Les checkpoints en quarantaine existent
+> pour que le dépassement ne coûte pas tout, mais la marge mérite d'être
+> décidée explicitement plutôt que subie.
 
 ### 2. Barrière d'évaluation — la pièce que juillet n'avait pas
 
