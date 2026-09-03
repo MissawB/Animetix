@@ -524,3 +524,169 @@ def test_the_video_processor_reason_names_the_chain_that_makes_it_necessary():
             f"le commentaire de {path.name} ne nomme pas la chaine mesuree "
             f"(manquant : {[a for a in anchors if a not in prose]})."
         )
+
+
+# --- La granularite de sauvegarde, reliee au TEMPS et non au nombre de pas --
+#
+# Le run reel du 2026-09-03 est mort a 7 h 18 en emportant TOUT : depot de
+# quarantaine modifie pour la derniere fois a l'instant du demarrage, trois
+# fichiers, 0,6 Mo, aucun checkpoint. La courbe etait pourtant saine
+# (4,229 -> 2,732 -> 1,522 -> 0,8416 -> 0,6916).
+#
+# La cause n'est pas la panne qui a tue le run, c'est la granularite :
+# `save_steps=250` a ~102 s le pas place le PREMIER checkpoint a ~7,1 h. Un
+# run qui meurt avant sa huitieme heure n'a donc rien a montrer, quelle que
+# soit la panne. Une revue avait chiffre le risque a « ~40 % du run » et il
+# avait ete accepte -- a 102 secondes le pas, 250 pas ne sont pas une
+# granularite, c'est un pari.
+#
+# `save_steps` est un nombre de PAS ; ce qu'on perd est un TEMPS. Rien dans la
+# suite ne reliait les deux, donc rien n'empechait de remettre 250. Ce garde
+# est ce lien, et il lit le debit MESURE dans le manifeste plutot qu'un
+# nombre ecrit ici.
+
+# Ce qu'on accepte de reperdre au pire, en secondes de GPU payees. Ce n'est
+# pas une mesure, c'est une DECISION : 90 minutes sur un run de ~35 h, soit
+# ~4 % du parcours. Elle se relit, elle se discute, mais elle ne doit pas se
+# franchir en silence.
+ACCEPTABLE_LOSS_SECONDS = 90 * 60
+
+
+def _recipe_sft_kwarg(name: str):
+    """La valeur litterale passee a `SFTConfig(...)` dans la recette."""
+    tree = ast.parse(RECIPE.read_text(encoding="utf-8"))
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call) and _callee_name(node.func) == "SFTConfig":
+            for keyword in node.keywords:
+                if keyword.arg == name:
+                    return ast.literal_eval(keyword.value)
+            raise AssertionError(f"SFTConfig(...) ne passe pas {name!r}")
+    raise AssertionError(f"aucun appel a SFTConfig(...) dans {RECIPE.name}")
+
+
+def test_the_manifest_records_the_measured_step_duration_with_its_provenance():
+    """Un debit sans provenance ne se re-verifie pas, et le garde ci-dessous
+    en depend entierement. S'il devenait un nombre sans origine, la
+    granularite de sauvegarde reposerait a nouveau sur une opinion."""
+    throughput = _manifest().get("measured_throughput")
+    assert throughput, (
+        "le manifeste n'enregistre aucun debit mesure : le garde de "
+        "granularite ci-dessous n'aurait plus rien a lire."
+    )
+    assert throughput.get("seconds_per_step", 0) > 0
+    for field in ("flavor", "measured_at", "how"):
+        assert str(
+            throughput.get(field, "")
+        ).strip(), f"le debit mesure ne dit pas {field!r} : il redevient une opinion."
+
+
+def test_the_save_granularity_costs_less_than_the_accepted_loss():
+    """`save_steps` compte des PAS ; ce qu'un crash coute est un TEMPS. Ce
+    garde est le seul endroit ou les deux se rencontrent.
+
+    Il tombe si quelqu'un remet 250 -- ce qui, au debit mesure, replace le
+    premier checkpoint a ~7,1 h et reproduit exactement la perte du
+    2026-09-03."""
+    seconds_per_step = _manifest()["measured_throughput"]["seconds_per_step"]
+    save_steps = _recipe_sft_kwarg("save_steps")
+    worst_case = save_steps * seconds_per_step
+
+    assert worst_case <= ACCEPTABLE_LOSS_SECONDS, (
+        f"save_steps={save_steps} a {seconds_per_step} s le pas expose "
+        f"{worst_case / 3600:.1f} h de GPU payees, au-dela des "
+        f"{ACCEPTABLE_LOSS_SECONDS / 3600:.1f} h acceptees. Le run du "
+        "2026-09-03 est mort a 7 h 18 sans un seul checkpoint pour cette "
+        "raison exacte."
+    )
+
+
+def test_the_first_checkpoint_lands_before_the_run_can_plausibly_die():
+    """Anti-vacuite du garde ci-dessus, et la mesure qui compte vraiment : ce
+    n'est pas la perte MOYENNE qui a coute 7 h 18, c'est la date du PREMIER
+    checkpoint. Un `save_steps` conforme mais un `save_strategy` qui ne
+    sauvegarde plus par pas rendrait le garde precedent vrai et sans effet."""
+    assert _recipe_sft_kwarg("save_strategy") == "steps", (
+        "la sauvegarde n'est plus declenchee par pas : `save_steps` ne "
+        "commande plus rien et le garde precedent mesure du vide."
+    )
+    seconds_per_step = _manifest()["measured_throughput"]["seconds_per_step"]
+    first = _recipe_sft_kwarg("save_steps") * seconds_per_step
+    assert first <= ACCEPTABLE_LOSS_SECONDS, (
+        f"le premier checkpoint tombe a {first / 3600:.1f} h : tout crash "
+        "avant cette heure-la ne laisse aucun artefact."
+    )
+
+
+# --- trackio est parti, et rien ne doit le ramener par la bande -------------
+#
+# Le run reel est mort dans `trackio/deploy.py::sync` -> `export_for_static_space`
+# -> `_write_parquet_rows` :
+#
+#     pyarrow.lib.ArrowNotImplementedError: Cannot write struct type
+#     'rank_pattern' with no child field to Parquet.
+#
+# trackio synchronise periodiquement vers un espace statique et serialise la
+# config du run en Parquet. La `LoraConfig` de PEFT porte `rank_pattern`, un
+# dict VIDE, que pyarrow ne sait pas ecrire. La donnee n'est pas la notre, le
+# chemin non plus, et il tue un run de 35 h a la septieme heure.
+#
+# Les metriques sont deja dans les logs du job -- c'est de la qu'a ete lue la
+# courbe. Le tableau de bord ne valait pas ce chemin-la.
+
+
+def test_nothing_in_the_job_path_depends_on_trackio_any_more():
+    """Coherence COMPLETE, comme pour n'importe quel autre pin : la recette,
+    les trois blocs PEP 723, la copie que porte la sonde, et les trois
+    endroits du manifeste. Une seule survivance suffirait a reinstaller le
+    paquet dans le job, donc a remettre le callback -- donc la sync."""
+    survivors = {}
+
+    # L'AST, pas le texte : le COMMENTAIRE qui explique le retrait doit
+    # pouvoir nommer trackio. Interdire la chaine ferait rougir une recette
+    # correcte et forcerait a effacer la raison -- le defaut exact que
+    # verify_job_stack.py a eu le 2026-09-02 et que le garde de duree a
+    # failli reproduire le 2026-09-03.
+    tree = ast.parse(RECIPE.read_text(encoding="utf-8"))
+    live = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            live += [a.name for a in node.names if "trackio" in a.name.lower()]
+        elif isinstance(node, ast.ImportFrom) and node.module:
+            if "trackio" in node.module.lower():
+                live.append(node.module)
+        elif isinstance(node, ast.Constant) and isinstance(node.value, str):
+            if "trackio" in node.value.lower():
+                live.append(node.value)
+    if live:
+        survivors["recette (code, hors commentaires)"] = live
+
+    for path in (ENTRYPOINT, RECIPE, PROBE):
+        if any("trackio" in spec.lower() for spec in _pins(path)):
+            survivors.setdefault("blocs PEP 723", []).append(path.name)
+
+    if "trackio" in _probe_literal("PINNED"):
+        survivors["sonde PINNED"] = True
+
+    manifest = _manifest()
+    for key in ("versions", "pins_no_import_justifies", "executed_checks"):
+        found = [name for name in manifest.get(key, {}) if "trackio" in name.lower()]
+        if found:
+            survivors.setdefault("manifeste", {})[key] = found
+
+    assert not survivors, (
+        f"trackio survit quelque part : {survivors}. Une seule survivance le "
+        "reinstalle dans le job, donc rebranche TrackioCallback, donc la "
+        "synchronisation qui a tue le run du 2026-09-03 a sa septieme heure."
+    )
+
+
+def test_the_recipe_silences_reporting_explicitly_rather_than_by_default():
+    """Ne PAS se contenter de retirer `report_to`. Sur transformers 4.x, un
+    `report_to` absent vaut None, que `__post_init__` transforme en `"all"` :
+    toute integration installee se rebranche toute seule. Le defaut change en
+    v5, mais s'en remettre a un defaut qui vient de changer de sens entre deux
+    majeures est exactement ce que l'epinglage strict existe pour eviter."""
+    assert _recipe_sft_kwarg("report_to") in ("none", ["none"], []), (
+        "la recette ne coupe pas explicitement le reporting : un defaut "
+        "`all` rebrancherait toute integration presente dans l'image."
+    )
