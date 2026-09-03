@@ -183,31 +183,33 @@ laissé aucune trace reproductible. Il ne rejoint PAS
 `scripts/deploy/gcp/`, qui vise Vertex AI — plateforme dont le quota est à
 zéro et que ce design n'utilise pas.
 
-> **Durée et coût : mesurés le 2026-09-03, sur la pile qu'on paie.**
-> L'estimation d'origine — « 15 à 25 h pour une époque, ~20 à 50 $ » —
-> supposait le gain de vitesse d'Unsloth, que cette recette n'utilise pas, et
-> n'avait jamais été recalculée sur TRL. Elle l'est maintenant.
+> **Durée et coût : mesurés sur le run réel du 2026-09-03.** L'estimation
+> d'origine — « 15 à 25 h pour une époque, ~20 à 50 $ » — supposait le gain de
+> vitesse d'Unsloth, que cette recette n'utilise pas, et n'avait jamais été
+> recalculée sur TRL. Elle l'est maintenant, deux fois, et la seconde mesure
+> remplace la première.
 >
-> **Mesure.** Run de fumée sur `l40sx1` : `train_runtime` de **526,9 s pour
-> 5 pas**, soit **~111 s/pas**. Sur les **~1 230 pas** d'une époque, cela
-> donne **~38 h**, soit **~68 $** sur L40S. Le run était fonctionnellement
-> réussi par ailleurs : `train_loss` 2,967, `eval_loss` 1,555, adaptateur de
-> 512 tenseurs écrit, garde NaN passé.
+> **Mesure.** Run réel sur `l40sx1` : il a tourné **7 h 18** avant de mourir
+> (panne `trackio`, voir plus bas), soit **~102 s/pas**. Sur les **~1 230 pas**
+> d'une époque : **~35 h**, soit **~63 $** sur L40S. La courbe de perte y était
+> saine — 4,229 → 2,732 → 1,522 → 0,8416 → 0,6916.
 >
-> **Ce que ce chiffre doit.** C'est une **extrapolation de cinq pas**, pas un
-> régime observé. Les premiers pas portent la compilation des noyaux et le
-> remplissage des caches : le régime établi est **probablement plus rapide**,
-> donc ~38 h est à lire comme un plafond plausible, pas comme un plancher. La
-> mesure qui trancherait vraiment reste **le débit sur les cent premiers pas
-> du run réel** — à relever avant de laisser l'époque aller au bout.
+> **Ce que ce chiffre remplace.** Le run de fumée du même jour donnait
+> ~111 s/pas, mais sur **cinq** pas : les premiers portent la compilation des
+> noyaux et le remplissage des caches. Le run réel a franchi cette phase, et
+> son débit est donc le bon.
 >
-> **Conséquence opérationnelle.** ~38 h passe de peu sous le `--timeout` par
-> défaut de 40 h (`DEFAULT_TIMEOUT` dans
-> `scripts/deploy/huggingface/launch_otaku_training.py`). La marge est de
-> ~2 h, soit ~5 % : un régime un peu plus lent que l'extrapolation, ou une
-> évaluation qui déborde, la mange. Les checkpoints en quarantaine existent
-> pour que le dépassement ne coûte pas tout, mais la marge mérite d'être
-> décidée explicitement plutôt que subie.
+> **Ce que ce chiffre doit encore.** 7 h 18 sur ~35 h, c'est **un cinquième**
+> du parcours à l'épreuve — pas un régime observé de bout en bout. Les
+> évaluations périodiques (`eval_steps=250`) et les poussées de checkpoint
+> ajoutent un coût qui n'est pas linéaire dans ce qui a été vu. ~35 h reste
+> donc une extrapolation, bien meilleure que la précédente.
+>
+> **Conséquence opérationnelle.** ~35 h contre le `--timeout` par défaut de
+> 40 h (`DEFAULT_TIMEOUT` dans
+> `scripts/deploy/huggingface/launch_otaku_training.py`) : ~5 h de marge, soit
+> ~12 %. Confortable, à surveiller si le régime établi se révélait plus lent
+> que le cinquième mesuré.
 
 ### 2. Barrière d'évaluation — la pièce que juillet n'avait pas
 
@@ -281,7 +283,30 @@ barrière mesurerait l'autre run.
 > écrit dans `scripts/deploy/huggingface/hf_train_qwen35.py`, et c'est pourquoi
 > la recette d'origine utilisait `hub_strategy="every_save"`). Sans publication
 > intermédiaire, un crash ou un dépassement de `--timeout` à l'heure 20 d'un
-> run de 15 à 40 h perdrait les 20 heures.
+> run de ~35 h perdrait les 20 heures.
+>
+> **Correction 2026-09-03 — la granularité était un pari, et il a été perdu.**
+> `save_steps=250` a été accepté sur la foi d'une revue qui chiffrait le
+> risque à « ~40 % du run ». Au débit mesuré (~102 s/pas), 250 pas placent le
+> **premier** checkpoint à ~7,1 h. Le run réel est mort à **7 h 18** : dépôt de
+> quarantaine modifié pour la dernière fois à l'instant du démarrage, trois
+> fichiers, 0,6 Mo, **aucun checkpoint**. Sept heures de descente mesurée,
+> rien à en montrer. Ce n'était pas de la malchance — toute panne avant la
+> huitième heure emportait tout.
+>
+> `save_steps` vaut désormais **50** (~85 min de perte maximale, ~4 % du
+> parcours). Le nombre se dérive d'un **temps**, pas d'un nombre de pas : le
+> lien est gardé par `tests/deploy/test_hf_job_stack_pinning.py`, qui
+> multiplie `save_steps` par le débit mesuré enregistré dans
+> `scripts/deploy/huggingface/job_stack.json` et refuse au-delà de 90 minutes.
+>
+> **Leçon de fond, au-delà de la sauvegarde.** Le run de fumée fait 5 pas et
+> neuf minutes. Il n'atteint donc **aucun régime périodique** : ni le premier
+> checkpoint, ni la première synchronisation d'un reporter, ni la première
+> poussée de checkpoint vers le Hub. Une répétition qui n'atteint pas le
+> régime réel ne répète pas ce régime — c'est ce qui a laissé passer la panne
+> `trackio`, qui n'apparaît qu'à la première synchronisation périodique,
+> atteinte vers l'heure 7.
 >
 > **Deux pièges mesurés, pas supposés** (`tests/mlops/test_quarantine_promotion.py`
 > les lit dans la source installée de `transformers`) :
