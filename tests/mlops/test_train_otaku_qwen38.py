@@ -1286,6 +1286,47 @@ def test_the_spec_says_the_gguf_path_keeps_the_full_weights_config():
     )
 
 
+def test_the_spec_carries_the_measured_duration_not_the_unsloth_estimate():
+    """« 15 à 25 h » venait du gain de vitesse d'Unsloth, sur une pile que la
+    recette n'utilise pas ; la spec le marquait « non re-dérivé » et renvoyait
+    la mesure à plus tard. Elle est faite : le run de fumée du 2026-09-03 sur
+    `l40sx1` a rendu 526,9 s pour 5 pas, soit ~111 s/pas, donc ~38 h pour les
+    ~1 230 pas d'une époque. Une spec qui garde le chiffre d'une autre pile
+    fait budgéter un run qui n'existe pas."""
+    callout = _spec_callout("Durée et coût")
+
+    assert "38 h" in callout, "la durée mesurée n'y est pas"
+    assert (
+        "non re-dérivé" not in callout.lower()
+    ), "la spec renvoie encore la mesure à plus tard alors qu'elle est faite"
+    # L'ancienne estimation a le droit de RESTER CITÉE -- c'est l'histoire du
+    # chiffre, et l'interdire ferait rougir une spec correcte (le défaut exact
+    # que verify_job_stack.py a eu le 2026-09-02). Ce qui est interdit, c'est
+    # qu'elle soit encore la CLAIM : la mesure doit être annoncée avant.
+    if "15 à 25 h" in callout:
+        assert callout.lower().index("mesur") < callout.index("15 à 25 h"), (
+            "la spec ouvre encore sur l'estimation Unsloth : elle ne peut y "
+            "figurer qu'après la mesure, comme le chiffre qu'elle remplace."
+        )
+
+
+def test_the_spec_says_where_the_duration_comes_from_and_what_it_owes():
+    """Un chiffre sans provenance ne se re-vérifie pas, et un chiffre sans
+    réserve se lit comme une garantie. Celui-ci est une EXTRAPOLATION de cinq
+    pas — et les premiers pas portent la compilation des noyaux, donc le
+    régime établi est probablement plus rapide. Les deux doivent être écrits,
+    sinon quelqu'un traitera ~38 h comme un plancher."""
+    callout = _spec_callout("Durée et coût")
+
+    assert "111 s" in callout, "le débit mesuré, d'où tout le reste dérive"
+    assert "l40sx1" in callout.lower(), "la carte sur laquelle il a été mesuré"
+    assert "5 pas" in callout, "la taille de l'échantillon extrapolé"
+    assert "noyaux" in callout.lower() or "compilation" in callout.lower(), (
+        "la spec ne dit pas que les premiers pas portent la compilation des "
+        "noyaux : ~38 h se lirait comme un plancher au lieu d'un plafond."
+    )
+
+
 def test_the_spec_does_not_keep_vram_numbers_from_another_stack():
     """Le KV mesure sur L4 a num_ctx 4096 est de 256 Mio. La spec en annoncait
     1,0 Gio -- quatre fois trop -- et batissait son budget dessus."""
@@ -1337,6 +1378,32 @@ def _sanity(sane: bool = True, all_lora_b_zero: bool = False) -> dict:
 REPORT_MARKER = "== RAPPORT DU GARDE =="
 
 
+def _faithful_trackio(events: list):
+    """Une doublure de `trackio` qui REFUSE ce que le vrai refuse.
+
+    L'ancienne doublure etait un `lambda: events.append(...)` : elle rendait
+    `finish()` idempotent et sans consequence. Le script pouvait donc appeler
+    `trackio.finish()` sans run ouvert, la suite locale restait verte, et le
+    run de fumee du 2026-09-03 est mort dessus sur la vraie plateforme :
+
+        RuntimeError: Call trackio.init() before trackio.finish().
+
+    Une doublure plus permissive que la chose doublee ne mesure pas la chose
+    doublee. Celle-ci suit trackio 0.37.0 verbatim (`trackio/__init__.py`,
+    tag trackio@0.37.0) : `finish()` lit `context_vars.current_run`, et leve
+    si personne n'a appele `init()`. Le script, lui, n'appelle jamais
+    `init()` -- c'est le callback de transformers qui le fait."""
+
+    def finish():
+        events.append(("trackio.finish", None))
+        raise RuntimeError("Call trackio.init() before trackio.finish().")
+
+    def init(*args, **kwargs):
+        events.append(("trackio.init", None))
+
+    return types.SimpleNamespace(finish=finish, init=init)
+
+
 def _execute_guard_tail(sanity: dict, smoke: bool = False):
     """Execute tout ce qui suit `trainer.train()` dans le script.
 
@@ -1378,9 +1445,7 @@ def _execute_guard_tail(sanity: dict, smoke: bool = False):
             ("readme", quarantine)
         ),
         "os": os,
-        "trackio": types.SimpleNamespace(
-            finish=lambda: events.append(("trackio.finish", None))
-        ),
+        "trackio": _faithful_trackio(events),
         # Shadow du builtin : la sortie du script est ce qu'on mesure.
         "print": lambda *args, **kwargs: printed.append(" ".join(str(a) for a in args)),
     }
@@ -1413,6 +1478,45 @@ def test_the_harness_sees_a_publication_when_there_is_one():
         "du vide."
     )
     assert ("save_model", None) in events
+
+
+def test_the_tail_does_not_close_the_trackio_run_itself():
+    """Le cycle de vie du run trackio n'appartient PAS au script.
+
+    `report_to="trackio"` fait instancier `TrackioCallback` par transformers
+    (`get_reporting_integration_callbacks`). Ce callback OUVRE le run --
+    `on_train_begin` -> `setup()` -> `trackio.init(...)` -- et le FERME --
+    `on_train_end` -> `self._trackio.finish()` (lu au tag v5.16.1). Le script
+    n'appelle jamais `init()` : un `finish()` de sa part tombe donc sur un
+    `current_run` deja remis a None, et trackio leve.
+
+    C'est ce qui a tue la toute derniere ligne du run de fumee du 2026-09-03,
+    APRES un entrainement fonctionnellement reussi. Le garde vit ici plutot
+    que dans un `try/except` parce qu'un `except` masquerait le vrai cycle de
+    vie au lieu de le respecter."""
+    events, _printed, raised = _execute_guard_tail(_sanity())
+
+    assert raised is None
+    assert ("trackio.finish", None) not in events, (
+        "la queue du script ferme le run trackio elle-meme. Le callback de "
+        "transformers l'a deja ferme : trackio leve `Call trackio.init() "
+        "before trackio.finish().` et le job sort en erreur apres un "
+        "entrainement reussi."
+    )
+
+
+def test_the_tail_reaches_its_last_line_after_a_healthy_run():
+    """Anti-vacuite du test ci-dessus, et mesure de ce que l'exception
+    coutait vraiment : la derniere ligne du script nomme le depot de
+    quarantaine et le chemin de promotion. C'est la seule trace qui survit a
+    la machine louee, et elle mourait avec le `trackio.finish()`."""
+    _events, printed, raised = _execute_guard_tail(_sanity())
+
+    assert raised is None
+    assert any("QUARANTAINE" in line for line in printed), (
+        "la queue n'atteint plus sa derniere ligne : le log du run ne dit "
+        f"plus ou est l'adaptateur. Imprime : {printed}"
+    )
 
 
 def test_the_report_is_printed_on_a_HEALTHY_adapter():

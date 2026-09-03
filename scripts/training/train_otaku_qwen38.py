@@ -142,7 +142,6 @@ import json
 import os
 
 import torch
-import trackio
 from datasets import load_dataset
 from huggingface_hub import HfApi
 from peft import LoraConfig
@@ -562,7 +561,24 @@ if not SMOKE:
     # dernier endroit ou la reposer.
     publish_quarantine_readme(hf_api, HUB_MODEL_ID, QUARANTINE_REPO)
 
-trackio.finish()
+# LE RUN TRACKIO SE FERME SANS NOUS -- ET C'EST POURQUOI IL N'Y A RIEN ICI.
+# Il y avait `trackio.finish()`. Le run de fumee du 2026-09-03 est mort dessus,
+# a la toute derniere ligne, APRES un entrainement fonctionnellement reussi :
+#
+#     RuntimeError: Call trackio.init() before trackio.finish().
+#
+# Le cycle appartient entierement a transformers. `report_to="trackio"` fait
+# instancier TrackioCallback (get_reporting_integration_callbacks), qui OUVRE
+# le run -- on_train_begin -> setup() -> trackio.init(...) -- et le FERME --
+# on_train_end -> self._trackio.finish() (lu au tag v5.16.1). trackio 0.37.0
+# remet alors `context_vars.current_run` a None dans un `finally` : un second
+# `finish()` n'a plus de run a fermer et leve. Le script, lui, n'appelle
+# jamais `init()`, donc ce `finish()` n'a jamais rien eu a fermer.
+#
+# PAS de try/except a la place : il masquerait le cycle de vie au lieu de le
+# respecter, et ferait croire a un demontage qui n'existe pas.
+# Re-mesure : check_the_trackio_run_is_opened_and_closed_without_us dans
+# scripts/deploy/huggingface/verify_job_stack.py.
 print(
     f"Done. Adaptateur en QUARANTAINE : {QUARANTINE_REPO} -- non valide.\n"
     f"  Promotion vers {HUB_MODEL_ID} : uniquement apres un GO de\n"

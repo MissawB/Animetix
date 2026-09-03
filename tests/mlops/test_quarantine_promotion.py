@@ -368,6 +368,11 @@ def test_publish_quarantine_readme_uploads_the_card_to_the_quarantine():
 # ===========================================================================
 
 
+def _trackio_finish_without_a_run():
+    """`trackio.finish()` de trackio 0.37.0 quand aucun run n'est ouvert."""
+    raise RuntimeError("Call trackio.init() before trackio.finish().")
+
+
 def _sanity(sane: bool = True, all_lora_b_zero: bool = False) -> dict:
     return {
         "path": "fake-adapter-dir/adapter_model.safetensors",
@@ -409,9 +414,11 @@ def _execute_tail(sanity: dict, smoke: bool = False):
         "hf_api": api,
         "publish_quarantine_readme": publish_quarantine_readme,
         "os": os,
-        "trackio": types.SimpleNamespace(
-            finish=lambda: events.append(("trackio.finish", None))
-        ),
+        # Doublure FIDELE : trackio 0.37.0 leve quand personne n'a appele
+        # init(), et le script n'appelle jamais init() -- c'est le callback de
+        # transformers qui ouvre et ferme le run. Une doublure permissive a
+        # laisse passer un `trackio.finish()` jusqu'a la vraie plateforme.
+        "trackio": types.SimpleNamespace(finish=_trackio_finish_without_a_run),
         "print": lambda *a, **k: events.append(("print", " ".join(str(x) for x in a))),
     }
 
@@ -542,7 +549,11 @@ def _ordered_events(sanity: dict):
         "hf_api": _OrderedApi(),
         "publish_quarantine_readme": publish_quarantine_readme,
         "os": os,
-        "trackio": types.SimpleNamespace(finish=lambda: None),
+        # Doublure FIDELE : trackio 0.37.0 leve quand personne n'a appele
+        # init(), et le script n'appelle jamais init() -- c'est le callback de
+        # transformers qui ouvre et ferme le run. Une doublure permissive a
+        # laisse passer un `trackio.finish()` jusqu'a la vraie plateforme.
+        "trackio": types.SimpleNamespace(finish=_trackio_finish_without_a_run),
         "print": lambda *a, **k: None,
     }
     previous = sys.modules.get("check_adapter_sane")
