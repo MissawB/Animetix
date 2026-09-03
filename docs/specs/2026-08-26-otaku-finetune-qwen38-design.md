@@ -308,6 +308,32 @@ barrière mesurerait l'autre run.
 > `trackio`, qui n'apparaît qu'à la première synchronisation périodique,
 > atteinte vers l'heure 7.
 >
+> **Conséquence appliquée — `--rehearse-checkpoint`.** Une répétition
+> n'atteint pas les régimes périodiques en **durant plus longtemps**, elle les
+> atteint en **raccourcissant les périodes**. `--smoke` ne peut structurellement
+> pas servir ici : `push_to_hub=not SMOKE` désactive la publication. Un second
+> mode a donc été ajouté — 2 pas, une sauvegarde à **chaque** pas, **vraie**
+> publication dans la **vraie** quarantaine, mêmes `hub_strategy`,
+> `hub_always_push`, `hub_model_id` et mêmes droits que le run réel. Seules les
+> périodes changent ; un mode qui pousserait ailleurs ne prouverait rien.
+>
+> Il rend mesurable ce que rien ne mesurait : que la poussée **aboutit**,
+> **combien de temps** elle prend, **combien pèse** un checkpoint LoRA, et si
+> `last-checkpoint` est **réécrit ou accumulé**. Le point le plus silencieux
+> est le deuxième : avec `hub_always_push=True`, le trainer **attend** la
+> poussée précédente — une poussée plus longue que la période sérialise le run,
+> et le seul symptôme serait un débit qui dérive. Voir
+> `scripts/training/checkpoint_rehearsal.py`. La répétition **laisse des
+> artefacts** dans la quarantaine, et son rapport final le dit.
+>
+> **Lacune consignée, non traitée : rien ne REPREND depuis un checkpoint.**
+> Aucun code, aucun script, aucun test ne repart de `last-checkpoint` —
+> `export_otaku_adapter.sh` fait la promotion, pas la reprise. En l'état, un
+> checkpoint est un artefact de **diagnostic**, pas une assurance : si le run
+> meurt à l'heure 20, la procédure pour repartir de là n'existe nulle part.
+> C'est du code neuf sur un chemin encore jamais exercé ; la question revient
+> une fois la poussée prouvée.
+>
 > **Deux pièges mesurés, pas supposés** (`tests/mlops/test_quarantine_promotion.py`
 > les lit dans la source installée de `transformers`) :
 >
