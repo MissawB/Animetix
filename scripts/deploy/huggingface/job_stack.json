@@ -1,7 +1,7 @@
 {
   "_comment": "La pile que le job Otaku resout, et le verdict de la derniere mesure faite dessus. Ce fichier n'est pas de la documentation : tests/deploy/test_hf_job_stack_pinning.py le confronte aux blocs PEP 723 et a verify_job_stack.py, et rougit au premier ecart. Bouger un pin sans relancer la sonde casse la suite.",
   "measured_at": "2026-09-02",
-  "measured_how": "job CPU Hugging Face pour les versions resolues, puis lecture des sources aux tags epingles (github.com/huggingface/{transformers,trl,peft,datasets,huggingface_hub}) pour les signatures et les cinq faits porteurs. Le 2026-09-02, ajout du fait trl the_processor_permission_comes_only_from_the_config, lu verbatim dans trl/trainer/sft_trainer.py au tag v1.12.0. Le 2026-09-02 toujours, job CPU sur transformers 5.16.1 pour la FORME de BitsAndBytesConfig : dataclass d'un seul champ (fields() -> ['quant_method']) dont les parametres vivent dans un __init__ ecrit a la main, et dont l'appel a quatre arguments reussit. La sonde lisait les champs et refusait la campagne a tort ; elle lit desormais la signature d'appel.",
+  "measured_how": "job CPU Hugging Face pour les versions resolues, puis lecture des sources aux tags epingles (github.com/huggingface/{transformers,trl,peft,datasets,huggingface_hub}) pour les signatures et les cinq faits porteurs. Le 2026-09-02, ajout du fait trl the_processor_permission_comes_only_from_the_config, lu verbatim dans trl/trainer/sft_trainer.py au tag v1.12.0. Le 2026-09-02 toujours, job CPU sur transformers 5.16.1 pour la FORME de BitsAndBytesConfig : dataclass d'un seul champ (fields() -> ['quant_method']) dont les parametres vivent dans un __init__ ecrit a la main, et dont l'appel a quatre arguments reussit. La sonde lisait les champs et refusait la campagne a tort ; elle lit desormais la signature d'appel. Le 2026-09-02, run de fumee sur la vraie plateforme : le modele NE SE CHARGE PAS sur a10g-large (24 Go, bitsandbytes rend `Some modules are dispatched on the CPU or the disk`) et SE CHARGE sur l40sx1 (48 Go) ; le plancher VRAM de cette pile a max_length=4096 est donc entre les deux, et le `QLoRA works with 24GB` d'Unsloth ne vaut pas pour TRL + PEFT + bitsandbytes. L'echec suivant, sur L40S, etait `Qwen3VLVideoProcessor requires the Torchvision library` ; torchvision==0.28.0 a ensuite ete mesuree compatible avec torch==2.13.0 par un job CPU.",
   "versions": {
     "trl": "1.12.0",
     "transformers": "5.16.1",
@@ -10,10 +10,17 @@
     "datasets": "5.0.1",
     "bitsandbytes": "0.50.2",
     "torch": "2.13.0",
+    "torchvision": "0.28.0",
     "huggingface-hub": "1.29.0",
     "safetensors": "0.8.0",
     "trackio": "0.37.0"
   },
+  "pins_no_import_justifies": {
+    "torchvision": "Base MULTIMODALE : SFTTrainer appelle AutoProcessor.from_pretrained, qui passe par video_processing_auto et instancie Qwen3VLVideoProcessor, alors que l'entrainement est purement textuel et ne verra jamais une image ni une video. Sans elle le job meurt en ImportError APRES le chargement des poids de depart (mesure sur L40S le 2026-09-02). 0.28.0 mesuree compatible avec torch 2.13.0 par job CPU.",
+    "accelerate": "Backend de placement et de dispatch que transformers exige des qu'un modele est charge quantifie ; la recette le pilote par SFTConfig/TrainingArguments et ne l'importe jamais. Son absence se verrait au chargement, pas a la resolution.",
+    "bitsandbytes": "Le quantizer 4 bits que BitsAndBytesConfig designe par son nom (quant_method=bitsandbytes) et que transformers importe pour nous. C'est aussi lui qui a rendu `Some modules are dispatched on the CPU or the disk` sur 24 Go de VRAM."
+  },
+  "_pins_no_import_justifies_comment": "Les dependances epinglees qu'AUCUN `import` du depot ne reclame. Elles sont les seules que personne ne peut retrouver en greppant, donc les seules qu'un nettoyage de bonne foi puisse supprimer en laissant la suite verte. tests/deploy/test_hf_job_stack_pinning.py exige que cette liste soit exactement celle des pins sans import, dans les DEUX sens.",
   "facts": {
     "the_processor_permission_comes_only_from_the_config": {
       "claim": "trl 1.12.0 lit trust_remote_code a deux endroits qui ne se valent pas : model_init_kwargs.setdefault(...) laisse gagner le True que build_model_init_kwargs pose deja pour les POIDS, tandis que AutoProcessor ne recoit que args.trust_remote_code -- False par defaut. Fonde la ligne trust_remote_code=True de SFTConfig dans la recette : sans elle, le modele est charge avec du code distant et le tokenizer sans, et l'ecart ne se voit qu'au chargement, sur un job deja parti.",

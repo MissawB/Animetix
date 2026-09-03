@@ -391,3 +391,136 @@ def test_the_recipe_passes_no_argument_the_pinned_stack_rejects():
         f"{_manifest()['versions']['trl']} / transformers "
         f"{_manifest()['versions']['transformers']} refusent : {offending}."
     )
+
+
+# --- Les pins qu'AUCUN `import` du depot ne justifie -----------------------
+#
+# Le run de fumee du 2026-09-02 est mort sur L40S, apres le chargement du
+# modele, sur :
+#
+#     ImportError: Qwen3VLVideoProcessor requires the Torchvision library
+#     but it was not found in your environment.
+#
+# Chaine d'appel : SFTTrainer -> AutoProcessor.from_pretrained ->
+# _get_arguments_from_pretrained -> video_processing_auto ->
+# Qwen3VLVideoProcessor. La base est MULTIMODALE, donc AutoProcessor
+# instancie un processeur VIDEO meme pour un SFT purement textuel.
+#
+# `torchvision` n'apparait donc dans AUCUN `import` du depot -- et c'est
+# precisement ce qui la met en danger. Quelqu'un qui greppe `import
+# torchvision`, ne trouve rien et nettoie l'epinglage laisse la suite
+# entierement verte : les gardes d'egalite ci-dessus se contentent que les
+# quatre declarations DISENT LA MEME CHOSE, y compris quand elles disent
+# toutes la meme absence. Le job, lui, remourrait apres le chargement du
+# modele -- c'est-a-dire apres le pull des poids de depart.
+#
+# Deux autres pins sont dans le meme cas (`accelerate`, `bitsandbytes`) :
+# des backends que la recette pilote par des objets de config sans jamais
+# les importer. Le garde ci-dessous est donc ecrit sur la CATEGORIE, pas sur
+# un nom : toute dependance epinglee que personne n'importe doit porter sa
+# raison, et toute raison qui subsiste alors que la dependance a gagne un
+# `import` doit disparaitre.
+
+JOB_CODE_FILES = tuple(sorted((REPO_ROOT / "scripts" / "training").glob("*.py"))) + (
+    ENTRYPOINT,
+)
+
+# nom de distribution -> nom de module importable, quand les deux different.
+IMPORT_NAMES = {"huggingface-hub": "huggingface_hub"}
+
+
+def _modules_the_job_code_imports() -> set:
+    """Les modules de premier niveau importes par le code que le job execute."""
+    imported = set()
+    for path in JOB_CODE_FILES:
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if isinstance(node, ast.Import):
+                imported.update(alias.name.split(".")[0] for alias in node.names)
+            elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
+                imported.add(node.module.split(".")[0])
+    return imported
+
+
+def _pins_no_import_justifies() -> set:
+    imported = _modules_the_job_code_imports()
+    return {
+        name
+        for name in _pins(ENTRYPOINT)
+        if IMPORT_NAMES.get(name, name.replace("-", "_")) not in imported
+    }
+
+
+def _pep723_comment_prose(path: pathlib.Path) -> str:
+    """Les lignes de COMMENTAIRE du bloc PEP 723, specs exclues.
+
+    On retire les lignes qui portent un spec entre guillemets : le nom d'une
+    dependance n'y compte pas comme une explication de sa presence."""
+    block = re.search(
+        r"# /// script\n(.*?)# ///", path.read_text(encoding="utf-8"), re.S
+    )
+    assert block, f"aucun bloc PEP 723 dans {path.name}"
+    return "\n".join(line for line in block.group(1).splitlines() if '"' not in line)
+
+
+def test_the_video_processor_pin_is_declared_everywhere_the_stack_is():
+    """Presence, pas seulement coherence. Les gardes d'egalite acceptent
+    sans broncher que les quatre declarations perdent `torchvision` ENSEMBLE
+    -- le nettoyage le plus probable, puisque aucun `import` ne la reclame."""
+    everywhere = {
+        "point d'entree": _pins(ENTRYPOINT),
+        "recette": _pins(RECIPE),
+        "sonde": _pins(PROBE),
+        "manifeste": _manifest()["versions"],
+    }
+    missing = sorted(
+        where for where, pins in everywhere.items() if "torchvision" not in pins
+    )
+    assert not missing, (
+        f"`torchvision` absente de : {missing}. Sans elle, AutoProcessor tire "
+        "Qwen3VLVideoProcessor et le job meurt en ImportError APRES le "
+        "chargement des poids de depart (mesure sur L40S le 2026-09-02)."
+    )
+    versions = {pins["torchvision"] for pins in everywhere.values()}
+    assert (
+        len(versions) == 1
+    ), f"`torchvision` epinglee a plusieurs versions : {versions}"
+
+
+def test_every_pin_that_no_import_justifies_is_explained_in_the_manifest():
+    """Une dependance qu'aucun `import` ne reclame n'a que sa raison ecrite
+    pour la proteger. Les deux sens comptent : une raison qui survit a
+    l'apparition d'un `import` est une explication perimee, et le depot
+    cesserait de savoir laquelle de ses lignes est encore invisible."""
+    explained = _manifest().get("pins_no_import_justifies", {})
+    assert set(explained) == _pins_no_import_justifies(), (
+        "le manifeste et le code ne s'accordent pas sur les pins qu'aucun "
+        "`import` ne justifie.\n"
+        f"epinglee sans import, non expliquee : {sorted(_pins_no_import_justifies() - set(explained))}\n"
+        f"expliquee alors qu'un import la reclame : {sorted(set(explained) - _pins_no_import_justifies())}"
+    )
+    empty = sorted(name for name, why in explained.items() if not (why or "").strip())
+    assert not empty, f"raison vide pour : {empty}"
+
+
+def test_the_video_processor_reason_names_the_chain_that_makes_it_necessary():
+    """Une raison qui dit seulement 'necessaire' ne survit pas au prochain
+    nettoyage : elle ne permet pas de VERIFIER. Celle-ci doit nommer les
+    trois maillons mesures -- la base multimodale, l'AutoProcessor qui tire
+    un processeur video, et le fait que l'entrainement est purement textuel
+    -- a la fois dans le manifeste et dans le bloc que la personne qui
+    supprime la ligne a sous les yeux."""
+    anchors = ("autoprocessor", "video", "text")
+    reason = _manifest()["pins_no_import_justifies"]["torchvision"].lower()
+    assert all(
+        anchor in reason for anchor in anchors
+    ), f"la raison du manifeste ne nomme pas la chaine mesuree : {reason!r}"
+    for path in (ENTRYPOINT, RECIPE, PROBE):
+        prose = _pep723_comment_prose(path).lower()
+        assert "torchvision" in prose, (
+            f"le bloc PEP 723 de {path.name} epingle `torchvision` sans un mot "
+            "sur sa raison d'etre, alors qu'aucun `import` ne la reclame."
+        )
+        assert all(anchor in prose for anchor in anchors), (
+            f"le commentaire de {path.name} ne nomme pas la chaine mesuree "
+            f"(manquant : {[a for a in anchors if a not in prose]})."
+        )

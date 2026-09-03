@@ -1,6 +1,18 @@
 #!/usr/bin/env python3
 # /// script
 # requires-python = ">=3.10"
+# # POURQUOI torchvision, QUE PERSONNE N'IMPORTE.
+# # La base est MULTIMODALE. SFTTrainer appelle AutoProcessor.from_pretrained,
+# # qui passe par video_processing_auto et instancie Qwen3VLVideoProcessor --
+# # alors que l'entrainement est purement textuel et ne verra jamais une image
+# # ni une video. Sans torchvision, le job meurt en ImportError APRES le
+# # chargement des poids de depart : mesure sur L40S le 2026-09-02,
+# # `Qwen3VLVideoProcessor requires the Torchvision library`. 0.28.0 est la
+# # version compatible avec torch 2.13.0, mesuree par job CPU.
+# # AUCUN `import torchvision` n'existe dans le depot. Ne pas en conclure
+# # qu'elle est inutile : c'est exactement le nettoyage qui rendrait le job
+# # mortel en laissant la suite verte. Garde :
+# # tests/deploy/test_hf_job_stack_pinning.py, les trois tests `..._pin...`.
 # dependencies = [
 #     "trl==1.12.0",
 #     "peft==0.20.0",
@@ -10,6 +22,8 @@
 #     "trackio==0.37.0",
 #     "bitsandbytes==0.50.2",
 #     "torch==2.13.0",
+#     # video processor d'une base multimodale, cf. la note ci-dessus
+#     "torchvision==0.28.0",
 #     "huggingface-hub==1.29.0",
 #     "safetensors==0.8.0",
 # ]
@@ -73,6 +87,7 @@ PINNED = {
     "trackio": "0.37.0",
     "bitsandbytes": "0.50.2",
     "torch": "2.13.0",
+    "torchvision": "0.28.0",
     "huggingface-hub": "1.29.0",
     "safetensors": "0.8.0",
 }
