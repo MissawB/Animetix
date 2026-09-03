@@ -78,7 +78,16 @@ ENTRYPOINT = pathlib.Path(_entrypoint.__file__).resolve()
 DEFAULT_CODE_REPO = "MissawB/otaku-training-code"
 
 # a100-large : le point de départ est un checkpoint 27B en 4-bit (22,4 Go) et
-# la recette évalue en cours de route. Réglable, mais pas deviné.
+# la recette évalue en cours de route.
+#
+# LE PLANCHER VRAM EST MESURÉ, PLUS DEVINÉ (run de fumée du 2026-09-02) :
+#   a10g-large (24 Go) -> bitsandbytes REFUSE, « Some modules are dispatched
+#                         on the CPU or the disk »
+#   l40sx1     (48 Go) -> le modèle SE CHARGE
+# Le plancher de cette pile à max_length=4096 est donc entre les deux. Le
+# « QLoRA works with 24GB » d'Unsloth ne vaut pas pour TRL + PEFT +
+# bitsandbytes ici : descendre sous 48 Go, c'est payer le pull des 22,4 Go
+# de poids pour mourir juste après.
 DEFAULT_FLAVOR = "a100-large"
 # La recette vise 15 à 40 h. Le dépassement de `--timeout` tue le job ; les
 # checkpoints en quarantaine sont là pour que ça ne coûte pas tout.
