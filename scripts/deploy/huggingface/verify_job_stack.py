@@ -19,7 +19,6 @@
 #     "transformers==5.16.1",
 #     "accelerate==1.14.0",
 #     "datasets==5.0.1",
-#     "trackio==0.37.0",
 #     "bitsandbytes==0.50.2",
 #     "torch==2.13.0",
 #     # video processor d'une base multimodale, cf. la note ci-dessus
@@ -84,7 +83,6 @@ PINNED = {
     "transformers": "5.16.1",
     "accelerate": "1.14.0",
     "datasets": "5.0.1",
-    "trackio": "0.37.0",
     "bitsandbytes": "0.50.2",
     "torch": "2.13.0",
     "torchvision": "0.28.0",
@@ -179,7 +177,6 @@ CALL_SITES = {
         "eval_steps",
         "bf16",
         "report_to",
-        "project",
         "run_name",
         "model_init_kwargs",
     ],
@@ -400,78 +397,6 @@ def check_warmup_steps_still_means_a_ratio_below_one() -> list:
     return problems
 
 
-def check_the_trackio_run_is_opened_and_closed_without_us() -> list:
-    """Le cycle de vie du run trackio appartient au callback, pas au script.
-
-    La recette ne demonte plus rien : elle avait un `trackio.finish()`, et le
-    run de fumee du 2026-09-03 est mort dessus a sa toute derniere ligne,
-    APRES un entrainement fonctionnellement reussi --
-    `RuntimeError: Call trackio.init() before trackio.finish().` Le script
-    n'appelle jamais `init()` ; c'est `report_to="trackio"` qui fait
-    instancier TrackioCallback, lequel OUVRE le run (on_train_begin ->
-    setup -> trackio.init) et le FERME (on_train_end -> finish). trackio
-    0.37.0 remet `current_run` a None dans un `finally`, donc un second
-    `finish()` n'a plus rien a fermer et leve.
-
-    Ayant retire son demontage, la recette DEPEND desormais des trois
-    maillons ci-dessous. Chacun se mesure separement, parce que chacun peut
-    casser seul et qu'aucun ne le dirait dans le log : si `report_to` cessait
-    de brancher le callback, ou si le callback cessait d'ouvrir ou de fermer,
-    les metriques d'un run de 38 h partiraient en silence.
-
-    On lit le CODE des methodes plutot que de les executer : les executer
-    demanderait un Trainer, un modele et un run reel -- tout ce qu'une sonde
-    a quelques centimes n'a pas. Une erreur de lecture est RAPPORTEE, pas
-    propagee.
-    """
-    from transformers.integrations import (
-        TrackioCallback,
-        get_reporting_integration_callbacks,
-    )
-
-    problems = []
-
-    wired = list(get_reporting_integration_callbacks(["trackio"]))
-    if TrackioCallback not in wired:
-        problems.append(
-            "report_to='trackio' ne branche plus TrackioCallback "
-            f"({[getattr(c, '__name__', c) for c in wired]}) : plus personne "
-            "n'ouvre ni ne ferme le run, et la recette a retire son propre "
-            "demontage. Relire report_to dans la recette."
-        )
-
-    def _source(method):
-        try:
-            return inspect.getsource(method)
-        except (OSError, TypeError) as error:  # noqa: BLE001 -- rapporte
-            problems.append(
-                f"source de TrackioCallback.{getattr(method, '__name__', '?')} "
-                f"illisible ({type(error).__name__}: {error})"
-            )
-            return ""
-
-    begins = _source(TrackioCallback.on_train_begin)
-    setup = _source(TrackioCallback.setup)
-    ends = _source(TrackioCallback.on_train_end)
-
-    if "setup(" not in begins or ".init(" not in setup:
-        problems.append(
-            "TrackioCallback n'ouvre plus le run par on_train_begin -> setup "
-            "-> trackio.init : le `project` et le `run_name` de la recette "
-            "n'atteindraient plus rien."
-        )
-    if ".finish()" not in ends:
-        problems.append(
-            "TrackioCallback ne ferme plus le run dans on_train_end : les "
-            "metriques d'un run de 38 h resteraient en vol, et la recette ne "
-            "peut plus le rattraper -- son `trackio.finish()` a ete retire "
-            "parce qu'il tombait sur un run deja ferme."
-        )
-
-    print(f"  cycle trackio hors du script{'':<25} {'ok' if not problems else 'ECART'}")
-    return problems
-
-
 def _resolve(spec: str):
     module_name, _, attribute_path = spec.partition(":")
     target = importlib.import_module(module_name)
@@ -565,7 +490,6 @@ def main() -> int:
     print("\n[3/4] Faits porteurs, executes")
     problems += check_a_passed_bnb_config_is_really_ignored()
     problems += check_warmup_steps_still_means_a_ratio_below_one()
-    problems += check_the_trackio_run_is_opened_and_closed_without_us()
     print("\n[4/4] Arguments que la recette passe")
     problems += check_call_sites()
 

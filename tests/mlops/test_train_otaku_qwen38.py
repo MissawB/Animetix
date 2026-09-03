@@ -1295,7 +1295,7 @@ def test_the_spec_carries_the_measured_duration_not_the_unsloth_estimate():
     fait budgéter un run qui n'existe pas."""
     callout = _spec_callout("Durée et coût")
 
-    assert "38 h" in callout, "la durée mesurée n'y est pas"
+    assert "35 h" in callout, "la durée mesurée n'y est pas"
     assert (
         "non re-dérivé" not in callout.lower()
     ), "la spec renvoie encore la mesure à plus tard alors qu'elle est faite"
@@ -1318,12 +1318,17 @@ def test_the_spec_says_where_the_duration_comes_from_and_what_it_owes():
     sinon quelqu'un traitera ~38 h comme un plancher."""
     callout = _spec_callout("Durée et coût")
 
-    assert "111 s" in callout, "le débit mesuré, d'où tout le reste dérive"
+    assert "102 s" in callout, "le débit mesuré, d'où tout le reste dérive"
     assert "l40sx1" in callout.lower(), "la carte sur laquelle il a été mesuré"
-    assert "5 pas" in callout, "la taille de l'échantillon extrapolé"
-    assert "noyaux" in callout.lower() or "compilation" in callout.lower(), (
-        "la spec ne dit pas que les premiers pas portent la compilation des "
-        "noyaux : ~38 h se lirait comme un plancher au lieu d'un plafond."
+    assert "7 h 18" in callout, (
+        "la spec ne dit pas d'OÙ vient le débit : ~102 s/pas a été relevé sur "
+        "le run RÉEL du 2026-09-03, qui a tourné 7 h 18 avant de mourir. Sans "
+        "cette provenance, on ne peut pas savoir qu'il vaut mieux que "
+        "l'extrapolation de cinq pas qu'il remplace."
+    )
+    assert "épreuve" in callout.lower() or "cinquième" in callout.lower(), (
+        "la spec ne dit pas quelle fraction du parcours a réellement été "
+        "mesurée : ~35 h se lirait comme un chiffre observé de bout en bout."
     )
 
 
@@ -1481,19 +1486,21 @@ def test_the_harness_sees_a_publication_when_there_is_one():
 
 
 def test_the_tail_does_not_close_the_trackio_run_itself():
-    """Le cycle de vie du run trackio n'appartient PAS au script.
+    """Fil-piege : la queue du script ne doit pas ressusciter trackio.
 
-    `report_to="trackio"` fait instancier `TrackioCallback` par transformers
-    (`get_reporting_integration_callbacks`). Ce callback OUVRE le run --
-    `on_train_begin` -> `setup()` -> `trackio.init(...)` -- et le FERME --
-    `on_train_end` -> `self._trackio.finish()` (lu au tag v5.16.1). Le script
-    n'appelle jamais `init()` : un `finish()` de sa part tombe donc sur un
-    `current_run` deja remis a None, et trackio leve.
+    Historique, en deux temps. Le run de fumee du 2026-09-03 est mort a sa
+    derniere ligne sur le `trackio.finish()` du script : le cycle appartenait
+    au `TrackioCallback` de transformers, qui ouvre et ferme le run tout seul.
+    Puis le run REEL du meme jour est mort a 7 h 18 DANS trackio, sur sa
+    synchronisation periodique vers un espace statique
+    (`ArrowNotImplementedError` : la `LoraConfig` de PEFT porte un
+    `rank_pattern` vide que pyarrow ne sait pas ecrire en Parquet).
 
-    C'est ce qui a tue la toute derniere ligne du run de fumee du 2026-09-03,
-    APRES un entrainement fonctionnellement reussi. Le garde vit ici plutot
-    que dans un `try/except` parce qu'un `except` masquerait le vrai cycle de
-    vie au lieu de le respecter."""
+    trackio est donc parti entierement -- `report_to="none"`, plus de pin.
+    Ce test reste parce que la doublure du harnais, elle, est restee : elle
+    leve comme le vrai trackio, donc toute resurrection dans la queue rougit
+    ici. Le garde de coherence complet (code, pins, manifeste) vit dans
+    tests/deploy/test_hf_job_stack_pinning.py."""
     events, _printed, raised = _execute_guard_tail(_sanity())
 
     assert raised is None

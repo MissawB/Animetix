@@ -25,7 +25,6 @@
 #     "transformers==5.16.1",
 #     "accelerate==1.14.0",
 #     "datasets==5.0.1",
-#     "trackio==0.37.0",
 #     "bitsandbytes==0.50.2",
 #     "torch==2.13.0",
 #     # video processor d'une base multimodale, cf. la note ci-dessus

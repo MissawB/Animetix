@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # /// script
 # requires-python = ">=3.10"
-# # EPINGLAGE STRICT : les memes onze versions que
+# # EPINGLAGE STRICT : les memes dix versions que
 # # scripts/deploy/huggingface/hf_job_entrypoint.py, dont le docstring dit
 # # pourquoi. Ce bloc-ci est INERTE sur HF Jobs (uv ne lit que celui du
 # # fichier LANCE) mais actif pour un `uv run` local. Les laisser diverger,
@@ -26,7 +26,6 @@
 #     "transformers==5.16.1",
 #     "accelerate==1.14.0",
 #     "datasets==5.0.1",
-#     "trackio==0.37.0",
 #     "bitsandbytes==0.50.2",
 #     "torch==2.13.0",
 #     # video processor d'une base multimodale, cf. la note ci-dessus
@@ -380,8 +379,10 @@ config = SFTConfig(
     # qui materialise les logits de tout le lot d'un coup -- a max_length=4096
     # sur un vocabulaire de 152 k, un lot de 8 pese ~10 Go une fois upcaste en
     # fp32 par la loss. Et `transformers` EVALUE AVANT DE SAUVEGARDER : avec
-    # eval_steps et save_steps tous deux a 250, l'OOM tombe vers l'heure 5,
-    # AVANT le premier checkpoint. Cinq heures payees, zero artefact.
+    # eval_steps a 250, l'OOM tombe vers l'heure 7 -- et il tombait AVANT le
+    # premier checkpoint tant que save_steps valait 250 lui aussi. Sept heures
+    # payees, zero artefact : c'est exactement ce qui est arrive le
+    # 2026-09-03, pour une autre panne. Voir save_steps plus bas.
     per_device_eval_batch_size=1,
     gradient_accumulation_steps=32,
     # Borne EXPLICITE. Sans elle, le pic memoire depend de l'exemple le plus
@@ -420,7 +421,35 @@ config = SFTConfig(
     lr_scheduler_type="cosine",
     logging_steps=10,
     save_strategy="steps",
-    save_steps=250,
+    # 50, ET LE CHIFFRE SE DERIVE D'UN TEMPS, PAS D'UN NOMBRE DE PAS.
+    #
+    # C'etait 250. Le run reel du 2026-09-03 est mort a 7 h 18 et n'a laisse
+    # AUCUN checkpoint : depot de quarantaine modifie pour la derniere fois a
+    # l'instant du demarrage, trois fichiers, 0,6 Mo. La courbe etait pourtant
+    # saine (4,229 -> 2,732 -> 1,522 -> 0,8416 -> 0,6916) : sept heures de
+    # descente mesurees, et rien a en montrer.
+    #
+    # Le debit MESURE sur ce run est de ~102 s le pas sur l40sx1. A ce
+    # debit, 250 pas placent le PREMIER checkpoint a ~7,1 h -- juste apres
+    # l'heure ou le run est mort. Ce n'etait donc pas de la malchance : toute
+    # panne survenant avant la huitieme heure emportait tout. Une revue avait
+    # chiffre le risque a « ~40 % du run » et il avait ete accepte ; a 102
+    # secondes le pas, 250 pas ne sont pas une granularite, c'est un pari.
+    #
+    # 50 pas x ~102 s = ~85 minutes de perte maximale, sous les 90 minutes
+    # acceptees -- ~4 % d'un run de ~35 h. AVANT de remettre 250, lire ce que
+    # ca coute : le lien entre ce nombre et le temps reel est garde par
+    # tests/deploy/test_hf_job_stack_pinning.py, qui lit le debit mesure dans
+    # scripts/deploy/huggingface/job_stack.json.
+    save_steps=50,
+    # RESTE A 2, et ce n'est pas un oubli. `save_total_limit` borne le disque
+    # LOCAL, pas la frequence : deux dossiers, quelle que soit la cadence.
+    # Monter avec `save_steps` ne protegerait rien de plus -- ce qui compte
+    # est l'AGE du dernier checkpoint, pas leur nombre -- et le disque du job
+    # est ephemere. Cote Hub, `hub_strategy="checkpoint"` ecrit toujours sous
+    # `last-checkpoint` : l'arbre du depot ne grossit pas, seule l'HISTOIRE
+    # git gagne un commit par poussee (~25 au lieu de ~5 sur une epoque). La
+    # taille d'un checkpoint LoRA n'a pas ete mesuree -- voir le rapport.
     save_total_limit=2,
     # La fumee EVALUE, elle aussi. C'est la repetition generale du run de 25 h :
     # sauter l'evaluation, c'etait sauter exactement l'etape qui deborde, donc
@@ -430,8 +459,30 @@ config = SFTConfig(
     eval_strategy="steps",
     eval_steps=5 if SMOKE else 250,
     bf16=True,
-    report_to="trackio",
-    project="animetix-expert",
+    # AUCUN REPORTER, ET DIT EXPLICITEMENT.
+    #
+    # C'etait `report_to="trackio"` + `project="animetix-expert"`. Le run reel
+    # du 2026-09-03 est mort a 7 h 18 dedans :
+    #
+    #     trackio/deploy.py::sync -> sqlite_storage.py::export_for_static_space
+    #     -> _write_parquet_rows
+    #     pyarrow.lib.ArrowNotImplementedError: Cannot write struct type
+    #     'rank_pattern' with no child field to Parquet.
+    #
+    # trackio synchronise PERIODIQUEMENT vers un espace statique et serialise
+    # la config du run en Parquet. La LoraConfig de PEFT porte `rank_pattern`,
+    # un dict VIDE : pyarrow ne sait pas ecrire une structure sans champ. Ni
+    # la donnee ni le chemin ne nous appartiennent, et le chemin tue un run de
+    # 35 h a sa septieme heure. Les metriques sont deja dans les logs du job --
+    # c'est de la qu'a ete lue la courbe de perte de ce run-la.
+    #
+    # "none" plutot que rien : sur transformers 4.x un `report_to` absent vaut
+    # None, que `__post_init__` change en "all" -- donc toute integration
+    # presente dans l'image se rebranche seule. Le defaut change en v5, mais
+    # s'en remettre a un defaut qui vient de changer de sens entre deux
+    # majeures est precisement ce que l'epinglage strict existe pour eviter.
+    # Garde : tests/deploy/test_hf_job_stack_pinning.py.
+    report_to="none",
     run_name="qwen38-27b-otaku-sft" + ("-smoke" if SMOKE else ""),
     # In current TRL these belong to the CONFIG, not to the trainer: passing
     # model_init_kwargs= to SFTTrainer raises TypeError.
@@ -473,11 +524,11 @@ trainer = SFTTrainer(
 trainer.train()
 
 # INCONDITIONNEL, et avant toute publication. Deux pannes distinctes :
-# - en fumee, `max_steps=5` avec `save_steps=250` ne declenche AUCUN
+# - en fumee, `max_steps=5` avec `save_steps=50` ne declenche AUCUN
 #   checkpoint : sans cette ligne, `output_dir` reste vide et la conversion
 #   GGUF du probe echoue apres le pull de 18 Go et les 22,4 Go du checkpoint ;
 # - sur le run reel, si la publication explicite de la fin echoue (401), 25 h
-#   payees ne survivraient que dans le dernier checkpoint a 250 pas.
+#   payees ne survivraient que dans le dernier checkpoint, a 50 pas.
 # Hors fumee, cet appel PUBLIE aussi -- vers la QUARANTAINE
 # (`_internal_call=False` avec `push_to_hub=True`). C'est voulu : ce qui part
 # avant le verdict va dans un depot dont rien n'est promis.
@@ -561,24 +612,6 @@ if not SMOKE:
     # dernier endroit ou la reposer.
     publish_quarantine_readme(hf_api, HUB_MODEL_ID, QUARANTINE_REPO)
 
-# LE RUN TRACKIO SE FERME SANS NOUS -- ET C'EST POURQUOI IL N'Y A RIEN ICI.
-# Il y avait `trackio.finish()`. Le run de fumee du 2026-09-03 est mort dessus,
-# a la toute derniere ligne, APRES un entrainement fonctionnellement reussi :
-#
-#     RuntimeError: Call trackio.init() before trackio.finish().
-#
-# Le cycle appartient entierement a transformers. `report_to="trackio"` fait
-# instancier TrackioCallback (get_reporting_integration_callbacks), qui OUVRE
-# le run -- on_train_begin -> setup() -> trackio.init(...) -- et le FERME --
-# on_train_end -> self._trackio.finish() (lu au tag v5.16.1). trackio 0.37.0
-# remet alors `context_vars.current_run` a None dans un `finally` : un second
-# `finish()` n'a plus de run a fermer et leve. Le script, lui, n'appelle
-# jamais `init()`, donc ce `finish()` n'a jamais rien eu a fermer.
-#
-# PAS de try/except a la place : il masquerait le cycle de vie au lieu de le
-# respecter, et ferait croire a un demontage qui n'existe pas.
-# Re-mesure : check_the_trackio_run_is_opened_and_closed_without_us dans
-# scripts/deploy/huggingface/verify_job_stack.py.
 print(
     f"Done. Adaptateur en QUARANTAINE : {QUARANTINE_REPO} -- non valide.\n"
     f"  Promotion vers {HUB_MODEL_ID} : uniquement apres un GO de\n"
