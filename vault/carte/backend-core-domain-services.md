@@ -2,7 +2,7 @@
 
 # backend/core/domain/services
 
-Couche **backend** - 93 fichiers, 15291 lignes.
+Couche **backend** - 93 fichiers, 15296 lignes.
 
 ## Fichiers
 
@@ -14,7 +14,7 @@ Couche **backend** - 93 fichiers, 15291 lignes.
 - `backend/core/domain/services/akinetix_engine.py` (536 l.)
 - `backend/core/domain/services/akinetix_rl_env.py` (137 l.)
 - `backend/core/domain/services/akinetix_rl_service.py` (170 l.)
-- `backend/core/domain/services/akinetix_service.py` (167 l.)
+- `backend/core/domain/services/akinetix_service.py` (172 l.)
 - `backend/core/domain/services/alert_service.py` (100 l.)
 - `backend/core/domain/services/animinator_service.py` (81 l.)
 - `backend/core/domain/services/archetype_drift_service.py` (131 l.)
