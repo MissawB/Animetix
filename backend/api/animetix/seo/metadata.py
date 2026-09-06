@@ -20,6 +20,18 @@ class PageMetadata:
     image: str = ""
     og_type: str = "website"
     jsonld: list = field(default_factory=list)
+    # --- Corps rendu par le serveur ---------------------------------------
+    #
+    # Le `<head>` était renseigné, le `<body>` restait `<div id="root"></div>` :
+    # tout robot qui n'exécute pas de JavaScript voyait un site de zéro mot, ce
+    # qui a valu le refus AdSense « contenu à faible valeur informative ».
+    #
+    # `heading` est le `<h1>` ; à vide, il est composé depuis `title`.
+    # `sections` est une liste de `{"heading", "paragraphs", "items"}`, alimentée
+    # par la table de locale pour une page statique et par la base pour une fiche.
+    # Le rendu vit dans `seo/body.py`.
+    heading: str = ""
+    sections: list = field(default_factory=list)
 
 
 def absolute_url(path: str) -> str:

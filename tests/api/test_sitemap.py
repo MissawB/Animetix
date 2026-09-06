@@ -47,7 +47,18 @@ def test_sitemap_index_answers_200_and_not_a_locale_redirect(client):
 
 
 @pytest.mark.django_db
-def test_index_lists_every_section(client):
+def test_index_lists_only_the_published_sections(client):
+    """Par défaut les fiches sont hors index (``MEDIA_PAGES_INDEXABLE=False``),
+    donc l'index n'annonce que la section statique. La politique elle-même et sa
+    justification sont tenues par ``test_media_indexing_policy.py``."""
+    body = client.get("/sitemap.xml").content.decode()
+
+    assert sorted(_locs(body)) == ["https://animetix.xyz/sitemap-static.xml"]
+
+
+@pytest.mark.django_db
+@override_settings(MEDIA_PAGES_INDEXABLE=True)
+def test_index_lists_every_section_when_media_is_indexable(client):
     body = client.get("/sitemap.xml").content.decode()
 
     assert sorted(_locs(body)) == [
@@ -59,6 +70,7 @@ def test_index_lists_every_section(client):
 
 
 @pytest.mark.django_db
+@override_settings(MEDIA_PAGES_INDEXABLE=True)
 def test_every_section_answers_200(client):
     for section in ("static", "anime", "manga", "movie"):
         cache.clear()
@@ -130,7 +142,7 @@ def test_media_section_is_ordered_by_popularity_and_capped():
         external_id="m1", media_type="Manga", title="Manga", popularity=99.0
     )
 
-    with override_settings(SITEMAP_MEDIA_LIMIT=3):
+    with override_settings(SITEMAP_MEDIA_LIMIT=3, MEDIA_PAGES_INDEXABLE=True):
         urls = _locs(Client().get("/sitemap-anime.xml").content.decode())
 
     # 3 œuvres × 2 langues, les plus populaires d'abord, aucun manga.
@@ -145,6 +157,7 @@ def test_media_section_is_ordered_by_popularity_and_capped():
 
 
 @pytest.mark.django_db
+@override_settings(MEDIA_PAGES_INDEXABLE=True)
 def test_media_section_publishes_lastmod(client):
     MediaItem.objects.create(
         external_id="a1", media_type="Anime", title="A", popularity=1.0
@@ -156,6 +169,7 @@ def test_media_section_publishes_lastmod(client):
 
 
 @pytest.mark.django_db
+@override_settings(MEDIA_PAGES_INDEXABLE=True)
 def test_empty_catalog_still_answers_200(client):
     """Un déploiement dont la base catalogue n'est pas encore peuplée ne doit pas
     servir une 500 aux robots."""

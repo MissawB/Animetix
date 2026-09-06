@@ -267,6 +267,21 @@ SEO_LOCALES_DIR = env(
 # l'index de pages au titre identique gaspillerait le budget de crawl.
 SITEMAP_MEDIA_LIMIT = env.int("SITEMAP_MEDIA_LIMIT", default=2000)
 
+# Les fiches d'œuvres sont-elles proposées à l'indexation ?
+#
+# Non, par défaut, et ce défaut est le correctif : le contenu d'une fiche est un
+# synopsis repris d'une API tierce (AniList/TMDB), en anglais, servi sur une page
+# `lang="fr"`. Multiplié par les 6 000 œuvres du sitemap, ça compose exactement ce
+# que les consignes Google nomment « contenu tiers agrégé sans valeur ajoutée » —
+# le motif du refus AdSense du 06/09/2026. Tant qu'une fiche n'apporte rien qui
+# lui soit propre, la proposer à l'indexation joue CONTRE le reste du site : elle
+# noie 154 pages originales sous 12 000 pages pauvres.
+#
+# Le drapeau reste un drapeau, pas une suppression : le jour où les fiches ont une
+# valeur ajoutée (traduction, analyse, données du graphe), `MEDIA_PAGES_INDEXABLE=1`
+# les rend au sitemap et à l'index sans toucher au code.
+MEDIA_PAGES_INDEXABLE = env.bool("MEDIA_PAGES_INDEXABLE", default=False)
+
 AUTHENTICATION_BACKENDS = [
     "django.contrib.auth.backends.ModelBackend",
     "animetix.auth.IAPRemoteUserBackend",

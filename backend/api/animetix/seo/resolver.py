@@ -7,6 +7,7 @@ garde anti-dérive du sitemap oblige déjà toute route nouvelle à être class�
 
 import re
 
+from .content import sections_for
 from .media import resolve_media
 from .metadata import (
     DEFAULT_LANGUAGE,
@@ -56,6 +57,7 @@ def resolve(path: str, lang: str) -> PageMetadata:
             description=description,
             canonical=absolute_url(f"/{lang}{target}"),
             alternates=_alternates(target),
+            sections=sections_for(target, lang),
         )
 
     # Un chemin déclaré est vérifié AVANT le motif de fiche. Sinon, une page
@@ -79,6 +81,7 @@ def resolve(path: str, lang: str) -> PageMetadata:
             canonical=absolute_url(f"/{lang}{canonical_path}"),
             alternates=_alternates(canonical_path),
             robots="index,follow",
+            sections=sections_for(canonical_path, lang),
         )
 
     media = resolve_media(canonical_path, lang)
