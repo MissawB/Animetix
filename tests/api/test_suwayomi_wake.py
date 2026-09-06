@@ -64,12 +64,35 @@ def dead_adapter():
     vue partait alors en appel réseau réel, et ne « passait » que parce que
     rien n'écoute sur le port. Même règle que
     `tests/api/test_source_bindings_views.py`.
+
+    DEPUIS b1576a46, doubler l'adaptateur NE SUFFIT PLUS. `SuwayomiSourcesView`
+    sert le MIROIR local (`extension_catalog_service`) et ne retombe sur
+    Suwayomi que si ce miroir est vide. Sans doubler le catalogue, la vue
+    servait le miroir et repondait 200 avec une liste : les cinq tests de ce
+    fichier echouaient sur `assert 200 == 503` et sur `res.json()["state"]`
+    applique a une liste. Le CONTRAT teste, lui, n'a pas bouge d'une ligne --
+    `suwayomi_unreachable_response` rend toujours le meme 503, le meme `state`
+    et le meme `Retry-After`. C'est le chemin pour l'atteindre qui a change,
+    et c'est donc la seule chose que ce correctif deplace. Meme patron que
+    3a0fd0fe, qui a recable les trois tests voisins.
     """
     fake = MagicMock()
     fake.get_sources.side_effect = SuwayomiUnavailableError("connection refused")
     provider = get_container().persistence.suwayomi_adapter
     provider.override(fake)
+
+    catalogue = MagicMock()
+    # Miroir VIDE : c'est la seule condition sous laquelle la vue interroge
+    # encore Suwayomi -- donc la seule qui mene au chemin de repli teste ici.
+    catalogue.last_synced.return_value = None
+    catalogue.refresh.side_effect = SuwayomiUnavailableError("connection refused")
+    catalogue_provider = get_container().core.extension_catalog_service
+    catalogue_provider.override(catalogue)
+
     yield fake
+
+    catalogue_provider.reset_last_overriding()
+    catalogue_provider.reset()
     provider.reset_last_overriding()
     provider.reset()
 
