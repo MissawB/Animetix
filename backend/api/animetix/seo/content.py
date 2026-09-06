@@ -219,6 +219,76 @@ PAGE_CONTENT: dict[str, list[Recipe]] = {
             ]
         },
     ],
+    "/search/": [
+        {
+            "paragraphs": [
+                "search.hub.footer_rag",
+                "search.hub.footer_graph",
+                "search.hub.footer_temporal",
+            ]
+        },
+    ],
+    "/developer/": [
+        {"paragraphs": ["dev.portal.subtitle", "dev.portal.rag_desc"]},
+        {
+            "heading": "dev.portal.extended_limit_title",
+            "paragraphs": ["dev.portal.extended_limit_desc"],
+        },
+        {"paragraphs": ["dev.portal.key_warning"]},
+    ],
+    "/social/open-data/": [
+        {
+            "paragraphs": ["social.opendata.subtitle"],
+            "items": [
+                ["social.opendata.hf_gold_desc"],
+                ["social.opendata.hf_expert_desc"],
+            ],
+        },
+    ],
+    "/social/transparency/": [
+        {"paragraphs": ["social.transparency.subtitle"]},
+        {
+            "heading": "social.transparency.vs_title_1",
+            "paragraphs": [
+                "social.transparency.vs_subtitle",
+                "social.transparency.vs_footnote",
+            ],
+        },
+        {
+            "heading": "social.transparency.ethics_title",
+            "items": [
+                ["social.transparency.ethics_1"],
+                ["social.transparency.ethics_2"],
+                ["social.transparency.ethics_3"],
+            ],
+        },
+        {
+            "heading": "social.transparency.cta_title",
+            "paragraphs": ["social.transparency.cta_desc"],
+        },
+        {"paragraphs": ["social.transparency.audit_footnote"]},
+    ],
+    "/social/neuro-memory/": [
+        {"paragraphs": ["social.neuro.subtitle", "social.neuro.trust_desc"]},
+        {
+            "heading": "social.neuro.guide_what_title",
+            "paragraphs": ["social.neuro.guide_what_desc"],
+        },
+        {
+            "heading": "social.neuro.guide_engrams_title",
+            "paragraphs": ["social.neuro.guide_engrams_desc"],
+        },
+        {
+            "heading": "social.neuro.guide_reset_title",
+            "paragraphs": ["social.neuro.guide_reset_desc"],
+        },
+        {
+            "paragraphs": [
+                "social.neuro.warning_line1",
+                "social.neuro.warning_line2",
+            ]
+        },
+    ],
     "/akinetix-expert/": [
         {"paragraphs": ["games.akinetix.rl.intro"]},
         {
