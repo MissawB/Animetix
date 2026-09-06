@@ -421,10 +421,27 @@ def _sanity(sane: bool = True, all_lora_b_zero: bool = False) -> dict:
     }
 
 
+# OU COMMENCE « LA QUEUE ». Meme raison que dans
+# tests/mlops/test_train_otaku_qwen38.py : depuis le 2026-09-06,
+# `trainer.train()` est enveloppe d'un `try/except DivergenceAbort` (le garde
+# de divergence, ne du run qui a paye 25 h de L40S sur des poids NaN), donc le
+# texte qui le suit commence par un `except` et n'est plus une suite Python
+# autonome. Le marqueur est un commentaire POSE DANS LA RECETTE, la ou la
+# publication commence -- c'est-a-dire exactement ce que ces tests mesurent.
+TAIL_MARKER = "# --- QUEUE DE PUBLICATION"
+
+
+def _publication_tail() -> str:
+    assert TAIL_MARKER in SCRIPT, (
+        "le marqueur de queue de publication a disparu de la recette : ces "
+        "tests ne savent plus quelle portion executer."
+    )
+    return SCRIPT[SCRIPT.index(TAIL_MARKER) :]
+
+
 def _execute_tail(sanity: dict, smoke: bool = False, rehearsal: bool = False):
     """Exécute tout ce qui suit `trainer.train()` avec des doublures."""
-    marker = "trainer.train()"
-    tail = SCRIPT[SCRIPT.index(marker) + len(marker) :]
+    tail = _publication_tail()
 
     events: list = []
     api = _FakeHfApi()
@@ -559,8 +576,7 @@ def test_the_refusal_says_the_canonical_repo_was_not_reached():
 
 def _ordered_events(sanity: dict):
     """Une trace UNIQUE, dans l'ordre, des publications et des cartes."""
-    marker = "trainer.train()"
-    tail = SCRIPT[SCRIPT.index(marker) + len(marker) :]
+    tail = _publication_tail()
     ordered: list = []
 
     class _OrderedApi:

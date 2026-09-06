@@ -20,6 +20,26 @@ SCRIPT_PATH = TRAINING_DIR / "train_otaku_qwen38.py"
 
 SCRIPT = SCRIPT_PATH.read_text(encoding="utf-8")
 
+# OU COMMENCE « LA QUEUE ». Ces tests decoupaient sur `trainer.train()` et
+# executaient tout ce qui suivait. Depuis le 2026-09-06 cet appel est enveloppe
+# d'un `try/except DivergenceAbort` (le garde de divergence, ne a du run qui a
+# paye 25 h de L40S sur des poids NaN) : le texte qui suit `trainer.train()`
+# commence donc par un `except` et n'est plus une suite Python autonome.
+#
+# Le marqueur est un commentaire POSE DANS LA RECETTE, pas une ligne de code
+# choisie au hasard : il dit ou commence la publication, ce qui est exactement
+# ce que ces tests mesurent. `PUBLICATION_TAIL` reste ce qu'il a toujours ete
+# -- tout ce qui peut publier -- et le rattrapage de divergence en est
+# volontairement EXCLU, puisqu'il sort avant d'y arriver. Sa propre garantie
+# (il sort, donc il ne publie pas) vit dans tests/mlops/test_divergence_guard.py.
+TAIL_MARKER = "# --- QUEUE DE PUBLICATION"
+assert TAIL_MARKER in SCRIPT, (
+    "le marqueur de queue de publication a disparu de la recette : ces tests "
+    "ne savent plus quelle portion executer, et un `pass` glisse a la place "
+    "d'une publication passerait inapercu."
+)
+PUBLICATION_TAIL = SCRIPT[SCRIPT.index(TAIL_MARKER) :]
+
 
 DOCKERFILE_LLM = REPO_ROOT / "deploy" / "Dockerfile.llm"
 
@@ -590,14 +610,16 @@ def test_the_adapter_is_written_to_disk_unconditionally():
     GPU et les ~54 Go de safetensors. Sur le run réel, c'est le filet du push :
     un 401 à la publication ne doit pas réduire 25 h payées au dernier
     checkpoint à 250 pas."""
-    tail = SCRIPT[SCRIPT.index("trainer.train()") :]
+    tail = PUBLICATION_TAIL
     assert "trainer.save_model()" in tail, "aucun save_model() après train()"
     save = tail.index("trainer.save_model()")
     push = tail.index("trainer.push_to_hub()")
     assert save < push, "le save doit précéder le push, pas en dépendre"
-    # Rien de conditionnel entre la fin de l'entraînement et l'écriture sur
-    # disque : c'est CE point qui a manqué, pas la présence de l'appel.
-    between = tail[len("trainer.train()") : save]
+    # Rien de conditionnel entre le début de la queue de publication et
+    # l'écriture sur disque : c'est CE point qui a manqué, pas la présence de
+    # l'appel. La tranche part du marqueur lui-même — donc du premier
+    # caractère exécutable après le rattrapage de divergence.
+    between = tail[:save]
     assert "if " not in between, (
         "save_model() est repassé sous condition : en mode fumée l'adaptateur "
         "ne serait plus écrit."
@@ -1021,7 +1043,7 @@ def test_the_trainers_automatic_publication_targets_the_quarantine():
 
 
 def test_the_only_publication_happens_after_the_sanity_verdict():
-    tail = SCRIPT[SCRIPT.index("trainer.train()") :]
+    tail = PUBLICATION_TAIL
     scan = tail.index("scan_adapter(")
     refusal = tail.index("raise SystemExit")
     push = tail.index("trainer.push_to_hub()")
@@ -1118,7 +1140,7 @@ def test_the_sanity_report_is_printed_whatever_the_verdict():
     """Le garde ne rendait que `sanity["sane"]` : tenseurs nommes, comptes et
     avertissements mouraient dans le seul chemin qui compte -- le log d'un run
     paye 25 h."""
-    tail = SCRIPT[SCRIPT.index("trainer.train()") :]
+    tail = PUBLICATION_TAIL
     assert "format_report" in tail, (
         "le rapport du garde n'est jamais formate : le diagnostic (tenseurs "
         "nommes, comptes, avertissements) n'atteint aucun log."
@@ -1142,7 +1164,7 @@ def test_the_training_refuses_an_adapter_that_learned_nothing():
     Le garde doit donc lire le fait ET le lire en mode « entraine » : sur un
     adaptateur fraichement initialise, des `lora_B` nuls sont l'etat NORMAL de
     PEFT, et les refuser serait un faux positif."""
-    tail = SCRIPT[SCRIPT.index("trainer.train()") :]
+    tail = PUBLICATION_TAIL
     assert "all_lora_b_zero" in tail, (
         "le script ne lit pas si l'adaptateur a appris quelque chose : un "
         "adaptateur inerte serait publie, converti et servi."
@@ -1420,8 +1442,7 @@ def _execute_guard_tail(sanity: dict, smoke: bool = False, rehearsal: bool = Fal
     Rend `(events, printed, systemexit_ou_None)`. `events` est la trace des
     appels reellement passes aux doublures : c'est la seule facon de constater
     qu'une publication a eu lieu ou non."""
-    marker = "trainer.train()"
-    tail = SCRIPT[SCRIPT.index(marker) + len(marker) :]
+    tail = PUBLICATION_TAIL
 
     events: list[tuple[str, object]] = []
     printed: list[str] = []
@@ -1757,9 +1778,15 @@ def test_the_real_run_never_emits_a_rehearsal_report():
 
 
 def _execute_probe_hook(rehearsal: bool):
-    """Execute la tranche qui accroche la sonde, avec un trainer double."""
+    """Execute la tranche qui accroche les callbacks, avec un trainer double.
+
+    La tranche s'arrete au `try:` qui enveloppe `trainer.train()` : elle
+    decoupait sur `trainer.train()` lui-meme, ce qui laisse desormais un `try:`
+    sans corps -- une SyntaxError qui ferait rougir ces deux tests pour une
+    raison qui n'a rien a voir avec ce qu'ils mesurent.
+    """
     start = SCRIPT.index("rehearsal_records = []")
-    block = SCRIPT[start : SCRIPT.index("trainer.train()", start)]
+    block = SCRIPT[start : SCRIPT.index("\ntry:\n", start)]
 
     added = []
     namespace = {
@@ -1767,6 +1794,7 @@ def _execute_probe_hook(rehearsal: bool):
         "trainer": types.SimpleNamespace(add_callback=lambda cb: added.append(cb)),
         "config": types.SimpleNamespace(output_dir="fake-adapter-dir"),
         "build_probe": lambda output_dir, records, **kw: ("sonde", output_dir, records),
+        "build_divergence_guard": lambda *a, **kw: ("garde-divergence",),
     }
     exec(compile(block, "<probe-hook>", "exec"), namespace)  # noqa: S102
     return added, namespace["rehearsal_records"]
@@ -1777,8 +1805,9 @@ def test_the_rehearsal_actually_hooks_its_probe_to_the_trainer():
     fin d'un job deja paye."""
     added, records = _execute_probe_hook(rehearsal=True)
 
-    assert len(added) == 1, "la sonde de repetition n'est pas accrochee au trainer"
-    _name, output_dir, given_records = added[0]
+    probes = [cb for cb in added if cb[0] == "sonde"]
+    assert len(probes) == 1, "la sonde de repetition n'est pas accrochee au trainer"
+    _name, output_dir, given_records = probes[0]
     assert output_dir == "fake-adapter-dir", (
         "la sonde pese un autre dossier que celui ou le trainer ecrit ses "
         "checkpoints : les tailles rapportees seraient toutes nulles."
@@ -1789,8 +1818,28 @@ def test_the_rehearsal_actually_hooks_its_probe_to_the_trainer():
     )
 
 
-def test_the_real_run_carries_no_extra_instrument():
-    """On ne met pas d'instrument neuf dans un chemin de 35 h pour le confort
-    du log : hors repetition, rien ne s'accroche."""
+def test_the_real_run_carries_no_rehearsal_instrument():
+    """Hors repetition, la SONDE ne s'accroche pas : on ne met pas d'instrument
+    neuf dans un chemin de 35 h pour le confort du log."""
     added, _records = _execute_probe_hook(rehearsal=False)
-    assert added == []
+    assert [cb for cb in added if cb[0] == "sonde"] == []
+
+
+def test_the_divergence_guard_is_hooked_in_the_REAL_run_too():
+    """LA REGLE « rien de neuf dans le chemin paye » A UNE EXCEPTION, ET UNE
+    SEULE, et elle s'est achetee a 66 $.
+
+    Le garde de divergence n'est pas un instrument de confort : c'est lui qui
+    coupe. Le run du 2026-09-04 a diverge au pas 230, rendait NaN au pas 320,
+    et a continue jusqu'au pas 1207 -- 887 pas, ~25 h de L40S, sur des poids
+    morts. Le decrocher hors repetition, c'est racheter ces 25 heures.
+
+    Il est donc accroche dans les TROIS regimes -- fumee, repetition et run
+    reel -- et ce test le verifie dans celui qui coute.
+    """
+    for rehearsal in (True, False):
+        added, _records = _execute_probe_hook(rehearsal=rehearsal)
+        assert ("garde-divergence",) in added, (
+            "le garde de divergence n'est pas accroche au trainer "
+            f"(REHEARSAL={rehearsal}) : plus rien n'arrete un run qui diverge."
+        )

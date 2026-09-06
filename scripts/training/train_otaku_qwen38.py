@@ -198,6 +198,11 @@ from checkpoint_rehearsal import (  # noqa: E402
     format_rehearsal_report,
     rehearsing,
 )
+from divergence_guard import (  # noqa: E402
+    DivergenceAbort,
+    build_divergence_guard,
+    selftest as divergence_selftest,
+)
 from held_out import held_out_path, refuse_to_clobber  # noqa: E402
 
 # Le nom de la quarantaine se DERIVE du depot canonique, dans un seul fichier.
@@ -207,6 +212,14 @@ from held_out import held_out_path, refuse_to_clobber  # noqa: E402
 from hub_repos import publish_quarantine_readme, quarantine_repo  # noqa: E402
 
 QUARANTINE_REPO = quarantine_repo(HUB_MODEL_ID)
+
+# LE GARDE DE DIVERGENCE SE PROUVE AVANT LE GPU, PAS PENDANT LA PANNE.
+# Sa branche d'arret ne s'execute sur aucun run sain : elle ne serait exercee
+# que le jour ou l'on en depend. Ce test tourne ici, dans l'image du job, avec
+# le `transformers` reellement installe -- il coute des microsecondes et
+# echoue bruyamment si le protocole `TrainerCallback` a bouge entre deux
+# majeures (ce qui est arrive a `warmup_ratio` le 2026-09-01, en silence).
+print(divergence_selftest())
 
 # La periode de sauvegarde du RUN REEL, nommee une fois. La repetition la
 # raccourcit pour tourner en minutes, mais son rapport juge la duree des
@@ -422,7 +435,29 @@ config = SFTConfig(
     # reproduire.
     max_length=4096,
     gradient_checkpointing=True,
-    learning_rate=2e-4,
+    # 1e-4, ET C'EST UNE BAISSE DECIDEE PAR UNE MESURE, pas par prudence.
+    #
+    # C'etait 2e-4 -- une valeur de recette 7B. Le run du 2026-09-04 a diverge
+    # au pas 230 sur un 27B : grad_norm 0.32 stable pendant 200 pas, puis
+    # 0.75, 2.13, 8.06, 76.0, 95.0, et NaN au pas 320. L'explosion demarre
+    # exactement quand le cosine atteint son plateau haut (2e-4 au pas ~120,
+    # fin de la montee) et tient une centaine de pas. C'est le suspect
+    # principal, et le seul dont le calendrier colle au symptome.
+    #
+    # UNE SEULE VARIABLE N'A PAS SUFFI ICI : ce changement part avec
+    # max_grad_norm et divergence_guard. Ce n'est pas une exploration a
+    # l'aveugle -- le garde rend le prochain echec observable en ~8 h au lieu
+    # de 37, donc l'attribution se paiera au run suivant, pas a celui-ci.
+    learning_rate=1e-4,
+    # 0.3, ET IL FALLAIT L'ECRIRE. Non pose, `transformers` clippe a 1.0 -- le
+    # defaut etait donc actif le 2026-09-04 et n'a PAS empeche la divergence.
+    # Deux choses a en retenir avant de le croire suffisant :
+    # les normes journalisees (76, 95) sont PRE-clip, donc elles disent que le
+    # gradient etait deja monstrueux, pas que le clipping dormait ; et un
+    # gradient qui contient deja un Inf produit un NaN AU clipping, que la
+    # borne soit 1.0 ou 0.3. Le clipping borne l'amplitude, il ne desinfecte
+    # rien : c'est divergence_guard qui arrete, pas lui.
+    max_grad_norm=0.3,
     # `warmup_ratio=0.1` ici a tue le run de fumee du 2026-09-01 :
     # `SFTConfig.__init__() got an unexpected keyword argument`. transformers
     # 5.x a FONDU les deux arguments en un seul, et `warmup_steps` y est
@@ -565,7 +600,45 @@ rehearsal_records = []
 if REHEARSAL:
     trainer.add_callback(build_probe(config.output_dir, rehearsal_records))
 
-trainer.train()
+# INCONDITIONNEL, lui -- fumee, repetition et run reel. Il ne coute rien par
+# pas (il relit ce que `transformers` journalise deja) et le seul run ou il
+# aurait ete inutile est celui qui n'a pas encore diverge.
+trainer.add_callback(build_divergence_guard())
+
+try:
+    trainer.train()
+except DivergenceAbort as abort:
+    # ON SORT ICI, ET SURTOUT PAS PLUS BAS. Tout ce qui suit
+    # -- save_model(), la carte, la conversion -- PUBLIE. Au moment ou le
+    # garde leve, les poids ne sont pas forcement NaN : ils explosent. Un
+    # adaptateur seulement degrade traverserait check_adapter_sane en vert.
+    print(abort)
+    # Drainer la poussee en cours AVANT de mourir. Avec
+    # `hub_always_push=True`, `_push_from_checkpoint` tourne dans un thread :
+    # tuer le processus pendant qu'il televerse laisse `last-checkpoint`
+    # a moitie ecrit, c'est-a-dire exactement l'artefact dont on a besoin
+    # pour reprendre. `getattr` parce que c'est une API PRIVEE de
+    # `transformers` : si elle disparait en v6, on veut perdre le drainage,
+    # pas l'arret.
+    finish_push = getattr(trainer, "_finish_current_push", None)
+    if callable(finish_push):
+        print("Attente de la poussee de checkpoint en cours...")
+        finish_push()
+    # `from None` : le rapport de divergence vient d'etre imprime en entier
+    # juste au-dessus. Rechainer l'exception ajouterait une trace de pile qui
+    # noierait le seul message qu'on veut voir dans le log d'un job paye.
+    raise SystemExit(1) from None
+
+# --- QUEUE DE PUBLICATION ---------------------------------------------------
+# Tout ce qui suit ne s'execute que si l'entrainement s'est termine SANS
+# divergence : le rattrapage ci-dessus sort en SystemExit(1) avant d'y arriver.
+#
+# Ce marqueur est explicite parce qu'il est LU : tests/mlops/
+# test_train_otaku_qwen38.py execute cette queue sous doublures et decoupe le
+# script dessus. Il decoupait sur `trainer.train()`, ce qui a cesse d'etre
+# possible le 2026-09-06 -- l'appel est desormais enveloppe d'un try/except, et
+# le texte qui le suit n'est plus une suite Python autonome. Deplacer ce
+# commentaire, c'est deplacer ce que ces tests executent.
 
 # INCONDITIONNEL, et avant toute publication. Deux pannes distinctes :
 # - en fumee, `max_steps=5` avec `save_steps=50` ne declenche AUCUN

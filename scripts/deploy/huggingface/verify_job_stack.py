@@ -167,6 +167,7 @@ CALL_SITES = {
         "max_length",
         "gradient_checkpointing",
         "learning_rate",
+        "max_grad_norm",
         "warmup_steps",
         "lr_scheduler_type",
         "logging_steps",
