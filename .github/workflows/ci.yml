@@ -464,9 +464,12 @@ jobs:
       # jamais ete deploye (Cloud Run n'heberge que -brain et -web), et le brain
       # en production sert encore l'image brain:d4b95ecc du 2026-08-24 -- donc
       # d'AVANT l'extraction, donc avec Ollama et le texte. C'est un PONT, pas
-      # une cible : le jour ou animetix-llm est deploye
-      # (scripts/deploy/gcp/deploy_llm.py), cette URL doit le suivre, et le
-      # brain peut alors etre reconstruit sur son seul role de vision.
+      # une cible : le jour ou animetix-llm est deploye par son script dedie
+      # (sous scripts/deploy/gcp/ -- deliberement PAS nomme ici : une garde de
+      # tests/deploy/ interdit a tout workflow de citer ce script, pour que
+      # le deploiement d'un service GPU reste un geste manuel et jamais un
+      # effet de bord d'un push), cette URL doit
+      # le suivre, et le brain peut alors etre reconstruit sur la vision seule.
       #
       # La cle reprend la valeur de BRAIN_API_KEY, puisque c'est le brain qui
       # authentifie au bout du fil.
