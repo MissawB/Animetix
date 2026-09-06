@@ -82,7 +82,12 @@ class AkinetixService:
         }
 
     def format_question(self, attribute: str) -> str:
-        return self.engine.formatter.format(attribute)
+        # `_question_for` et non `formatter.format` : le formateur rend `None`
+        # pour ce qu'il ne sait pas dire en francais, et cette methode promet un
+        # `str`. Elle laissait donc fuir un `None` vers l'appelant -- la seule
+        # des trois variantes du depot a le faire, les deux autres passent deja
+        # par le repli (`_rl_format_question`, `_format_question`).
+        return self.engine._question_for(attribute)
 
     def start_new_game(
         self, catalog_db: List[Dict], mode: str = "classical"
