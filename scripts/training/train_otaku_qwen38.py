@@ -457,21 +457,28 @@ config = SFTConfig(
     # reproduire.
     max_length=4096,
     gradient_checkpointing=True,
-    # 1e-4, ET C'EST UNE BAISSE DECIDEE PAR UNE MESURE, pas par prudence.
+    # 1e-4, ET C'EST UN CHOIX CONSERVATEUR -- PAS LE CORRECTIF D'UNE PANNE.
     #
-    # C'etait 2e-4 -- une valeur de recette 7B. Le run du 2026-09-04 a diverge
-    # au pas 230 sur un 27B : grad_norm 0.32 stable pendant 200 pas, puis
-    # 0.75, 2.13, 8.06, 76.0, 95.0, et NaN au pas 320. L'explosion demarre
-    # exactement quand le cosine atteint son plateau haut (2e-4 au pas ~120,
-    # fin de la montee) et tient une centaine de pas. C'est le suspect
-    # principal, et le seul dont le calendrier colle au symptome.
+    # Une version anterieure de ce commentaire disait « 2e-4 est une valeur de
+    # recette 7B » et en faisait la cause de la divergence du 2026-09-04. C'est
+    # FAUX, et la recherche du 2026-09-06 l'a etabli : Unsloth recommande 2e-4
+    # y compris a cette taille (lora-hyperparameters-guide), et la cause etait
+    # ailleurs -- fp16 dans les matmuls quantifies, bf16 partout ailleurs, sans
+    # GradScaler. Voir base_quantization.force_compute_dtype.
     #
-    # UNE SEULE VARIABLE N'A PAS SUFFI ICI : ce changement part avec
-    # max_grad_norm et divergence_guard. Ce n'est pas une exploration a
-    # l'aveugle -- le garde rend le prochain echec observable en ~8 h au lieu
-    # de 37, donc l'attribution se paiera au run suivant, pas a celui-ci.
+    # Ce qui reste vrai, et qui fonde 1e-4 : c'est le point de depart
+    # recommande pour une recherche de learning rate (« searching around
+    # 1e-4 »), et il est dans la bande d'Unsloth (2e-4 a 5e-6). Sur un
+    # redemarrage a ~66 $ la fois, la moitie basse de la bande recommandee est
+    # le bon endroit ou etre. Remonter a 2e-4 est defendable une fois le
+    # correctif de dtype confirme par un run qui converge.
     learning_rate=1e-4,
-    # 0.3, ET IL FALLAIT L'ECRIRE. Non pose, `transformers` clippe a 1.0 -- le
+    # 0.3, ET C'EST LA VALEUR DU PAPIER QLORA -- pas un chiffre invente ici.
+    # Dettmers et al. 2305.14314 : max grad norm 0.3, et lora_dropout 0.05 pour
+    # les modeles de 33B et 65B (0.1 en dessous de 13B). Notre 27B est du bon
+    # cote de cette frontiere, et lora_dropout vaut deja 0.05 plus bas.
+    #
+    # IL FALLAIT SURTOUT L'ECRIRE. Non pose, `transformers` clippe a 1.0 -- le
     # defaut etait donc actif le 2026-09-04 et n'a PAS empeche la divergence.
     # Deux choses a en retenir avant de le croire suffisant :
     # les normes journalisees (76, 95) sont PRE-clip, donc elles disent que le
