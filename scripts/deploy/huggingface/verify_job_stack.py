@@ -337,6 +337,77 @@ def check_a_passed_bnb_config_is_really_ignored() -> list:
     return problems
 
 
+def check_a_corrected_checkpoint_config_survives_the_merge() -> list:
+    """LE maillon du correctif du 2026-09-06, execute plutot que raisonne.
+
+    Le checkpoint `unsloth/Qwen3.8-27B-unsloth-bnb-4bit` annonce
+    `bnb_4bit_compute_dtype: float16` alors que la recette entraine en bf16 :
+    les matmuls quantifies tournaient en fp16, sans GradScaler (c'est un
+    mecanisme fp16, que `bf16=True` n'active pas), et fp16 deborde a 65504.
+    36 h 50 de L40S, 1207 pas, un adaptateur entierement NaN.
+
+    On ne peut PAS corriger en passant une autre config -- c'est ce que le
+    check precedent mesure. `base_quantization.force_compute_dtype` corrige
+    donc CELLE DU CHECKPOINT, en place. Ce check verifie que la correction
+    survit a la conversion que `merge_quantization_configs` fait du dict, sur
+    la pile REELLE : `bnb_4bit_compute_dtype` y arrive sous forme de CHAINE,
+    et rien ne garantit d'avance qu'une chaine soit acceptee la ou la recette
+    passe d'ordinaire un `torch.dtype`.
+
+    Le garde vivant reste `compute_dtype_mismatch`, qui lit les modules
+    charges dans le job. Celui-ci coute quelques centimes et tombe avant toute
+    allocation de GPU.
+    """
+    import torch
+    from transformers.quantizers.auto import AutoHfQuantizer
+
+    corrected = {
+        "quant_method": "bitsandbytes",
+        "load_in_4bit": True,
+        "load_in_8bit": False,
+        "bnb_4bit_quant_type": "nf4",
+        "bnb_4bit_use_double_quant": True,
+        # La correction, sous la forme EXACTE que force_compute_dtype ecrit :
+        # une chaine, parce qu'a ce stade `quantization_config` n'est encore
+        # que le dict issu du config.json.
+        "bnb_4bit_compute_dtype": "bfloat16",
+    }
+    problems = []
+    try:
+        merged = AutoHfQuantizer.merge_quantization_configs(corrected, None)
+    except Exception as error:  # noqa: BLE001 -- rapporte, pas propage
+        print(f"  dtype corrige survit au merge{'':<24} ECART")
+        return [
+            "merge_quantization_configs a refuse un `bnb_4bit_compute_dtype` "
+            f"donne en chaine ({type(error).__name__}: {error}). La correction "
+            "de scripts/training/base_quantization.py ne peut pas fonctionner "
+            "sous cette forme."
+        ]
+
+    measured = getattr(merged, "bnb_4bit_compute_dtype", None)
+    if measured is not torch.bfloat16:
+        problems.append(
+            f"le dtype de calcul corrige ne ressort pas en bfloat16 mais "
+            f"{measured!r}. C'est exactement l'ecart qui a coute 36 h 50 de "
+            "L40S le 2026-09-04 -- fp16 dans les matmuls quantifies, bf16 "
+            "partout ailleurs, aucun GradScaler."
+        )
+    # DISCRIMINATION : si le merge rendait bfloat16 quoi qu'on lui donne, le
+    # controle ci-dessus serait vert sans rien mesurer.
+    unchanged = dict(corrected, bnb_4bit_compute_dtype="float16")
+    control = AutoHfQuantizer.merge_quantization_configs(unchanged, None)
+    if getattr(control, "bnb_4bit_compute_dtype", None) is not torch.float16:
+        problems.append(
+            "le temoin ne ressort pas en float16 : merge_quantization_configs "
+            "ne lit plus `bnb_4bit_compute_dtype` du dict, et ce check ne "
+            "mesure donc rien."
+        )
+    print(
+        f"  dtype corrige survit au merge{'':<24} {'ok' if not problems else 'ECART'}"
+    )
+    return problems
+
+
 def check_warmup_steps_still_means_a_ratio_below_one() -> list:
     """La SEMANTIQUE de `warmup_steps`, executee -- pas lue.
 
@@ -490,6 +561,7 @@ def main() -> int:
     problems += check_evaluation_precedes_saving()
     print("\n[3/4] Faits porteurs, executes")
     problems += check_a_passed_bnb_config_is_really_ignored()
+    problems += check_a_corrected_checkpoint_config_survives_the_merge()
     problems += check_warmup_steps_still_means_a_ratio_below_one()
     print("\n[4/4] Arguments que la recette passe")
     problems += check_call_sites()

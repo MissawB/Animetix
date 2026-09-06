@@ -190,7 +190,13 @@ SMOKE = os.getenv("SMOKE", "").strip().lower() in ("1", "true", "yes")
 # Son nom, sa taille minimale et le nom de son producteur vivent dans
 # held_out.py, importe AUSSI par evaluate_otaku_adapter.py : une seule source,
 # pas deux constantes qu'un garde regex doit maintenir egales.
-from base_quantization import build_model_init_kwargs  # noqa: E402
+from base_quantization import (  # noqa: E402
+    TRAINING_COMPUTE_DTYPE_NAME,
+    build_model_init_kwargs,
+    compute_dtype_mismatch,
+    force_compute_dtype,
+    quantized_compute_dtypes,
+)
 from checkpoint_rehearsal import (  # noqa: E402
     REHEARSAL_MAX_STEPS,
     REHEARSAL_SAVE_STEPS,
@@ -264,7 +270,23 @@ print(f"Otaku SFT — base={TRAIN_BASE_MODEL} dataset={DATASET} smoke={SMOKE}")
 base_config = AutoConfig.from_pretrained(
     TRAIN_BASE_MODEL, trust_remote_code=True, token=HF_TOKEN
 )
+# LE DTYPE DE CALCUL DU CHECKPOINT, CORRIGE EN PLACE -- c'est la panne du
+# 2026-09-04. `unsloth/Qwen3.8-27B-unsloth-bnb-4bit` annonce float16 la ou
+# `Qwen/Qwen3.8-27B` est nativement bfloat16 ; les matmuls quantifies
+# tournaient donc en fp16 pendant que tout le reste etait en bf16, et
+# `bf16=True` ne monte aucun GradScaler pour rattraper un depassement fp16.
+# Voir force_compute_dtype pour le detail et pour pourquoi on CORRIGE cette
+# config plutot que d'en passer une autre (elle serait ignoree).
+previous_compute_dtype = force_compute_dtype(base_config)
 model_init_kwargs = build_model_init_kwargs(base_config, torch.bfloat16)
+if previous_compute_dtype is not None:
+    # `config=` est ce qui donne son sens a la correction : sans lui,
+    # `from_pretrained` relirait la config du depot et retrouverait float16.
+    model_init_kwargs["config"] = base_config
+    print(
+        f"Dtype de calcul 4-bit : {previous_compute_dtype} annonce par le "
+        f"checkpoint -> force a {TRAINING_COMPUTE_DTYPE_NAME}"
+    )
 print(
     "Point de depart : "
     + (
@@ -590,6 +612,27 @@ trainer = SFTTrainer(
     eval_dataset=eval_dataset,
     peft_config=peft_config,
     args=config,
+)
+
+# CE QUE LE MODELE PORTE VRAIMENT, une fois charge -- et avant la premiere
+# seconde de GPU utile. La correction posee plus haut agit sur une config ;
+# ceci lit l'attribut `compute_dtype` des modules 4-bit REELLEMENT construits,
+# qui est ce qui decide du dtype des matmuls. Entre les deux il y a
+# `merge_quantization_configs`, TRL, et deux majeures de transformers : assez
+# de chemin pour qu'une correction se perde en silence.
+#
+# Le 2026-09-04, cet ecart a coute 36 h 50 et ~66 $ sans un mot dans le log.
+mismatch = compute_dtype_mismatch(trainer.model)
+if mismatch is not None:
+    raise SystemExit(
+        "DTYPE DE CALCUL INCOHERENT -- le job s'arrete avant d'entrainer.\n"
+        f"  {mismatch}\n"
+        "  Verifier force_compute_dtype et le passage de `config=` dans "
+        "model_init_kwargs."
+    )
+print(
+    f"Dtype de calcul verifie sur les modules charges : "
+    f"{quantized_compute_dtypes(trainer.model)}"
 )
 
 # La sonde de repetition, et SEULEMENT en repetition : elle chronometre

@@ -543,12 +543,16 @@ def test_model_init_kwargs_is_on_the_config_not_the_trainer():
     config laissait passer la panne exacte que ce docstring nomme — le kwarg
     présent AUSSI sur le trainer."""
     config_block = SCRIPT[SCRIPT.index("SFTConfig(") : SCRIPT.index("peft_config")]
-    assert "model_init_kwargs" in config_block
+    assert "model_init_kwargs=" in config_block
     trainer_block = SCRIPT[
         SCRIPT.index("SFTTrainer(") : SCRIPT.index("trainer.train()")
     ]
+    # Le signe `=` fait partie de la mesure. Sans lui, ce test cherchait un MOT
+    # et rougissait sur un commentaire ou un message d'erreur qui nomme
+    # `model_init_kwargs` -- ce qui est arrivé le 2026-09-06, où le garde de
+    # dtype dit au lecteur où regarder. Ce qui casse TRL est le KWARG.
     assert (
-        "model_init_kwargs" not in trainer_block
+        "model_init_kwargs=" not in trainer_block
     ), "model_init_kwargs est passé à SFTTrainer : TypeError au démarrage."
 
 
