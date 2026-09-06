@@ -1,5 +1,6 @@
 """Métadonnées de page injectées par le serveur et rejouées par le client."""
 
+from .body import inject_body, render_body
 from .metadata import (
     DEFAULT_LANGUAGE,
     DEFAULT_OG_IMAGE,
@@ -19,7 +20,9 @@ __all__ = [
     "PageMetadata",
     "absolute_url",
     "render_head",
+    "render_body",
     "inject",
+    "inject_body",
     "ALIASES",
     "resolve",
     "split_language",

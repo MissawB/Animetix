@@ -25,9 +25,8 @@ router.register(r"curation", api_views.DataCurationTicketViewSet, basename="cura
 
 from animetix.api.admin_api import AdEventLoggingAPIView  # noqa: E402
 from animetix.api.mlops import AdaptersView, DPOFeedbackLoopView  # noqa: E402
-from animetix.sitemaps import SITEMAPS  # noqa: E402
+from animetix.views.sitemap import sitemap_index, sitemap_section  # noqa: E402
 from django.contrib.admin.views.decorators import staff_member_required  # noqa: E402
-from django.contrib.sitemaps import views as sitemap_views  # noqa: E402
 from django.views.decorators.cache import cache_page  # noqa: E402
 from django_prometheus import exports as prometheus_exports  # noqa: E402
 from drf_spectacular.views import (  # noqa: E402
@@ -50,16 +49,18 @@ urlpatterns = [
     # robots.txt et ads.txt vers le Worker Cloudflare).
     path(
         "sitemap.xml",
-        cache_page(SITEMAP_CACHE_SECONDS)(sitemap_views.index),
-        {"sitemaps": SITEMAPS},
+        cache_page(SITEMAP_CACHE_SECONDS)(sitemap_index),
         name="sitemap-index",
     ),
     # Le nom de cette route n'est pas décoratif : la vue d'index le reverse pour
     # fabriquer les liens vers chaque section. La renommer lève NoReverseMatch.
+    #
+    # `sitemap_section` (et non la vue Django nue) parce qu'une section retirée
+    # doit répondre 410 : son 404 serait réécrit en 302 vers le SPA, donc en
+    # page HTML à 200. Le détail est documenté dans animetix/views/sitemap.py.
     path(
         "sitemap-<section>.xml",
-        cache_page(SITEMAP_CACHE_SECONDS)(sitemap_views.sitemap),
-        {"sitemaps": SITEMAPS},
+        cache_page(SITEMAP_CACHE_SECONDS)(sitemap_section),
         name="django.contrib.sitemaps.views.sitemap",
     ),
     path("admin/", admin.site.urls),

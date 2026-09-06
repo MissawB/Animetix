@@ -6,6 +6,7 @@ import re
 
 from django.utils.html import escape
 
+from .body import inject_body
 from .metadata import DEFAULT_OG_IMAGE, SITE_NAME, PageMetadata, absolute_url
 
 logger = logging.getLogger(__name__)
@@ -59,7 +60,7 @@ def render_head(meta: PageMetadata) -> str:
     return "\n    ".join(tags)
 
 
-def inject(html_document: str, meta: PageMetadata, lang: str) -> str:
+def _inject_head(html_document: str, meta: PageMetadata, lang: str) -> str:
     """Réécrit ``<html lang>`` et insère le bloc avant ``</head>``.
 
     Si un marqueur manque ou si le rendu lève, le document part **inchangé** :
@@ -77,3 +78,15 @@ def inject(html_document: str, meta: PageMetadata, lang: str) -> str:
     except Exception:  # pragma: no cover - filet, testé par monkeypatch
         logger.exception("Injection SEO impossible, page servie sans métadonnées")
         return html_document
+
+
+def inject(html_document: str, meta: PageMetadata, lang: str) -> str:
+    """Renseigne le ``<head>`` PUIS le ``<body>``.
+
+    Les deux passes sont indépendantes et chacune se rattrape seule : une coquille
+    sans ``</head>`` doit quand même recevoir son contenu, et un corps qu'on ne
+    sait pas rendre ne doit pas emporter les métadonnées avec lui. C'est la même
+    discipline qu'avant, appliquée deux fois plutôt qu'une.
+    """
+    document = _inject_head(html_document, meta, lang)
+    return inject_body(document, meta, lang)

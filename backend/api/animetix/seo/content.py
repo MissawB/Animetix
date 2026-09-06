@@ -1,0 +1,271 @@
+"""Contenu de page rendu par le serveur, composé depuis les textes d'interface.
+
+POURQUOI DES CLÉS ET NON DU TEXTE
+---------------------------------
+La tentation évidente était d'écrire les paragraphes directement dans le bloc
+``seo`` de ``translation.json``. Ç'aurait été deux copies du même texte : celle
+que React affiche, et celle que le serveur rend. Deux copies dérivent toujours —
+et ici, la dérive porte un nom. Le jour où le serveur décrit une page que la page
+ne dit plus, on ne sert plus un pré-rendu : on sert un contenu réservé aux robots.
+C'est du cloaking, et ça coûte infiniment plus cher qu'un refus pour contenu pauvre.
+
+Chaque valeur ci-dessous est donc une CLÉ vers un texte que la page affiche déjà.
+Une seule source de vérité, la fidélité par construction plutôt que par vigilance.
+``tests/api/test_seo_content.py`` vérifie que chaque clé déclarée existe dans les
+deux langues : une clé renommée casse un test au lieu de vider une page en silence.
+
+AJOUTER UNE PAGE
+----------------
+1. Repérer, dans ``translation.json``, les clés que la page affiche déjà.
+2. Ajouter une entrée ici. Rien d'autre — ni code, ni gabarit.
+3. Si la page n'a pas assez de texte, en ÉCRIRE dans son composant React d'abord.
+   Écrire ici un texte absent de la page serait exactement ce qu'on s'interdit.
+"""
+
+import logging
+
+from .table import load_document
+
+logger = logging.getLogger(__name__)
+
+# Chaque section : ``heading`` une clé, ``paragraphs`` des clés, ``items`` des
+# listes de clés dont les valeurs sont jointes par « — » (titre puis description).
+PAGE_CONTENT = {
+    "/": [
+        {
+            "paragraphs": [
+                "home.hero_tagline",
+                "home.description",
+                "home.sub_description",
+            ]
+        },
+        {
+            "heading": "home.features.cognition.title",
+            "paragraphs": ["home.features.cognition.desc"],
+        },
+        {
+            "heading": "home.features.latent.title",
+            "paragraphs": ["home.features.latent.desc"],
+        },
+        {
+            "heading": "home.features.synthesis.title",
+            "paragraphs": ["home.features.synthesis.desc"],
+        },
+        {
+            "heading": "home.community_title",
+            "paragraphs": ["home.world_boss_desc"],
+        },
+    ],
+    "/about/": [
+        {"paragraphs": ["legal.about.intro"]},
+        {
+            "heading": "legal.about.mission.title",
+            "paragraphs": ["legal.about.mission.body"],
+        },
+        {"heading": "legal.about.tech.title", "paragraphs": ["legal.about.tech.body"]},
+        {
+            "heading": "legal.about.author.title",
+            "paragraphs": ["legal.about.author.body"],
+        },
+    ],
+    "/contact/": [
+        {"paragraphs": ["legal.contact.intro", "legal.contact.response"]},
+    ],
+    "/privacy/": [
+        {"paragraphs": ["legal.privacy.intro"]},
+        {
+            "heading": "legal.privacy.s_data.title",
+            "paragraphs": ["legal.privacy.s_data.p1", "legal.privacy.s_data.p2"],
+        },
+        {
+            "heading": "legal.privacy.s_ads.title",
+            "paragraphs": [
+                "legal.privacy.s_ads.p1",
+                "legal.privacy.s_ads.p2",
+                "legal.privacy.s_ads.p3",
+            ],
+        },
+        {
+            "heading": "legal.privacy.s_third.title",
+            "paragraphs": ["legal.privacy.s_third.p1"],
+        },
+        {
+            "heading": "legal.privacy.s_rights.title",
+            "paragraphs": ["legal.privacy.s_rights.p1", "legal.privacy.s_rights.p2"],
+        },
+    ],
+    "/games/hub/": [
+        {
+            "items": [
+                [f"games.hub.list.{jeu}.desc"]
+                for jeu in (
+                    "akinetix",
+                    "akinetix_expert",
+                    "daily",
+                    "duel",
+                    "versus",
+                    "blindtest",
+                    "vision",
+                    "emoji",
+                    "codemanga",
+                    "undercover",
+                    "paradox",
+                    "forge",
+                )
+            ]
+        },
+        {
+            "heading": "games.hub.leaderboard_title",
+            "paragraphs": ["games.hub.leaderboard_desc"],
+        },
+    ],
+    "/lab/": [
+        {"paragraphs": ["lab_hub.footer_1", "lab_hub.footer_2"]},
+        {
+            "items": [
+                [f"lab_hub.labs.{labo}.title", f"lab_hub.labs.{labo}.desc"]
+                for labo in (
+                    "swarm",
+                    "tot",
+                    "cove",
+                    "quantum",
+                    "liquid",
+                    "latent",
+                    "plasticity",
+                    "multiverse",
+                    "graph-map",
+                    "debate",
+                    "audio",
+                    "manga",
+                    "manga-voice",
+                    "voice-lab",
+                    "speech-to-speech",
+                    "soundscape",
+                    "seiyuu",
+                    "video",
+                    "video-rag",
+                    "visual-nexus",
+                    "spatial",
+                    "cinematic",
+                    "compiler",
+                    "strategy",
+                    "simulator",
+                    "memory",
+                    "archetype",
+                )
+            ]
+        },
+    ],
+    "/akinetix/": [
+        {"paragraphs": ["games.akinetix.lobby.subtitle"]},
+        {
+            "heading": "games.akinetix.lobby.step_mode",
+            "items": [
+                [
+                    "games.akinetix.lobby.mode_classic_label",
+                    "games.akinetix.lobby.mode_classic_desc",
+                ],
+                [
+                    "games.akinetix.lobby.mode_quiz_who_label",
+                    "games.akinetix.lobby.mode_quiz_who_desc",
+                ],
+                ["games.akinetix.lobby.mode_animinator_sub"],
+            ],
+        },
+        {
+            "heading": "games.akinetix.lobby.step_difficulty",
+            "items": [
+                [f"games.akinetix.lobby.diff_{n}", f"games.akinetix.lobby.diff_{n}_sub"]
+                for n in ("easy", "normal", "hard", "impossible")
+            ],
+        },
+    ],
+    "/game/classic/": [
+        {"items": [[f"games.classic.game.how_to.step{n}.desc"] for n in (1, 2, 3, 4)]},
+        {
+            "items": [
+                [f"games.classic.lobby.hints.{indice}.desc"]
+                for indice in (
+                    "year",
+                    "genres",
+                    "studio",
+                    "origin",
+                    "tags",
+                    "letter",
+                    "words",
+                    "desc",
+                )
+            ]
+        },
+    ],
+    "/akinetix-expert/": [
+        {"paragraphs": ["games.akinetix.rl.intro"]},
+        {
+            "heading": "games.akinetix.rl.objective",
+            "paragraphs": ["games.akinetix.rl.objective_desc"],
+        },
+        {
+            "heading": "games.akinetix.rl.progression",
+            "paragraphs": ["games.akinetix.rl.progression_desc"],
+        },
+    ],
+}
+
+
+def translate(key: str, lang: str) -> str:
+    """Résout une clé pointée. Chaîne vide si elle n'existe pas.
+
+    ``translation.json`` mélange les deux formes : des dictionnaires imbriqués
+    (``legal`` -> ``about`` -> ``mission``) et des clés plates entièrement
+    pointées (``admin.cluster.api_fallback`` à la racine). Chercher une seule
+    forme rendrait vide, sans erreur, la moitié du fichier.
+    """
+    document = load_document(lang)
+    flat = document.get(key)
+    if isinstance(flat, str):
+        return flat
+    current = document
+    for segment in key.split("."):
+        if not isinstance(current, dict) or segment not in current:
+            return ""
+        current = current[segment]
+    return current if isinstance(current, str) else ""
+
+
+def _resolve_section(recipe: dict, lang: str) -> dict:
+    section = {}
+    heading = (
+        translate(recipe.get("heading", ""), lang) if recipe.get("heading") else ""
+    )
+    if heading:
+        section["heading"] = heading
+
+    paragraphs = [translate(key, lang) for key in recipe.get("paragraphs") or []]
+    paragraphs = [text for text in paragraphs if text]
+    if paragraphs:
+        section["paragraphs"] = paragraphs
+
+    items = []
+    for group in recipe.get("items") or []:
+        parts = [translate(key, lang) for key in group]
+        parts = [text for text in parts if text]
+        if parts:
+            items.append(" — ".join(parts))
+    if items:
+        section["items"] = items
+
+    return section
+
+
+def sections_for(path: str, lang: str) -> list:
+    """Sections d'une page statique, ou une liste vide si rien n'est déclaré.
+
+    Une page sans entrée rend son titre, sa description et la navigation. C'est
+    volontaire : composer un paragraphe de repli remplirait le site de texte de
+    machine, c'est-à-dire le reproche même qu'on cherche à lever.
+    """
+    recipes = PAGE_CONTENT.get(path)
+    if not recipes:
+        return []
+    sections = [_resolve_section(recipe, lang) for recipe in recipes]
+    return [section for section in sections if section]

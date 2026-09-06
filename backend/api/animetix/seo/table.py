@@ -18,21 +18,43 @@ logger = logging.getLogger(__name__)
 
 
 @lru_cache(maxsize=None)
-def load_table(lang: str) -> dict:
-    """Namespace ``seo`` du fichier de locale. Mémoïsé : lu une fois par langue."""
+def load_document(lang: str) -> dict:
+    """Le fichier de locale ENTIER. Mémoïsé : lu une fois par langue.
+
+    ``load_table`` n'en expose que le namespace ``seo`` ; ``seo/content.py`` a
+    besoin du reste, parce qu'il compose le corps des pages à partir des textes
+    d'interface déjà affichés plutôt que d'une seconde copie.
+    """
     path = os.path.join(settings.SEO_LOCALES_DIR, lang, "translation.json")
     try:
         with open(path, encoding="utf-8") as handle:
-            return json.load(handle).get("seo", {})
+            document = json.load(handle)
+            return document if isinstance(document, dict) else {}
     except (OSError, ValueError):
-        # Une table vide veut dire : les 32 copies rédigées disparaissent ET
-        # `_fallback` disparaît, donc chaque page du site sert `content=""` —
-        # 200 OK, HTML valide, silence total. `SEO_LOCALES_DIR` est une
-        # variable d'environnement ; une mauvaise valeur en prod produit
-        # exactement ce repli, sans jamais lever. Le repli reste correct,
-        # c'est le silence qui ne l'est pas.
-        logger.exception("Table SEO illisible, repli sur une table vide : %s", path)
+        logger.exception("Locale illisible, repli sur un document vide : %s", path)
         return {}
+
+
+@lru_cache(maxsize=None)
+def load_table(lang: str) -> dict:
+    """Namespace ``seo`` du fichier de locale. Mémoïsé : lu une fois par langue.
+
+    Une table vide veut dire : les 32 copies rédigées disparaissent ET
+    `_fallback` disparaît, donc chaque page du site sert `content=""` — 200 OK,
+    HTML valide, silence total. `SEO_LOCALES_DIR` est une variable
+    d'environnement ; une mauvaise valeur en prod produit exactement ce repli,
+    sans jamais lever. Le repli reste correct, c'est le silence qui ne l'est pas
+    — d'où le `logger.exception` dans ``load_document``, qui porte désormais
+    seul la lecture du fichier (et donc seul le rattrapage des erreurs).
+    """
+    return load_document(lang).get("seo", {})
+
+
+def clear_locale_caches() -> None:
+    """Vide les deux mémoïsations. Un test qui n'en vide qu'une lit l'autre
+    depuis le fichier du test précédent, et échoue pour la mauvaise raison."""
+    load_document.cache_clear()
+    load_table.cache_clear()
 
 
 def _compose_title(path: str) -> str:

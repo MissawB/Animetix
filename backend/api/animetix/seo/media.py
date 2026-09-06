@@ -2,6 +2,7 @@
 
 import html
 import re
+from dataclasses import replace
 
 from django.core.cache import cache
 
@@ -45,6 +46,65 @@ def _descriptions(item, lang):
     else:
         raw = item.synopsis_fr or item.synopsis_en or item.description
     return clean_synopsis(raw or "")
+
+
+# Libellés des sections d'une fiche. Deux langues, pas de composition : un
+# `<h2>` fabriqué depuis un nom de champ se lirait comme du texte de machine.
+SECTION_LABELS = {
+    "fr": {"synopsis": "Synopsis", "facts": "Fiche technique", "genres": "Genres"},
+    "en": {"synopsis": "Synopsis", "facts": "Details", "genres": "Genres"},
+}
+MEDIA_TYPE_LABELS = {
+    "fr": {"Anime": "Série animée", "Movie": "Film", "Manga": "Manga"},
+    "en": {"Anime": "TV series", "Movie": "Film", "Manga": "Manga"},
+}
+YEAR_LABELS = {"fr": "Année de sortie", "en": "Release year"}
+TYPE_LABELS = {"fr": "Type", "en": "Type"}
+
+
+def _full_synopsis(item, lang: str) -> str:
+    """Le synopsis entier, contrairement à la description ``<meta>`` qui est
+    coupée à 155 caractères pour tenir dans un extrait de résultat."""
+    if lang == "en":
+        raw = item.synopsis_en or item.synopsis_fr or item.description
+    else:
+        raw = item.synopsis_fr or item.synopsis_en or item.description
+    # `limit` très haut plutôt que pas de nettoyage : le HTML d'AniList
+    # (`<br>`, `<i>`) et ses entités doivent disparaître dans tous les cas.
+    return clean_synopsis(raw or "", limit=100_000)
+
+
+def _sections(item, lang: str) -> list:
+    """Le contenu de la fiche, tel que la page l'affiche — et rien d'autre.
+
+    Aucun texte n'est écrit ici pour le robot : synopsis, type, année et genres
+    sont les champs que le composant React rend lui-même. C'est la condition qui
+    fait de ce pré-rendu un pré-rendu et non du cloaking (voir `seo/body.py`).
+    """
+    labels = SECTION_LABELS.get(lang, SECTION_LABELS["fr"])
+    sections = []
+
+    synopsis = _full_synopsis(item, lang)
+    if synopsis:
+        sections.append({"heading": labels["synopsis"], "paragraphs": [synopsis]})
+
+    faits = []
+    type_label = MEDIA_TYPE_LABELS.get(lang, MEDIA_TYPE_LABELS["fr"]).get(
+        item.media_type, item.media_type
+    )
+    if type_label:
+        faits.append(f"{TYPE_LABELS.get(lang, TYPE_LABELS['fr'])} : {type_label}")
+    if item.release_year:
+        faits.append(
+            f"{YEAR_LABELS.get(lang, YEAR_LABELS['fr'])} : {item.release_year}"
+        )
+    genres = [str(g) for g in ((item.metadata or {}).get("genres") or []) if g]
+    if genres:
+        faits.append(f"{labels['genres']} : {', '.join(genres)}")
+    if faits:
+        sections.append({"heading": labels["facts"], "items": faits})
+
+    return sections
 
 
 def _jsonld(item, title, description, canonical, lang):
@@ -126,7 +186,26 @@ def _build(media_type: str, external_id: str, lang: str):
         image=item.image_url or "",
         og_type=OG_TYPES.get(media_type, "website"),
         jsonld=_jsonld(item, title, description, canonical, lang),
+        heading=title,
+        sections=_sections(item, lang),
     )
+
+
+def _with_indexing_policy(meta: PageMetadata) -> PageMetadata:
+    """Pose le ``robots`` de la fiche selon ``MEDIA_PAGES_INDEXABLE``.
+
+    Appliqué APRÈS le cache, et jamais dans ``_build`` : une ``PageMetadata``
+    porte alors la même valeur quel que soit le réglage, et basculer le drapeau
+    prend effet tout de suite au lieu d'attendre l'expiration d'un cache d'une
+    heure — voire, en Redis partagé, d'être servi à l'envers pendant ce temps.
+    """
+    from animetix.sitemaps import media_pages_indexable
+
+    if media_pages_indexable():
+        return meta
+    # `follow` et non `nofollow` : la page sort de l'index, mais ses liens
+    # continuent d'irriguer le crawl des pages qu'on veut, elles, indexées.
+    return replace(meta, robots="noindex,follow")
 
 
 def resolve_media(canonical_path: str, lang: str):
@@ -139,9 +218,9 @@ def resolve_media(canonical_path: str, lang: str):
     key = f"seo:media:{lang}:{media_type}:{external_id}"
     cached = cache.get(key)
     if cached is not None:
-        return cached or None
+        return _with_indexing_policy(cached) if cached else None
     built = _build(media_type, external_id, lang)
     # On cache aussi l'absence : un identifiant inexistant ne doit pas rejouer
     # la requête à chaque passage de robot.
     cache.set(key, built or False, CACHE_TTL)
-    return built
+    return _with_indexing_policy(built) if built else None

@@ -19,11 +19,24 @@ Deux pièges, tous deux silencieux :
    moindre symptôme côté serveur.
 """
 
+from collections.abc import Mapping
+
 from django.conf import settings
 from django.contrib.sitemaps import Sitemap
 from django.utils.translation import get_language
 
 from .models import MediaItem
+
+
+def media_pages_indexable() -> bool:
+    """Les fiches d'œuvres sont-elles proposées à l'indexation ? (défaut : non)
+
+    Source unique : le résolveur SEO lit la MÊME fonction pour décider du
+    ``robots`` d'une fiche. Deux lectures indépendantes du réglage finiraient par
+    diverger, et le site annoncerait au sitemap des URLs qu'il sert en noindex.
+    """
+    return bool(getattr(settings, "MEDIA_PAGES_INDEXABLE", False))
+
 
 # --- Pages statiques -------------------------------------------------------
 #
@@ -215,6 +228,13 @@ class MediaSitemap(BaseSitemap):
     priority = 0.6
 
     def items(self):
+        # Deuxième verrou, volontairement redondant avec le filtrage de
+        # `SITEMAPS` : si une route future sert une MediaSitemap sans passer par
+        # la vue d'index, elle ne peut toujours pas proposer une fiche que le
+        # résolveur sert en `noindex`. Un sitemap qui annonce des URLs
+        # noindex est un signal de qualité contradictoire.
+        if not media_pages_indexable():
+            return []
         limit = getattr(settings, "SITEMAP_MEDIA_LIMIT", 2000)
         return (
             MediaItem.objects.filter(media_type=self.media_type)
@@ -244,9 +264,51 @@ class MovieSitemap(MediaSitemap):
     media_type = "Movie"
 
 
-SITEMAPS = {
+ALL_SITEMAPS = {
     "static": StaticViewSitemap,
     "anime": AnimeSitemap,
     "manga": MangaSitemap,
     "movie": MovieSitemap,
 }
+
+MEDIA_SECTIONS = ("anime", "manga", "movie")
+
+
+def get_sitemaps() -> dict:
+    """Les sections réellement publiées, à l'instant de l'appel."""
+    if media_pages_indexable():
+        return dict(ALL_SITEMAPS)
+    return {
+        section: cls
+        for section, cls in ALL_SITEMAPS.items()
+        if section not in MEDIA_SECTIONS
+    }
+
+
+class _LiveSitemaps(Mapping):
+    """Vue sur ``get_sitemaps()`` recalculée à chaque accès.
+
+    ``urls.py`` capture cet objet une seule fois, à l'import, et le passe aux deux
+    vues de ``django.contrib.sitemaps`` : un dict ordinaire y figerait la valeur
+    du réglage au démarrage du processus. Ça marcherait en production (l'env est
+    posé au boot) mais rendrait le comportement intestable — le fixture
+    ``settings`` de pytest n'aurait aucun effet, et la garde ci-dessous
+    passerait au vert sans rien vérifier.
+
+    Les deux vues n'ont besoin que du protocole ``Mapping`` : ``items()`` pour
+    l'index, ``__contains__`` puis ``__getitem__`` pour une section (une section
+    retirée rend alors un 404, la réponse juste pour un fichier qui n'est plus
+    publié).
+    """
+
+    def __getitem__(self, key):
+        return get_sitemaps()[key]
+
+    def __iter__(self):
+        return iter(get_sitemaps())
+
+    def __len__(self):
+        return len(get_sitemaps())
+
+
+SITEMAPS = _LiveSitemaps()

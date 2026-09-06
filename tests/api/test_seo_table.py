@@ -1,6 +1,11 @@
 import logging
 
-from animetix.seo.table import _compose_title, load_table, lookup
+from animetix.seo.table import (
+    _compose_title,
+    clear_locale_caches,
+    load_table,
+    lookup,
+)
 
 
 def test_the_table_is_read_from_the_frontend_locales():
@@ -63,16 +68,21 @@ def test_an_unreadable_table_logs_the_failing_path_instead_of_failing_silently(
     """`load_table` doit rester silencieux CÔTÉ COMPORTEMENT (repli sur `{}`)
     mais plus côté observabilité : une table illisible en prod (mauvais
     `SEO_LOCALES_DIR`) doit laisser une trace, pas seulement un `content=""`
-    sur 77 pages. `load_table` est mémoïsé par `lru_cache` : sans le vidage
+    sur 77 pages. La lecture est mémoïsée par `lru_cache` : sans le vidage
     explicite, cet appel rendrait une valeur mise en cache par un test
-    précédent au lieu de retraverser la branche `except`."""
+    précédent au lieu de retraverser la branche `except`.
+
+    `clear_locale_caches()` et non `load_table.cache_clear()` seul : depuis que
+    `load_table` délègue la lecture du fichier à `load_document`, ne vider que
+    le premier laisse le second servir le document d'un test précédent — aucune
+    trace n'est émise et ce test passe au vert sans rien vérifier."""
     # Le logger "animetix" a `propagate=False` dans la config de l'app (voir
     # settings.LOGGING) : sans lever ça, caplog (accroché à la racine) ne
     # verrait jamais la trace. Même parade que
     # test_lazy_load_swallows_failure_by_default.
     monkeypatch.setattr(logging.getLogger("animetix"), "propagate", True)
     settings.SEO_LOCALES_DIR = str(tmp_path)  # pas de translation.json dedans
-    load_table.cache_clear()
+    clear_locale_caches()
     try:
         with caplog.at_level(logging.ERROR, logger="animetix.seo.table"):
             table = load_table("fr")
@@ -82,4 +92,4 @@ def test_an_unreadable_table_logs_the_failing_path_instead_of_failing_silently(
         expected_path = str(tmp_path / "fr" / "translation.json")
         assert expected_path in caplog.text
     finally:
-        load_table.cache_clear()
+        clear_locale_caches()
