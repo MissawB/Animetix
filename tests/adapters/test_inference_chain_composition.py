@@ -8,7 +8,7 @@ chain and was never reached.
 """
 
 import pytest
-from animetix.containers.inference import build_inference_chain
+from animetix.containers.inference import build_inference_chain, pick_slm_engine
 from core.utils.inference_config import local_inference_enabled
 
 # Sentinels: the composition is about ORDER and MEMBERSHIP, not about the
@@ -61,6 +61,29 @@ def test_development_chain_keeps_local_adapters_first():
     assert chain[0] == UNIFIED
     assert LOCAL_WEIGHT_ADAPTERS.issubset(chain)
     assert BRAIN in chain and GEMINI in chain
+
+
+def test_production_slm_engine_is_the_remote_chain_not_the_local_3b():
+    """Le meme OOM que la chaine, par une autre porte -- mesure le 2026-09-07.
+
+    La chaine etait protegee, mais `LLMService` recevait `compact_reasoning`
+    comme `slm_engine` en dur. `SemanticRouter.classify` (`use_slm=True`) le
+    prenait donc a chaque requete RAG, hors garde : le job
+    animetix-health-monitoring (2 Gio) a tente `from_pretrained` sur
+    WeiboAI/VibeThinker-3B, manque de disque (2,1 Gio libres pour 4,9), puis
+    est mort en OOM 29 s plus tard. Hors hote local, le SLM est le moteur
+    principal -- c'est le repli que `LLMService.__init__` prevoit deja."""
+    engine = pick_slm_engine(local_enabled=False, compact_reasoning=COMPACT, main=BRAIN)
+
+    assert engine is BRAIN
+    assert engine not in LOCAL_WEIGHT_ADAPTERS
+
+
+def test_development_slm_engine_is_the_compact_local_model():
+    """Localement, le 3B reste le SLM : c'est sa raison d'etre (latence)."""
+    engine = pick_slm_engine(local_enabled=True, compact_reasoning=COMPACT, main=BRAIN)
+
+    assert engine is COMPACT
 
 
 def test_remote_backends_are_present_in_both_modes():

@@ -68,6 +68,23 @@ def build_inference_chain(
     ]
 
 
+def pick_slm_engine(*, local_enabled: bool, compact_reasoning, main):
+    """The engine behind ``use_slm=True``, chosen by the SAME gate as the chain.
+
+    The chain above was gated on 2026-07-12, but ``LLMService`` kept receiving
+    ``compact_reasoning`` as ``slm_engine`` unconditionally -- the one road to
+    local weights that ``local_inference_enabled()`` did not cover. Every RAG
+    query goes down it: ``SemanticRouter.classify`` calls ``generate_structured
+    (use_slm=True)`` right after the guardrail. Measured on 2026-09-07: the
+    2 GiB animetix-health-monitoring job ran ``from_pretrained`` on
+    WeiboAI/VibeThinker-3B, ran out of disk (2.1 GiB free for 4.9), then was
+    OOM-killed 29 s later. Off-host the SLM is the main engine -- the remote
+    chain -- which is exactly the fallback ``LLMService.__init__`` already has
+    for a missing ``slm_engine``.
+    """
+    return compact_reasoning if local_enabled else main
+
+
 class InferenceContainer(containers.DeclarativeContainer):
     infrastructure = providers.DependenciesContainer()
 
@@ -177,4 +194,12 @@ class InferenceContainer(containers.DeclarativeContainer):
             )
         ),
         obs_service=infrastructure.obs_service,
+    )
+
+    # Alias, not a new Singleton: the SLM must be the very same instance as the
+    # adapter (or chain) it resolves to, so nothing gets loaded twice.
+    slm_engine = pick_slm_engine(
+        local_enabled=LOCAL_INFERENCE_ENABLED,
+        compact_reasoning=compact_reasoning_adapter,
+        main=inference_engine,
     )
