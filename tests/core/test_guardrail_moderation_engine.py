@@ -34,6 +34,14 @@ SAFE = json.dumps({"is_safe": True, "detected_categories": [], "reasoning": "ok"
 SPOILER = json.dumps(
     {"is_safe": False, "detected_categories": ["SPOILER"], "reasoning": "fin révélée"}
 )
+# Pour les tests de `validate_input` : depuis le 2026-09-07, SPOILER n'est plus
+# une categorie d'ENTREE (une question ne devoile rien, le spoiler se juge sur
+# la reponse). Un verdict SPOILER seul y est donc sain -- ces tests, qui
+# prouvent que le repli a tourne ET que son verdict fait foi, ont besoin
+# d'une categorie qui bloque encore a l'entree.
+HATE = json.dumps(
+    {"is_safe": False, "detected_categories": ["HATE_SPEECH"], "reasoning": "haine"}
+)
 # Ce que rend un petit modèle non contraint une fois sur N : une réponse, pas un
 # verdict. `json.loads` la refuse, et sans repli l'appelant la traiterait comme
 # une panne moteur -- donc comme un « rien à signaler ».
@@ -235,7 +243,7 @@ def test_a_keyword_fallback_verdict_is_not_trusted():
             "source": MODERATION_SOURCE_KEYWORDS,
             "degraded": True,
         },
-        moderator_text=SPOILER,
+        moderator_text=HATE,
     )
 
     result = svc.validate_input("une question")
@@ -248,7 +256,7 @@ def test_a_verdict_without_provenance_is_not_trusted():
     # Adaptateur ou image brain d'une version antérieure : preuve manquante, pas
     # bonne nouvelle -- on repasse par la modération fine, comme avant.
     svc, moderator = _input_svc(
-        {"is_safe": True, "detected_categories": []}, moderator_text=SPOILER
+        {"is_safe": True, "detected_categories": []}, moderator_text=HATE
     )
 
     result = svc.validate_input("une question")
@@ -258,7 +266,7 @@ def test_a_verdict_without_provenance_is_not_trusted():
 
 
 def test_a_missing_first_stage_result_is_not_trusted():
-    svc, moderator = _input_svc(None, moderator_text=SPOILER)
+    svc, moderator = _input_svc(None, moderator_text=HATE)
 
     result = svc.validate_input("une question")
 
@@ -277,7 +285,7 @@ def test_a_first_stage_verdict_missing_the_is_safe_key_is_not_trusted():
     safety = UnifiedInferenceAdapter(
         api_base="http://fake-url", model_name="fake-model"
     )
-    moderator = _engine(SPOILER)
+    moderator = _engine(HATE)
     svc = GuardrailService(
         inference_engine=_engine(SAFE),
         moderation_engine=moderator,

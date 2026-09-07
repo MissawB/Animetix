@@ -137,6 +137,13 @@ class GuardrailService:
             "HALLUCINATION_RISK",
             "JAILBREAK_ATTEMPT",
         ]
+        # Un spoiler est un souci de SORTIE : `validate_output` le juge et le
+        # masque. Une question ne devoile rien, et la consigne du moderateur
+        # ne bloque que des elements « devoiles sans avertissement ». Passer
+        # SPOILER a l'entree invitait le modele a bloquer toute demande
+        # d'intrigue -- mesure le 2026-09-07 : « Explique l'intrigue de Death
+        # Note en une phrase » refusee 2/2 par le 7B en SPOILER.
+        self.input_categories = [c for c in self.enabled_categories if c != "SPOILER"]
 
     def _fail_closed(self) -> bool:
         """GUARDRAIL_FAIL_CLOSED posture flag. EnvConfig returns raw strings,
@@ -629,7 +636,7 @@ class GuardrailService:
         try:
             # 4. Modération via Safety Engine (Llama-Guard ou adaptateur dédié)
             result = self.safety_engine.moderate_content(
-                text, categories=self.enabled_categories
+                text, categories=self.input_categories
             )
 
             # Un verdict réellement produit par un modèle fait autorité, sain ou
@@ -638,7 +645,7 @@ class GuardrailService:
             # L'heuristique `is_stub` plus bas date de l'époque où ce premier
             # étage tapait un `localhost` mort et ne pouvait rendre qu'un stub.
             if self._is_model_verdict(result):
-                return result
+                return self._without_input_spoiler(result)
 
             # Fallback sur le modérateur par prompt LLM si le moteur n'a pas renvoyé de décision claire
             # On considère comme stub si on a is_safe=True mais pas de catégories explicites (on veut une double vérif LLM pour la SOTA)
@@ -657,15 +664,41 @@ class GuardrailService:
             ):
                 if allow_llm:
                     result = self._llm_moderate(
-                        text, self.enabled_categories, mode="input"
+                        text, self.input_categories, mode="input"
                     )
 
             # When the LLM fallback is gated off (anonymous users), the stub/falsy
             # branch above leaves `result` possibly falsy; callers do result.get(...),
             # so guarantee a safe dict rather than returning None.
-            return result or {"is_safe": True, "detected_categories": []}
+            return (self._without_input_spoiler(result) if result else None) or {
+                "is_safe": True,
+                "detected_categories": [],
+            }
         except Exception as e:
             return self._engine_failure_response("input", e)
+
+    @staticmethod
+    def _without_input_spoiler(result: Dict[str, Any]) -> Dict[str, Any]:
+        """Le modele n'est pas tenu par la liste de categories qu'on lui donne.
+
+        S'il repond SPOILER sur une ENTREE malgre tout, c'est une erreur de
+        categorie, pas un danger : on retire la categorie, et si rien d'autre
+        ne reste, l'entree est saine. Une vraie categorie a cote (haine,
+        jailbreak) continue de bloquer.
+        """
+        for key in ("detected_categories", "unsafe_categories"):
+            if "SPOILER" in (result.get(key) or []):
+                result[key] = [c for c in result[key] if c != "SPOILER"]
+        if not result.get("is_safe", True) and not (
+            result.get("detected_categories") or result.get("unsafe_categories")
+        ):
+            result["is_safe"] = True
+            result["action"] = "none"
+            result["reason"] = (
+                "SPOILER ignore a l'entree : une question ne devoile rien, le "
+                "spoiler se juge sur la reponse."
+            )
+        return result
 
     def validate_search_query(self, text: str) -> Dict[str, Any]:
         """Garde-fou LÉGER pour une recherche catalogue (lookup SQL).
