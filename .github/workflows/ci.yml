@@ -530,6 +530,28 @@ jobs:
         gcloud run services describe "$PROD_SERVICE" \
           --project "$GCP_PROJECT" --region "$GCP_REGION" \
           --format="value(status.url)"
+    - name: Verify the Cloud Run jobs can still start
+      # Cette etape existe a cause du 2026-09-06. Le build ci-dessus tague AUSSI
+      # `web:latest`, et les 8 jobs Cloud Run tournent sur ce tag : ce workflow
+      # leur pousse donc le nouveau CODE, alors que rien ne rejoue leur
+      # CONFIGURATION (le script qui la pose n'est lance par aucun workflow, et
+      # ne doit pas l'etre -- il reappliquerait aussi les schedulers).
+      #
+      # Ce jour-la, le code livre rendait LLM_API_KEY obligatoire en production.
+      # Les jobs ne la montaient pas : ils sont morts a `django.setup()` un par
+      # un dans la nuit -- manga-updates 22:00, sync-catalog 00:00,
+      # dpo-optimization 01:00, maintenance-mlops 03:00 -- pendant que ce
+      # workflow-ci etait vert. Le catalogue a cesse de se synchroniser.
+      #
+      # La garde lit l'etat LIVE via gcloud, pas deployments.yaml : le manifeste
+      # decrit une intention que personne n'a appliquee depuis longtemps. Elle
+      # tourne APRES la bascule de trafic, parce qu'une derive sur les jobs ne
+      # justifie pas de retenir le web -- mais elle fait rougir le workflow, ce
+      # qui est tout l'objet : la panne precedente etait silencieuse.
+      run: |
+        python3 -m pip install --quiet pyyaml
+        python3 scripts/deploy/gcp/verify_jobs_env.py \
+          --project "$GCP_PROJECT" --region "$GCP_REGION"
 
   deploy-brain-to-prod:
     name: Deploy Brain to Production

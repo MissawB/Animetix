@@ -6,6 +6,48 @@ import sys
 
 import yaml
 
+# Les secrets montes sur CHAQUE job. Constante de module, et non litteral
+# enfoui dans `main()`, pour que `verify_jobs_env.py` audite la prod contre la
+# liste reellement appliquee -- une copie derive, et une garde qui derive de ce
+# qu'elle garde ne garde rien.
+SECRET_MOUNTS = (
+    "DJANGO_SECRET_KEY=DJANGO_SECRET_KEY:latest,"
+    "BRAIN_API_KEY=BRAIN_API_KEY:latest,"
+    # DJANGO_ENV=production ci-dessus => settings.py leve
+    # ImproperlyConfigured si LLM_API_KEY vaut encore la cle de dev.
+    # Sans ce montage, les 8 jobs meurent a django.setup().
+    "LLM_API_KEY=LLM_API_KEY:latest,"
+    "TMDB_API_KEY=TMDB_API_KEY:latest,"
+    "DATABASE_URL=DATABASE_URL:latest,"
+    "REDIS_URL=REDIS_URL:latest,"
+    "IGDB_CLIENT_ID=IGDB_CLIENT_ID:latest,"
+    "GEMINI_API_KEY=GEMINI_API_KEY:latest,"
+    "HF_TOKEN=HF_TOKEN:latest,"
+    "HF_SPACES=HF_SPACES:latest,"
+    "IGDB_CLIENT_SECRET=IGDB_CLIENT_SECRET:latest,"
+    "WANDB_API_KEY=WANDB_API_KEY:latest,"
+    "NEO4J_URI=NEO4J_URI:latest,"
+    "NEO4J_USER=NEO4J_USER:latest,"
+    "NEO4J_PASSWORD=NEO4J_PASSWORD:latest"
+)
+
+
+def job_env_vars(brain_api_url, llm_api_url):
+    """Les variables d'environnement claires posees sur chaque job.
+
+    Fonction, et non dict de module, parce que deux valeurs se resolvent au
+    moment du deploiement. Ses CLES, elles, sont le contrat que
+    `verify_jobs_env.py` verifie sur la prod.
+    """
+    return {
+        "ALLOWED_HOSTS": "*.run.app,missawb-animetix-web.hf.space,localhost,127.0.0.1",
+        "DJANGO_ENV": "production",
+        "BRAIN_API_URL": brain_api_url,
+        "LLM_API_URL": llm_api_url,
+        "DJANGO_DB_USE_IAM": "false",
+        "SENTRY_DSN": "https://16adfd8a3ea5046c55ba1c7a4a919619@o4511298977202176.ingest.de.sentry.io/4511298998894672",
+    }
+
 
 def run_command(cmd_args, check=True):
     resolved_cmd = shutil.which(cmd_args[0])
@@ -175,40 +217,14 @@ def main():
     )
 
     # Write env vars to a YAML file to avoid Windows shell escaping/comma issues
-    env_vars_data = {
-        "ALLOWED_HOSTS": "*.run.app,missawb-animetix-web.hf.space,localhost,127.0.0.1",
-        "DJANGO_ENV": "production",
-        "BRAIN_API_URL": brain_api_url,
-        "LLM_API_URL": llm_api_url,
-        "DJANGO_DB_USE_IAM": "false",
-        "SENTRY_DSN": "https://16adfd8a3ea5046c55ba1c7a4a919619@o4511298977202176.ingest.de.sentry.io/4511298998894672",
-    }
+    env_vars_data = job_env_vars(brain_api_url, llm_api_url)
 
     temp_yaml_path = "env_vars_temp.yaml"
     with open(temp_yaml_path, "w", encoding="utf-8") as f:
         yaml.dump(env_vars_data, f, default_flow_style=False)
 
     try:
-        secrets = (
-            "DJANGO_SECRET_KEY=DJANGO_SECRET_KEY:latest,"
-            "BRAIN_API_KEY=BRAIN_API_KEY:latest,"
-            # DJANGO_ENV=production ci-dessus => settings.py leve
-            # ImproperlyConfigured si LLM_API_KEY vaut encore la cle de dev.
-            # Sans ce montage, les 8 jobs meurent a django.setup().
-            "LLM_API_KEY=LLM_API_KEY:latest,"
-            "TMDB_API_KEY=TMDB_API_KEY:latest,"
-            "DATABASE_URL=DATABASE_URL:latest,"
-            "REDIS_URL=REDIS_URL:latest,"
-            "IGDB_CLIENT_ID=IGDB_CLIENT_ID:latest,"
-            "GEMINI_API_KEY=GEMINI_API_KEY:latest,"
-            "HF_TOKEN=HF_TOKEN:latest,"
-            "HF_SPACES=HF_SPACES:latest,"
-            "IGDB_CLIENT_SECRET=IGDB_CLIENT_SECRET:latest,"
-            "WANDB_API_KEY=WANDB_API_KEY:latest,"
-            "NEO4J_URI=NEO4J_URI:latest,"
-            "NEO4J_USER=NEO4J_USER:latest,"
-            "NEO4J_PASSWORD=NEO4J_PASSWORD:latest"
-        )
+        secrets = SECRET_MOUNTS
 
         for job in jobs_config:
             job_name = job["name"]
