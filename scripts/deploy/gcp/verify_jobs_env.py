@@ -46,7 +46,9 @@ class VacuousAuditError(RuntimeError):
 def required_env_names():
     """Les noms que `deploy_jobs.py` pose reellement sur chaque job."""
     names = set(
-        deploy_jobs.job_env_vars("https://brain.invalid", "https://llm.invalid")
+        deploy_jobs.job_env_vars(
+            "https://brain.invalid", "https://llm.invalid", "model.invalid"
+        )
     )
     for mount in deploy_jobs.SECRET_MOUNTS.split(","):
         names.add(mount.split("=", 1)[0].strip())

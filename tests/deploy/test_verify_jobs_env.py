@@ -167,6 +167,6 @@ def test_an_absent_gcloud_is_reported_instead_of_crashing(monkeypatch):
 def test_required_names_come_from_deploy_jobs_itself():
     """Recopier la liste ici la ferait deriver de celle qui est appliquee."""
     assert "LLM_API_KEY" in verify_jobs_env.required_env_names()
-    assert set(deploy_jobs.job_env_vars("http://brain", "http://llm")) <= (
+    assert set(deploy_jobs.job_env_vars("http://brain", "http://llm", "m")) <= (
         verify_jobs_env.required_env_names()
     )

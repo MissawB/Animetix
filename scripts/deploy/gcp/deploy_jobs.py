@@ -32,18 +32,30 @@ SECRET_MOUNTS = (
 )
 
 
-def job_env_vars(brain_api_url, llm_api_url):
+def job_env_vars(brain_api_url, llm_api_url, guardrail_model):
     """Les variables d'environnement claires posees sur chaque job.
 
-    Fonction, et non dict de module, parce que deux valeurs se resolvent au
-    moment du deploiement. Ses CLES, elles, sont le contrat que
+    Fonction, et non dict de module, parce que trois valeurs se resolvent au
+    moment du deploiement -- sur le service web, pour que les jobs ne puissent
+    pas diverger de lui. Ses CLES, elles, sont le contrat que
     `verify_jobs_env.py` verifie sur la prod.
+
+    `guardrail_model` : sans lui, les jobs moderaient avec le defaut du code
+    (`qwen2.5:1.5b-instruct`, qui repond `unsafe` a tout -- mesure du
+    2026-08-01) pendant que le web modere avec le 7B. Le 2026-09-07 le 1,5B a
+    juge « haineuse » une question sur l'intrigue de Death Note. Mesure le
+    meme jour, une fois le 7B pose : il la bloque AUSSI, deux fois sur deux,
+    mais en SPOILER et avec une raison qui se tient -- ce n'est plus le
+    modele qui deraille, c'est le gold set qui heurte la politique
+    anti-spoiler. Cette variable aligne les jobs sur le web ; elle ne
+    tranche pas ce conflit-la.
     """
     return {
         "ALLOWED_HOSTS": "*.run.app,missawb-animetix-web.hf.space,localhost,127.0.0.1",
         "DJANGO_ENV": "production",
         "BRAIN_API_URL": brain_api_url,
         "LLM_API_URL": llm_api_url,
+        "GUARDRAIL_MODEL_NAME": guardrail_model,
         "DJANGO_DB_USE_IAM": "false",
         "SENTRY_DSN": "https://16adfd8a3ea5046c55ba1c7a4a919619@o4511298977202176.ingest.de.sentry.io/4511298998894672",
     }
@@ -201,23 +213,32 @@ def main():
             print(
                 f"ERROR: could not resolve {var_name} (not in env and not found on "
                 f"the {web_service} service). {hint}\n"
-                f"Set {var_name}=... before running this script.\n"
-                "The jobs would crash on django.setup() without it."
+                f"Set {var_name}=... before running this script."
             )
             sys.exit(1)
         return value
 
     brain_api_url = _resolve_url(
         "BRAIN_API_URL",
-        "Deploy the web service + deploy_brain.py first.",
+        "Deploy the web service + deploy_brain.py first. "
+        "The jobs would crash on django.setup() without it.",
     )
     llm_api_url = _resolve_url(
         "LLM_API_URL",
-        "Deploy the web service + deploy_llm.py first.",
+        "Deploy the web service + deploy_llm.py first. "
+        "The jobs would crash on django.setup() without it.",
+    )
+    # Pas une URL, mais la meme regle : le web est la reference, les jobs le
+    # suivent. Sans cette valeur les jobs demarrent -- et moderent avec le
+    # 1,5B par defaut du code, qui bloque des questions anodines.
+    guardrail_model = _resolve_url(
+        "GUARDRAIL_MODEL_NAME",
+        "ci.yml declares it on the web deploy; the jobs must moderate with the "
+        "same model as the web.",
     )
 
     # Write env vars to a YAML file to avoid Windows shell escaping/comma issues
-    env_vars_data = job_env_vars(brain_api_url, llm_api_url)
+    env_vars_data = job_env_vars(brain_api_url, llm_api_url, guardrail_model)
 
     temp_yaml_path = "env_vars_temp.yaml"
     with open(temp_yaml_path, "w", encoding="utf-8") as f:
