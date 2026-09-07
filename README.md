@@ -4,15 +4,15 @@
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/Python-3.12+-blue.svg)](https://www.python.org/)
 [![Django](https://img.shields.io/badge/Django-5.2-green.svg)](https://www.djangoproject.com/)
-[![React](https://img.shields.io/badge/React-TypeScript-61DAFB.svg)](https://react.dev/)
+[![React](https://img.shields.io/badge/React-19_+_Vite_8-61DAFB.svg)](https://react.dev/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-pgvector-336791.svg)](https://github.com/pgvector/pgvector)
 [![Neo4j](https://img.shields.io/badge/Neo4j-Knowledge_Graph-008CC1.svg)](https://neo4j.com/)
 [![Google Cloud](https://img.shields.io/badge/Google_Cloud-Cloud_Run-4285F4.svg)](https://cloud.google.com/run)
 [![Firebase](https://img.shields.io/badge/Google_Identity_Platform-GCIP-orange.svg)](https://cloud.google.com/identity-platform)
 
-**Animetix** is an AI-powered game and discovery platform for Anime, Manga, Movies, and Video Games. It combines a retrieval pipeline over a semantic catalog and a Neo4j knowledge graph, a suite of interactive game modes, a Suwayomi-backed manga reader, and a set of experimental AI labs.
+**Animetix** is an AI-powered game and discovery platform for Anime, Manga, Movies, and Video Games. It combines a retrieval pipeline over a semantic catalog and a Neo4j knowledge graph, a suite of interactive game modes, a Suwayomi-backed manga reader, and a set of experimental AI labs. The interface is fully bilingual (**French / English**), and the server renders a real text body for crawlers on the pages that carry original content.
 
-Built on a **hexagonal architecture** — a pure domain layer, driven adapters, and a Django presentation layer wired by `dependency_injector` — the platform deploys to **Google Cloud Platform** and keeps a lightweight local fallback (SQLite + Ollama) for development.
+Built on a **hexagonal architecture** — a pure domain layer, driven adapters, and a Django presentation layer wired by `dependency_injector` — the platform deploys to **Google Cloud Platform** across three images (web, GPU vision "brain", GPU text service) and keeps a lightweight local fallback (SQLite + Ollama) for development.
 
 🌐 Production deployment: **[animetix.xyz](https://animetix.xyz)** — see [Project Status](#%EF%B8%8F-project-status--known-limitations) before assuming a feature is live.
 
@@ -40,23 +40,23 @@ Built on a **hexagonal architecture** — a pure domain layer, driven adapters, 
 
 Every mode below is routed, playable, and backed by a real domain service.
 
-| Game Mode                       | Engine / Mechanics                | Description                                                                                                                                                                                                                    |
-| :--------------------------------| :----------------------------------| :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| **Classic Game**                | Rank-based proximity scoring      | Hunt a secret work: each guess is ranked against the catalogue by shared tags, studio/source/decade/franchise structure, and recommendation overlap. Above a score threshold, the game reveals which signal earned the points. |
-| **Akinetix**                    | Exact expected information gain   | Think of a media or character; the engine scores its whole attribute pool by closed-form EIG each turn and asks within a variety band of the best question.                                                                    |
-| **Akinetix RL**                 | Bayesian belief updating          | An alternate front-end over the same guessing engine, themed around an agent narrowing its candidate set.                                                                                                                      |
-| **Animinator (Oracle)**         | LLM Q&A with entity extraction    | Interrogate the AI Oracle about the catalogue. (The chain-of-verification engine lives in the labs — see Ghost Labs.)                                                                                                          |
-| **The Forge (Creative Fusion)** | Diffusion image generation        | Merge two universes, art styles, or characters into a synthesized hybrid work. Requires a GPU brain or a Vertex/Gemini image backend.                                                                                          |
-| **Vs Battle Arena**             | Two-advocate + judge LLM pipeline | Simulate hypothetical battles: two advocates argue from wiki-grounded tier statistics, a judge rules.                                                                                                                          |
-| **Emoji Decode**                | Pre-generated emoji puzzle bank   | Decipher plot summaries rendered as emoji sequences, served from a pre-built artifact (no live inference).                                                                                                                     |
-| **Blindtest**                   | Audio recognition                 | Name the anime from its opening/ending theme, optionally obscured by visual distortion filters, with bonus points for the artist or track number.                                                                              |
-| **Quiz Who? (Guess-Who Duel)**  | Realtime duel (WebSockets)        | A live "Guess Who?" duel: narrow down the hidden character through attribute questions.                                                                                                                                        |
-| **Covertest**                   | Cover recognition                 | Identify the manga from its cover art alone, with a limited number of attempts.                                                                                                                                                |
-| **The Paradox**                 | Odd-one-out deduction             | Three works are drawn from the catalogue — one is an intruder from far outside the popularity band. Spot it.                                                                                                                   |
-| **Daily Challenge**             | Deterministic daily seed          | One shared daily target per universe, derived from the date — everyone races the same puzzle.                                                                                                                                  |
-| **World Boss Raids**            | Cooperative quiz ladder           | A code-named boss spawns each week; the community climbs an exponential ladder of timed, server-held relational questions to deal damage, ranked on a contributor leaderboard.                                                 |
-| **Duel Arena**                  | Realtime 1v1 + matchmaking        | Face another player head-to-head in a live anime-culture duel.                                                                                                                                                                 |
-| **Undercover / CodeManga**      | Realtime rooms (WebSockets)       | Join via room code or the public room list to play **Undercover** (find the intruder) or **CodeManga** (a Codenames variant).                                                                                                  |
+| Game Mode                       | Engine / Mechanics                | Description                                                                                                                                                                                                                                                                                                                |
+| :--------------------------------| :----------------------------------| :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Classic Game**                | Rank-based proximity scoring      | Hunt a secret work: each guess is ranked against the catalogue by shared tags, studio/source/decade/franchise structure, and recommendation overlap. Above a score threshold, the game reveals which signal earned the points.                                                                                             |
+| **Akinetix**                    | Exact expected information gain   | Think of a media or character; the engine scores its whole attribute pool by closed-form EIG each turn and asks within a variety band of the best question. Questions are phrased from a curated lexicon, so an attribute with no lexicon entry is never asked — the lexicon, not the catalogue, bounds the question pool. |
+| **Akinetix RL**                 | Bayesian belief updating          | An alternate front-end over the same guessing engine, themed around an agent narrowing its candidate set.                                                                                                                                                                                                                  |
+| **Animinator (Oracle)**         | LLM Q&A with entity extraction    | Interrogate the AI Oracle about the catalogue. (The chain-of-verification engine lives in the labs — see Ghost Labs.)                                                                                                                                                                                                      |
+| **The Forge (Creative Fusion)** | Diffusion image generation        | Merge two universes, art styles, or characters into a synthesized hybrid work. Requires a GPU brain or a Vertex/Gemini image backend.                                                                                                                                                                                      |
+| **Vs Battle Arena**             | Two-advocate + judge LLM pipeline | Simulate hypothetical battles: two advocates argue from wiki-grounded tier statistics, a judge rules.                                                                                                                                                                                                                      |
+| **Emoji Decode**                | Pre-generated emoji puzzle bank   | Decipher plot summaries rendered as emoji sequences, served from a pre-built artifact (no live inference).                                                                                                                                                                                                                 |
+| **Blindtest**                   | Audio recognition                 | Name the anime from its opening/ending theme, optionally obscured by visual distortion filters, with bonus points for the artist or track number.                                                                                                                                                                          |
+| **Quiz Who? (Guess-Who Duel)**  | Realtime duel (WebSockets)        | A live "Guess Who?" duel: narrow down the hidden character through attribute questions.                                                                                                                                                                                                                                    |
+| **Covertest**                   | Cover recognition                 | Identify the manga from its cover art alone, with a limited number of attempts.                                                                                                                                                                                                                                            |
+| **The Paradox**                 | Odd-one-out deduction             | Three works are drawn from the catalogue — one is an intruder from far outside the popularity band. Spot it.                                                                                                                                                                                                               |
+| **Daily Challenge**             | Deterministic daily seed          | One shared daily target per universe, derived from the date — everyone races the same puzzle.                                                                                                                                                                                                                              |
+| **World Boss Raids**            | Cooperative quiz ladder           | A code-named boss spawns each week; the community climbs an exponential ladder of timed, server-held relational questions to deal damage, ranked on a contributor leaderboard.                                                                                                                                             |
+| **Duel Arena**                  | Realtime 1v1 + matchmaking        | Face another player head-to-head in a live anime-culture duel.                                                                                                                                                                                                                                                             |
+| **Undercover / CodeManga**      | Realtime rooms (WebSockets)       | Join via room code or the public room list to play **Undercover** (find the intruder) or **CodeManga** (a Codenames variant).                                                                                                                                                                                              |
 
 ---
 
@@ -73,7 +73,9 @@ Every mode below is routed, playable, and backed by a real domain service.
 Beyond the games, Animetix is a discovery and reading platform:
 
 * **Explore Feed:** A composed recommendation feed — collaborative-filtering recommendations from a BigQuery ML job, a genre-affinity row derived from your favorites, and graph-based neighbours — over a cold-start floor of top-ranked titles and recent novelties that always renders.
-* **Source Explorer:** Browse and search manga sources through a headless **Suwayomi-Server** backend, with each source's native filter tree rendered as interactive controls, plus a global search that fans out across every installed extension in parallel.
+* **Source Explorer:** Browse and search manga sources through a headless **Suwayomi-Server** backend, with each source's native filter tree rendered as interactive controls, plus a global search that fans out across every installed extension in parallel (a partial outage still returns the sources that answered).
+* **Local catalog mirror:** The installed extensions, the sources they carry, and their icons are mirrored in our own database, so the four screens that need that list no longer wake the Suwayomi machine just to render. Refreshing the mirror is an explicit, authenticated gesture; a silent Suwayomi never overwrites it (an empty answer is indistinguishable from "no extension installed", so it is refused rather than trusted).
+* **Multi-source works:** A catalogue entry can be linked to several manga sources with exactly one **active** — the one that decides what the detail page reads. Switching sources keeps `is_read` and drops the page-level position, which would otherwise be wrong; chapter counts for the other candidates are fetched without switching.
 * **Library & Categories:** Organize works into custom categories (create, rename, reorder, delete), filter your library by category, and bookmark individual chapters.
 * **Offline Reading:** Select whole chapter ranges with shift-click, queue them into a crash-resilient IndexedDB download queue with cross-tab locking, optionally re-encode pages to WebP at a chosen quality, and track progress from the navbar or the offline page. Server-side pre-downloads are also available.
 * **Portable Backups:** Export your library keyed on a portable `(source, url)` work identity rather than the title, and re-import it anywhere. Restores run in a transaction, never delete, and never move reading progress backwards.
@@ -107,7 +109,7 @@ Panel OCR and translation, video frame analysis and style transfer, depth estima
 
 ## 💎 The Berrix Economy
 
-Animetix is **free to use**. GPU- and LLM-backed features are metered in **Berrix** (Bx), an in-app compute credit — roughly 33 features carry a Bx cost, including the Forge, visual-novel generation, graph expansion, Vs Battle, and most labs.
+Animetix is **free to use**. GPU- and LLM-backed features are metered in **Berrix** (Bx), an in-app compute credit — **31 features** carry a Bx cost, including the Forge, visual-novel generation, graph expansion, Vs Battle, and most labs. Each price is anchored to a measured USD compute cost and the charged Bx is derived from it, so the margin floor holds on every call.
 
 *   **Passive Mining**: Earn **+10 Bx** roughly every 3 minutes from the Power Station while a mining session is active.
 *   **Power Station**: A wallet hub showing your balance, the active mining session, and a paginated, filterable transaction ledger.
@@ -119,7 +121,8 @@ Animetix is **free to use**. GPU- and LLM-backed features are metered in **Berri
 
 Animetix separates domain rules from infrastructure using a hexagonal approach:
 
-*   **Tiered Inference**: A configurable adapter chain. Production routes to the self-hosted GPU **brain service** first and falls back to the **Gemini API**; local development routes to **Ollama**. Local small models are Qwen-family, pinned in a central model registry.
+*   **Two GPU services, not one**: Text generation was extracted out of the brain in August 2026. **`animetix-brain`** now serves only the visual modalities (CLIP/CCIP encoding, vision, video, audio, 3D, manga OCR); **`animetix-llm`** serves text and moderation through a baked Ollama. Each image refuses the other's routes outright (`SERVES_TEXT`), rather than dialing an endpoint nothing listens on.
+*   **Tiered Inference**: A configurable adapter chain — the self-hosted GPU services first, then the **Gemini API**; local development routes to **Ollama**. The served tag has a single source of truth in the model registry (`backend/core/utils/local_models.py`, currently `qwen3.8:27b`, with a `qwen2.5:1.5b-instruct` moderator) and is baked by the Dockerfile. Pinning it in the deployment manifest instead is exactly what once let the manifest drift from the image and return 404 on every generation while `/health` reported *online* — so the manifest deliberately leaves it unset.
 *   **Hybrid Memory**: A **PostgreSQL + pgvector** store (with a SQLite brute-force fallback locally) alongside a **Neo4j** knowledge graph mapping studios, tags, people, and characters. Vector search currently powers image/character retrieval; the text-RAG path ranks with TF-IDF.
 *   **Cross-Encoder Reranking**: An off-the-shelf `ms-marco-MiniLM` cross-encoder is available to score candidate passages, used by the offline ablation tooling.
 *   **Dependency Injection**: Five `dependency_injector` containers wire views, services, and adapters across ~40 modules, so collaborators are injected and overridable in tests.
@@ -130,11 +133,12 @@ Animetix separates domain rules from infrastructure using a hexagonal approach:
 
 Production runs on managed Google Cloud services:
 
-* **Cloud Run:** The web service (`europe-west9`) and a scale-to-zero GPU "brain" service for heavy inference (`europe-west1`, L4), served on the custom domain **animetix.xyz** through a Cloudflare Worker proxy.
+* **Cloud Run:** The web service (`europe-west9`), plus **two** scale-to-zero L4 GPU services in `europe-west1` — `animetix-brain` (vision) and `animetix-llm` (text). The site is served on the custom domain **animetix.xyz** through a Cloudflare Worker proxy, because `europe-west9` offers no Cloud Run domain mapping.
 * **Cloud SQL (PostgreSQL 15 + pgvector):** The production database, in `europe-west9`. (Neon serverless Postgres is used for local development.)
 * **Neo4j Aura:** The managed knowledge graph.
+* **Compute Engine:** A small `europe-west9-b` VM runs **Suwayomi-Server** behind Caddy, asleep by default and woken on demand, with an idle-shutdown timer. It is deployed by hand (`scripts/deploy/gcp/deploy_suwayomi.py`), not by CI.
 * **Google Identity Platform (GCIP):** User registration and login via the Firebase Web SDK with custom DRF JWT validation. **Google** sign-in is the enabled OAuth provider; additional providers are scaffolded but not configured.
-* **Cloud Run Jobs & Cloud Scheduler:** Serverless catalog synchronization, RLHF sensors, and MLOps pipelines, replacing a Celery Beat deployment.
+* **Cloud Run Jobs & Cloud Scheduler:** Catalog synchronization, RLHF sensors, periodic manga-update checks and MLOps pipelines, replacing a Celery Beat deployment. `deploy/deployments.yaml` is the single declarative source, and it carries the *reason* each job is scheduled the way it is — two of them are deliberately unscheduled or retry-capped after they were measured burning GPU hours for nothing (see [Project Status](#%EF%B8%8F-project-status--known-limitations)).
 * **Secret Manager:** Credentials — database, Neo4j Aura, Hugging Face, Gemini and more — are mounted as secret references rather than baked into images.
 
 ---
@@ -144,7 +148,7 @@ Production runs on managed Google Cloud services:
 ### 📋 Prerequisites
 
 * Python 3.12+
-* Node.js 18+ (for frontend development)
+* Node.js `^20.19` or `>=22.12` (required by Vite 8)
 * Docker & Docker Compose
 * *Optional:* GCP credentials & Firebase config.
 * *Optional:* [Ollama](https://ollama.com/) for local LLM inference.
@@ -193,7 +197,7 @@ Production runs on managed Google Cloud services:
 
    The React Vite server runs on `http://localhost:5173` and proxies calls to the backend on port 8000.
 
-> **Note:** `requirements.txt` is the full development set. The deployed images use split lockfiles — `requirements-web.txt` (web service), `requirements-brain.txt` (GPU inference), and `requirements-dataflow.txt` (pipelines). Heavy dependencies such as `diffusers` and `coqui-tts` ship only in the brain image.
+> **Note:** `requirements.txt` is the full development set. The deployed images use split lockfiles — `requirements-web.txt` (web service), `requirements-brain.txt` (both GPU images: `Dockerfile.brain` for vision, `Dockerfile.llm` for text), and `requirements-dataflow.txt` (pipelines). Heavy dependencies such as `diffusers` and `coqui-tts` ship only in the brain image; the LLM image bakes its Ollama model tags at build time. Training-only imports (`unsloth`, `ragas`) are declared in no lockfile on purpose — they belong to the one-shot GPU scripts.
 
 ---
 
@@ -211,16 +215,22 @@ Animetix/
 │   │   └── inference/      # Google GenAI, Brain API and Ollama adapters
 │   ├── pipeline/           # Ingestion, vector client, Neo4j client, MLOps
 │   └── api/                # Presentation Layer, split by domain
-│       └── animetix/       # api/ (core, labs, games), consumers/, containers/
+│       └── animetix/       # api/ (core, labs, games), consumers/, containers/, seo/
 ├── frontend/               # React Single Page Application (TypeScript + Vite)
+│   ├── public/locales/     # fr / en translation bundles
 │   ├── src/
 │   │   ├── pages/          # Decoupled Page Components (Games, Labs)
 │   │   ├── store/          # Zustand Global Stores
+│   │   ├── i18n/           # i18next setup
 │   │   └── features/       # Functional modules (Auth, Companion, Labs)
 │   └── vite.config.ts
 ├── deploy/                 # Docker Compose, GCP templates & deployment configurations
-│   └── deployments.yaml    # Single declarative source for every deploy target
-├── docs/                   # Specification plans and historical architecture docs
+│   ├── deployments.yaml    # Single declarative source for every deploy target
+│   ├── Dockerfile          # Web service
+│   ├── Dockerfile.brain    # GPU vision service
+│   ├── Dockerfile.llm      # GPU text service (bakes the Ollama tags)
+│   └── suwayomi/           # GCE VM: Caddy, compose, idle shutdown
+├── docs/                   # specs/, plans/, HISTORY.md, runbooks, audits
 └── tests/                  # Pytest Unit, Integration, and E2E (Playwright) suites
 ```
 
@@ -229,7 +239,8 @@ Animetix/
 ## 📊 MLOps, Security & Observability
 
 * **Prompt Sanitization:** Context is sanitized on ingestion into the vector store and the graph, and on the Companion chat path.
-* **Guardrails:** User input passes an LLM moderation check before reaching generation. A dedicated small-model moderation tier is implemented and can be pointed at a smaller engine via `GUARDRAIL_MODEL_NAME`.
+* **Guardrails:** User input passes an LLM moderation check before reaching generation, served by a dedicated small model (`GUARDRAIL_MODEL_NAME`, a 1.5B baked alongside the main tag). A CPU pre-filter stage sits in front of it with three modes — `on`, `shadow`, `off` — so a new rule can be measured on real traffic before it is allowed to block anything.
+* **Crawler-facing rendering:** The server fills `<div id="root">` with the page's real headings and prose before React mounts. The text is composed from the *same* i18n keys the page displays — never written separately — because a server body that diverges from the rendered page is cloaking. 14 pages are wired, ~2 850 words FR / ~2 700 EN, with guards against shipping an unsubstituted `{{variable}}` to a robot.
 * **Telemetry & Tracing:** RAG decision steps and agent actions are instrumented as OpenTelemetry spans, intended for export to Google Cloud Trace.
 * **Feedback Logging:** User preferences and corrections are captured as preference pairs for later fine-tuning, and an RLHF sensor job aggregates them on a schedule.
 * **Transparency Hub:** A public page reporting embedding drift (Kolmogorov–Smirnov test against a stored baseline) and community satisfaction computed from real feedback rows, degrading to "insufficient data" rather than inventing numbers.
@@ -261,7 +272,7 @@ cd frontend && npm run test:e2e
 
 Animetix is a solo research project, and parts of it are ahead of others. This section is deliberately specific so that nothing above reads as a promise the code does not keep.
 
-**Not currently functional in the browser** — these labs have backend implementations but broken request paths (URL or payload mismatches, unresolved dependency wiring), and will error if invoked:
+**Not currently functional in the browser** — these labs have backend implementations but broken request paths, and will error if invoked:
 
 * Voice Lab (zero-shot cloning), Manga Voice Lab
 * Manga Lab (panel segmentation / OCR / translation)
@@ -271,18 +282,27 @@ Animetix is a solo research project, and parts of it are ahead of others. This s
 * Self-Evolving Compiler (only three hardcoded kernels are reachable; the LLM path is not wired to the UI)
 * Vision Quest (the game route resolves the wrong service)
 
+A concrete cause is known for part of that list, and is *not* yet fixed: four upload call sites (`VideoLabPage`, `SpatialLabPage` twice, `SoundscapeLabPage`, `MangaVoicePage`) post a `FormData` without the client's `isFormData` flag, so the request goes out as `Content-Type: application/json`, the browser cannot add the multipart boundary, and Django receives an empty file — a systematic 400. The fix is one word per call site. Nothing here has been re-verified against a live GPU backend, so this list is deliberately left as-is rather than rewritten optimistically.
+
 **Implemented but dormant:**
 
-* **Character image search** — the CCIP index exists but was never fully built, so character lookups may return "index not built".
+* **Character image search** — the CCIP index exists but was never fully built (~35k portraits), so character lookups may return "index not built". The backfill job is resumable; the run is deferred on purpose while GPU spend is held down.
 * **Video-segment retrieval** — the temporal index has no production writer; the UI correctly shows it as upcoming.
-* **Minority Sentinel** — ships in shadow mode: it logs its verdicts but does not overturn a consensus.
-* **Forge VN** — the backend generates linear (non-branching) visual-novel scripts; the page currently renders mock scenes.
+* **Minority Sentinel** — `SWARM_SENTINEL_MODE` defaults to `shadow`: it logs its verdicts but does not overturn a consensus.
+* **Forge VN** — the backend generates linear (non-branching) visual-novel scripts, but the page still renders mock scenes; its real fetch is commented out.
 * **Akinetix RL** — no reinforcement-learning policy is trained or served; the mode runs the classical Bayesian engine, and the neural telemetry shown on the page is decorative.
-* **DPO / LoRA training loop** — feedback is collected and a fine-tune was trained, but no fine-tuned model is served in production.
+* **Otaku fine-tune** — the dataset is clean and published, the recipe (QLoRA, served as an Ollama adapter) is written, and the mechanism was proven locally for free before renting anything. It is guarded end to end: checkpoints land in a quarantine repo and the canonical one waits for an explicit GO, an evaluation barrier must return a verdict, and a NaN/Inf check refuses an adapter before it can reach anyone. **No fine-tuned model is served in production.** The last full run diverged silently and cost ~25 h of GPU for nothing — the cause is now identified and the launcher aborts a diverging run instead of paying for all of it.
 * **Cloud Armor and CMEK** — present as deployment templates; not applied to the live project.
 * **Manga source-health probe** — the backend can check whether a favourited manga's source still serves it (a real round-trip to Suwayomi, not a cache read), but no page calls it yet; the intended entry point is the work-detail view, outside the Library page.
 
-**Deployment:** the production service is manual-deploy only and the GPU brain image is built separately from the web image, so a backend dependency added for a brain feature does not reach production through the normal web deploy.
+**Deployment and scheduled work:**
+
+* Production is **manual-deploy only** (`gh workflow run ci.yml -f deploy_to_prod=true`); a push never deploys, and a green push is not evidence that anything shipped.
+* The deploy workflow builds **only the web image**. The two GPU images and the Suwayomi VM are built and deployed separately, so a dependency added for a brain or LLM feature does not reach production through the normal deploy — the workflow stays green while the feature is dead.
+* `animetix-data-ingestion` is **unscheduled**: it never once completed, failing ~50 s in on a directory no step creates, then running to a one-hour timeout across four retries every night. Re-enabling it needs a persistent destination first, not just a `makedirs` — a Cloud Run job's disk is ephemeral and the path is wrong by one level.
+* `animetix-maintenance-mlops` is still **OOM-killed every night**. The world-map generation was moved to step 0 so it completes before the kill, and retries are capped at 0 so the work is not redone four times; the OOM itself, in the regression-benchmark step, is open.
+
+**Search-engine indexing:** AdSense refused the site on 2026-09-06 for "low-value content" — measurably so: the server returned an empty `<body>` on all 12 154 sitemap URLs, while the `<head>` had been complete since 2026-08-24, which is exactly why the existing probe read green. Media detail pages are now `noindex,follow` and out of the sitemap by default (`MEDIA_PAGES_INDEXABLE`), since their only text is a third-party synopsis; the ~154 original pages are no longer drowned by 6 000 of them. One trap worth knowing on this deployment: **no 404 is a 404** — `LocaleMiddleware` rewrites it to a 302 into the SPA catch-all, which answers 200 `text/html`. Deleted sitemaps therefore return an explicit `410 Gone`.
 
 ---
 

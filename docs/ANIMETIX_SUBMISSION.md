@@ -21,14 +21,15 @@ Animetix is an intelligent ecosystem composed of two primary engines: a **Cognit
 ### 1. Intelligent RAG 2.0 Discovery
 *   **Hybrid Cognitive Memory:** Integrates **pgvector** for vector semantic indexing (HNSW search over plot outlines and tropes) and **Neo4j** for complex relationship traversals (interconnecting studios, creators, characters, and adaptations.) 
 * **Multi-Scale Search (MRL):** Employs **Matryoshka Representation Learning** (using Jina-v3) to run lightning-fast rough filters on the first 128 dimensions, then zooming into the full 1024-dimensional space for exact matches.
-* **Cross-Encoder Reranking:** Leverages a **BGE-Reranker** to analyze query-context pairs jointly, calculating an absolute relevance score to ensure high precision and combat hallucination.
+* **Cross-Encoder Reranking:** Leverages a **`ms-marco-MiniLM-L-12-v2`** cross-encoder to analyze query-context pairs jointly, calculating an absolute relevance score. It is pinned by revision, and is currently used by the offline ablation tooling; the live text-RAG path ranks with TF-IDF.
 
 ### 2. The AI-Driven Game Suite
-* **Akinetix (The Guesser):** An AI game inspired by Akinator. Powered by an agent trained via **Proximal Policy Optimization (PPO)** in a simulated game environment, the model dynamically calculates the mathematical entropy of its knowledge base to ask the most highly-discriminant questions, guessing your character in record time.
+* **Akinetix (The Guesser):** An AI game inspired by Akinator. Each turn, the engine scores its **entire attribute pool by closed-form expected information gain** and asks within a variety band of the optimal question — this is exact, not approximated, and optimal per turn. Questions are phrased from a curated lexicon, which is what bounds the pool: an attribute with no lexicon entry is never asked, regardless of how rich the catalogue is.
+    *(A PPO variant was designed and a training script exists, but **no reinforcement-learning policy has been trained or is served**. The "Akinetix RL" mode is an alternate front-end over this same Bayesian engine. Worth noting that the RL variant would have to beat an already optimal-per-turn baseline.)*
 * **The Paradox (Neuro-Symbolic Logic):** A game of pure deduction. The AI extracts thematic properties of various works (Neural LLM) and feeds them into a formal logic solver (**Z3 Solver**). The system mathematically proves which title violates the logical rules (SAT Proof) and translates this cold proof into an accessible, narrative riddle.
 * **La Forge (Creative Fusion):** A multimedia workshop allowing users to merge styles. Using **Stable Diffusion XL (SDXL)**, **IP-Adapter**, and **ControlNet**, it can take a franchise character and redraw them in the distinct visual style of Studio Ghibli or Akira Toriyama. It also uses **XTTS-v2** to clone the voice of the characters for zero-shot text-to-speech interaction.
-* **Vision Quest:** A multimodal quiz challenging players to identify classic visual tropes, animation techniques, and key frames using advanced Vision-Language Models (VLM).
-* **Animinator (The Oracle):** An interactive question-answering agent that uses reasoning steps (`<thought>` tags via Test-Time Compute) and is evaluated by a real-time **Response Critic** and **Response Judge** to prevent factual errors.
+* **Vision Quest:** A multimodal quiz challenging players to identify classic visual tropes, animation techniques, and key frames using Vision-Language Models. *(Currently not reachable — the game route resolves the wrong service.)*
+* **Animinator (The Oracle):** An interactive question-answering agent over the catalogue, with entity extraction. *(The reasoning-step machinery lives elsewhere and is real, but it is not `<thought>`-tag Test-Time Compute: the **CoVe Oracle** lab drafts an answer, generates its own verification questions, answers them independently and revises; the **Expert Nexus** runs router → processors → synthesizer → judge, streaming its reasoning over SSE, with the judge rating faithfulness before the answer is finalized.)*
 * **Emoji Decode:** A translation challenge where complex synopses are translated into highly compressed emoji sequences for players to decode.
 
 ---
@@ -60,7 +61,8 @@ Building a high-performance, local-first AI system came with severe technical bo
 ## 🏆 Accomplishments that we're proud of
 
 * **RAG 2.0 Cohesion:** Bridging the gap between the search speed of vector stores (**pgvector**) and the deep relationship reasoning of graphs (**Neo4j**) to prevent context fragmentation.
-* **Perfect Test Suite Stability:** Restoring and passing a massive test suite of **over 430 tests** with full mock coverage, ensuring all services are production-ready.
+* **A large test suite:** **5 158 backend tests** collected (measured 2026-09-07), behind a hard **76% coverage gate** enforced in CI — the deploy fails below it. Plus a Playwright end-to-end suite running against a mocked backend.
+    *(Honest caveat, because it is the more interesting engineering lesson: size is not proof. Several defects in this project passed a green suite for months — a whole DI provider replaced by a `MagicMock` answers any method name, so four lab services crashed on every real call while their tests stayed green; an async streaming sentinel could be neutralised to `if True` with 2 110 tests still passing. Mutation testing, not test count, is what found those.)*
 * **The Z3 Solver Fusion:** Fusing creative LLM outputs with absolute mathematical logic solving to create a perfectly balanced, provable deductive game (**The Paradox**).
 * **Defensive AI Engineering:** Implementation of strict evaluation guardrails (**ResponseCritic**, **ResponseJudge**), Paxos-style Swarm consensus, and a failsafe RAG mode that ensures high factuality scores and guarantees user safety.
 
@@ -70,19 +72,20 @@ Building a high-performance, local-first AI system came with severe technical bo
 
 * **The Beauty of Clean Architecture:** Separating systems via Hexagonal Ports saved us hundreds of hours. When we replaced or modified inference models (like switching between GGUF, Ollama, and Cloud APIs), the core game logic of Akinetix and Paradox remained completely untouched.
 * **Lazy Imports are Mandatory:** Importing PyTorch, Diffusers, and Transformers synchronously at startup adds massive overhead. By designing an attribute-based `lazy_import.py` wrapper, we reduced app startup times from seconds to less than **50ms**.
-* **Reinforcement Learning vs. Static Rules:** Transitioning Akinetix from hardcoded heuristic rules to a dynamic PPO agent trained inside a gym environment showed us how powerful RL can be for creating natural, intelligent, and highly challenging game dynamics.
+* **Information theory beat the reinforcement-learning plan.** Akinetix was going to move from heuristics to a PPO agent in a Gym environment. What actually shipped is a **closed-form expected-information-gain** computation over the whole attribute pool — exact, optimal per turn, and with no training run, no reward shaping and no policy to serve. The RL variant remains untrained, and the honest reason is that it would have to *beat an optimal baseline*. The lesson we did not expect: reaching for the fashionable method first would have cost weeks to match what a closed form gives for free.
+* **A measured constraint we did not anticipate:** the question pool is bounded by the **lexicon**, not by the catalogue. Adding a new source of tags changes nothing a player sees until the terms are translated into askable questions. Benchmarked cost of getting that wrong: 74.7% → 73.7% on the EIG bench.
 
 ---
 
 ## 🚀 What's next for Animetix
 
-Our cognitive roadmap stretches far into advanced MLOps, deep reasoning, and quantum user modeling:
+> **Note:** most of the list this section used to carry has since shipped — Tree of Thoughts, Neuro-Symbolic Profiling (Z3), Quantum Cognitive Modeling and Hierarchical GraphRAG are all built and live in the Ghost Labs. They are described in the sections above rather than here. What follows is what is genuinely still ahead.
 
-* **ColBERT Token Search (Phase A):** Implementing the `LateInteractionColBERTAdapter` to search for extremely specific, granular narrative details rather than whole-sentence meanings.
-* **Hierarchical GraphRAG (Phase A):** Running community detection (Leiden algorithm) on Neo4j to summarize global knowledge clusters for high-level, open-ended user questions.
-* **Tree of Thoughts (Phase E):** Integrating **Monte Carlo Tree Search (MCTS)** for complex queries where the AI can self-evaluate multiple alternate reasoning paths before rendering responses.
-* **Neuro-Symbolic Profiling (Phase F):** Storing user preferences as logical predicates in **Z3** to automatically apply mathematically consistent filters on searches.
-* **Quantum Cognitive Modeling (Phase I):** Applying quantum state probability vectors (Born's rule) to represent the shifting state of user choices and preference orders during interactive sessions.
+* **Get the built things in front of users.** The largest gap in this project is not unbuilt features, it is built features that never reach production: the deploy workflow builds only the web image, several labs error in the browser on a one-word upload bug, and the knowledge-graph community map has **never once been generated in production** because the nightly job is OOM-killed before reaching it.
+* **ColBERT Token Search:** the `LateInteractionColBERTAdapter`, to search for granular narrative details rather than whole-sentence meanings.
+* **Finish the character visual index:** the CCIP space over ~35 000 portraits is partially built; the backfill job is resumable and deliberately paused while GPU spend is held down.
+* **Serve a fine-tuned otaku model:** the dataset is clean, the QLoRA recipe is written, and the path is guarded (quarantine repo, evaluation barrier, NaN check). The last full run diverged; nothing fine-tuned is served yet.
+* **Re-measure GPU cost across two services** now that text and vision run on separate L4 instances.
 
 ---
 

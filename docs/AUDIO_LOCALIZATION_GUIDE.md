@@ -1,67 +1,29 @@
 # Audio Assets Localization Guide
 
-This document guides you step-by-step through resolving `403 (Forbidden)` errors when loading audio files from `mixkit.co`. These errors are typically caused by hotlinking protection (blocking direct embedding of files from another website). The solution is to host these files directly within your project.
+> 🛑 **SUPERSEDED — do not follow the procedure below (verified 2026-09-07).**
+>
+> This guide told you to create `frontend/public/sfx/` and download six MP3s into it. **That directory does not exist and nothing reads it** — following these steps now produces dead files.
+>
+> The mixkit `403` problem was real, but it was solved a different way: **the UI sounds are synthesized in the browser**. [`frontend/src/utils/SoundManager.ts`](../frontend/src/utils/SoundManager.ts) renders all six blips (`click`, `win`, `loss`, `unlock`, `reveal`, `error`) from a Web Audio oscillator.
+>
+> The reasoning is worth keeping, because it generalises: six short UI blips do not justify shipping, hotlinking, or licensing audio files. Synthesizing them means **no network request, no `media-src` to open in the CSP, and no third party to depend on** — which is a stronger fix than re-hosting, since re-hosting only moves the dependency.
+>
+> **To change a sound**, edit the `VOICES` table in `SoundManager.ts` (frequency, timing, duration, oscillator type, gain). Do not reintroduce audio files.
+>
+> One testing note that follows from the design: jsdom has no `AudioContext`, so `SoundManager.test.ts` stubs it. A sound that "works" in tests proves the call was made, not that anything was audible.
 
 ---
 
-## Steps to Follow:
+## Historical record: the original problem and procedure
 
-### Step 1: Create the Sound Effects Directory
+*Kept for context only. The steps are obsolete.*
 
-You must create a new directory inside your project to store the audio files.
+The application loaded sound effects by hotlinking MP3s from `assets.mixkit.co`. Mixkit added hotlinking protection, so every request returned `403 (Forbidden)`: in production the console filled with errors and the app was silent.
 
-1. Open your file explorer (Windows) or Finder (macOS) and navigate to the root of your project.
-2. Go to the `frontend/public` directory.
-3. Create a new directory named `sfx` inside `frontend/public`.
+The procedure at the time was to host the files locally instead:
 
-   The full path to the directory should be: `frontend/public/sfx`
+1. Create `frontend/public/sfx/`.
+2. Download six preview MP3s from `assets.mixkit.co` (click, win, loss, unlock, reveal, error) and save them into that directory.
+3. Repoint `SoundManager` at the local `/sfx/…` paths.
 
-### Step 2: Download the MP3 Audio Files
-
-Click on each link below to download the MP3 files. Make sure to save them with the specified filenames.
-
-1. **For the 'click' sound:**
-   * Link: `https://assets.mixkit.co/active_storage/sfx/2571/2571-preview.mp3`
-   * Save as: `2571-preview.mp3`
-
-2. **For the 'win' sound:**
-   * Link: `https://assets.mixkit.co/active_storage/sfx/1435/1435-preview.mp3`
-   * Save as: `1435-preview.mp3`
-
-3. **For the 'loss' and 'error' sounds:**
-   * Link: `https://assets.mixkit.co/active_storage/sfx/2513/2513-preview.mp3`
-   * Save as: `2513-preview.mp3`
-
-4. **For the 'unlock' sound:**
-   * Link: `https://assets.mixkit.co/active_storage/sfx/2019/2019-preview.mp3`
-   * Save as: `2019-preview.mp3`
-
-5. **For the 'reveal' sound:**
-   * Link: `https://assets.mixkit.co/active_storage/sfx/2568/2568-preview.mp3`
-   * Save as: `2568-preview.mp3`
-   *(Note: The original implementation contained an incorrect link; this is the correct file for 'reveal'.)*
-
-### Step 3: Move the Files to the Project Directory
-
-Once all the MP3 files are downloaded, move them into the `sfx` directory you created in Step 1.
-
-* Ensure the files are placed directly under `frontend/public/sfx`.
-
-### Step 4: Restart the Frontend Development Server
-
-For your application to detect these new local files, you need to restart your frontend development server.
-
-1. Stop your frontend server (typically by pressing `Ctrl+C` in the terminal where it is running).
-2. Restart the server (e.g., using `npm run dev` or `yarn dev`, depending on your configuration).
-
----
-
-## Verification
-
-After completing these steps:
-
-* Navigate to your application in the browser.
-* Open the developer console (F12) and inspect the "Console" and "Network" tabs.
-* The `403 (Forbidden)` errors for the audio files from `mixkit.co` should no longer occur. The sounds should load and play correctly.
-
-If you encounter any issues, please let me know.
+This was superseded before it shipped, in favour of synthesis.
