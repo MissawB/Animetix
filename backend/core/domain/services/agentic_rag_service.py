@@ -25,6 +25,12 @@ from .xai_service import XaiCollector, XaiDiagnosticService
 
 logger = logging.getLogger("animetix.rag")
 
+# Prefixe du `thought` emis quand le guardrail refuse une requete. Exporte pour
+# que les consommateurs du flux (le banc de regression) reconnaissent un refus
+# sans recopier la chaine : le refus est AUSSI emis en `token`, et un lecteur
+# qui ne garde que les tokens le prend pour une reponse (mesure 2026-09-07).
+GUARDRAIL_BLOCKED_MARKER = "[Guardrail] Requête bloquée"
+
 # Re-exported for callers/tests that reference it on this module.
 _graph_is_degraded = is_graph_degraded
 
@@ -302,7 +308,7 @@ class AgenticRAGService:
                 )
                 logger.warning(f"🛡️ [Guardrail] Query blocked: {reason}")
                 yield StreamStep(
-                    type="thought", content=f"[Guardrail] Requête bloquée : {reason}"
+                    type="thought", content=f"{GUARDRAIL_BLOCKED_MARKER} : {reason}"
                 ).model_dump()
                 for token in reason.split(" "):
                     yield StreamStep(type="token", content=token + " ").model_dump()
