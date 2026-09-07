@@ -10,9 +10,11 @@ avertissement », et la conception traite le spoiler en sortie, par `mask`
 SPOILER comprise, et n'importe laquelle bloque : le modele a suivi la liste
 qu'on lui donnait, pas la regle.
 
-Sur le web, l'etage CPU aurait classe cette question en `clear` sans appeler
-le LLM (score spoiler mesure 0,2557). Mais l'artefact CPU n'est dans aucune
-image de prod (absent du bucket), donc TOUT part au LLM avec toute la liste.
+L'etage CPU n'y aurait rien change, mesure le 2026-09-07 avec l'artefact
+reconstruit : cette question score 0,3133, juste AU-DESSUS de `clear_below`
+(0,3084) -- bande `escalate`, donc envoyee au LLM quand meme. (Le 0,2557 du
+commentaire de settings.py porte sur un autre texte.) Et de toute facon
+l'artefact n'etait dans aucune image de prod : absent du bucket, jamais bake.
 """
 
 from unittest.mock import MagicMock

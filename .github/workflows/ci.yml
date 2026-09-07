@@ -422,6 +422,26 @@ jobs:
         service_account: ${{ vars.SERVICE_ACCOUNT_EMAIL }}
     - name: Set up Cloud SDK
       uses: google-github-actions/setup-gcloud@77e7a554d41e2ee56fc945c52dfd3f33d12def9a # v2.1.4
+    - name: Refuse to build without the guardrail CPU artifact
+      # Mesure le 2026-09-07 : prompt_guard_char_ngram.joblib n'etait dans AUCUNE
+      # image de prod. Il est gitignore ; son seul chemin est ce bucket, et
+      # personne ne l'y avait jamais mis. Le script de synchro refuse de tourner
+      # SANS lui (pour ne pas l'effacer), mais rien ne refusait de DEPLOYER sans
+      # lui : un mois de deploiements verts, et l'etage CPU du garde-fou (89,5 %
+      # du trafic benin sans appel LLM, design 2026-08-07) est reste inerte --
+      # toute requete partait au LLM moderateur, avec toute la liste.
+      #
+      # Le design 7.2 veut que l'etage se degrade proprement si l'artefact
+      # manque au RUNTIME. Au BUILD on sait, donc on refuse -- et AVANT
+      # `builds submit`, pour ne pas payer ~2 h de Cloud Build afin de livrer un
+      # garde-fou vide. Regenerer : python scripts/benchmark/prompt_guard/train.py
+      # puis scripts/deploy/gcp/sync_web_assets_to_gcs.sh.
+      run: |
+        if ! gsutil -q stat "gs://animetix-deploy-assets/data/artifacts/prompt_guard_char_ngram.joblib"; then
+          echo "::error::prompt_guard_char_ngram.joblib absent de gs://animetix-deploy-assets/data/artifacts : l'image serait construite sans le garde-fou CPU. Regenerer (train.py) puis synchroniser (sync_web_assets_to_gcs.sh)."
+          exit 1
+        fi
+        echo "Guardrail CPU artifact present in the deploy bucket."
     - name: Build & push prod image (Cloud Build)
       # Tag the image with the exact commit SHA so the deploy below pins this
       # build's artifact, not the mutable :latest tag.
