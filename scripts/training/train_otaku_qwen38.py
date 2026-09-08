@@ -209,7 +209,7 @@ from divergence_guard import (  # noqa: E402
     build_divergence_guard,
     selftest as divergence_selftest,
 )
-from held_out import held_out_path, refuse_to_clobber  # noqa: E402
+from held_out import HELD_OUT_REPO, held_out_path, refuse_to_clobber  # noqa: E402
 
 # Le nom de la quarantaine se DERIVE du depot canonique, dans un seul fichier.
 # Recopie ici, il divergerait au premier renommage de HUB_MODEL_ID -- et
@@ -381,6 +381,34 @@ if not SMOKE:
             repo_type="model",
             commit_message="Jeu retenu de la barriere d'evaluation",
         )
+        # ET DANS SON PROPRE DEPOT, DANS LE MEME GESTE.
+        #
+        # Le jeu retenu n'a longtemps existe qu'en quarantaine -- un depot dont
+        # le nom invite a la suppression, et dont la suppression a ete
+        # proposee le 2026-09-08. Le perdre ne detruirait pas un artefact : il
+        # detruirait la capacite a JUGER tous les suivants.
+        #
+        # Ecrit ICI et pas plus tard, parce qu'une copie faite a la main
+        # DERIVE. Deux fichiers ecrits par le meme code au meme instant ne le
+        # peuvent pas ; deux fichiers synchronises "quand on y pense" le font
+        # toujours, et on ne s'en apercoit qu'en lisant un verdict rendu sur
+        # l'ancienne version.
+        #
+        # PAS dans le depot canonique : un jeu d'evaluation publie a cote de
+        # l'artefact qu'il juge invite le run suivant a s'entrainer dessus, et
+        # un jeu retenu contamine ne mesure plus rien tout en ressemblant
+        # exactement a un jeu sain.
+        hf_api.create_repo(
+            HELD_OUT_REPO, repo_type="dataset", private=True, exist_ok=True
+        )
+        hf_api.upload_file(
+            path_or_fileobj=HELD_OUT_PATH,
+            path_in_repo=os.path.basename(HELD_OUT_PATH),
+            repo_id=HELD_OUT_REPO,
+            repo_type="dataset",
+            commit_message="Jeu retenu -- second domicile, ecrit par le meme run",
+        )
+        print(f"Jeu retenu aussi publie dans {HELD_OUT_REPO}")
     print(f"Quarantaine prete : {QUARANTINE_REPO} (contenu NON valide)")
 # --- fin quarantaine ---
 

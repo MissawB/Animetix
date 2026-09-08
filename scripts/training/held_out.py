@@ -32,6 +32,16 @@ import random
 # lit. Les deux importent CETTE constante ; il n'y a pas de seconde copie a
 # faire deriver.
 HELD_OUT_DEFAULT = "otaku-heldout.jsonl"
+
+# LE SECOND DOMICILE du jeu retenu, et il vit ici avec le reste de ce qui le
+# decrit -- nom du fichier, taille minimale, producteur. Le recopier dans la
+# recette en ferait deux constantes a maintenir egales.
+#
+# Un DATASET et PRIVE, deliberement : publier un jeu d'evaluation a cote de
+# l'artefact qu'il juge invite le run suivant a s'entrainer dessus, et un jeu
+# retenu contamine ne mesure plus rien tout en ressemblant exactement a un jeu
+# sain. Ce n'est donc PAS le depot canonique.
+HELD_OUT_REPO = "MissawB/otaku-heldout"
 # Chemin DISTINCT pour la fumee. Un run de fumee ne produit pas un jeu retenu :
 # il produit cinq lignes tirees de son propre echantillon d'entrainement.
 SMOKE_HELD_OUT_DEFAULT = "otaku-heldout-smoke.jsonl"
