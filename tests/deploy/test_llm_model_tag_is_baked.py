@@ -21,7 +21,11 @@ DOCKERFILE = ROOT / "deploy" / "Dockerfile.llm"
 DEPLOYMENTS = ROOT / "deploy" / "deployments.yaml"
 LOCAL_MODELS = ROOT / "backend" / "core" / "utils" / "local_models.py"
 
-BAKED_ARGS = ("OLLAMA_MODEL", "GUARDRAIL_MODEL")
+# `OTAKU_MODEL` depuis le 2026-09-08 : l'image bake le fine-tune A COTE de la
+# base, pour que servir l'un ou l'autre soit une bascule de `LLM_MODEL_NAME` et
+# non une reconstruction de ~90 min. Sans lui ici, pinner le fine-tune dans
+# deployments.yaml serait refuse alors que l'image le registre bel et bien.
+BAKED_ARGS = ("OLLAMA_MODEL", "GUARDRAIL_MODEL", "OTAKU_MODEL")
 
 
 def _baked_tags() -> set[str]:
@@ -63,3 +67,95 @@ def test_guardrail_role_default_tag_is_baked():
     )
     assert match, "GUARDRAIL_OLLAMA_MODEL n'est plus déclaré dans local_models.py"
     assert match.group("tag") in _baked_tags()
+
+
+# ---------------------------------------------------------------------------
+# LE FINE-TUNE EST BAKE A COTE DE LA BASE
+#
+# `LLM_MODEL_NAME` choisit lequel des deux tags le service sert : un retour
+# arriere est donc une bascule de variable, pas une reconstruction de ~90 min.
+# C'est toute la raison de servir un ADAPTER plutot qu'un modele fusionne -- et
+# ca ne tient que si LES DEUX tags sont dans l'image.
+# ---------------------------------------------------------------------------
+
+DOCKERFILE_TEXT = DOCKERFILE.read_text(encoding="utf-8")
+
+
+def test_every_declared_tag_is_actually_created():
+    """UN ARG N'EST PAS UN BAKE.
+
+    `_baked_tags()` lit des `ARG`. Rien, jusqu'ici, ne verifiait qu'un tag
+    declare soit reellement passe a `ollama create` ou `ollama pull` : declarer
+    `ARG X=mon-tag` suffisait a faire croire au garde que l'image le registre.
+    Le manifeste aurait alors pu pinner un tag absent -- exactement la panne que
+    ce fichier existe pour empecher (revision pinnee sur `qwen3.5:9b`, image
+    bakant `otaku-qwen:7b`).
+    """
+    for arg in BAKED_ARGS:
+        assert f'"${arg}"' in DOCKERFILE_TEXT, (
+            f"ARG {arg} est declare mais sa variable n'est jamais utilisee "
+            "dans une commande ollama : le tag n'est pas bake."
+        )
+
+
+def test_the_finetune_tag_is_baked_too():
+    """Sans lui, servir le fine-tune demanderait un rebuild -- et le retour
+    arriere aussi."""
+    tags = _baked_tags()
+    assert "otaku-qwen3.8:27b" in tags, (
+        f"le tag du fine-tune n'est plus bake (bakes : {sorted(tags)}). "
+        "Le promouvoir dans deployments.yaml donnerait un 404 Ollama que "
+        "`/health` ne voit pas."
+    )
+    assert 'ollama create "$OTAKU_MODEL"' in DOCKERFILE_TEXT
+
+
+def test_the_finetune_tag_is_derived_from_the_base_tag():
+    """Renommer la base doit renommer le fine-tune. Deux valeurs ecrites a la
+    main divergeraient, et l'image bakerait un adaptateur pose sur une base
+    qu'elle ne sert plus."""
+    import re as _re
+
+    base = _re.search(r"^ARG OLLAMA_MODEL=(\S+)", DOCKERFILE_TEXT, _re.MULTILINE)
+    otaku = _re.search(r"^ARG OTAKU_MODEL=(\S+)", DOCKERFILE_TEXT, _re.MULTILINE)
+    assert base and otaku
+    assert otaku.group(1) == f"otaku-{base.group(1)}", (
+        f"{otaku.group(1)!r} n'est pas `otaku-` + {base.group(1)!r} : les deux "
+        "tags ont divergé."
+    )
+
+
+def test_the_two_modelfiles_differ_only_by_the_adapter_line():
+    """Le cadre est ecrit UNE fois puis concatene des deux cotes. Deux copies
+    divergeraient, et la production servirait un encadrement different de celui
+    que la barriere a mesure."""
+    assert DOCKERFILE_TEXT.count('TEMPLATE """') == 1, (
+        "le cadre ChatML est ecrit plus d'une fois dans Dockerfile.llm : les "
+        "deux tags peuvent diverger sans qu'on le voie."
+    )
+    assert (
+        DOCKERFILE_TEXT.count("cat /tmp/Modelfile.frame") == 2
+    ), "les deux Modelfiles ne partagent plus le meme cadre"
+
+
+def test_the_base_tag_is_verified_to_carry_no_adapter():
+    """Un tag de base qui porterait un adaptateur ferait servir le fine-tune
+    sous le nom de la base : la bascule de `LLM_MODEL_NAME` ne reviendrait alors
+    nulle part."""
+    assert "! grep -q 'ADAPTER' /tmp/Modelfile.effective" in DOCKERFILE_TEXT
+
+
+def test_the_finetune_modelfile_is_re_read_for_its_adapter():
+    """`ollama create` sort en 0 sur un Modelfile dont le quoting a avale la
+    ligne ADAPTER ; le tag existe alors et sert la base nue."""
+    assert "grep -q 'ADAPTER' /tmp/Modelfile.otaku.effective" in DOCKERFILE_TEXT
+
+
+def test_the_adapter_token_is_a_build_secret_not_a_build_arg():
+    """Un `--build-arg` reste lisible dans les couches de l'image. Le depot de
+    l'adaptateur est prive : son jeton doit etre monte en secret."""
+    assert "--mount=type=secret,id=hf_token" in DOCKERFILE_TEXT
+    assert "/run/secrets/hf_token" in DOCKERFILE_TEXT
+    assert (
+        "ARG HF_TOKEN" not in DOCKERFILE_TEXT
+    ), "le jeton est passe en build-arg : il resterait lisible dans l'image."

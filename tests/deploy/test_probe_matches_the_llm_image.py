@@ -747,8 +747,16 @@ def _printf_directives(block: str) -> list[str]:
 
 
 def _dockerfile_frame() -> list[str]:
-    start = DOCKERFILE_TEXT.index("{ printf 'FROM %s")
-    end = DOCKERFILE_TEXT.index("} > /tmp/Modelfile.capped")
+    """Le cadre que l'image ÉMET, lu là où elle ne l'écrit qu'une fois.
+
+    Depuis le 2026-09-08, `Dockerfile.llm` bake DEUX tags — la base et le
+    fine-tune (base + ADAPTER) — pour que le retour arrière soit une bascule de
+    `LLM_MODEL_NAME` et non une reconstruction de 90 min. Le cadre est donc
+    écrit une seule fois dans `/tmp/Modelfile.frame`, puis concaténé des deux
+    côtés : deux copies auraient divergé, et la production servirait alors un
+    encadrement différent de celui que la barrière a mesuré."""
+    start = DOCKERFILE_TEXT.index("{ printf 'PARAMETER num_ctx")
+    end = DOCKERFILE_TEXT.index("} > /tmp/Modelfile.frame")
     return _printf_directives(DOCKERFILE_TEXT[start:end])
 
 
