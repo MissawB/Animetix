@@ -151,11 +151,32 @@ def test_the_finetune_modelfile_is_re_read_for_its_adapter():
     assert "grep -q 'ADAPTER' /tmp/Modelfile.otaku.effective" in DOCKERFILE_TEXT
 
 
-def test_the_adapter_token_is_a_build_secret_not_a_build_arg():
-    """Un `--build-arg` reste lisible dans les couches de l'image. Le depot de
-    l'adaptateur est prive : son jeton doit etre monte en secret."""
-    assert "--mount=type=secret,id=hf_token" in DOCKERFILE_TEXT
-    assert "/run/secrets/hf_token" in DOCKERFILE_TEXT
-    assert (
-        "ARG HF_TOKEN" not in DOCKERFILE_TEXT
-    ), "le jeton est passe en build-arg : il resterait lisible dans l'image."
+def test_no_credential_is_baked_into_the_image():
+    """L'INVARIANT NE DEPEND PAS DE LA VISIBILITE DU DEPOT.
+
+    Le depot de l'adaptateur a d'abord ete prive, et le build montait le jeton
+    en secret BuildKit. Il est PUBLIC depuis le 2026-09-08 : le secret a ete
+    retire, parce qu'un `--mount=type=secret` rend le `cat /run/secrets/...`
+    obligatoire -- tout build lance sans le fournir aurait echoue, sur un depot
+    qui n'en demande plus.
+
+    Ce qui reste vrai dans les deux cas, et que ce test garde : un jeton passe
+    en `ARG` ou en `ENV` reste LISIBLE dans les couches de l'image publiee.
+    """
+    for forbidden in ("ARG HF_TOKEN", "ENV HF_TOKEN", "ARG HUGGINGFACE"):
+        assert forbidden not in DOCKERFILE_TEXT, (
+            f"`{forbidden}` : un jeton passe ainsi reste lisible dans les "
+            "couches de l'image. Utiliser un secret BuildKit si le depot "
+            "redevient prive."
+        )
+
+
+def test_the_adapter_is_fetched_from_the_promoted_repo():
+    """Le GGUF vient du depot CANONIQUE, celui qu'on n'atteint qu'apres un GO
+    de la barriere -- jamais de la quarantaine, dont la carte dit en premiere
+    ligne que son contenu n'est pas valide."""
+    assert "MissawB/otaku-qwen38-27b-adapter" in DOCKERFILE_TEXT
+    assert "quarantine" not in DOCKERFILE_TEXT, (
+        "l'image tire son adaptateur de la QUARANTAINE : ce depot contient des "
+        "artefacts qu'aucune barriere n'a acceptes."
+    )
