@@ -214,27 +214,57 @@ def test_a_swallowed_template_is_refused(tmp_path, monkeypatch):
 # --- Le verdict remonte tel quel --------------------------------------------
 
 
-def test_the_barrier_exit_code_is_returned_unchanged():
+@pytest.mark.parametrize("code", [0, 1, 2, 3])
+def test_the_barrier_exit_code_is_returned_unchanged(code):
     """LE code de sortie EST le verdict. Le remplacer par 0 rendrait un NO-GO
     indiscernable d'un GO dans l'etat du job -- exactement la panne que la
-    quarantaine existe pour empecher, un cran plus haut."""
-    source = BARRIER.read_text(encoding="utf-8")
-    tree = ast.parse(source)
-    main = next(
-        node
-        for node in tree.body
-        if isinstance(node, ast.FunctionDef) and node.name == "main"
+    quarantaine existe pour empecher, un cran plus haut.
+
+    EXECUTE plutot que lu : une version anterieure de ce test cherchait la
+    chaine `barrier.returncode` parmi les `return` de `main`, ce qui aurait
+    survecu a un `return 0 if code == 1 else code`."""
+    barrier = _module(BARRIER)
+    seen = {}
+
+    def fake_runner(command, env=None):
+        seen["command"] = command
+        seen["env"] = env
+        return types.SimpleNamespace(returncode=code)
+
+    got = barrier.run_barrier(
+        "/code", "base:27b", "otaku-base:27b", "/h.jsonl", runner=fake_runner
     )
-    returns = [
-        ast.get_source_segment(source, node.value)
-        for node in ast.walk(main)
-        if isinstance(node, ast.Return) and node.value is not None
-    ]
-    assert "barrier.returncode" in returns, (
-        f"`main` ne rend pas le code de la barriere (rend : {returns}). "
-        "Un NO-GO ressemblerait a un GO."
+    assert got == code
+
+
+def test_the_barrier_subprocess_can_import_its_sibling_modules():
+    """`evaluate_otaku_adapter.py` fait `from held_out import ...`, un import
+    FRERE. Le point d'entree de l'entrainement s'en sort sans rien poser parce
+    qu'il execute EN PROCESSUS (`runpy`) apres un `sys.path.insert` ; un
+    sous-processus n'herite pas de `sys.path`.
+
+    MESURE sur le job 6a9fbb5f (2026-09-08) : `ModuleNotFoundError: No module
+    named 'held_out'`, APRES l'installation d'Ollama et le pull des 17,7 Go --
+    au moment le plus cher du job."""
+    barrier = _module(BARRIER)
+    seen = {}
+
+    def fake_runner(command, env=None):
+        seen["command"] = command
+        seen["env"] = env
+        return types.SimpleNamespace(returncode=0)
+
+    barrier.run_barrier(
+        "/code/dir", "base:27b", "otaku-base:27b", "/h.jsonl", runner=fake_runner
     )
-    assert "0" not in returns, "un chemin de `main` rend 0 en dur"
+    assert seen["env"] is not None, "le sous-processus part sans environnement"
+    assert seen["env"].get("PYTHONPATH") == "/code/dir", (
+        "PYTHONPATH ne designe pas le repertoire du code telecharge : les "
+        f"imports freres de la barriere echoueront. Vu : {seen['env'].get('PYTHONPATH')}"
+    )
+    assert "--stock" in seen["command"] and "base:27b" in seen["command"]
+    assert "otaku-base:27b" in seen["command"]
+    assert "/h.jsonl" in seen["command"]
 
 
 # --- Le lanceur : les valeurs viennent du Dockerfile, sans repli ------------

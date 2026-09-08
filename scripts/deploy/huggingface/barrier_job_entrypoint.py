@@ -280,6 +280,40 @@ def register_tags(modelfile, base_tag: str, finetune_tag: str, gguf: str, workdi
         print(f"  {tag} : relu et conforme", flush=True)
 
 
+def run_barrier(code_dir, stock_tag, finetune_tag, held_out, runner=None) -> int:
+    """Lance la barriere en SOUS-PROCESSUS, avec ses imports freres accessibles.
+
+    POURQUOI PYTHONPATH, ET PAS RIEN.
+    `evaluate_otaku_adapter.py` fait `from held_out import ...` -- un import
+    FRERE, qui suppose que le repertoire du script est dans `sys.path`. Le
+    point d'entree de l'ENTRAINEMENT s'en sort sans rien poser parce qu'il
+    execute sa recette EN PROCESSUS (`runpy.run_path`), apres un
+    `sys.path.insert` : les deux partagent le meme interprete.
+
+    Ici c'est un sous-processus, qui n'herite pas de `sys.path`. Mesure sur le
+    job 6a9fbb5f (2026-09-08) : `ModuleNotFoundError: No module named
+    'held_out'` -- APRES l'installation d'Ollama et le pull des 17,7 Go, donc
+    au moment le plus cher du job.
+
+    Le sous-processus est garde plutot que `runpy` parce que le CODE DE SORTIE
+    est le verdict : `returncode` le rend directement, la ou un `runpy`
+    obligerait a rattraper un SystemExit et a en relire le code.
+    """
+    runner = subprocess.run if runner is None else runner
+    command = [
+        sys.executable,
+        str(pathlib.Path(code_dir) / BARRIER_SCRIPT),
+        "--stock",
+        stock_tag,
+        "--finetune",
+        finetune_tag,
+        "--held-out",
+        held_out,
+    ]
+    env = dict(os.environ, PYTHONPATH=str(code_dir))
+    return runner(command, env=env).returncode
+
+
 def main(environ=None) -> int:
     environ = os.environ if environ is None else environ
 
@@ -353,23 +387,12 @@ def main(environ=None) -> int:
     print("\n" + "=" * 72)
     print("LA BARRIERE")
     print("=" * 72, flush=True)
-    barrier = subprocess.run(
-        [
-            sys.executable,
-            str(pathlib.Path(code_dir) / BARRIER_SCRIPT),
-            "--stock",
-            stock_tag,
-            "--finetune",
-            finetune_tag,
-            "--held-out",
-            held_out,
-        ]
-    )
+    returncode = run_barrier(code_dir, stock_tag, finetune_tag, held_out)
     # LE CODE DE SORTIE EST LE VERDICT, et il remonte tel quel : c'est lui que
     # `hf jobs` affichera. Le remplacer par 0 rendrait un NO-GO indiscernable
     # d'un GO dans l'etat du job.
-    print(f"\nVerdict de la barriere : code {barrier.returncode}", flush=True)
-    return barrier.returncode
+    print(f"\nVerdict de la barriere : code {returncode}", flush=True)
+    return returncode
 
 
 if __name__ == "__main__":
