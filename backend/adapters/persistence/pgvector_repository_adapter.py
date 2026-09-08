@@ -9,6 +9,7 @@ from adapters.persistence.cache_constants import (
     PGVRA_COLLECTION_COUNT_CACHE_PREFIX,
     VSP_COLLECTION_COUNT_CACHE_PREFIX,
 )
+from core.domain.services.text_index import TEXT_COLLECTIONS
 from core.ports.repository_port import RepositoryPort
 from core.utils.model_registry import (
     resolve_text_embedding_model_id,
@@ -52,14 +53,10 @@ class PGVectorRepositoryAdapter(RepositoryPort):
             "Game": "data/processed/clean_root_games.json",
             "Actor": "data/processed/clean_root_actors.json",
         }
-        self.coll_names = {
-            "Anime": "anime_thematic",
-            "Manga": "manga_thematic",
-            "Character": "character_vibe",
-            "Movie": "movie_thematic",
-            "Game": "game_thematic",
-            "Actor": "actor_vibe",
-        }
+        # UNE table, definie dans le domaine et partagee avec l'ecrivain
+        # (`core.domain.services.text_index`) : une copie ici divergerait a la
+        # premiere retouche, et plus rien ne se retrouverait.
+        self.coll_names = dict(TEXT_COLLECTIONS)
         self._catalog_cache: Dict[str, Dict] = {}
 
     @property

@@ -1,3 +1,4 @@
+import argparse
 import json
 import os
 import shutil
@@ -151,7 +152,44 @@ def load_config():
         return yaml.safe_load(f)
 
 
-def main():
+def select_jobs(items, only=None):
+    """Les jobs a deployer : tous, ou UN seul par son nom.
+
+    Toute la journee du 2026-09-07 a tenu a une regle : ne jamais relancer ce
+    script en bloc. La prod a derive du manifeste (trois schedulers en pause
+    volontairement), et le script reapplique tout -- il reveillerait ces
+    triggers et leurs reveils de L4. Mais CREER un job nouveau demande ses
+    22 variables, ses 15 secrets, son reseau : ce que ce script sait faire.
+    `--only` est la meme logique, restreinte a un nom. Un nom inconnu sort en
+    erreur : zero job deploye « avec succes », c'est une faute de frappe qui
+    passe pour un deploiement.
+    """
+    if only is None:
+        return list(items)
+    selected = [job for job in items if job["name"] == only]
+    if not selected:
+        known = ", ".join(job["name"] for job in items)
+        print(
+            f"ERROR: --only {only!r} ne correspond a aucun job du manifeste. Connus : {known}"
+        )
+        sys.exit(1)
+    return selected
+
+
+def main(argv=None):
+    """`argv` explicite : sous pytest, `parse_args()` lirait les arguments de
+    pytest et sortirait en erreur. Le point d'entree du script passe
+    `sys.argv[1:]` ; un appel direct n'analyse rien."""
+    parser = argparse.ArgumentParser(
+        description="Deploie les jobs Cloud Run du manifeste."
+    )
+    parser.add_argument(
+        "--only",
+        default=None,
+        help="Ne deployer que ce job (nom du manifeste). Sans lui : TOUS, schedulers compris.",
+    )
+    cli = parser.parse_args([] if argv is None else argv)
+
     config = load_config()
     project_id = config["global"]["project_id"]
     jobs_root = config["gcp_services"]["jobs"]
@@ -162,7 +200,7 @@ def main():
     image = f"{jobs_root['image_base']}:latest"
     vpc_network = os.getenv("GCP_VPC_NETWORK", jobs_root["vpc_network"])
     vpc_subnet = os.getenv("GCP_VPC_SUBNET", jobs_root["vpc_subnet"])
-    jobs_config = jobs_root["items"]
+    jobs_config = select_jobs(jobs_root["items"], only=cli.only)
 
     # 1. Enable Cloud Scheduler API
     print("Step 1: Enabling Cloud Scheduler API...")
@@ -347,4 +385,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    main(sys.argv[1:])
