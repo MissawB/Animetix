@@ -102,6 +102,62 @@ def read_prompts(path) -> list[str]:
     return prompts
 
 
+def read_examples(path) -> list:
+    """Les triplets (systeme, question, reference) de chaque ligne du JSONL.
+
+    POURQUOI LE SYSTEME VOYAGE AVEC LA QUESTION.
+    `train_otaku_qwen38.py` choisit le prompt systeme PAR EXEMPLE selon sa
+    langue (`SYSTEM_EN if item["language"] == "English" else SYSTEM_FR`). La
+    barriere, elle, imposait SYSTEM_FR a tout le monde. Mesure le 2026-09-08 :
+    le jeu retenu porte 362 exemples anglais et 426 francais -- pres de la
+    MOITIE des questions etaient donc posees dans un regime que le modele n'a
+    jamais vu a l'entrainement, et la barriere imputait l'ecart au modele.
+
+    POURQUOI LA REFERENCE, QUI NE SERVAIT A RIEN.
+    `read_prompts` la jetait : l'axe corruption ne mesure que la forme. Mais
+    l'axe des FAITS reposait sur trois sondes notees par sous-chaine, quand 788
+    reponses de reference dormaient dans ce meme fichier. Toute la puissance
+    statistique qui manquait etait deja sur le disque.
+    """
+    examples = []
+    with open(path, encoding="utf-8") as fh:
+        for line in fh:
+            line = line.strip()
+            if not line:
+                continue
+            messages = json.loads(line).get("messages", [])
+            by_role = {}
+            for message in messages:
+                by_role.setdefault(message.get("role"), message.get("content", ""))
+            question = by_role.get("user", "")
+            reference = by_role.get("assistant", "")
+            # Une ligne sans question OU sans reference ne peut pas etre notee.
+            # On la saute plutot que de la compter comme un zero : un zero
+            # ferait baisser les DEUX modeles et diluerait l'ecart qu'on mesure.
+            if question and reference:
+                examples.append(
+                    {
+                        "system": by_role.get("system", ""),
+                        "prompt": question,
+                        "reference": reference,
+                    }
+                )
+    return examples
+
+
+def load_held_out_examples(path, count: int, seed: int = 0) -> list:
+    """`count` triplets du jeu retenu, tires de facon deterministe.
+
+    MEME GRAINE que `load_held_out_prompts`, et c'est voulu : les deux axes
+    portent alors sur les MEMES questions. Un tirage different ferait mesurer
+    la corruption sur un echantillon et les faits sur un autre, et un ecart
+    entre les deux axes deviendrait indiscernable d'un ecart d'echantillonnage.
+    """
+    examples = read_examples(path)
+    random.Random(seed).shuffle(examples)
+    return examples[:count]
+
+
 def load_held_out_prompts(path, count: int, seed: int = 0) -> list[str]:
     """`count` questions du jeu retenu, tirees de facon deterministe.
 
@@ -153,6 +209,32 @@ def resolve_held_out(path, count: int, seed: int = 0) -> list[str]:
             "fichier complet, ou baisser --held-out-samples sciemment."
         )
     return prompts
+
+
+def resolve_held_out_examples(path, count: int, seed: int = 0) -> list:
+    """Les TRIPLETS du jeu retenu, avec les memes refus que `resolve_held_out`.
+
+    Meme garde, meme graine, meme `count` : les deux axes de la barriere
+    portent donc exactement sur les memes questions. Deux echantillons
+    differents rendraient tout ecart entre corruption et connaissance
+    indiscernable d'un ecart de tirage.
+
+    On REUTILISE `resolve_held_out` pour les refus plutot que de les recopier :
+    trois messages d'erreur maintenus en double auraient fini par diverger, et
+    c'est precisement dans ces messages que vit ce que la barriere a appris de
+    juillet.
+    """
+    prompts = resolve_held_out(path, count, seed=seed)
+    if not prompts:
+        return []
+    examples = load_held_out_examples(path, count, seed=seed)
+    if len(examples) != len(prompts):
+        raise HeldOutUnusable(
+            f"{len(examples)} exemples notables pour {len(prompts)} questions "
+            f"dans {path} : des lignes portent une question sans reponse de "
+            "reference. Les deux axes ne mesureraient plus le meme echantillon."
+        )
+    return examples
 
 
 def main(argv=None) -> int:
