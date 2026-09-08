@@ -2,7 +2,7 @@
 
 # backend/core/domain/services
 
-Couche **backend** - 93 fichiers, 15335 lignes.
+Couche **backend** - 94 fichiers, 15464 lignes.
 
 ## Fichiers
 
@@ -90,6 +90,7 @@ Couche **backend** - 93 fichiers, 15335 lignes.
 - `backend/core/domain/services/swarm_consensus.py` (387 l.)
 - `backend/core/domain/services/synopsis_translator.py` (41 l.)
 - `backend/core/domain/services/synthetic_promotion_service.py` (83 l.)
+- `backend/core/domain/services/text_index.py` (129 l.)
 - `backend/core/domain/services/translation_service.py` (54 l.)
 - `backend/core/domain/services/tree_of_thoughts_service.py` (359 l.)
 - `backend/core/domain/services/undercover_service.py` (443 l.)
