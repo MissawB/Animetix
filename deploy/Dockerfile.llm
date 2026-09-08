@@ -135,11 +135,37 @@ ARG OTAKU_ADAPTER_FILE=otaku-adapter.gguf
 # tag de base qui porterait un adaptateur ferait servir le fine-tune sous le nom
 # de la base, et le retour arrière par bascule de `LLM_MODEL_NAME` ne reviendrait
 # nulle part.
+# LE PULL SE REPREND, PARCE QU'IL ECHOUE POUR DE VRAI.
+#
+# Mesure le 2026-09-08, premier build reel de cette image : le blob de 16 Go de
+# `qwen3.8:27b` a rendu `max retries exceeded` apres 26 min 37 s, le debit etant
+# tombe de 10 a 4,7 Mo/s. Ce n'est pas une panne de recette -- c'est ce qu'un
+# telechargement de 17,7 Go fait de temps en temps, et le build entier mourait
+# avec lui.
+#
+# `ollama pull` REPREND un blob partiel : une nouvelle tentative ne recommence
+# pas de zero.
+#
+# LE `return 1` FINAL EST LOAD-BEARING. Une boucle `for` qui s'epuise sort en 0
+# -- c'est le statut du dernier `sleep` -- donc sans lui, cinq echecs
+# consecutifs laisseraient la chaine `&&` continuer vers un `ollama create` sur
+# un modele absent. Le garde
+# tests/deploy/test_llm_model_tag_is_baked.py::test_the_pull_retry_fails_loudly
+# le tient.
 RUN ollama serve & \
     OLLAMA_PID=$!; \
     for _ in $(seq 1 30); do ollama list >/dev/null 2>&1 && break; sleep 1; done; \
-    ollama pull "$OLLAMA_MODEL" \
-    && ollama pull "$GUARDRAIL_MODEL" \
+    _pull() { \
+      for tentative in 1 2 3 4 5; do \
+        ollama pull "$1" && return 0; \
+        echo "AVERTISSEMENT: pull de $1 echoue ($tentative/5), reprise dans 15 s" >&2; \
+        sleep 15; \
+      done; \
+      echo "ERREUR: pull de $1 abandonne apres 5 tentatives." >&2; \
+      return 1; \
+    }; \
+    _pull "$OLLAMA_MODEL" \
+    && _pull "$GUARDRAIL_MODEL" \
     && { printf 'PARAMETER num_ctx 4096\n'; \
          printf 'PARAMETER stop "<|im_start|>"\nPARAMETER stop "<|im_end|>"\n'; \
          printf 'TEMPLATE """{{ if .System }}<|im_start|>system\n{{ .System }}<|im_end|>\n{{ end }}{{ if .Prompt }}<|im_start|>user\n{{ .Prompt }}<|im_end|>\n{{ end }}<|im_start|>assistant\n{{ .Response }}<|im_end|>\n"""\n'; \

@@ -180,3 +180,39 @@ def test_the_adapter_is_fetched_from_the_promoted_repo():
         "l'image tire son adaptateur de la QUARANTAINE : ce depot contient des "
         "artefacts qu'aucune barriere n'a acceptes."
     )
+
+
+def test_the_pull_retries_because_it_really_fails():
+    """MESURE, pas prudence : le premier build reel (2026-09-08) est mort sur
+    `max retries exceeded` apres 26 min 37 s, le blob de 16 Go de qwen3.8:27b
+    ayant vu son debit tomber de 10 a 4,7 Mo/s. C'est ce qu'un telechargement
+    de 17,7 Go fait de temps en temps."""
+    assert "_pull()" in DOCKERFILE_TEXT, "le pull ne se reprend plus"
+    assert '_pull "$OLLAMA_MODEL"' in DOCKERFILE_TEXT
+    assert '_pull "$GUARDRAIL_MODEL"' in DOCKERFILE_TEXT
+    assert (
+        'ollama pull "$OLLAMA_MODEL" \\' not in DOCKERFILE_TEXT
+    ), "un pull direct subsiste a cote de la version qui se reprend"
+
+
+def test_the_pull_retry_fails_loudly():
+    """LE `return 1` EST LOAD-BEARING.
+
+    Une boucle `for` qui s'epuise sort en 0 -- c'est le statut du dernier
+    `sleep`. Sans le `return 1`, cinq echecs consecutifs laisseraient la chaine
+    `&&` continuer vers un `ollama create` sur un modele ABSENT, et l'image se
+    construirait autour d'un tag qui n'existe pas. C'est exactement la panne
+    que ce fichier existe pour empecher, deplacee d'un cran.
+    """
+    body = DOCKERFILE_TEXT[
+        DOCKERFILE_TEXT.index("_pull() {") : DOCKERFILE_TEXT.index(
+            '_pull "$OLLAMA_MODEL"'
+        )
+    ]
+    assert "return 1" in body, (
+        "la fonction de reprise ne signale pas son epuisement : cinq echecs "
+        "seraient indiscernables d'un succes."
+    )
+    assert body.index("return 0") < body.index(
+        "return 1"
+    ), "le succes doit sortir AVANT la ligne d'echec"

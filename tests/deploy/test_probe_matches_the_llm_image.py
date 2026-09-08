@@ -685,8 +685,14 @@ def test_the_probe_no_longer_keeps_a_second_copy_of_the_recipe():
 
 def test_the_dockerfile_still_pulls_before_it_creates():
     """Le motif de référence. S'il change dans l'image, le test suivant
-    n'épingle plus rien de réel."""
-    pull = DOCKERFILE_TEXT.index('ollama pull "$OLLAMA_MODEL"')
+    n'épingle plus rien de réel.
+
+    Depuis le 2026-09-08 le pull passe par `_pull`, une fonction qui REPREND :
+    le premier build réel est mort sur `max retries exceeded` après 26 min 37 s
+    de téléchargement du blob de 16 Go. Ce test épingle l'ORDRE, pas la forme
+    de l'appel — c'est l'ordre qui porte le sens, et `ollama create` sur une
+    base absente échoue après tout le reste."""
+    pull = DOCKERFILE_TEXT.index('_pull "$OLLAMA_MODEL"')
     create = DOCKERFILE_TEXT.index('ollama create "$OLLAMA_MODEL"')
     assert pull < create
 
