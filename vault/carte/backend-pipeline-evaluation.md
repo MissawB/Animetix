@@ -2,14 +2,14 @@
 
 # backend/pipeline/evaluation
 
-Couche **backend** - 5 fichiers, 1383 lignes.
+Couche **backend** - 5 fichiers, 1504 lignes.
 
 ## Fichiers
 
 - `backend/pipeline/evaluation/compare_models_wandb.py` (227 l.)
 - `backend/pipeline/evaluation/drift_detection.py` (79 l.)
 - `backend/pipeline/evaluation/eval_ragas.py` (330 l.)
-- `backend/pipeline/evaluation/regression_benchmark.py` (373 l.)
+- `backend/pipeline/evaluation/regression_benchmark.py` (494 l.)
 - `backend/pipeline/evaluation/synthetic_gold_generator.py` (374 l.)
 
 ## Depend de

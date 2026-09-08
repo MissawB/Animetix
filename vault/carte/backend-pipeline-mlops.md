@@ -2,7 +2,7 @@
 
 # backend/pipeline/mlops
 
-Couche **backend** - 31 fichiers, 7937 lignes.
+Couche **backend** - 31 fichiers, 7952 lignes.
 
 ## Fichiers
 
@@ -15,7 +15,7 @@ Couche **backend** - 31 fichiers, 7937 lignes.
 - `backend/pipeline/mlops/fandom_lore_scraper.py` (300 l.)
 - `backend/pipeline/mlops/finetuning_dataset.py` (871 l.)
 - `backend/pipeline/mlops/french_market_db.py` (24 l.)
-- `backend/pipeline/mlops/graph_community_partitioner.py` (466 l.)
+- `backend/pipeline/mlops/graph_community_partitioner.py` (481 l.)
 - `backend/pipeline/mlops/graph_healer.py` (87 l.)
 - `backend/pipeline/mlops/index_otaku_knowledge.py` (305 l.)
 - `backend/pipeline/mlops/japanese_market_db.py` (326 l.)
