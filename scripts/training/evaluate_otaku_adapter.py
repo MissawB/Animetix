@@ -159,6 +159,19 @@ def build_request_body(model: str, prompt: str) -> dict:
         "prompt": prompt,
         "system": SYSTEM_FR,
         "stream": False,
+        # `think: False` -- ET C'EST LE TEMOIN QU'IL SAUVE.
+        #
+        # La famille Qwen3 raisonne : `/api/generate` met la sortie dans
+        # `thinking` et laisse `response` VIDE tant que le raisonnement n'est
+        # pas fini. Avec `num_predict: 200`, le stock brulait ses 200 jetons a
+        # reflechir et rendait une chaine vide.
+        #
+        # Mesure sur le job 6a9fbcba (2026-09-08) : le temoin a rendu TROIS
+        # reponses vides sur trois, marque 0/3, et le fine-tune 3/3. Le GO
+        # etait donc rendu contre un modele qu'on n'avait jamais laisse
+        # parler. Le fine-tune, lui, repondait -- il a ete entraine a repondre
+        # directement.
+        "think": False,
         "options": {"num_predict": 200, "temperature": 0, "seed": 0},
     }
 
@@ -171,7 +184,15 @@ def ask(base_url: str, model: str, prompt: str) -> str:
         headers={"Content-Type": "application/json"},
     )
     with urllib.request.urlopen(req, timeout=180) as res:
-        return json.load(res).get("response", "")
+        payload = json.load(res)
+    answer = payload.get("response", "")
+    if answer.strip():
+        return answer
+    # REPLI SUR `thinking`. Si un modele ignore `think: False` -- ou si une
+    # version d'Ollama cesse de l'honorer -- tout ce qu'il a produit est la.
+    # Mieux vaut mesurer un raisonnement que mesurer du vide : le vide passe
+    # les regles comparatives du verdict sans rien dire.
+    return payload.get("thinking", "") or answer
 
 
 def score_corruption(base_url: str, model: str, prompts: list[str]) -> int:
@@ -266,6 +287,24 @@ def corruption_margin(total_responses: int) -> int:
     return max(1, math.ceil(_MARGIN_SIGMAS * sigma))
 
 
+def mute_probes(model: str, answers: list) -> list:
+    """Les sondes ou `model` n'a RIEN dit. Une comparaison a du silence n'en
+    est pas une.
+
+    POURQUOI CE CONTROLE EXISTE -- job 6a9fbcba, 2026-09-08. Le temoin a rendu
+    trois reponses vides sur trois. Les trois regles de `verdict` ont alors ete
+    satisfaites, dont DEUX par vacuite :
+
+        ft_ok < stock_ok        ->  3 < 0, faux : le muet marque zero
+        divergent_probes <= 0   ->  3 > 0 : diverger d'un silence est gratuit
+
+    et "stock : 0/43 corrompues" etait le meme artefact -- une chaine vide ne
+    porte aucun motif de corruption. La barriere n'avait aucun controle sur la
+    VIVACITE de son propre temoin, et rendait donc un GO qui ne comparait rien.
+    """
+    return [index for index, answer in enumerate(answers) if not (answer or "").strip()]
+
+
 def verdict(
     stock_ok: int,
     stock_bad: int,
@@ -356,6 +395,28 @@ def main(argv: list[str] | None = None) -> int:
 
     print("== stock ==")
     stock_ok, stock_probe_bad, stock_answers = score(args.base_url, args.stock)
+
+    # LE TEMOIN DOIT PARLER, et on le verifie AVANT d'interroger le fine-tune :
+    # inutile de payer la moitie restante d'une comparaison qui ne comparera
+    # rien. Code 2 -- panne de HARNAIS -- et surtout pas 1 : un NO-GO dit que
+    # l'adaptateur a ete juge, celui-ci dit qu'il ne l'a pas ete.
+    muets = mute_probes(args.stock, stock_answers)
+    if muets:
+        print(
+            f"ERREUR: le temoin {args.stock} n'a rien repondu sur "
+            f"{len(muets)}/{len(stock_answers)} sondes (indices {muets}).\n"
+            "  Une comparaison a du silence n'en est pas une : le temoin muet "
+            "marque zero, donc `ft_ok < stock_ok` et le controle de divergence "
+            "passent tous deux SANS RIEN MESURER.\n"
+            "  Piste connue : la famille Qwen3 raisonne, et `/api/generate` "
+            "laisse `response` vide tant que le raisonnement dure. La requete "
+            "pose deja `think: False` ; si le modele l'ignore, augmenter "
+            "`num_predict` ou verifier le TEMPLATE du tag "
+            f"(`ollama show {args.stock} --modelfile`).",
+            file=sys.stderr,
+        )
+        return 2
+
     stock_bad = stock_probe_bad + score_corruption(args.base_url, args.stock, held_out)
     print("== fine-tune ==")
     ft_ok, ft_probe_bad, ft_answers = score(args.base_url, args.finetune)

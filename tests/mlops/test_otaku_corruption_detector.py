@@ -419,3 +419,93 @@ def test_the_margin_can_never_tolerate_a_large_share_of_the_responses():
             f"tolererait que le fine-tune soit corrompu sur "
             f"{100 * margin / total:.0f} % de reponses de plus que le stock."
         )
+
+
+# ---------------------------------------------------------------------------
+# LE TEMOIN DOIT PARLER
+#
+# Job 6a9fbcba (2026-09-08) : le temoin a rendu TROIS reponses vides sur trois.
+# Les trois regles du verdict ont ete satisfaites, dont deux par vacuite --
+# `ft_ok < stock_ok` devient `3 < 0`, et diverger d'un silence est gratuit. Le
+# GO ne comparait rien.
+# ---------------------------------------------------------------------------
+
+from scripts.training.evaluate_otaku_adapter import mute_probes  # noqa: E402
+
+
+def test_a_silent_witness_is_detected():
+    assert mute_probes("stock", ["", "  ", "\n"]) == [0, 1, 2]
+
+
+def test_a_single_silent_probe_is_enough():
+    """Une sonde sans reponse est une sonde qu'on ne peut pas comparer. La
+    tolerer laisserait le verdict porter sur un echantillon ampute sans le
+    dire."""
+    assert mute_probes("stock", ["une reponse", "", "une autre"]) == [1]
+
+
+def test_a_talking_witness_passes():
+    """Anti-vacuite : un controle qui refuserait tout serait pire que pas de
+    controle -- il rendrait la barriere inutilisable et finirait desactive."""
+    assert mute_probes("stock", ["Denji.", "Masashi Kishimoto.", "Sunrise."]) == []
+
+
+def test_the_request_disables_reasoning_mode():
+    """La famille Qwen3 met sa sortie dans `thinking` et laisse `response`
+    vide. Sans `think: False`, le stock brule ses 200 jetons a reflechir et
+    la barriere lit du vide -- ce qui est exactement arrive."""
+    body = build_request_body("qwen3.8:27b", "Qui a cree Naruto ?")
+    assert body.get("think") is False, (
+        "la requete ne desactive plus le raisonnement : le temoin rendra de "
+        "nouveau des reponses vides."
+    )
+
+
+def test_the_answer_falls_back_to_thinking_when_response_is_empty(monkeypatch):
+    """Si un modele ignore `think: False` -- ou si Ollama cesse de l'honorer --
+    tout ce qu'il a produit est dans `thinking`. Mieux vaut mesurer un
+    raisonnement que mesurer du vide : le vide traverse les regles
+    comparatives sans rien dire."""
+    import contextlib
+    import io
+    import json as _json
+
+    from scripts.training import evaluate_otaku_adapter as ev
+
+    class _Res(io.BytesIO):
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+    def fake_urlopen(req, timeout=None):
+        return _Res(_json.dumps({"response": "", "thinking": "je reflechis"}).encode())
+
+    monkeypatch.setattr(ev.urllib.request, "urlopen", fake_urlopen)
+    with contextlib.suppress(Exception):
+        pass
+    assert ev.ask("http://x", "m", "p") == "je reflechis"
+
+
+def test_the_answer_prefers_response_over_thinking(monkeypatch):
+    """Le repli ne doit pas VOLER la reponse quand elle existe."""
+    import io
+    import json as _json
+
+    from scripts.training import evaluate_otaku_adapter as ev
+
+    class _Res(io.BytesIO):
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+    def fake_urlopen(req, timeout=None):
+        return _Res(
+            _json.dumps({"response": "la reponse", "thinking": "du bruit"}).encode()
+        )
+
+    monkeypatch.setattr(ev.urllib.request, "urlopen", fake_urlopen)
+    assert ev.ask("http://x", "m", "p") == "la reponse"
