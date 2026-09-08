@@ -2736,6 +2736,9 @@
     "title": "Hybrid Control"
   },
   "reader": {
+    "mode_traditional": "Traditional",
+    "mode_translate": "Translation",
+    "mode_webtoon": "Webtoon",
     "translate_action": "Translate this page",
     "translate_balance": "Balance: {{balance}} Bx",
     "translate_cost": "Cost: {{cost}} Bx",
@@ -3204,8 +3207,7 @@
       "subtitle": "One target, multiple ways to find it.",
       "title": "DAILY CHALLENGES"
     }
-  }
-,
+  },
   "seo": {
     "_fallback": {
       "default": "Animetix explores Japanese animation through games, a knowledge graph and open artificial intelligence.",

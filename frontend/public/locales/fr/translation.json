@@ -2736,6 +2736,9 @@
     "title": "Contrôle Hybride"
   },
   "reader": {
+    "mode_traditional": "Traditionnel",
+    "mode_translate": "Traduction",
+    "mode_webtoon": "Webtoon",
     "translate_action": "Traduire cette page",
     "translate_balance": "Solde : {{balance}} Bx",
     "translate_cost": "Coût : {{cost}} Bx",
@@ -3204,8 +3207,7 @@
       "subtitle": "Une seule cible, plusieurs façons de la débusquer.",
       "title": "DÉFIS DU JOUR"
     }
-  }
-,
+  },
   "seo": {
     "_fallback": {
       "default": "Animetix explore l'animation japonaise par le jeu, le graphe de connaissances et l'intelligence artificielle ouverte.",

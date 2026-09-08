@@ -1,11 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import { useReaderStore, type ImageWidth } from '../stores/useReaderStore';
+import { useTranslation } from 'react-i18next';
+import { useReaderStore, type ImageWidth, type ReaderMode } from '../stores/useReaderStore';
 import { WebtoonMode } from './modes/WebtoonMode';
 import { TraditionalMode } from './modes/TraditionalMode';
 import { TranslateMode } from './modes/TranslateMode';
 import { Layout, Scroll, Sparkles, Settings as SettingsIcon, X } from 'lucide-react';
 
 export const MangaReader: React.FC = () => {
+  const { t } = useTranslation();
   const {
     mode,
     setMode,
@@ -77,6 +79,16 @@ export const MangaReader: React.FC = () => {
     translate: <Sparkles className="w-4 h-4" />,
   };
 
+  // Les libelles sont traduits, l'identifiant de mode ne l'est jamais : `m`
+  // sert de cle de store et de valeur de `setMode`, il ne doit pas atteindre
+  // l'ecran. Le selecteur rendait `{m}` tel quel, donc « webtoon »,
+  // « traditional » et « translate » s'affichaient bruts dans les deux langues.
+  const modeLabels: Record<ReaderMode, string> = {
+    webtoon: t('reader.mode_webtoon', 'Webtoon'),
+    traditional: t('reader.mode_traditional', 'Traditionnel'),
+    translate: t('reader.mode_translate', 'Traduction'),
+  };
+
   return (
     <div className="w-full h-full flex flex-col relative">
       <div className="flex justify-center items-center gap-4 mb-12 relative">
@@ -102,7 +114,7 @@ export const MangaReader: React.FC = () => {
               }`}
             >
               {modeIcons[m]}
-              {m}
+              {modeLabels[m]}
             </button>
           ))}
         </div>
