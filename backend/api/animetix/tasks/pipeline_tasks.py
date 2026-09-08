@@ -179,21 +179,19 @@ def run_daily_ingestion_workflow():
     except Exception as e:
         logger.error(f"❌ Error in Enrichment Scrapers: {e}", exc_info=True)
 
-    # 8. Sync Neo4j Graph
-    try:
-        import neo4j_sync  # noqa: E402
-
-        logger.info("Syncing Anime to Graph DB...")
-        neo4j_sync.run_sync_type_to_graph("Anime")
-        logger.info("Syncing Manga to Graph DB...")
-        neo4j_sync.run_sync_type_to_graph("Manga")
-        logger.info("Syncing Characters to Graph DB...")
-        neo4j_sync.run_sync_type_to_graph("Character")
-        logger.info("Syncing Games to Graph DB...")
-        neo4j_sync.run_sync_type_to_graph("Game")
-        logger.info("✅ Neo4j Sync Complete.")
-    except Exception as e:
-        logger.error(f"❌ Error in Neo4j Sync: {e}", exc_info=True)
+    # 8. (RETIRÉE le 2026-09-08) La synchronisation du graphe Neo4j vivait ici,
+    # en DERNIÈRE position — et n'a donc jamais été atteinte : ce workflow
+    # n'a jamais dépassé le raffinement des personnages avant son délai d'une
+    # heure. C'est l'une des trois raisons pour lesquelles le graphe est resté
+    # vide depuis toujours (les deux autres : un chemin faux d'un niveau, et un
+    # catalogue absent qui rendait 0 en silence — corrigées dans
+    # `pipeline/neo4j_sync.py`).
+    #
+    # Elle vit désormais dans sa propre commande, exécutable seule :
+    #     python manage.py sync_graph
+    # qui refuse de rendre la main en succès sur une base injoignable ou sur
+    # zéro nœud écrit. Ne PAS la remettre ici : ce job est de surcroît en pause
+    # depuis le 2026-09-07 pour son coût GPU.
 
     logger.info("🎉 Daily Ingestion Workflow Finished.")
     return "SUCCESS"
@@ -241,16 +239,31 @@ def run_daily_maintenance_workflow():
     except Exception as e:
         logger.error(f"❌ Error in Continuous Pretraining: {e}", exc_info=True)
 
-    # 3. Fine-tuning Instruction Dataset generation & Expert training
+    # 3. Fine-tuning Instruction Dataset generation
+    #
+    # `train_expert_model.run_expert_training()` a été RETIRÉ d'ici le
+    # 2026-09-08, et ce n'était pas un réglage à ajuster. Il charge un 7B
+    # (`unsloth/DeepSeek-R1-Distill-Qwen-7B`) pour un QLoRA avec `SFTTrainer`,
+    # `peft` et bf16/fp16, dans un conteneur **2 vCPU / 4 Gio sans GPU** : il ne
+    # peut structurellement pas aboutir.
+    #
+    # Ce qu'il coûtait, mesuré sur les logs de la nuit du 8 septembre : la carte
+    # du monde était bien produite (étape 0, 03:06), puis
+    # `Container terminated on signal 9` dans `datasets` `.map()`. **Un SIGKILL
+    # n'est pas rattrapé par le `try/except` qui enveloppe chaque étape**, donc
+    # les étapes 4 à 7 ne tournaient jamais — l'ordre est la seule protection,
+    # et il ne protégeait que ce qui passait avant.
+    #
+    # La génération du dataset reste : elle est bon marché et son produit sert
+    # au réentraînement, le jour où un GPU sera disponible (cf. TODO, item
+    # « Fine-tune otaku »).
     try:
-        from mlops import finetuning_dataset, train_expert_model  # noqa: E402
+        from mlops import finetuning_dataset  # noqa: E402
 
         logger.info("Generating fine-tuning instruction dataset...")
         finetuning_dataset.run_generate_instruction_dataset()
-        logger.info("Triggering expert model training...")
-        train_expert_model.run_expert_training()
     except Exception as e:
-        logger.error(f"❌ Error in Expert Model Training: {e}", exc_info=True)
+        logger.error(f"❌ Error in fine-tuning dataset generation: {e}", exc_info=True)
 
     # 4. Latent Space Visualisation
     try:
