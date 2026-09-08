@@ -1,0 +1,100 @@
+import '@testing-library/jest-dom';
+import React from 'react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import MangaLabPage from '../MangaLabPage';
+import { apiClient } from '../../../utils/apiClient';
+
+vi.mock('../../../utils/apiClient', () => ({ apiClient: vi.fn() }));
+const mockedApiClient = vi.mocked(apiClient);
+
+/**
+ * `MangaLabPage` n'avait AUCUN fichier de test, alors que son interface
+ * d'erreur est neuve et porte une distinction que le backend construit
+ * exprès : un **503** signifie « pas de bug, juste aucun brain servi », un
+ * autre code signifie une vraie panne. L'ecran doit refleter cette difference.
+ *
+ * Ce qu'il ne doit SURTOUT pas faire, et que rien n'empechait : afficher la
+ * cle technique. Le backend rend `{"error": "cleaning_unavailable"}` -- une
+ * cle, pas un message -- et `apiClient` la toasterait telle quelle sans le
+ * `skipToast` que la page pose.
+ */
+const renderPage = () => {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={qc}>
+      <MangaLabPage />
+    </QueryClientProvider>,
+  );
+};
+
+/** L'erreur telle que `apiClient` la construit : un `Error` porteur d'un `status`. */
+const erreurHttp = (status: number) => {
+  const error = new Error('cleaning_unavailable') as Error & { status?: number };
+  error.status = status;
+  return error;
+};
+
+const deposerUneImage = async () => {
+  const user = userEvent.setup();
+  const fichier = new File(['x'], 'planche.png', { type: 'image/png' });
+  const entree = document.querySelector<HTMLInputElement>('input[type="file"]');
+  if (!entree) throw new Error("la page doit offrir un depot d'image");
+  await user.upload(entree, fichier);
+  return user;
+};
+
+describe('MangaLabPage — interface d’erreur', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('affiche le message DÉDIÉ quand le service est indisponible (503)', async () => {
+    mockedApiClient.mockRejectedValue(erreurHttp(503));
+    renderPage();
+
+    const user = await deposerUneImage();
+    await user.click(screen.getByRole('button', { name: /nettoyer|clean/i }));
+
+    const alerte = await screen.findByRole('alert');
+    expect(alerte).toHaveTextContent(/indisponible/i);
+  });
+
+  it('n’affiche JAMAIS la clé technique du backend', async () => {
+    // `cleaning_unavailable` est une cle, pas un message : la montrer serait
+    // une fuite d'implementation dans l'interface.
+    mockedApiClient.mockRejectedValue(erreurHttp(503));
+    renderPage();
+
+    const user = await deposerUneImage();
+    await user.click(screen.getByRole('button', { name: /nettoyer|clean/i }));
+
+    await screen.findByRole('alert');
+    expect(screen.queryByText(/cleaning_unavailable/)).toBeNull();
+  });
+
+  it('distingue une vraie panne (500) de l’indisponibilité', async () => {
+    // Sans cette assertion, afficher le message « indisponible » pour TOUTE
+    // erreur satisferait le premier test, et l'ecran mentirait sur la cause.
+    mockedApiClient.mockRejectedValue(erreurHttp(500));
+    renderPage();
+
+    const user = await deposerUneImage();
+    await user.click(screen.getByRole('button', { name: /nettoyer|clean/i }));
+
+    const alerte = await screen.findByRole('alert');
+    expect(alerte).toHaveTextContent(/erreur est survenue|error occurred/i);
+    expect(alerte).not.toHaveTextContent(/indisponible/i);
+  });
+
+  it('n’affiche aucune alerte tant que rien n’a échoué', async () => {
+    mockedApiClient.mockResolvedValue({ status: 'success', image: 'QUJD' });
+    renderPage();
+
+    await deposerUneImage();
+
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+  });
+});
