@@ -141,6 +141,8 @@ graph LR
 **Explanation:**
 When the business layer requests an AI generation (chat, image synthesis, voice generation, document reranking), it calls the `FallbackInferenceAdapter`, which walks its chain until one engine answers. Each GPU image explicitly refuses the other's routes rather than dialing an endpoint nothing listens on — that flag, `SERVES_TEXT`, is what makes a misrouted call fail loudly instead of hanging.
 
+> ⚠️ **The diagram above is the design, not production** (measured 2026-09-07). `animetix-llm` does not exist: the box on the left is served, today, by `animetix-brain` itself, because production runs a brain image built two days before the split and therefore still carrying Ollama. Both arrows land on the same L4.
+
 > **Do not read `/health` as proof a model is served.** A prior incident had `/health` reporting `online` while every generation returned 404, because the served tag was pinned in the deployment manifest and had drifted from what the image actually baked. The smoke test now asserts that the served tag is **registered**, not merely that an HTTP code came back.
 
 ---

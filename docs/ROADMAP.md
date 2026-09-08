@@ -75,7 +75,7 @@ gantt
 *   **Cost Containment & Webhook**: a billing webhook can shut down GPU services at a budget cap. Note what it does *not* do: it caps the ceiling, it does not stop the service being woken repeatedly — which is what actually produced the August cost incident.
 
 #### August-September 2026 — what was actually delivered
-*   **Brain/LLM split (2026-08-26):** text generation extracted out of `animetix-brain` into a second GPU service, `animetix-llm`. Each image now refuses the other's routes via `SERVES_TEXT`.
+*   **Brain/LLM split (2026-08-26) — written, *not* shipped:** text generation was extracted out of `animetix-brain` into a second GPU service, `animetix-llm`, each image refusing the other's routes via `SERVES_TEXT`. Verified 2026-09-07: the image was never built and the service never deployed, so production still runs one GPU service that does everything. This line previously claimed it as delivered; it belongs under *planned*, not *delivered*.
 *   **Manga multi-source:** a catalogue entry can be linked to several sources with exactly one active; source switching preserves read state and drops the page position; chapter counts are fetched without switching.
 *   **Local Suwayomi catalog mirror:** extensions, their sources and their icons are mirrored in our own database, so rendering no longer wakes the Suwayomi VM.
 *   **Crawler-facing rendering (2026-09-06/07):** the server now fills the SPA root with real prose composed from the page's own i18n keys — 14 pages, ~2 850 words FR / ~2 700 EN. Media detail pages moved to `noindex` and out of the sitemap.

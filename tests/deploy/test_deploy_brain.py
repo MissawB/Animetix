@@ -1,14 +1,14 @@
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
 from scripts.deploy.gcp.deploy_brain import main
+from tests.deploy.gcloud_fake import BRAIN_URL, gcloud_responder
 
 
 @patch("subprocess.run")
 def test_deploy_brain_calls_gcloud(mock_run):
-    # Mock de subprocess.run pour renvoyer des retours réussis
-    mock_run.return_value = MagicMock(
-        returncode=0, stdout="https://brain-url.run.app\n"
-    )
+    # `preflight_text_serving` lit un service en --format=json avant de
+    # construire : un stdout unique casserait sur json.loads.
+    mock_run.side_effect = gcloud_responder(brain_url=BRAIN_URL)
 
     # Exécute sans crash
     main()
@@ -34,9 +34,7 @@ def test_deploy_brain_calls_gcloud(mock_run):
 
 @patch("subprocess.run")
 def test_deploy_brain_sets_explicit_scaling_bounds(mock_run):
-    mock_run.return_value = MagicMock(
-        returncode=0, stdout="https://brain-url.run.app\n"
-    )
+    mock_run.side_effect = gcloud_responder(brain_url=BRAIN_URL)
 
     main()
 

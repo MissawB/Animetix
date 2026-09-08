@@ -616,6 +616,17 @@ jobs:
         service_account: ${{ vars.SERVICE_ACCOUNT_EMAIL }}
     - name: Set up Cloud SDK
       uses: google-github-actions/setup-gcloud@77e7a554d41e2ee56fc945c52dfd3f33d12def9a # v2.1.4
+    - name: Refuse to rebuild if it would kill text generation
+      # The brain image does not set SERVES_TEXT, so it refuses /generate and
+      # /moderate. While any workload still points LLM_API_URL at the brain,
+      # rebuilding it silently kills text and moderation in production: the
+      # deploy stays green and /health keeps answering, because /health does
+      # not depend on text. Measured on 2026-09-07: the served brain image
+      # predates the split by two days, so it still answers /generate.
+      #
+      # This runs BEFORE `builds submit` on purpose: the build takes ~2 h and
+      # is billed. Failing after would be paying to learn what we knew first.
+      run: python scripts/deploy/gcp/verify_text_serving.py
     - name: Build & push brain image (Cloud Build)
       # _BUILD_TARGET=brain: only the brain image. The gguf stages hit the
       # Docker cache when the model hasn't changed (~10 min vs 2 h cold).

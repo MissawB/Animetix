@@ -135,6 +135,8 @@ Text generation was **extracted out of the brain** in August 2026, so `BrainAPIA
 
 Each image **refuses the other's routes** via the `SERVES_TEXT` flag, rather than dialing an endpoint nothing listens on. A second, separate `BrainAPIAdapter` singleton is wired for moderation specifically, so the guardrail's small model does not occupy the 27B.
 
+> ⚠️ **This describes the code, not production** (measured 2026-09-07). `animetix-llm` has never been built or deployed: no `llm` package in Artifact Registry, no such Cloud Run service, and `LLM_API_URL` resolves to the **brain** on the web service and on all nine jobs. The brain image in production predates the split by two days, so it still carries Ollama and answers `/generate` — 999 times over seven days, all 200. Consequences: (1) rebuilding the brain from current code would 503 every generation and moderation, with a green deploy and a healthy `/health`, so `scripts/deploy/gcp/verify_text_serving.py` blocks that rebuild until a distinct service serves text; (2) deploying `animetix-llm` would **add** a second L4 (8 vCPU / 32 GiB against the brain's 4/16), so the split costs more, it does not save.
+
 > **The served model tag has exactly one source of truth**: `LLM_OLLAMA_MODEL` in [`core/utils/local_models.py`](../backend/core/utils/local_models.py), which the Dockerfile bakes. It is deliberately **not** pinned in `deployments.yaml`: pinning it there is precisely what once let the manifest drift from the image and return **404 on every generation while `/health` reported `online`**.
 
 ---
