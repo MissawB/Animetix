@@ -127,7 +127,7 @@ def head_sha(git_runner=_git) -> str:
     return git_runner("rev-parse", "HEAD").strip()
 
 
-def dirty_training_sources(git_runner=_git) -> list:
+def dirty_training_sources(git_runner=_git, extra_paths=()) -> list:
     """Les fichiers qui voyagent et qui diffèrent de HEAD.
 
     Volontairement restreint aux chemins qui partent dans le job : un
@@ -141,6 +141,12 @@ def dirty_training_sources(git_runner=_git) -> list:
         "--",
         "scripts/training",
         "scripts/deploy/huggingface/hf_job_entrypoint.py",
+        # `extra_paths` sert au lanceur de la BARRIERE : `hf jobs uv run`
+        # televerse le point d'entree depuis le DISQUE, donc un point d'entree
+        # modifie partirait sans que le SHA annonce le dise. Cette liste etait
+        # figee sur le seul point d'entree d'entrainement ; le second serait
+        # passe a travers.
+        *extra_paths,
     )
     return [line[3:].strip() for line in output.splitlines() if line.strip()]
 

@@ -381,13 +381,28 @@ def test_the_registered_modelfile_has_the_shape_the_image_bakes():
     block = _modelfile_block(code, "FINETUNE_MODELFILE")
     assert "FROM" in block
     assert "ADAPTER" in block
-    # Le cadre lui-même vit dans la fonction partagée (voir le test suivant) :
-    # c'est là qu'on va le lire, pas dans une copie.
+    # Le cadre lui-même vit dans scripts/training/ollama_modelfile.py, partagé
+    # avec le point d'entrée du job de barrière. On vérifie donc DEUX choses :
+    # que le shell y délègue, et que ce module produit bien le cadre complet.
     frame = re.search(
         r"^_modelfile_frame\(\) \{(?P<body>.*?)^\}", code, re.DOTALL | re.MULTILINE
     )
     assert frame, "le cadre commun n'est plus émis par une fonction"
-    recipe = frame.group("body")
+    # La DÉLÉGATION se vérifie dans le CORPS de la fonction, pas dans le
+    # fichier. Trouvé par mutation : remplacer l'appel par un `printf` laissait
+    # ce test vert, parce que la ligne qui DÉFINIT `MODELFILE_PY` subsistait
+    # plus haut. Un fichier qui mentionne la source unique n'est pas un fichier
+    # qui l'interroge.
+    body = frame.group("body")
+    assert "$MODELFILE_PY" in body and "--frame" in body, (
+        "le corps de `_modelfile_frame` n'appelle plus la source unique : le "
+        "shell a de nouveau sa propre copie du cadre, qui divergera de celle "
+        f"du job de barrière.\nCorps lu :{body}"
+    )
+    assert (
+        "printf" not in body
+    ), "le cadre est de nouveau écrit à la main dans ce shell."
+    recipe = chr(10).join(_register_frame())
     assert "PARAMETER num_ctx 4096" in recipe
     assert 'PARAMETER stop "<|im_start|>"' in recipe
     assert 'PARAMETER stop "<|im_end|>"' in recipe
@@ -509,9 +524,12 @@ def test_the_two_sides_differ_only_by_the_adapter_line():
     divergence-là plutôt que l'adaptateur."""
     code = _code_only(_read_or_fail(REGISTER))
 
-    assert code.count('TEMPLATE """') == 1, (
-        "le cadre ChatML est écrit plus d'une fois : les deux côtés de la "
-        "comparaison peuvent diverger sans qu'on le voie."
+    # Le cadre n'est plus écrit dans ce shell du tout : il est demandé à
+    # scripts/training/ollama_modelfile.py. Zéro copie ici, une seule là-bas.
+    assert code.count('TEMPLATE """') == 0, (
+        "le cadre ChatML est de nouveau écrit dans ce script : il existerait "
+        "en deux exemplaires avec celui du job de barrière, et les deux côtés "
+        "de la comparaison pourraient diverger sans qu'on le voie."
     )
     frame = re.search(r"^_modelfile_frame\(\)", code, re.MULTILINE)
     assert frame, "aucune fonction ne factorise le cadre commun"
@@ -734,13 +752,42 @@ def _dockerfile_frame() -> list[str]:
     return _printf_directives(DOCKERFILE_TEXT[start:end])
 
 
+MODELFILE_MODULE = ROOT / "scripts" / "training" / "ollama_modelfile.py"
+
+
+def _frame_lines(text: str) -> list[str]:
+    """Les lignes utiles d'un cadre rendu : ni `FROM`, ni `ADAPTER`, ni vide.
+
+    Même filtre que `_printf_directives`, pour que les deux côtés de la
+    comparaison soient réduits de la même façon."""
+    return [
+        line
+        for line in text.splitlines()
+        if line.strip() and not line.startswith(("FROM", "ADAPTER"))
+    ]
+
+
 def _register_frame() -> list[str]:
-    code = _read_or_fail(REGISTER)
-    match = re.search(
-        r"^_modelfile_frame\(\) \{(?P<body>.*?)^\}", code, re.DOTALL | re.MULTILINE
+    """Le cadre RÉELLEMENT ÉMIS par la source unique, pas une lecture de code.
+
+    Depuis le 2026-09-08 le cadre vit dans `scripts/training/ollama_modelfile.py`
+    et non plus dans une fonction shell : la barrière tourne aussi dans un job
+    GPU dont le point d'entrée est en Python (ce poste n'a que 8 Go de VRAM
+    pour un modèle de 17,7 Go), et deux copies auraient divergé en silence.
+
+    On l'EXÉCUTE au lieu de le lire. Une lecture de source vérifie qu'on a
+    écrit quelque chose ; l'exécuter vérifie ce que les deux consommateurs
+    reçoivent vraiment."""
+    namespace: dict = {}
+    exec(
+        compile(
+            MODELFILE_MODULE.read_text(encoding="utf-8"),  # noqa: S102
+            str(MODELFILE_MODULE),
+            "exec",
+        ),
+        namespace,
     )
-    assert match, "le cadre commun n'est plus émis par une fonction"
-    return _printf_directives(match.group("body"))
+    return _frame_lines(namespace["frame"]())
 
 
 def test_the_registration_frame_is_the_one_the_image_bakes():
