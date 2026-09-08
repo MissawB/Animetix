@@ -18,6 +18,7 @@ import {
   type LoreEntity,
   type WorldMapResponse,
 } from './loreCartography';
+import PlaceholderMapNotice from './PlaceholderMapNotice';
 import { Graticule, Plate } from './components/MapPlate';
 import { MapGuide } from './components/MapGuide';
 import { Modal } from '../../components/ui/Modal';
@@ -92,6 +93,11 @@ const LoreWorldMapPage: React.FC = () => {
   // rather than throwing (a malformed payload must not take the page down).
   const communities: LoreCommunity[] = useMemo(() => (Array.isArray(data) ? data : []), [data]);
   const generating = isGenerating(data);
+  // Le backend marque les communautés issues de son repli codé en dur. Servies
+  // sans le dire, elles se faisaient passer pour une analyse du catalogue
+  // (constaté en prod les 5 et 6 septembre 2026). `some` et non `every` : une
+  // seule communauté d'exemple suffit à rendre la carte non fiable.
+  const isPlaceholderMap = communities.some((c) => c.is_placeholder);
 
   const territories = useMemo(() => surveyMap(communities, VIEW), [communities, VIEW]);
   const entityCount = communities.reduce((n, c) => n + (c.entities?.length ?? 0), 0);
@@ -151,6 +157,7 @@ const LoreWorldMapPage: React.FC = () => {
               Une carte des univers d&apos;anime : les œuvres qui se ressemblent sont regroupées en
               territoires. Cliquez sur l&apos;un d&apos;eux pour découvrir ce qu&apos;il contient.
             </p>
+            {isPlaceholderMap && <PlaceholderMapNotice />}
             <span className="mt-6 block h-px bg-surface-text/10" aria-hidden />
           </header>
 

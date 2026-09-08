@@ -463,4 +463,19 @@ class GraphCommunityPartitioner:
             community.setdefault(
                 "themes", community["name"].replace("Communauté ", "").split(" & ")
             )
+            # Marque chaque communauté d'exemple, DANS l'élément et non à côté
+            # de la liste : le contrat avec le frontend est un tableau JSON
+            # (`generate_world_map` refuse d'en cacher autre chose, cf. le
+            # « e?.map is not a function » de prod), donc un drapeau global
+            # n'aurait nulle part où voyager.
+            #
+            # Sans ce marqueur, ce repli est indiscernable d'un vrai résultat :
+            # mesuré en prod les 5 et 6 septembre 2026, il atteignait le cache
+            # servi chaque nuit et `/graph/map/` présentait ces sept
+            # communautés inventées comme une analyse du catalogue, sous un
+            # titre annonçant une « vue macroscopique du Knowledge Graph ».
+            # Rien ne l'attrapait : le job journalise « 7 communities » et la
+            # sonde de prod valide « 7 communautés en cache » — le compte est
+            # le même pour sept vraies et sept fausses.
+            community["is_placeholder"] = True
         return self.communities

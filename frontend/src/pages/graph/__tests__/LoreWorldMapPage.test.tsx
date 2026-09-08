@@ -77,3 +77,41 @@ describe('LoreWorldMapPage', () => {
     });
   });
 });
+
+describe("LoreWorldMapPage — carte d'exemple", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  // Mesuré en production les 5 et 6 septembre 2026 : le graphe Neo4j n'étant
+  // pas peuplé, Louvain rend zéro communauté et le repli d'exemple atteint le
+  // cache servi. La page présentait alors sept communautés inventées comme une
+  // analyse du catalogue, sans rien dire. Le backend les marque désormais
+  // `is_placeholder` ; encore faut-il que le visiteur le lise.
+  it("avertit le visiteur quand la carte est une carte d'exemple", async () => {
+    mockedApiClient.mockResolvedValue([
+      {
+        id: 'community_dark_fantasy',
+        name: 'Communauté Dark Fantasy & Seinen',
+        summary: 'Un résumé codé en dur.',
+        entities: ['Berserk'],
+        is_placeholder: true,
+      },
+    ]);
+
+    renderPage();
+
+    expect(await screen.findByRole('status', { name: /exemple/i })).toBeInTheDocument();
+  });
+
+  it("n'avertit pas quand la carte est réelle", async () => {
+    mockedApiClient.mockResolvedValue([
+      { id: 'community_0', name: 'Communauté Anime', summary: 'Un résumé.', entities: ['Naruto'] },
+    ]);
+
+    renderPage();
+
+    expect(await screen.findAllByText('Communauté Anime')).not.toHaveLength(0);
+    expect(screen.queryByRole('status', { name: /exemple/i })).not.toBeInTheDocument();
+  });
+});

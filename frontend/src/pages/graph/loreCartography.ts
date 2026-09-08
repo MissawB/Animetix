@@ -33,6 +33,17 @@ export interface LoreCommunity {
   entities?: LoreEntity[];
   /** Tags/genres partagés qui définissent le regroupement (mis en avant côté UI). */
   themes?: string[];
+  /**
+   * Vrai quand cette communauté vient du repli d'exemple codé en dur du
+   * partitionneur, et non d'une analyse du graphe.
+   *
+   * Mesuré en production les 5 et 6 septembre 2026 : le graphe Neo4j n'étant
+   * pas peuplé, Louvain rendait zéro communauté chaque nuit et le repli
+   * atteignait le cache servi. La page présentait donc sept communautés
+   * inventées comme une analyse du catalogue. Le drapeau voyage DANS chaque
+   * élément parce que le contrat de l'endpoint est un tableau JSON.
+   */
+  is_placeholder?: boolean;
 }
 
 // The endpoint answers with EITHER the community list OR, while the map is being

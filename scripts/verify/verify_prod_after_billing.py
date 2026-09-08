@@ -484,6 +484,23 @@ def check_head_shape(report, base_url):
         report.fail("Canonical", f"{canonical} au lieu de {url}")
 
 
+def map_is_placeholder(payload):
+    """La carte servie vient-elle du repli d'exemple code en dur ?
+
+    Panne la plus trompeuse de ce script : elle rend 200, un corps valide ET un
+    tableau non vide. Mesure en prod les 5 et 6 septembre 2026 -- le graphe
+    Neo4j n'etant pas peuple, Louvain rendait zero communaute chaque nuit et
+    `_generate_mock_communities()` atteignait le cache servi. Le controle
+    annoncait « 7 communautes en cache », le meme verdict que pour sept vraies.
+
+    `any` et non `all` : une carte partiellement inventee n'est pas fiable.
+    """
+    return any(
+        isinstance(community, dict) and community.get("is_placeholder")
+        for community in payload
+    )
+
+
 def check_world_map(report, base_url):
     """202 = jamais generee (attendu le jour J), 200 + tableau = job passe."""
     status, body = _fetch(f"{base_url}{WORLD_MAP_PATH}")
@@ -501,10 +518,22 @@ def check_world_map(report, base_url):
     except ValueError:
         report.fail("Carte du monde", "200 mais reponse illisible")
         return
-    if isinstance(payload, list) and payload:
-        report.ok("Carte du monde", f"{len(payload)} communautes en cache")
-    else:
+    if not (isinstance(payload, list) and payload):
         report.fail("Carte du monde", "200 mais charge utile vide")
+        return
+    if map_is_placeholder(payload):
+        # `pending` et non `fail`, deliberement : le graphe a peupler est un
+        # chantier long, et le Report documente lui-meme qu'un rouge permanent
+        # finit par etre ignore. Ce qui comptait est qu'il ne dise plus `ok` --
+        # il certifiait du contenu fabrique.
+        report.pending(
+            "Carte du monde",
+            f"{len(payload)} communautes en cache, mais ce sont les communautes "
+            "D'EXEMPLE codees en dur : le graphe Neo4j n'est pas peuple, donc "
+            "Louvain rend zero communaute et le repli prend le relais",
+        )
+        return
+    report.ok("Carte du monde", f"{len(payload)} communautes en cache")
 
 
 class Report:
