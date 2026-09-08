@@ -41,6 +41,7 @@ qui a ete produit, et personne ne le verrait.
 import hashlib
 import os
 import pathlib
+import shutil
 import subprocess
 import sys
 import time
@@ -169,6 +170,28 @@ def _run(argv, **kwargs) -> subprocess.CompletedProcess:
     return done
 
 
+def ensure_zstd() -> None:
+    """`zstd`, que l'installateur d'Ollama exige et que l'image n'a pas.
+
+    MESURE, pas devine : le premier job de barriere (6a9fba87, 2026-09-08) est
+    mort ici en une minute, apres avoir verifie l'empreinte et telecharge les
+    artefacts. `ghcr.io/astral-sh/uv:python3.12-bookworm` ne porte pas zstd, et
+    l'installateur rend :
+
+        ERROR: This version requires zstd for extraction.
+
+    Idempotent, et c'est ce qui compte : on ne touche a apt QUE si l'outil
+    manque. Sur une image qui l'aurait deja -- ou qui n'aurait pas apt --
+    lancer `apt-get` sans raison ferait echouer un job qui pouvait tourner.
+    """
+    if shutil.which("zstd"):
+        print("  zstd : deja present", flush=True)
+        return
+    print("  zstd : absent, installation", flush=True)
+    _run(["apt-get", "update", "-qq"])
+    _run(["apt-get", "install", "-y", "--no-install-recommends", "zstd"])
+
+
 def install_ollama(version: str) -> None:
     """Installe la version EPINGLEE, celle que l'image de service bake.
 
@@ -178,6 +201,7 @@ def install_ollama(version: str) -> None:
     que celui qui le servira mesurerait un autre systeme.
     """
     print(f"== Ollama {version} ==", flush=True)
+    ensure_zstd()
     _run(
         ["sh", "-c", "curl -fsSL https://ollama.com/install.sh | sh"],
         env=dict(os.environ, OLLAMA_VERSION=version),

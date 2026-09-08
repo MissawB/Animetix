@@ -344,3 +344,37 @@ def test_the_barrier_launcher_actually_passes_that_extra_path():
     source = LAUNCHER.read_text(encoding="utf-8")
     assert "extra_paths=" in source
     assert "barrier_job_entrypoint.py" in source.split("extra_paths=", 1)[1][:200]
+
+
+# --- zstd : la dependance que l'image n'a pas -------------------------------
+
+
+def test_zstd_is_installed_before_ollama(monkeypatch):
+    """MESURE : le premier job de barriere (6a9fba87, 2026-09-08) est mort
+    ici en une minute. `ghcr.io/astral-sh/uv:python3.12-bookworm` ne porte pas
+    zstd, et l'installateur d'Ollama rend
+    `ERROR: This version requires zstd for extraction`.
+
+    L'ORDRE est la garantie : installer zstd APRES coup ne repare rien."""
+    barrier = _module(BARRIER)
+    calls = []
+    barrier._run = lambda argv, **kw: calls.append(list(argv))
+    barrier.shutil = types.SimpleNamespace(which=lambda name: None)
+    barrier.install_ollama("0.32.15")
+    flat = [" ".join(call) for call in calls]
+    assert any("zstd" in line for line in flat), f"zstd n'est jamais installe : {flat}"
+    zstd = next(i for i, line in enumerate(flat) if "install -y" in line)
+    ollama = next(i for i, line in enumerate(flat) if "ollama.com/install.sh" in line)
+    assert zstd < ollama, f"zstd est installe APRES Ollama, donc trop tard : {flat}"
+
+
+def test_zstd_installation_is_skipped_when_already_present():
+    """Idempotent, et ce n'est pas du confort : sur une image qui porte deja
+    zstd -- ou qui n'a pas apt -- lancer `apt-get` sans raison ferait echouer
+    un job qui pouvait tourner."""
+    barrier = _module(BARRIER)
+    calls = []
+    barrier._run = lambda argv, **kw: calls.append(list(argv))
+    barrier.shutil = types.SimpleNamespace(which=lambda name: "/usr/bin/zstd")
+    barrier.ensure_zstd()
+    assert calls == [], f"apt-get lance alors que zstd est present : {calls}"
