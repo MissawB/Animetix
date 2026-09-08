@@ -7,8 +7,15 @@ from tqdm import tqdm
 # Logger
 logger = logging.getLogger("animetix." + __name__)
 
-# Chemins des catalogues clean
-BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+# Chemins des catalogues clean.
+#
+# TROIS niveaux, pas deux : ce fichier est `backend/pipeline/neo4j_sync.py`,
+# donc deux `dirname` donnaient `<repo>/backend` et le module cherchait ses
+# catalogues dans `backend/data/processed/` — un répertoire qui existe et qui
+# est VIDE. Les catalogues versionnés vivent à la racine, `data/processed/`
+# (5,5 Mo rien que pour les animes). Corrigé le 2026-09-08 ; c'est l'une des
+# trois raisons pour lesquelles le graphe Neo4j n'a jamais reçu un seul nœud.
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 ANIME_DB = os.path.join(BASE_DIR, "data", "processed", "clean_root_animes.json")
 MANGA_DB = os.path.join(BASE_DIR, "data", "processed", "clean_root_mangas.json")
 CHAR_DB = os.path.join(BASE_DIR, "data", "processed", "filtered_characters.json")
@@ -42,8 +49,16 @@ def run_sync_type_to_graph(media_type: str, neo4j_res=None):
 
     db_path = file_map.get(media_type)
     if not db_path or not os.path.exists(db_path):
-        logger.warning(f"⚠️ Source file for {media_type} not found.")
-        return 0
+        # LÈVE, au lieu du `logger.warning` + `return 0` d'avant. Cette valeur
+        # de retour n'était lue par personne : l'appelant enchaînait sur
+        # « ✅ Neo4j Sync Complete », donc le workflow annonçait un succès pour
+        # zéro nœud synchronisé, chaque nuit, sans que rien ne le signale.
+        # Les catalogues sont versionnés : leur absence est une erreur de
+        # configuration, pas un cas de fonctionnement normal.
+        raise FileNotFoundError(
+            f"Catalogue introuvable pour {media_type} : {db_path!r}. "
+            f"Les catalogues attendus vivent dans {os.path.join(BASE_DIR, 'data', 'processed')}."
+        )
 
     sync_count = 0
     with open(db_path, "r", encoding="utf-8") as f:

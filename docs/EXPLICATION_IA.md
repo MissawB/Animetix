@@ -4,6 +4,8 @@ Welcome to the comprehensive guide to the **Animetix** (Anime Archetype Engine) 
 
 👉 **New:** For a detailed analysis of the academic and scientific foundations powering this system, check out our [Research Papers Documentation (RESEARCH_PAPERS.md)](RESEARCH_PAPERS.md).
 
+> ⚠️ **Reconciled against the codebase on 2026-09-07.** This guide was written partly as design intent. Three claims below are corrected inline because they describe machinery that does not exist: the **two-tier thinking/synthesis routing** (Phase 4), the **trained PPO agent** (Phase 5A), and the **BGE reranker** (Phase 3.3). The Mermaid diagram still shows the intended cycle; read it as the design, and the corrected prose as the system. What a user can actually reach is listed in the [README](../README.md)'s *Project Status*.
+
 ---
 
 ## 🏛️ Cognitive Cycle Overview
@@ -88,7 +90,9 @@ The query is vectorized using the **Jina-v3** embedding model, which is optimize
 Simultaneously, the query context is matched against Neo4j. If a user references a studio, a director, or a specific franchise character, Neo4j traverses relationships to extract connected creators, studio history, and character details.
 
 ### 3. Cross-Encoder Reranking
-Candidates retrieved from both the vector index and the knowledge graph are unified and sent to a **BGE-Reranker** model. Unlike bi-encoder embeddings that encode queries and documents independently, the Cross-Encoder processes the query-document pair jointly. It outputs an absolute relevance score, filtering out unrelated documents to prevent LLM hallucinations.
+Candidates retrieved from both the vector index and the knowledge graph are unified and sent to a cross-encoder. Unlike bi-encoder embeddings that encode queries and documents independently, the Cross-Encoder processes the query-document pair jointly. It outputs an absolute relevance score, filtering out unrelated documents to prevent LLM hallucinations.
+
+> ⚠️ **Correction:** the model is **`cross-encoder/ms-marco-MiniLM-L-12-v2`** (`RERANKER_MODEL` in `core/utils/local_models.py`, revision pinned in the model registry), not a BGE reranker. Note also that the live **text-RAG path ranks with TF-IDF** (`rag/hybrid_index.py`); the cross-encoder is available and is used by the offline ablation tooling. Do not read this section as describing every retrieval a user triggers.
 
 ---
 
@@ -97,9 +101,12 @@ Candidates retrieved from both the vector index and the knowledge graph are unif
 The compiled context, system instructions, and user query are assembled into a prompt and routed based on complexity:
 
 ### Complexity Analyzer & Test-Time Compute (TTC)
-A lightweight model analyzes the prompt's ambiguity:
-- **Simple Queries:** Routed to a lightweight synthesis model (e.g., Llama 3 8B) for a response under one second.
-- **Complex / Ambiguous Queries:** Routed to a deep reasoning model (e.g., DeepSeek-R1 Distill). The model uses *Test-Time Compute*, generating chain-of-thought logical steps wrapped within `<thought>...</thought>` tags, resolving contradictions before formulating the final user-facing text.
+
+> ⚠️ **This routing is not implemented.** There is no complexity analyzer choosing between a "simple" and a "deep reasoning" model. **One text model is served** — `qwen3.8:27b` — plus a `qwen2.5:1.5b-instruct` moderator on a separate adapter, both baked into `Dockerfile.llm`. `Phi-4-mini` and BitNet, named elsewhere in the docs as part of this cascade, appear nowhere in the repository.
+>
+> Multi-step reasoning does exist, but as **explicit pipelines rather than model routing**: the Tree-of-Thoughts lab expands and prunes a beam one model call per node, the CoVe Oracle drafts → self-questions → verifies → revises, and the Expert Nexus runs router → processors → synthesizer → judge. Those are real; the tiered-model story is not.
+
+*Intended design, kept for reference:* a lightweight model analyzes the prompt's ambiguity — simple queries routed to a fast synthesis model, complex ones to a deep reasoning model emitting `<thought>...</thought>` steps before the final text.
 
 ---
 
@@ -107,10 +114,11 @@ A lightweight model analyzes the prompt's ambiguity:
 
 Animetix's domain services orchestrate multiple advanced game engines:
 
-### A. Akinetix RL (Reinforcement Learning)
-Akinetix attempts to guess the character the user has in mind.
-- Powered by a neural agent trained via **Proximal Policy Optimization (PPO)** in a custom OpenAI Gym environment.
-- The algorithm calculates the mathematical entropy of its character database at each turn, selecting the question that eliminates the maximum number of candidates and minimizing the steps to victory.
+### A. Akinetix (and the "RL" variant)
+Akinetix attempts to guess the character or work the user has in mind.
+- **What runs:** an exact, closed-form **expected information gain** computation. Every attribute in the pool is scored each turn, and the engine asks within a variety band of the best question — this is the real, deployed algorithm, and it is optimal per turn.
+- **The question pool is bounded by a lexicon, not by the catalogue.** Since 2026-08-27 an attribute with no entry in `lexicon.py` is never asked. Adding a new tag source without also translating it changes nothing the player sees.
+- ⚠️ **No trained RL agent exists.** `AkinetixRLService` initialises with `_model = None` / `_is_ready = False`. A PPO training script exists but has never produced a served policy; "Akinetix RL" is an alternate front-end over the same Bayesian engine, and its neural telemetry is decorative.
 
 ### B. Paradox Quest (Neuro-Symbolic Logic)
 The user must identify a thematic "intruder" among three titles.
@@ -132,7 +140,9 @@ The platform self-evaluates and aligns dynamically in production:
 1.  **LLM-as-a-Judge (Ragas):** A critic agent audits responses against Ragas metrics:
     - **Faithfulness:** Is the response strictly backed by the RAG context? (Anti-hallucination guard).
     - **Answer Relevancy:** Does the output directly answer the user's intent?
-    If the scores fall below a strict threshold (e.g., 0.7), the response is corrected before delivery.
-2.  **DPO Preference Ingestion:** User feedback (upvotes/downvotes) and text corrections are captured. Failures are stored in `(Prompt, Chosen, Rejected)` JSONL datasets.
-3.  **Continuous Fine-Tuning:** The DPO datasets trigger periodic LoRA fine-tuning workflows to adapt the local models to Otaku culture nuances.
+    If the scores fall below a strict threshold (e.g., 0.7), the response is corrected before delivery. *(Scope note: Ragas runs in the offline ablation tooling and the scheduled pipeline. The one live judge is the Expert Nexus's own faithfulness rating step — not Ragas on every generation.)*
+2.  **DPO Preference Ingestion:** User feedback (upvotes/downvotes) and text corrections are captured. Failures are stored in `(Prompt, Chosen, Rejected)` JSONL datasets. Sensor jobs aggregate them every 10 minutes.
+3.  **Continuous Fine-Tuning:** ⚠️ **Not continuous, and nothing fine-tuned is served.** The dataset is clean and published, the QLoRA recipe exists, and the path is guarded end to end — checkpoints land in a **quarantine** repo, the canonical repo waits for an explicit GO from an evaluation barrier, and a NaN/Inf check refuses a corrupt adapter before it can reach anyone. Those guards were not precautionary theatre: the last full run **diverged silently for 887 steps**, ~25 h and ~$45, and the sanity check only ran *after* training. The launcher now aborts a diverging run instead of paying for all of it.
 4.  **Autonomous GraphHealer:** A background service monitors the Neo4j graph to detect isolated nodes, dead edges, or lore contradictions, automatically writing Cypher queries to repair and enrich the knowledge graph.
+
+> **A caution that applies to this whole phase.** These loops live in the nightly MLOps job, which has been **OOM-killed before finishing on every night of a 30-day log window**. Each of its eight steps sits in its own `try/except`, which creates the impression that no step can block the next — false for a SIGKILL, which nothing catches. **Step order is the only real protection.** Two of the steps cannot succeed at all in that container: a regression benchmark that exhausts 4 GiB, and a `train_expert_model` call attempting a fine-tune with no GPU.

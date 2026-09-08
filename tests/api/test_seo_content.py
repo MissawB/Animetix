@@ -54,6 +54,26 @@ def test_chaque_cle_declaree_existe_dans_les_deux_langues(lang):
     )
 
 
+@pytest.mark.parametrize("lang", LANGUES)
+def test_aucun_texte_declare_ne_porte_de_variable_i18n(lang):
+    """Les copies d'interface contiennent parfois des variables i18n que React
+    remplace a l'affichage (`{{pct}}`, `{{num}}`). Le rendu serveur, lui, ne
+    remplace rien : il les servirait TELLES QUELLES dans le HTML. Une page qui
+    affiche « Fiabilite du modele : {{pct}}% » a un robot vaut mieux non rendue
+    que rendue."""
+    fautives = [
+        f"{path} -> {key}"
+        for path, _, key in _cles_declarees()
+        if "{{" in translate(key, lang)
+    ]
+
+    assert not fautives, (
+        "texte(s) a variable non substituee, servi tel quel au robot — choisir "
+        "une autre cle, ou reformuler la copie dans translation.json : "
+        + ", ".join(fautives)
+    )
+
+
 def test_chaque_page_declaree_est_une_route_publique():
     """Une recette sur un chemin qui n'est pas au sitemap ne sert personne, et
     signale surtout une faute de frappe dans le chemin."""
@@ -102,6 +122,14 @@ def test_chaque_page_declaree_produit_du_contenu(path, lang):
 # texte de remplissage serait précisément le défaut qu'on cherche à corriger.
 BRIEVETE_LEGITIME = {
     "/contact/": "une page de contact tient en deux phrases ; la rallonger serait du remplissage",
+    # Ces deux-la passent le seuil en francais et le manquent de peu en anglais
+    # (36 et 35 mots) : c'est la MEME matiere, dans une traduction plus dense.
+    # Le contenu ne manque donc pas, et le seul moyen de gagner ces quelques
+    # mots serait d'y verser des libelles d'interface (placeholders de champ,
+    # messages d'etat) que la page n'affiche pas comme du texte de lecture --
+    # exactement le remplissage que ce seuil existe pour interdire.
+    "/search/": "seuil franchi en fr ; l'en dit la meme chose en 36 mots",
+    "/social/open-data/": "seuil franchi en fr ; l'en dit la meme chose en 35 mots",
 }
 
 

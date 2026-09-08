@@ -203,3 +203,62 @@ def test_un_succes_ne_compte_ni_comme_echec_ni_comme_attente():
     report.ok("Sitemap", "HTTP 200")
     assert report.failures == []
     assert report.pendings == []
+
+
+# --- La carte du monde est-elle une VRAIE carte ? --------------------------
+#
+# Quatrieme panne du meme genre que les trois ci-dessus, et la plus trompeuse :
+# elle rend 200 avec un corps valide ET un tableau non vide. Mesure en prod les
+# 5 et 6 septembre 2026 : le graphe Neo4j n'etant pas peuple, Louvain rendait
+# zero communaute chaque nuit et le repli d'exemple code en dur atteignait le
+# cache servi. Le controle disait alors « 7 communautes en cache » -- le meme
+# verdict que pour sept vraies. Il certifiait du faux.
+
+
+def test_une_carte_reelle_n_est_pas_prise_pour_un_repli():
+    module = _load()
+    payload = [
+        {"id": "community_0", "name": "Communaute Anime", "entities": ["Naruto"]},
+    ]
+    assert module.map_is_placeholder(payload) is False
+
+
+def test_le_repli_d_exemple_est_reconnu_malgre_un_200_et_un_tableau_plein():
+    module = _load()
+    payload = [
+        {
+            "id": "community_dark_fantasy",
+            "name": "Communaute Dark Fantasy & Seinen",
+            "entities": ["Berserk"],
+            "is_placeholder": True,
+        },
+    ]
+    assert module.map_is_placeholder(payload) is True
+
+
+def test_une_seule_communaute_d_exemple_suffit_a_disqualifier_la_carte():
+    """`any`, pas `all` : une carte partiellement inventee n'est pas fiable."""
+    module = _load()
+    payload = [
+        {"id": "a", "name": "Vraie", "entities": ["Naruto"]},
+        {"id": "b", "name": "Exemple", "entities": ["Berserk"], "is_placeholder": True},
+    ]
+    assert module.map_is_placeholder(payload) is True
+
+
+def test_le_controle_ne_certifie_PAS_une_carte_d_exemple():
+    """Le coeur du sujet : quel que soit le niveau choisi, le verdict ne doit
+    plus etre `ok`, sinon la sonde continue de certifier du contenu fabrique."""
+    module = _load()
+    report = module.Report()
+    report.section("Test")
+    payload = [{"id": "a", "name": "Exemple", "is_placeholder": True}]
+    module._fetch = lambda url: (200, __import__("json").dumps(payload))
+
+    module.check_world_map(report, "https://exemple.invalid")
+
+    verdicts = [e for e in report.entries if "Carte du monde" in str(e)]
+    assert verdicts, "le controle doit rendre un verdict"
+    assert not any(
+        "[OK]" in str(e) for e in verdicts
+    ), "servir une carte d'exemple ne doit jamais se solder par un OK"

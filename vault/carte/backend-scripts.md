@@ -2,7 +2,7 @@
 
 # backend/scripts
 
-Couche **backend** - 8 fichiers, 1055 lignes.
+Couche **backend** - 8 fichiers, 1060 lignes.
 
 ## Fichiers
 
@@ -12,7 +12,7 @@ Couche **backend** - 8 fichiers, 1055 lignes.
 - `backend/scripts/mlops_rag_eval.py` (87 l.)
 - `backend/scripts/run_self_play_debate.py` (54 l.)
 - `backend/scripts/seed_face_embeddings.py` (47 l.)
-- `backend/scripts/sync_gold_ground_truth.py` (290 l.)
+- `backend/scripts/sync_gold_ground_truth.py` (295 l.)
 - `backend/scripts/train_akinetix_rl.py` (232 l.)
 
 ## Depend de

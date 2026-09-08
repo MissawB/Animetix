@@ -46,14 +46,18 @@ The backend code is organized under `backend/`:
 - **`core/domain/services/`**: Pure business logic services, completely independent of infrastructure or frameworks.
 - **`adapters/`**: Concrete infrastructure implementations.
   - `adapters/persistence/`: Handles data multi-sources (Vertex AI, pgvector, Neo4j, Django DB).
-  - `adapters/inference/`: Adapter implementations for Google GenAI, BrainAPI, Ollama (Unified), and local Transformers.
+  - `adapters/inference/`: Adapter implementations for Google GenAI, BrainAPI, Ollama (Unified), and local Transformers. The larger adapters are composed from **mixins**, and the base order matters: `class Fallback(Mixin, InferencePort)`. Reversed, `InferencePort`'s stub wins the MRO, the mixin silently becomes dead code, and the capability stops working with no error — this is exactly how `generate_sprite` was broken for months. A composition guard (`test_mixin_composition.py`) pins the MRO and forbids two mixins sharing a method name.
 - **`api/`**: Headless Django presentation layer, split by domain (`animetix/api/core/`, `animetix/api/labs/`, `animetix/api/games/`, SSE stream views). Dependencies are declared in `containers/` (Dependency-Injector) and **constructor-injected** into every view (`@inject __init__` with `Provide[...]` defaults) — there is no service-locator access left in the view layer; tests override the container providers.
 
 ---
 
 ## 3. Storage & Persistence
 
-The project utilizes **PostgreSQL + pgvector** (serverless Neon) in production and **NumPy (SQLite)** as the zero-configuration local fallback for semantic vector searches; a **Vertex AI Vector Search (Collections)** adapter exists as an optional managed alternative. Data access is unified under the `UnifiedRepositoryAdapter`. Additionally, **Neo4j** (Aura in production) acts as the graph database mapping complex, topological creator-studio-character relations.
+The project utilizes **PostgreSQL + pgvector** in production and **NumPy (SQLite)** as the zero-configuration local fallback for semantic vector searches; a **Vertex AI Vector Search (Collections)** adapter exists as an optional managed alternative. Data access is unified under the `UnifiedRepositoryAdapter`. Additionally, **Neo4j** (Aura in production) acts as the graph database mapping complex, topological creator-studio-character relations.
+
+> **Which Postgres is production?** **Cloud SQL** (`animetix-db`, `europe-west9`). **Neon serverless is development-only** — an earlier revision of this document said the opposite, and the confusion is expensive: pointing a migration or a backup check at Neon while believing it is production means touching the wrong database.
+
+> **One trap when reading `jsonb` back:** Django disables psycopg2's automatic `jsonb` decoding, so **a raw SQL cursor receives a `str`, not a `dict`**. Test doubles that hand back dicts will pass while production returns a 500 on every row.
 
 ---
 
@@ -97,35 +101,43 @@ Animetix is designed and deployed as a fully decoupled **Pure SPA** (Single Page
 - **Frontend (Static)**: A modern React application built with **Vite** (`frontend/`). The production bundle (`dist/`) is built for high performance. In development mode, Vite runs on port `5173` and proxies `/api` and `/ws` requests to the Django backend.
 - **Backend (Headless API)**: Django operates strictly as a headless API. All legacy HTML templates and view controllers have been completely removed.
 - **Unified Client-Side Routing**: Django routes any non-API fallback paths (`re_path(r'^(?!api/|static/|admin/).*$', spa_view)`) directly to the SPA, allowing React Router DOM to manage application routing on the client side.
+- **One exception to "pure SPA" — the crawler-facing body** (`animetix/seo/`, September 2026). The server fills `<div id="root">` with the page's real headings and prose before React mounts. React uses `createRoot`, **not** `hydrateRoot`, so the container is empty at mount time and the block is replaced, never duplicated. The text is composed from the *same* i18n keys the page displays — writing it separately would create two copies, and a server body that diverges from the rendered page is **cloaking**.
+
+> **On this deployment, no 404 is a 404.** `LocaleMiddleware` rewrites a missing path into a 302 toward `/fr/<path>`, where the SPA catch-all answers **200 `text/html`**. A deleted sitemap therefore looked to Search Console like "a sitemap in HTML format" — a parse error — instead of "removed", so its URLs were never dropped. Routes that must be gone return an explicit **410 Gone**.
 
 ---
 
-## 7. Inference Adapters Ecosystem (Local-First Priority)
+## 7. Inference Adapters Ecosystem (Host-Dependent Chain)
 
-The project implements a resilient `FallbackInferenceAdapter` that prioritizes free local compute to minimize operational costs (maximizing margin).
+The project implements a resilient `FallbackInferenceAdapter`. **The chain order depends on the host it runs on** — this is decided in `build_inference_chain()` ([`containers/inference.py`](../backend/api/animetix/containers/inference.py)), not fixed globally. On a developer machine, free local compute comes first; **in production the chain is remote-only**, because trying local engines that cannot exist there would burn the whole retry budget before reaching a backend that works.
 
 ```mermaid
 graph TD
-    FallbackAdapter["FallbackInferenceAdapter"]
-    
-    subgraph Local_Compute [Tier 1: Free (Priority)]
-        Ollama["UnifiedInferenceAdapter (Ollama - API)"]
-        Transformers["LocalTextAdapter (Transformers - 4bit)"]
+    subgraph OnHost ["On-host (development)"]
+        F1["FallbackInferenceAdapter"] --> Ollama["UnifiedInferenceAdapter (local Ollama, FREE)"]
+        F1 --> Transformers["LocalTextAdapter (Transformers, 4-bit)"]
+        F1 --> B1["BrainAPIAdapter"]
+        F1 --> G1["GoogleGenAIAdapter (Gemini)"]
     end
 
-    subgraph Managed_Inference [Tier 2: Managed (Fallback)]
-        BrainAPI["BrainAPIAdapter (Custom Central API)"]
+    subgraph OffHost ["Off-host (production): remote-only"]
+        F2["FallbackInferenceAdapter"] --> B2["BrainAPIAdapter"]
+        F2 --> G2["GoogleGenAIAdapter (Gemini, last resort)"]
     end
-    
-    subgraph External_APIs [Tier 3: Pay-Per-Token (Last Resort)]
-        Gemini["GoogleGenAIAdapter (Gemini, google-genai SDK)"]
-    end
-    
-    FallbackAdapter --> Ollama
-    FallbackAdapter --> Transformers
-    FallbackAdapter --> BrainAPI
-    FallbackAdapter --> Gemini
 ```
+
+### 7bis. Two GPU services, not one
+
+Text generation was **extracted out of the brain** in August 2026, so `BrainAPIAdapter` no longer talks to a single host:
+
+- **`animetix-brain`** — vision only: CLIP/CCIP encoding, image/video/audio, 3D, manga OCR.
+- **`animetix-llm`** — text generation and moderation, through an Ollama baked into the image.
+
+Each image **refuses the other's routes** via the `SERVES_TEXT` flag, rather than dialing an endpoint nothing listens on. A second, separate `BrainAPIAdapter` singleton is wired for moderation specifically, so the guardrail's small model does not occupy the 27B.
+
+> ⚠️ **This describes the code, not production** (measured 2026-09-07). `animetix-llm` has never been built or deployed: no `llm` package in Artifact Registry, no such Cloud Run service, and `LLM_API_URL` resolves to the **brain** on the web service and on all nine jobs. The brain image in production predates the split by two days, so it still carries Ollama and answers `/generate` — 999 times over seven days, all 200. Consequences: (1) rebuilding the brain from current code would 503 every generation and moderation, with a green deploy and a healthy `/health`, so `scripts/deploy/gcp/verify_text_serving.py` blocks that rebuild until a distinct service serves text; (2) deploying `animetix-llm` would **add** a second L4 (8 vCPU / 32 GiB against the brain's 4/16), so the split costs more, it does not save.
+
+> **The served model tag has exactly one source of truth**: `LLM_OLLAMA_MODEL` in [`core/utils/local_models.py`](../backend/core/utils/local_models.py), which the Dockerfile bakes. It is deliberately **not** pinned in `deployments.yaml`: pinning it there is precisely what once let the manifest drift from the image and return **404 on every generation while `/health` reported `online`**.
 
 ---
 
@@ -134,9 +146,11 @@ graph TD
 Animetix operates on a **Rewarded Economy** where all advanced AI features are 100% free for users, financed by their engagement.
 
 ### 8.1. Tokens: The Berrix (Bx)
-- **Passive Mining**: Users earn +20 Bx every 3 minutes of gameplay (Blindtest, Akinetix, etc.).
-- **Active Injection**: Users can watch 30s sponsored videos ("Rewarded Ads") for +250 Bx.
-- **No purchases**: Berrix cannot be bought — the Stripe payment stack was removed entirely (2026-07-07). Earned Bx (play + rewarded ads) is the only currency; the `tier` concept (free/pro) only gates the developer API.
+- **Passive Mining**: Users earn **+10 Bx** per 3-minute cooldown (`MINING_REWARD_BX`, enforced server-side in `WalletMineView`). This is an explicit, capped **loss-leader** — it is not financed by anything.
+- **Rewarded ads — scaffolding only, deliberately dormant.** `ad_reward_bx()` (≈ 41 Bx, calibrated for the margin floor) and a verifier exist, but **no ad network is wired**: `REWARDED_ADS_PROVIDER` is unset, so the verifier stays in stub mode. Ad-gated Bx rewards were **stripped in July 2026 for AdSense policy reasons** and must not be re-enabled in production before AdSense itself is validated. The older "+250 Bx per 30s video" figure is obsolete on both the amount and the mechanism.
+- **No purchases**: Berrix cannot be bought — the Stripe payment stack was removed entirely (2026-07-07); `developer.py` now grants the Pro tier manually and for free. Earned Bx is the only currency; the `tier` concept (free/pro) only gates the developer API.
+
+> Consequence worth stating plainly: **there is currently no revenue path at all.** Mining is a pure cost, ads are off, purchases are gone. Any cost model that assumes ad or pack revenue (see [COST_AUDIT.md](COST_AUDIT.md) §4) is describing a design, not the running system.
 
 ### 8.2. Token Consumption & Protection
 Business logic services (`InferencePort`, `Forge`) call the atomic `deduct_berrix` function. If the user's `wallet_balance` is insufficient, the API returns an **HTTP 402 Payment Required** error, which the frontend intercepts to redirect the user to the **Power Station**.
@@ -243,9 +257,16 @@ Containers package the entire infrastructure stack, serving the pre-built React 
 ### C. Production Environment (Google Cloud Run)
 Production runs on **Cloud Run** (region `europe-west9`), behind the custom domain **https://animetix.xyz** (proxied by a Cloudflare Worker, since europe-west9 has no native domain mapping).
 
-- **Services**: `animetix-web` (Django ASGI + built SPA) and a scale-to-zero GPU "brain" service for heavy inference, plus 8 scheduled Cloud Run Jobs (catalog sync, drift baselines, MLOps loops).
+- **Services**: `animetix-web` (Django ASGI + built SPA, `europe-west9`) plus **two** scale-to-zero L4 GPU services in `europe-west1` — `animetix-brain` (vision) and `animetix-llm` (text). A small **Compute Engine VM** (`europe-west9-b`) runs Suwayomi-Server behind Caddy, asleep by default, woken on demand, with an idle-shutdown timer; it is deployed by hand via `scripts/deploy/gcp/deploy_suwayomi.py`.
+- **Cloud Run Jobs**: 10 declared, **7 scheduled**. Two are on-demand only (drift baselines, character-index backfill) and one — `animetix-data-ingestion` — is deliberately **unscheduled** after it was measured burning ~4 h of GPU a night while completing zero times. `deployments.yaml` carries the reason next to each.
 - **Secrets**: every credential is mounted from **Secret Manager** (`secretKeyRef`) — no secrets ship in images or env files.
 - **Pipeline**: deploys are **manual-only** via `gh workflow run ci.yml -f deploy_to_prod=true` (a push never deploys). All deployment parameters live in the declarative [deploy/deployments.yaml](../deploy/deployments.yaml).
 
+> **The deploy workflow builds only the web image.** The two GPU images and the Suwayomi VM are built and deployed separately. A dependency added for a brain or LLM feature therefore **never reaches production through the normal deploy**, and the workflow stays green while the feature is dead. Verify the live service, not the workflow's colour — and read the logs, not `gcloud run services describe`, which reported `Ready: True` throughout a twelve-day outage.
+
 ### D. Mirror Deployment (Hugging Face Spaces)
 A container mirror can be published to **Hugging Face Spaces** (`https://huggingface.co/spaces/MissawB/Animetix`, internal port `7860`) via `deploy_to_hf.yml` / `scripts/deploy/huggingface/hf_deploy.py`.
+
+---
+
+*Last reviewed against the codebase: 2026-09-07. The sections most likely to drift are §7 (the inference chain and the brain/LLM split) and §11 (deployment topology) — both changed substantially in August 2026.*

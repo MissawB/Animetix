@@ -182,3 +182,43 @@ describe('apiClient', () => {
     expect(updateConfig).not.toHaveBeenCalled();
   });
 });
+
+describe('apiClient — un corps FormData ne doit jamais partir en application/json', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    (auth as unknown as { currentUser: null }).currentUser = null;
+  });
+
+  // Cinq appels de labs envoyaient un `FormData` avec `headers: {}` mais sans
+  // `isFormData: true` : `VideoLabPage:43`, `SpatialLabPage:54` et `:73`,
+  // `SoundscapeLabPage:33`, `MangaVoicePage:90`. `apiClient` posait alors
+  // `Content-Type: application/json`, ce qui EMPÊCHE le navigateur d'ajouter la
+  // frontière multipart — Django reçoit un fichier vide et rend 400. Ce sont
+  // précisément des labs que le README classe « not currently functional in
+  // the browser ».
+  //
+  // Le drapeau est conservé pour les appels qui le posent, mais il ne doit plus
+  // être la SEULE protection : l'oublier est une faute silencieuse, et elle a
+  // été commise cinq fois sur six.
+  it('omet Content-Type quand le corps est un FormData, même sans le drapeau', async () => {
+    mockFetch({ ok: true, status: 200, json: async () => ({}) });
+    const body = new FormData();
+    body.append('video_file', new Blob(['x']), 'v.mp4');
+
+    await apiClient('/api/v1/labs/video/', { method: 'POST', body, headers: {} });
+
+    const headers = (global.fetch as unknown as ReturnType<typeof vi.fn>).mock.calls[0][1]
+      .headers as Record<string, string>;
+    expect(headers['Content-Type']).toBeUndefined();
+  });
+
+  it('pose toujours Content-Type: application/json pour un corps JSON', async () => {
+    mockFetch({ ok: true, status: 200, json: async () => ({}) });
+
+    await apiClient('/api/thing', { method: 'POST', body: JSON.stringify({ a: 1 }) });
+
+    const headers = (global.fetch as unknown as ReturnType<typeof vi.fn>).mock.calls[0][1]
+      .headers as Record<string, string>;
+    expect(headers['Content-Type']).toBe('application/json');
+  });
+});

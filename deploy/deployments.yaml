@@ -89,27 +89,16 @@ gcp_services:
         schedule: "0 3 * * *"
         memory: "2Gi"
         cpu: "1"
-      - name: "animetix-data-ingestion"
-        args: "backend/api/manage.py,run_scheduled_task,daily-data-ingestion"
-        # Deplanifie le 2026-08-11 : ce job ne produisait RIEN en brulant ~4 h
-        # de GPU par nuit (~110 $/mois). refine_characters sauvegarde tous les
-        # 10 personnages dans backend/data/processed/, repertoire qu'aucune
-        # etape ne cree -> FileNotFoundError ~50 s apres le demarrage, avalee
-        # par le workflow ; le job tournait ensuite jusqu'au timeout d'une
-        # heure et Cloud Run relancait 3 fois. Resultat : 4 tentatives par
-        # nuit journalisant toutes "Raffinement LLM de 3000 personnages", le
-        # compte ne descendant jamais.
-        #
-        # NE PAS se contenter d'ajouter un makedirs pour le rebrancher : le
-        # chemin est faux d'un niveau (BASE_DIR = <repo>/backend alors que les
-        # donnees vivent a la racine data/processed/, et que le Dockerfile cree
-        # /app/data), et le disque d'un job Cloud Run est ephemere -- rien ne
-        # renvoie le resultat vers gs://animetix-deploy-assets. Il lui faut une
-        # destination persistante d'abord. Lancement manuel entre-temps :
-        #   gcloud run jobs execute animetix-data-ingestion --region=europe-west9
-        schedule: ""
-        memory: "4Gi"
-        cpu: "2"
+      # animetix-data-ingestion a ete RETIRE le 2026-09-07, du manifeste comme
+      # de la prod (job et trigger supprimes). Son `schedule: ""` du 2026-08-11
+      # n'avait jamais ete applique : le trigger tournait ENABLED a 03:00, et
+      # les executions des 5 et 6 septembre ont dure 4 h 01 et 4 h 02 en
+      # rafales de /generate vers le brain, toutes expirees (tokens=0). Ce
+      # qu'il pretendait produire (refined/filtered_characters.json) vit dans
+      # le bucket depuis le 22 juin ; son seul effet durable, vectoriser, n'a
+      # jamais eu lieu -- les 14 collections textuelles de prod sont vides.
+      # Vectoriser est un job A LA DEMANDE depuis la base : voir
+      # animetix-build-text-index ci-dessous.
       - name: "animetix-maintenance-mlops"
         args: "backend/api/manage.py,run_scheduled_task,daily-maintenance-mlops"
         # Ce job se fait tuer par l'OOM killer chaque nuit (signal 9, 4 Gio) :
@@ -158,6 +147,19 @@ gcp_services:
         schedule: "" # On-demand only
         memory: "4Gi"
         cpu: "2"
+      - name: "animetix-build-text-index"
+        # Index TEXTUEL du catalogue, depuis MediaItem, dans les collections que
+        # la similarite et la recommandation interrogent (anime_thematic,
+        # character_vibe...). Mesure le 2026-09-07 : elles n'avaient JAMAIS
+        # existe en prod -- seules les deux collections visuelles etaient
+        # peuplees. Remplace le nocturne data-ingestion (retire le meme jour).
+        # Encodeur du lecteur (sentence-transformers, CPU) : ~45 000 fiches en
+        # quelques minutes, pas de GPU. Reprenable, saute ce qui est deja ecrit.
+        args: "backend/api/manage.py,build_text_index,--target,all"
+        schedule: "" # On-demand only -- run: gcloud run jobs execute animetix-build-text-index --region=europe-west9
+        memory: "4Gi"
+        cpu: "2"
+        timeout: "3600s"
       - name: "animetix-build-character-index"
         # One-shot backfill of character_ccip_space (~35k portraits). CCIP runs
         # on the Brain (BRAIN_API_URL is injected); reads Character items and

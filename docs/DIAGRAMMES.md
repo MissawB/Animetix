@@ -37,9 +37,10 @@ graph LR
 
     %% AI Infrastructure
     subgraph AI_Ecosystem ["AI Ecosystem"]
-        LocalLLM[Local Models (Ollama)]
-        CloudAPI[Brain API / Google GenAI]
-        Vision[Vision / Audio Models]
+        LocalLLM[Local Models (Ollama) - dev only]
+        LLMSvc[animetix-llm - text + moderation]
+        BrainSvc[animetix-brain - vision/audio/3D]
+        Gemini[Google GenAI - last resort]
     end
 
     %% Communication Flows
@@ -104,32 +105,45 @@ The core of the system (`Core Domain`) is isolated. The business services (which
 
 The project integrates a robust fallback route manager (`FallbackInferenceAdapter`) to ensure the application remains operational even if specific cloud or local engines fail.
 
+**The chain order is host-dependent.** It is decided by `build_inference_chain()` in [`containers/inference.py`](../backend/api/animetix/containers/inference.py) — there is no single global priority. On a developer machine free local compute comes first; **in production the chain is remote-only**, because trying local engines that cannot exist on that host would exhaust the retry budget before reaching a backend that works.
+
 ```mermaid
 graph TD
     App[Domain Services] --> Port(InferencePort)
     Port --> Fallback[FallbackInferenceAdapter]
-    
-    subgraph Text_Moteurs [Text Generation & Reranking]
-        Ollama(Ollama Local - Tier 1, priority)
-        BrainAPI(Brain API Cloud - Tier 2)
-        Gemini(Google GenAI - Tier 3, last resort)
-    end
-    
-    subgraph Multimodal [Vision & Audio]
-        Vision(Vision Transformers / Qwen-VL)
-        Diffusers(Stable Diffusion XL)
-        Audio(XTTS / Moshi Audio)
+
+    subgraph OnHost [On-host chain: development]
+        O1(1. Ollama local - FREE)
+        O2(2. LocalTextAdapter - Transformers 4-bit)
+        O3(3. Brain/LLM services)
+        O4(4. Google GenAI)
     end
 
-    Fallback -->|1. Try local first| Ollama
-    Fallback -->|2. Fallback to managed| BrainAPI
-    Fallback -->|3. Pay-per-token last| Gemini
-    
-    Fallback -.-> Multimodal
+    subgraph OffHost [Off-host chain: PRODUCTION - remote only]
+        P1(1. Brain/LLM services)
+        P2(2. Google GenAI - last resort)
+    end
+
+    Fallback -->|dev| OnHost
+    Fallback -->|prod| OffHost
+```
+
+Since the August 2026 split, "the brain" is **two** services, and a request goes to one or the other by modality:
+
+```mermaid
+graph LR
+    Adapter[BrainAPIAdapter] -->|text, moderation| LLM["animetix-llm<br/>(Ollama baked in)"]
+    Adapter -->|vision, image, video, audio, 3D, OCR| Brain["animetix-brain"]
+    LLM -.->|refuses vision routes| X1[404]
+    Brain -.->|refuses /generate, /moderate<br/>via SERVES_TEXT| X2[404]
 ```
 
 **Explanation:**
-When the business layer requests an AI generation (e.g. Chat, Image synthesis, voice generation, or document reranking), it calls the `FallbackInferenceAdapter`. This adapter evaluates active engines with a **local-first priority** to minimize costs: free local compute (Ollama / local Transformers) is tried first, then the managed Brain API, and only as a last resort the pay-per-token Google GenAI — without disrupting the user journey.
+When the business layer requests an AI generation (chat, image synthesis, voice generation, document reranking), it calls the `FallbackInferenceAdapter`, which walks its chain until one engine answers. Each GPU image explicitly refuses the other's routes rather than dialing an endpoint nothing listens on — that flag, `SERVES_TEXT`, is what makes a misrouted call fail loudly instead of hanging.
+
+> ⚠️ **The diagram above is the design, not production** (measured 2026-09-07). `animetix-llm` does not exist: the box on the left is served, today, by `animetix-brain` itself, because production runs a brain image built two days before the split and therefore still carrying Ollama. Both arrows land on the same L4.
+
+> **Do not read `/health` as proof a model is served.** A prior incident had `/health` reporting `online` while every generation returned 404, because the served tag was pinned in the deployment manifest and had drifted from what the image actually baked. The smoke test now asserts that the served tag is **registered**, not merely that an HTTP code came back.
 
 ---
 

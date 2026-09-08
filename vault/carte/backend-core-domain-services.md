@@ -2,7 +2,7 @@
 
 # backend/core/domain/services
 
-Couche **backend** - 93 fichiers, 15291 lignes.
+Couche **backend** - 94 fichiers, 15464 lignes.
 
 ## Fichiers
 
@@ -10,11 +10,11 @@ Couche **backend** - 93 fichiers, 15291 lignes.
 - `backend/core/domain/services/achievement_service.py` (119 l.)
 - `backend/core/domain/services/advanced_rag_service.py` (432 l.)
 - `backend/core/domain/services/advanced_vision_service.py` (149 l.)
-- `backend/core/domain/services/agentic_rag_service.py` (550 l.)
+- `backend/core/domain/services/agentic_rag_service.py` (556 l.)
 - `backend/core/domain/services/akinetix_engine.py` (536 l.)
 - `backend/core/domain/services/akinetix_rl_env.py` (137 l.)
 - `backend/core/domain/services/akinetix_rl_service.py` (170 l.)
-- `backend/core/domain/services/akinetix_service.py` (167 l.)
+- `backend/core/domain/services/akinetix_service.py` (172 l.)
 - `backend/core/domain/services/alert_service.py` (100 l.)
 - `backend/core/domain/services/animinator_service.py` (81 l.)
 - `backend/core/domain/services/archetype_drift_service.py` (131 l.)
@@ -43,7 +43,7 @@ Couche **backend** - 93 fichiers, 15291 lignes.
 - `backend/core/domain/services/graph_healer_service.py` (208 l.)
 - `backend/core/domain/services/graph_health.py` (32 l.)
 - `backend/core/domain/services/guardrail_band_policy.py` (44 l.)
-- `backend/core/domain/services/guardrail_service.py` (998 l.)
+- `backend/core/domain/services/guardrail_service.py` (1031 l.)
 - `backend/core/domain/services/health_dashboard_service.py` (290 l.)
 - `backend/core/domain/services/hierarchical_graph_rag.py` (80 l.)
 - `backend/core/domain/services/liquid_neural_network.py` (83 l.)
@@ -90,6 +90,7 @@ Couche **backend** - 93 fichiers, 15291 lignes.
 - `backend/core/domain/services/swarm_consensus.py` (387 l.)
 - `backend/core/domain/services/synopsis_translator.py` (41 l.)
 - `backend/core/domain/services/synthetic_promotion_service.py` (83 l.)
+- `backend/core/domain/services/text_index.py` (129 l.)
 - `backend/core/domain/services/translation_service.py` (54 l.)
 - `backend/core/domain/services/tree_of_thoughts_service.py` (359 l.)
 - `backend/core/domain/services/undercover_service.py` (443 l.)

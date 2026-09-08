@@ -1,9 +1,20 @@
 import os
+import pathlib
 import shutil
 import subprocess
 import sys
 
 import yaml
+
+# `python scripts/deploy/gcp/deploy_brain.py` met le REPERTOIRE DU SCRIPT en
+# tete de sys.path, pas la racine du depot : sans cet amorcage, l'import
+# ci-dessous casse au lancement reel alors que toute la suite reste verte --
+# les tests, eux, importent le module. Meme amorcage que `verify_jobs_env.py`.
+_ROOT = pathlib.Path(__file__).resolve().parents[3]
+if str(_ROOT) not in sys.path:
+    sys.path.insert(0, str(_ROOT))
+
+from scripts.deploy.gcp import verify_text_serving  # noqa: E402
 
 # Windows consoles/redirected pipes default to cp1252, which cannot encode the
 # ✅ (and other non-Latin-1) characters this script and gcloud emit. Without
@@ -61,11 +72,38 @@ def get_git_tag():
     return "latest"
 
 
+def preflight_text_serving(config, project_id):
+    """Refuse de reconstruire le brain si cela coupait la generation de texte.
+
+    L'image brain actuelle ne pose pas `SERVES_TEXT`, donc elle refuse
+    `/generate` et `/moderate`. Tant qu'une charge adresse sa generation de
+    texte AU BRAIN, la reconstruire coupe le texte en production -- sans rien
+    casser de visible : le deploiement serait vert et `/health` repondrait.
+
+    Ce controle passe AVANT `gcloud builds submit` a dessein : la construction
+    dure ~2 h et se paie. Echouer apres serait payer pour apprendre ce que
+    l'on savait avant de commencer.
+
+    Une seule implementation, partagee avec la CI : le job
+    `deploy-brain-to-prod` de `.github/workflows/ci.yml` lance le meme module
+    en ligne de commande. C'est lui le chemin qui deploie reellement le brain
+    -- il n'appelle pas ce script -- donc dupliquer la logique ici reviendrait
+    a garder deux verites.
+    """
+    del config, project_id  # `verify_text_serving.main` relit le manifeste
+    if verify_text_serving.main() != 0:
+        sys.exit(1)
+
+
 def main():
     config = load_config()
     project_id = config["global"]["project_id"]
     brain_config = config["gcp_services"]["brain"]
     web_region = config["global"]["regions"]["web"]
+
+    # Step 0: le texte doit survivre a ce deploiement
+    print("\n--- Step 0: Checking the rebuild will not kill text generation ---")
+    preflight_text_serving(config, project_id)
 
     git_tag = get_git_tag()
     image_tag = f"{brain_config['image_base']}:{git_tag}"

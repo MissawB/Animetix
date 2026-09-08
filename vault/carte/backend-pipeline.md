@@ -2,7 +2,7 @@
 
 # backend/pipeline
 
-Couche **backend** - 16 fichiers, 3637 lignes.
+Couche **backend** - 16 fichiers, 3652 lignes.
 
 ## Fichiers
 
@@ -19,7 +19,7 @@ Couche **backend** - 16 fichiers, 3637 lignes.
 - `backend/pipeline/logging_setup.py` (19 l.)
 - `backend/pipeline/models_registry.py` (69 l.)
 - `backend/pipeline/neo4j_client.py` (477 l.)
-- `backend/pipeline/neo4j_sync.py` (77 l.)
+- `backend/pipeline/neo4j_sync.py` (92 l.)
 - `backend/pipeline/specialized_scrapers.py` (401 l.)
 - `backend/pipeline/vector_client.py` (589 l.)
 

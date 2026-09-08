@@ -1,16 +1,29 @@
-from core.domain.services.berrix_economy import FEATURE_BX_COSTS
 from core.ports.usage_port import UsagePort
 from dependency_injector.wiring import Provide, inject
 from rest_framework import permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from animetix.api.billing import deduct_berrix
 from animetix.api.dependencies import get_session_service
 
 from ...containers import Container
 
-# --- AKINETIX RL (EXPERT MODE) ---
+"""Akinetix « RL » — ces vues servent le moteur Akinetix CLASSIQUE.
+
+Le vrai agent existe (`core.domain.services.akinetix_rl_service`, fournisseur
+`Container.core.akinetix_rl_env_service`) mais n'est branché nulle part, et son
+contrat diffère de celui attendu ici : ni `get_state`, ni `save_state`, et un
+état rendu en `dict` là où ces vues attendent un modèle avec `.current_q`.
+
+Jusqu'au 2026-09-07, ces vues prélevaient malgré tout **12 Bx**
+(`FEATURE_BX_COSTS["akinetix_rl"]`, rangé sous « GPU-backed games ») et
+journalisaient `engine="akinetix-rl-agent"` — pour l'algorithme CPU que le mode
+Akinetix normal sert gratuitement. Le prélèvement et l'étiquette ont été retirés :
+on ne fait pas payer ce qu'on ne fournit pas, et on ne journalise pas un moteur
+qui n'a pas tourné. `tests/api/games/test_akinetix_rl_honesty.py` tient cette
+position et échouera le jour où le vrai chemin sera câblé — c'est voulu, il
+faudra alors rétablir la facturation en même temps que le service.
+"""
 
 
 class AkinetixRLStateView(APIView):
@@ -61,19 +74,14 @@ class AkinetixRLStartView(APIView):
                 {"error": "Catalog not found"}, status=status.HTTP_404_NOT_FOUND
             )
 
-        # Berrix deduction for the GPU rollout (raises 402 if balance is too low)
-        deduct_berrix(
-            request.user,
-            FEATURE_BX_COSTS["akinetix_rl"],
-            "Akinetix RL — agent expert",
-        )
-
         state = akinetix_expert_service.start_new_game(catalog["db"])
         akinetix_expert_service.save_state(port, state)
 
-        # Log usage (simulations are expensive)
+        # Le moteur réellement exécuté est le service Akinetix CLASSIQUE, injecté
+        # ci-dessus. Journaliser « akinetix-rl-agent » nommait un moteur absent et
+        # faussait toute mesure d'usage ultérieure.
         usage_port.log_usage(
-            engine="akinetix-rl-agent", units=10, user_id=request.user.id
+            engine="akinetix-classic-cpu", units=1, user_id=request.user.id
         )
 
         return Response(state.model_dump() if hasattr(state, "model_dump") else state)
@@ -118,9 +126,9 @@ class AkinetixRLAnswerView(APIView):
         new_state = akinetix_expert_service.process_answer(catalog["db"], state, answer)
         akinetix_expert_service.save_state(port, new_state)
 
-        # Log usage
+        # Même correction qu'au démarrage : c'est le service classique qui répond.
         usage_port.log_usage(
-            engine="akinetix-rl-agent", units=5, user_id=request.user.id
+            engine="akinetix-classic-cpu", units=1, user_id=request.user.id
         )
 
         return Response(

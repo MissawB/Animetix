@@ -1,3 +1,4 @@
+import os
 from unittest.mock import MagicMock
 
 from scripts.deploy.gcp.deploy_jobs import main
@@ -6,6 +7,16 @@ from scripts.deploy.gcp.deploy_jobs import main
 def test_deploy_jobs_main(mocker):
     # Mock run_command in deploy_jobs
     mock_run = mocker.patch("scripts.deploy.gcp.deploy_jobs.run_command")
+
+    # `main()` exige trois valeurs avant de deployer quoi que ce soit :
+    # BRAIN_API_URL et LLM_API_URL viennent de `tests/conftest.py`,
+    # GUARDRAIL_MODEL_NAME a ete rendue obligatoire par `ff455892` sans y etre
+    # ajoutee -- ce test mourait donc en `sys.exit(1)` avant le premier appel.
+    # On la pose ICI plutot que dans conftest : une valeur globale rendrait la
+    # variable toujours presente et masquerait une absence reelle ailleurs.
+    # A defaut d'environnement, `_resolve_url` interroge le service web live,
+    # ce qui ajouterait un appel gcloud et fausserait le compte plus bas.
+    mocker.patch.dict(os.environ, {"GUARDRAIL_MODEL_NAME": "qwen2.5:7b-instruct"})
 
     # We want run_command to return a mock response
     mock_response = MagicMock()

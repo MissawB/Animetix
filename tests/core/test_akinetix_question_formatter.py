@@ -16,7 +16,6 @@ entier et échoue dès qu'un terme anglais peut atteindre le joueur.
 import random
 
 import pytest
-
 from core.domain.services.akinetix import lexicon
 from core.domain.services.akinetix.question_formatter import (
     QuestionFormatter,

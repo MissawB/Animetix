@@ -2,11 +2,11 @@
 
 # frontend/src
 
-Couche **frontend** - 2 fichiers, 71 lignes.
+Couche **frontend** - 2 fichiers, 74 lignes.
 
 ## Fichiers
 
-- `frontend/src/App.tsx` (32 l.)
+- `frontend/src/App.tsx` (35 l.)
 - `frontend/src/main.tsx` (39 l.)
 
 ## Depend de

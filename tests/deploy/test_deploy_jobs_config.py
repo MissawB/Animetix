@@ -51,12 +51,30 @@ def test_daily_ingestion_is_unscheduled_until_it_can_persist():
     persistante. Le rebrancher sans cela rallume ~110 $/mois de GPU pour zero
     resultat.
     """
-    job = next((j for j in _jobs() if j["name"] == "animetix-data-ingestion"), None)
-    assert job is not None, "data ingestion job is not defined"
-    assert job["schedule"] == "", (
-        "le pipeline de raffinage ne persiste toujours rien : le replanifier "
-        "brulerait 4 h de GPU par nuit pour un resultat jete"
+    # 2026-09-07 : le job est RETIRE, du manifeste comme de la prod (job et
+    # trigger supprimes). `schedule: ""` n'avait jamais ete applique -- le
+    # trigger tournait ENABLED a 03:00, 4 h 01 et 4 h 02 mesurees les 5 et 6
+    # septembre. Les fichiers qu'il pretendait produire vivent dans le bucket
+    # (dates du 22 juin) ; son seul effet durable, vectoriser, n'a jamais eu
+    # lieu : les 14 collections textuelles de prod sont vides. Vectoriser est
+    # desormais un job A LA DEMANDE depuis la base, comme build-character-index.
+    names = [j["name"] for j in _jobs()]
+    assert "animetix-data-ingestion" not in names, (
+        "le job nocturne d'ingestion est retire : le redeclarer le recreerait "
+        "au prochain deploy_jobs.py, avec son trigger et ses 4 h de GPU par nuit"
     )
+
+
+def test_text_index_is_an_on_demand_job_from_the_database():
+    """Le remplacant du nocturne : vectoriser depuis MediaItem, a la demande,
+    comme build-character-index. Sans planification -- ~45 000 fiches sur
+    CPU en quelques minutes, a relancer quand le catalogue change, pas
+    chaque nuit pour re-ecrire ce qui n'a pas bouge."""
+    job = next((j for j in _jobs() if j["name"] == "animetix-build-text-index"), None)
+    assert job is not None, "le job d'index textuel n'est pas declare"
+    assert job["schedule"] == ""
+    assert "build_text_index" in job["args"]
+    assert "--target,all" in job["args"]
 
 
 def test_health_monitoring_runs_once_a_day():

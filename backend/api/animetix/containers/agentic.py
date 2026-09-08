@@ -19,7 +19,9 @@ class AgenticContainer(containers.DeclarativeContainer):
         inference_engine=inference.inference_engine,
         prompt_manager=infrastructure.prompt_manager,
         usage_port=infrastructure.usage_port,
-        slm_engine=inference.compact_reasoning_adapter,
+        # Gated in the inference container (`pick_slm_engine`): off-host this is
+        # the remote chain, not the local 3B -- see the 2026-09-07 job OOM.
+        slm_engine=inference.slm_engine,
         obs_service=infrastructure.obs_service,
         user_context_port=infrastructure.user_context_port,
     )

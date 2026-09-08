@@ -3,7 +3,7 @@ import json
 import logging
 import os
 import sys
-from typing import Any, Dict, List
+from typing import Any, Dict, List, cast
 
 from pydantic import BaseModel, Field
 
@@ -175,7 +175,12 @@ def run_synchronization(dry_run: bool = False) -> Dict[str, Any]:
         GOLD_SET as benchmark_gold_set,
     )
 
-    updated_benchmark_set = list(benchmark_gold_set)
+    # Annote ICI, pas sur la declaration de GOLD_SET : depuis que des entrees
+    # portent `expect_blocked: True`, mypy infere `dict[str, object]` pour
+    # le module, et `update_regression_benchmark_file` cherche le marqueur
+    # litteral "GOLD_SET = [" pour reecrire le fichier -- une annotation
+    # la-bas casserait cette reecriture.
+    updated_benchmark_set = cast(List[Dict[str, Any]], list(benchmark_gold_set))
 
     for entry in gold_data:
         mid = entry.get("expected_id")

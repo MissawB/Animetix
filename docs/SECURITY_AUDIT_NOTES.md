@@ -111,3 +111,34 @@ A later Snyk scan reflects the **current** dependency tree (it correctly shows
   `overrides` would violate firebase's range, and no in-range 7.x release is
   confirmed to fix this CVE. **Accept + monitor** until firebase ships a release on
   a patched protobufjs.
+
+---
+
+## Review pass of 2026-09-07 — what changed since June
+
+The June triage above is still a valid record and its decisions stand. Four things have changed or come to light since, and they matter more than any dependency CVE on this list.
+
+### 🛑 `JAILBREAK_REGEX` is at chance — do not cite it as a protection
+
+`guardrail_service.py` carries a `JAILBREAK_REGEX` used as a pre-filter. It was **measured**, not reviewed: **AUC 0.4998** — statistically indistinguishable from a coin flip. It catches **5.7%** of attacks while flagging **5.8%** of benign input.
+
+The reason nobody noticed is the instructive part: on a *plain* benign corpus its false-positive rate is **0.00%**, so any test built from clean inputs shows a well-behaved filter. It only reveals itself against benign text that resembles attack phrasing.
+
+**Consequence:** treat prompt-injection defence as resting on the LLM moderation tier, not on this regex. If a security review or an architecture document lists regex jailbreak filtering as a control, that claim is unsupported.
+
+### ⚠️ Cloud Armor is a template, not a deployment
+
+`deploy/deployments.yaml` defines a full edge policy — per-IP rate limiting, the OWASP CRS rules for SQLi/XSS/LFI/RFI/RCE/method enforcement, and a custom prompt-injection expression. **None of it is applied to the live project**, and no load balancer fronting it is deployed. Documents that describe WAF rules as "configured" are describing the file, not the perimeter.
+
+Note in passing that the custom prompt-injection rule is a body regex matching `ignore.*previous.*instruction|jailbreak|…` — the same class of control as `JAILBREAK_REGEX` above, and it should be expected to perform about as well.
+
+### ⚠️ The production database had no backups at all until 2026-08-15
+
+Discovered during the twelve-day billing outage (2026-08-03 → 08-15): the Cloud SQL instance had **never** had a backup since creation. This is now fixed — two on-demand backups taken, automated backups at 03:00, 7-day retention, point-in-time recovery enabled — but it is recorded here because a dependency-CVE audit that runs while the database is unrecoverable is measuring the wrong risk.
+
+### Open items carried forward
+
+- **`jsonpickle@3.4.2`** — the suggested revisit date (**2026-09-26**) is close. Re-check whether `apache-beam` has relaxed `jsonpickle<4`.
+- **Snyk re-scan against current `main`** — the June action item. The CI step in `security_audit.yml` still needs `SNYK_TOKEN`; status unverified in this pass.
+- **The torch/transformers bump** remains the single largest cluster and still needs its own dedicated effort.
+- **The three SAST follow-ups** flagged in June (Suwayomi proxy reflected XSS, `navigate(from)` open redirect, possible hardcoded secret in `deploy_jobs.py`) were not revisited in this pass and should be assumed open.

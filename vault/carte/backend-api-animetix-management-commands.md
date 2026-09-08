@@ -2,12 +2,13 @@
 
 # backend/api/animetix/management/commands
 
-Couche **backend** - 22 fichiers, 2530 lignes.
+Couche **backend** - 24 fichiers, 2721 lignes.
 
 ## Fichiers
 
 - `backend/api/animetix/management/commands/__init__.py` (1 l.)
 - `backend/api/animetix/management/commands/backfill_akinetix_attributes.py` (155 l.)
+- `backend/api/animetix/management/commands/build_text_index.py` (126 l.)
 - `backend/api/animetix/management/commands/build_visual_index.py` (188 l.)
 - `backend/api/animetix/management/commands/check_db_status.py` (86 l.)
 - `backend/api/animetix/management/commands/expand_akinetix_fine_attributes.py` (97 l.)
@@ -28,9 +29,11 @@ Couche **backend** - 22 fichiers, 2530 lignes.
 - `backend/api/animetix/management/commands/sync_catalog.py` (412 l.)
 - `backend/api/animetix/management/commands/sync_covers.py` (108 l.)
 - `backend/api/animetix/management/commands/sync_gold_ground_truth.py` (47 l.)
+- `backend/api/animetix/management/commands/sync_graph.py` (65 l.)
 
 ## Depend de
 
+- [[backend-adapters-persistence]]
 - [[backend-api-animetix]]
 - [[backend-api-animetix-api]]
 - [[backend-api-animetix-models]]

@@ -23,14 +23,35 @@ AJOUTER UNE PAGE
 """
 
 import logging
+from typing import TypedDict
 
 from .table import load_document
 
 logger = logging.getLogger(__name__)
 
-# Chaque section : ``heading`` une clé, ``paragraphs`` des clés, ``items`` des
-# listes de clés dont les valeurs sont jointes par « — » (titre puis description).
-PAGE_CONTENT = {
+
+class Recipe(TypedDict, total=False):
+    """Une section, decrite par des CLES de traduction (jamais par du texte).
+
+    ``items`` est une liste de GROUPES : les valeurs d'un groupe sont jointes par
+    « — », ce qui donne « Titre — description » sans avoir a ecrire le tiret dans
+    la locale. Les trois cles sont facultatives, d'ou ``total=False``.
+    """
+
+    heading: str
+    paragraphs: list[str]
+    items: list[list[str]]
+
+
+class Section(TypedDict, total=False):
+    """Une section RESOLUE : les memes champs, mais porteurs du texte final."""
+
+    heading: str
+    paragraphs: list[str]
+    items: list[str]
+
+
+PAGE_CONTENT: dict[str, list[Recipe]] = {
     "/": [
         {
             "paragraphs": [
@@ -198,6 +219,76 @@ PAGE_CONTENT = {
             ]
         },
     ],
+    "/search/": [
+        {
+            "paragraphs": [
+                "search.hub.footer_rag",
+                "search.hub.footer_graph",
+                "search.hub.footer_temporal",
+            ]
+        },
+    ],
+    "/developer/": [
+        {"paragraphs": ["dev.portal.subtitle", "dev.portal.rag_desc"]},
+        {
+            "heading": "dev.portal.extended_limit_title",
+            "paragraphs": ["dev.portal.extended_limit_desc"],
+        },
+        {"paragraphs": ["dev.portal.key_warning"]},
+    ],
+    "/social/open-data/": [
+        {
+            "paragraphs": ["social.opendata.subtitle"],
+            "items": [
+                ["social.opendata.hf_gold_desc"],
+                ["social.opendata.hf_expert_desc"],
+            ],
+        },
+    ],
+    "/social/transparency/": [
+        {"paragraphs": ["social.transparency.subtitle"]},
+        {
+            "heading": "social.transparency.vs_title_1",
+            "paragraphs": [
+                "social.transparency.vs_subtitle",
+                "social.transparency.vs_footnote",
+            ],
+        },
+        {
+            "heading": "social.transparency.ethics_title",
+            "items": [
+                ["social.transparency.ethics_1"],
+                ["social.transparency.ethics_2"],
+                ["social.transparency.ethics_3"],
+            ],
+        },
+        {
+            "heading": "social.transparency.cta_title",
+            "paragraphs": ["social.transparency.cta_desc"],
+        },
+        {"paragraphs": ["social.transparency.audit_footnote"]},
+    ],
+    "/social/neuro-memory/": [
+        {"paragraphs": ["social.neuro.subtitle", "social.neuro.trust_desc"]},
+        {
+            "heading": "social.neuro.guide_what_title",
+            "paragraphs": ["social.neuro.guide_what_desc"],
+        },
+        {
+            "heading": "social.neuro.guide_engrams_title",
+            "paragraphs": ["social.neuro.guide_engrams_desc"],
+        },
+        {
+            "heading": "social.neuro.guide_reset_title",
+            "paragraphs": ["social.neuro.guide_reset_desc"],
+        },
+        {
+            "paragraphs": [
+                "social.neuro.warning_line1",
+                "social.neuro.warning_line2",
+            ]
+        },
+    ],
     "/akinetix-expert/": [
         {"paragraphs": ["games.akinetix.rl.intro"]},
         {
@@ -232,23 +323,24 @@ def translate(key: str, lang: str) -> str:
     return current if isinstance(current, str) else ""
 
 
-def _resolve_section(recipe: dict, lang: str) -> dict:
-    section = {}
-    heading = (
-        translate(recipe.get("heading", ""), lang) if recipe.get("heading") else ""
-    )
+def _resolve_section(recipe: Recipe, lang: str) -> Section:
+    section: Section = {}
+
+    heading = translate(recipe.get("heading", ""), lang)
     if heading:
         section["heading"] = heading
 
-    paragraphs = [translate(key, lang) for key in recipe.get("paragraphs") or []]
-    paragraphs = [text for text in paragraphs if text]
+    paragraphs = [
+        text
+        for text in (translate(key, lang) for key in recipe.get("paragraphs", []))
+        if text
+    ]
     if paragraphs:
         section["paragraphs"] = paragraphs
 
-    items = []
-    for group in recipe.get("items") or []:
-        parts = [translate(key, lang) for key in group]
-        parts = [text for text in parts if text]
+    items: list[str] = []
+    for group in recipe.get("items", []):
+        parts = [text for text in (translate(key, lang) for key in group) if text]
         if parts:
             items.append(" — ".join(parts))
     if items:
@@ -257,7 +349,7 @@ def _resolve_section(recipe: dict, lang: str) -> dict:
     return section
 
 
-def sections_for(path: str, lang: str) -> list:
+def sections_for(path: str, lang: str) -> list[Section]:
     """Sections d'une page statique, ou une liste vide si rien n'est déclaré.
 
     Une page sans entrée rend son titre, sa description et la navigation. C'est

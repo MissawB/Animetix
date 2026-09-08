@@ -123,14 +123,12 @@ def test_ingestion_workflow_wires_all_steps(inject_modules):
         limit=5
     )
 
-    # Neo4j sync issued once per media type, in order.
-    sync = mods["neo4j_sync"].run_sync_type_to_graph
-    assert [c.args[0] for c in sync.call_args_list] == [
-        "Anime",
-        "Manga",
-        "Character",
-        "Game",
-    ]
+    # La synchronisation Neo4j N'EST PLUS ici (retirée le 2026-09-08) : elle
+    # était l'étape 8, la dernière, et ce workflow n'a jamais dépassé le
+    # raffinement des personnages avant son délai d'une heure — le graphe est
+    # donc resté vide depuis toujours. Elle vit dans `manage.py sync_graph`,
+    # dont les gardes sont dans `tests/pipeline/test_sync_graph_command.py`.
+    mods["neo4j_sync"].run_sync_type_to_graph.assert_not_called()
 
 
 def test_ingestion_workflow_continues_after_section_failure(inject_modules):
@@ -146,7 +144,9 @@ def test_ingestion_workflow_continues_after_section_failure(inject_modules):
     # Section error is caught; later sections still run; task still SUCCESS.
     assert result == "SUCCESS"
     mods["actors"].ingest_actors.run_ingestion.assert_called_once()
-    mods["neo4j_sync"].run_sync_type_to_graph.assert_called()
+    # Marqueur de « les sections suivantes tournent encore » pris sur une étape
+    # qui existe toujours : la synchronisation Neo4j a quitté ce workflow.
+    mods["enrich_db_scraper"].run_enrichment.assert_called()
 
 
 # --- run_daily_maintenance_workflow -------------------------------------
@@ -185,7 +185,10 @@ def test_maintenance_workflow_wires_all_steps(inject_modules):
     mlops.graph_healer.run_graph_healer.assert_called_once()
     mlops.continuous_pretraining.run_cpt.assert_called_once()
     mlops.finetuning_dataset.run_generate_instruction_dataset.assert_called_once()
-    mlops.train_expert_model.run_expert_training.assert_called_once()
+    # `train_expert_model.run_expert_training` n'est PLUS appelé (retiré le
+    # 2026-09-08 : QLoRA d'un 7B dans un conteneur 4 Gio sans GPU, il tuait le
+    # job par OOM avant les étapes suivantes). Son absence est vérifiée par
+    # `test_maintenance_workflow_does_not_attempt_gpu_finetuning`.
     mlops.latent_space_viz.run_visualization.assert_called_once()
     mlops.evaluation_metrics.ragas_performance_comparison.assert_called_once()
     mods["evaluation"].regression_benchmark.run_regression_test.assert_called_once()
@@ -213,8 +216,11 @@ def test_maintenance_workflow_generates_the_world_map_first(
     specs["mlops"]["graph_healer"].run_graph_healer.side_effect = lambda *a, **k: (
         order.append("graph_healer")
     )
-    specs["mlops"]["train_expert_model"].run_expert_training.side_effect = (
-        lambda *a, **k: order.append("train_expert_model")
+    # Marqueur pris sur une étape qui tourne ENCORE : `train_expert_model` a été
+    # retiré du workflow le 2026-09-08, son `side_effect` ne se déclencherait
+    # plus et l'ordre ne serait mesuré que sur deux points.
+    specs["mlops"]["latent_space_viz"].run_visualization.side_effect = (
+        lambda *a, **k: order.append("latent_space_viz")
     )
     specs["evaluation"]["regression_benchmark"].run_regression_test.side_effect = (
         lambda *a, **k: order.append("regression_benchmark")
@@ -427,3 +433,45 @@ def test_dpo_sensor_swallows_training_error(mocker):
     )
     # Training error caught; still reports TRIGGERED.
     assert pt.check_dpo_feedback_sensor_task() == "TRIGGERED"
+
+
+def test_maintenance_workflow_does_not_attempt_gpu_finetuning(inject_modules):
+    """L'affinage QLoRA n'a pas sa place dans ce job, et il tue les etapes suivantes.
+
+    Mesure du 2026-09-08 sur les logs de production : le job produit bien la
+    carte (etape 0, `World map cached: 7 communities` a 03:06), puis meurt en
+    `Container terminated on signal 9` dans
+    `train_expert_model.run_expert_training()` -> `datasets` `.map()`. Les
+    etapes 4 a 7 ne tournent donc jamais : un SIGKILL n'est pas rattrape par le
+    `try/except` qui enveloppe chaque etape.
+
+    Ce n'est pas un probleme de reglage. `run_expert_training` charge un 7B
+    (`unsloth/DeepSeek-R1-Distill-Qwen-7B`) pour un QLoRA avec `SFTTrainer`,
+    `peft` et bf16/fp16, dans un conteneur **2 vCPU / 4 Gio sans GPU** : elle
+    ne peut structurellement pas aboutir. La generation du dataset, elle,
+    reste -- elle est bon marche et son produit sert ailleurs.
+    """
+    mods = inject_modules(_maintenance_specs())
+
+    assert pt.run_daily_maintenance_workflow() == "SUCCESS"
+
+    mlops = mods["mlops"]
+    mlops.train_expert_model.run_expert_training.assert_not_called()
+    # Le dataset reste produit : c'est l'entrainement seul qui part.
+    mlops.finetuning_dataset.run_generate_instruction_dataset.assert_called_once()
+
+
+def test_the_steps_after_the_finetuning_are_reachable(inject_modules):
+    """Ce que l'OOM coutait vraiment : tout ce qui suivait l'etape 3.
+
+    Sans ce garde, retirer l'affinage pourrait se solder par un workflow qui
+    s'arrete quand meme -- et personne ne verrait la difference, chaque etape
+    etant dans un `try/except`.
+    """
+    mods = inject_modules(_maintenance_specs())
+
+    assert pt.run_daily_maintenance_workflow() == "SUCCESS"
+
+    mods["mlops"].latent_space_viz.run_visualization.assert_called_once()
+    mods["mlops"].evaluation_metrics.ragas_performance_comparison.assert_called_once()
+    mods["evaluation"].regression_benchmark.run_regression_test.assert_called_once()

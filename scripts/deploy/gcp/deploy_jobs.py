@@ -1,3 +1,4 @@
+import argparse
 import json
 import os
 import shutil
@@ -5,6 +6,60 @@ import subprocess
 import sys
 
 import yaml
+
+# Les secrets montes sur CHAQUE job. Constante de module, et non litteral
+# enfoui dans `main()`, pour que `verify_jobs_env.py` audite la prod contre la
+# liste reellement appliquee -- une copie derive, et une garde qui derive de ce
+# qu'elle garde ne garde rien.
+SECRET_MOUNTS = (
+    "DJANGO_SECRET_KEY=DJANGO_SECRET_KEY:latest,"
+    "BRAIN_API_KEY=BRAIN_API_KEY:latest,"
+    # DJANGO_ENV=production ci-dessus => settings.py leve
+    # ImproperlyConfigured si LLM_API_KEY vaut encore la cle de dev.
+    # Sans ce montage, les 8 jobs meurent a django.setup().
+    "LLM_API_KEY=LLM_API_KEY:latest,"
+    "TMDB_API_KEY=TMDB_API_KEY:latest,"
+    "DATABASE_URL=DATABASE_URL:latest,"
+    "REDIS_URL=REDIS_URL:latest,"
+    "IGDB_CLIENT_ID=IGDB_CLIENT_ID:latest,"
+    "GEMINI_API_KEY=GEMINI_API_KEY:latest,"
+    "HF_TOKEN=HF_TOKEN:latest,"
+    "HF_SPACES=HF_SPACES:latest,"
+    "IGDB_CLIENT_SECRET=IGDB_CLIENT_SECRET:latest,"
+    "WANDB_API_KEY=WANDB_API_KEY:latest,"
+    "NEO4J_URI=NEO4J_URI:latest,"
+    "NEO4J_USER=NEO4J_USER:latest,"
+    "NEO4J_PASSWORD=NEO4J_PASSWORD:latest"
+)
+
+
+def job_env_vars(brain_api_url, llm_api_url, guardrail_model):
+    """Les variables d'environnement claires posees sur chaque job.
+
+    Fonction, et non dict de module, parce que trois valeurs se resolvent au
+    moment du deploiement -- sur le service web, pour que les jobs ne puissent
+    pas diverger de lui. Ses CLES, elles, sont le contrat que
+    `verify_jobs_env.py` verifie sur la prod.
+
+    `guardrail_model` : sans lui, les jobs moderaient avec le defaut du code
+    (`qwen2.5:1.5b-instruct`, qui repond `unsafe` a tout -- mesure du
+    2026-08-01) pendant que le web modere avec le 7B. Le 2026-09-07 le 1,5B a
+    juge « haineuse » une question sur l'intrigue de Death Note. Mesure le
+    meme jour, une fois le 7B pose : il la bloque AUSSI, deux fois sur deux,
+    mais en SPOILER et avec une raison qui se tient -- ce n'est plus le
+    modele qui deraille, c'est le gold set qui heurte la politique
+    anti-spoiler. Cette variable aligne les jobs sur le web ; elle ne
+    tranche pas ce conflit-la.
+    """
+    return {
+        "ALLOWED_HOSTS": "*.run.app,missawb-animetix-web.hf.space,localhost,127.0.0.1",
+        "DJANGO_ENV": "production",
+        "BRAIN_API_URL": brain_api_url,
+        "LLM_API_URL": llm_api_url,
+        "GUARDRAIL_MODEL_NAME": guardrail_model,
+        "DJANGO_DB_USE_IAM": "false",
+        "SENTRY_DSN": "https://16adfd8a3ea5046c55ba1c7a4a919619@o4511298977202176.ingest.de.sentry.io/4511298998894672",
+    }
 
 
 def run_command(cmd_args, check=True):
@@ -97,7 +152,44 @@ def load_config():
         return yaml.safe_load(f)
 
 
-def main():
+def select_jobs(items, only=None):
+    """Les jobs a deployer : tous, ou UN seul par son nom.
+
+    Toute la journee du 2026-09-07 a tenu a une regle : ne jamais relancer ce
+    script en bloc. La prod a derive du manifeste (trois schedulers en pause
+    volontairement), et le script reapplique tout -- il reveillerait ces
+    triggers et leurs reveils de L4. Mais CREER un job nouveau demande ses
+    22 variables, ses 15 secrets, son reseau : ce que ce script sait faire.
+    `--only` est la meme logique, restreinte a un nom. Un nom inconnu sort en
+    erreur : zero job deploye « avec succes », c'est une faute de frappe qui
+    passe pour un deploiement.
+    """
+    if only is None:
+        return list(items)
+    selected = [job for job in items if job["name"] == only]
+    if not selected:
+        known = ", ".join(job["name"] for job in items)
+        print(
+            f"ERROR: --only {only!r} ne correspond a aucun job du manifeste. Connus : {known}"
+        )
+        sys.exit(1)
+    return selected
+
+
+def main(argv=None):
+    """`argv` explicite : sous pytest, `parse_args()` lirait les arguments de
+    pytest et sortirait en erreur. Le point d'entree du script passe
+    `sys.argv[1:]` ; un appel direct n'analyse rien."""
+    parser = argparse.ArgumentParser(
+        description="Deploie les jobs Cloud Run du manifeste."
+    )
+    parser.add_argument(
+        "--only",
+        default=None,
+        help="Ne deployer que ce job (nom du manifeste). Sans lui : TOUS, schedulers compris.",
+    )
+    cli = parser.parse_args([] if argv is None else argv)
+
     config = load_config()
     project_id = config["global"]["project_id"]
     jobs_root = config["gcp_services"]["jobs"]
@@ -108,7 +200,7 @@ def main():
     image = f"{jobs_root['image_base']}:latest"
     vpc_network = os.getenv("GCP_VPC_NETWORK", jobs_root["vpc_network"])
     vpc_subnet = os.getenv("GCP_VPC_SUBNET", jobs_root["vpc_subnet"])
-    jobs_config = jobs_root["items"]
+    jobs_config = select_jobs(jobs_root["items"], only=cli.only)
 
     # 1. Enable Cloud Scheduler API
     print("Step 1: Enabling Cloud Scheduler API...")
@@ -159,56 +251,39 @@ def main():
             print(
                 f"ERROR: could not resolve {var_name} (not in env and not found on "
                 f"the {web_service} service). {hint}\n"
-                f"Set {var_name}=... before running this script.\n"
-                "The jobs would crash on django.setup() without it."
+                f"Set {var_name}=... before running this script."
             )
             sys.exit(1)
         return value
 
     brain_api_url = _resolve_url(
         "BRAIN_API_URL",
-        "Deploy the web service + deploy_brain.py first.",
+        "Deploy the web service + deploy_brain.py first. "
+        "The jobs would crash on django.setup() without it.",
     )
     llm_api_url = _resolve_url(
         "LLM_API_URL",
-        "Deploy the web service + deploy_llm.py first.",
+        "Deploy the web service + deploy_llm.py first. "
+        "The jobs would crash on django.setup() without it.",
+    )
+    # Pas une URL, mais la meme regle : le web est la reference, les jobs le
+    # suivent. Sans cette valeur les jobs demarrent -- et moderent avec le
+    # 1,5B par defaut du code, qui bloque des questions anodines.
+    guardrail_model = _resolve_url(
+        "GUARDRAIL_MODEL_NAME",
+        "ci.yml declares it on the web deploy; the jobs must moderate with the "
+        "same model as the web.",
     )
 
     # Write env vars to a YAML file to avoid Windows shell escaping/comma issues
-    env_vars_data = {
-        "ALLOWED_HOSTS": "*.run.app,missawb-animetix-web.hf.space,localhost,127.0.0.1",
-        "DJANGO_ENV": "production",
-        "BRAIN_API_URL": brain_api_url,
-        "LLM_API_URL": llm_api_url,
-        "DJANGO_DB_USE_IAM": "false",
-        "SENTRY_DSN": "https://16adfd8a3ea5046c55ba1c7a4a919619@o4511298977202176.ingest.de.sentry.io/4511298998894672",
-    }
+    env_vars_data = job_env_vars(brain_api_url, llm_api_url, guardrail_model)
 
     temp_yaml_path = "env_vars_temp.yaml"
     with open(temp_yaml_path, "w", encoding="utf-8") as f:
         yaml.dump(env_vars_data, f, default_flow_style=False)
 
     try:
-        secrets = (
-            "DJANGO_SECRET_KEY=DJANGO_SECRET_KEY:latest,"
-            "BRAIN_API_KEY=BRAIN_API_KEY:latest,"
-            # DJANGO_ENV=production ci-dessus => settings.py leve
-            # ImproperlyConfigured si LLM_API_KEY vaut encore la cle de dev.
-            # Sans ce montage, les 8 jobs meurent a django.setup().
-            "LLM_API_KEY=LLM_API_KEY:latest,"
-            "TMDB_API_KEY=TMDB_API_KEY:latest,"
-            "DATABASE_URL=DATABASE_URL:latest,"
-            "REDIS_URL=REDIS_URL:latest,"
-            "IGDB_CLIENT_ID=IGDB_CLIENT_ID:latest,"
-            "GEMINI_API_KEY=GEMINI_API_KEY:latest,"
-            "HF_TOKEN=HF_TOKEN:latest,"
-            "HF_SPACES=HF_SPACES:latest,"
-            "IGDB_CLIENT_SECRET=IGDB_CLIENT_SECRET:latest,"
-            "WANDB_API_KEY=WANDB_API_KEY:latest,"
-            "NEO4J_URI=NEO4J_URI:latest,"
-            "NEO4J_USER=NEO4J_USER:latest,"
-            "NEO4J_PASSWORD=NEO4J_PASSWORD:latest"
-        )
+        secrets = SECRET_MOUNTS
 
         for job in jobs_config:
             job_name = job["name"]
@@ -310,4 +385,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    main(sys.argv[1:])

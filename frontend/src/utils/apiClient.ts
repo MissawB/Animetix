@@ -16,7 +16,22 @@ export const apiClient = async <T = any>(
     'X-Requested-With': 'XMLHttpRequest',
   };
 
-  if (!isFormData && responseType === 'json') {
+  // Le corps est inspecté en plus du drapeau, et ce n'est pas de la ceinture
+  // et bretelles : poser `Content-Type: application/json` sur un `FormData`
+  // EMPÊCHE le navigateur d'ajouter la frontière multipart, Django reçoit un
+  // fichier vide et rend 400. Oublier `isFormData: true` est donc une faute
+  // silencieuse — et elle avait été commise sur cinq des six appels de labs
+  // qui envoient un fichier (`VideoLabPage`, `SpatialLabPage` ×2,
+  // `SoundscapeLabPage`, `MangaVoicePage` ; seul `CinematicReconstructionPage`
+  // posait le drapeau). C'est probablement une partie de la raison pour
+  // laquelle le README classe ces labs « not currently functional in the
+  // browser ».
+  //
+  // Le drapeau reste accepté : il documente l'intention côté appelant, et il
+  // couvre le cas d'un corps multipart qui ne serait pas une instance de
+  // `FormData`.
+  const bodyIsMultipart = typeof FormData !== 'undefined' && fetchOptions.body instanceof FormData;
+  if (!isFormData && !bodyIsMultipart && responseType === 'json') {
     defaultHeaders['Content-Type'] = 'application/json';
   }
 

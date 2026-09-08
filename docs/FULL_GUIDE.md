@@ -2,6 +2,10 @@
 
 This document serves as the comprehensive technical specification and operations manual for the **Animetix** platform (Anime Archetype Engine). It is designed for AI engineers, fullstack developers, and system architects maintaining or extending this cognitive ecosystem.
 
+> ⚠️ **How to read this document (revised 2026-09-07).** Parts of it were written as *design intent* and then read back as description. A pass against the codebase on 2026-09-07 found several named models and algorithms that appear nowhere in the repository, and at least one claim directly contradicted by the running system. Those passages are now marked inline with **`⚠️ Not in the codebase`** or corrected outright, rather than deleted — knowing what was *intended* is useful, as long as nobody mistakes it for what runs.
+>
+> The authority on what a user can actually reach is the *Project Status* section of the [README](../README.md).
+
 ---
 
 ## 🏛️ 1. Cognitive Architecture: Hexagon 2.0
@@ -24,11 +28,19 @@ The domain layer (`backend/core/domain/`) encapsulates the application's core in
 ## 🧠 2. Deep Dive: AI Pipelines & Models
 
 ### A. Inference & Reasoning Cascade (LLM & SLM)
-Animetix employs a cascade of models to optimize the **Cost / Latency / Accuracy** ratio:
-1.  **Thinking Model (8B+ - e.g., DeepSeek-R1 Distill):** Triggered only when the Complexity Analyzer detects highly ambiguous queries. It generates internal logical thought steps (`<thought>`) before outputting text.
-2.  **Synthesis Model (8B - e.g., Llama-3 / Qwen-3):** The standard model for high-quality conversational output.
-3.  **Scout & Critic (1B-3B - e.g., Phi-4-mini / SmolLM3):** Ultra-lightweight models running on CPU/entry-level GPU for structural sub-second tasks (entity extraction, safety audits, rating).
-4.  **BitNet Quantization (1.58-bit):** Employs ternary weights to run models with up to 70% VRAM savings.
+
+> ⚠️ **This four-tier cascade is design intent, not the deployed system (verified 2026-09-07).** What production actually serves is **two** tags, both baked into `Dockerfile.llm` and declared once in [`core/utils/local_models.py`](../backend/core/utils/local_models.py):
+> - **`qwen3.8:27b`** — all text generation.
+> - **`qwen2.5:1.5b-instruct`** — moderation only, wired as a *separate* adapter singleton so the guardrail never occupies the 27B.
+>
+> Of the models named below, **`Phi-4-mini` and BitNet appear nowhere in the repository**; there is no ternary-weight quantization path and no "Complexity Analyzer" routing between thinking and synthesis tiers. Keep the section as a statement of where the design was heading, and do not cite it as a description of what runs.
+
+1.  **Thinking Model (8B+ - e.g., DeepSeek-R1 Distill):** *Intended:* triggered only when a Complexity Analyzer detects highly ambiguous queries, generating internal thought steps before outputting text.
+2.  **Synthesis Model:** the standard model for conversational output. *This is the one tier that exists* — currently `qwen3.8:27b`.
+3.  **Scout & Critic (1B-3B):** ultra-lightweight models for structural sub-second tasks (entity extraction, safety audits, rating). *Partially real*: the 1.5B moderator plays this role for safety; the rest is not wired.
+4.  **BitNet Quantization (1.58-bit):** ⚠️ **Not in the codebase.** The quantization actually used is 4-bit (`bitsandbytes`) on the training path.
+
+> **A quantization trap worth carrying out of this section**, because it cost ~25 h of GPU: a repacked 4-bit base can declare `bnb_4bit_compute_dtype: float16` while the training recipe runs in **bf16**. The quantized matmuls then overflow at 65504 with **no `GradScaler`** — that is an fp16 mechanism, and `bf16=True` does not enable it. The run produces NaN silently. Check the *checkpoint's own config*, not the model's name.
 
 ### B. Matryoshka Representation Learning (MRL)
 Animetix implements MRL on top of the **Jina-v3** embedding model:
@@ -39,9 +51,9 @@ Animetix implements MRL on top of the **Jina-v3** embedding model:
 - **Result:** Semantic search latency is kept below `50ms` on large catalogs.
 
 ### C. Multimodal & Audio Pipelines
-1.  **Vision Encoder (SigLIP-SO400M):** SigLIP aligns image-text features using a sigmoid loss function, enabling finer image description parsing than traditional CLIP.
+1.  **Vision encoders — two, for two different jobs.** `google/siglip2-so400m-patch14-384` is used by the **ingestion** pipeline (`vectorize_anime.py`, vision phase). **Live image search runs on `clip-ViT-B-32`**, pinned by SHA rather than HEAD, because an index built with one model cannot be queried with another. Naming only SigLIP here, as an earlier revision did, hides the model that actually answers a user's cover upload.
 2.  **Visual Reranker (Qwen-VL):** For complex visual queries, a Vision-Language Model inspects image files directly to confirm similarity.
-3.  **Voice Cloning (RVC):** The `VoiceCloningService` clones character voices from a 10-second reference audio sample (zero-shot) for voice synthesizer playback.
+3.  **Voice Cloning (XTTS-v2, not RVC):** the audio mixin loads **XTTS**; `voice_cloning_service.py` still carries the comment *"In a real RVC implementation…"*, which is the tell — the RVC label describes an intended pipeline, the code runs XTTS. Note also that the **Voice Lab errors in the browser** today (see the README's *Project Status*), so this path is reachable from backend callers only.
 4.  **Gemini Multimodal Live API:** Relays PCM audio bidirectionally over WebSockets, bypassing text transcription for low-latency voice-to-voice companion dialogues.
 
 ---
@@ -55,7 +67,9 @@ The graph database maps structural relationships:
 
 ### B. Graph Algorithms
 - **Multi-Hop Traversal:** The agent can navigate relationships (e.g., *"Find anime produced by the studio that made 'Arcane' but with an art style resembling 'Spirited Away'"*) by traversing graph nodes before performing vector similarity matches.
-- **Leiden Community Summarization:** Runs community detection (Leiden algorithm) on Neo4j to summarize global knowledge clusters (e.g., "History of Cyberpunk in the 90s").
+- **Louvain Community Summarization:** Runs community detection on the works projection to summarize global knowledge clusters (e.g., "History of Cyberpunk in the 90s"), with a label-grouping fallback so a map is always produced. *(The algorithm is **Louvain** — `graph_community_partitioner.py`. Earlier revisions said Leiden.)*
+
+> **This has never run in production.** The partitioner is invoked only by the nightly MLOps job, which was OOM-killed before reaching it on every night of a 30-day log window; `/graph/map/` only reads the cache that job fills. The generator was moved to step 0 so it completes before the kill — but note the consequence, because it is counter-intuitive: **the OOM was accidentally protecting the GPU budget.** Partitioning chains one LLM call per community, so fixing the ordering *introduces* a nightly GPU cost that never existed. Measure it on the first deployment rather than discovering it on the invoice.
 
 ---
 
@@ -69,8 +83,9 @@ The graph database maps structural relationships:
     3.  **Narrative Rendering:** The LLM translates the logical contradiction into a riddle.
 
 ### 2. Akinetix RL (Reinforcement Learning)
-*   **Engine:** Proximal Policy Optimization (PPO).
-*   **Workflow:** The agent has been trained in a simulated Gym environment (`AkinetixRLService`) to select questions that maximize information gain (entropy), guessing the player's character in minimal turns.
+*   **Engine:** ⚠️ **No trained policy exists or is served.** `AkinetixRLService` initialises with `_model = None` and `_is_ready = False`; a PPO training script exists (`backend/scripts/train_akinetix_rl.py`) but has never produced a served policy.
+*   **What actually runs:** the mode is an **alternate front-end over the classical Bayesian guessing engine**, themed as an agent narrowing its candidate set. The neural telemetry displayed on the page is decorative.
+*   **Intended workflow (unbuilt):** train an agent in the simulated Gym environment to select questions maximizing information gain, guessing in minimal turns. *Note that the classical Akinetix engine already computes exact closed-form EIG — so the RL variant would have to beat an optimal-per-turn baseline, which is worth deciding before spending on it.*
 
 ### 3. The Forge (Multimedia Generation)
 *   **Engine:** Stable Diffusion XL + IP-Adapter + ControlNet.
@@ -78,16 +93,19 @@ The graph database maps structural relationships:
 
 ### 4. Spatial Computing (3D Reconstruction)
 *   **Engine:** DepthAnything + Three.js renderer.
-*   **Workflow:** Estimates depth maps from 2D posters and generates a 3D volumetric scene, rendering a navigable diorama in the browser.
+*   **Workflow:** Estimates depth maps from 2D posters and generates a 3D volumetric scene.
+*   ⚠️ **Not reachable from the browser.** The Spatial Lab's uploads fail (see below), and the volumetric reconstruction viewer is a placeholder. A measured cause for the upload failure: `SpatialLabPage` posts `FormData` without the client's `isFormData` flag, so the request is sent as `application/json`, the browser cannot add the multipart boundary, and Django receives an empty file — a systematic 400. The same one-word defect affects `VideoLabPage`, `SoundscapeLabPage` and `MangaVoicePage`.
 
 ---
 
 ## 📊 5. MLOps, Security & Observability
 
-### A. Real-Time Critic (Ragas)
-Animetix employs an **LLM-as-a-Judge** evaluation loop:
-- Every generation is audited on Ragas metrics (Faithfulness, Relevancy).
-- If Faithfulness falls below `0.7`, a safety disclaimer is attached, or the response is rewritten.
+### A. Critic (Ragas)
+Animetix employs an **LLM-as-a-Judge** evaluation loop on Ragas metrics (Faithfulness, Relevancy), through `ragas_eval_service`, the `run_rag_ablation` command and the nightly pipeline.
+
+> ⚠️ **"Every generation is audited" overstates it.** Ragas runs in the **offline evaluation and ablation tooling** and in the scheduled pipeline — not as a synchronous gate on each user-facing generation. The Expert Nexus pipeline does carry its own judge step that rates faithfulness before an answer is finalized; that is the one live path, and it is not Ragas.
+>
+> Also note: `ragas` is imported by code but **declared in no requirements file**, alongside `unsloth`. Both belong to the one-shot GPU scripts. That is deliberate, but it means a fresh environment will not have them.
 
 ### B. DPO Pipeline (Direct Preference Optimization)
 - **Ingestion:** User upvotes/downvotes and corrections are captured.
@@ -111,7 +129,11 @@ Animetix employs an **LLM-as-a-Judge** evaluation loop:
 - **Token DoS Protection**: Rate limiting and payload size gates protect endpoints.
 - **OpenTelemetry Tracing**: Spans are enriched with semantic agentic attributes and exported directly to Cloud Trace.
 - **Secure Billing Budget Caps**: Relies on a secure Pub/Sub Push Subscription OIDC webhook (`/api/billing/webhook/`) that listens to GCP billing budget alerts.
-- **Graceful Degradation**: When a budget cap is reached (e.g., $100 monthly budget exceeded), the webhook automatically updates the active service state, executing a graceful shutdown of heavy GPU ML inference services (the Brain API) and falling back to light SLMs/local CPUs to guarantee 0% cost overrun.
+- **Graceful Degradation**: When a budget cap is reached, the webhook updates the active service state, shutting down the heavy GPU inference services and falling back to lighter engines.
+
+> ⚠️ **"Guarantee 0% cost overrun" is not what this mechanism does, and the difference was expensive.** A budget cap bounds the *ceiling*; it does nothing about the service being woken repeatedly under the cap. Measured over 30 July → 3 August 2026, with essentially no users: **31–35 L4 starts per day**, each billed ~5 min 30 s, plus ~4 h every night — about **210 h/month, ~$200**. The causes were all wake-ups, not inference: `/health` served *by the GPU service itself*, an adapter constructor probing every engine's `health_check()`, an hourly monitor sending a real `POST /generate`, and a nightly job holding the GPU for four hours while completing zero times.
+>
+> **Method note for the next audit:** do not infer GPU cost from `minInstances`. Count `textPayload:"Starting new instance"` per day and reconstruct instance lifetimes from `labels.instanceId`. A manifest describes intent; only the logs describe the bill.
 
 ---
 
@@ -123,5 +145,9 @@ Animetix employs an **LLM-as-a-Judge** evaluation loop:
 4.  **Production**: Enable the ASGI server (Daphne/uvicorn workers) for SSE streaming and WebSockets.
 5.  **Ship**: Production deploys are **manual-only** — `gh workflow run ci.yml -f deploy_to_prod=true` builds and rolls out to Cloud Run (`europe-west9`), served publicly at **https://animetix.xyz** through the Cloudflare Worker proxy.
 
+> ⚠️ **That command builds the web image and nothing else.** The two GPU images (`Dockerfile.brain`, `Dockerfile.llm`) and the Suwayomi VM are deployed by separate, manual steps. A dependency added for a brain or LLM feature therefore never reaches production through step 5 — **the workflow goes green while the feature stays dead**. Deploying a derived image is ~5 minutes against ~2 hours for a full rebuild, so there is no good reason to skip it.
+>
+> **Verify at the layer the user occupies.** `gcloud run services describe` reported `Ready: True` throughout a twelve-day outage; the change that proved the fix had landed was a *message change in the logs*. Likewise `/health` reporting `online` does not mean a model is served — a pinned tag once drifted from the image and returned 404 on every generation. The smoke test now asserts the served tag is **registered**, not merely that an HTTP code came back.
+
 ---
-*End of Technical Document - Animetix - July 2026*
+*End of Technical Document — Animetix. Last verified against the codebase: 2026-09-07. Sections carrying a ⚠️ mark describe design intent that the code does not implement; they were reconciled in this pass, not rewritten away.*

@@ -32,11 +32,15 @@ All modifications must strictly respect the separation of layers:
 
 ### Code Quality & Style
 - **Linters:**
-    - **Python:** `ruff check . --fix` (for auto-formatting and linting)
-    - **TypeScript/JavaScript:** `eslint --fix` (for linting)
+    - **Python:** `ruff check . --fix`
+    - **TypeScript/JavaScript:** `eslint --fix`
 - **Formatters:**
-    - **Python:** `ruff format .` (for auto-formatting)
-    - **TypeScript/JavaScript:** `prettier --write .` (for auto-formatting)
+    - **Python: `black .` — NOT `ruff format`.** CI runs `black --check .`, so formatting with ruff produces a diff black then rejects. This instruction previously said `ruff format` and was a trap.
+    - **TypeScript/JavaScript:** `prettier --write .`
+
+> **The three lint tools are PINNED in CI on purpose** — `ruff==0.15.17 black==26.5.1 mypy==2.3.0` — because an upstream release must never redden the job with no code change. That is exactly what happened on 2026-08-06: unpinned mypy moved 2.1 → 2.3 and surfaced 5 errors in already-committed code. Dependabot does **not** see these (they are a `pip install` inside a `run:` step), so raising them is a deliberate act.
+>
+> **Run them from a separate tools venv** (`.venv-tools`, see [COMMANDS.md](COMMANDS.md) §6), never from the project `.venv` — a `pathspec` conflict there prevents black and mypy from starting at all. A local gate that drifts from the CI pins is worse than no local gate.
 
 
 
@@ -53,8 +57,8 @@ All modifications must strictly respect the separation of layers:
 - **Virtual Environments:** Always work within a virtual environment.
 - **Layered locks (one per Docker image + union):**
     - `requirements.in` → `requirements.txt`: the **union** lock — the single place where versions are pinned. This is what dev/CI installs; the images do NOT ship it anymore.
-    - `requirements-web.in` → `requirements-web.txt`: web image (Django service + the 8 Cloud Run jobs, CPU-only — torch comes from the PyTorch CPU index in the Dockerfile).
-    - `requirements-brain.in` → `requirements-brain.txt`: GPU brain image (FastAPI serving stack, CUDA torch, no Django).
+    - `requirements-web.in` → `requirements-web.txt`: web image (Django service + the Cloud Run jobs, CPU-only — torch comes from the PyTorch CPU index in the Dockerfile).
+    - `requirements-brain.in` → `requirements-brain.txt`: **both** GPU images (FastAPI serving stack, CUDA torch, no Django) — `Dockerfile.brain` for vision and `Dockerfile.llm` for text. They share this lock; only what each bakes on top differs.
     - `requirements-dataflow.in` → `requirements-dataflow.txt`: Beam Flex Template image (`-r requirements-web.in` + `apache-beam` pinned in lockstep with the base-image SDK tag).
     - `requirements-dev.in` → `requirements-dev.txt`: dev/test-only tooling, kept out of every image.
     - The three image `.in` files list **unpinned names** constrained by `-c requirements.txt` — versions live only in `requirements.in`.
@@ -65,6 +69,12 @@ All modifications must strictly respect the separation of layers:
        `pip-compile --allow-unsafe --strip-extras requirements.in`, then
        `pip-compile --allow-unsafe --strip-extras --output-file=requirements-web.txt requirements-web.in` (idem brain/dataflow), and/or `pip-compile --allow-unsafe --strip-extras requirements-dev.in`.
     4. Install a full dev/test env with `pip install -r requirements.txt -r requirements-dev.txt` (runtime-only: drop the second file).
+
+> ⚠️ **Merging a backend Dependabot PR wholesale reverts the CPU-only locks** and re-adds ~2 GB of `nvidia-*-cu12` wheels to the web image. Strip them after each such merge.
+>
+> ⚠️ **`pip check` measures nothing useful in the project `.venv`.** 213 of the 489 installed packages are declared in no requirements file, and every one of the reported conflicts is raised *by* an undeclared package. No project upgrade will resolve them.
+>
+> Two imports are deliberately declared nowhere — `ragas` and `unsloth`, used only by the one-shot GPU scripts. Do not "fix" this by adding them to a lock that ships in an image.
 
 ### Git Workflow & Version Control
 - **Branching Strategy:**
@@ -80,7 +90,7 @@ All modifications must strictly respect the separation of layers:
     - Scope: Optional, specifies the part of the codebase affected.
 - **Verification Before Commit:**
     - You **MUST** always verify tests, linting, and formatting before committing code.
-    - **Python (Backend):** Run `ruff check . --fix` (linting), `ruff format .` (formatting), and `pytest` (tests).
+    - **Python (Backend):** Run `ruff check . --fix` (linting), **`black .`** (formatting — not `ruff format`), `mypy` from `backend/`, and `pytest` (tests). Use the pinned `.venv-tools` versions, or the local gate will not reproduce CI.
     - **TypeScript/React (Frontend):** Run `npm run check-types` (type checking) and `npm run lint` (linting).
     - Ensure all checks pass and there are no failures before staging and committing changes.
 

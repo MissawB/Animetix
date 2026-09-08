@@ -1,12 +1,13 @@
 import os
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
 from scripts.deploy.gcp.deploy_brain import main
+from tests.deploy.gcloud_fake import gcloud_responder
 
 
 @patch("subprocess.run")
 def test_deploy_brain_calls_gcloud_with_volume_fuse(mock_run):
-    mock_run.return_value = MagicMock(returncode=0, stdout="Success")
+    mock_run.side_effect = gcloud_responder(text_stdout="Success")
 
     with patch.dict(
         os.environ, {"GCP_VPC_NETWORK": "test-network", "GCP_VPC_SUBNET": "test-subnet"}

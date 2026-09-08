@@ -14,11 +14,13 @@ Animetix uses a hybrid inference architecture to balance "SOTA" performance and 
 | AI Engine | Usage | Cost (USD/1M tokens) |
 | :--- | :--- | :--- |
 | **Gemini 3.5 Flash** (`google_genai`) | Complex RAG, VN scenarios, S2S Live | **Flash tier (~$0.15 to $0.60, est.)** |
-| **Brain API (Custom)** | Neural business logic (`brain-api`) | **$1.00 to $2.00** |
-| **Qwen3.5 (4B / 8B)** | Standard Chat, Akinetix RL (if hosted API) | **~$0.10 to $0.15** |
-| **Local LLM (Ollama, `qwen3.5`)** | Basic Chat, NPC | **$0.00** (Infrastructure cost only) |
+| **`animetix-llm` (self-hosted)** | All text generation + moderation | **$0.00 per token** — the cost is L4 wall-clock, see §2 |
+| **`animetix-brain` (self-hosted)** | Vision only: CLIP/CCIP, image, video, audio, 3D, manga OCR | **$0.00 per token** — same, L4 wall-clock |
+| **Local LLM (Ollama)** | Development only | **$0.00** (developer machine) |
 
-> ⚠️ **Audit note (2026-07-17): the pricing registry is out of sync with the live chain.** The production inference chain is `[brain_api, google_genai]` ([`containers/inference.py`](../backend/api/animetix/containers/inference.py)) — the brain, then **Gemini** — never OpenAI/Anthropic. Yet [`PricingService`](../backend/core/domain/services/pricing_service.py) still carries `gpt-4o` / `gpt-3.5-turbo` / `claude-3-sonnet` entries (never invoked in prod) and has **no `gemini-*` entry**, so live Gemini calls fall through to the `0.0` unknown-engine fallback and register as free. Separate fix (restores real Bx cost attribution): add the `gemini-3.5-flash` / `gemini-live-2.5-flash-native-audio` ids to the registry and drop the dead OpenAI/Anthropic rows.
+> ✅ **Audit note (2026-07-17) — RESOLVED, verified 2026-09-07.** The note read: *"`PricingService` carries dead `gpt-4o`/`gpt-3.5-turbo`/`claude-3-sonnet` rows and has no `gemini-*` entry, so live Gemini calls fall through to the `0.0` unknown-engine fallback and register as free."* Both halves are fixed: [`pricing_service.py`](../backend/core/domain/services/pricing_service.py) now imports `GEMINI_FLASH` / `GEMINI_LIVE` / `GEMINI_EMBEDDING`, and **no OpenAI or Anthropic identifier remains** in the file.
+
+> ⚠️ **The served model changed and this table lagged it.** There is no "Qwen3.5 4B/8B" tier: since the August 2026 split, the single served text tag is **`qwen3.8:27b`** with a **`qwen2.5:1.5b-instruct`** moderator, both baked into `Dockerfile.llm`, with one source of truth in `core/utils/local_models.py`. Self-hosted inference has **no per-token price at all** — billing it that way is the mistake this document made. What it costs is L4 *time*, which §2 measures.
 
 ### 1.2. Generative Models (Per-unit)
 *Cost per single request.*
@@ -38,13 +40,20 @@ Estimation based on a production deployment on **Google Cloud Platform (GCP)** o
 
 | Resource | Service | Est. Monthly Cost | Role |
 | :--- | :--- | :--- | :--- |
-| **GPU Inference (`animetix-brain`)** | Cloud Run GPU (serverless, on-demand) | ~~**$0 idle**~~ → **measured ~210 h/month with zero users** (see the 2026-08-11 correction below) | Inference for Ghost Labs & SLMs |
-| **Cloud Run / GKE** | Django Backend | **$40 - $150** | API, Celery Workers, WebSockets |
-| **Databases** | Cloud SQL + Neo4j Aura | **$80 - $200** | Relational and Graph persistence |
-| **Vector Store** | pgvector (Postgres extension) | **$30 - $60** | RAG Engine (Lore & Semantics) |
-| **Cloud Storage** | GCS Buckets | **$15 - $50** | Media assets, manga pages |
+| **GPU vision (`animetix-brain`)** | Cloud Run GPU (serverless, L4) | ~~**$0 idle**~~ → **measured ~210 h/month with zero users** (see the 2026-08-11 correction below) | CLIP/CCIP, image, video, audio, 3D, manga OCR |
+| **GPU text (`animetix-llm`)** | Cloud Run GPU (serverless, L4, 8 vCPU / 32 GiB) | **not yet measured** — added by the August 2026 split, after the measurement below | All text generation + moderation |
+| **Cloud Run** | Django Backend | **$40 - $150** | API, WebSockets, scheduled Jobs |
+| **Cloud SQL** | `animetix-db` (Postgres 15 + pgvector) | **~$10** measured | Relational persistence **and** the vector store — same instance |
+| **Neo4j Aura** | Managed graph | free/low tier | Knowledge graph |
+| **Redis** | Managed cache | **~€33** measured | Channels layer, caching |
+| **Compute Engine** | `animetix-suwayomi` (e2-medium, sleeps by default) | low, usage-driven | Manga sources backend |
+| **Cloud Storage** | GCS Buckets | **$15 - $50** | Media assets, manga pages, deploy assets |
 
-**Total Estimated Infrastructure Cost: ~$150 to $1600 / month** (the wide range reflects the GPU service, which is the dominant *variable* — not fixed — cost).
+> ⚠️ **This table previously double-counted the vector store** as a separate $30–60 line. pgvector is an **extension inside the same Cloud SQL instance** — it has no bill of its own. It also listed "Celery Workers", which no longer exist: scheduled work runs as **Cloud Run Jobs** driven by Cloud Scheduler.
+
+> ⚠️ **A second L4 service is now in the picture and is not in the numbers below.** The 2026-08-11 measurement was taken when there was **one** GPU service. The text extraction (2026-08-26) created `animetix-llm`, which is woken by a different set of callers than the brain. **Re-measure before quoting any GPU total** — the method is at the end of the correction note.
+
+**Total Estimated Infrastructure Cost:** the honest answer is that the *fixed* floor is small (roughly Redis + Cloud SQL, on the order of €45/month) and the GPU services are the dominant, load-driven variable — which, as the correction below shows, was ~$200/month for **zero users** before it was diagnosed.
 
 > ⚠️ **Audit note (2026-06-22): GPU cost posture corrected — the brain already scales to zero.**
 > The `animetix-brain` GPU service runs on **Cloud Run (serverless)**, deployed by the versioned script [`scripts/deploy/gcp/deploy_brain.py`](../scripts/deploy/gcp/deploy_brain.py) (NVIDIA L4, secrets, VPC egress, GCS-FUSE model volume). Cloud Run's default `minInstances=0` means the GPU **already scales to zero → $0 when idle** (cold-start latency on the first request); the earlier "$450-1200 fixed" framing was inaccurate — this cost is load-driven, not a permanent floor.
@@ -68,11 +77,18 @@ Estimation based on a production deployment on **Google Cloud Platform (GCP)** o
 | :--- | :--- | :--- |
 | **Firebase Auth** | Free (standard tier) | Authentication & Security |
 | **Sentry / PostHog** | **$50 - $100** | Error monitoring and Product Analytics |
-| **Stripe** | 2.9% + $0.30 / trans. | Processing Berrix purchases |
+
+> ⚠️ **The Stripe row was removed (verified 2026-09-07).** The payment stack was deleted on 2026-07-07; `developer.py` now grants the Pro tier manually and for free, and there is no Bx pack endpoint. Only a secret-scrubbing regex still mentions Stripe.
 
 ---
 
 ## 4. Profitability Analysis: The "Berrix" Model (Minimal Margin)
+
+> 🛑 **Read this before the rest of the section (2026-09-07). Both revenue streams modelled below are switched off.**
+> - **Rewarded ads**: the code exists (`ad_reward_bx()`, a verifier), but **no ad network is wired** — `REWARDED_ADS_PROVIDER` is unset and the verifier stays in stub mode. Ad-gated Bx rewards were **removed in July 2026 for AdSense policy reasons**, and must not be re-enabled in production before AdSense itself is validated.
+> - **Direct purchase**: removed entirely on 2026-07-07 with the Stripe stack. There is no pack catalogue and no purchase endpoint.
+>
+> What remains is **passive mining at +10 Bx per 3 minutes** — an explicit, capped loss-leader financed by nothing. So §4.1 and §4.2 describe an *intended* model, not the running one, and the correct current statement is: **every Bx spent is a pure cost.** They are kept because the calibration is still the reference if either stream is ever switched back on.
 
 > **Margin model (2026-06-23): guaranteed by construction.** All Bx economics
 > derive from one source of truth, `backend/core/domain/services/berrix_economy.py`:
@@ -103,10 +119,12 @@ The **Berrix** (Bx) token system was recalibrated on June 13, 2026, to shift fro
 
 ## 5. Recommendations for Optimization
 
-1.  **Prioritize Local:** Systematically migrate chat tasks to **SLMs (Small Language Models)** like Qwen3.5-4B hosted on our own instances to reduce reliance on the paid **Gemini** API.
-2.  **Spot Instances:** Use GPU "Spot" instances (preemptible) for Celery workers on the Forge to reduce server costs by 60-80%.
+1.  **Stop paying for wake-ups, not for tokens.** The measured bill was driven almost entirely by *who woke the L4*, not by inference volume. Before any other optimisation, audit the callers (health probes, scheduled jobs, adapter constructors) — this is where ~$200/month went with zero users.
+2.  **Re-measure with two GPU services.** Every figure in §2 predates `animetix-llm`. Counting only `animetix-brain` now under-reports the GPU bill by an unknown amount.
 3.  **Semantic Caching:** Implement a semantic cache for RAG to avoid paying twice for identical queries from different users.
 4.  **Image Compression:** Use WebP aggressively to reduce bandwidth egress and GCS storage costs.
 
+> Two recommendations were dropped as obsolete: *"migrate chat to SLMs like Qwen3.5-4B on our own instances"* (done — all text is self-hosted on `animetix-llm`, so there is nothing left to migrate), and *"use Spot instances for Celery workers"* (there are no Celery workers, and Cloud Run does not offer Spot).
+
 ---
-*Last audit update: July 17, 2026 (model tiers refreshed to the live chain — Gemini 3.5 Flash + Qwen3.5 + brain-api; flagged PricingService gap: no gemini entry, dead OpenAI/Anthropic rows; fixed deploy_brain.py path).*
+*Last audit update: September 7, 2026 — §1.1 realigned on the served model (`qwen3.8:27b`) and the brain/LLM split; the 2026-07-17 PricingService gap verified closed; §2 corrected for the second L4 service, the double-counted vector store and the non-existent Celery workers; Stripe row removed; §4 flagged as describing switched-off revenue streams. The GPU measurement in §2 still predates the split and needs re-taking.*

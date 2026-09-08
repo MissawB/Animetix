@@ -422,6 +422,26 @@ jobs:
         service_account: ${{ vars.SERVICE_ACCOUNT_EMAIL }}
     - name: Set up Cloud SDK
       uses: google-github-actions/setup-gcloud@77e7a554d41e2ee56fc945c52dfd3f33d12def9a # v2.1.4
+    - name: Refuse to build without the guardrail CPU artifact
+      # Mesure le 2026-09-07 : prompt_guard_char_ngram.joblib n'etait dans AUCUNE
+      # image de prod. Il est gitignore ; son seul chemin est ce bucket, et
+      # personne ne l'y avait jamais mis. Le script de synchro refuse de tourner
+      # SANS lui (pour ne pas l'effacer), mais rien ne refusait de DEPLOYER sans
+      # lui : un mois de deploiements verts, et l'etage CPU du garde-fou (89,5 %
+      # du trafic benin sans appel LLM, design 2026-08-07) est reste inerte --
+      # toute requete partait au LLM moderateur, avec toute la liste.
+      #
+      # Le design 7.2 veut que l'etage se degrade proprement si l'artefact
+      # manque au RUNTIME. Au BUILD on sait, donc on refuse -- et AVANT
+      # `builds submit`, pour ne pas payer ~2 h de Cloud Build afin de livrer un
+      # garde-fou vide. Regenerer : python scripts/benchmark/prompt_guard/train.py
+      # puis scripts/deploy/gcp/sync_web_assets_to_gcs.sh.
+      run: |
+        if ! gsutil -q stat "gs://animetix-deploy-assets/data/artifacts/prompt_guard_char_ngram.joblib"; then
+          echo "::error::prompt_guard_char_ngram.joblib absent de gs://animetix-deploy-assets/data/artifacts : l'image serait construite sans le garde-fou CPU. Regenerer (train.py) puis synchroniser (sync_web_assets_to_gcs.sh)."
+          exit 1
+        fi
+        echo "Guardrail CPU artifact present in the deploy bucket."
     - name: Build & push prod image (Cloud Build)
       # Tag the image with the exact commit SHA so the deploy below pins this
       # build's artifact, not the mutable :latest tag.
@@ -454,6 +474,26 @@ jobs:
       # docs/specs/2026-08-06-minority-sentinel-design.md. Read it from a live
       # instance, or ship it to GCS, before treating it as data.
       #
+      # LLM_API_URL + LLM_API_KEY: depuis l'extraction du service texte
+      # (2026-08-26), le conteneur REFUSE DE DEMARRER sans ces deux variables --
+      # `validate_inference_config()` leve a l'import et settings.py leve un
+      # ImproperlyConfigured. Elles n'existaient pas sur animetix-web, donc tout
+      # deploiement de main echouait au smoke test.
+      #
+      # L'URL pointe sur animetix-brain, PAS sur animetix-llm : ce dernier n'a
+      # jamais ete deploye (Cloud Run n'heberge que -brain et -web), et le brain
+      # en production sert encore l'image brain:d4b95ecc du 2026-08-24 -- donc
+      # d'AVANT l'extraction, donc avec Ollama et le texte. C'est un PONT, pas
+      # une cible : le jour ou animetix-llm est deploye par son script dedie
+      # (sous scripts/deploy/gcp/ -- deliberement PAS nomme ici : une garde de
+      # tests/deploy/ interdit a tout workflow de citer ce script, pour que
+      # le deploiement d'un service GPU reste un geste manuel et jamais un
+      # effet de bord d'un push), cette URL doit
+      # le suivre, et le brain peut alors etre reconstruit sur la vision seule.
+      #
+      # La cle reprend la valeur de BRAIN_API_KEY, puisque c'est le brain qui
+      # authentifie au bout du fil.
+      #
       # --no-traffic + --tag: the new revision starts WITHOUT serving traffic,
       # reachable only through the `candidate` tag URL. Prod keeps serving the
       # previous revision until the smoke test below passes — a revision that
@@ -464,7 +504,8 @@ jobs:
           --project "$GCP_PROJECT" \
           --region "$GCP_REGION" \
           --image "$PROD_IMAGE:${{ github.sha }}" \
-          --update-env-vars=DJANGO_DB_USE_IAM=false,SWARM_SENTINEL_JOURNAL=/tmp/swarm_sentinel.jsonl \
+          --update-env-vars=DJANGO_DB_USE_IAM=false,SWARM_SENTINEL_JOURNAL=/tmp/swarm_sentinel.jsonl,LLM_API_URL=https://animetix-brain-zhwkba45ta-ew.a.run.app,GUARDRAIL_MODEL_NAME=qwen2.5:7b-instruct \
+          --update-secrets=LLM_API_KEY=LLM_API_KEY:latest \
           --no-traffic \
           --tag candidate
     - name: Smoke-test the candidate revision
@@ -509,6 +550,28 @@ jobs:
         gcloud run services describe "$PROD_SERVICE" \
           --project "$GCP_PROJECT" --region "$GCP_REGION" \
           --format="value(status.url)"
+    - name: Verify the Cloud Run jobs can still start
+      # Cette etape existe a cause du 2026-09-06. Le build ci-dessus tague AUSSI
+      # `web:latest`, et les 8 jobs Cloud Run tournent sur ce tag : ce workflow
+      # leur pousse donc le nouveau CODE, alors que rien ne rejoue leur
+      # CONFIGURATION (le script qui la pose n'est lance par aucun workflow, et
+      # ne doit pas l'etre -- il reappliquerait aussi les schedulers).
+      #
+      # Ce jour-la, le code livre rendait LLM_API_KEY obligatoire en production.
+      # Les jobs ne la montaient pas : ils sont morts a `django.setup()` un par
+      # un dans la nuit -- manga-updates 22:00, sync-catalog 00:00,
+      # dpo-optimization 01:00, maintenance-mlops 03:00 -- pendant que ce
+      # workflow-ci etait vert. Le catalogue a cesse de se synchroniser.
+      #
+      # La garde lit l'etat LIVE via gcloud, pas deployments.yaml : le manifeste
+      # decrit une intention que personne n'a appliquee depuis longtemps. Elle
+      # tourne APRES la bascule de trafic, parce qu'une derive sur les jobs ne
+      # justifie pas de retenir le web -- mais elle fait rougir le workflow, ce
+      # qui est tout l'objet : la panne precedente etait silencieuse.
+      run: |
+        python3 -m pip install --quiet pyyaml
+        python3 scripts/deploy/gcp/verify_jobs_env.py \
+          --project "$GCP_PROJECT" --region "$GCP_REGION"
 
   deploy-brain-to-prod:
     name: Deploy Brain to Production
@@ -553,6 +616,17 @@ jobs:
         service_account: ${{ vars.SERVICE_ACCOUNT_EMAIL }}
     - name: Set up Cloud SDK
       uses: google-github-actions/setup-gcloud@77e7a554d41e2ee56fc945c52dfd3f33d12def9a # v2.1.4
+    - name: Refuse to rebuild if it would kill text generation
+      # The brain image does not set SERVES_TEXT, so it refuses /generate and
+      # /moderate. While any workload still points LLM_API_URL at the brain,
+      # rebuilding it silently kills text and moderation in production: the
+      # deploy stays green and /health keeps answering, because /health does
+      # not depend on text. Measured on 2026-09-07: the served brain image
+      # predates the split by two days, so it still answers /generate.
+      #
+      # This runs BEFORE `builds submit` on purpose: the build takes ~2 h and
+      # is billed. Failing after would be paying to learn what we knew first.
+      run: python scripts/deploy/gcp/verify_text_serving.py
     - name: Build & push brain image (Cloud Build)
       # _BUILD_TARGET=brain: only the brain image. The gguf stages hit the
       # Docker cache when the model hasn't changed (~10 min vs 2 h cold).
