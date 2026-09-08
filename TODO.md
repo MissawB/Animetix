@@ -248,7 +248,19 @@
 
 - [ ] **Couverture : les jeux Bx/GPU et le temps réel sont les moins testés** — coverage global 76 % (⚠️ `coverage.xml` du 2026-07-07, à régénérer). Sous 40 % en code servi : `quiz_who` (23 %), `animinator` (26 %), `vs_battle` (37 %), `consumers/undercover.py` (38 %, 265L de WebSocket — le canal qui a déjà cassé en prod), `clip_vision` (39 %). Le `pipeline/*` à 0 % est assumé (scripts one-shot).
 
-- [ ] **L'appli propose un mode clair que 30 pages n'honorent pas** — _(diagnostic 2026-08-06 ; **rectifie un constat faux que j'avais écrit ici**, à savoir que les 416 utilitaires `dark:` ne seraient jamais compilés. C'est inexact : le CSS produit contient bien `[data-bs-theme=dark],.dark{…}` et 136 classes `dark:`. Mon comptage utilisait une regex doublement échappée qui ne pouvait rien matcher — même classe d'erreur que la sonde `oklab`. La variante fonctionne.)_
+- [/] **Le mode clair : le diagnostic d'août est LARGEMENT périmé, remesuré le 2026-09-08**
+  - **Les trois chiffres du constat ont changé d'ordre de grandeur** (comptés sur `frontend/src`) :
+
+    | Constat du 2026-08-06 | Mesure du 2026-09-08 |
+    |---|---|
+    | 30 pages codent `bg-[#0B0C10]` en dur | **0** — cette classe a disparu |
+    | seuls **3** fichiers utilisent les tokens theme-aware | **307** |
+    | (non compté) | 9 fichiers gardent un fond sombre en dur `bg-[#0…]` |
+
+    Les lots 1 et 2 de la tokenisation ont donc fait le gros du travail que cet item décrivait comme à faire.
+  - **✅ Et le trou de vérification qu'il dénonçait est comblé** : `e2e/a11y.spec.ts` teste désormais **les deux éditions**, matin (`light`) et nuit (`dark`), sur **69 routes** — soit **138 cas WCAG** par exécution. C'était exactement la critique de l'item (« Chrome headless choisit le clair, la moitié des utilisateurs voyait un rendu que rien ne vérifiait »). Le job **« Frontend Accessibility & E2E » est passé au vert** sur le déploiement de ce matin.
+  - **⚠️ Ce qui ne se conclut PAS de ces chiffres** : qu'un comptage soit bon ne prouve pas un contraste. Ce dépôt le sait — « un grep n'est pas un audit de contraste », leçon `oklab`. Ce qui vaut ici comme preuve, c'est l'audit `axe-core` sur les deux thèmes, pas les compteurs. Les **9 fichiers** au fond sombre codé en dur restent à examiner, et **394 classes arbitraires `-[#hex]` sur 154 fichiers** subsistent (l'item voisin en annonçait 391 sur 152 : inchangé).
+  - _Rédaction d'origine : **L'appli propose un mode clair que 30 pages n'honorent pas** — _(diagnostic 2026-08-06 ; **rectifie un constat faux que j'avais écrit ici**, à savoir que les 416 utilitaires `dark:` ne seraient jamais compilés. C'est inexact : le CSS produit contient bien `[data-bs-theme=dark],.dark{…}` et 136 classes `dark:`. Mon comptage utilisait une regex doublement échappée qui ne pouvait rien matcher — même classe d'erreur que la sonde `oklab`. La variante fonctionne.)__
   - **Le vrai problème** : `uiStore.ts:20` initialise `theme: localStorage.getItem('theme') || 'auto'`, donc le thème **suit la préférence système**. Sur une machine réglée en clair — ce qu'est un Chrome headless, donc la CI — `<html data-bs-theme="light">` et **aucune** utilitaire `dark:` ne s'applique. Or **30 pages codent leur fond sombre en dur** (`min-h-screen bg-[#0B0C10]`, l'« édition de nuit ») et seuls 3 fichiers utilisent les tokens theme-aware. Résultat en mode clair : des cartes `bg-white`, du texte `text-black` et des gris de mode clair posés sur des panneaux sombres codés en dur. C'est la cause racine de tous les défauts de contraste corrigés au-dessus, pas une coïncidence.
   - **Mesuré** : en forçant `theme=dark`, l'audit a11y rend **0 violation sur 7 routes**. Le mode sombre est sain ; c'est le mode clair qui est un hybride que le design n'a jamais prévu.
   - **Un sélecteur de thème existe** (`SettingsDrawer.tsx:66`), donc l'incohérence est atteignable volontairement, pas seulement par préférence système. **Décision prise : le produit doit avoir un vrai mode clair.** Cadrage ci-dessous.
