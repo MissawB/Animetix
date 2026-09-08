@@ -22,7 +22,7 @@ const renderAt = (path = '/character/5/') => {
           <Route path="/character/:characterId/" element={<CharacterDetailPage />} />
         </Routes>
       </MemoryRouter>
-    </QueryClientProvider>
+    </QueryClientProvider>,
   );
 };
 
@@ -74,5 +74,45 @@ describe('CharacterDetailPage', () => {
     expect(screen.getByText('Genius')).toBeInTheDocument();
     expect(screen.getByText('Bebop Session 9')).toBeInTheDocument();
     expect(screen.getByText('Aoi Tada')).toBeInTheDocument();
+  });
+});
+
+// Constat de la revue du 2026-08-16 : `resolvePageMetadata` classe
+// /character/:id/ en DYNAMIC (rend null, <PageMeta> s'efface) au nom d'une
+// surcharge cliente qui n'a jamais ete ecrite. La page servait donc le
+// <title>/og: GENERIQUES de Django, y compris apres navigation interne — un
+// partage Discord affichait le titre du site, pas le personnage.
+//
+// La fiche personnage charge /api/v1/media/Character/:id/ et rend .title,
+// .image, .description : exactement la forme MediaDetail. On reutilise donc
+// <MediaMeta>, deja revu et teste, plutot que d'ecrire un composant neuf.
+describe('CharacterDetailPage — metadonnees clientes', () => {
+  beforeEach(() => {
+    mockedApiClient.mockReset();
+    document.title = '';
+  });
+
+  it('pose le titre du personnage une fois la fiche chargee', async () => {
+    mockedApiClient.mockResolvedValue({
+      id: '5',
+      title: 'Levi Ackerman',
+      description: "Capitaine du Bataillon d'exploration.",
+      image: 'https://cdn.example.org/levi.jpg',
+      media_type: 'Character',
+    });
+
+    renderAt();
+
+    await screen.findByText('Levi Ackerman');
+    expect(document.title).toBe('Levi Ackerman — Animetix');
+  });
+
+  it('annonce un personnage introuvable plutot que de garder un titre faux', async () => {
+    mockedApiClient.mockRejectedValue(new Error('404'));
+
+    renderAt();
+
+    await screen.findByText(/introuvable|not found/i);
+    expect(document.title).toMatch(/introuvable|Animetix/i);
   });
 });

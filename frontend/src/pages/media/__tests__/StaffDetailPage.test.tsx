@@ -22,7 +22,7 @@ const renderAt = (path = '/staff/3/') => {
           <Route path="/staff/:staffId/" element={<StaffDetailPage />} />
         </Routes>
       </MemoryRouter>
-    </QueryClientProvider>
+    </QueryClientProvider>,
   );
 };
 
@@ -64,14 +64,39 @@ describe('StaffDetailPage', () => {
       description: 'Composer.',
       metadata: {
         roles: ['Composer'],
-        notable_works: [
-          { id: '1', title: 'Bebop OST', type: 'Anime', role: 'Music' },
-        ],
+        notable_works: [{ id: '1', title: 'Bebop OST', type: 'Anime', role: 'Music' }],
       },
     });
     renderAt();
     expect(await screen.findByText('Yoko Kanno')).toBeInTheDocument();
     expect(screen.getByText('Composer')).toBeInTheDocument();
     expect(screen.getByText('Bebop OST')).toBeInTheDocument();
+  });
+});
+
+// Meme constat que pour la fiche personnage (revue du 2026-08-16) :
+// /staff/:id/ est classe DYNAMIC, la surcharge cliente n'a jamais ete ecrite,
+// et la page sert les balises generiques de Django. La fiche charge
+// /api/v1/media/Actor/:id/ et rend .title/.image/.description — la forme
+// MediaDetail — donc <MediaMeta> s'applique tel quel.
+describe('StaffDetailPage — metadonnees clientes', () => {
+  beforeEach(() => {
+    mockedApiClient.mockReset();
+    document.title = '';
+  });
+
+  it('pose le titre du membre du staff une fois la fiche chargee', async () => {
+    mockedApiClient.mockResolvedValue({
+      id: '9',
+      title: 'Hayao Miyazaki',
+      description: 'Realisateur et co-fondateur du studio Ghibli.',
+      image: 'https://cdn.example.org/miyazaki.jpg',
+      media_type: 'Actor',
+    });
+
+    renderAt();
+
+    await screen.findByText('Hayao Miyazaki');
+    expect(document.title).toBe('Hayao Miyazaki — Animetix');
   });
 });
