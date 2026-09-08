@@ -336,21 +336,37 @@ def _transformers_trainer_source():
 
 
 def test_the_quarantine_card_denounces_itself():
+    """La carte est en ANGLAIS depuis le 2026-09-08 : elle s'adresse aux
+    lecteurs du Hub. Les quatre propriétés gardées ici sont inchangées — seule
+    la langue dans laquelle on les cherche a bougé. Traduire la carte sans
+    traduire ces expressions aurait rendu le garde vacuant : il aurait cherché
+    du français dans un texte anglais et n'aurait plus rien mesuré."""
     card = quarantine_readme(CANONICAL)
     head = card[:600]
 
-    assert "quarantaine" in head.lower()
-    assert re.search(r"n'a PAS pass|n'a pas pass", head), (
+    assert "quarantine" in head.lower()
+    assert re.search(r"has NOT passed|has not passed", head), (
         "la carte ne dit pas que ce contenu n'a pas passé la barrière " "d'évaluation."
     )
-    assert re.search(r"barri[eè]re d'[ée]valuation", head, re.IGNORECASE)
-    assert re.search(r"ne doit pas [êe]tre servi", head, re.IGNORECASE), (
+    assert re.search(r"evaluation gate", head, re.IGNORECASE)
+    assert re.search(r"must not be served", head, re.IGNORECASE), (
         "la carte ne dit pas quoi NE PAS faire. Ce projet a déjà laissé un "
         "adaptateur corrompu publié pendant des mois."
     )
     # Le dépôt canonique est nommé : le lecteur doit savoir où l'artefact
     # validé se trouvera, s'il finit par exister.
     assert CANONICAL in card
+
+
+def test_the_quarantine_card_carries_no_french_leftovers():
+    """Anti-traduction-partielle. Une carte à moitié traduite est pire qu'une
+    carte française : le lecteur anglophone lit la moitié qu'il comprend et
+    saute l'avertissement."""
+    card = quarantine_readme(CANONICAL)
+    for francais in ("barrière", "quarantaine", "dépôt", "entraînement", "servi"):
+        assert (
+            francais not in card.lower()
+        ), f"la carte de quarantaine contient encore du français : {francais!r}"
 
 
 def test_the_quarantine_card_names_the_gate_that_would_validate_it():
@@ -389,7 +405,7 @@ def test_publish_quarantine_readme_uploads_the_card_to_the_quarantine():
     assert kwargs["path_in_repo"] == "README.md"
     payload = kwargs["path_or_fileobj"]
     assert isinstance(payload, (bytes, bytearray))
-    assert "quarantaine" in payload.decode("utf-8").lower()
+    assert "quarantine" in payload.decode("utf-8").lower()
     assert CANONICAL not in [
         call[1] for call in api.calls
     ], "publish_quarantine_readme touche au dépôt canonique."

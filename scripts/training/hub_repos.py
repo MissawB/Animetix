@@ -83,6 +83,11 @@ def quarantine_readme(canonical: str) -> str:
     doit le dire en premiere ligne, pas dans un paragraphe qu'on deroule.
     """
     quarantine = quarantine_repo(canonical)
+    # La CARTE est en anglais : elle s'adresse aux lecteurs du Hub, pas a
+    # l'equipe. Les commentaires et docstrings de ce module restent en
+    # francais, comme le reste du depot. Les six proprietes que
+    # tests/mlops/test_quarantine_promotion.py garde sont preservees mot pour
+    # mot dans la traduction -- elles y sont assertees en anglais.
     return f"""---
 library_name: peft
 tags:
@@ -91,35 +96,36 @@ tags:
 - do-not-serve
 ---
 
-# QUARANTAINE — ce contenu n'a PAS passé la barrière d'évaluation et ne doit pas être servi.
+# QUARANTINE — this content has NOT passed the evaluation gate and must not be served.
 
-Ce dépôt (`{quarantine}`) reçoit les **checkpoints intermédiaires** d'un
-entraînement en cours ou interrompu. Il existe uniquement parce que la
-plateforme d'entraînement (Hugging Face Jobs) est **éphémère** : sans ces
-poussées, un crash à l'heure 20 d'un run de 15 à 40 h perdrait les 20 heures.
+This repository (`{quarantine}`) receives the **intermediate checkpoints** of a
+training run that is either in progress or was interrupted. It exists only
+because the training platform (Hugging Face Jobs) is **ephemeral**: without
+these pushes, a crash at hour 20 of a 15-to-40-hour run would lose all
+20 hours.
 
-Ce qui n'a **pas** été mesuré sur ce contenu :
+What has **not** been measured on this content:
 
-- la **barrière d'évaluation** (`scripts/training/evaluate_otaku_adapter.py`),
-  seul contrôle qui mesure le COMPORTEMENT — corruption de forme, exactitude
-  sur un jeu retenu, divergence d'avec le modèle stock ;
-- selon le moment de la poussée, le **garde de santé**
-  (`scripts/training/check_adapter_sane.py`) : les checkpoints partent
-  pendant l'entraînement, donc avant lui. Un adaptateur NaN ou inerte peut
-  parfaitement se trouver ici.
+- the **evaluation gate** (`scripts/training/evaluate_otaku_adapter.py`), the
+  only check that measures BEHAVIOUR — output corruption, accuracy on a
+  held-out set, and divergence from the stock model;
+- depending on when the push happened, the **sanity guard**
+  (`scripts/training/check_adapter_sane.py`): checkpoints are pushed *during*
+  training, therefore before it runs. A NaN or inert adapter can perfectly
+  well be sitting here.
 
-Un adaptateur d'ici se convertit, se charge et répond **sans la moindre
-erreur** — c'est précisément le mode d'échec qui a coûté des mois à ce projet.
+An adapter from this repository converts, loads and answers **without a single
+error** — which is precisely the failure mode that cost this project months.
 
-## Où est l'artefact validé
+## Where the validated artifact lives
 
-Nulle part tant que la barrière n'a pas rendu GO. Après un GO,
-`scripts/training/export_otaku_adapter.sh` promeut l'adaptateur vers
-[`{canonical}`](https://huggingface.co/{canonical}) — **le seul dépôt à lire
-comme un artefact validé**.
+Nowhere, until the gate returns GO. After a GO,
+`scripts/training/export_otaku_adapter.sh` promotes the adapter to
+[`{canonical}`](https://huggingface.co/{canonical}) — **the only repository to
+read as a validated artifact**.
 
-Sur un NO-GO, rien n'est promu et ce dépôt reste ce qu'il est : une trace
-d'entraînement.
+On a NO-GO nothing is promoted, and this repository stays what it is: a
+training trace.
 """
 
 
