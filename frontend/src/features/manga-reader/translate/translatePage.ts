@@ -1,4 +1,5 @@
 import { apiClient } from '../../../utils/apiClient';
+import { imageDataUrl } from '../../../utils/imageDataUrl';
 
 /** La capacité `translate_manga_page` n'est servie que par le brain GPU. Son
  *  absence n'est pas une panne de l'application, et l'écran doit le dire
@@ -91,5 +92,7 @@ export async function translatePage(pageUrl: string, targetLang = 'French'): Pro
   if (!payload?.image) {
     throw new Error('translation returned no image');
   }
-  return `data:image/png;base64,${payload.image}`;
+  // Le type est déduit des octets : le backend enregistre en JPEG, ce que
+  // `data:image/png` déclarait à tort (cf. `utils/imageDataUrl.ts`).
+  return imageDataUrl(payload.image);
 }

@@ -3,6 +3,7 @@ import { useMutation } from '@tanstack/react-query';
 import { Upload, Wand2, Languages, Image as ImageIcon, Loader2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { apiClient } from '../../utils/apiClient';
+import { imageDataUrl } from '../../utils/imageDataUrl';
 import {
   LabPage,
   LabHeader,
@@ -40,7 +41,7 @@ const MangaLabPage: React.FC = () => {
     },
     onSuccess: (response) => {
       if (response && response.status === 'success' && response.image) {
-        setCleanedUrl(`data:image/png;base64,${response.image}`);
+        setCleanedUrl(imageDataUrl(response.image));
         setView('clean');
       }
     },
@@ -63,7 +64,7 @@ const MangaLabPage: React.FC = () => {
     },
     onSuccess: (response) => {
       if (response && response.status === 'success' && response.image) {
-        setTranslatedUrl(`data:image/png;base64,${response.image}`);
+        setTranslatedUrl(imageDataUrl(response.image));
         setView('translated');
       }
     },

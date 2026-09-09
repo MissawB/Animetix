@@ -18,11 +18,15 @@ describe('translatePage', () => {
   });
 
   it('envoie les octets de la page et rend une data URL affichable', async () => {
-    vi.mocked(apiClient).mockResolvedValue({ status: 'success', image: 'QUJD' });
+    // Charge utile realiste : '/9j/' est la signature base64 d'un JPEG, et
+    // c'est ce que le backend produit vraiment (`image.save(..., "JPEG")`).
+    // L'ancienne valeur 'QUJD' encodait « ABC », donc aucune image -- et le
+    // test asservissait `data:image/png`, c'est-a-dire le defaut lui-meme.
+    vi.mocked(apiClient).mockResolvedValue({ status: 'success', image: '/9j/4AAQSkZJRg' });
 
     const result = await translatePage('blob:page-1');
 
-    expect(result).toBe('data:image/png;base64,QUJD');
+    expect(result).toBe('data:image/jpeg;base64,/9j/4AAQSkZJRg');
     const [url, options] = vi.mocked(apiClient).mock.calls[0];
     expect(url).toBe('/api/v1/labs/manga-lab/translate/');
     const body = options!.body as FormData;
