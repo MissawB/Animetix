@@ -5,10 +5,12 @@ import {
   translatePage,
   TranslationUnavailableError,
   InsufficientBalanceError,
+  AuthenticationRequiredError,
 } from '../../translate/translatePage';
 import { useAuthStore } from '../../../../store/authStore';
 
-type TranslationStatus = 'idle' | 'working' | 'unavailable' | 'failed' | 'insufficient_balance';
+type TranslationStatus =
+  'idle' | 'working' | 'unavailable' | 'failed' | 'insufficient_balance' | 'login_required';
 
 // Reflet exact de `FEATURE_BX_COSTS['manga_translate']` (backend/core/domain/
 // services/berrix_economy.py) : annoncer le coût AVANT le clic, comme
@@ -88,6 +90,12 @@ export const TranslateMode = () => {
         setStatus('unavailable');
       } else if (error instanceof InsufficientBalanceError) {
         setStatus('insufficient_balance');
+      } else if (error instanceof AuthenticationRequiredError) {
+        // Le bouton reste affiché pendant la résolution Firebase (pour ne pas
+        // clignoter chez les connectés) : un clic anonyme dans cette fenêtre,
+        // ou après expiration de session, arrive ici. La cause est connue,
+        // donc on la dit plutôt que « la traduction a échoué ».
+        setStatus('login_required');
       } else {
         setStatus('failed');
       }
@@ -151,6 +159,12 @@ export const TranslateMode = () => {
         </>
       ) : (
         <p className="mt-8 text-sm text-surface-muted italic">
+          {t('reader.translate_login_required', 'Connexion requise pour traduire cette page.')}
+        </p>
+      )}
+
+      {status === 'login_required' && (
+        <p className="mt-4 text-sm text-surface-muted italic">
           {t('reader.translate_login_required', 'Connexion requise pour traduire cette page.')}
         </p>
       )}

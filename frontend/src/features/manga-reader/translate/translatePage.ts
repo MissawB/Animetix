@@ -14,6 +14,21 @@ export class TranslationUnavailableError extends Error {
  *  `TranslationUnavailableError` -- ce n'est pas le brain qui manque, c'est
  *  le solde de l'utilisateur -- pour que l'écran puisse annoncer le vrai
  *  motif au lieu de « la traduction a échoué ». */
+/** 401/403 : la route est `IsAuthenticated` et l'appelant ne l'est pas (ou
+ *  plus). Distinct d'une panne : la cause est connue et l'action à proposer
+ *  aussi — se connecter.
+ *
+ *  `TranslateMode` masque déjà le bouton pour un anonyme CONFIRMÉ, mais
+ *  l'affiche pendant la résolution Firebase pour ne pas clignoter chez les
+ *  connectés. Un clic dans cette fenêtre — ou après expiration de session —
+ *  arrivait ici et tombait dans l'échec générique. */
+export class AuthenticationRequiredError extends Error {
+  constructor() {
+    super('authentication required');
+    this.name = 'AuthenticationRequiredError';
+  }
+}
+
 export class InsufficientBalanceError extends Error {
   constructor() {
     super('insufficient-balance');
@@ -66,6 +81,9 @@ export async function translatePage(pageUrl: string, targetLang = 'French'): Pro
     }
     if (status === 402) {
       throw new InsufficientBalanceError();
+    }
+    if (status === 401 || status === 403) {
+      throw new AuthenticationRequiredError();
     }
     throw error;
   }

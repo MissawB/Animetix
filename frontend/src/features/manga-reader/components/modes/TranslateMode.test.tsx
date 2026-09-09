@@ -188,3 +188,20 @@ describe('TranslateMode — le solde suit le débit', () => {
     expect(mockRefetchUser).not.toHaveBeenCalled();
   });
 });
+
+describe('TranslateMode — un clic non authentifié', () => {
+  it('propose de se connecter plutôt qu’un échec générique', async () => {
+    // Fenetre reelle : pendant la resolution Firebase le bouton EST affiche,
+    // pour ne pas clignoter chez les connectes. Un clic anonyme dans cet
+    // intervalle -- ou apres expiration de session -- partait en 401/403 et
+    // tombait dans « quelque chose s'est mal passe ». La cause est pourtant
+    // connue, et l'action a proposer aussi.
+    const { AuthenticationRequiredError } = await import('../../translate/translatePage');
+    vi.mocked(translatePage).mockRejectedValue(new AuthenticationRequiredError());
+    render(<TranslateMode />);
+
+    await userEvent.click(screen.getByRole('button', { name: /traduire|translate/i }));
+
+    expect(await screen.findByText(/connexion requise|log in|sign in/i)).toBeTruthy();
+  });
+});

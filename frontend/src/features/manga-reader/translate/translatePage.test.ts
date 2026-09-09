@@ -89,3 +89,42 @@ describe('translatePage', () => {
     await expect(translatePage('blob:page-1')).rejects.toThrow();
   });
 });
+
+// --- 401/403 : l'utilisateur n'est pas (ou plus) authentifie ----------------
+//
+// `TranslateMode` masque deja le bouton pour un anonyme CONFIRME. Reste une
+// fenetre etroite mais reelle : pendant la resolution Firebase
+// (`isAuthLoading`), le bouton EST affiche pour ne pas clignoter chez les
+// connectes. Un clic dans cet intervalle -- ou apres une session expiree --
+// part en 401/403, et tombait dans l'echec generique « quelque chose s'est
+// mal passe ».
+//
+// C'est faux et inutile : la cause est connue et l'action a proposer aussi,
+// se connecter. Le message existe deja (`reader.translate_login_required`),
+// il n'etait simplement jamais atteint par ce chemin.
+
+describe('translatePage — authentification', () => {
+  for (const status of [401, 403]) {
+    it(`traduit un ${status} en AuthenticationRequiredError`, async () => {
+      const { AuthenticationRequiredError } = await import('./translatePage');
+      const erreur = new Error('refus') as Error & { status?: number };
+      erreur.status = status;
+      vi.mocked(apiClient).mockRejectedValue(erreur);
+
+      await expect(translatePage('blob:page')).rejects.toBeInstanceOf(AuthenticationRequiredError);
+    });
+  }
+
+  it('laisse passer les autres codes comme de vraies pannes', async () => {
+    // Garde de direction : sans lui, traduire TOUT en « connexion requise »
+    // satisferait les deux tests ci-dessus et masquerait les vraies erreurs.
+    const { AuthenticationRequiredError } = await import('./translatePage');
+    const erreur = new Error('boum') as Error & { status?: number };
+    erreur.status = 500;
+    vi.mocked(apiClient).mockRejectedValue(erreur);
+
+    await expect(translatePage('blob:page')).rejects.not.toBeInstanceOf(
+      AuthenticationRequiredError,
+    );
+  });
+});
