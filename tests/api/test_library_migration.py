@@ -506,3 +506,33 @@ def test_la_migration_ne_reecrit_pas_la_date_d_une_cible_deja_suivie(migratable)
     assert (
         abs((cible.created_at - date_cible).total_seconds()) < 1
     ), "la date de la cible deja suivie doit rester la sienne"
+
+
+@pytest.mark.django_db
+def test_la_progression_source_est_lue_sous_verrou():
+    """Ces lignes sont reecrites par le lecteur a chaque page tournee.
+
+    Lues sans verrou -- et, avant le 2026-09-09, HORS de la transaction --, une
+    page tournee entre la lecture et l'ecriture de la migration n'etait pas
+    emportee. La perte est recuperable par un retour B->A, mais silencieuse.
+
+    CE QUE CE TEST MESURE, ET CE QU'IL NE MESURE PAS. Il verifie que la
+    directive de verrouillage est EMISE, en lisant `query.select_for_update` --
+    un attribut reel du queryset, pas un mock. Il ne verifie PAS que la base
+    l'honore : le backend SQLite de Django declare
+    `has_select_for_update = False` et laisse tomber la directive sans rien
+    dire, or les tests tournent sur SQLite et la production sur PostgreSQL.
+    Le dire vaut mieux que de laisser croire a une garantie mesuree.
+    """
+    from animetix.api.core.library_migration import source_progress
+    from django.contrib.auth.models import User
+
+    user = User.objects.create_user(username="verrou", password="pw")
+
+    # On n'EVALUE pas le queryset : hors transaction, PostgreSQL refuserait le
+    # verrou. On n'inspecte que la requete construite.
+    requete = source_progress(user, None)
+
+    assert (
+        requete.query.select_for_update is True
+    ), "la progression source doit etre verrouillee en lecture"
