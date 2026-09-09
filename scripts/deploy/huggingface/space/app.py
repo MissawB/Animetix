@@ -287,15 +287,39 @@ CSS = """
 .hero h1 { margin: 0 0 8px; font-size: 1.85rem; letter-spacing: -0.02em; }
 .hero p { margin: 0; line-height: 1.55; opacity: 0.94; max-width: 62ch; }
 .hero a { color: #fff; text-decoration: underline; text-underline-offset: 2px; }
-.stats { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+.hero-note {
+  margin: 16px 0 0 !important;
+  font-size: 0.88rem;
+  opacity: 0.95;
+}
+.stats { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
 .stat {
   background: rgba(255, 255, 255, 0.15);
   border: 1px solid rgba(255, 255, 255, 0.3);
   border-radius: 12px;
-  padding: 8px 14px;
+  padding: 10px 14px;
+  /* Les trois cartes portent des phrases, plus des nombres nus : sans base
+     souple et largeur minimale, la troisieme tombe seule sur une ligne et le
+     bandeau perd sa lecture en trois temps. */
+  flex: 1 1 260px;
+  min-width: 240px;
 }
-.stat b { display: block; font-size: 1.2rem; line-height: 1.25; }
-.stat span { font-size: 0.76rem; opacity: 0.92; }
+/* `> b` et pas `b` : les libelles contiennent eux-memes du gras, qui ne doit
+   pas devenir un bloc de 1,2 rem au milieu d'une phrase. */
+.stat > b { display: block; font-size: 1.25rem; line-height: 1.3; margin: 3px 0; }
+.stat > b .vs { font-size: 0.8rem; font-weight: 400; opacity: 0.8; }
+.stat > span { display: block; font-size: 0.76rem; opacity: 0.92; }
+.stat .stat-set {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  opacity: 0.85;
+}
+/* Le sens du resultat se lit avant le chiffre : vert quand le fine-tune gagne,
+   ambre quand il perd. La couleur ne porte pas l'information seule -- chaque
+   carte dit en toutes lettres qui gagne. */
+.stat.win { border-left: 4px solid #86efac; }
+.stat.loss { border-left: 4px solid #fcd34d; }
 
 .answer-head {
   font-weight: 600;
@@ -323,11 +347,26 @@ HERO = """
   français et en anglais. Cochez <b>comparer</b> et la même question part deux
   fois : une fois avec l'adaptateur, une fois sans — mêmes poids de base, seules
   les couches LoRA changent.</p>
+  <p class="hero-note"><b>Le résultat dépend du jeu de test, et les deux sont
+  affichés ici.</b> Un seul chiffre donnerait une fausse assurance.</p>
   <div class="stats">
-    <div class="stat"><b>0,431</b><span>rappel IDF — fine-tune</span></div>
-    <div class="stat"><b>0,331</b><span>rappel IDF — base</span></div>
-    <div class="stat"><b>72 / 33 / 15</b><span>victoires / défaites / égalités</span></div>
-    <div class="stat"><b>p = 0,0002</b><span>120 questions jamais vues</span></div>
+    <div class="stat win">
+      <span class="stat-set">Jeu retenu — références du <b>même générateur</b>
+      que l'entraînement, 120 questions</span>
+      <b>0,431 <span class="vs">contre</span> 0,331</b>
+      <span>rappel IDF : fine-tune / base · p = 0,0002 · le fine-tune gagne</span>
+    </div>
+    <div class="stat loss">
+      <span class="stat-set">Gold set du projet — <b>écrit indépendamment</b>,
+      77 questions</span>
+      <b>0,340 <span class="vs">contre</span> 0,471</b>
+      <span>rappel IDF : fine-tune / base · p &lt; 0,0001 · <b>la base gagne</b></span>
+    </div>
+    <div class="stat">
+      <span class="stat-set">Ce que le fine-tune gagne dans les deux cas</span>
+      <b>194 <span class="vs">contre</span> 725</b>
+      <span>caractères par réponse · 2,2 phrases contre 7,0 · ni gras ni listes</span>
+    </div>
   </div>
 </div>
 """
@@ -367,8 +406,24 @@ croit.**
 - Sur « Qui est le héros de Chainsaw Man ? », l'adaptateur **énumère** des
   personnages au lieu de nommer le héros ; la base répond mieux à celle-là.
 
-Les deux mesures qui comptent restent le rappel IDF et son *p* : elles ont été
-calculées sur 120 questions écartées avant l'entraînement.
+**Sur un jeu écrit indépendamment, l'adaptateur perd — et nettement.**
+Mesure du 2026-09-09 sur les 77 questions du gold set du projet, écrites sans
+rapport avec le corpus d'entraînement : rappel IDF **0,340 pour l'adaptateur
+contre 0,471 pour la base**, 55 défaites contre 15 victoires, *p* < 0,0001. La
+base gagne ou fait jeu égal sur les cinq types de questions. Le 0,431 affiché
+plus haut reste vrai, mais il mesure la capacité à **reproduire la distribution
+d'entraînement**, pas à répondre juste à la question de quelqu'un d'autre.
+
+Deux choses en ressortent, toutes deux vérifiables ci-dessus :
+
+- Ce que l'adaptateur gagne de façon fiable, c'est le **registre** : 194
+  caractères contre 725, 2,2 phrases contre 7,0, ni gras ni listes là où la base
+  en met dans 97 % et 84 % des cas.
+- Le **gabarit n'est pas de son côté**. C'est la base qui ouvre une réponse sur
+  deux par la même formule (0,500 contre 0,108) — l'inverse de ce qu'on
+  attendait.
+
+Aucune corruption détectée sur les 77 réponses, des deux côtés.
 """
 
 FOOTER = """<span class="footnote">
