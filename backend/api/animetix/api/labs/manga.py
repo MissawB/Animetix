@@ -156,6 +156,11 @@ class MangaCleanLabView(APIView):
     """Nettoie (inpaint) les bulles de texte d'une planche de manga."""
 
     permission_classes = [permissions.IsAuthenticated]
+    # Même limite que `MangaVoiceLabView` ci-dessous, et pour la même raison :
+    # cette route appelle le brain GPU et prélève des Bx. Sans elle, le seul
+    # garde-fou contre le martèlement était le portefeuille de l'utilisateur.
+    throttle_scope = "gpu"
+    throttle_classes = [ScopedRateThrottle]
 
     @inject
     def __init__(
@@ -205,6 +210,11 @@ class MangaTranslateLabView(APIView):
     """Traduit les bulles de texte d'une planche de manga."""
 
     permission_classes = [permissions.IsAuthenticated]
+    # Même limite que `MangaVoiceLabView` ci-dessous, et pour la même raison :
+    # cette route appelle le brain GPU et prélève des Bx. Sans elle, le seul
+    # garde-fou contre le martèlement était le portefeuille de l'utilisateur.
+    throttle_scope = "gpu"
+    throttle_classes = [ScopedRateThrottle]
 
     @inject
     def __init__(
