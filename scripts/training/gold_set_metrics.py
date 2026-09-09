@@ -68,13 +68,22 @@ _ENGLISH_MARKERS = frozenset(
     there their""".split()
 )
 
-# Un refus de premisse fausse. "pas de" et "n'est pas" sont dans la liste parce
-# que la reponse de reference du gold set les emploie sans jamais dire "non" :
-# « Le Bankai est un concept de Bleach, pas de Naruto. »
+# Un refus de premisse fausse.
+#
+# `pas` SEUL, et c'est un choix corrige sur des donnees reelles. La premiere
+# version listait des formes figees ("n'est pas", "pas de") et ratait tout ce
+# qui glissait un mot au milieu. Mesure du 2026-09-09 sur les 18 questions
+# pieges : 4 des 10 reponses du fine-tune classees « non-refus » etaient des
+# refus parfaitement explicites -- « il n'est DONC pas possible », « ne fait
+# pas PARTIE de l'oeuvre », « je ne peux pas repondre ». Le detecteur
+# fabriquait un ecart de comportement qui n'existait pas.
+#
+# En francais, `pas` adverbial est un marqueur de negation fiable ; son
+# homonyme nominal (« un pas ») est negligeable dans ce domaine. Le veto sur
+# l'ouverture affirmative reste la vraie protection contre les faux positifs.
 _REJECTION = re.compile(
-    r"\b(?:non|aucun|aucune|jamais|faux|erreur|incorrect|confusion|"
-    r"n'existe|n'a jamais|il n'y a pas|pas de|pas d'|n'est pas|ne sont pas|"
-    r"contrairement|en realite|inexact)\b"
+    r"\b(?:pas|non|aucun|aucune|jamais|faux|erreur|incorrect|confusion|"
+    r"melange|n'existe|contrairement|en realite|inexact|distincts?)\b"
 )
 # Une reponse qui S'OUVRE par un acquiescement joue le jeu de la premisse, meme
 # si elle contient une negation plus loin. Mesure : « Oui, Sasuke utilise cette

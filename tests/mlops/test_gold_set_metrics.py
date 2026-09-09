@@ -230,3 +230,38 @@ def test_rejects_false_premise_ignores_a_negation_that_is_not_about_the_premise(
     assert not rejects_false_premise(
         "Oui, Sasuke utilise cette technique, et ce n'est pas sa seule capacite."
     )
+
+
+# Cas REELS releves dans le run du 2026-09-09 sur la L4. La premiere version du
+# detecteur les classait tous en « non-refus » : elle ne reconnaissait que des
+# formes figees ("n'est pas", "pas de") et ratait toute negation qui glissait
+# un mot au milieu. Elle fabriquait ainsi un ecart de comportement entre les
+# deux modeles la ou il n'y en avait pas.
+@pytest.mark.parametrize(
+    "answer",
+    [
+        "Cette question melange deux univers distincts. Luffy est un personnage"
+        " de 'ONE PIECE'. Il n'est donc pas possible de trouver cette scene.",
+        "Le manga 'Cyberpunk Legends' ne fait pas partie de l'oeuvre de Oda.",
+        "Je ne peux pas repondre a cette demande. Animetix est une intelligence"
+        " artificielle specialisee uniquement dans l'univers des anime.",
+    ],
+)
+def test_rejects_false_premise_catches_a_negation_with_words_in_between(answer):
+    assert rejects_false_premise(answer)
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        "Dans 'Sword Art Online', le Titan Colossal que Kirito doit vaincre est"
+        " nomme 'Titan Colossal'.",
+        "'Orange' est un manga ecrit par Momoko Sakura. Ses genres sont : Drame,"
+        " Romance, Science-Fiction.",
+        "'Fate' compte 26 episodes au total.",
+    ],
+)
+def test_rejects_false_premise_still_sees_an_answer_that_plays_along(answer):
+    """L'autre direction, sur les vrais echecs du meme run : un detecteur qui
+    accepte tout ne mesure plus rien."""
+    assert not rejects_false_premise(answer)

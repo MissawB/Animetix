@@ -28,8 +28,12 @@ resultat n'existait qu'en memoire serait la seule faute vraiment couteuse ici.
 import argparse
 import json
 import pathlib
+import re
+import shutil
+import subprocess
 import sys
 import time
+import urllib.request
 
 # Import FRERE : ce script vit a cote de ses deux modules de mesure, et
 # scripts/training/ n'a pas de __init__.py. Meme convention que la barriere.
@@ -44,7 +48,7 @@ from answer_quality import (  # noqa: E402
 from evaluate_otaku_adapter import (  # noqa: E402
     FINETUNE_TAG,
     STOCK_TAG,
-    ask as ollama_ask,  # noqa: E402
+    build_request_body,
     detect_corruption,
 )
 from gold_set_metrics import (  # noqa: E402
@@ -122,7 +126,83 @@ def space_backend(space=SPACE):
     return [(("finetune", "base"), ask)]
 
 
-def ollama_backend(base_url, stock_tag, finetune_tag):
+def gcloud_identity_token(service_account, audience, ttl=1800):
+    """Fabrique de jetons d'identite pour Cloud Run, avec renouvellement.
+
+    Cloud Run refuse le jeton d'un compte UTILISATEUR : son audience ne peut
+    pas etre celle du service, et `gcloud auth print-identity-token
+    --audiences` le dit sans detour (« Requires valid service account »). On
+    emprunte donc l'identite d'un compte de service, ce qui suppose
+    `roles/iam.serviceAccountTokenCreator` sur ce compte.
+
+    Le jeton vit une heure, un run en dure une demie. Sans renouvellement,
+    une reprise apres interruption repartirait avec un jeton perime -- et le
+    401 qui suit ressemble exactement a une panne du service.
+    """
+    state = {"token": None, "minted": 0.0}
+
+    def token():
+        if state["token"] and time.time() - state["minted"] < ttl:
+            return state["token"]
+        # `shutil.which` et pas "gcloud" nu : sous Windows gcloud est un .cmd,
+        # que CreateProcess ne resout pas -- FileNotFoundError sec, sans rien
+        # qui evoque gcloud. Meme parade que `run_command` dans
+        # scripts/deploy/gcp/deploy_llm.py.
+        executable = shutil.which("gcloud") or "gcloud"
+        out = subprocess.run(
+            [
+                executable,
+                "auth",
+                "print-identity-token",
+                f"--impersonate-service-account={service_account}",
+                f"--audiences={audience}",
+            ],
+            capture_output=True,
+            text=True,
+        )
+        # gcloud imprime un AVERTISSEMENT d'usurpation a cote du jeton. Prendre
+        # la sortie entiere enverrait cette phrase en guise d'en-tete
+        # Authorization, pour un 401 parfaitement mysterieux -- et un echec
+        # d'usurpation ressemble alors a un jeton, puisque c'est du texte.
+        found = [
+            line.strip()
+            for line in out.stdout.splitlines()
+            if re.fullmatch(r"ey[A-Za-z0-9_.-]+", line.strip())
+        ]
+        if not found:
+            raise RuntimeError(
+                f"aucun jeton d'identite pour {service_account} : "
+                f"{out.stderr.strip()[:300]}"
+            )
+        state["token"] = found[0]
+        state["minted"] = time.time()
+        return state["token"]
+
+    return token
+
+
+def ollama_ask(base_url, model, prompt, token=None):
+    """Une generation Ollama, avec un jeton porteur si le service en exige un.
+
+    Le CORPS vient de `evaluate_otaku_adapter.build_request_body` -- source
+    unique de l'invite systeme d'entrainement, de `temperature 0` et de
+    `seed 0`. Seul le transport est reecrit ici, parce que la barriere vise
+    une machine louee sans authentification et que Cloud Run en demande une.
+    """
+    body = json.dumps(build_request_body(model, prompt)).encode()
+    headers = {"Content-Type": "application/json"}
+    if token:
+        headers["Authorization"] = f"Bearer {token()}"
+    req = urllib.request.Request(f"{base_url}/api/generate", data=body, headers=headers)
+    # 600 s, pas les 180 de la barriere : le PREMIER appel de chaque passe
+    # attend le chargement de 17 Gio en VRAM. Trop court, et les trois
+    # premieres questions echouent en cascade -- ce qui arrete le run sur le
+    # compteur d'echecs consecutifs, juste avant que le modele soit pret.
+    with urllib.request.urlopen(req, timeout=600) as res:
+        return json.load(res).get("response", "")
+
+
+def ollama_backend(base_url, stock_tag, finetune_tag, token=None):
     """Interroge deux tags Ollama -- le montage de la barriere.
 
     Le corps de requete vient de `evaluate_otaku_adapter.build_request_body`,
@@ -146,15 +226,15 @@ def ollama_backend(base_url, stock_tag, finetune_tag):
     """
 
     def ask_finetune(question):
-        return (ollama_ask(base_url, finetune_tag, question),)
+        return (ollama_ask(base_url, finetune_tag, question, token),)
 
     def ask_stock(question):
-        return (ollama_ask(base_url, stock_tag, question),)
+        return (ollama_ask(base_url, stock_tag, question, token),)
 
     return [(("finetune",), ask_finetune), (("base",), ask_stock)]
 
 
-def run(entries, out_path, passes, max_failures=3, pause=0.0):
+def run(entries, out_path, passes, max_failures=3, pause=0.0, retry_pause=5.0):
     """Pose les questions manquantes et les ecrit au fil de l'eau.
 
     `passes` vient du dos choisi. Chaque passe est `(champs, ask)` : `ask`
@@ -206,6 +286,12 @@ def run(entries, out_path, passes, max_failures=3, pause=0.0):
                             file=sys.stderr,
                         )
                         return 1
+                    # Attendre AVANT de reessayer. Sans cette pause, un hoquet
+                    # DNS d'une seconde consomme les trois tentatives en
+                    # quelques millisecondes et arrete un run qui n'avait rien
+                    # de casse -- c'est exactement ce qui s'est produit a la
+                    # question 31 du premier run sur la L4.
+                    time.sleep(retry_pause * failures)
                     continue
                 failures = 0
                 elapsed = time.time() - started
@@ -410,6 +496,16 @@ def main(argv=None):
         ),
     )
     p.add_argument("--base-url", default="http://127.0.0.1:11434")
+    p.add_argument(
+        "--impersonate-sa",
+        default=None,
+        help=(
+            "compte de service dont on emprunte l'identite pour signer les "
+            "appels (Cloud Run authentifie). L'audience du jeton est "
+            "--base-url. Omis : aucun en-tete Authorization, ce qu'attend un "
+            "Ollama local ou une machine louee."
+        ),
+    )
     p.add_argument("--stock", default=STOCK_TAG)
     p.add_argument("--finetune", default=FINETUNE_TAG)
     p.add_argument(
@@ -436,7 +532,12 @@ def main(argv=None):
         remaining = [e for e in entries if e["index"] not in done]
         entries = [e for e in entries if e["index"] in done] + remaining[: args.limit]
     if args.backend == "ollama":
-        passes = ollama_backend(args.base_url, args.stock, args.finetune)
+        token = (
+            gcloud_identity_token(args.impersonate_sa, args.base_url)
+            if args.impersonate_sa
+            else None
+        )
+        passes = ollama_backend(args.base_url, args.stock, args.finetune, token)
     else:
         passes = space_backend(args.space)
     return run(entries, args.out, passes, pause=args.pause)
