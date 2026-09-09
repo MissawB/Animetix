@@ -172,43 +172,51 @@ export const MangaReader: React.FC = () => {
                     text-on-accent. Balayé pour tout le fichier ET tout `src` — aucun
                     autre site n'associe un fond accent opaque fixe à du texte tokenisé
                     à l'intérieur d'un sous-arbre déclaré (voir le rapport). */}
-                {/* Reading Direction */}
-                <div className="space-y-2">
-                  <label
-                    htmlFor="reader-reading-direction"
-                    className="text-[10px] font-black uppercase tracking-widest text-surface-muted"
-                  >
-                    Sens de lecture
-                  </label>
-                  <div
-                    id="reader-reading-direction"
-                    className="grid grid-cols-2 gap-2 bg-surface-card p-1 rounded-xl border border-surface-text/5"
-                  >
-                    <button
-                      onClick={() => setReadingDirection('rtl')}
-                      className={`py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all ${
-                        readingDirection === 'rtl'
-                          ? 'bg-anime-accent text-on-accent'
-                          : 'text-surface-muted hover:text-surface-text'
-                      }`}
-                    >
-                      Manga (RTL)
-                    </button>
-                    <button
-                      onClick={() => setReadingDirection('ltr')}
-                      className={`py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all ${
-                        readingDirection === 'ltr'
-                          ? 'bg-anime-accent text-on-accent'
-                          : 'text-surface-muted hover:text-surface-text'
-                      }`}
-                    >
-                      Webtoon/BD (LTR)
-                    </button>
-                  </div>
-                </div>
+                {/* Sens de lecture — seul `TraditionalMode` le lit (mesuré le
+                    2026-09-09 : `WebtoonMode` et `TranslateMode` ne le
+                    référencent pas). Un réglage affiché mais inerte est pire
+                    qu'un réglage absent : l'utilisateur croit avoir agi. */}
+                {mode === 'traditional' && (
+                  <>
+                    {/* Reading Direction */}
+                    <div className="space-y-2">
+                      <label
+                        htmlFor="reader-reading-direction"
+                        className="text-[10px] font-black uppercase tracking-widest text-surface-muted"
+                      >
+                        Sens de lecture
+                      </label>
+                      <div
+                        id="reader-reading-direction"
+                        className="grid grid-cols-2 gap-2 bg-surface-card p-1 rounded-xl border border-surface-text/5"
+                      >
+                        <button
+                          onClick={() => setReadingDirection('rtl')}
+                          className={`py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all ${
+                            readingDirection === 'rtl'
+                              ? 'bg-anime-accent text-on-accent'
+                              : 'text-surface-muted hover:text-surface-text'
+                          }`}
+                        >
+                          Manga (RTL)
+                        </button>
+                        <button
+                          onClick={() => setReadingDirection('ltr')}
+                          className={`py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all ${
+                            readingDirection === 'ltr'
+                              ? 'bg-anime-accent text-on-accent'
+                              : 'text-surface-muted hover:text-surface-text'
+                          }`}
+                        >
+                          Webtoon/BD (LTR)
+                        </button>
+                      </div>
+                    </div>
+                  </>
+                )}
 
-                {/* Page Layout (Only visible in traditional/translate mode) */}
-                {mode !== 'webtoon' && (
+                {/* Affichage + découpe : lus par `TraditionalMode` seul. */}
+                {mode === 'traditional' && (
                   <>
                     <div className="space-y-2">
                       <label
@@ -290,29 +298,37 @@ export const MangaReader: React.FC = () => {
                   </div>
                 )}
 
-                {/* Image Width */}
-                <div className="space-y-2">
-                  <label
-                    htmlFor="reader-image-width"
-                    className="text-[10px] font-black uppercase tracking-widest text-surface-muted"
-                  >
-                    Largeur max
-                  </label>
-                  <select
-                    id="reader-image-width"
-                    value={imageWidth}
-                    onChange={(e) => setImageWidth(e.target.value as ImageWidth)}
-                    className="w-full bg-surface-card border border-surface-text/10 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-anime-accent font-semibold text-surface-text"
-                  >
-                    <option value="scale-80">Étroite (80%)</option>
-                    <option value="scale-100">Standard (100%)</option>
-                    <option value="scale-xl">Optimisée (Max XL)</option>
-                    <option value="scale-2xl">Large (Max 2XL)</option>
-                    <option value="scale-full">Plein écran</option>
-                  </select>
-                </div>
+                {/* Largeur d'image — lue par `TraditionalMode` ET
+                    `WebtoonMode`, jamais par `TranslateMode`. */}
+                {mode !== 'translate' && (
+                  <>
+                    {/* Image Width */}
+                    <div className="space-y-2">
+                      <label
+                        htmlFor="reader-image-width"
+                        className="text-[10px] font-black uppercase tracking-widest text-surface-muted"
+                      >
+                        Largeur max
+                      </label>
+                      <select
+                        id="reader-image-width"
+                        value={imageWidth}
+                        onChange={(e) => setImageWidth(e.target.value as ImageWidth)}
+                        className="w-full bg-surface-card border border-surface-text/10 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-anime-accent font-semibold text-surface-text"
+                      >
+                        <option value="scale-80">Étroite (80%)</option>
+                        <option value="scale-100">Standard (100%)</option>
+                        <option value="scale-xl">Optimisée (Max XL)</option>
+                        <option value="scale-2xl">Large (Max 2XL)</option>
+                        <option value="scale-full">Plein écran</option>
+                      </select>
+                    </div>
+                  </>
+                )}
 
-                {/* Brightness Adjustment */}
+                {/* Luminosité — appliquée globalement par `MangaReader`
+                    (`filter: brightness(...)` sur le conteneur), donc valable
+                    dans les TROIS modes : elle reste toujours affichée. */}
                 <div className="space-y-2">
                   <div className="flex justify-between items-center text-[10px] font-black uppercase tracking-widest text-surface-muted">
                     <span>Luminosité</span>
