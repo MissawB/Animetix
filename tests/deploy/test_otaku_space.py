@@ -226,3 +226,38 @@ def test_the_readme_declares_a_gradio_space_with_a_pinned_python():
     front = header.split("---", 2)[1]
     assert re.search(r"^sdk:\s*gradio\s*$", front, re.M)
     assert re.search(r"^python_version:\s*\"3\.\d+", front, re.M)
+
+
+def _call(func_name: str, attr_of: str | None = None) -> ast.Call:
+    tree = ast.parse(APP.read_text(encoding="utf-8"))
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call) or not isinstance(node.func, ast.Attribute):
+            continue
+        if node.func.attr != func_name:
+            continue
+        if attr_of is None or (
+            isinstance(node.func.value, ast.Name) and node.func.value.id == attr_of
+        ):
+            return node
+    raise AssertionError(f"aucun appel {attr_of or ''}.{func_name} dans app.py")
+
+
+def test_the_theme_and_css_are_passed_to_launch_not_to_blocks():
+    """Sur Blocks(), gradio 6 les ignore en ne levant qu'un UserWarning.
+
+    Le Space serait alors servi sans thema ni feuille de style, sans la moindre
+    erreur dans les journaux. Mesure sur gradio 6.11 : `theme_hash` est absent
+    de la configuration tant que les deux ne sont pas sur launch().
+    """
+    blocks = {kw.arg for kw in _call("Blocks", attr_of="gr").keywords}
+    assert not blocks & {
+        "theme",
+        "css",
+    }, "theme/css sur Blocks() sont ignores depuis gradio 6.0"
+    launched = {kw.arg for kw in _call("launch", attr_of="demo").keywords}
+    assert {
+        "theme",
+        "css",
+    } <= launched, (
+        "sans theme ni css sur launch(), le Space est servi sans mise en forme"
+    )

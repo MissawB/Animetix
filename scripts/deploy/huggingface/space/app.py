@@ -229,53 +229,146 @@ def answer(question, language, compare):
         yield tuned, plain
 
 
-INTRO = """# 🎌 Otaku expert — Qwen3.8-27B
+THEME = gr.themes.Soft(
+    primary_hue=gr.themes.colors.violet,
+    secondary_hue=gr.themes.colors.pink,
+    neutral_hue=gr.themes.colors.slate,
+    font=(gr.themes.GoogleFont("Inter"), "system-ui", "sans-serif"),
+    radius_size=gr.themes.sizes.radius_lg,
+)
 
-Adaptateur QLoRA entraîné sur la culture otaku, manga et anime, en français et
-en anglais. Le modèle servi ici est **exactement** celui qui a passé la barrière
-d'évaluation : [`MissawB/otaku-qwen38-27b-adapter`](https://huggingface.co/MissawB/otaku-qwen38-27b-adapter).
+CSS = """
+.gradio-container { max-width: 1080px !important; }
 
-Sur 120 questions retenues à l'écart de l'entraînement, il restitue **0,431** du
-contenu des réponses de référence (rappel pondéré par IDF) contre **0,331** pour
-la base — 72 victoires, 33 défaites, 15 égalités, *p* = 0,0002. Cochez
-« comparer » pour voir cet écart sur votre propre question.
+.hero {
+  border-radius: 18px;
+  padding: 26px 30px 24px;
+  background: linear-gradient(135deg, var(--primary-500), var(--secondary-500));
+  color: #fff;
+}
+.hero h1 { margin: 0 0 8px; font-size: 1.85rem; letter-spacing: -0.02em; }
+.hero p { margin: 0; line-height: 1.55; opacity: 0.94; max-width: 62ch; }
+.hero a { color: #fff; text-decoration: underline; text-underline-offset: 2px; }
+.stats { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+.stat {
+  background: rgba(255, 255, 255, 0.15);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 12px;
+  padding: 8px 14px;
+}
+.stat b { display: block; font-size: 1.2rem; line-height: 1.25; }
+.stat span { font-size: 0.76rem; opacity: 0.92; }
+
+.answer-head {
+  font-weight: 600;
+  font-size: 0.95rem;
+  margin: 2px 0 8px;
+  color: var(--body-text-color-subdued);
+}
+.answer-card {
+  border: 1px solid var(--border-color-primary);
+  border-radius: 14px;
+  padding: 16px 18px;
+  background: var(--background-fill-secondary);
+}
+.answer-card.tuned { border-left: 4px solid var(--primary-500); }
+.answer-card.plain { border-left: 4px solid var(--neutral-400); }
+.answer-card .waiting { color: var(--body-text-color-subdued); font-style: italic; }
+
+.footnote { font-size: 0.82rem; color: var(--body-text-color-subdued); }
 """
 
-with gr.Blocks(title="Otaku expert — Qwen3.8-27B") as demo:
-    gr.Markdown(INTRO)
+HERO = """
+<div class="hero">
+  <h1>🎌 Otaku expert — Qwen3.8-27B</h1>
+  <p>Adaptateur QLoRA entraîné sur la culture otaku, le manga et l'anime, en
+  français et en anglais. Cochez <b>comparer</b> et la même question part deux
+  fois : une fois avec l'adaptateur, une fois sans — mêmes poids de base, seules
+  les couches LoRA changent.</p>
+  <div class="stats">
+    <div class="stat"><b>0,431</b><span>rappel IDF — fine-tune</span></div>
+    <div class="stat"><b>0,331</b><span>rappel IDF — base</span></div>
+    <div class="stat"><b>72 / 33 / 15</b><span>victoires / défaites / égalités</span></div>
+    <div class="stat"><b>p = 0,0002</b><span>120 questions jamais vues</span></div>
+  </div>
+</div>
+"""
 
-    with gr.Row():
+WAITING = "<span class='waiting'>La réponse apparaîtra ici.</span>"
+
+CAVEATS = """
+**Le gain est réel et mesuré hors entraînement — mais il n'est pas ce qu'on
+croit.**
+
+- Les réponses de référence viennent du **même générateur** que le corpus
+  d'entraînement. En restituer le contenu, c'est aussi en restituer la
+  **forme** : vous verrez l'adaptateur répondre court et remplir des gabarits,
+  ponctuation doublée comprise.
+- Posée en anglais, une question peut recevoir une charpente anglaise remplie de
+  contenu français. C'est un défaut du jeu de données, appris fidèlement.
+- La base, elle, répond long et invente avec aplomb.
+- Sur « Qui est le héros de Chainsaw Man ? », l'adaptateur **énumère** des
+  personnages au lieu de nommer le héros ; la base répond mieux à celle-là.
+
+Les deux mesures qui comptent restent le rappel IDF et son *p* : elles ont été
+calculées sur 120 questions écartées avant l'entraînement.
+"""
+
+FOOTER = """<span class="footnote">
+Adaptateur <a href="https://huggingface.co/MissawB/otaku-qwen38-27b-adapter">MissawB/otaku-qwen38-27b-adapter</a>
+· base <a href="https://huggingface.co/unsloth/Qwen3.8-27B-unsloth-bnb-4bit">Qwen3.8-27B en 4-bit</a>
+· décodage glouton, 256 tokens · une réponse réserve 40 s de GPU, une comparaison 65 s.
+</span>"""
+
+
+with gr.Blocks(title="Otaku expert — Qwen3.8-27B") as demo:
+    gr.HTML(HERO)
+
+    with gr.Group():
         question = gr.Textbox(
-            label="Question",
+            label="Votre question",
             placeholder="Qui est Fremy Speeddraw ?",
             lines=3,
-            scale=3,
+            autofocus=True,
         )
-        with gr.Column(scale=1):
+        with gr.Row():
             language = gr.Radio(
                 ["Français", "English"],
                 value="Français",
                 label="Langue",
                 info="Choisit l'invite système utilisée à l'entraînement.",
+                scale=2,
             )
             compare = gr.Checkbox(
                 value=False,
                 label="Comparer avec la base",
-                info="Demande 65 s de GPU au lieu de 40 s.",
+                info="Réserve 65 s de GPU au lieu de 40 s.",
+                scale=1,
             )
-    submit = gr.Button("Demander", variant="primary")
 
-    # Titres portes par des Markdown a part, et non par `label=` : un
-    # `gr.Markdown` a `container=False`, donc son label n'est jamais rendu --
-    # les deux reponses seraient arrivees cote a cote sans rien dire laquelle
-    # vient de quel modele.
+    with gr.Row():
+        submit = gr.Button("Demander", variant="primary", scale=3)
+        clear = gr.ClearButton(value="Effacer", scale=1)
+
     with gr.Row():
         with gr.Column():
-            gr.Markdown("### 🎌 Fine-tune otaku")
-            tuned_out = gr.Markdown()
+            gr.HTML("<div class='answer-head'>🎌 Fine-tune otaku</div>")
+            tuned_out = gr.Markdown(
+                WAITING,
+                elem_classes=["answer-card", "tuned"],
+                container=False,
+                min_height=150,
+            )
         with gr.Column(visible=False) as plain_panel:
-            gr.Markdown("### ⚪ Base Qwen3.8-27B, sans l'adaptateur")
-            plain_out = gr.Markdown()
+            gr.HTML("<div class='answer-head'>⚪ Base, sans l'adaptateur</div>")
+            plain_out = gr.Markdown(
+                WAITING,
+                elem_classes=["answer-card", "plain"],
+                container=False,
+                min_height=150,
+            )
+
+    clear.add([question, tuned_out, plain_out])
 
     gr.Examples(
         examples=[
@@ -289,18 +382,18 @@ with gr.Blocks(title="Otaku expert — Qwen3.8-27B") as demo:
             ],
         ],
         inputs=[question, language, compare],
-        # Le cache d'exemples s'exécute sur le GPU, donc sur le quota de celui
-        # qui clique. Un exemple mis en cache une fois ne prouverait rien sur
-        # l'état actuel du modèle : on le laisse tourner pour de vrai.
+        label="Exemples",
         cache_examples=False,
     )
+
+    with gr.Accordion("Ce que ces chiffres ne prouvent pas", open=False):
+        gr.Markdown(CAVEATS)
+
+    gr.HTML(FOOTER)
 
     compare.change(
         lambda shown: gr.update(visible=shown), inputs=compare, outputs=plain_panel
     )
-    # Un seul point d'entree publie : sans `api_name`, les deux declencheurs
-    # exposaient `/answer` ET `/answer_1`, dont le second est un doublon que
-    # personne ne saurait choisir.
     submit.click(
         answer,
         inputs=[question, language, compare],
@@ -321,4 +414,10 @@ with gr.Blocks(title="Otaku expert — Qwen3.8-27B") as demo:
 demo.queue(default_concurrency_limit=1)
 
 if __name__ == "__main__":
-    demo.launch()
+    # `theme` et `css` se passent a launch(), PAS au constructeur Blocks : en
+    # Gradio 6 ils y ont ete deplaces, et les laisser sur Blocks() ne leve
+    # qu'un UserWarning -- le Space serait servi sans thema ni feuille de style,
+    # sans la moindre erreur. Mesure sur gradio 6.11 : `theme_hash` absent de la
+    # configuration tant qu'ils ne sont pas sur launch(). Un Space Gradio est
+    # execute par `python app.py`, donc cette branche est bien celle qui sert.
+    demo.launch(theme=THEME, css=CSS)
