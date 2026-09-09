@@ -1,0 +1,228 @@
+"""Gardes du Space Gradio qui sert l'adaptateur otaku.
+
+Le Space vit sur huggingface.co et personne n'execute son `app.py` ici : ces
+tests lisent donc la SOURCE VERSIONNEE, qui est ce qui y est televerse. Ils
+existent parce que ce Space a trois facons de mentir en silence -- servir la
+base en annoncant le fine-tune, interroger le modele sous une invite systeme
+qu'il n'a jamais vue, ou reinstaller un torch sans les noyaux de la carte.
+"""
+
+from __future__ import annotations
+
+import ast
+import re
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[2]
+SPACE = ROOT / "scripts" / "deploy" / "huggingface" / "space"
+APP = SPACE / "app.py"
+TRAINING = ROOT / "scripts" / "training" / "train_otaku_qwen38.py"
+
+
+def _literals(source: Path, names: set[str]) -> dict[str, str]:
+    """Les affectations de constantes de haut niveau, sans importer le module.
+
+    Importer `app.py` chargerait 22 Go de poids ; importer le script
+    d'entrainement lancerait un entrainement.
+    """
+    tree = ast.parse(source.read_text(encoding="utf-8"))
+    found: dict[str, str] = {}
+    for node in tree.body:
+        if not isinstance(node, ast.Assign):
+            continue
+        for target in node.targets:
+            if isinstance(target, ast.Name) and target.id in names:
+                try:
+                    found[target.id] = ast.literal_eval(node.value)
+                except ValueError:
+                    pass
+    return found
+
+
+@pytest.mark.parametrize("name", ["SYSTEM_FR", "SYSTEM_EN"])
+def test_the_space_asks_under_the_prompt_the_adapter_was_trained_on(name):
+    """Une invite systeme qui derive mesure un regime jamais entraine.
+
+    La barriere a interroge chaque question retenue avec SON invite ; c'est ce
+    qui a fait passer le rappel IDF de 0,331 a 0,431. Reformuler ici, meme
+    joliment, invaliderait silencieusement ce que le Space annonce.
+    """
+    space = _literals(APP, {name})
+    training = _literals(TRAINING, {name})
+    assert name in space, f"{name} absent de {APP}"
+    assert name in training, f"{name} absent de {TRAINING}"
+    assert space[name] == training[name]
+
+
+def _peft_call() -> ast.Call:
+    tree = ast.parse(APP.read_text(encoding="utf-8"))
+    for node in ast.walk(tree):
+        if (
+            isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Attribute)
+            and node.func.attr == "from_pretrained"
+            and isinstance(node.func.value, ast.Name)
+            and node.func.value.id == "PeftModel"
+        ):
+            return node
+    raise AssertionError("aucun appel PeftModel.from_pretrained dans app.py")
+
+
+def test_the_adapter_is_read_into_ram_and_not_onto_cuda():
+    """Sans `torch_device="cpu"`, le Space ne demarre pas du tout.
+
+    peft appelle `infer_device()`, qui repond "cuda" parce que `spaces` a
+    patche `torch.cuda.is_available()`, puis passe ce "cuda" a safetensors, qui
+    alloue directement sur le peripherique -- hors de portee du patch. Mesure
+    sur ce Space le 2026-09-09 : `RuntimeError: No CUDA GPUs are available`.
+    """
+    keywords = {kw.arg: kw.value for kw in _peft_call().keywords}
+    assert "torch_device" in keywords, (
+        "PeftModel.from_pretrained sans torch_device : peft deduira 'cuda' du "
+        "torch.cuda.is_available() monkey-patche par spaces"
+    )
+    assert ast.literal_eval(keywords["torch_device"]) == "cpu"
+
+
+def _extract_function(name: str):
+    """Compile UNE fonction de app.py, sans executer le reste du module."""
+    tree = ast.parse(APP.read_text(encoding="utf-8"))
+    for node in tree.body:
+        if isinstance(node, ast.FunctionDef) and node.name == name:
+            module = ast.Module(body=[node], type_ignores=[])
+            namespace: dict = {}
+            exec(compile(module, str(APP), "exec"), namespace)  # noqa: S102
+            return namespace[name]
+    raise AssertionError(f"{name} introuvable dans {APP}")
+
+
+class _Parameter:
+    """Le strict minimum de l'interface torch que la garde utilise."""
+
+    def __init__(self, value: float) -> None:
+        self._value = value
+
+    def detach(self):
+        return self
+
+    def abs(self):
+        return self
+
+    def max(self):
+        return self._value
+
+    def __float__(self) -> float:
+        return float(self._value)
+
+
+class _Model:
+    def __init__(self, parameters) -> None:
+        self._parameters = parameters
+
+    def named_parameters(self):
+        return iter(self._parameters)
+
+
+def test_the_startup_guard_rejects_an_adapter_that_never_loaded():
+    """Tous les `lora_B` a zero : les couches LoRA valent l'identite.
+
+    C'est exactement l'etat d'un adaptateur injecte mais jamais charge, et il
+    est indiscernable du fine-tune depuis l'interface.
+    """
+    guard = _extract_function("_adapter_is_live")
+    dead = _Model(
+        [
+            (
+                "base_model.model.layers.0.self_attn.q_proj.lora_A.default.weight",
+                _Parameter(0.31),
+            ),
+            (
+                "base_model.model.layers.0.self_attn.q_proj.lora_B.default.weight",
+                _Parameter(0.0),
+            ),
+            (
+                "base_model.model.layers.1.mlp.down_proj.lora_B.default.weight",
+                _Parameter(0.0),
+            ),
+        ]
+    )
+    assert guard(dead) is None
+
+
+def test_the_startup_guard_accepts_a_loaded_adapter():
+    """L'autre direction : une garde qui refuse tout ne garde rien.
+
+    `lora_A` non nul ne suffit pas -- il est tire au hasard a l'injection, donc
+    une garde qui le regarderait passerait sur un adaptateur vide.
+    """
+    guard = _extract_function("_adapter_is_live")
+    live = _Model(
+        [
+            (
+                "base_model.model.layers.0.self_attn.q_proj.lora_A.default.weight",
+                _Parameter(0.31),
+            ),
+            (
+                "base_model.model.layers.0.self_attn.q_proj.lora_B.default.weight",
+                _Parameter(0.0),
+            ),
+            (
+                "base_model.model.layers.1.mlp.down_proj.lora_B.default.weight",
+                _Parameter(0.004),
+            ),
+        ]
+    )
+    assert guard(live) == (
+        "base_model.model.layers.1.mlp.down_proj.lora_B.default.weight"
+    )
+
+
+def test_the_startup_refuses_instead_of_warning():
+    """Un avertissement dans les journaux d'un Space n'est lu par personne."""
+    source = APP.read_text(encoding="utf-8")
+    assert (
+        "raise SystemExit(" in source
+    ), "la garde doit empecher le demarrage, pas seulement se plaindre"
+
+
+@pytest.mark.parametrize("forbidden", ["torch", "torchvision", "spaces"])
+def test_requirements_leave_the_platform_stack_alone(forbidden):
+    """Epingler torch le fait reinstaller sans les noyaux sm_120 du backend ;
+    epingler `spaces` fait echouer la resolution pip, la plateforme ayant deja
+    sa propre version."""
+    declared = {
+        re.split(r"[=<>!~ ]", line.strip(), maxsplit=1)[0]
+        for line in (SPACE / "requirements.txt")
+        .read_text(encoding="utf-8")
+        .splitlines()
+        if line.strip() and not line.lstrip().startswith("#")
+    }
+    assert forbidden not in declared
+
+
+def test_requirements_pin_the_stack_that_wrote_the_adapter():
+    """peft lit un adaptateur ecrit par une autre version en ignorant des cles
+    en silence : les couches manquantes valent alors l'identite."""
+    text = (SPACE / "requirements.txt").read_text(encoding="utf-8")
+    entrypoint = (
+        ROOT / "scripts" / "deploy" / "huggingface" / "hf_job_entrypoint.py"
+    ).read_text(encoding="utf-8")
+    for package in ("peft", "transformers", "accelerate", "bitsandbytes"):
+        pin = re.search(rf'"({re.escape(package)}==[^"]+)"', entrypoint)
+        assert pin, f"{package} n'est pas epingle dans hf_job_entrypoint.py"
+        assert pin.group(1) in text, (
+            f"le Space doit servir avec {pin.group(1)}, la version qui a produit "
+            "l'adaptateur"
+        )
+
+
+def test_the_readme_declares_a_gradio_space_with_a_pinned_python():
+    """Docker et Static ne peuvent pas etre ordonnances sur ZeroGPU, et sans
+    `python_version` le Space retombe sur le Python par defaut du runtime."""
+    header = (SPACE / "README.md").read_text(encoding="utf-8")
+    assert header.startswith("---"), "frontmatter absent"
+    front = header.split("---", 2)[1]
+    assert re.search(r"^sdk:\s*gradio\s*$", front, re.M)
+    assert re.search(r"^python_version:\s*\"3\.\d+", front, re.M)
