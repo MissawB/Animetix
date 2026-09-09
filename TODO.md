@@ -339,10 +339,15 @@
   | `services/rag/agents/forge.py` | 34 % | 33 / 50 |
   | `services/neuro_symbolic/formal_solver.py` | 34 % | 35 / 53 |
   | `services/distillation_pipeline.py` | 34 % | 53 / 80 |
-  | `services/undercover_service.py` | 43 % | **108 / 190** |
+  | ~~`services/undercover_service.py`~~ | ~~43 %~~ → **83 %** | ~~108~~ → **33 / 190** _(traité le 2026-09-09, voir ci-dessous)_ |
   | `services/dpo_feedback_loop.py` | 53 % | **98 / 208** |
 
-  30 modules servis d'au moins 40 instructions sont sous 65 %. Les deux plus gros gisements en valeur absolue sont `undercover_service.py` (108 lignes) et `dpo_feedback_loop.py` (98) — c'est là que porte l'effort, pas sur les vues de jeu.
+  30 modules servis d'au moins 40 instructions sont sous 65 %. Les deux plus gros gisements en valeur absolue étaient `undercover_service.py` (108 lignes) et `dpo_feedback_loop.py` (98) — c'est là que porte l'effort, pas sur les vues de jeu.
+
+  **✅ `undercover_service.py` : 43 % → 83 %** _(2026-09-09, 4 tests)_. Toute la voie **paire croisée** — la moitié du service — n'était couverte par rien ; le seul test existant exerçait la voie mono-catégorie. Ce qui est asservi n'est pas du volume de lignes mais la **règle produit** que le code énonce deux fois en commentaire : « au moins un mot de la paire vient d'une catégorie ancre ». La violer ne lève rien — les joueurs reçoivent « Tom Hanks » contre « Zelda » dans un jeu d'anime, et la partie est injouable sans qu'aucun journal ne le dise.
+  - **Trois mutations mordent** : l'infiltré n'est plus forcé sur une ancre quand le civil est hors ancre, l'infiltré peut porter le même mot que le civil, un pool injoignable n'est plus rattrapé.
+  - **⚠️ Une découverte de la mutation, à écrire pour la prochaine fois** : « aucune ancre cochée ⇒ aucune partie » est défendu par **trois couches indépendantes** — le refus dans `start_game`, le refus dans `_pick_cross_pair`, et la construction des candidats qui se restreint aux ancres et ressort donc vide. **Aucune des trois prise isolément ne fait rougir le test** ; les trois retirées ensemble, oui. La docstring du test le dit, au lieu de laisser croire à une garde de direction qu'il n'est pas. La vraie garde de direction sur ce point est `test_un_civil_hors_ancre_force_l_infiltre_sur_une_ancre`.
+  - **Reste non couvert** : `_load_vg_chars` (lecture d'un JSON sur disque) et les branches de repli de `_pick_single_pair`.
 
   **⚠️ Conséquence à traiter en premier, parce qu'elle vaut pour tout le reste : le seuil de CI est à 76 alors que la couverture réelle est à 82,63.** `--cov-fail-under=76` et `fail_under = 76` sont un cliquet — ils existent pour qu'une régression fasse rougir le build. Six points et demi de mou en dessous du réel, ils laisseraient passer la suppression silencieuse de ~2 300 lignes de couverture sans que rien ne s'allume. Le commentaire de `ci.yml` dit lui-même « Raise it again as coverage grows ».
 
