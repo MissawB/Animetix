@@ -272,11 +272,24 @@ class LibraryMigrateView(APIView):
             }
 
         with transaction.atomic():
-            target_favorite, _created = FavoriteManga.objects.get_or_create(
+            target_favorite, created = FavoriteManga.objects.get_or_create(
                 user=request.user,
                 manga=target,
                 defaults={"status": favorite.status},
             )
+            # Une œuvre migrée n'est pas une œuvre NOUVELLEMENT ajoutée : sans
+            # cette reprise, `created_at` repartait à « maintenant » et un tri
+            # « récemment ajouté » faisait remonter en tête une œuvre suivie
+            # depuis des mois. La migration réussissait, la progression était
+            # portée — seul l'ordre de la bibliothèque mentait.
+            #
+            # Écriture APRÈS création, et non un `defaults` : `created_at` est
+            # en `auto_now_add`, donc Django écrase toute valeur fournie à
+            # l'INSERT. Et seulement si l'on vient de créer : quand la cible
+            # était déjà suivie, sa propre date d'ajout est la bonne.
+            if created:
+                target_favorite.created_at = favorite.created_at
+                target_favorite.save(update_fields=["created_at"])
             # `last_read_chapter` ne recule jamais, même quand la cible était
             # déjà suivie et plus avancée.
             highest = max(target_favorite.last_read_chapter, favorite.last_read_chapter)
