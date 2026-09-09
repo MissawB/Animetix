@@ -664,7 +664,12 @@ def test_tree_of_thoughts_success():
                 lambda self, **kw: setattr(self, "tot_service", instance_service)
                 or super(TreeOfThoughtsLabView, self).__init__(),
             ),
+            # `ensure_berrix` est le controle de solde ajoute le 2026-09-09 quand
+            # le debit est passe APRES le travail : sans ce patch il interroge le
+            # Profile d'un `MagicMock` et le test echoue sur la plomberie.
             patch("animetix.api.labs.singularity.deduct_berrix"),
+            patch("animetix.api.labs.singularity.ensure_berrix"),
+            patch("animetix.api.labs.singularity.ensure_berrix"),
         ):
             response = view(request)
     assert response.status_code == 200
@@ -689,6 +694,7 @@ def test_tree_of_thoughts_error():
             or super(TreeOfThoughtsLabView, self).__init__(),
         ),
         patch("animetix.api.labs.singularity.deduct_berrix"),
+        patch("animetix.api.labs.singularity.ensure_berrix"),
     ):
         response = view(request)
     assert response.status_code == 500

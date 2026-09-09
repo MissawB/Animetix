@@ -18,7 +18,7 @@ logger = get_logger("animetix." + __name__)
 
 from core.domain.services.berrix_economy import FEATURE_BX_COSTS  # noqa: E402
 
-from animetix.api.billing import deduct_berrix  # noqa: E402
+from animetix.api.billing import deduct_berrix, ensure_berrix  # noqa: E402
 
 
 class SingularityLabDataView(APIView):
@@ -392,19 +392,24 @@ class TreeOfThoughtsLabView(APIView):
             return Response(
                 {"error": "Query required"}, status=status.HTTP_400_BAD_REQUEST
             )
-        # GPU → consume Berrix (before the try so a 402 isn't swallowed into a 500).
-        deduct_berrix(
-            request.user, FEATURE_BX_COSTS["tree_of_thoughts"], "Tree-of-Thoughts (IA)"
-        )
+        # Contrôle AVANT (lecture seule), débit APRÈS le travail — la convention
+        # des labs, commentée dans `MangaCleanLabView`. Le commentaire précédent
+        # était juste sur la PROPAGATION (`ensure_berrix` lève toujours 402 hors
+        # du `try`) et sans rapport avec l'ORDRE.
+        cout = FEATURE_BX_COSTS["tree_of_thoughts"]
+        ensure_berrix(request.user, cout)
+
         try:
             result = self.tot_service.solve_with_tree_of_thoughts(query)
-            return Response(result)
         except Exception:
             logger.exception("Error in TreeOfThoughtsLabView")
             return Response(
                 {"error": "Internal server error"},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR,
             )
+
+        deduct_berrix(request.user, cout, "Tree-of-Thoughts (IA)")
+        return Response(result)
 
 
 class SingularityCommandCenterView(APIView):
@@ -527,12 +532,12 @@ class NeuralDiagnosticsLabView(APIView):
                 {"error": "Prompt is required."}, status=status.HTTP_400_BAD_REQUEST
             )
 
-        # GPU → consume Berrix (before the try so a 402 isn't swallowed into a 500).
-        deduct_berrix(
-            request.user,
-            FEATURE_BX_COSTS["neural_diagnostics"],
-            "Neural Diagnostics (IA)",
-        )
+        # Contrôle AVANT (lecture seule), débit APRÈS le travail — la convention
+        # des labs, commentée dans `MangaCleanLabView`. Le commentaire précédent
+        # était juste sur la PROPAGATION (`ensure_berrix` lève toujours 402 hors
+        # du `try`) et sans rapport avec l'ORDRE.
+        cout = FEATURE_BX_COSTS["neural_diagnostics"]
+        ensure_berrix(request.user, cout)
 
         try:
             # 1. Generate response with logprobs
@@ -540,11 +545,12 @@ class NeuralDiagnosticsLabView(APIView):
 
             # 2. Get rich diagnostics report
             report = self.xai_service.get_diagnostics_report(prompt, response)
-
-            return Response(report)
         except Exception:
             logger.exception("Neural Diagnostics Error")
             return Response(
                 {"error": "Internal server error"},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR,
             )
+
+        deduct_berrix(request.user, cout, "Neural Diagnostics (IA)")
+        return Response(report)

@@ -4,7 +4,7 @@
 
 ## 🔴 Critiques
 
-- [ ] **Neuf routes facturent AVANT de rendre le service, et ne remboursent pas** _(balayage du 2026-09-09, déclenché par le même défaut trouvé sur l'Arène — voir `fix(arene)` ; ce n'est pas neuf bugs indépendants mais **un seul motif recopié**, avec la même justification erronée en commentaire)_
+- [x] **Neuf routes facturaient AVANT de rendre le service — huit corrigées, la neuvième est une décision produit** _(balayage du 2026-09-09, déclenché par le même défaut trouvé sur l'Arène — voir `fix(arene)` ; ce n'est pas neuf bugs indépendants mais **un seul motif recopié**, avec la même justification erronée en commentaire)_
 
   **La justification, présente presque mot pour mot sur plusieurs sites** : « Before the try so a 402 isn't swallowed into a 500 ». Elle est juste sur la **propagation** de l'exception, et n'a rien à voir avec l'**ordre**. Le dépôt tient déjà la convention qui satisfait les deux, dans trois modules de labs (`audio.py`, `manga.py`, `spatial.py`), commentée en toutes lettres dans `MangaCleanLabView` : *« contrôle AVANT (lecture seule), débit APRÈS le travail »* — `ensure_berrix` lève 402 sans rien écrire, `deduct_berrix` prélève une fois le travail rendu, hors du `try`.
 
@@ -23,9 +23,17 @@
   | `api/labs/audio.py` (ingestion vocale) | 30 Bx | `ingest_voice` après le débit |
   | `api/labs/manga.py` (Manga Voice) | 200 Bx | **cas à trancher** : déclenche un workflow GCP **asynchrone**, donc « le service est rendu » n'a pas de point évident — décision produit, pas correctif mécanique |
 
-  ✅ **Corrigés** : `api/games/vs_battle.py` (2026-09-09, 5 tests, 4 mutations qui mordent).
+  **✅ Huit corrigées le 2026-09-09**, toutes selon la convention existante, sans rien inventer : `vs_battle.py` (5 tests de comportement, 4 mutations qui mordent), `cognition.py` ×2, `archetypist.py`, `forge_vn.py`, `singularity.py` ×2, `video.py`, `audio.py`. Le balayage AST ne signale plus qu'un site.
 
-  **La suite ne doit pas être un balayage à l'aveugle** : chaque route a son propre flux (retours anticipés, async, cache, workflows GCP). Le correctif est mécanique — `ensure_berrix` avant, `deduct_berrix` après — sauf pour Manga Voice. **Et il faut la garde qui empêche la récidive** : une vérification par AST qui énumère tous les sites `deduct_berrix` et refuse un débit placé avant le premier appel de service, prouvée en remettant un site dans son état d'origine.
+  - **Deux choix de point de facturation méritaient une décision, pas un déplacement mécanique.** `archetypist` met en file une tâche **asynchrone** : le débit passe à l'**acceptation** de la requête — fusion créée, tâche en file — ce qui suffit à le placer après le garde-fou, le catalogue manquant et le 404. `forge_vn` est synchrone : le débit passe après la génération, la validation du garde-fou de **sortie** et la persistance.
+  - **Un effet de bord retiré au passage** (`audio.py`) : le débit était enveloppé d'un `except Exception` qui traduisait **n'importe quelle** panne en « Fonds insuffisants » — une erreur de base se présentait comme un problème d'argent. `ensure_berrix` lève `PaymentRequired`, que DRF rend déjà en 402.
+  - **Un test existant a dû être aligné** (`test_cognition.py`) : il patchait `deduct_berrix` mais pas `ensure_berrix`, et échouait donc sur la plomberie d'un `MagicMock`. Symptomatique du motif faible que ce dépôt évite — asserter sur un mock plutôt que sur le solde — mais le corriger n'était pas l'objet ici.
+
+  **🛡️ La garde qui empêche la récidive existe** : [`tests/api/test_billing_order_guard.py`](tests/api/test_billing_order_guard.py) énumère par AST tous les sites `deduct_berrix` et refuse un débit placé avant le premier appel de service. **Prouvée par mutation** : `cognition.py` remis dans son état d'origine, elle rougit en nommant `api/cognition.py:170`. Elle porte ses deux propres gardes — une qui vérifie que l'analyse **sait** repérer un site fautif (sans quoi elle serait verte quoi qu'il arrive, le mode d'échec propre aux vérifications statiques), une qui refuse une dérogation périmée.
+
+  **Vérification statique assumée ici, et pourquoi** : la propriété asservie *est* une propriété du source — l'ordre de deux appels. Un test comportemental par route prouve le cas mesuré et ne dit rien de la dixième route écrite demain. La preuve que la propriété signifie bien ce qu'on croit est faite ailleurs, **par exécution**, dans `test_vs_battle_billing_honesty.py` qui mesure le solde.
+
+  **⏸️ Reste, et c'est une décision produit** : `api/labs/manga.py` — Manga Voice, **200 Bx**. La vue déclenche un workflow GCP **asynchrone** et rend un `task_id` : « le service est rendu » n'y a pas de point évident. Facturer à l'acceptation ? au résultat ? rembourser sur échec du workflow ? La dérogation est inscrite dans la garde, **datée et justifiée**, et la liste doit rétrécir — y ajouter une entrée pour faire passer le test réintroduirait le défaut mesuré.
 
 
 - [/] **La carte du monde montrait des communautés INVENTÉES — signalé au visiteur et à la sonde le 2026-09-07, reste à peupler le graphe** _(trouvé le 2026-09-07 dans les logs de production ; détail sous « La carte du monde n'était jamais générée » en 🟠)_

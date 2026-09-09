@@ -8,7 +8,7 @@ from core.domain.services.berrix_economy import FEATURE_BX_COSTS  # noqa: E402
 from dependency_injector.wiring import Provide, inject  # noqa: E402
 from rest_framework.response import Response  # noqa: E402
 
-from animetix.api.billing import deduct_berrix  # noqa: E402
+from animetix.api.billing import deduct_berrix, ensure_berrix  # noqa: E402
 
 from ..containers import Container  # noqa: E402
 from ..models import AIFeedback, ArchetypeDriftSnapshot  # noqa: E402
@@ -160,16 +160,24 @@ class AIDebateArenaView(APIView):
 
         debate_service = self.debate_service
 
-        # GPU (multi-agent LLM debate) → consume Berrix. Before the try so a 402
-        # isn't swallowed into a 500.
-        deduct_berrix(request.user, FEATURE_BX_COSTS["ai_debate"], "Debate Arena (IA)")
+        # Contrôle AVANT (lecture seule), débit APRÈS le travail — la convention
+        # des labs, commentée dans `MangaCleanLabView`. Le commentaire précédent
+        # (« Before the try so a 402 isn't swallowed into a 500 ») était juste
+        # sur la PROPAGATION et sans rapport avec l'ORDRE : `ensure_berrix` lève
+        # 402 sans rien écrire et reste hors du `try`, donc la propagation est
+        # conservée. Ce qui change, c'est qu'un débat qui échoue — le brain GPU
+        # dort par défaut — ne se facture plus.
+        cout = FEATURE_BX_COSTS["ai_debate"]
+        ensure_berrix(request.user, cout)
 
         try:
             record = debate_service.run_debate(**serializer.validated_data)
-            return Response(record)
         except Exception:
             logger.exception("Error in self-play debate")
             return Response({"error": "Internal server error"}, status=500)
+
+        deduct_berrix(request.user, cout, "Debate Arena (IA)")
+        return Response(record)
 
 
 class NeuroMemoryManagementView(APIView):
@@ -327,15 +335,18 @@ class CoveOracleView(APIView):
 
         cove_service = self.cove_service
 
-        # GPU (chain-of-verification LLM calls) → consume Berrix (before the try).
-        deduct_berrix(request.user, FEATURE_BX_COSTS["cove_oracle"], "CoVe Oracle (IA)")
+        # Même correction que `AIDebateArenaView` ci-dessus, même raison.
+        cout = FEATURE_BX_COSTS["cove_oracle"]
+        ensure_berrix(request.user, cout)
 
         try:
             trace = cove_service.trace_verification(**serializer.validated_data)
-            return Response(trace)
         except Exception:
             logger.exception("CoVe Error")
             return Response({"error": "Internal server error"}, status=500)
+
+        deduct_berrix(request.user, cout, "CoVe Oracle (IA)")
+        return Response(trace)
 
 
 class CFRStrategyLabView(APIView):

@@ -115,18 +115,17 @@ class VoiceProfileIngestView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        # Déduction des Berrix (30 Bx pour l'ingestion/découpage de voix)
-        try:
-            deduct_berrix(
-                request.user,
-                FEATURE_BX_COSTS["voice_ingest"],
-                f"Ingestion vocale de {name}",
-            )
-        except Exception as e:
-            return Response(
-                {"error": f"Fonds insuffisants : {str(e)}"},
-                status=status.HTTP_402_PAYMENT_REQUIRED,
-            )
+        # Contrôle AVANT (lecture seule), débit APRÈS le travail — la convention
+        # que les trois autres vues de ce fichier tiennent déjà. `ingest_voice`
+        # télécharge depuis YouTube puis découpe : c'est long et ça échoue, et
+        # l'utilisateur perdait ses 30 Bx sur un 500.
+        #
+        # Le `except Exception` qui enveloppait le débit part avec lui : il
+        # traduisait N'IMPORTE QUELLE panne en « Fonds insuffisants », donc une
+        # erreur de base se présentait comme un problème d'argent.
+        # `ensure_berrix` lève `PaymentRequired`, que DRF rend déjà en 402.
+        cout = FEATURE_BX_COSTS["voice_ingest"]
+        ensure_berrix(request.user, cout)
 
         from animetix.serializers import VoiceProfileSerializer
 
@@ -140,19 +139,21 @@ class VoiceProfileIngestView(APIView):
                 impact=impact,
             )
             serializer = VoiceProfileSerializer(profile)
-            return Response(
-                {
-                    "message": "Ingestion réussie !",
-                    "profile": serializer.data,
-                },
-                status=status.HTTP_201_CREATED,
-            )
         except Exception:
             logger.exception("Erreur lors de l'ingestion vocale")
             return Response(
                 {"error": "Erreur lors de l'ingestion"},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR,
             )
+
+        deduct_berrix(request.user, cout, f"Ingestion vocale de {name}")
+        return Response(
+            {
+                "message": "Ingestion réussie !",
+                "profile": serializer.data,
+            },
+            status=status.HTTP_201_CREATED,
+        )
 
 
 class SoundscapeGenerationView(APIView):
