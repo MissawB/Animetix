@@ -2772,7 +2772,9 @@
     "translate_insufficient_balance": "Insufficient Berrix balance: translation costs {{cost}} Bx.",
     "translate_login_required": "Login required to translate this page.",
     "translate_original": "Show the original",
-    "translate_unavailable": "Translation is unavailable right now."
+    "translate_unavailable": "Translation is unavailable right now.",
+    "translate_working": "Translation in progress…",
+    "translate_working_hint": "Each bubble is translated separately: expect a few tens of seconds."
   },
   "search": {
     "image_search_hint": "Search by image",
