@@ -31,6 +31,14 @@ export const TranslateMode = () => {
   // visiteur dont on sait déjà qu'il est anonyme.
   const isAuthLoading = useAuthStore((s) => s.isLoading);
   const walletBalance = useAuthStore((s) => s.user?.wallet_balance ?? 0);
+  // Le solde affiché ci-dessous vient du profil, qui ne se rafraîchit pas tout
+  // seul : les chemins qui CRÉDITENT des Bx (`PassiveAdMiner`,
+  // `PowerStationPage`, `PricingPage`) appellent tous `refetchUser`, ceux qui
+  // en DÉBITENT ne l'appelaient nulle part. Ce composant affiche le solde ET
+  // le compare au coût — sans ce rappel, il annonce encore l'ancien montant
+  // après un paiement, et peut laisser croire qu'une nouvelle traduction est
+  // payable alors qu'elle ne l'est plus.
+  const refetchUser = useAuthStore((s) => s.refetchUser);
 
   const [translated, setTranslated] = useState<string | null>(null);
   const [status, setStatus] = useState<TranslationStatus>('idle');
@@ -67,6 +75,9 @@ export const TranslateMode = () => {
       if (current.pages[current.currentPageIndex]?.url !== requested) return;
       setTranslated(dataUrl);
       setStatus('idle');
+      // Uniquement sur SUCCÈS : c'est le seul cas où des Bx ont été débités.
+      // Rafraîchir aussi sur échec ajouterait une requête pour rien.
+      void refetchUser();
     } catch (error) {
       // `TranslationUnavailableError` : le brain GPU qui sert cette capacité
       // n'est pas démarré — état normal en développement, pas une panne.

@@ -23,11 +23,13 @@ vi.mock('../../translate/translatePage', async () => {
 let mockIsAuthenticated = true;
 let mockIsAuthLoading = false;
 let mockWalletBalance = 100;
+const mockRefetchUser = vi.fn();
 vi.mock('../../../../store/authStore', () => {
   const state = () => ({
     isAuthenticated: mockIsAuthenticated,
     isLoading: mockIsAuthLoading,
     user: { wallet_balance: mockWalletBalance },
+    refetchUser: mockRefetchUser,
   });
   const useAuthStore = Object.assign(
     (
@@ -35,6 +37,7 @@ vi.mock('../../../../store/authStore', () => {
         isAuthenticated: boolean;
         isLoading: boolean;
         user: { wallet_balance: number };
+        refetchUser: () => void;
       }) => unknown,
     ) => selector(state()),
     { getState: state },
@@ -149,5 +152,39 @@ describe('TranslateMode', () => {
 
     expect(await screen.findByText(/solde.*insuffisant/i)).toBeInTheDocument();
     expect(screen.queryByText(/a échoué/i)).not.toBeInTheDocument();
+  });
+});
+
+// --- Le solde affiche doit suivre le debit ---------------------------------
+//
+// Asymetrie mesuree le 2026-09-09 : les chemins qui CREDITENT des Bx
+// (`PassiveAdMiner`, `PowerStationPage`, `PricingPage`) appellent tous
+// `refetchUser()`. Ceux qui en DEBITENT ne l'appelaient nulle part.
+//
+// Ici c'est particulierement visible : ce composant AFFICHE le solde et le
+// compare au cout de la traduction. Sans rafraichissement, il annonce encore
+// l'ancien montant apres un paiement -- et peut donc laisser croire qu'une
+// nouvelle traduction est payable alors qu'elle ne l'est plus.
+
+describe('TranslateMode — le solde suit le débit', () => {
+  it('rafraîchit le profil après une traduction réussie', async () => {
+    vi.mocked(translatePage).mockResolvedValue('data:image/png;base64,QUJD');
+    render(<TranslateMode />);
+
+    await userEvent.click(screen.getByRole('button', { name: /traduire|translate/i }));
+
+    expect(mockRefetchUser).toHaveBeenCalled();
+  });
+
+  it('ne rafraîchit PAS quand la traduction a échoué', async () => {
+    // Rien n'a ete debite : un appel inutile au profil a chaque echec
+    // ajouterait une requete pour rien, et masquerait l'intention du premier
+    // test (« on rafraichit PARCE QU'on a paye »).
+    vi.mocked(translatePage).mockRejectedValue(new TranslationUnavailableError());
+    render(<TranslateMode />);
+
+    await userEvent.click(screen.getByRole('button', { name: /traduire|translate/i }));
+
+    expect(mockRefetchUser).not.toHaveBeenCalled();
   });
 });
