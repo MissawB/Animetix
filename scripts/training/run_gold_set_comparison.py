@@ -41,7 +41,12 @@ from answer_quality import (  # noqa: E402
     token_f1,
     weighted_recall,
 )
-from evaluate_otaku_adapter import detect_corruption  # noqa: E402
+from evaluate_otaku_adapter import (  # noqa: E402
+    FINETUNE_TAG,
+    STOCK_TAG,
+    ask as ollama_ask,  # noqa: E402
+    detect_corruption,
+)
 from gold_set_metrics import (  # noqa: E402
     distinct_ratio,
     entity_coverage,
@@ -94,35 +99,71 @@ def load_done(out_path):
     return done
 
 
-def ask_space(client, question):
-    """Les deux reponses du Space pour une question. (fine-tune, base)."""
-    tuned, plain = client.predict(question, LANGUAGE, True, api_name="/answer")
-    return tuned or "", plain or ""
+def space_backend(space=SPACE):
+    """Interroge le Space ZeroGPU. Gratuit, mais ~5 comparaisons par jour.
+
+    Un seul appel rend les DEUX reponses : le Space les produit sur les memes
+    poids, en basculant `disable_adapter()` entre les deux.
+    """
+    from gradio_client import Client
+
+    client = Client(space, verbose=False)
+
+    def ask(question):
+        tuned, plain = client.predict(question, LANGUAGE, True, api_name="/answer")
+        return tuned or "", plain or ""
+
+    return ask
 
 
-def run(entries, out_path, space=SPACE, max_failures=3, pause=0.0):
+def ollama_backend(base_url, stock_tag, finetune_tag):
+    """Interroge deux tags Ollama -- le montage de la barriere.
+
+    Le corps de requete vient de `evaluate_otaku_adapter.build_request_body`,
+    pas d'une copie : c'est lui qui fixe l'invite systeme de l'entrainement,
+    `temperature 0` et `seed 0`. Recopier ces options ici ferait mesurer le
+    gold set sous un regime different de celui du go/no-go, et l'ecart entre
+    les deux chiffres serait alors inexplicable.
+
+    Difference assumee avec le Space : `num_predict` vaut 200 ici (le reglage
+    de la barriere) contre 256 la-bas. Les longueurs moyennes des deux
+    montages ne sont donc pas comparables entre elles -- seulement base contre
+    fine-tune AU SEIN d'un montage.
+    """
+
+    def ask(question):
+        return (
+            ollama_ask(base_url, finetune_tag, question),
+            ollama_ask(base_url, stock_tag, question),
+        )
+
+    return ask
+
+
+def run(entries, out_path, ask, max_failures=3, pause=0.0):
     """Pose les questions manquantes et les ecrit au fil de l'eau.
+
+    `ask` est le dos choisi (Space ou Ollama) : le reste de la boucle --
+    reprise, ecriture ligne a ligne, arret sur echecs -- est identique, parce
+    que c'est du quota et des coupures qu'il protege, pas d'un fournisseur.
 
     `max_failures` arrete le run apres trois echecs CONSECUTIFS : un quota
     epuise ne se repare pas en insistant, et continuer graverait soixante
     lignes d'erreur dans le fichier de resultats.
     """
-    from gradio_client import Client
-
     done = load_done(out_path)
     todo = [e for e in entries if e["index"] not in done]
     print(f"{len(done)} deja fait, {len(todo)} a poser", flush=True)
     if not todo:
         return 0
 
-    client = Client(space, verbose=False)
     failures = 0
     written = 0
     with pathlib.Path(out_path).open("a", encoding="utf-8") as fh:
         for entry in todo:
             started = time.time()
             try:
-                tuned, plain = ask_space(client, entry["query"])
+                tuned, plain = ask(entry["query"])
             except BaseException as exc:  # noqa: BLE001
                 failures += 1
                 print(
@@ -323,6 +364,19 @@ def main(argv=None):
     p.add_argument("--out", default="otaku_gold_run.jsonl")
     p.add_argument("--space", default=SPACE)
     p.add_argument(
+        "--backend",
+        choices=("space", "ollama"),
+        default="space",
+        help=(
+            "space : le Space ZeroGPU, gratuit mais ~5 comparaisons par jour. "
+            "ollama : deux tags sur un serveur Ollama (le montage de la "
+            "barriere), sans quota mais il faut un GPU qui tienne 17 Gio."
+        ),
+    )
+    p.add_argument("--base-url", default="http://127.0.0.1:11434")
+    p.add_argument("--stock", default=STOCK_TAG)
+    p.add_argument("--finetune", default=FINETUNE_TAG)
+    p.add_argument(
         "--limit",
         type=int,
         default=0,
@@ -331,7 +385,7 @@ def main(argv=None):
     p.add_argument(
         "--report",
         action="store_true",
-        help="ne rien demander au Space, rapporter ce qui est deja dans --out",
+        help="ne rien demander au modele, rapporter ce qui est deja dans --out",
     )
     p.add_argument("--pause", type=float, default=0.0)
     args = p.parse_args(argv)
@@ -345,7 +399,11 @@ def main(argv=None):
         done = load_done(args.out)
         remaining = [e for e in entries if e["index"] not in done]
         entries = [e for e in entries if e["index"] in done] + remaining[: args.limit]
-    return run(entries, args.out, space=args.space, pause=args.pause)
+    if args.backend == "ollama":
+        ask = ollama_backend(args.base_url, args.stock, args.finetune)
+    else:
+        ask = space_backend(args.space)
+    return run(entries, args.out, ask, pause=args.pause)
 
 
 if __name__ == "__main__":
