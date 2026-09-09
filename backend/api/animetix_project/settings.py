@@ -340,6 +340,11 @@ REST_FRAMEWORK = {
         "animetix.api.throttles.BurstAnonRateThrottle",
         "animetix.api.throttles.BurstUserRateThrottle",
     ],
+    # Traduit `QuotaExceededError` en 429 plutôt qu'en 500. Global et non par
+    # vue : le mapping est unique, et plus de vingt routes payantes traversent
+    # `LLMService` — celle qui oublierait de le rattraper rendrait un 500 sans
+    # que rien ne le signale. Voir `animetix/api/exception_handlers.py`.
+    "EXCEPTION_HANDLER": "animetix.api.exception_handlers.domain_exception_handler",
     "DEFAULT_THROTTLE_RATES": {
         "anon": "100/day",
         "user": "1000/day",
