@@ -328,7 +328,7 @@
   | `api/games/animinator.py` | 26 % | **96 %** |
   | `consumers/undercover.py` | 38 % _(« le canal qui a déjà cassé en prod »)_ | **89 %** |
   | `adapters/inference/clip_vision.py` | 39 % | **62 %** |
-  | `api/games/vs_battle.py` | 37 % | **45 %** |
+  | `api/games/vs_battle.py` | 37 % | **73 %** _(45 % au relevé, puis traité — un BUG de facturation trouvé au passage, voir ci-dessous)_ |
 
   **La conclusion « les jeux Bx/GPU et le temps réel sont les moins testés » ne tient donc plus.** Le WebSocket d'undercover, seul point nommément relié à une panne de production, est passé de 38 à 89 %. Ce qui reste bas est ailleurs et d'une autre nature — adaptateurs de persistance, services MLOps, chemins d'orchestration :
 
@@ -354,6 +354,12 @@
   - **Quatre mutations mordent** : le correctif annulé, l'exigence des deux côtés (chosen ET rejected) retirée, le filtrage des retours invalides retiré, le refus sans dépendances retiré.
   - **Un piège noté dans le test** : `validate_feedback` cherche « désolé » **avec ses accents** — c'est la réponse type de l'application, elle-même accentuée. Une variante sans accent n'est pas filtrée. Comportement laissé tel quel (élargir ce filtre est une décision produit), mais écrit pour que le prochain ne le prenne pas pour un bug du test.
   - **Mesure** : 36 % → 50 % sur la sélection `test_dpo_feedback_loop` + `test_dpo_logic` + `test_rlhf_loop`. Le chiffre de la suite complète sera remesuré au prochain balayage.
+
+  **🔴 `api/games/vs_battle.py` : l'Arène débitait AVANT le combat, et ne remboursait pas** _(2026-09-09, 5 tests, 45 % → 73 %)_. `run_vs_battle` — la fonction entière, lignes 97-166 du relevé — n'était exercée par rien. Elle prélevait `deduct_berrix` **avant** le `try`, puis rendait 500 si `vs_service.run_battle` échouait. **Aucun remboursement.** Confirmé par exécution avant correction : solde 88 au lieu de 100, soit 12 Bx pour un combat qui n'a jamais eu lieu.
+  - **Ce n'est pas un cas de laboratoire** : `run_battle` passe par le brain GPU, qui **dort par défaut** et rend 404 le temps d'un démarrage à froid. C'est le mode d'échec courant, pas l'exception.
+  - **Le correctif n'invente rien** : le dépôt tient déjà la convention dans trois modules de labs (`audio.py`, `manga.py`, `spatial.py`), commentée en toutes lettres dans `MangaCleanLabView` — « contrôle AVANT (lecture seule), débit APRÈS le travail ». `ensure_berrix` lève 402 sans rien écrire, donc la propagation en 402 plutôt qu'en 500 que cherchait le placement d'origine est **conservée** ; seul l'ordre change. L'Arène était le seul appel GPU facturé à s'en écarter.
+  - **Quatre mutations mordent** : retour au débit avant le travail, plus de débit après un combat rendu, plus de contrôle de solde, plus de contrôle de quota. Les tests mesurent le **solde**, pas un `deduct_berrix` patché — même règle que `test_akinetix_rl_honesty`.
+  - **⚠️ Piège d'instrumentation rencontré, à ne pas reproduire** : `pytest --cov=animetix.api.games.vs_battle` fait **échouer** des tests qui passent sans lui (`'Provide' object has no attribute 'check_quota'`). Coverage importe le module par son nom pointé, hors du câblage `dependency_injector`, donc `@inject` n'a jamais tourné sur cet objet-module. Mesurer une vue avec **`--cov=backend`**. La même sélection : 46/46 sans `--cov`, 46/46 avec `--cov=backend`.
 
   **⚠️ Conséquence à traiter en premier, parce qu'elle vaut pour tout le reste : le seuil de CI est à 76 alors que la couverture réelle est à 82,63.** `--cov-fail-under=76` et `fail_under = 76` sont un cliquet — ils existent pour qu'une régression fasse rougir le build. Six points et demi de mou en dessous du réel, ils laisseraient passer la suppression silencieuse de ~2 300 lignes de couverture sans que rien ne s'allume. Le commentaire de `ci.yml` dit lui-même « Raise it again as coverage grows ».
 
