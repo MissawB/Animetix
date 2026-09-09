@@ -340,7 +340,7 @@
   | `services/neuro_symbolic/formal_solver.py` | 34 % | 35 / 53 |
   | `services/distillation_pipeline.py` | 34 % | 53 / 80 |
   | ~~`services/undercover_service.py`~~ | ~~43 %~~ → **83 %** | ~~108~~ → **33 / 190** _(traité le 2026-09-09, voir ci-dessous)_ |
-  | `services/dpo_feedback_loop.py` | 53 % | **98 / 208** |
+  | `services/dpo_feedback_loop.py` | 53 % → **la méthode 77-143 est couverte** | **98 / 208** _(un BUG trouvé au passage, voir ci-dessous)_ |
 
   30 modules servis d'au moins 40 instructions sont sous 65 %. Les deux plus gros gisements en valeur absolue étaient `undercover_service.py` (108 lignes) et `dpo_feedback_loop.py` (98) — c'est là que porte l'effort, pas sur les vues de jeu.
 
@@ -348,6 +348,12 @@
   - **Trois mutations mordent** : l'infiltré n'est plus forcé sur une ancre quand le civil est hors ancre, l'infiltré peut porter le même mot que le civil, un pool injoignable n'est plus rattrapé.
   - **⚠️ Une découverte de la mutation, à écrire pour la prochaine fois** : « aucune ancre cochée ⇒ aucune partie » est défendu par **trois couches indépendantes** — le refus dans `start_game`, le refus dans `_pick_cross_pair`, et la construction des candidats qui se restreint aux ancres et ressort donc vide. **Aucune des trois prise isolément ne fait rougir le test** ; les trois retirées ensemble, oui. La docstring du test le dit, au lieu de laisser croire à une garde de direction qu'il n'est pas. La vraie garde de direction sur ce point est `test_un_civil_hors_ancre_force_l_infiltre_sur_une_ancre`.
   - **Reste non couvert** : `_load_vg_chars` (lecture d'un JSON sur disque) et les branches de repli de `_pick_single_pair`.
+
+  **🔴 `dpo_feedback_loop.py` : la couverture a fait tomber un vrai défaut, pas seulement des lignes** _(2026-09-09, 6 tests)_. `optimize_prompt_from_feedback` **réécrit le system prompt servi** à partir de la sortie brute d'un LLM, et `PromptManager.update_system_prompt` le **persiste** dans `dpo_optimized_prompts.yaml`. La méthode entière (lignes 77-143 du relevé) n'était exercée par rien.
+  - **Le défaut** : la garde était `if new_system_prompt:` — une réponse faite d'espaces est **vraie**, devient `""` après `.strip()`, et ce vide était écrit puis persisté. L'agent servi continuait de répondre, simplement **sans consigne**, et l'appelant recevait `""` donc croyait à un échec. Confirmé par exécution avant correction : `call('lore', '')`. Corrigé en nettoyant **avant** de tester.
+  - **Quatre mutations mordent** : le correctif annulé, l'exigence des deux côtés (chosen ET rejected) retirée, le filtrage des retours invalides retiré, le refus sans dépendances retiré.
+  - **Un piège noté dans le test** : `validate_feedback` cherche « désolé » **avec ses accents** — c'est la réponse type de l'application, elle-même accentuée. Une variante sans accent n'est pas filtrée. Comportement laissé tel quel (élargir ce filtre est une décision produit), mais écrit pour que le prochain ne le prenne pas pour un bug du test.
+  - **Mesure** : 36 % → 50 % sur la sélection `test_dpo_feedback_loop` + `test_dpo_logic` + `test_rlhf_loop`. Le chiffre de la suite complète sera remesuré au prochain balayage.
 
   **⚠️ Conséquence à traiter en premier, parce qu'elle vaut pour tout le reste : le seuil de CI est à 76 alors que la couverture réelle est à 82,63.** `--cov-fail-under=76` et `fail_under = 76` sont un cliquet — ils existent pour qu'une régression fasse rougir le build. Six points et demi de mou en dessous du réel, ils laisseraient passer la suppression silencieuse de ~2 300 lignes de couverture sans que rien ne s'allume. Le commentaire de `ci.yml` dit lui-même « Raise it again as coverage grows ».
 
