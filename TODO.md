@@ -4,6 +4,30 @@
 
 ## 🔴 Critiques
 
+- [ ] **Neuf routes facturent AVANT de rendre le service, et ne remboursent pas** _(balayage du 2026-09-09, déclenché par le même défaut trouvé sur l'Arène — voir `fix(arene)` ; ce n'est pas neuf bugs indépendants mais **un seul motif recopié**, avec la même justification erronée en commentaire)_
+
+  **La justification, présente presque mot pour mot sur plusieurs sites** : « Before the try so a 402 isn't swallowed into a 500 ». Elle est juste sur la **propagation** de l'exception, et n'a rien à voir avec l'**ordre**. Le dépôt tient déjà la convention qui satisfait les deux, dans trois modules de labs (`audio.py`, `manga.py`, `spatial.py`), commentée en toutes lettres dans `MangaCleanLabView` : *« contrôle AVANT (lecture seule), débit APRÈS le travail »* — `ensure_berrix` lève 402 sans rien écrire, `deduct_berrix` prélève une fois le travail rendu, hors du `try`.
+
+  **Ce n'est pas théorique** : ces routes passent par le brain GPU, qui **dort par défaut** et rend 404 le temps d'un démarrage à froid. L'échec est le mode courant, pas l'exception. Mesuré sur l'Arène avant correction : solde 88 au lieu de 100, soit 12 Bx pour un combat qui n'a jamais eu lieu.
+
+  **Sites mesurés** (ordre `deduct` vs premier appel de service, par AST) :
+
+  | Route | Coût | Ce qui suit le débit |
+  |---|---|---|
+  | `api/cognition.py` (Debate Arena) | `ai_debate` | `run_debate` dans un `try` → 500 sans remboursement |
+  | `api/cognition.py` (CoVe Oracle) | `cove_oracle` | `trace_verification` dans un `try` → 500 sans remboursement |
+  | `api/games/archetypist.py` | **50 Bx** | **le garde-fou** — l'utilisateur paie, puis lit « violation de sécurité » |
+  | `api/forge_vn.py` | **100 Bx** | **le garde-fou**, même défaut |
+  | `api/labs/singularity.py` (×2) | — | travail après le débit |
+  | `api/labs/video.py` | — | travail après le débit |
+  | `api/labs/audio.py` (ingestion vocale) | 30 Bx | `ingest_voice` après le débit |
+  | `api/labs/manga.py` (Manga Voice) | 200 Bx | **cas à trancher** : déclenche un workflow GCP **asynchrone**, donc « le service est rendu » n'a pas de point évident — décision produit, pas correctif mécanique |
+
+  ✅ **Corrigés** : `api/games/vs_battle.py` (2026-09-09, 5 tests, 4 mutations qui mordent).
+
+  **La suite ne doit pas être un balayage à l'aveugle** : chaque route a son propre flux (retours anticipés, async, cache, workflows GCP). Le correctif est mécanique — `ensure_berrix` avant, `deduct_berrix` après — sauf pour Manga Voice. **Et il faut la garde qui empêche la récidive** : une vérification par AST qui énumère tous les sites `deduct_berrix` et refuse un débit placé avant le premier appel de service, prouvée en remettant un site dans son état d'origine.
+
+
 - [/] **La carte du monde montrait des communautés INVENTÉES — signalé au visiteur et à la sonde le 2026-09-07, reste à peupler le graphe** _(trouvé le 2026-09-07 dans les logs de production ; détail sous « La carte du monde n'était jamais générée » en 🟠)_
   - **Le fait** : `/graph/map/` s'annonce comme une « vue macroscopique du Knowledge Graph ». Ce qu'elle sert est `_generate_mock_communities()` — sept communautés dont les **noms ET les résumés sont des littéraux du code** (« Communauté Dark Fantasy & Seinen », « Communauté Shōnen Jump », « Communauté Isekai »…). Rien n'indique au visiteur que ce n'est pas une analyse du catalogue.
   - **Le mécanisme** : chaque nuit, `run_partitioning()` essaie Louvain (zéro communauté, le graphe Neo4j n'est pas peuplé), puis le regroupement par label (zéro aussi), puis **tombe sur le repli d'exemple — et ce repli atteint le cache servi exactement comme un vrai résultat**. Les logs le disent en clair les 5 et 6 septembre : « Louvain n'a produit aucune communauté → repli par label », puis « Génération des communautés thématiques d'exemple ».
