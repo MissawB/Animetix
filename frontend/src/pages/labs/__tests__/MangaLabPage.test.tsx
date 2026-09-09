@@ -89,6 +89,23 @@ describe('MangaLabPage — interface d’erreur', () => {
     expect(alerte).not.toHaveTextContent(/indisponible/i);
   });
 
+  it('distingue un SOLDE INSUFFISANT (402) du générique', async () => {
+    // Le chemin LECTEUR (`translatePage.ts`) a une `InsufficientBalanceError`
+    // dédiée depuis toujours ; le lab, lui, aplatissait le 402 sur « une
+    // erreur est survenue ». Or les deux causes appellent des actions
+    // opposées : recharger son solde d'un côté, réessayer plus tard de
+    // l'autre. Dire « réessayez » à quelqu'un qui n'a plus de Bx est faux.
+    mockedApiClient.mockRejectedValue(erreurHttp(402));
+    renderPage();
+
+    const user = await deposerUneImage();
+    await user.click(screen.getByRole('button', { name: /nettoyer|clean/i }));
+
+    const alerte = await screen.findByRole('alert');
+    expect(alerte).toHaveTextContent(/solde|berrix|balance/i);
+    expect(alerte).not.toHaveTextContent(/réessayez plus tard|try again later/i);
+  });
+
   it('n’affiche aucune alerte tant que rien n’a échoué', async () => {
     mockedApiClient.mockResolvedValue({ status: 'success', image: 'QUJD' });
     renderPage();

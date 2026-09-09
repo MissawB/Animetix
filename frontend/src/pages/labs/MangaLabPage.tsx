@@ -75,19 +75,38 @@ const MangaLabPage: React.FC = () => {
   // juste pas de brain servi » d'une vraie panne (voir manga.py), l'écran
   // doit refléter cette distinction plutôt que d'afficher la clé technique
   // ou de se taire complètement (skipToast retire le toast générique).
-  const cleanErrorMessage = cleanMutation.isError
-    ? (cleanMutation.error as Error & { status?: number })?.status === 503
-      ? t(
-          'labs.manga.clean_unavailable',
-          'Le nettoyage de planche est indisponible pour le moment.',
-        )
-      : t('labs.manga.error_generic', 'Une erreur est survenue. Réessayez plus tard.')
-    : null;
-  const translateErrorMessage = translateMutation.isError
-    ? (translateMutation.error as Error & { status?: number })?.status === 503
-      ? t('labs.manga.translate_unavailable', 'La traduction est indisponible pour le moment.')
-      : t('labs.manga.error_generic', 'Une erreur est survenue. Réessayez plus tard.')
-    : null;
+  // Trois causes, trois actions differentes pour l'utilisateur :
+  //   503 -> aucun brain servi, rien a faire de son cote ;
+  //   402 -> `ensure_berrix` a refuse AVANT tout travail, il faut recharger ;
+  //   le reste -> vraie panne, reessayer plus tard.
+  // Le 402 etait aplati sur le generique : dire « reessayez plus tard » a
+  // quelqu'un qui n'a plus de Bx est faux, et le chemin LECTEUR
+  // (`translatePage.ts`) le distingue depuis toujours avec sa propre
+  // `InsufficientBalanceError`.
+  const messageDErreur = (
+    mutation: { isError: boolean; error: Error | null },
+    cleIndisponible: string,
+    texteIndisponible: string,
+  ): string | null => {
+    if (!mutation.isError) return null;
+    const status = (mutation.error as (Error & { status?: number }) | null)?.status;
+    if (status === 503) return t(cleIndisponible, texteIndisponible);
+    if (status === 402) {
+      return t('labs.manga.insufficient_balance', 'Solde Berrix insuffisant pour cette opération.');
+    }
+    return t('labs.manga.error_generic', 'Une erreur est survenue. Réessayez plus tard.');
+  };
+
+  const cleanErrorMessage = messageDErreur(
+    cleanMutation,
+    'labs.manga.clean_unavailable',
+    'Le nettoyage de planche est indisponible pour le moment.',
+  );
+  const translateErrorMessage = messageDErreur(
+    translateMutation,
+    'labs.manga.translate_unavailable',
+    'La traduction est indisponible pour le moment.',
+  );
 
   const translatedLanguageOptions = React.useMemo(
     () => [
