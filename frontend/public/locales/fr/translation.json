@@ -2772,7 +2772,9 @@
     "translate_insufficient_balance": "Solde Berrix insuffisant : la traduction coûte {{cost}} Bx.",
     "translate_login_required": "Connexion requise pour traduire cette page.",
     "translate_original": "Voir l'originale",
-    "translate_unavailable": "La traduction est indisponible pour le moment."
+    "translate_unavailable": "La traduction est indisponible pour le moment.",
+    "translate_working": "Traduction en cours…",
+    "translate_working_hint": "Chaque bulle est traduite séparément : comptez quelques dizaines de secondes."
   },
   "search": {
     "image_search_hint": "Recherche par image",

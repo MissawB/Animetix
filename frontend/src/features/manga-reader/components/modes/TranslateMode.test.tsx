@@ -205,3 +205,53 @@ describe('TranslateMode — un clic non authentifié', () => {
     expect(await screen.findByText(/connexion requise|log in|sign in/i)).toBeTruthy();
   });
 });
+
+// --- Pendant l'attente, l'ecran doit dire quelque chose ---------------------
+//
+// Le backend enchaine UNE generation LLM PAR BULLE, en serie, dans une requete
+// synchrone : l'attente se compte en dizaines de secondes. Or le seul retour
+// etait le bouton grise (`disabled`, opacite reduite). L'utilisateur clique et
+// plus rien ne bouge.
+//
+// Ces tests ne couvrent PAS une barre de progression -- la requete etant
+// synchrone, le client ne peut rien savoir de l'avancement, et l'exposer
+// demanderait de la streamer. Ils couvrent le retour d'ETAT : dire que ca
+// travaille, et pourquoi c'est long.
+
+describe('TranslateMode — retour pendant le travail', () => {
+  it('annonce que la traduction est en cours', async () => {
+    // Promesse jamais resolue : on observe l'etat intermediaire.
+    vi.mocked(translatePage).mockReturnValue(new Promise<string>(() => {}));
+    render(<TranslateMode />);
+
+    await userEvent.click(screen.getByRole('button', { name: /traduire|translate/i }));
+
+    expect(await screen.findByText(/en cours|in progress/i)).toBeTruthy();
+  });
+
+  it('explique pourquoi l’attente est longue', async () => {
+    vi.mocked(translatePage).mockReturnValue(new Promise<string>(() => {}));
+    render(<TranslateMode />);
+
+    await userEvent.click(screen.getByRole('button', { name: /traduire|translate/i }));
+
+    expect(await screen.findByText(/bulle|bubble/i)).toBeTruthy();
+  });
+
+  it('ne montre plus ce message une fois la traduction rendue', async () => {
+    // Garde de direction : sans lui, un message affiche en permanence
+    // satisferait les deux tests ci-dessus.
+    vi.mocked(translatePage).mockResolvedValue('data:image/jpeg;base64,/9j/4AAQ');
+    render(<TranslateMode />);
+
+    await userEvent.click(screen.getByRole('button', { name: /traduire|translate/i }));
+    await screen.findByRole('img');
+
+    // Les DEUX retours doivent disparaitre : le libelle du bouton ET
+    // l'explication. Ne verifier que le premier laissait passer une
+    // explication affichee en permanence -- mutation faite, elle ne mordait
+    // pas.
+    expect(screen.queryByText(/en cours|in progress/i)).toBeNull();
+    expect(screen.queryByText(/bulle|bubble/i)).toBeNull();
+  });
+});

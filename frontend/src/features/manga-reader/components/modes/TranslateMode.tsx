@@ -128,7 +128,9 @@ export const TranslateMode = () => {
               disabled={status === 'working'}
               className="px-6 py-2.5 rounded-xl bg-anime-accent text-surface-text text-xs font-black uppercase tracking-widest transition-all disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {t('reader.translate_action', 'Traduire cette page')}
+              {status === 'working'
+                ? t('reader.translate_working', 'Traduction en cours…')
+                : t('reader.translate_action', 'Traduire cette page')}
             </button>
 
             {translated && (
@@ -160,6 +162,15 @@ export const TranslateMode = () => {
       ) : (
         <p className="mt-8 text-sm text-surface-muted italic">
           {t('reader.translate_login_required', 'Connexion requise pour traduire cette page.')}
+        </p>
+      )}
+
+      {status === 'working' && (
+        <p className="mt-4 text-sm text-surface-muted italic">
+          {t(
+            'reader.translate_working_hint',
+            'Chaque bulle est traduite séparément : comptez quelques dizaines de secondes.',
+          )}
         </p>
       )}
 
