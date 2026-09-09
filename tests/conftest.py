@@ -151,9 +151,29 @@ def _cleanup_module_pollution():
     # extension raises "may only be initialized once per interpreter
     # process". Three different subsystems, same root cause -- keep the
     # whole cluster pinned once imported, same as numba/llvmlite.
+    # protobuf joint le cluster pour la meme raison, mesuree le 2026-09-09 sur
+    # `tests/core` au complet : `test_vertex_ai_detection_enabled_success`
+    # echouait sur
+    #
+    #   TypeError: Couldn't build proto file into descriptor pool: duplicate
+    #   file name google/cloud/aiplatform_v1/types/user_action_reference.proto
+    #
+    # Le pool de descripteurs de protobuf est GLOBAL AU PROCESSUS. Un test
+    # importe `google.cloud.aiplatform` pour de vrai, la purge le retire a son
+    # teardown, et le suivant le reimporte : les modules generes rejouent alors
+    # leur enregistrement dans un pool qui, lui, n'a jamais ete vide. Le test
+    # passe seul et echoue dans la suite -- meme signature que numba et torch.
+    #
+    # `google.protobuf` et `google._upb` (l'extension C qui PORTE le pool) sont
+    # pinnes avec : les laisser se reimporter fabriquerait un second pool, et
+    # des modules generes pinnes pointant vers un pool neuf est un etat encore
+    # moins comprehensible que l'erreur d'origine.
     _unpurgeable = (
         "numba",
         "llvmlite",
+        "google.protobuf",
+        "google._upb",
+        "google.cloud.aiplatform",
         "torch",
         "tokenizers",
         "safetensors",
