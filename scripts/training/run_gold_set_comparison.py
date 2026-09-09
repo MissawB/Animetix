@@ -77,7 +77,12 @@ def load_gold_set(path):
 
 
 def load_done(out_path):
-    """Index deja repondus, lus depuis le JSONL de sortie.
+    """Ce qui est deja repondu, par index, FUSIONNE ligne a ligne.
+
+    La fusion n'est pas un detail : le dos Ollama ecrit en deux passes (tout le
+    fine-tune, puis toute la base), donc une question a d'abord une ligne qui
+    ne porte qu'un cote. Remplacer au lieu de fusionner effacerait la premiere
+    passe en ecrivant la seconde -- et le fichier aurait l'air complet.
 
     Une ligne tronquee (le processus tue en pleine ecriture) est ignoree
     plutot que fatale : elle sera simplement reposee.
@@ -95,15 +100,16 @@ def load_done(out_path):
                 record = json.loads(line)
             except json.JSONDecodeError:
                 continue
-            done[record["index"]] = record
+            done.setdefault(record["index"], {}).update(record)
     return done
 
 
 def space_backend(space=SPACE):
     """Interroge le Space ZeroGPU. Gratuit, mais ~5 comparaisons par jour.
 
-    Un seul appel rend les DEUX reponses : le Space les produit sur les memes
-    poids, en basculant `disable_adapter()` entre les deux.
+    UNE SEULE passe : le Space rend les deux reponses en un appel, parce qu'il
+    les produit sur les memes poids en basculant `disable_adapter()`. Rien a
+    recharger entre les deux, donc rien a ordonnancer.
     """
     from gradio_client import Client
 
@@ -113,7 +119,7 @@ def space_backend(space=SPACE):
         tuned, plain = client.predict(question, LANGUAGE, True, api_name="/answer")
         return tuned or "", plain or ""
 
-    return ask
+    return [(("finetune", "base"), ask)]
 
 
 def ollama_backend(base_url, stock_tag, finetune_tag):
@@ -129,89 +135,106 @@ def ollama_backend(base_url, stock_tag, finetune_tag):
     de la barriere) contre 256 la-bas. Les longueurs moyennes des deux
     montages ne sont donc pas comparables entre elles -- seulement base contre
     fine-tune AU SEIN d'un montage.
+
+    DEUX PASSES, et c'est la difference qui decide du coup de GPU. Les deux
+    tags pesent ~17 Gio chacun sur une carte de 22 : ils ne tiennent pas
+    ensemble en VRAM. Alterner a chaque question ferait recharger un modele
+    154 fois -- des heures de L4 pour 154 generations de quelques secondes.
+    On pose donc TOUTES les questions au fine-tune, puis toutes a la base :
+    deux chargements en tout. C'est exactement l'ordre de la barriere
+    (« == stock == » puis « == fine-tune == »), et pour la meme raison.
     """
 
-    def ask(question):
-        return (
-            ollama_ask(base_url, finetune_tag, question),
-            ollama_ask(base_url, stock_tag, question),
-        )
+    def ask_finetune(question):
+        return (ollama_ask(base_url, finetune_tag, question),)
 
-    return ask
+    def ask_stock(question):
+        return (ollama_ask(base_url, stock_tag, question),)
+
+    return [(("finetune",), ask_finetune), (("base",), ask_stock)]
 
 
-def run(entries, out_path, ask, max_failures=3, pause=0.0):
+def run(entries, out_path, passes, max_failures=3, pause=0.0):
     """Pose les questions manquantes et les ecrit au fil de l'eau.
 
-    `ask` est le dos choisi (Space ou Ollama) : le reste de la boucle --
-    reprise, ecriture ligne a ligne, arret sur echecs -- est identique, parce
-    que c'est du quota et des coupures qu'il protege, pas d'un fournisseur.
+    `passes` vient du dos choisi. Chaque passe est `(champs, ask)` : `ask`
+    rend autant de valeurs qu'il y a de champs, et une question est « faite »
+    pour cette passe quand tous ses champs sont deja au fichier. Le Space rend
+    une passe a deux champs, Ollama deux passes a un champ -- et la boucle ne
+    connait pas la difference.
 
     `max_failures` arrete le run apres trois echecs CONSECUTIFS : un quota
     epuise ne se repare pas en insistant, et continuer graverait soixante
-    lignes d'erreur dans le fichier de resultats.
+    lignes d'erreur dans le fichier de resultats. Le compteur est remis a zero
+    a chaque passe : un echec de la premiere ne doit pas condamner la seconde.
     """
-    done = load_done(out_path)
-    todo = [e for e in entries if e["index"] not in done]
-    print(f"{len(done)} deja fait, {len(todo)} a poser", flush=True)
-    if not todo:
-        return 0
-
-    failures = 0
     written = 0
     with pathlib.Path(out_path).open("a", encoding="utf-8") as fh:
-        for entry in todo:
-            started = time.time()
-            try:
-                tuned, plain = ask(entry["query"])
-            except BaseException as exc:  # noqa: BLE001
-                failures += 1
-                print(
-                    f"  [{entry['index']}] ECHEC ({failures}/{max_failures}) : {exc}",
-                    file=sys.stderr,
-                    flush=True,
-                )
-                if failures >= max_failures:
-                    print(
-                        f"\nArret apres {max_failures} echecs consecutifs. "
-                        f"{written} reponses ecrites dans {out_path} -- "
-                        "relancer la meme commande reprendra ici.",
-                        file=sys.stderr,
-                    )
-                    return 1
-                continue
-            failures = 0
-            elapsed = time.time() - started
-            fh.write(
-                json.dumps(
-                    {
-                        "index": entry["index"],
-                        "query": entry["query"],
-                        "ground_truth": entry.get("ground_truth", ""),
-                        "expected_entities": entry.get("expected_entities") or [],
-                        "difficulty": entry.get("difficulty"),
-                        "domain": entry.get("domain"),
-                        "query_type": entry.get("query_type"),
-                        "finetune": tuned,
-                        "base": plain,
-                        "elapsed_s": round(elapsed, 1),
-                    },
-                    ensure_ascii=False,
-                )
-                + "\n"
-            )
-            # Vider a chaque ligne : sans ca, une coupure de quota emporte le
-            # tampon, c'est-a-dire les dernieres minutes de GPU payees.
-            fh.flush()
-            written += 1
+        for fields, ask in passes:
+            label = "+".join(fields)
+            # Relu a CHAQUE passe : la premiere vient d'ecrire, et la seconde
+            # doit voir ce qu'elle a produit pour ne pas reposer ses questions.
+            done = load_done(out_path)
+            todo = [
+                e
+                for e in entries
+                if not all(f in done.get(e["index"], {}) for f in fields)
+            ]
             print(
-                f"  [{entry['index']}] {elapsed:5.1f}s  "
-                f"ft={len(tuned):4d}c  base={len(plain):4d}c  "
-                f"{entry['query'][:60]}",
+                f"[{label}] {len(entries) - len(todo)} deja fait, "
+                f"{len(todo)} a poser",
                 flush=True,
             )
-            if pause:
-                time.sleep(pause)
+            failures = 0
+            for entry in todo:
+                started = time.time()
+                try:
+                    values = ask(entry["query"])
+                except BaseException as exc:  # noqa: BLE001
+                    failures += 1
+                    print(
+                        f"  [{label} {entry['index']}] ECHEC "
+                        f"({failures}/{max_failures}) : {exc}",
+                        file=sys.stderr,
+                        flush=True,
+                    )
+                    if failures >= max_failures:
+                        print(
+                            f"\nArret apres {max_failures} echecs consecutifs. "
+                            f"{written} reponses ecrites dans {out_path} -- "
+                            "relancer la meme commande reprendra ici.",
+                            file=sys.stderr,
+                        )
+                        return 1
+                    continue
+                failures = 0
+                elapsed = time.time() - started
+                record = {
+                    "index": entry["index"],
+                    "query": entry["query"],
+                    "ground_truth": entry.get("ground_truth", ""),
+                    "expected_entities": entry.get("expected_entities") or [],
+                    "difficulty": entry.get("difficulty"),
+                    "domain": entry.get("domain"),
+                    "query_type": entry.get("query_type"),
+                    "elapsed_s": round(elapsed, 1),
+                }
+                record.update(dict(zip(fields, values, strict=True)))
+                fh.write(json.dumps(record, ensure_ascii=False) + "\n")
+                # Vider a chaque ligne : sans ca, une coupure emporte le
+                # tampon, c'est-a-dire les dernieres minutes de GPU payees.
+                fh.flush()
+                written += 1
+                sizes = "  ".join(
+                    f"{f}={len(v):4d}c" for f, v in zip(fields, values, strict=True)
+                )
+                print(
+                    f"  [{entry['index']}] {elapsed:5.1f}s  {sizes}  "
+                    f"{entry['query'][:56]}",
+                    flush=True,
+                )
+                if pause:
+                    time.sleep(pause)
     print(f"\n{written} reponses ecrites dans {out_path}")
     return 0
 
@@ -256,9 +279,22 @@ def side_metrics(records, key, idf):
 
 
 def report(records):
-    """Le tableau comparatif, en Markdown, sur stdout."""
+    """Le tableau comparatif, en Markdown, sur stdout.
+
+    Les questions a moitie repondues sont ECARTEES, et leur nombre est dit.
+    Le dos Ollama ecrit en deux passes : une interruption entre les deux
+    laisse des lignes qui n'ont que le fine-tune. Les garder comparerait ce
+    modele a une chaine vide, ce qui gonflerait tous ses scores.
+    """
+    partial = [r for r in records if not (r.get("finetune") and r.get("base"))]
+    records = [r for r in records if r.get("finetune") and r.get("base")]
+    if partial:
+        print(
+            f"> {len(partial)} question(s) a moitie repondue(s), ecartee(s) du "
+            "rapport (une passe s'est arretee avant l'autre).\n"
+        )
     if not records:
-        print("Aucune reponse : rien a rapporter.")
+        print("Aucune reponse complete : rien a rapporter.")
         return 1
     # L'IDF est calcule sur les references DE CE RUN, comme dans la barriere :
     # ce qui compte est la rarete dans ce domaine, pas dans le francais general.
@@ -400,10 +436,10 @@ def main(argv=None):
         remaining = [e for e in entries if e["index"] not in done]
         entries = [e for e in entries if e["index"] in done] + remaining[: args.limit]
     if args.backend == "ollama":
-        ask = ollama_backend(args.base_url, args.stock, args.finetune)
+        passes = ollama_backend(args.base_url, args.stock, args.finetune)
     else:
-        ask = space_backend(args.space)
-    return run(entries, args.out, ask, pause=args.pause)
+        passes = space_backend(args.space)
+    return run(entries, args.out, passes, pause=args.pause)
 
 
 if __name__ == "__main__":
