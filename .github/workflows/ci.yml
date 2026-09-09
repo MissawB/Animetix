@@ -150,9 +150,18 @@ jobs:
       # --cov-fail-under is a HARD gate: the job (and thus the prod deploy) fails
       # below it. Ratcheted 75 -> 76 on 2026-07-11 after covering the critical
       # blind spots the global was masking (alert_service and validation_gate were
-      # at 0%, quiz_who 23%, animinator 26% — cf. docs/HISTORY.md). Raise it again
+      # at 0%, quiz_who 23%, animinator 26% - cf. docs/HISTORY.md). Raise it again
       # as coverage grows; never lower it to make a red build green.
-      run: python -m pytest -m "not integration" --durations=25 --cov=backend --cov-report=term-missing --cov-report=xml --cov-fail-under=76
+      #
+      # Ratcheted 76 -> 80 on 2026-09-09 after re-measuring: the real figure is
+      # 82.63% (5258 tests, 35824 statements). A gate 6.6 points below reality is
+      # not a ratchet -- it would let ~2300 lines of coverage disappear silently.
+      # 80 and not 82 deliberately: the 82.63% was measured LOCALLY on Windows,
+      # while this job runs on Linux with postgres/neo4j/redis services it does
+      # not have. The margin absorbs that difference instead of turning an
+      # environment gap into a failed prod deploy. Once a CI run publishes its own
+      # figure to Codecov, ratchet again against THAT number.
+      run: python -m pytest -m "not integration" --durations=25 --cov=backend --cov-report=term-missing --cov-report=xml --cov-fail-under=80
     - name: Upload coverage to Codecov
       # Runs even when the coverage gate fails so the report is always published.
       # Non-blocking: never fails the job on upload/token issues.

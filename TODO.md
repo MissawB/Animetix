@@ -316,7 +316,39 @@
 
 ### Audit dette 2026-08-05
 
-- [ ] **Couverture : les jeux Bx/GPU et le temps réel sont les moins testés** — coverage global 76 % (⚠️ `coverage.xml` du 2026-07-07, à régénérer). Sous 40 % en code servi : `quiz_who` (23 %), `animinator` (26 %), `vs_battle` (37 %), `consumers/undercover.py` (38 %, 265L de WebSocket — le canal qui a déjà cassé en prod), `clip_vision` (39 %). Le `pipeline/*` à 0 % est assumé (scripts one-shot).
+- [ ] **Couverture : le constat de juillet est RÉFUTÉ — les jeux ne sont plus les moins testés, et le seuil de CI ne rattrape plus rien** _(remesuré le 2026-09-09 avec la commande exacte de la CI ; l'ancienne rédaction citait un `coverage.xml` du 2026-07-07 comme s'il décrivait le présent)_
+
+  **Global : 82,63 %** (35 824 instructions, 6 222 non couvertes), sur 5258 tests passés, 1 ignoré, 26 désélectionnés, en 1 h 11. Le `pipeline/*` à 0 % reste assumé (scripts one-shot) et est exclu des relevés ci-dessous.
+
+  **Les cinq modules que l'item nommait ont tous bougé, quatre d'entre eux d'un facteur qui change la conclusion** :
+
+  | Module | 2026-07-07 | 2026-09-09 |
+  |---|---|---|
+  | `api/games/quiz_who.py` | 23 % | **98 %** |
+  | `api/games/animinator.py` | 26 % | **96 %** |
+  | `consumers/undercover.py` | 38 % _(« le canal qui a déjà cassé en prod »)_ | **89 %** |
+  | `adapters/inference/clip_vision.py` | 39 % | **62 %** |
+  | `api/games/vs_battle.py` | 37 % | **45 %** |
+
+  **La conclusion « les jeux Bx/GPU et le temps réel sont les moins testés » ne tient donc plus.** Le WebSocket d'undercover, seul point nommément relié à une panne de production, est passé de 38 à 89 %. Ce qui reste bas est ailleurs et d'une autre nature — adaptateurs de persistance, services MLOps, chemins d'orchestration :
+
+  | Module | Couv. | Instructions non couvertes |
+  |---|---|---|
+  | `adapters/inference/vlm_mixin.py` | 23 % | 37 / 48 |
+  | `adapters/persistence/django_gold_dataset_adapter.py` | 31 % | 36 / 52 |
+  | `services/rag/agents/forge.py` | 34 % | 33 / 50 |
+  | `services/neuro_symbolic/formal_solver.py` | 34 % | 35 / 53 |
+  | `services/distillation_pipeline.py` | 34 % | 53 / 80 |
+  | `services/undercover_service.py` | 43 % | **108 / 190** |
+  | `services/dpo_feedback_loop.py` | 53 % | **98 / 208** |
+
+  30 modules servis d'au moins 40 instructions sont sous 65 %. Les deux plus gros gisements en valeur absolue sont `undercover_service.py` (108 lignes) et `dpo_feedback_loop.py` (98) — c'est là que porte l'effort, pas sur les vues de jeu.
+
+  **⚠️ Conséquence à traiter en premier, parce qu'elle vaut pour tout le reste : le seuil de CI est à 76 alors que la couverture réelle est à 82,63.** `--cov-fail-under=76` et `fail_under = 76` sont un cliquet — ils existent pour qu'une régression fasse rougir le build. Six points et demi de mou en dessous du réel, ils laisseraient passer la suppression silencieuse de ~2 300 lignes de couverture sans que rien ne s'allume. Le commentaire de `ci.yml` dit lui-même « Raise it again as coverage grows ».
+
+  **✅ Cliquet remonté 76 → 80 le 2026-09-09**, dans `ci.yml` et `pyproject.toml` (les deux doivent rester alignés). **80 et non 82, délibérément** : les 82,63 % sont mesurés **localement sous Windows**, alors que le job de CI tourne sous Linux avec des services postgres/neo4j/redis dont ce poste ne dispose pas. La marge absorbe cet écart au lieu d'en faire un déploiement de production en échec. Vérifié : `coverage report` sort en 0 contre les données mesurées. **Suite à faire** : une fois qu'une exécution de CI aura publié SON chiffre sur Codecov, remonter le cliquet contre celui-là.
+
+  **⚠️ Et le chiffre lui-même est un artefact local** : `coverage.xml` est gitignoré, donc il n'existe que sur la machine qui l'a produit. C'est ce qui a permis à un relevé de juillet d'être cité comme courant pendant deux mois. Le rapport publié sur Codecov par la CI est la seule copie partagée ; c'est lui qu'il faut lire, pas le fichier local.
 
 - [/] **Le mode clair : le diagnostic d'août est LARGEMENT périmé, remesuré le 2026-09-08**
   - **Les trois chiffres du constat ont changé d'ordre de grandeur** (comptés sur `frontend/src`) :
