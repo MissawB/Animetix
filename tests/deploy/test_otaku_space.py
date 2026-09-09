@@ -261,3 +261,95 @@ def test_the_theme_and_css_are_passed_to_launch_not_to_blocks():
     } <= launched, (
         "sans theme ni css sur launch(), le Space est servi sans mise en forme"
     )
+
+
+# ---------------------------------------------------------------------------
+# La bulle qui montre le prompt
+# ---------------------------------------------------------------------------
+
+
+def _function(name: str) -> ast.FunctionDef:
+    """Le noeud d'UNE fonction de haut niveau de app.py."""
+    tree = ast.parse(APP.read_text(encoding="utf-8"))
+    for node in tree.body:
+        if isinstance(node, ast.FunctionDef) and node.name == name:
+            return node
+    raise AssertionError(f"fonction {name} absente de {APP}")
+
+
+def _called_names(node: ast.AST) -> set[str]:
+    """Noms des fonctions appelees dans `node`, attributs compris."""
+    names = set()
+    for child in ast.walk(node):
+        if not isinstance(child, ast.Call):
+            continue
+        if isinstance(child.func, ast.Name):
+            names.add(child.func.id)
+        elif isinstance(child.func, ast.Attribute):
+            names.add(child.func.attr)
+    return names
+
+
+@pytest.mark.parametrize("caller", ["_stream", "prompt_preview"])
+def test_the_bubble_and_the_generation_share_one_prompt_builder(caller):
+    """La bulle doit montrer ce qui PART, pas une reconstitution plausible.
+
+    Tout l'interet d'afficher le prompt est qu'on puisse le croire. Deux appels
+    separes a `apply_chat_template` deriveraient au premier changement
+    d'option -- et une bulle qui affiche un prompt que personne n'envoie est
+    pire que pas de bulle du tout : elle donne une fausse assurance.
+    """
+    assert "build_prompt" in _called_names(_function(caller))
+
+
+def test_the_chat_template_is_applied_in_exactly_one_place():
+    """L'autre moitie du garde ci-dessus : `build_prompt` doit rester le SEUL
+    endroit qui applique le gabarit, sinon un troisieme appelant peut naitre
+    sans que le test parametre ne le voie."""
+    tree = ast.parse(APP.read_text(encoding="utf-8"))
+    applications = [
+        node
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Attribute)
+        and node.func.attr == "apply_chat_template"
+    ]
+    assert len(applications) == 1, (
+        f"{len(applications)} appels a apply_chat_template : la bulle et la "
+        "generation peuvent diverger"
+    )
+
+
+def test_the_prompt_bubble_does_not_reserve_a_gpu_slot():
+    """Composer une chaine de caracteres ne doit pas couter du quota ZeroGPU.
+
+    Un `@spaces.GPU` ici rendrait la bulle indisponible exactement quand le
+    quota est epuise -- c'est-a-dire au moment ou l'on veut verifier ce qu'on
+    envoie.
+    """
+    decorators = _called_names(
+        ast.Module(body=_function("prompt_preview").decorator_list, type_ignores=[])
+    )
+    assert "GPU" not in decorators
+
+
+def test_the_answer_endpoint_keeps_its_two_outputs():
+    """`scripts/training/run_gold_set_comparison.py` appelle /answer et
+    depaquete DEUX valeurs. Ajouter une sortie a `answer` pour alimenter la
+    bulle casserait le harnais de mesure sans qu'aucun test du Space ne bouge.
+    """
+    tree = ast.parse(APP.read_text(encoding="utf-8"))
+    named = [
+        node
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Call)
+        and any(
+            kw.arg == "api_name"
+            and isinstance(kw.value, ast.Constant)
+            and kw.value.value == "answer"
+            for kw in node.keywords
+        )
+    ]
+    assert len(named) == 1, "un seul declencheur doit porter api_name='answer'"
+    outputs = next(kw.value for kw in named[0].keywords if kw.arg == "outputs")
+    assert isinstance(outputs, ast.List) and len(outputs.elts) == 2

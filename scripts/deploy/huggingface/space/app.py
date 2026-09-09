@@ -142,9 +142,30 @@ if _live is None:
 print(f"[app] modele pret, adaptateur actif (temoin : {_live})", flush=True)
 
 
-def _stream(messages, with_adapter):
-    """Genere une reponse token par token, avec ou sans les couches LoRA."""
-    prompt = tokenizer.apply_chat_template(
+def build_messages(question, language):
+    """Les deux tours envoyes au modele, pour UNE question.
+
+    Extrait de `answer()` pour que la bulle qui affiche le prompt et la
+    generation qui l'utilise partent du meme endroit. Une bulle qui composerait
+    son propre message afficherait une invite plausible et fausse -- le mode
+    d'echec le plus couteux ici, puisque tout l'interet de la bulle est qu'on
+    puisse la croire.
+    """
+    return [
+        {"role": "system", "content": SYSTEMS.get(language, SYSTEM_FR)},
+        {"role": "user", "content": (question or "").strip()},
+    ]
+
+
+def build_prompt(messages):
+    """La chaine EXACTE que le modele recoit, gabarit de conversation applique.
+
+    SOURCE UNIQUE, et c'est le point : `_stream` l'appelle pour generer, la
+    bulle de l'interface l'appelle pour afficher. Deux appels separes a
+    `apply_chat_template` deriveraient au premier changement d'option, et la
+    bulle montrerait alors un prompt que personne n'envoie.
+    """
+    return tokenizer.apply_chat_template(
         messages,
         add_generation_prompt=True,
         tokenize=False,
@@ -154,6 +175,11 @@ def _stream(messages, with_adapter):
         # raisonnement actif consommerait tout le budget de tokens en reflexion.
         enable_thinking=False,
     )
+
+
+def _stream(messages, with_adapter):
+    """Genere une reponse token par token, avec ou sans les couches LoRA."""
+    prompt = build_prompt(messages)
     inputs = tokenizer(prompt, return_tensors="pt").to(model.device)
     streamer = TextIteratorStreamer(
         tokenizer, skip_prompt=True, skip_special_tokens=True
@@ -210,15 +236,27 @@ def _duration(question, language, compare):
     return 65 if compare else 40
 
 
+def prompt_preview(question, language):
+    """Le prompt exact, pour la bulle de l'interface.
+
+    PAS de `@spaces.GPU` : composer une chaine de caracteres n'a aucune raison
+    de reserver un slot GPU, et le quota d'un visiteur se compte en minutes.
+    La bulle se remplit donc instantanement, avant meme que la generation ne
+    commence -- et elle se remplit AUSSI quand le quota est epuise, ce qui est
+    precisement le moment ou l'on veut pouvoir verifier ce qui est envoye.
+    """
+    question = (question or "").strip()
+    if not question:
+        return PROMPT_PLACEHOLDER
+    return build_prompt(build_messages(question, language))
+
+
 @spaces.GPU(duration=_duration)
 def answer(question, language, compare):
     question = (question or "").strip()
     if not question:
         raise gr.Error("Pose une question d'abord.")
-    messages = [
-        {"role": "system", "content": SYSTEMS.get(language, SYSTEM_FR)},
-        {"role": "user", "content": question},
-    ]
+    messages = build_messages(question, language)
 
     tuned = ""
     for tuned in _stream(messages, with_adapter=True):
@@ -296,6 +334,25 @@ HERO = """
 
 WAITING = "<span class='waiting'>La réponse apparaîtra ici.</span>"
 
+PROMPT_PLACEHOLDER = (
+    "Posez une question : le prompt complet, tel qu'il part vers le modèle,\n"
+    "s'affichera ici — invite système, gabarit de conversation et tout."
+)
+
+PROMPT_NOTE = """
+**Les deux modèles reçoivent ce texte, à l'identique.** Ce n'est pas une
+reformulation lisible de la question : c'est la chaîne exacte, gabarit de
+conversation Qwen appliqué, balises spéciales comprises. La seule différence
+entre les deux colonnes ci-dessus est l'activation des couches LoRA — pas un
+mot du prompt ne change.
+
+Deux détails qui se voient ici et nulle part ailleurs : l'**invite système** est
+celle de l'entraînement, mot pour mot (la changer mesurerait un régime que
+l'adaptateur n'a jamais vu), et le bloc `<think></think>` est **pré-rempli
+vide** — le modèle répond directement, sans dépenser son budget de jetons en
+raisonnement.
+"""
+
 CAVEATS = """
 **Le gain est réel et mesuré hors entraînement — mais il n'est pas ce qu'on
 croit.**
@@ -368,6 +425,18 @@ with gr.Blocks(title="Otaku expert — Qwen3.8-27B") as demo:
                 min_height=150,
             )
 
+    # Placee JUSTE SOUS les reponses, et pas en bas de page avec les mises en
+    # garde : ce qu'on a envoye est la premiere chose qu'on veut verifier quand
+    # une reponse surprend.
+    with gr.Accordion("🔍 Le prompt exact envoyé aux deux modèles", open=False):
+        gr.Markdown(PROMPT_NOTE)
+        prompt_box = gr.Code(
+            value=PROMPT_PLACEHOLDER,
+            label="Chaîne envoyée, gabarit de conversation appliqué",
+            interactive=False,
+            lines=14,
+        )
+
     clear.add([question, tuned_out, plain_out])
 
     gr.Examples(
@@ -406,6 +475,25 @@ with gr.Blocks(title="Otaku expert — Qwen3.8-27B") as demo:
         outputs=[tuned_out, plain_out],
         api_name=False,
     )
+    # La bulle se remplit sur les MEMES declencheurs que la generation, par un
+    # handler SEPARE. Deux raisons, et aucune n'est cosmetique :
+    #
+    # 1. `prompt_preview` ne porte pas `@spaces.GPU`. La bulle s'affiche donc
+    #    instantanement, sans reserver de slot -- et elle s'affiche encore
+    #    quand le quota du visiteur est epuise, ce qui est justement le moment
+    #    ou l'on veut pouvoir verifier ce qui part.
+    # 2. Ajouter une sortie a `answer` aurait change la signature de l'endpoint
+    #    `/answer`, dont depend scripts/training/run_gold_set_comparison.py.
+    #
+    # `language.change` est du lot : changer de langue change l'invite systeme,
+    # donc le prompt affiche doit suivre sans qu'on repose la question.
+    for trigger in (submit.click, question.submit, language.change):
+        trigger(
+            prompt_preview,
+            inputs=[question, language],
+            outputs=prompt_box,
+            api_name=False,
+        )
 
 # `disable_adapter()` bascule un etat porte par le modele lui-meme. Serialiser
 # les requetes garantit qu'une comparaison en cours ne peut pas eteindre les
