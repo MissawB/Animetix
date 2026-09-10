@@ -1,22 +1,31 @@
 [
   {
     "name": "keep-latest-tag",
-    "action": { "type": "Keep" },
+    "action": {
+      "type": "Keep"
+    },
     "condition": {
       "tagState": "TAGGED",
-      "tagPrefixes": ["latest"]
+      "tagPrefixes": [
+        "latest",
+        "otaku"
+      ]
     }
   },
   {
     "name": "keep-recent-versions",
-    "action": { "type": "Keep" },
+    "action": {
+      "type": "Keep"
+    },
     "mostRecentVersions": {
       "keepCount": 5
     }
   },
   {
     "name": "delete-stale-versions",
-    "action": { "type": "Delete" },
+    "action": {
+      "type": "Delete"
+    },
     "condition": {
       "tagState": "ANY",
       "olderThan": "30d"
