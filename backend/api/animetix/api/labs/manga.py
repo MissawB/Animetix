@@ -20,7 +20,11 @@ logger = get_logger("animetix." + __name__)
 from core.domain.entities.exceptions import InfrastructureError  # noqa: E402
 from core.domain.services.berrix_economy import FEATURE_BX_COSTS  # noqa: E402
 
-from animetix.api.billing import deduct_berrix, ensure_berrix  # noqa: E402
+from animetix.api.billing import (  # noqa: E402
+    deduct_berrix,
+    ensure_berrix,
+    marqueur_tache,
+)  # noqa: E402
 
 
 def _to_raw_base64(image_result) -> str:
@@ -135,7 +139,16 @@ class MangaVoiceLabView(APIView):
                 client.enqueue_polling_task(execution_name, task_id)
                 # La tâche est acceptée : workflow déclenché ET polling en
                 # file. C'est ici, et pas avant, que les 200 Bx sont dus.
-                deduct_berrix(request.user, cout, "Manga Voice Lab (Doublage IA)")
+                # La description porte le `task_id` : c'est le SEUL ancrage
+                # qui permette au rappel de polling de retrouver qui a paye
+                # quoi, s'il faut rembourser un workflow accepte puis echoue
+                # (`refund_task_charge`). En base, donc durable -- pas dans le
+                # cache, qui est `LocMemCache` hors production.
+                deduct_berrix(
+                    request.user,
+                    cout,
+                    f"Manga Voice Lab (Doublage IA) {marqueur_tache(task_id)}",
+                )
                 return Response({"task_id": task_id}, status=202)
             except Exception as e:
                 cache.set(
