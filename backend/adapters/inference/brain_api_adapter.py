@@ -1,6 +1,7 @@
 import base64
 import logging
 import os
+import time
 from typing import Any, Dict, List, Optional
 
 import httpx
@@ -18,6 +19,73 @@ from core.utils.inference_config import check_llm_config
 from core.utils.security import safe_http_request
 
 logger = logging.getLogger("animetix.inference.brain")
+
+# Jetons d'identite Google, pour appeler un service Cloud Run qui n'accorde
+# plus `run.invoker` a `allUsers`. Le `X-API-Key` applicatif reste : il valide
+# QUI parle a l'application, le jeton valide qui a le droit de reveiller le
+# service. Les deux repondent a des questions differentes.
+#
+# Le cache est indexe par AUDIENCE parce que cet adaptateur parle a deux URL
+# (texte et vision) : Cloud Run verifie l'audience, donc un jeton emis pour
+# l'une est rejete par l'autre.
+_TOKEN_CACHE: Dict[str, tuple] = {}
+# 50 min : les jetons Google valent 1 h, on renouvelle avant la falaise sans
+# relire l'expiration reelle, qui demanderait de decoder le JWT.
+_TOKEN_TTL_SECONDS = 3000
+# Duree du cache NEGATIF, quand aucun jeton n'est disponible.
+_NEGATIVE_TTL_SECONDS = 60
+
+
+def _on_cloud_run() -> bool:
+    """Cloud Run pose `K_SERVICE` sur ses services et `CLOUD_RUN_JOB` sur ses
+    jobs. Les deux comptent : les 9 jobs appellent le brain autant que le web.
+    """
+    return bool(os.getenv("K_SERVICE") or os.getenv("CLOUD_RUN_JOB"))
+
+
+def _fetch_id_token(audience: str) -> str:
+    """Le seul point d'appel a google-auth, isole pour rester remplacable.
+
+    Import local : le module doit s'importer meme la ou google-auth n'est pas
+    installe (outillage, tests hors image web).
+    """
+    from google.auth.transport.requests import Request
+    from google.oauth2 import id_token
+
+    return id_token.fetch_id_token(Request(), audience)
+
+
+def _identity_token(audience: str) -> Optional[str]:
+    """Jeton pour `audience`, ou ``None`` s'il n'y en a pas a avoir.
+
+    ``None`` n'est pas une erreur : en local il n'existe pas de serveur de
+    metadonnees et le brain n'est pas protege par IAM. En production, un
+    en-tete absent devient un 403 visible de Cloud Run -- ce qui vaut mieux
+    qu'une exception qui ferait tomber toute la generation sur un hoquet du
+    serveur de metadonnees.
+    """
+    if not _on_cloud_run():
+        # Rien a tenter : hors Cloud Run il n'y a pas de serveur de
+        # metadonnees, et l'interroger coute un delai d'attente complet. C'est
+        # ce qui faisait passer la suite du brain de 84 s a 164 s.
+        return None
+    now = time.time()
+    cached = _TOKEN_CACHE.get(audience)
+    if cached is not None and cached[1] > now:
+        return cached[0]
+    try:
+        token = _fetch_id_token(audience)
+    except Exception:
+        # L'echec est mis en cache, BRIEVEMENT. Sans ce cache negatif, chaque
+        # appel repaie le delai d'attente du serveur de metadonnees la ou il
+        # n'y en a pas : mesure sur la suite du brain, 84 s au depart et plus
+        # de 600 s une fois le jeton branche. Court, parce qu'un hoquet
+        # passager ne doit pas condamner l'audience pour la duree d'un jeton.
+        logger.debug("Pas de jeton d'identite pour %s", audience, exc_info=True)
+        _TOKEN_CACHE[audience] = (None, now + _NEGATIVE_TTL_SECONDS)
+        return None
+    _TOKEN_CACHE[audience] = (token, now + _TOKEN_TTL_SECONDS)
+    return token
 
 
 class BrainAPIAdapter(
@@ -69,7 +137,9 @@ class BrainAPIAdapter(
         # pas de comportement.
         self.vision_api_key = vision_api_key or self.api_key
 
-    def _get_headers(self, api_key: Optional[str] = None) -> Dict[str, str]:
+    def _get_headers(
+        self, api_key: Optional[str] = None, audience: Optional[str] = None
+    ) -> Dict[str, str]:
         """En-têtes pour la destination visée. Sans argument : la clé texte.
 
         L'argument existe parce que cet adaptateur parle à DEUX services. Le
@@ -77,7 +147,13 @@ class BrainAPIAdapter(
         `health_check` composent tous `self.api_url`.
         """
         key = self.api_key if api_key is None else api_key
-        return {"X-API-Key": key} if key else {}
+        headers = {"X-API-Key": key} if key else {}
+        destination = audience or self.api_url
+        if destination:
+            token = _identity_token(destination)
+            if token:
+                headers["Authorization"] = f"Bearer {token}"
+        return headers
 
     @staticmethod
     def _b64(data: bytes) -> str:
@@ -119,7 +195,8 @@ class BrainAPIAdapter(
                 f"{base_url or self.api_url}{path}",
                 json=body,
                 headers=self._get_headers(
-                    self.vision_api_key if base_url is not None else self.api_key
+                    self.vision_api_key if base_url is not None else self.api_key,
+                    audience=base_url or self.api_url,
                 ),
             )
             response.raise_for_status()
@@ -302,6 +379,7 @@ class BrainAPIAdapter(
             httpx.get,
             f"{self.api_url}/health",
             timeout=5.0,
+            headers=self._get_headers(),
             engine="BrainAPI",
             with_latency=True,
             ok_extra=lambda res: {"remote_status": res.json().get("status", "online")},
