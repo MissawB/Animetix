@@ -131,12 +131,17 @@ Réponds UNIQUEMENT avec le nouveau System Prompt, sans explications.
             new_system_prompt = self.llm_service.generate(
                 optimization_prompt, system_prompt="Tu es un Meta-Prompt Engineer."
             )
-            if new_system_prompt:
+            # `.strip()` AVANT le test, et non apres : `if new_system_prompt`
+            # laissait passer une reponse faite d'espaces, qui devenait `""`
+            # une fois nettoyee -- et ce vide etait PERSISTE par
+            # `update_system_prompt` dans `dpo_optimized_prompts.yaml`. L'agent
+            # servi continuait de repondre, simplement sans consigne, et
+            # l'appelant recevait `""` donc croyait a un echec.
+            propre = (new_system_prompt or "").strip()
+            if propre:
                 # 4. Sauvegarder
-                self.prompt_manager.update_system_prompt(
-                    prompt_key, new_system_prompt.strip()
-                )
-                return new_system_prompt.strip()
+                self.prompt_manager.update_system_prompt(prompt_key, propre)
+                return propre
         except Exception as e:
             logger.error(f"LLM optimization failed: {e}")
 

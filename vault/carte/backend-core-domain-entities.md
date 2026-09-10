@@ -22,6 +22,7 @@ Couche **backend** - 7 fichiers, 710 lignes.
 
 - [[backend-adapters-inference]]
 - [[backend-adapters-persistence]]
+- [[backend-api-animetix-api]]
 - [[backend-api-animetix-api-labs]]
 - [[backend-api-animetix-containers]]
 - [[backend-api-animetix-models]]

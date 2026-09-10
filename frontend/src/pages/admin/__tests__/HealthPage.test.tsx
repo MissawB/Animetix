@@ -7,7 +7,8 @@ import HealthPage from '../HealthPage';
 interface HealthPayload {
   brain_status?: string;
   cache_status?: string;
-  celery_status?: string;
+  tasks_status?: string;
+  db_status?: string;
 }
 
 const mockUseHealth = vi.fn<() => { data: HealthPayload | undefined; isLoading: boolean }>();
@@ -47,16 +48,36 @@ describe('HealthPage', () => {
 
   it('renders statuses when data is loaded', () => {
     mockUseHealth.mockReturnValue({
-      data: { brain_status: 'Online', cache_status: 'Online', celery_status: 'Offline' },
+      data: {
+        brain_status: 'Non sondé',
+        cache_status: 'Online',
+        tasks_status: 'Eager (dev)',
+        db_status: 'Connected',
+      },
       isLoading: false,
     });
     renderPage();
     expect(screen.getByText('REDIS CACHE')).toBeInTheDocument();
-    expect(screen.getByText('CELERY')).toBeInTheDocument();
-    // Postgres is hardcoded "Connected".
+    // « CLOUD TASKS » et non « CELERY » : celui-ci est décommissionné dans
+    // settings.py au profit des Cloud Run Jobs, et `enqueue_task` passe par
+    // Cloud Tasks. L'ancienne tuile nommait un composant parti.
+    expect(screen.getByText('CLOUD TASKS')).toBeInTheDocument();
+    expect(screen.queryByText('CELERY')).not.toBeInTheDocument();
     expect(screen.getByText('CONNECTED')).toBeInTheDocument();
+    expect(screen.getByText('ONLINE')).toBeInTheDocument();
+  });
+
+  it('le statut Postgres vient du serveur, il n’est plus câblé en dur', () => {
+    // La page rendait `'Connected'` en littéral : elle l'affichait donc même
+    // quand l'API était injoignable. Si la base est déclarée hors ligne, la
+    // tuile doit le dire.
+    mockUseHealth.mockReturnValue({
+      data: { db_status: 'Offline', cache_status: 'Online' },
+      isLoading: false,
+    });
+    renderPage();
     expect(screen.getByText('OFFLINE')).toBeInTheDocument();
-    expect(screen.getAllByText('ONLINE').length).toBeGreaterThan(0);
+    expect(screen.queryByText('CONNECTED')).not.toBeInTheDocument();
   });
 
   it('fires the pipeline mutation and shows the success banner', async () => {
@@ -70,10 +91,9 @@ describe('HealthPage', () => {
     fireEvent.click(screen.getByText('Run Scrapers'));
 
     await waitFor(() => {
-      expect(mockApiClient).toHaveBeenCalledWith(
-        '/api/v1/admin/pipelines/control/run_scraper/',
-        { method: 'POST' },
-      );
+      expect(mockApiClient).toHaveBeenCalledWith('/api/v1/admin/pipelines/control/run_scraper/', {
+        method: 'POST',
+      });
       expect(screen.getByText('Scraper lancé')).toBeInTheDocument();
     });
   });
@@ -89,10 +109,9 @@ describe('HealthPage', () => {
     fireEvent.click(screen.getByText('Sync Neo4j'));
 
     await waitFor(() => {
-      expect(mockApiClient).toHaveBeenCalledWith(
-        '/api/v1/admin/pipelines/control/sync_neo4j/',
-        { method: 'POST' },
-      );
+      expect(mockApiClient).toHaveBeenCalledWith('/api/v1/admin/pipelines/control/sync_neo4j/', {
+        method: 'POST',
+      });
       expect(screen.getByText('Boom failure')).toBeInTheDocument();
     });
   });

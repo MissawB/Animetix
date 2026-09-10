@@ -44,7 +44,13 @@ def test_neural_diagnostics_api_success(api_client):
     container.inference.inference_engine.override(mock_inference)
     container.core.xai_service.override(mock_xai)
     try:
-        with patch("animetix.api.labs.singularity.deduct_berrix"):
+        # `ensure_berrix` : controle de solde ajoute le 2026-09-09 quand le debit
+        # est passe APRES le travail ; sans ce patch il interroge le Profile d'un
+        # `MagicMock` et le test echoue sur la plomberie.
+        with (
+            patch("animetix.api.labs.singularity.deduct_berrix"),
+            patch("animetix.api.labs.singularity.ensure_berrix"),
+        ):
             # We use the string URL because the name might not be registered yet
             response = api_client.post(url, payload, format="json")
     finally:

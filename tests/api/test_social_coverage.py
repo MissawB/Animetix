@@ -591,3 +591,79 @@ def test_club_event_join_not_member(user, other_user):
     )
     resp = _dispatch_event_join(user, event.id)
     assert resp.status_code == 403
+
+
+# ==========================================================================
+# L'action `join` d'un evenement de club EXISTAIT sans etre ROUTEE
+# ==========================================================================
+#
+# Mesure du 2026-09-10 : `socialService.joinEvent` appelle
+# `/api/v1/club-events/<id>/join/`, et cette URL ne resolvait vers AUCUNE route.
+#
+# La cause n'etait pas une faute de frappe cote client. `ClubEventViewSet.join`
+# existe depuis toujours -- `@action(detail=True, methods=["post"])`, avec sa
+# verification d'appartenance au club et son bascule join/leave -- mais
+# `social_urls.py` declare ses chemins un par un avec `as_view({...})`, ce qui
+# n'enregistre PAS les `@action` qu'un routeur DRF aurait exposees. Le code
+# etait ecrit, relu, garde par permission... et injoignable.
+#
+# Ces tests asservissent la ROUTE autant que l'action : sans l'enregistrement,
+# `reverse("api-club-event-join")` leve `NoReverseMatch` et ils rougissent.
+
+
+def _evenement(club):
+    from django.utils import timezone  # noqa: E402
+
+    return ClubEvent.objects.create(
+        club=club,
+        title="Marathon Ghibli",
+        description="Nuit entiere.",
+        event_date=timezone.now(),
+    )
+
+
+def test_club_event_join_route_is_reachable_for_a_member(auth_client, user):
+    club = DiscoveryClub.objects.create(
+        name="Cinephiles", description="x", creator=user, is_private=False
+    )
+    ClubMembership.objects.create(user=user, club=club, role="Member")
+    event = _evenement(club)
+
+    resp = auth_client.post(reverse("api-club-event-join", args=[event.id]))
+
+    assert resp.status_code == 200
+    assert resp.data["status"] == "joined"
+    assert resp.data["participants_count"] == 1
+    assert user in event.participants.all()
+
+
+def test_club_event_join_toggles_off_on_a_second_call(auth_client, user):
+    """L'action est un BASCULE : le second appel retire le participant. Sans ce
+    test, une implementation qui ne ferait qu'ajouter satisferait le premier."""
+    club = DiscoveryClub.objects.create(
+        name="Cinephiles", description="x", creator=user, is_private=False
+    )
+    ClubMembership.objects.create(user=user, club=club, role="Member")
+    event = _evenement(club)
+    url = reverse("api-club-event-join", args=[event.id])
+
+    auth_client.post(url)
+    resp = auth_client.post(url)
+
+    assert resp.data["status"] == "left"
+    assert resp.data["participants_count"] == 0
+
+
+def test_club_event_join_refuses_a_non_member(auth_client, user, other_user):
+    """La garde d'appartenance : elle etait ecrite et n'avait jamais pu tourner,
+    faute de route."""
+    club = DiscoveryClub.objects.create(
+        name="Prive", description="x", creator=other_user, is_private=False
+    )
+    ClubMembership.objects.create(user=other_user, club=club, role="Officer")
+    event = _evenement(club)
+
+    resp = auth_client.post(reverse("api-club-event-join", args=[event.id]))
+
+    assert resp.status_code == 403
+    assert user not in event.participants.all()

@@ -36,6 +36,17 @@ urlpatterns = [
         name="api-club-events",
     ),
     path(
+        # L'action `join` du ViewSet existe depuis toujours -- `@action(detail=True,
+        # methods=["post"])`, avec sa verification d'appartenance au club -- mais
+        # elle n'etait ROUTEE nulle part : ce fichier declare ses chemins un par
+        # un avec `as_view({...})`, ce qui n'enregistre pas les `@action` qu'un
+        # routeur DRF aurait exposees. Le frontend appelait donc l'URL que le
+        # routeur aurait produite, et recevait un 404.
+        "club-events/<int:pk>/join/",
+        api_views.ClubEventViewSet.as_view({"post": "join"}),
+        name="api-club-event-join",
+    ),
+    path(
         "club-events/<int:pk>/",
         api_views.ClubEventViewSet.as_view(
             {
@@ -113,6 +124,26 @@ urlpatterns = [
         "custom-config/",
         api_views.CustomConfigDataView.as_view(),
         name="api_custom_config",
+    ),
+    path(
+        # Tickets de support. Le modele `SupportTicket` existait en base depuis
+        # longtemps ; ces deux routes -- et la vue -- manquaient, alors que
+        # `SupportDashboardPage` les appelait (mesure du 2026-09-10).
+        "support/tickets/",
+        api_views.SupportTicketViewSet.as_view({"get": "list", "post": "create"}),
+        name="api_support_tickets",
+    ),
+    path(
+        "support/tickets/<int:pk>/rate/",
+        api_views.SupportTicketViewSet.as_view({"patch": "rate"}),
+        name="api_support_ticket_rate",
+    ),
+    path(
+        # `HealthPage` interrogeait cette URL toutes les 30 s depuis toujours,
+        # sans qu'aucune route ne l'ait jamais servie (mesure du 2026-09-10).
+        "admin/health/",
+        api_views.AdminHealthAPIView.as_view(),
+        name="api_admin_health",
     ),
     path(
         "admin/users/",

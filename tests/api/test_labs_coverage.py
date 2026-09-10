@@ -419,6 +419,10 @@ def test_manga_voice_local_fallback():
     force_authenticate(request, user=MagicMock(id=1))
     with (
         patch("animetix.api.labs.manga.deduct_berrix"),
+        # `ensure_berrix` : controle de solde ajoute le 2026-09-10 quand le debit
+        # est passe APRES l'acceptation de la tache. Sans ce patch il interroge le
+        # Profile d'un `MagicMock` et le test echoue sur la plomberie.
+        patch("animetix.api.labs.manga.ensure_berrix"),
         patch("django.core.cache.cache.set") as mock_cache_set,
         patch("animetix.api.labs.manga.settings") as mock_settings,
     ):
@@ -440,6 +444,10 @@ def test_manga_voice_production_success():
     force_authenticate(request, user=MagicMock(id=1))
     with (
         patch("animetix.api.labs.manga.deduct_berrix"),
+        # `ensure_berrix` : controle de solde ajoute le 2026-09-10 quand le debit
+        # est passe APRES l'acceptation de la tache. Sans ce patch il interroge le
+        # Profile d'un `MagicMock` et le test echoue sur la plomberie.
+        patch("animetix.api.labs.manga.ensure_berrix"),
         patch("django.core.cache.cache.set"),
         patch("animetix.api.labs.manga.settings") as mock_settings,
         patch("animetix.api.labs.manga.GCPWorkflowsClient") as mock_client_cls,
@@ -464,6 +472,10 @@ def test_manga_voice_production_error():
     force_authenticate(request, user=MagicMock(id=1))
     with (
         patch("animetix.api.labs.manga.deduct_berrix"),
+        # `ensure_berrix` : controle de solde ajoute le 2026-09-10 quand le debit
+        # est passe APRES l'acceptation de la tache. Sans ce patch il interroge le
+        # Profile d'un `MagicMock` et le test echoue sur la plomberie.
+        patch("animetix.api.labs.manga.ensure_berrix"),
         patch("django.core.cache.cache.set"),
         patch("animetix.api.labs.manga.settings") as mock_settings,
         patch("animetix.api.labs.manga.GCPWorkflowsClient") as mock_client_cls,
@@ -664,7 +676,12 @@ def test_tree_of_thoughts_success():
                 lambda self, **kw: setattr(self, "tot_service", instance_service)
                 or super(TreeOfThoughtsLabView, self).__init__(),
             ),
+            # `ensure_berrix` est le controle de solde ajoute le 2026-09-09 quand
+            # le debit est passe APRES le travail : sans ce patch il interroge le
+            # Profile d'un `MagicMock` et le test echoue sur la plomberie.
             patch("animetix.api.labs.singularity.deduct_berrix"),
+            patch("animetix.api.labs.singularity.ensure_berrix"),
+            patch("animetix.api.labs.singularity.ensure_berrix"),
         ):
             response = view(request)
     assert response.status_code == 200
@@ -689,6 +706,7 @@ def test_tree_of_thoughts_error():
             or super(TreeOfThoughtsLabView, self).__init__(),
         ),
         patch("animetix.api.labs.singularity.deduct_berrix"),
+        patch("animetix.api.labs.singularity.ensure_berrix"),
     ):
         response = view(request)
     assert response.status_code == 500

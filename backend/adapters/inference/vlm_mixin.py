@@ -3,6 +3,7 @@
 import logging  # noqa: E402
 from typing import TYPE_CHECKING, Dict, List, Optional  # noqa: E402
 
+from core.domain.exceptions import InferenceError  # noqa: E402
 from core.utils.lazy_import import lazy_import  # noqa: E402
 from core.utils.model_registry import (  # noqa: E402
     resolve_trust_remote_code,
@@ -73,8 +74,23 @@ class VlmMixin:
                 for res in results
             ]
         except Exception as e:
+            # LEVER, et non rendre `[]`.
+            #
+            # `[]` est rangé dans `DEFAULT_WHEN_EXHAUSTED` de `result_policy`
+            # parce que « aucun objet trouvé » est une réponse légitime. Le
+            # rendre ICI rendait une PANNE indistinguable de ce constat : la
+            # chaîne de repli s'arrêtait sur ce premier « succès » et ne
+            # consultait ni le brain ni Gemini. Une image corrompue, un modèle
+            # absent ou un OOM ressortaient donc en « cette image ne contient
+            # rien de ce que vous cherchez ».
+            #
+            # Seul l'adaptateur sait distinguer les deux, donc c'est ici que la
+            # distinction doit être faite. `GoogleGenAIVision` lève déjà ;
+            # les endpoints du brain sont enveloppés de `@handle_brain_errors`,
+            # qui traduit l'exception en 500 — que le client relit comme un
+            # échec, donc la chaîne bascule.
             logger.error(f"❌ Local Object Detection failed: {e}")
-            return []
+            raise InferenceError(f"Local object detection failed: {e}") from e
 
     def generate_image_description(
         self, image_data: bytes, prompt: str = "Décris cette image d'anime."
@@ -131,5 +147,13 @@ class VlmMixin:
             self._log_usage(engine=f"transformers:{vlm_id}", units=1)
             return res
         except Exception as e:
+            # LEVER, et non rendre « Échec description locale. ».
+            #
+            # `result_policy` range `generate_image_description` dans
+            # `EMPTY_IS_FAILURE` — « un vide ici est une panne déguisée » — mais
+            # `is_empty` mesure la TAILLE, volontairement, pour ne pas confondre
+            # `0.0` ou `False` avec une absence. Ce message fait 25 caractères :
+            # la politique le lisait comme un SUCCÈS, la chaîne s'arrêtait, et
+            # le texte d'erreur partait dans ce qui consomme des descriptions.
             logger.error(f"❌ Local Image description failed: {e}")
-            return "Échec description locale."
+            raise InferenceError(f"Local image description failed: {e}") from e

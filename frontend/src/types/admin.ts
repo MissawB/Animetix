@@ -115,7 +115,9 @@ export interface SupportTicket {
   id: number;
   subject: string;
   query: string;
-  ai_response?: string | null;
+  // Renommé le 2026-09-10 : la réponse est écrite À LA MAIN dans l'admin
+  // Django. Le nom `ai_response` faisait croire qu'un générateur tournait.
+  response?: string | null;
   status: 'open' | 'resolved' | 'closed';
   feedback_score?: number | null;
   created_at: string;

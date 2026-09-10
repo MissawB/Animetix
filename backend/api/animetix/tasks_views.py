@@ -179,7 +179,29 @@ def poll_workflow_view(request):
             },
             timeout=3600,
         )
-        return JsonResponse({"status": "failed"})
+
+        # Le service n'a PAS ete rendu : on restitue ce qui a ete preleve a
+        # l'acceptation de la tache.
+        #
+        # `MangaVoiceLabView` facture 200 Bx quand le workflow est declenche et
+        # son polling en file -- la seule chose que la vue puisse garantir. Mais
+        # le travail continue ici, et il peut echouer : sans ce credit,
+        # l'utilisateur payait le deuxieme prix du catalogue pour un doublage
+        # qui n'existera jamais.
+        #
+        # `refund_task_charge` est idempotent (Cloud Tasks reessaie) et ne
+        # credite rien pour un `task_id` sans debit correspondant -- ce qui
+        # compte, puisque hors production cette vue saute la verification OIDC.
+        from animetix.api.billing import refund_task_charge  # noqa: E402
+
+        rembourse = refund_task_charge(task_id)
+        logger.warning(
+            "Workflow %s en echec (%s) ; remboursement : %s",
+            task_id,
+            state,
+            "effectue" if rembourse else "aucun debit a restituer",
+        )
+        return JsonResponse({"status": "failed", "refunded": rembourse})
 
 
 @csrf_exempt

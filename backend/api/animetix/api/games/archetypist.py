@@ -18,7 +18,7 @@ logger = get_logger("animetix." + __name__)
 
 from core.domain.services.berrix_economy import FEATURE_BX_COSTS  # noqa: E402
 
-from animetix.api.billing import deduct_berrix  # noqa: E402
+from animetix.api.billing import deduct_berrix, ensure_berrix  # noqa: E402
 
 from ...serializers import ArchetypistFusionSerializer  # noqa: E402
 
@@ -44,12 +44,21 @@ class ArchetypistStartFusionView(APIView):
         if not serializer.is_valid():
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
-        # Déduction des Bx (50 Bx pour marge minimale)
-        deduct_berrix(
-            request.user,
-            FEATURE_BX_COSTS["creative_fusion"],
-            "Forge de Creative Fusion",
-        )
+        # Contrôle AVANT (lecture seule), débit APRÈS que la requête soit
+        # ACCEPTÉE — la convention des labs, commentée dans `MangaCleanLabView`.
+        #
+        # Le débit se trouvait ici, c'est-à-dire AVANT le garde-fou, avant le
+        # chargement du catalogue et avant la recherche des deux œuvres. Les
+        # trois peuvent refuser : l'utilisateur payait 50 Bx puis lisait
+        # « Security violation », « Catalog data missing » ou « Items not
+        # found ». `ensure_berrix` lève 402 sans rien écrire, donc un solde
+        # insuffisant est toujours refusé d'emblée.
+        #
+        # Le travail lui-même est asynchrone (`enqueue_task`) : le point de
+        # facturation est donc l'ACCEPTATION de la requête — la fusion créée et
+        # la tâche mise en file — et non la fin de la génération.
+        cout = FEATURE_BX_COSTS["creative_fusion"]
+        ensure_berrix(request.user, cout)
 
         data = serializer.validated_data
         session_service = get_session_service(request)
@@ -149,6 +158,9 @@ class ArchetypistStartFusionView(APIView):
         usage_port.log_usage(
             engine="archetypist-fusion-engine", units=30, user_id=request.user.id
         )
+
+        # La requête est acceptée : la fusion existe et la tâche est en file.
+        deduct_berrix(request.user, cout, "Forge de Creative Fusion")
 
         return Response(
             {

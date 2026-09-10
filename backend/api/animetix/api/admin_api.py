@@ -1,6 +1,9 @@
 from datetime import timedelta
 
+from django.conf import settings
 from django.contrib.auth.models import User
+from django.core.cache import cache
+from django.db import connection
 from django.db.models import Sum
 from django.utils import timezone
 from rest_framework import decorators, permissions, response, status, viewsets
@@ -292,5 +295,84 @@ class AdminEconomicAuditAPIView(APIView):
                 "repartition": repartition,
                 "inflation_index": inflation_index,
                 "status": "Stable" if 0.8 <= inflation_index <= 1.5 else "Volatile",
+            }
+        )
+
+
+class AdminHealthAPIView(APIView):
+    """Etat des dependances d'infrastructure, pour la page « System Core ».
+
+    Cree le 2026-09-10. `HealthPage` interrogeait cette URL toutes les 30 s
+    depuis toujours : elle n'existait pas, et les tuiles affichaient
+    `undefined`.
+
+    Trois choix, chacun impose par un fait mesure :
+
+    - LE BRAIN N'EST PAS SONDE. A 30 s d'intervalle, une sonde le reveillerait
+      deux fois par minute -- le mecanisme mesure a ~35 demarrages L4 par jour
+      pour zero utilisateur, celui qui a fait couper l'ingestion nocturne. On
+      dit qu'on ne sait pas, et on renvoie au panneau qui mesure vraiment.
+    - IL N'Y A PLUS DE CELERY. `settings.py` le declare decommissionne au profit
+      des Cloud Run Jobs, et `enqueue_task` passe par Cloud Tasks en production,
+      en execution immediate en developpement. Annoncer une tuile « Celery »
+      decrirait un composant PARTI.
+    - POSTGRES etait cable en dur sur « Connected » dans la page. La page rendant
+      cote client, elle l'affichait meme API injoignable. Le statut vient d'ici,
+      apres une vraie requete.
+
+    Les libelles sont ceux que `HealthCard` sait lire : « Online » et
+    « Connected » passent en vert, le reste en neutre ou en rouge.
+    """
+
+    permission_classes = [permissions.IsAdminUser]
+
+    _CLE_SONDE = "admin_health:probe"
+
+    def _base(self) -> str:
+        try:
+            with connection.cursor() as curseur:
+                curseur.execute("SELECT 1")
+                curseur.fetchone()
+            return "Connected"
+        except Exception:
+            return "Offline"
+
+    def _cache(self) -> str:
+        """Un ALLER-RETOUR, pas un `set` qui n'a pas leve.
+
+        Une instance saturee accepte l'ecriture et rend `None` a la lecture :
+        elle est inutilisable, et un simple « ca n'a pas leve » l'aurait
+        declaree en ligne.
+        """
+        try:
+            cache.set(self._CLE_SONDE, "1", timeout=30)
+            return "Online" if cache.get(self._CLE_SONDE) == "1" else "Offline"
+        except Exception:
+            return "Offline"
+
+    def _taches(self) -> str:
+        """Le mecanisme REEL, nomme comme tel.
+
+        En developpement `enqueue_task` execute immediatement ; en production il
+        pousse vers Cloud Tasks, et ce qu'on peut affirmer sans appel sortant
+        est que la file est CONFIGUREE -- pas qu'elle repond. Le libelle le dit.
+        """
+        if not getattr(settings, "IS_PRODUCTION", False):
+            return "Eager (dev)"
+        file = getattr(settings, "GCP_TASKS_QUEUE_NAME", None) or ""
+        return "Cloud Tasks configuré" if file else "Non configuré"
+
+    def get(self, request):
+        return response.Response(
+            {
+                "db_status": self._base(),
+                "cache_status": self._cache(),
+                "tasks_status": self._taches(),
+                # Volontairement non sonde : voir le docstring de la classe.
+                "brain_status": "Non sondé",
+                "brain_note": (
+                    "Non sondé ici : une requête toutes les 30 s réveillerait le "
+                    "GPU en continu. Voir le panneau Cluster Health."
+                ),
             }
         )

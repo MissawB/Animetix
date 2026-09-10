@@ -17,6 +17,11 @@ from .debate import DebateFingerprint, DebateTrace
 
 logger = logging.getLogger("animetix.swarm.sentinel")
 
+# Logger DÉDIÉ, distinct de celui des avertissements ci-dessus : un sink Cloud
+# Logging → BigQuery se filtre par nom, donc ces lignes doivent être isolables
+# du reste du bruit applicatif.
+journal_logger = logging.getLogger("animetix.swarm.sentinel.journal")
+
 DEFAULT_JOURNAL_PATH = "data/mlops/datasets/swarm_sentinel.jsonl"
 
 
@@ -67,10 +72,35 @@ class SentinelJournal:
                 "fingerprint": dataclasses.asdict(fingerprint),
                 "votes": [dataclasses.asdict(v) for v in trace.votes],
             }
+            ligne = json.dumps(entry, ensure_ascii=False)
+
+            # LA destination durable, et c'est la moitié qui manquait.
+            #
+            # Le fichier écrit plus bas sert l'inspection locale, mais en
+            # production `SWARM_SENTINEL_JOURNAL` pointe `/tmp`, un tmpfs EN
+            # RAM attaché à l'instance Cloud Run : il meurt à chaque
+            # scale-down — à ce niveau de trafic, chaque période creuse — et
+            # deux instances concurrentes tiennent deux journaux disjoints qui
+            # ne se rejoignent jamais. Le corpus promis par le §7 n'existait
+            # donc pas, et le passage de `shadow` à `active` (§8) restait
+            # indécidable sur données faute de pouvoir compter les
+            # `would_flip`.
+            #
+            # Cloud Run remonte la sortie standard dans Cloud Logging sans
+            # aucune configuration : ces lignes survivent à l'instance, sont
+            # interrogeables, et un sink BigQuery peut être branché plus tard
+            # SANS toucher à ce code.
+            #
+            # Émis AVANT l'écriture fichier, délibérément : si le disque
+            # échoue (lecture seule, chemin illisible, quota), la ligne
+            # durable est déjà partie — c'est l'inverse qui perdrait la
+            # donnée.
+            journal_logger.info(ligne)
+
             directory = os.path.dirname(self.path)
             if directory:
                 os.makedirs(directory, exist_ok=True)
             with open(self.path, "a", encoding="utf-8") as handle:
-                handle.write(json.dumps(entry, ensure_ascii=False) + "\n")
+                handle.write(ligne + "\n")
         except Exception as exc:
             logger.warning("Journal du sentinel indisponible (%s).", exc)

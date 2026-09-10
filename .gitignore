@@ -74,6 +74,11 @@ data/artifacts/*.joblib
 *.swo
 .pytest_cache/
 .coverage
+# Les donnees PARALLELES de coverage : un fichier par processus, laisse sur
+# place quand un run est interrompu (66 apres une seule coupure le
+# 2026-09-09). `.coverage` seul ne les couvre pas -- le motif est
+# `.coverage.<hote>.<pid>.<alea>`.
+.coverage.*
 htmlcov/
 .mypy_cache/
 .ruff_cache/

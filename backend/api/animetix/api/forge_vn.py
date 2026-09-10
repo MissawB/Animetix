@@ -7,7 +7,7 @@ from rest_framework import permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from animetix.api.billing import deduct_berrix  # noqa: E402
+from animetix.api.billing import deduct_berrix, ensure_berrix  # noqa: E402
 
 from ..containers import Container
 from ..models import CreativeFusion
@@ -101,12 +101,18 @@ class ForgeVNView(APIView):
                 )
 
             if action == "generate":
-                # Déduction des Bx (100 Bx pour un script VN complet)
-                deduct_berrix(
-                    request.user,
-                    FEATURE_BX_COSTS["vn_script"],
-                    "Génération de Script Visual Novel",
-                )
+                # Contrôle AVANT (lecture seule), débit APRÈS le travail — la
+                # convention des labs, commentée dans `MangaCleanLabView`.
+                #
+                # Le débit se trouvait ici, donc AVANT quatre refus possibles :
+                # le garde-fou d'entrée, un `generate_script` qui échoue (le
+                # brain GPU dort par défaut), le garde-fou de SORTIE qui rejette
+                # le script produit, et l'`except` général. Dans les quatre cas
+                # l'utilisateur perdait 100 Bx — le plus cher du catalogue —
+                # sans script. `ensure_berrix` lève 402 sans rien écrire, donc
+                # un solde insuffisant reste refusé d'emblée.
+                cout = FEATURE_BX_COSTS["vn_script"]
+                ensure_berrix(request.user, cout)
 
                 # Guardrail check on fusion metadata
                 check_text = (
@@ -145,6 +151,12 @@ class ForgeVNView(APIView):
                             engine="vn-script-generator",
                             units=20,
                             user_id=request.user.id,
+                        )
+
+                        # Le script est genere, valide en sortie et persiste :
+                        # c'est ici, et pas avant, que le service est rendu.
+                        deduct_berrix(
+                            request.user, cout, "Génération de Script Visual Novel"
                         )
 
                         return Response({"vn_script": fusion.vn_script})
