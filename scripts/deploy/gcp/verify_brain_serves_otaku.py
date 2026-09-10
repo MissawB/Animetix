@@ -30,6 +30,16 @@ import pathlib
 import sys
 import urllib.request
 
+# Parade reprise de `deploy_llm.py`, et elle manquait ici. Sous Windows, un
+# `stdout` redirige vers un tube est en cp1252 : le 2026-09-10 cette sonde est
+# morte sur le « o » macron de « Sadoji », en pleine mesure, avec le code de
+# sortie 1 -- donc lue comme un NO-GO par n'importe quel appelant. Une sonde de
+# deploiement qui s'ecroule sur un nom japonais, dans un domaine ANIME, ne
+# mesure rien : elle invente une panne.
+for _flux in (sys.stdout, sys.stderr):
+    if hasattr(_flux, "reconfigure"):
+        _flux.reconfigure(encoding="utf-8", errors="replace")
+
 # Import FRERE de la barriere : `scripts/training/` n'a pas de `__init__.py`,
 # et ce script peut etre lance depuis n'importe ou.
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "training"))

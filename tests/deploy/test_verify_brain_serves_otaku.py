@@ -149,3 +149,42 @@ def test_l_axe_divergence_est_obligatoire():
     appelant."""
     with pytest.raises(TypeError):
         verdict(registre=True, corrompues=0, justes=3, total=3)
+
+
+# ---------------------------------------------------------------------------
+# L'encodage de la sortie -- la sonde est morte dessus en pleine mesure.
+# ---------------------------------------------------------------------------
+
+
+def test_la_sonde_force_utf8_sur_sa_sortie():
+    """Sous Windows, un `stdout` redirige vers un tube est en cp1252. Le
+    2026-09-10 cette sonde est morte sur le « o » macron de « Sadoji », avec le
+    code de sortie 1 -- donc lue comme un NO-GO. Une sonde de deploiement qui
+    invente une panne sur un nom japonais, dans un domaine ANIME, est pire
+    qu'absente.
+
+    Garde de SOURCE et non de comportement : reconfigurer `sys.stdout` dans un
+    test casserait la capture de pytest, et l'effet a verifier est justement
+    que l'appel est fait a l'import.
+    """
+    source = (
+        RACINE / "scripts" / "deploy" / "gcp" / "verify_brain_serves_otaku.py"
+    ).read_text(encoding="utf-8")
+    assert 'reconfigure(encoding="utf-8"' in source
+    assert "sys.stderr" in source, "stderr aussi : les erreurs portent des noms propres"
+
+
+def test_les_macrons_du_domaine_ne_passent_PAS_en_cp1252():
+    """Le caractere exact qui a fait tomber la sonde, et son voisin.
+
+    Les MACRONS sont le cas qui compte, et la transcription du japonais en est
+    pleine. A ne pas confondre avec les signes typographiques riches : l'em-dash
+    « — », lui, EXISTE en cp1252 (0x97) -- la premiere version de ce test
+    l'affirmait absent et echouait, ce qui est le bon comportement d'un test."""
+    for texte in ("Sadōji Shōma", "Jūjutsu Kaisen"):
+        assert texte.encode("utf-8").decode("utf-8") == texte
+        with pytest.raises(UnicodeEncodeError):
+            texte.encode("cp1252")
+    # Temoin en sens inverse : ce caractere-la passe, donc ce n'est pas lui qui
+    # a fait tomber la sonde.
+    assert "Attaque des Titans — S2".encode("cp1252")
