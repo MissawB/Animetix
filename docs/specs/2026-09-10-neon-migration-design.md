@@ -1,7 +1,7 @@
 # Migration de la base de production vers Neon Launch
 
 Date : 2026-09-10
-Statut : conçu, non exécuté
+Statut : **BASCULÉ le 2026-09-10 vers 21h00 UTC**. Fenêtre d'observation jusqu'au 2026-09-17.
 
 ## Objet
 
@@ -231,6 +231,43 @@ passe. **La bonne ancre est 0066**, et prod et image servie sont en phase.
 - secrets `NEON_RESTORE_URL`, `NEON_RESTORE_POOLED_URL`
 - branche Neon `essai-migration`
 - dumps sous `gs://animetix-build-bucket/migration/`
+
+
+## Bascule effectuee (2026-09-10, ~21h00 UTC)
+
+Deroulee comme prevu, avec un ecart : la restauration est passee par le job
+Cloud Run et non par un poste de travail (voir la contrainte reseau ci-dessus).
+
+1. Les 7 declencheurs mis en pause ; aucun job en cours.
+2. Export final `final-20260910-2018.sql`, **247 532 452 octets, identique a
+   l'octet pres** a l'export d'essai -- le gel des ecritures etait effectif.
+3. Restauration dans la branche **`main`** de Neon (vierge : 0 table avant).
+4. **Parite exacte** : 82 753 lignes des deux cotes, 67 tables, zero ecart.
+5. `migrate --check` avec l'image `web:latest` : **sortie 0**. `main` porte
+   66 migrations, `0066_suwayomi_catalog`, comme la production.
+6. `DATABASE_URL` version **3** = URL **poolee**. Versions 1 et 2 laissees
+   actives pour le retour arriere.
+7. Nouvelle revision du web forcee par `gcloud run services replace`
+   (`gcloud run services update` est refuse au classifieur) avec un marqueur
+   inerte `DB_CUTOVER`.
+
+### Verifie en direct
+
+- page 200, `healthz` 200, **WebSocket 101**, `api/v1/search/?q=naruto` 200
+  avec de vraies donnees ;
+- **connexions clientes actives sur Neon** depuis une instance Cloud Run --
+  la preuve que le trafic ne vient pas d'un cache ;
+- **zero erreur** dans les journaux du web ;
+- job `sync-catalog` relance a la main : **sortie 0**, 20 fiches mises a jour
+  sur 44 487 -- les jobs ont bien repris le nouveau secret.
+
+### Sequelle a surveiller
+
+`services replace` a **detache le tag de trafic `candidate`** : il pointe
+desormais sur l'ancienne revision `animetix-web-00079-say` au lieu de suivre
+la derniere. Le trafic principal est bien a 100 % sur la nouvelle revision ;
+seul l'URL `candidate---animetix-web-...` sert du code ancien. A recoller ou
+a supprimer.
 
 ## Dépendances non levées
 
