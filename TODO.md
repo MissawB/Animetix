@@ -399,6 +399,29 @@
   - **Quatre mutations mordent** : retour au débit avant le travail, plus de débit après un combat rendu, plus de contrôle de solde, plus de contrôle de quota. Les tests mesurent le **solde**, pas un `deduct_berrix` patché — même règle que `test_akinetix_rl_honesty`.
   - **⚠️ Piège d'instrumentation rencontré, à ne pas reproduire** : `pytest --cov=animetix.api.games.vs_battle` fait **échouer** des tests qui passent sans lui (`'Provide' object has no attribute 'check_quota'`). Coverage importe le module par son nom pointé, hors du câblage `dependency_injector`, donc `@inject` n'a jamais tourné sur cet objet-module. Mesurer une vue avec **`--cov=backend`**. La même sélection : 46/46 sans `--cov`, 46/46 avec `--cov=backend`.
 
+  **🔴 Neuf URL de service du frontend ne mènent à AUCUNE route Django** _(mesuré le 2026-09-10 en confrontant chaque littéral au routeur ; trouvé en partant de `django_repository_adapter.py`, 41 %)_
+
+  Trois étaient couvertes par des tests **verts qui ne mesuraient rien** : `vi.mock('apiClient')`, puis `expect(mocked).toHaveBeenCalledWith('/api/v1/lab/latent/')` — on vérifie que le mock a reçu la chaîne qu'on vient d'écrire à côté. Vert par construction, pour n'importe quelle URL, existante ou non. Pire que ne rien mesurer : ça donnait à lire trois endpoints inexistants comme s'ils existaient.
+
+  **✅ Supprimées** : `getLatent`, `getManga`, `getSpatial` (`/api/v1/lab/…` au singulier, alors que les routes disent `labs/`) — **zéro appelant réel**, et leurs trois tests avec.
+
+  **⏸️ Six restent, inscrites en dérogation datée dans la garde** — parce que remplacer une URL ne suffit pas : il faut vérifier que la route cible rend la **forme** que la page attend, sinon on échange un 404 franc contre un rendu cassé, ce qui est pire. **Trois ont un appelant vivant**, donc la page ne peut aujourd'hui que rater :
+
+  | Le frontend appelle | Route réelle mesurée |
+  |---|---|
+  | `/api/v1/admin/eval/` | `api/v1/admin/ai_eval/data/` |
+  | `/api/v1/admin/health/` | aucune candidate évidente |
+  | `/api/v1/billing/admin/financial-summary/` | `api/v1/admin/financials/` |
+  | `/api/v1/graph/lore-map/` | `api/v1/graph/world-map/` _(fonction sans appelant)_ |
+  | `/api/v1/support/tickets/` et `…/{id}/rate/` | **aucune** — le backend n'a pas une seule route contenant « tickets » |
+  | `/api/v1/club-events/{id}/join/` | seuls `club-events/` et `club-events/<int:pk>/` |
+
+  **La fonctionnalité « tickets de support » n'a donc aucun backend** — même famille que le Video-RAG et les collections textuelles vides. À trancher : la construire, ou retirer l'écran.
+
+  **🛡️ La garde** : [`tests/api/test_frontend_service_urls_resolve.py`](tests/api/test_frontend_service_urls_resolve.py) confronte chaque littéral `/api/v1/…` des fichiers `services/` au routeur Django — **aucun mock ne peut la satisfaire**. Prouvée par mutation : une URL morte remise, elle rougit en nommant le fichier et la chaîne. Elle porte ses propres gardes (l'analyse trouve bien des URL ; le résolveur sait refuser ; une dérogation périmée est refusée). **Restreinte aux URL finissant par `/`** : une chaîne sans slash est une base concaténée ailleurs (`'/api/v1/game/akinetix' + '/start/'`), et l'exiger résolvable produisait **20 faux positifs** — une garde qui crie au loup est désactivée le jour même. Elle ne vérifie ni la méthode, ni le corps, ni les permissions : juste « cette URL mène-t-elle quelque part ? », la question à laquelle les trois tests remplacés prétendaient répondre.
+
+  **Aussi mesuré, et non traité** : `LatentSpacePoint` n'est **jamais écrit** — `sync_latent_space` n'a aucun appelant, dans aucun adaptateur. La table est structurellement vide, `/api/v1/latent-space/` rend donc 404 pour toujours, et `/lab/latent-space/` est pourtant déclarée dans le sitemap. La vue est honnête (404, pas de faux contenu) mais la page n'a pas d'état vide : elle rend un nuage 3D sans points. Même famille que le Video-RAG.
+
   **🔴 `vlm_mixin.py` (23 %, le pire du relevé) : un échec local se faisait passer pour une réponse** _(2026-09-10, 5 tests, 2 mutations)_. Le mixin avalait toutes ses pannes et rendait deux sentinelles — `[]` pour `detect_objects`, la chaîne `"Échec description locale."` pour `generate_image_description`. Il était **le seul** à faire ça : `GoogleGenAIVision` lève `InferenceError`, et les endpoints du brain sont enveloppés de `@handle_brain_errors`.
   - **Le second cas défaisait une pièce construite exprès.** `result_policy.py` s'ouvre sur « Un résultat vide est-il une réponse, ou une panne déguisée en réponse ? » et range `generate_image_description` dans `EMPTY_IS_FAILURE`. Mais `is_empty` mesure la **taille**, délibérément, pour ne pas confondre `0.0` ou `False` avec une absence — et ce message fait 25 caractères. La politique le lisait donc comme un **succès**, `_fallback_call` s'arrêtait au premier moteur, et **ni le brain ni Gemini n'étaient jamais consultés**. Le texte d'erreur repartait dans ce qui consomme des descriptions.
   - **Le premier est du même ordre** : `[]` est dans `DEFAULT_WHEN_EXHAUSTED` parce que « aucun objet trouvé » est une réponse légitime. Le rendre sur une **panne** rendait les deux indistinguables — image corrompue, modèle absent ou OOM ressortaient en « cette image ne contient rien de ce que vous cherchez ». Seul l'adaptateur sait faire la différence.
