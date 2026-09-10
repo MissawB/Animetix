@@ -136,6 +136,44 @@ Fenêtre nocturne, après le job hebdomadaire de 05:00 le lundi.
 | Réécriture des rôles | un dump mal réécrit échoue à la restauration | traité en étape 3, sur une branche |
 | Index pgvector | les index HNSW doivent être présents après restauration | vérifié en étape 5 |
 
+## Ce que l'export d'essai a dementi (2026-09-10)
+
+Tache 1 du plan executee sur un export reel de 236 Mio. Trois corrections a
+apporter a ce qui precede :
+
+1. **La reecriture des roles n'est pas le risque annonce.** Le dump ne
+   contient **aucun `OWNER TO`** : `gcloud sql export sql` exporte deja sans
+   proprietaires. Il reste **un seul** `GRANT ALL ON SCHEMA public TO
+   cloudsqlsuperuser`. L'etape 3 est donc triviale, et la voie
+   `pg_dump --no-owner` devient inutile.
+
+2. **Un obstacle non prevu, lui, aurait fait echouer la bascule.** Le dump
+   porte un schema **`google_ml`** (tables `auth_info`, `model_family_info`,
+   `models`), cree par l'extension Cloud SQL `google_ml_integration` qui
+   n'existe pas chez Neon. Les `CREATE EXTENSION` etant filtres, le schema
+   serait absent et ses trois blocs `COPY` tomberaient sous
+   `ON_ERROR_STOP=1`, arretant toute la restauration. Les trois blocs sont
+   **vides** ; le filtre les retire et **leve une erreur** s'ils portent un
+   jour des donnees.
+
+3. **Il n'existe aucun index ANN sur les vecteurs, et il ne peut pas en
+   exister.** La colonne est declaree `embedding public.vector` **sans
+   dimension**, ce que pgvector n'autorise pas a indexer en HNSW ou IVFFlat.
+   Les seuls index sur `animetix_vectorrecord` sont des btree sur
+   `collection_name` et `item_id`. **Toute recherche vectorielle est donc un
+   balayage sequentiel** des ~25 000 lignes. C'est l'etat actuel en
+   production, pas une consequence de la migration.
+
+   Consequence sur le cout, absente de l'estimation : chez Neon la
+   facturation est au CU-heure, et un balayage sequentiel a chaque recherche
+   consomme du calcul la ou Cloud SQL le donnait dans un forfait. **Si la
+   recherche vectorielle est reellement utilisee, l'estimation de ~2 EUR/mois
+   est optimiste.** A confronter a la premiere facture (tache 6, etape 2).
+
+Resultat du filtre sur le dump reel : 247 532 452 -> 247 531 703 octets,
+70 -> 67 blocs `COPY`, 87 903 -> 87 892 lignes, zero `OWNER TO`, zero
+reference `cloudsql`, zero `CREATE EXTENSION` restant.
+
 ## Dépendances non levées
 
 - **Création du projet Neon** : demande une clé d'API Neon. À faire par le
