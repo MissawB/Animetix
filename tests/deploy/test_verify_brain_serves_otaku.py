@@ -60,7 +60,9 @@ def test_un_health_sans_modeles_ne_plante_pas():
 
 
 def test_le_tag_absent_est_un_echec_dur():
-    code, message = verdict(registre=False, corrompues=0, justes=3, total=3)
+    code, message = verdict(
+        registre=False, corrompues=0, justes=3, total=3, divergentes=3
+    )
     assert code == 1
     assert "pas enregistre" in message
 
@@ -69,7 +71,9 @@ def test_la_corruption_est_refusee_meme_avec_des_reponses_justes():
     """Le cas d'`otaku-qwen:7b` : il nommait parfois la bonne oeuvre TOUT EN
     degenerant en chiffres. Compter les bonnes reponses seules l'aurait
     valide."""
-    code, message = verdict(registre=True, corrompues=1, justes=3, total=3)
+    code, message = verdict(
+        registre=True, corrompues=1, justes=3, total=3, divergentes=3
+    )
     assert code == 1
     assert "corruption" in message
 
@@ -77,13 +81,17 @@ def test_la_corruption_est_refusee_meme_avec_des_reponses_justes():
 def test_un_tag_propre_mais_ignorant_est_refuse():
     """Zero sonde juste sur trois questions du domaine signale un adaptateur
     non applique -- le tag servirait la base sous un autre nom."""
-    code, message = verdict(registre=True, corrompues=0, justes=0, total=3)
+    code, message = verdict(
+        registre=True, corrompues=0, justes=0, total=3, divergentes=3
+    )
     assert code == 1
     assert "ne sait rien" in message
 
 
 def test_le_cas_sain_passe():
-    code, message = verdict(registre=True, corrompues=0, justes=2, total=3)
+    code, message = verdict(
+        registre=True, corrompues=0, justes=2, total=3, divergentes=2
+    )
     assert code == 0
     assert message.startswith("GO")
 
@@ -93,5 +101,51 @@ def test_une_seule_sonde_juste_suffit_a_passer(justes):
     """Le seuil est volontairement bas : cette sonde valide un DEPLOIEMENT, pas
     la qualite d'un modele. Exiger 3/3 la rendrait rouge sur une reformulation
     heureuse, et quelqu'un finirait par la desactiver."""
-    code, _ = verdict(registre=True, corrompues=0, justes=justes, total=3)
+    code, _ = verdict(
+        registre=True, corrompues=0, justes=justes, total=3, divergentes=1
+    )
     assert code == 0
+
+
+# ---------------------------------------------------------------------------
+# L'axe divergence -- celui qui manquait, et que la sonde n'avait donc pas
+# mesure lors de son premier GO en production.
+# ---------------------------------------------------------------------------
+
+
+def test_un_adaptateur_inerte_est_refuse():
+    """LE test qui manquait le 2026-09-10. La sonde avait rendu GO sur trois
+    reponses justes -- or la base repond juste aux memes questions. Un
+    adaptateur ignore par Ollama aurait donc passe, et la prod aurait servi la
+    base sous le nom du fine-tune."""
+    code, message = verdict(
+        registre=True, corrompues=0, justes=3, total=3, divergentes=0
+    )
+    assert code == 1
+    assert "base sous un autre nom" in message
+
+
+def test_une_seule_divergence_suffit_a_prouver_que_l_adaptateur_agit():
+    """Les deux tags sont interroges au meme decodage : a modele identique, la
+    reponse est identique. Une seule divergence n'est donc pas du bruit."""
+    code, _ = verdict(registre=True, corrompues=0, justes=1, total=3, divergentes=1)
+    assert code == 0
+
+
+def test_la_divergence_ne_sauve_pas_un_tag_corrompu():
+    """Le charabia de juillet divergeait evidemment de la base. L'ordre des
+    controles compte : la corruption est refusee AVANT que la divergence ne
+    puisse la faire passer pour un adaptateur actif."""
+    code, message = verdict(
+        registre=True, corrompues=2, justes=0, total=3, divergentes=3
+    )
+    assert code == 1
+    assert "corruption" in message
+
+
+def test_l_axe_divergence_est_obligatoire():
+    """Sans valeur par defaut : c'est par omission que ce controle manquait, et
+    un parametre optionnel laisserait le trou grand ouvert pour le prochain
+    appelant."""
+    with pytest.raises(TypeError):
+        verdict(registre=True, corrompues=0, justes=3, total=3)

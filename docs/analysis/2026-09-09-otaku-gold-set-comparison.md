@@ -94,8 +94,24 @@ directions, sont désormais des tests de non-régression.
 | réponses corrompues | 0/77 | 0/77 |
 
 Le fine-tune répond **3,7 fois plus court**, en prose nue : ni gras, ni listes,
-là où la base en met dans 97 % et 84 % des cas. C'est un vrai acquis —
-l'entraînement a bien transmis un registre, et il le transmet de façon fiable.
+là où la base en met dans 97 % et 84 % des cas.
+
+⚠️ **Mais ce chiffre dépend du plafond de jetons, et ce n'est pas dit assez
+haut ci-dessus.** La comparaison est équitable — les deux modèles ont été
+mesurés à `num_predict=200`, donc l'écart entre eux est réel. Ce qui ne suit
+pas, c'est la généralisation « le fine-tune est bref ». Mesure du 2026-09-10 en
+production, avec un autre plafond : sur « Qui est Fremy Speeddraw ? », le
+fine-tune a rendu **1407 caractères avec des titres markdown** (`## Fremy
+Speeddraw`, `### Identité et surnom`) quand la base en rendait 926. La brièveté
+n'est donc pas une propriété du modèle indépendante du cadrage ; c'est ce qu'il
+fait **sous ce plafond-là**, et l'écart de style y est probablement une course
+à la troncature plus qu'un registre appris.
+
+Ce que cette même mesure a confirmé, en revanche, et qui ne dépend d'aucun
+plafond : sur cette question le fine-tune a **inventé avec aplomb** (Fremy
+Speeddraw attribuée à *Blast of Tempest* de Yuu Watase — c'est *Rokka no
+Yuusha*) là où la base **a dit ne pas connaître le nom**. C'est l'écart de
+0,471 contre 0,340 vu de près.
 
 **Et le gabarit n'est pas où on le croyait.** L'hypothèse de travail était que
 le fine-tune récite la charpente du corpus synthétique. La mesure dit l'inverse :

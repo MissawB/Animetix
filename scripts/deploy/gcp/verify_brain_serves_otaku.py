@@ -34,7 +34,7 @@ import urllib.request
 # et ce script peut etre lance depuis n'importe ou.
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "training"))
 
-from evaluate_otaku_adapter import detect_corruption  # noqa: E402
+from evaluate_otaku_adapter import count_divergences, detect_corruption  # noqa: E402
 
 # Trois questions du domaine, a reponse connue. La premiere est celle sur
 # laquelle juillet a echoue : elle reste en tete, comme temoin.
@@ -55,11 +55,20 @@ def tag_est_registre(sante: dict, tag: str) -> bool:
     return any(m.get("name") == tag for m in sante.get("models", []))
 
 
-def verdict(registre: bool, corrompues: int, justes: int, total: int):
-    """(code de sortie, message). Les deux axes doivent passer.
+def verdict(registre: bool, corrompues: int, justes: int, total: int, divergentes: int):
+    """(code de sortie, message). Les TROIS axes doivent passer.
 
     Un tag absent est un ECHEC DUR : rien d'autre n'a de sens a mesurer, et
     c'est la panne qui a dure six semaines sans etre vue.
+
+    `divergentes` est OBLIGATOIRE, sans valeur par defaut -- exactement la
+    regle que `evaluate_otaku_adapter.verdict` s'est donnee, et pour la meme
+    raison : un parametre optionnel laisse le trou grand ouvert pour tout
+    appelant qui l'oublie, et c'est precisement par omission que ce controle
+    manquait. La premiere version de ce fichier ne l'avait pas, et son GO du
+    2026-09-10 reposait donc sur « les reponses sont justes » -- alors que la
+    base repond juste aussi. Il a fallu comparer les deux tags A LA MAIN pour
+    constater que l'adaptateur agissait vraiment.
     """
     if not registre:
         return 1, (
@@ -73,13 +82,23 @@ def verdict(registre: bool, corrompues: int, justes: int, total: int):
             "corruption (chiffres colles aux mots). Servir ce tag livrerait du "
             "charabia en HTTP 200, donc invisible depuis les sondes."
         )
+    if divergentes <= 0:
+        return 1, (
+            "NO-GO : le tag repond EXACTEMENT comme la base sur toutes les "
+            "sondes (0 divergence). Deux causes, deux enquetes opposees : soit "
+            "l'adaptateur est inerte, soit Ollama l'ignore (`ollama show "
+            "<tag> --modelfile` doit porter ADAPTER). Dans les deux cas, "
+            "servir ce tag reviendrait a servir la base sous un autre nom."
+        )
     if justes == 0:
         return 1, (
-            f"NO-GO : 0/{total} sondes correctes. Le tag repond proprement mais "
-            "ne sait rien du domaine -- verifier que l'adaptateur est bien "
-            "applique (`ollama show <tag> --modelfile` doit porter ADAPTER)."
+            f"NO-GO : 0/{total} sondes correctes. Le tag repond proprement et "
+            "differemment de la base, mais ne sait rien du domaine."
         )
-    return 0, f"GO : tag enregistre, 0 corruption, {justes}/{total} sondes justes."
+    return 0, (
+        f"GO : tag enregistre, 0 corruption, {divergentes}/{total} sondes ou "
+        f"l'adaptateur change la reponse, {justes}/{total} sondes justes."
+    )
 
 
 def _demande(base_url: str, cle: str, modele: str, prompt: str) -> str:
@@ -101,6 +120,15 @@ def main(argv=None) -> int:
     p.add_argument("--base-url", required=True)
     p.add_argument("--api-key", required=True)
     p.add_argument("--tag", default="otaku-qwen3.8:27b")
+    p.add_argument(
+        "--stock-tag",
+        default="qwen3.8:27b",
+        help=(
+            "le tag de BASE, interroge sur les memes sondes pour mesurer que "
+            "l'adaptateur change quelque chose. Sans lui, un adaptateur inerte "
+            "passerait : la base repond juste aux memes questions."
+        ),
+    )
     args = p.parse_args(argv)
 
     requete = urllib.request.Request(f"{args.base_url}/health")
@@ -112,18 +140,33 @@ def main(argv=None) -> int:
     print(f"tags annonces : {noms}")
     print(f"tag attendu   : {args.tag} -> {'PRESENT' if registre else 'ABSENT'}")
 
-    corrompues = justes = 0
+    corrompues = justes = divergentes = 0
     if registre:
+        reponses_ft, reponses_base = [], []
         for prompt, attendu in SONDES:
             reponse = _demande(args.base_url, args.api_key, args.tag, prompt)
+            # La base est interrogee sur la MEME sonde, juste apres. Sur une
+            # carte de 22 Gio, cela force Ollama a echanger les deux modeles de
+            # 17,7 Gio a chaque question : la sonde est lente par construction,
+            # et c'est le prix de la seule mesure qui distingue un adaptateur
+            # actif d'un adaptateur ignore.
+            temoin = _demande(args.base_url, args.api_key, args.stock_tag, prompt)
+            reponses_ft.append(reponse)
+            reponses_base.append(temoin)
             motifs = detect_corruption(reponse)
             corrompues += bool(motifs)
             juste = attendu in reponse.lower()
             justes += juste
             print(f"\n  {prompt}\n    -> {reponse[:160]}")
             print(f"       juste={juste} corruption={motifs or 'aucune'}")
+            print(f"       base -> {temoin[:120]}")
+        divergentes = count_divergences(reponses_base, reponses_ft)
+        print(
+            f"\ndivergence : {divergentes}/{len(SONDES)} sondes ou l'adaptateur "
+            "change la reponse"
+        )
 
-    code, message = verdict(registre, corrompues, justes, len(SONDES))
+    code, message = verdict(registre, corrompues, justes, len(SONDES), divergentes)
     print(f"\n{message}")
     return code
 
