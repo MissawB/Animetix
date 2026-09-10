@@ -28,7 +28,7 @@ psycopg2-binary 2.9.12, Cloud Run, Secret Manager.
 - **Ne jamais viser le projet Neon de dev** (`ep-orange-cell-anis8rmr`,
   us-east-1, schéma figé à 0043).
 - Ancres de parité, non négociables : `VectorRecord` **CCIP 16 221**,
-  **CLIP 9 165** ; `django_migrations` au maximum à **0067**.
+  **CLIP 9 165** ; `django_migrations` au maximum à **0066** (mesure ; 0067 existe dans le dépôt mais n'est pas déployée).
 - Toute restauration s'exécute avec `ON_ERROR_STOP=1`. Une seule erreur
   arrête tout.
 - Compte de service Cloud SQL :
@@ -310,7 +310,7 @@ Attendu : la collection CCIP à **16 221** et la CLIP à **9 165**.
 psql "$NEON_BRANCH_URL" -c "SELECT max(name) FROM django_migrations WHERE app='animetix';"
 ```
 
-Attendu : une entrée **0067**.
+Attendu : **0066_suwayomi_catalog**. 0067 existe dans le dépôt mais n'a jamais été appliquée, et l'image servie ne la contient pas.
 
 ```bash
 psql "$NEON_BRANCH_URL" -c "

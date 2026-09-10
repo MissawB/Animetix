@@ -107,7 +107,7 @@ Fenêtre nocturne, après le job hebdomadaire de 05:00 le lundi.
 5. **Contrôler la parité sur la branche**, avant toute bascule :
    - nombre de lignes par table, des deux côtés ;
    - `VectorRecord` par collection : **CCIP 16 221**, **CLIP 9 165** ;
-   - `django_migrations` au maximum à **0067** ;
+   - `django_migrations` au maximum à **0066** (mesure ; 0067 existe dans le dépôt mais n'est pas déployée) ;
    - `manage.py migrate --check` ne doit rien avoir à faire ;
    - une recherche vectorielle rend des résultats non vides.
 6. **Basculer** — nouvelle version du secret `DATABASE_URL`. Les 10
@@ -173,6 +173,64 @@ apporter a ce qui precede :
 Resultat du filtre sur le dump reel : 247 532 452 -> 247 531 703 octets,
 70 -> 67 blocs `COPY`, 87 903 -> 87 892 lignes, zero `OWNER TO`, zero
 reference `cloudsql`, zero `CREATE EXTENSION` restant.
+
+
+## Resultats mesures (2026-09-10, taches 2 a 4 executees)
+
+Projet Neon **`frosty-cloud-93307388`** cree sur `aws-eu-central-1`, plan
+Launch (dans l'organisation `org-square-field-05133017` : le compte personnel
+est en `free` avec `projects_limit: 0`, un projet cree hors organisation
+serait tombe sur le plan gratuit). PostgreSQL **15.19**, `vector 0.8.0`, base
+`animetix`, role `animetix_owner`, CU 0,25-1, suspension 5 min.
+
+### Une contrainte reseau a change la procedure
+
+Le poste de developpement **ne sort que sur le port 443**. Mesure : le 5432
+expire vers Neon eu-central-1, vers Neon us-east-1 et vers l'IP publique de
+Cloud SQL ; le 22 expire aussi ; le 443 repond en 29 ms vers le meme hote
+Neon. Le pare-feu Windows n'y est pour rien (politique sortante
+« autoriser »), le blocage est en amont.
+
+La restauration ne peut donc **pas** partir d'un poste de travail, contrairement
+a ce que dit la procedure ci-dessus. Elle passe par un **job Cloud Run**
+jetable (`scripts/deploy/gcp/neon-restore/`) qui enchaine telechargement GCS,
+filtre et `psql` dans un seul tube. Ce detour a un avantage sur la methode
+initiale : il emprunte **exactement** le chemin reseau de la production, et le
+prouve. Le SQL par HTTPS de Neon reste utilisable depuis le poste pour le DDL
+et les controles.
+
+### Ce qui a ete verifie
+
+| Controle | Resultat |
+| --- | --- |
+| Cloud Run europe-west9 vers Neon eu-central-1 | **OK**, PostgreSQL 15.19 |
+| Parite lignes dump contre Neon | **82 753 = 82 753**, 67 tables, **zero ecart** |
+| `VectorRecord` par collection | `character_ccip_space` **16 221**, `unified_clip_space` **9 165** |
+| Schema `google_ml` apres filtrage | **absent** (0) |
+| `manage.py migrate --check` (image `web:latest`, URL directe) | **sortie 0** |
+| Django a travers le **pooler** (psycopg2 + PgBouncer) | **OK** -- MediaItem 45 099, VectorRecord 25 386 |
+| Latence Cloud Run vers Neon | **230 ms pour 20 aller-retours, soit ~11,5 ms** par requete |
+
+La latence mesuree est **meilleure** que les ~15 ms supposes plus haut. Une
+page qui enchaine 20 requetes passe d'environ 20 ms de base de donnees a
+230 ms : +210 ms reels, a comparer aux 60 s de demarrage a froid du service.
+
+### Une ancre de la procedure etait fausse
+
+La procedure exigeait `django_migrations` au maximum a **0067**. C'est faux :
+la production est a **0066** (`0066_suwayomi_catalog`, 66 migrations). J'avais
+deduit l'ancre des **fichiers** du depot, pas de la base. `0067_wallet_refund_type`
+existe dans le depot mais n'a jamais ete appliquee -- et l'image `web:latest`
+servie ne la contient pas non plus, ce qui est coherent : `migrate --check`
+passe. **La bonne ancre est 0066**, et prod et image servie sont en phase.
+
+### A demonter apres la bascule
+
+- job Cloud Run `animetix-neon-restore`, `animetix-neon-check`, `animetix-neon-check-pooled`
+- image `animetix-repo/neon-restore:v1` (le registre est le poste de cout n1)
+- secrets `NEON_RESTORE_URL`, `NEON_RESTORE_POOLED_URL`
+- branche Neon `essai-migration`
+- dumps sous `gs://animetix-build-bucket/migration/`
 
 ## Dépendances non levées
 

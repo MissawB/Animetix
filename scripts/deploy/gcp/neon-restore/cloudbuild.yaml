@@ -1,0 +1,18 @@
+# Construit l'image jetable de restauration Neon.
+#
+#   gcloud builds submit scripts/deploy/gcp \
+#     --config scripts/deploy/gcp/neon-restore/cloudbuild.yaml
+#
+# L'image est temporaire : la supprimer du registre une fois la migration
+# terminee (le registre est le poste de cout n1 du projet, cf. docs/COST_AUDIT.md).
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args:
+      - build
+      - --file=neon-restore/Dockerfile
+      - --tag=europe-west9-docker.pkg.dev/$PROJECT_ID/animetix-repo/neon-restore:v1
+      - .
+images:
+  - europe-west9-docker.pkg.dev/$PROJECT_ID/animetix-repo/neon-restore:v1
+options:
+  logging: CLOUD_LOGGING_ONLY
