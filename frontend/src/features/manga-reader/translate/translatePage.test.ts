@@ -18,11 +18,15 @@ describe('translatePage', () => {
   });
 
   it('envoie les octets de la page et rend une data URL affichable', async () => {
-    vi.mocked(apiClient).mockResolvedValue({ status: 'success', image: 'QUJD' });
+    // Charge utile realiste : '/9j/' est la signature base64 d'un JPEG, et
+    // c'est ce que le backend produit vraiment (`image.save(..., "JPEG")`).
+    // L'ancienne valeur 'QUJD' encodait « ABC », donc aucune image -- et le
+    // test asservissait `data:image/png`, c'est-a-dire le defaut lui-meme.
+    vi.mocked(apiClient).mockResolvedValue({ status: 'success', image: '/9j/4AAQSkZJRg' });
 
     const result = await translatePage('blob:page-1');
 
-    expect(result).toBe('data:image/png;base64,QUJD');
+    expect(result).toBe('data:image/jpeg;base64,/9j/4AAQSkZJRg');
     const [url, options] = vi.mocked(apiClient).mock.calls[0];
     expect(url).toBe('/api/v1/labs/manga-lab/translate/');
     const body = options!.body as FormData;
@@ -87,5 +91,44 @@ describe('translatePage', () => {
     vi.mocked(apiClient).mockResolvedValue({ status: 'success' });
 
     await expect(translatePage('blob:page-1')).rejects.toThrow();
+  });
+});
+
+// --- 401/403 : l'utilisateur n'est pas (ou plus) authentifie ----------------
+//
+// `TranslateMode` masque deja le bouton pour un anonyme CONFIRME. Reste une
+// fenetre etroite mais reelle : pendant la resolution Firebase
+// (`isAuthLoading`), le bouton EST affiche pour ne pas clignoter chez les
+// connectes. Un clic dans cet intervalle -- ou apres une session expiree --
+// part en 401/403, et tombait dans l'echec generique « quelque chose s'est
+// mal passe ».
+//
+// C'est faux et inutile : la cause est connue et l'action a proposer aussi,
+// se connecter. Le message existe deja (`reader.translate_login_required`),
+// il n'etait simplement jamais atteint par ce chemin.
+
+describe('translatePage — authentification', () => {
+  for (const status of [401, 403]) {
+    it(`traduit un ${status} en AuthenticationRequiredError`, async () => {
+      const { AuthenticationRequiredError } = await import('./translatePage');
+      const erreur = new Error('refus') as Error & { status?: number };
+      erreur.status = status;
+      vi.mocked(apiClient).mockRejectedValue(erreur);
+
+      await expect(translatePage('blob:page')).rejects.toBeInstanceOf(AuthenticationRequiredError);
+    });
+  }
+
+  it('laisse passer les autres codes comme de vraies pannes', async () => {
+    // Garde de direction : sans lui, traduire TOUT en « connexion requise »
+    // satisferait les deux tests ci-dessus et masquerait les vraies erreurs.
+    const { AuthenticationRequiredError } = await import('./translatePage');
+    const erreur = new Error('boum') as Error & { status?: number };
+    erreur.status = 500;
+    vi.mocked(apiClient).mockRejectedValue(erreur);
+
+    await expect(translatePage('blob:page')).rejects.not.toBeInstanceOf(
+      AuthenticationRequiredError,
+    );
   });
 });

@@ -192,3 +192,64 @@ describe('useReaderStore', () => {
     });
   });
 });
+
+// --- Les cinq setters que rien ne gardait ----------------------------------
+//
+// `setMode` etait le seul dont l'ECRITURE etait verifiee. Les cinq autres
+// appellent aussi `writePreference`, et rien ne l'exigeait : retirer cet appel
+// d'un seul d'entre eux laissait toute la suite verte, pendant que la
+// preference cessait silencieusement de survivre a la fermeture du lecteur.
+
+describe('useReaderStore — chaque setter persiste sa preference', () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  const lu = () => JSON.parse(localStorage.getItem('manga_reader_prefs') ?? '{}');
+
+  it('setReadingDirection ecrit dans le stockage', () => {
+    const { result } = renderHook(() => useReaderStore());
+    act(() => result.current.setReadingDirection('ltr'));
+    expect(lu().readingDirection).toBe('ltr');
+  });
+
+  it('setPageLayout ecrit dans le stockage', () => {
+    const { result } = renderHook(() => useReaderStore());
+    act(() => result.current.setPageLayout('double'));
+    expect(lu().pageLayout).toBe('double');
+  });
+
+  it('setSplitWidePages ecrit dans le stockage', () => {
+    const { result } = renderHook(() => useReaderStore());
+    act(() => result.current.setSplitWidePages(false));
+    expect(lu().splitWidePages).toBe(false);
+  });
+
+  it('setImageWidth ecrit dans le stockage', () => {
+    const { result } = renderHook(() => useReaderStore());
+    act(() => result.current.setImageWidth('scale-full'));
+    expect(lu().imageWidth).toBe('scale-full');
+  });
+
+  it('setGapSize ecrit dans le stockage', () => {
+    const { result } = renderHook(() => useReaderStore());
+    act(() => result.current.setGapSize('medium'));
+    expect(lu().gapSize).toBe('medium');
+  });
+
+  it('les etats de SESSION ne sont jamais persistes', () => {
+    // `pages`, `currentPageIndex` et consorts decrivent une lecture en cours,
+    // pas une preference : les ecrire ferait rouvrir le lecteur sur les pages
+    // d'un autre chapitre, ou sur un index qui n'existe plus.
+    const { result } = renderHook(() => useReaderStore());
+    act(() => {
+      result.current.setPages([
+        { url: '/p1.png', index: 0 },
+        { url: '/p2.png', index: 1 },
+      ]);
+      result.current.setCurrentPageIndex(1);
+    });
+    expect(lu().pages).toBeUndefined();
+    expect(lu().currentPageIndex).toBeUndefined();
+  });
+});

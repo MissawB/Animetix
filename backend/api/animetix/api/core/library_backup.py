@@ -6,6 +6,8 @@ l'alimente jamais — elle s'en sert comme proxy de sources. Ce qu'on sauvegarde
 c'est la bibliothèque de l'utilisateur dans la base de l'application.
 """
 
+import logging
+
 from adapters.persistence.suwayomi_adapter import SuwayomiUnavailableError
 from django.db import transaction
 from django.db.models import Q
@@ -22,6 +24,8 @@ from .library_coercion import (
     _to_int,
 )
 from .library_progress import apply_chapter_progress
+
+logger = logging.getLogger("animetix.library.backup")
 
 FORMAT = "animetix-manga-library"
 VERSION = 1
@@ -121,9 +125,17 @@ class LibraryExportView(APIView):
         identities = {}
         try:
             identities = _suwayomi_identities(list(suwayomi_ids.values()))
-        except SuwayomiUnavailableError:
+        except SuwayomiUnavailableError as exc:
             # Le fichier reste utilisable pour restaurer CETTE instance, ce qui
             # est le cas d'usage principal. Il s'annonce simplement non portable.
+            #
+            # Journalise depuis le 2026-09-08 : le drapeau `portable` dit QUE le
+            # fichier est diminué, jamais POURQUOI. Sans cette trace, un export
+            # non portable est indiscernable d'un export normal côté serveur.
+            logger.warning(
+                "Export non portable : Suwayomi injoignable, les identités "
+                f"d'œuvres n'ont pas pu être résolues ({exc})"
+            )
             portable = False
 
         works = []
@@ -310,7 +322,18 @@ class LibraryImportView(APIView):
                     local_by_id.setdefault(suwayomi_id, []).append((source_id, manga))
             try:
                 identities = _suwayomi_identities(list(local_by_id.keys()))
-            except SuwayomiUnavailableError:
+            except SuwayomiUnavailableError as exc:
+                # Degradation SILENCIEUSE jusqu'au 2026-09-08 : sans identités,
+                # la résolution portable ne rend plus rien, les œuvres tombent
+                # dans `skipped`, et le corps de réponse est EXACTEMENT le même
+                # que pour une œuvre réellement introuvable. Les deux causes
+                # demandent pourtant des actions opposées — rallumer Suwayomi
+                # d'un côté, renoncer de l'autre.
+                logger.warning(
+                    "Résolution portable indisponible pendant la restauration "
+                    f"(Suwayomi injoignable) : les œuvres non résolues par "
+                    f"external_id local seront ignorées ({exc})"
+                )
                 identities = {}
             for suwayomi_id, entries in local_by_id.items():
                 identity = identities.get(suwayomi_id) or {}

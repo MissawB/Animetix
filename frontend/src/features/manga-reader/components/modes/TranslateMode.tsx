@@ -5,10 +5,12 @@ import {
   translatePage,
   TranslationUnavailableError,
   InsufficientBalanceError,
+  AuthenticationRequiredError,
 } from '../../translate/translatePage';
 import { useAuthStore } from '../../../../store/authStore';
 
-type TranslationStatus = 'idle' | 'working' | 'unavailable' | 'failed' | 'insufficient_balance';
+type TranslationStatus =
+  'idle' | 'working' | 'unavailable' | 'failed' | 'insufficient_balance' | 'login_required';
 
 // Reflet exact de `FEATURE_BX_COSTS['manga_translate']` (backend/core/domain/
 // services/berrix_economy.py) : annoncer le coût AVANT le clic, comme
@@ -31,6 +33,14 @@ export const TranslateMode = () => {
   // visiteur dont on sait déjà qu'il est anonyme.
   const isAuthLoading = useAuthStore((s) => s.isLoading);
   const walletBalance = useAuthStore((s) => s.user?.wallet_balance ?? 0);
+  // Le solde affiché ci-dessous vient du profil, qui ne se rafraîchit pas tout
+  // seul : les chemins qui CRÉDITENT des Bx (`PassiveAdMiner`,
+  // `PowerStationPage`, `PricingPage`) appellent tous `refetchUser`, ceux qui
+  // en DÉBITENT ne l'appelaient nulle part. Ce composant affiche le solde ET
+  // le compare au coût — sans ce rappel, il annonce encore l'ancien montant
+  // après un paiement, et peut laisser croire qu'une nouvelle traduction est
+  // payable alors qu'elle ne l'est plus.
+  const refetchUser = useAuthStore((s) => s.refetchUser);
 
   const [translated, setTranslated] = useState<string | null>(null);
   const [status, setStatus] = useState<TranslationStatus>('idle');
@@ -67,6 +77,9 @@ export const TranslateMode = () => {
       if (current.pages[current.currentPageIndex]?.url !== requested) return;
       setTranslated(dataUrl);
       setStatus('idle');
+      // Uniquement sur SUCCÈS : c'est le seul cas où des Bx ont été débités.
+      // Rafraîchir aussi sur échec ajouterait une requête pour rien.
+      void refetchUser();
     } catch (error) {
       // `TranslationUnavailableError` : le brain GPU qui sert cette capacité
       // n'est pas démarré — état normal en développement, pas une panne.
@@ -77,6 +90,12 @@ export const TranslateMode = () => {
         setStatus('unavailable');
       } else if (error instanceof InsufficientBalanceError) {
         setStatus('insufficient_balance');
+      } else if (error instanceof AuthenticationRequiredError) {
+        // Le bouton reste affiché pendant la résolution Firebase (pour ne pas
+        // clignoter chez les connectés) : un clic anonyme dans cette fenêtre,
+        // ou après expiration de session, arrive ici. La cause est connue,
+        // donc on la dit plutôt que « la traduction a échoué ».
+        setStatus('login_required');
       } else {
         setStatus('failed');
       }
@@ -109,7 +128,9 @@ export const TranslateMode = () => {
               disabled={status === 'working'}
               className="px-6 py-2.5 rounded-xl bg-anime-accent text-surface-text text-xs font-black uppercase tracking-widest transition-all disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {t('reader.translate_action', 'Traduire cette page')}
+              {status === 'working'
+                ? t('reader.translate_working', 'Traduction en cours…')
+                : t('reader.translate_action', 'Traduire cette page')}
             </button>
 
             {translated && (
@@ -140,6 +161,21 @@ export const TranslateMode = () => {
         </>
       ) : (
         <p className="mt-8 text-sm text-surface-muted italic">
+          {t('reader.translate_login_required', 'Connexion requise pour traduire cette page.')}
+        </p>
+      )}
+
+      {status === 'working' && (
+        <p className="mt-4 text-sm text-surface-muted italic">
+          {t(
+            'reader.translate_working_hint',
+            'Chaque bulle est traduite séparément : comptez quelques dizaines de secondes.',
+          )}
+        </p>
+      )}
+
+      {status === 'login_required' && (
+        <p className="mt-4 text-sm text-surface-muted italic">
           {t('reader.translate_login_required', 'Connexion requise pour traduire cette page.')}
         </p>
       )}

@@ -1205,3 +1205,77 @@ def test_import_reuses_an_existing_category_with_stray_whitespace(library):
     assert res.status_code == 200
     names = list(MangaCategory.objects.filter(user=user).values_list("name", flat=True))
     assert names == [" À lire "]  # réutilisée telle quelle, jamais dupliquée
+
+
+# --- Les deux avalements de `SuwayomiUnavailableError` doivent laisser une trace
+#
+# `library_backup.py` n'avait AUCUN logger. Ses deux `except
+# SuwayomiUnavailableError` degradaient donc en silence :
+#
+#  - a l'export, `portable = False` -- l'utilisateur le voit au moins dans le
+#    fichier produit, mais rien ne dit POURQUOI ;
+#  - a la restauration, `identities = {}` -- la resolution par identite
+#    portable ne rend plus rien, les oeuvres tombent dans `skipped`, et
+#    absolument rien n'explique la difference entre « source injoignable » et
+#    « oeuvre reellement introuvable ». Ces deux causes menent au meme corps de
+#    reponse.
+#
+# C'est le meme defaut que partout ailleurs dans ce depot : une degradation
+# invisible qui se lit comme un fonctionnement normal.
+
+
+def test_export_says_why_the_file_is_not_portable(library):
+    """On asserte sur le logger DU MODULE, pas via `caplog` : le logger
+    `animetix` porte `propagate: False` dans les reglages Django, donc ses
+    enregistrements n'atteignent jamais le handler que `caplog` pose sur la
+    racine. Un test ecrit avec `caplog` echouerait ici pour une raison qui
+    n'est pas celle qu'il mesure."""
+    from adapters.persistence.suwayomi_adapter import SuwayomiUnavailableError
+    from animetix.api.core import library_backup
+
+    client, _user, _manga, _chapter = library
+
+    with (
+        patch(
+            "animetix.api.core.library_backup._suwayomi_identities",
+            side_effect=SuwayomiUnavailableError("down"),
+        ),
+        patch.object(library_backup.logger, "warning") as warn,
+    ):
+        res = client.get(reverse("api_library_export"))
+
+    assert res.status_code == 200
+    assert warn.called, "la non-portabilite n'a laisse aucune trace"
+    assert "portable" in " ".join(str(c) for c in warn.call_args_list).lower()
+
+
+def test_restore_says_why_portable_resolution_yielded_nothing(library):
+    """Sans cette trace, « source injoignable » et « oeuvre introuvable »
+    rendent exactement le meme corps de reponse."""
+    from adapters.persistence.suwayomi_adapter import SuwayomiUnavailableError
+
+    client, _user, _manga, _chapter = library
+    FavoriteManga.objects.all().delete()
+    orphan = dict(NARUTO)
+    orphan.update(
+        external_id="suwayomi:1:404",
+        source_id="1",
+        url="/nulle-part/",
+        title="Introuvable",
+    )
+
+    from animetix.api.core import library_backup
+
+    with (
+        patch(
+            "animetix.api.core.library_backup._suwayomi_identities",
+            side_effect=SuwayomiUnavailableError("down"),
+        ),
+        patch.object(library_backup.logger, "warning") as warn,
+    ):
+        client.post(
+            reverse("api_library_import"), _file([NARUTO, orphan]), format="json"
+        )
+
+    assert warn.called, "la degradation de la resolution portable est silencieuse"
+    assert "suwayomi" in " ".join(str(c) for c in warn.call_args_list).lower()

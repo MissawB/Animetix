@@ -282,7 +282,9 @@ Animetix is a solo research project, and parts of it are ahead of others. This s
 * Self-Evolving Compiler (only three hardcoded kernels are reachable; the LLM path is not wired to the UI)
 * Vision Quest (the game route resolves the wrong service)
 
-A concrete cause is known for part of that list, and is *not* yet fixed: four upload call sites (`VideoLabPage`, `SpatialLabPage` twice, `SoundscapeLabPage`, `MangaVoicePage`) post a `FormData` without the client's `isFormData` flag, so the request goes out as `Content-Type: application/json`, the browser cannot add the multipart boundary, and Django receives an empty file — a systematic 400. The fix is one word per call site. Nothing here has been re-verified against a live GPU backend, so this list is deliberately left as-is rather than rewritten optimistically.
+A concrete cause was known for part of that list, and **was fixed on 2026-09-08** (deployed): five upload call sites (`VideoLabPage`, `SpatialLabPage` twice, `SoundscapeLabPage`, `MangaVoicePage`) posted a `FormData` without the client's `isFormData` flag, so the request went out as `Content-Type: application/json`, the browser could not add the multipart boundary, and Django received an empty file — a systematic 400. It was fixed **at the source rather than one word per call site**: `apiClient` now inspects the body (`body instanceof FormData`) in addition to the flag, because forgetting that flag is a silent fault and it had already been made on five of the six call sites that send a file.
+
+**That does not mean these labs now work.** The fix removes one systematic cause; each lab also depends on GPU services, and **none of this has been re-verified against a live backend**. The list above is therefore deliberately left as-is rather than rewritten optimistically — re-verification, not the fix, is what would justify editing it.
 
 **Implemented but dormant:**
 

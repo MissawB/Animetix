@@ -1968,6 +1968,7 @@
       "guide_source_title": "The Source:",
       "guide_synthesis_desc": "Type text (10 to 500 characters) and generate: the AI reads it with the chosen voice timbre, then you listen to the result.",
       "guide_synthesis_title": "The Synthesis:",
+      "guide_title": "Voice Forge Guide",
       "ingest_actor_name": "Actor's Name",
       "ingest_cancel": "Cancel",
       "ingest_desc_label": "Definition / Description (optional)",
@@ -1993,6 +1994,7 @@
       "recording_stop_aria": "Stop recording",
       "recording_voice_label": "Voice: {{name}}",
       "recording_voice_of": "Voice of {{name}}",
+      "result_play_aria": "Play the result",
       "result_ready": "RESULT READY!",
       "result_success": "Your voice has been successfully synthesized.",
       "search_aria": "Search for a seiyuu or a character",
@@ -2065,7 +2067,9 @@
       "guide_footer_2": "The C code shown on the left is illustrative — the actual mechanism is dynamic generation of Numpy/Numba kernels by the singularity-lab API.",
       "guide_result_desc": "The right panel displays compilation status, validation test output, and generated code signature. This action consumes Berrix.",
       "guide_result_title": "The Result:",
+      "submit_btn": "RUN OPTIMISATION",
       "subtitle": "Real-time optimization of semantic microcode via SOTA 2035 JIT compilation.",
+      "target_function": "Target Function",
       "waiting_deploy": "Awaiting deployment"
     },
     "counterfactual_simulator": {
@@ -2178,6 +2182,9 @@
       "btn_sdk_vr": "ACCESS VR SDK",
       "complexity": "Complexity",
       "download_format_note": "Download your models in .PLY or .USDZ format for external viewing.",
+      "export_vr": "Export to VR",
+      "gallery_title_part1": "Gallery of",
+      "gallery_title_part2": "Dioramas",
       "no_creations_desc": "You have not generated any dioramas in the Nexus yet.",
       "no_creations_title": "No creations found",
       "search_aria": "Search for a reconstruction",
@@ -2213,6 +2220,8 @@
       "year": "Year"
     },
     "liquid_nn": {
+      "activation_label": "Activation",
+      "cluster_sync": "Synchronising the neuromorphic cluster...",
       "comparison_note": "Unlike standard networks, LNNs process data as a continuous stream, allowing dynamic adaptation to the temporal variability of Animetix's multimodal signals.",
       "explainer_text_card1": "Think of this as a brain that flows. Unlike standard AI that processes information in rigid steps, Liquid Neural Networks adapt on the fly to incoming data, just like biological neurons.",
       "explainer_text_card2": "This flexibility makes them perfect for analyzing data that changes over time, like video streams or sensors, ensuring consistent and stable performance even when input is noisy or unpredictable.",
@@ -2226,11 +2235,14 @@
       "guide_signal_title": "The Signal:",
       "guide_step_desc": "The dt slider adjusts simulation granularity. A small step yields more precise curves, a large step speeds up calculation at the cost of precision.",
       "guide_step_title": "The Time Step:",
+      "neuron_label": "Neuron {{num}}",
       "protocol_text": "Integration Protocol: The state dynamics are solved using a Runge-Kutta 4th order (RK4) numerical integrator, mapping continuous input signals to neural activations.",
       "solver_note": "Le solveur utilise une intégration numérique de Runge-Kutta d'ordre 4 (RK4) pour garantir la stabilité des états neuronaux même avec des pas temporels (dt) élevés.",
       "subtitle": "Neuromorphic Engineering",
       "system_resolves": "The system resolves:",
       "system_settings": "System Settings",
+      "time_label": "Time (s)",
+      "time_step": "Time step (dt)",
       "title": "Liquid Neural Networks",
       "trigger_integration": "TRIGGER INTEGRATION"
     },
@@ -2253,6 +2265,7 @@
       "guide_translator_desc": "Choose a target language and the page is translated directly inside the bubbles. Compare versions with the Original, Clean, and Translated tabs.",
       "guide_translator_title": "Auto-Translator:",
       "import_aria": "Import a manga page",
+      "insufficient_balance": "Insufficient Berrix balance for this operation.",
       "lang_de": "German",
       "lang_en": "English",
       "lang_es": "Spanish",
@@ -2328,18 +2341,29 @@
       "try_another_term": "Try another search term"
     },
     "offline_manga": {
+      "btn_clear_queue": "Clear",
       "btn_delete": "Delete",
       "btn_explore": "Browse mangas",
+      "btn_pause": "Pause",
       "btn_read": "Read",
+      "btn_resume": "Resume",
+      "btn_retry": "Retry",
       "clear_all": "Clear all",
       "clear_all_confirm": "Are you sure you want to delete all downloaded chapters?",
       "empty_subtitle": "Browse the catalog to download chapters and read them without an internet connection.",
       "empty_title": "No downloaded chapters",
       "item_date": "Downloaded on {{date}}",
       "item_pages": "{{count}} pages",
+      "queue_failed_title": "Failed ({{count}})",
+      "queue_pending": "Pending",
+      "queue_progress": "{{percent}}%",
+      "queue_waiting_title": "Waiting ({{count}})",
+      "quota_body": "{{count}} chapters are queued. Free up space — delete downloaded chapters below — then resume the download.",
+      "quota_title": "Storage full",
       "stats_chapters": "Downloaded chapters",
       "stats_storage": "Disk space used",
       "subtitle": "Local storage manager & Offline reading",
+      "system_init": "Initialising the system...",
       "title": "Offline Manga"
     },
     "plasticity": {
@@ -2434,8 +2458,10 @@
       "guide_title": "Soundscape Guide",
       "guide_video_desc": "Load a silent or poorly soundtracked video clip. This is the only thing to provide: no prompt to write.",
       "guide_video_title": "The Video:",
+      "how_title": "How it works",
       "load_video": "LOAD VIDEO",
       "no_video": "No video source",
+      "no_video_hint": "Load a video clip from the left panel: the AI will infer its soundscape.",
       "orchestrator_title": "Audio Orchestrator",
       "ost_synced": "Synced OST",
       "ready_generation": "Ready for generation",
@@ -2736,6 +2762,9 @@
     "title": "Hybrid Control"
   },
   "reader": {
+    "mode_traditional": "Traditional",
+    "mode_translate": "Translation",
+    "mode_webtoon": "Webtoon",
     "translate_action": "Translate this page",
     "translate_balance": "Balance: {{balance}} Bx",
     "translate_cost": "Cost: {{cost}} Bx",
@@ -2743,7 +2772,9 @@
     "translate_insufficient_balance": "Insufficient Berrix balance: translation costs {{cost}} Bx.",
     "translate_login_required": "Login required to translate this page.",
     "translate_original": "Show the original",
-    "translate_unavailable": "Translation is unavailable right now."
+    "translate_unavailable": "Translation is unavailable right now.",
+    "translate_working": "Translation in progress…",
+    "translate_working_hint": "Each bubble is translated separately: expect a few tens of seconds."
   },
   "search": {
     "image_search_hint": "Search by image",
@@ -3204,8 +3235,7 @@
       "subtitle": "One target, multiple ways to find it.",
       "title": "DAILY CHALLENGES"
     }
-  }
-,
+  },
   "seo": {
     "_fallback": {
       "default": "Animetix explores Japanese animation through games, a knowledge graph and open artificial intelligence.",
