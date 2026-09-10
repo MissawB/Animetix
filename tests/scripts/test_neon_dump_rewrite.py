@@ -152,3 +152,38 @@ def test_main_preserves_line_endings_byte_for_byte(tmp_path):
             check=True,
         )
     assert out.stdout == expected
+
+
+def test_iter_rewrite_streams_without_buffering_everything():
+    """Le job Cloud Run enchaine telechargement | filtre | psql en tube.
+
+    Si le filtre accumulait les 236 Mio en liste, il faudrait dimensionner le
+    job sur la taille du dump. Un generateur rend la memoire constante.
+    """
+    from scripts.deploy.gcp.neon_dump_rewrite import iter_rewrite
+
+    def source():
+        yield "CREATE TABLE public.t (id integer);\n"
+        yield "ALTER TABLE public.t OWNER TO postgres;\n"
+        yield "COPY public.t (id) FROM stdin;\n"
+        yield "1\n"
+        yield "\.\n"
+
+    stats = {}
+    gen = iter_rewrite(source(), stats)
+    # consommation paresseuse : la premiere ligne sort sans lire toute la source
+    assert next(gen) == "CREATE TABLE public.t (id integer);\n"
+    assert list(gen) == [
+        "COPY public.t (id) FROM stdin;\n",
+        "1\n",
+        "\.\n",
+    ]
+    assert stats["dropped"] == 1
+
+
+def test_iter_rewrite_still_raises_on_truncated_copy_block():
+    from scripts.deploy.gcp.neon_dump_rewrite import iter_rewrite
+
+    src = ["COPY public.t (id) FROM stdin;\n", "1\n"]  # jamais ferme par \.
+    with pytest.raises(ValueError, match="tronque"):
+        list(iter_rewrite(src, {}))

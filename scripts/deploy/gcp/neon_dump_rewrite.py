@@ -22,7 +22,7 @@ from __future__ import annotations
 import io
 import re
 import sys
-from typing import Iterable, Optional
+from typing import Iterable, Iterator, Optional
 
 _DROP = re.compile(
     r"^\s*(?:"
@@ -57,19 +57,26 @@ def rewrite_line(line: str) -> Optional[str]:
     return None if _DROP.match(line) else line
 
 
-def rewrite_dump(lines: Iterable[str]) -> tuple[list[str], int]:
-    """Filtre un dump entier en respectant les blocs de donnees.
+def iter_rewrite(lines: Iterable[str], stats: Optional[dict] = None) -> Iterator[str]:
+    """Filtre un dump **en flux**, en respectant les blocs de donnees.
 
-    Renvoie ``(lignes_conservees, nombre_de_lignes_retirees)``.
+    Rend les lignes conservees une par une et renseigne ``stats['dropped']``
+    au fur et a mesure. Le job Cloud Run enchaine telechargement, filtre et
+    ``psql`` dans un seul tube : sans generateur, il faudrait dimensionner sa
+    memoire sur la taille du dump (236 Mio, et ca ne fera que croitre).
     """
-    kept: list[str] = []
     dropped = 0
     in_copy = False
     skipping_copy: Optional[str] = None  # nom du bloc COPY en cours de rejet
 
+    if stats is None:
+        stats = {}
+    stats["dropped"] = 0
+
     for line in lines:
         if skipping_copy is not None:
             dropped += 1
+            stats["dropped"] = dropped
             if line.rstrip("\r\n") == "\\.":
                 skipping_copy = None
             elif line.strip():
@@ -83,7 +90,7 @@ def rewrite_dump(lines: Iterable[str]) -> tuple[list[str], int]:
         if in_copy:
             # Dans un bloc de donnees : rien n'est filtre, jamais. Seul un
             # `\.` seul sur sa ligne le termine.
-            kept.append(line)
+            yield line
             if line.rstrip("\r\n") == "\\.":
                 in_copy = False
             continue
@@ -95,16 +102,18 @@ def rewrite_dump(lines: Iterable[str]) -> tuple[list[str], int]:
             if schema in _DROP_SCHEMAS:
                 skipping_copy = target
                 dropped += 1
+                stats["dropped"] = dropped
             else:
                 in_copy = True
-                kept.append(line)
+                yield line
             continue
 
         out = rewrite_line(line)
         if out is None:
             dropped += 1
+            stats["dropped"] = dropped
         else:
-            kept.append(out)
+            yield out
 
     if in_copy:
         raise ValueError(
@@ -112,7 +121,15 @@ def rewrite_dump(lines: Iterable[str]) -> tuple[list[str], int]:
             "l'export est incomplet, ne pas le restaurer"
         )
 
-    return kept, dropped
+
+def rewrite_dump(lines: Iterable[str]) -> tuple[list[str], int]:
+    """Variante non paresseuse, pour les tests et les petits dumps.
+
+    Renvoie ``(lignes_conservees, nombre_de_lignes_retirees)``.
+    """
+    stats: dict = {}
+    kept = list(iter_rewrite(lines, stats))
+    return kept, stats["dropped"]
 
 
 def main() -> int:
@@ -128,10 +145,10 @@ def main() -> int:
     stdout = io.TextIOWrapper(
         sys.stdout.buffer, encoding="utf-8", newline="", errors="surrogateescape"
     )
-    kept, dropped = rewrite_dump(stdin)
-    stdout.writelines(kept)
+    stats: dict = {}
+    stdout.writelines(iter_rewrite(stdin, stats))
     stdout.flush()
-    print(f"lignes retirees : {dropped}", file=sys.stderr)
+    print(f"lignes retirees : {stats.get('dropped', 0)}", file=sys.stderr)
     return 0
 
 
