@@ -48,10 +48,20 @@ export interface ClusterNode {
 
 export interface ClusterHealthData {
   timestamp: string;
-  global_status: 'healthy' | 'degraded' | 'critical';
+  // `unknown` : aucun noeud MESURABLE. Ni « tout va bien » ni « tout est
+  // casse » -- les deux seraient des mensonges de sens contraire. Ajoute le
+  // 2026-09-10 avec la correction cote serveur (deux noeuds sur quatre se
+  // declaraient `online` en dur, ce qui rendait `critical` inatteignable).
+  global_status: 'healthy' | 'degraded' | 'critical' | 'unknown';
   online_count: number;
+  // Denominateur des seuls noeuds mesurables : un composant sans source de
+  // telemetrie (`unconfigured`) en sort et est compte a part, plutot que
+  // d'etre pris pour sain ou pour en panne.
   total_count: number;
-  health_percentage: number;
+  unconfigured_count: number;
+  // `null` quand rien n'est mesurable : le pourcentage est RETENU, pas mis a
+  // zero. L'affichage doit donc prevoir un tiret.
+  health_percentage: number | null;
   nodes: ClusterNode[];
 }
 
@@ -107,6 +117,7 @@ export const globalStatusConfig = {
   },
   degraded: { color: 'text-amber-400', bg: 'bg-amber-500', label: 'DEGRADED', pulse: '' },
   critical: { color: 'text-red-400', bg: 'bg-red-500', label: 'CRITICAL', pulse: '' },
+  unknown: { color: 'text-surface-text/40', bg: 'bg-surface-text/20', label: 'UNKNOWN', pulse: '' },
 };
 
 export const nodeTypeIcon = {

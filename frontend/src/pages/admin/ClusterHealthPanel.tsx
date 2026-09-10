@@ -81,7 +81,10 @@ const ClusterHealthPanel: React.FC = () => {
                 {
                   online: data?.online_count,
                   total: data?.total_count,
-                  percentage: data?.health_percentage,
+                  // Un tiret, pas « null » : le serveur RETIENT le pourcentage
+                  // quand aucun noeud n'est mesurable, au lieu de rendre 0 ou
+                  // 100 qui seraient deux mensonges de sens contraire.
+                  percentage: data?.health_percentage ?? '—',
                 },
               )}
             </p>

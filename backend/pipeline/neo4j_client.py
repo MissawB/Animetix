@@ -59,6 +59,19 @@ class Neo4jManager(GraphDatabasePort):
         self._password = password or NEO4J_PASSWORD
 
     @property
+    def uri(self) -> str:
+        """L'URI reellement utilisee pour se connecter.
+
+        Expose parce que le tableau de bord de sante affichait la constante
+        « bolt://localhost:7687 » quelle que soit l'instance interrogee : un
+        operateur lisait « graphe hors ligne sur localhost », concluait
+        « normal, je n'ai pas de Neo4j local » et cherchait ailleurs. C'est
+        ainsi que la disparition de l'instance Aura est passee inapercue
+        pendant sept jours.
+        """
+        return self._uri
+
+    @property
     def driver(self):
         if self._driver is None:
             try:
