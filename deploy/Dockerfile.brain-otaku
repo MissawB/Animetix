@@ -1,0 +1,111 @@
+# Image DERIVEE du brain servi, pour servir le fine-tune otaku 27B sans second GPU.
+#
+# POURQUOI ELLE EXISTE, ET POURQUOI ELLE PART D'UNE IMAGE ET NON DU SOURCE.
+# Servir `otaku-qwen3.8:27b` demandait, en theorie, de deployer le service
+# `llm` -- donc un SECOND L4, ~30-45 EUR/mois, et de rouvrir la decision
+# verrouillee du 2026-09-07. Cette image evite les trois : elle part de
+# l'image brain DEJA SERVIE et n'ajoute que les deux tags manquants. Un seul
+# GPU, un seul service, aucun cout recurrent nouveau.
+#
+# Elle part de l'image et non de `deploy/Dockerfile.brain` parce que le source
+# actuel ne cuit PLUS de serveur de modeles (« This image no longer bakes a
+# model server ») et pose `SERVES_TEXT` uniquement via `Dockerfile.llm`.
+# Reconstruire le brain depuis le source couperait donc toute generation de
+# texte -- c'est precisement ce que refuse `verify_text_serving.py`. L'image du
+# 2026-08-24 est ANTERIEURE a cette extraction : elle embarque encore Ollama et
+# ne refuse pas le texte. C'est ce qui rend l'astuce possible.
+#
+# CE QUE CA COUTE, ET IL FAUT LE DIRE : on fige la divergence entre l'image
+# servie et `main` au lieu de la resorber. Le rebuild du brain depuis le source
+# reste du, et cette image le rend un peu plus du, pas moins.
+FROM europe-west9-docker.pkg.dev/animetix/animetix-repo/brain:d4b95ecc34e4dd4870bb56b0a877812682d27bf0
+
+# Les etapes de cuisson ecrivent sous /opt et /usr/local ; l'image de base a
+# deja bascule sur `appuser`. On remonte root le temps du bake, et on redescend
+# a la fin -- sans quoi le conteneur servirait en root, ce que les autres
+# images du projet evitent toutes.
+USER root
+
+# 0.5.13 (celui de l'image de base) est ANTERIEUR a l'architecture `qwen3_5` et
+# ne charge pas qwen3.8 : sans cette mise a jour, `ollama create` echouerait.
+#
+# La note du depot deconseillait de monter de version (« plus recent = CPU
+# silencieux sur pilote 535 »). Elle est PERIMEE, et c'est mesure : le
+# 2026-09-09, le service `animetix-llm-eval` a servi qwen3.8:27b avec Ollama
+# 0.32.15 sur une L4 Cloud Run en generant en 1 a 11 secondes. Du CPU sur un
+# 27B se compterait en minutes. Le pilote de Cloud Run a bouge depuis la note.
+ARG OLLAMA_VERSION=0.32.15
+RUN curl -fsSL https://ollama.com/install.sh | OLLAMA_VERSION=${OLLAMA_VERSION} sh
+
+ARG STOCK_MODEL=qwen3.8:27b
+ARG OTAKU_MODEL=otaku-qwen3.8:27b
+ARG OTAKU_ADAPTER_REPO=MissawB/otaku-qwen38-27b-adapter
+ARG OTAKU_ADAPTER_FILE=otaku-adapter.gguf
+
+# LE CADRE EST ECRIT UNE FOIS, puis concatene des DEUX cotes -- regle reprise
+# telle quelle de `deploy/Dockerfile.llm`. Les deux Modelfiles ne doivent
+# differer QUE par la ligne ADAPTER : c'est toute la valeur du temoin. Un
+# `! grep ADAPTER` sur le tag stock refuse qu'un tag de base porte un
+# adaptateur, ce qui ferait servir le fine-tune sous le nom de la base.
+#
+# `num_ctx 4096` est un GARDE, pas un reglage : c'est la fenetre sur laquelle
+# l'adaptateur a ete entraine, et le KV de qwen3.8 coute cher sur une carte que
+# ce conteneur partage avec les modeles de vision.
+RUN set -eu; \
+    ollama serve & \
+    OLLAMA_PID=$!; \
+    for _ in $(seq 1 60); do \
+      curl -fs http://127.0.0.1:11434/api/tags >/dev/null 2>&1 && break; \
+      sleep 1; \
+    done; \
+    _pull() { \
+      for tentative in 1 2 3 4 5; do \
+        ollama pull "$1" && return 0; \
+        echo "AVERTISSEMENT: pull de $1 echoue ($tentative/5), reprise dans 15 s" >&2; \
+        sleep 15; \
+      done; \
+      echo "ERREUR: pull de $1 abandonne apres 5 tentatives." >&2; \
+      return 1; \
+    }; \
+    _pull "$STOCK_MODEL" \
+    && { printf 'PARAMETER num_ctx 4096\n'; \
+         printf 'PARAMETER stop "<|im_start|>"\nPARAMETER stop "<|im_end|>"\n'; \
+         printf 'TEMPLATE """{{ if .System }}<|im_start|>system\n{{ .System }}<|im_end|>\n{{ end }}{{ if .Prompt }}<|im_start|>user\n{{ .Prompt }}<|im_end|>\n{{ end }}<|im_start|>assistant\n{{ .Response }}<|im_end|>\n"""\n'; \
+       } > /tmp/Modelfile.frame \
+    && { printf 'FROM %s\n' "$STOCK_MODEL"; cat /tmp/Modelfile.frame; } > /tmp/Modelfile.capped \
+    && ollama create "$STOCK_MODEL" -f /tmp/Modelfile.capped \
+    && ollama show "$STOCK_MODEL" --modelfile > /tmp/Modelfile.effective \
+    && grep -q 'num_ctx 4096' /tmp/Modelfile.effective \
+    && grep -q 'PARAMETER stop' /tmp/Modelfile.effective \
+    && grep -q 'TEMPLATE' /tmp/Modelfile.effective \
+    && grep -q 'im_end' /tmp/Modelfile.effective \
+    && ! grep -q 'ADAPTER' /tmp/Modelfile.effective \
+    && mkdir -p /opt/ollama-adapters \
+    && curl -fsSL \
+         "https://huggingface.co/${OTAKU_ADAPTER_REPO}/resolve/main/${OTAKU_ADAPTER_FILE}" \
+         -o "/opt/ollama-adapters/${OTAKU_ADAPTER_FILE}" \
+    && { printf 'FROM %s\nADAPTER /opt/ollama-adapters/%s\n' "$STOCK_MODEL" "$OTAKU_ADAPTER_FILE"; \
+         cat /tmp/Modelfile.frame; } > /tmp/Modelfile.otaku \
+    && ollama create "$OTAKU_MODEL" -f /tmp/Modelfile.otaku \
+    && ollama show "$OTAKU_MODEL" --modelfile > /tmp/Modelfile.otaku.effective \
+    && grep -q 'ADAPTER' /tmp/Modelfile.otaku.effective \
+    && grep -q 'num_ctx 4096' /tmp/Modelfile.otaku.effective \
+    && grep -q 'PARAMETER stop' /tmp/Modelfile.otaku.effective \
+    && grep -q 'TEMPLATE' /tmp/Modelfile.otaku.effective \
+    && grep -q 'im_end' /tmp/Modelfile.otaku.effective \
+    && ollama list \
+    && kill "$OLLAMA_PID"
+
+# La CMD heritee prechauffe `$OLLAMA_MODEL` au demarrage. En la pointant sur le
+# fine-tune, les ~2 min de chargement des 17,7 Go sont payees par le demarrage
+# du conteneur et non par la premiere requete d'un visiteur.
+#
+# Les quatre tags de l'image de base (qwen2.5 7b/3b/1.5b, otaku-qwen:7b)
+# restent presents : leurs couches sont deja la, les retirer ne rendrait rien.
+# `otaku-qwen:7b` est CORROMPU (mesure du 2026-09-10 : heros invente, chiffres
+# colles aux mots, degenerescence en centaines de chiffres) -- ne jamais le
+# poser sur LLM_MODEL_NAME.
+ENV OLLAMA_MODEL=otaku-qwen3.8:27b
+ENV LLM_MODEL_NAME=otaku-qwen3.8:27b
+
+USER appuser
