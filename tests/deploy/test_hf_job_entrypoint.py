@@ -354,6 +354,60 @@ def test_the_entrypoint_declares_every_dependency_the_training_script_needs():
     assert training <= entry, f"absentes du point d'entree : {sorted(training - entry)}"
 
 
+# Fichiers de `scripts/training/` qui ne partent PAS avec le job, et dont les
+# imports n'ont donc pas a figurer dans le bloc PEP 723 du point d'entree.
+#
+# La premisse du garde ci-dessous -- « tout ce qui vit dans ce repertoire est
+# expedie avec le job » -- etait vraie quand il a ete ecrit. Elle ne l'est plus :
+# `run_gold_set_comparison.py` (2026-09-09) est un harnais de MESURE. Il vit ici
+# parce qu'il importe `answer_quality` et `evaluate_otaku_adapter` en modules
+# freres, et le job ne l'importe jamais. Declarer son `gradio_client` ferait
+# installer un client Gradio sur chaque entrainement GPU, pour rien.
+#
+# Ce qui n'a PAS ete fait, et pourquoi : masquer l'import derriere
+# `importlib.import_module` aurait fait passer le test en bernant son analyse,
+# c'est-a-dire en reintroduisant exactement le defaut qu'il mesure.
+#
+# Cette liste doit RETRECIR, jamais grandir. L'alternative propre, si elle
+# grandit, est de ne scanner que la CLOTURE des imports atteignables depuis le
+# point d'entree, au lieu du repertoire entier.
+MODULES_HORS_JOB = {"run_gold_set_comparison.py"}
+
+
+def test_les_modules_exemptes_existent_encore():
+    """Une exemption qui ne designe plus rien est une ligne morte qui cacherait
+    un vrai fichier fautif portant le meme nom plus tard."""
+    perimees = {nom for nom in MODULES_HORS_JOB if not (TRAINING_DIR / nom).exists()}
+    assert not perimees, (
+        f"exemption(s) qui ne designent plus un fichier : {sorted(perimees)}. "
+        "Si le module a ete retire, retirer l'entree."
+    )
+
+
+def test_les_modules_exemptes_ne_sont_pas_importes_par_le_job():
+    """LE garde de l'exemption. Elle ne vaut que si le job n'atteint jamais ces
+    modules : le jour ou le point d'entree ou un de ses freres importerait le
+    harnais, sa dependance redeviendrait due -- et invisible jusqu'a l'heure 25.
+    """
+    atteignables = [ENTRYPOINT_PATH] + [
+        q for q in TRAINING_DIR.glob("*.py") if q.name not in MODULES_HORS_JOB
+    ]
+    exemptes = {nom.removesuffix(".py") for nom in MODULES_HORS_JOB}
+    for source in atteignables:
+        tree = ast.parse(source.read_text(encoding="utf-8"))
+        for node in ast.walk(tree):
+            noms = set()
+            if isinstance(node, ast.Import):
+                noms = {a.name.split(".")[0] for a in node.names}
+            elif isinstance(node, ast.ImportFrom) and node.module:
+                noms = {node.module.split(".")[0]}
+            fautifs = noms & exemptes
+            assert not fautifs, (
+                f"{source.name} importe {sorted(fautifs)}, qui est exempte du "
+                "garde des dependances : son import redevient du."
+            )
+
+
 def test_the_entrypoint_declares_the_dependencies_the_sibling_modules_import():
     """`check_adapter_sane` importe `safetensors`, `base_quantization`
     importe `transformers`. Les deux sont importes APRES `trainer.train()`
@@ -361,6 +415,8 @@ def test_the_entrypoint_declares_the_dependencies_the_sibling_modules_import():
     declared = {_requirement_name(s) for s in _pep723_dependencies(ENTRYPOINT_PATH)}
     third_party = set()
     for module in sorted(TRAINING_DIR.glob("*.py")):
+        if module.name in MODULES_HORS_JOB:
+            continue
         tree = ast.parse(module.read_text(encoding="utf-8"))
         for node in ast.walk(tree):
             if isinstance(node, ast.Import):
