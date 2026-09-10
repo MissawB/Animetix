@@ -9,17 +9,25 @@ textuelles vides.
 Le contrat est celui que la page consomme deja (`SupportTicket` dans
 `types/admin.ts`), pas un que j'inventerais :
 
-    { id, subject, query, ai_response?, status, feedback_score?, created_at }
+    { id, subject, query, response?, status, feedback_score?, created_at }
 
 DEUX DECISIONS, prises sur des faits du depot :
 
-1. LA CREATION N'APPELLE PAS LE LLM. La page rend le bloc de reponse
-   conditionnellement (`{selectedTicket.ai_response && ...}`), donc un ticket
-   sans reponse s'affiche correctement. Repondre synchroniquement appellerait le
-   brain GPU depuis un formulaire de support -- reveil du L4 a chaque envoi, plus
-   une question de facturation en Bx que personne n'a tranchee. Le ticket est
-   donc cree ouvert et sans reponse ; qui repond, et a quel prix, reste a
-   decider.
+1. ON REPOND A LA MAIN, ET LE SUPPORT EST GRATUIT -- arbitrage du 2026-09-10,
+   les deux questions restees ouvertes a la construction sont tranchees.
+
+   Pas de generation : le volume est trivial a ce niveau de trafic, une reponse
+   generee serait a relire de toute facon, et ce que ce depot sait de son propre
+   LLM invite a la prudence sur un sujet de facturation (le garde-fou classe
+   Death Note en spoiler, le fine-tune reproduit les gabarits de son corpus).
+   Une generation isolee paierait en plus un demarrage a froid du L4, mesure a
+   ~1 h 20/mois pour une facture totale de 13-16 EUR. Les reponses s'ecrivent
+   dans l'admin Django, et le champ a ete renomme `ai_response` -> `response`
+   pour cesser de suggerer un generateur qui n'existe pas.
+
+   Gratuit, et ce n'est pas un oubli : faire payer pour demander de l'aide est
+   indefendable quand la plainte plausible est « j'ai paye 200 Bx et rien
+   recu ». Le depot a pose la regle avec `akinetix_rl`.
 
 2. LES SCORES SONT {0, 1}, pas {-1, 1}. Verifie dans l'interface avant
    d'ecrire la validation : les deux boutons envoient `score: 1` (pouce haut)
@@ -30,7 +38,7 @@ DEUX DECISIONS, prises sur des faits du depot :
 
 3. ON NE NOTE PAS UNE REPONSE QUI N'EXISTE PAS. La page ne montre les boutons
    que si `feedback_score` est nul, mais l'API ne peut pas s'appuyer sur
-   l'ecran : un `PATCH` direct sur un ticket sans `ai_response` noterait le
+   l'ecran : un `PATCH` direct sur un ticket sans reponse noterait le
    vide, et ce score entrerait dans les moyennes.
 """
 
@@ -90,14 +98,14 @@ def test_creer_un_ticket_rend_la_forme_que_la_page_lit(api_client, alice):
         "id",
         "subject",
         "query",
-        "ai_response",
+        "response",
         "status",
         "feedback_score",
         "created_at",
     ):
         assert cle in reponse.data, f"{cle} manque : la page ne saurait pas l'afficher"
     assert reponse.data["status"] == "open"
-    assert reponse.data["ai_response"] is None
+    assert reponse.data["response"] is None
     assert reponse.data["feedback_score"] is None
 
 
@@ -153,7 +161,7 @@ def test_noter_une_reponse_enregistre_le_score(api_client, alice):
     ticket_id = _creer(api_client, alice).data["id"]
     # Une reponse existe : c'est la condition pour pouvoir la juger.
     SupportTicket.objects.filter(id=ticket_id).update(
-        ai_response="Votre solde a été recrédité."
+        response="Votre solde a été recrédité."
     )
 
     reponse = api_client.patch(
@@ -190,7 +198,7 @@ def test_un_score_hors_bornes_est_refuse(api_client, alice):
     from animetix.models import SupportTicket
 
     ticket_id = _creer(api_client, alice).data["id"]
-    SupportTicket.objects.filter(id=ticket_id).update(ai_response="Réponse.")
+    SupportTicket.objects.filter(id=ticket_id).update(response="Réponse.")
 
     reponse = api_client.patch(
         reverse("api_support_ticket_rate", args=[ticket_id]),
@@ -207,7 +215,7 @@ def test_on_ne_note_pas_le_ticket_d_un_autre(api_client, alice, bob):
     from animetix.models import SupportTicket
 
     ticket_id = _creer(api_client, alice).data["id"]
-    SupportTicket.objects.filter(id=ticket_id).update(ai_response="Réponse.")
+    SupportTicket.objects.filter(id=ticket_id).update(response="Réponse.")
 
     api_client.force_authenticate(user=bob)
     reponse = api_client.patch(
@@ -231,7 +239,7 @@ def test_un_pouce_bas_vaut_zero_et_doit_etre_accepte(api_client, alice):
     from animetix.models import SupportTicket
 
     ticket_id = _creer(api_client, alice).data["id"]
-    SupportTicket.objects.filter(id=ticket_id).update(ai_response="Réponse.")
+    SupportTicket.objects.filter(id=ticket_id).update(response="Réponse.")
 
     reponse = api_client.patch(
         reverse("api_support_ticket_rate", args=[ticket_id]),
@@ -241,3 +249,42 @@ def test_un_pouce_bas_vaut_zero_et_doit_etre_accepte(api_client, alice):
 
     assert reponse.status_code == 200
     assert reponse.data["feedback_score"] == 0
+
+
+@pytest.mark.django_db
+def test_ouvrir_un_ticket_ne_debite_JAMAIS_de_Bx(api_client, alice):
+    """La moitie de l'arbitrage du 2026-09-10 : le support est GRATUIT.
+
+    Faire payer pour demander de l'aide est indefendable quand la plainte
+    plausible est « j'ai paye 200 Bx et rien recu » -- c'est litteralement la
+    demande de la fixture. Le depot a deja pose la regle avec `akinetix_rl`, qui
+    prelevait 12 Bx pour un moteur CPU gratuit.
+
+    On mesure le SOLDE et non l'absence d'un appel patche : le portefeuille
+    resterait vrai si une facturation revenait par un autre chemin.
+    """
+    from animetix.models import Profile
+
+    Profile.objects.update_or_create(user=alice, defaults={"wallet_balance": 500})
+
+    _creer(api_client, alice)
+
+    assert Profile.objects.get(user=alice).wallet_balance == 500
+
+
+@pytest.mark.django_db
+def test_noter_une_reponse_ne_debite_pas_non_plus(api_client, alice):
+    """Juger la reponse recue fait partie du support, pas des extras."""
+    from animetix.models import Profile, SupportTicket
+
+    Profile.objects.update_or_create(user=alice, defaults={"wallet_balance": 500})
+    ticket_id = _creer(api_client, alice).data["id"]
+    SupportTicket.objects.filter(id=ticket_id).update(response="Réponse.")
+
+    api_client.patch(
+        reverse("api_support_ticket_rate", args=[ticket_id]),
+        {"score": 1},
+        format="json",
+    )
+
+    assert Profile.objects.get(user=alice).wallet_balance == 500

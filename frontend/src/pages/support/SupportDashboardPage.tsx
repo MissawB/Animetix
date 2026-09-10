@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { HelpCircle, Plus, ThumbsUp, ThumbsDown, Zap, ArrowLeft, Brain } from 'lucide-react';
+import { HelpCircle, Plus, ThumbsUp, ThumbsDown, Zap, ArrowLeft, LifeBuoy } from 'lucide-react';
 import { AnimatedPage } from '../../components/ui/AnimatedPage';
 import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
@@ -200,20 +200,27 @@ const SupportDashboardPage: React.FC = () => {
                   </p>
                 </Card>
 
-                {selectedTicket.ai_response && (
+                {/* « Réponse de l'équipe », et non « Réponse du Protocole
+                    Cyber » sous une icône de cerveau : les réponses sont
+                    écrites À LA MAIN dans l'admin Django (arbitrage du
+                    2026-09-10). Annoncer une IA là où quelqu'un a répondu
+                    lui-même est un mensonge gratuit — et il fonctionnait dans
+                    les deux sens, puisque le champ s'appelait `ai_response`
+                    alors que rien n'a jamais généré quoi que ce soit. */}
+                {selectedTicket.response && (
                   <Card
                     padding="lg"
                     className="border-cyan-500/30 relative overflow-hidden shadow-2xl shadow-cyan-500/5"
                   >
                     <div className="absolute top-0 right-0 p-4 opacity-5 pointer-events-none">
-                      <Brain className="w-32 h-32 text-cyan-500" />
+                      <LifeBuoy className="w-32 h-32 text-cyan-500" />
                     </div>
                     <h2 className="text-[10px] uppercase font-black text-cyan-400 mb-6 flex items-center gap-2 tracking-widest">
-                      <Brain className="w-4 h-4" /> Réponse du Protocole Cyber
+                      <LifeBuoy className="w-4 h-4" /> Réponse de l’équipe
                     </h2>
                     <div className="prose prose-invert max-w-none">
                       <p className="text-gray-200 leading-relaxed font-semibold text-lg italic">
-                        {selectedTicket.ai_response}
+                        {selectedTicket.response}
                       </p>
                     </div>
 

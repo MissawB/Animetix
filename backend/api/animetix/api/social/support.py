@@ -7,12 +7,17 @@ serialiseur, la vue et les routes manquaient.
 
 Deux decisions prises sur des faits du depot, pas par preference :
 
-- LA CREATION N'APPELLE PAS LE LLM. La page rend le bloc de reponse
-  conditionnellement (`{selectedTicket.ai_response && ...}`), donc un ticket
-  sans reponse s'affiche correctement. Repondre synchroniquement reveillerait le
-  brain GPU a chaque envoi de formulaire -- le mecanisme mesure a ~35 demarrages
-  L4 par jour -- et la facturation en Bx d'une reponse de support n'a pas ete
-  tranchee. Qui repond, et a quel prix, reste une decision produit.
+- ON REPOND A LA MAIN, et le support est GRATUIT. Arbitrage du 2026-09-10.
+  Aucune generation : le volume est trivial a ce niveau de trafic, une reponse
+  serait a relire de toute facon, et une generation isolee paie un demarrage a
+  froid du L4 (~1 h 20/mois mesure, pour 13-16 EUR de facture totale). Les
+  reponses s'ecrivent dans l'admin Django.
+
+  GRATUIT, et ce n'est pas un oubli : faire payer pour demander de l'aide est
+  indefendable quand la plainte plausible est « j'ai paye 200 Bx et rien
+  recu ». Le depot a pose la regle avec `akinetix_rl` -- on ne facture pas ce
+  qui n'est pas fourni -- et le support n'est pas une fonctionnalite choisie,
+  c'est le comptoir des reclamations. Un test l'asservit.
 
 - LES SCORES SONT {0, 1}. Verifie dans l'interface : les deux boutons envoient
   `score: 1` (pouce haut) et `score: 0` (pouce bas), ce que le commentaire du
@@ -69,7 +74,7 @@ class SupportTicketViewSet(
         """
         ticket = self.get_object()
 
-        if not ticket.ai_response:
+        if not ticket.response:
             return response.Response(
                 {
                     "error": (

@@ -214,7 +214,7 @@ class SupportTicketSerializer(serializers.ModelSerializer):
     teste `feedback_score !== null`, donc un champ absent (`undefined` cote JS)
     afficherait « SIGNAL NEGATIF » sur un ticket que personne n'a note.
 
-    `ai_response`, `status` et `feedback_score` sont en lecture seule : ils
+    `response`, `status` et `feedback_score` sont en lecture seule : ils
     decrivent le traitement du ticket, pas la demande. Un utilisateur ne se
     repond pas a lui-meme, ne se resout pas son propre ticket, et ne pose son
     score que par l'action `rate`, qui verifie qu'une reponse existe.
@@ -226,12 +226,12 @@ class SupportTicketSerializer(serializers.ModelSerializer):
             "id",
             "subject",
             "query",
-            "ai_response",
+            "response",
             "status",
             "feedback_score",
             "created_at",
         ]
-        read_only_fields = ["ai_response", "status", "feedback_score", "created_at"]
+        read_only_fields = ["response", "status", "feedback_score", "created_at"]
 
     def to_representation(self, instance):
         ret = super().to_representation(instance)

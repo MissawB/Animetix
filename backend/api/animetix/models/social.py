@@ -219,7 +219,33 @@ class ClubEvent(models.Model):
 
 
 class SupportTicket(models.Model):
-    """Ticket de support technique assisté par IA."""
+    """Une demande d'assistance, et la reponse qui lui est faite A LA MAIN.
+
+    Le champ s'appelait `ai_response` et la page annoncait « Réponse du
+    Protocole Cyber » avec une icone de cerveau. Personne n'a jamais genere
+    quoi que ce soit : le backend n'existait pas (mesure du 2026-09-10), et
+    l'arbitrage du meme jour a ete de repondre a la main.
+
+    POURQUOI PAS DE LLM ICI, et ce n'est pas une economie de bouts de chandelle :
+
+    - le volume est trivial a ce niveau de trafic, donc une generation
+      n'economise pas de temps -- il faudrait relire chaque reponse de toute
+      facon ;
+    - ce que ce depot sait de son propre LLM invite a la prudence sur un sujet
+      de facturation : le garde-fou classe Death Note en spoiler, et le
+      fine-tune reproduit les gabarits de son corpus plutot que du savoir ;
+    - une reponse isolee paie un demarrage a froid du L4 qui charge deux
+      modeles Ollama. Le GPU est mesure a ~1 h 20/mois pour une facture totale
+      de 13-16 EUR : quelques centimes par ticket y seraient visibles.
+
+    Le renommer etait donc necessaire : un champ nomme `ai_response` qui
+    contient une reponse humaine ferait croire au prochain lecteur qu'un
+    generateur tourne quelque part.
+
+    `feedback_score` vaut 1 (pouce haut) ou 0 (pouce bas) -- c'est ce que
+    l'interface envoie -- et reste `NULL` tant que rien n'a ete juge. Il ne peut
+    etre pose que sur un ticket qui PORTE une reponse.
+    """
 
     STATUS_CHOICES = [("open", "Ouvert"), ("resolved", "Résolu"), ("closed", "Fermé")]
     user = models.ForeignKey(
@@ -227,7 +253,7 @@ class SupportTicket(models.Model):
     )
     subject = models.CharField(max_length=255)
     query = models.TextField()
-    ai_response = models.TextField(null=True, blank=True)
+    response = models.TextField(null=True, blank=True)
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="open")
     feedback_score = models.IntegerField(
         null=True, blank=True

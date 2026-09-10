@@ -12,6 +12,7 @@ from animetix.models import (
     GlobalBoss,
     GoldDatasetEntry,
     SiteConfiguration,
+    SupportTicket,
 )
 
 
@@ -317,3 +318,36 @@ class AIREvalResultAdmin(admin.ModelAdmin):
     list_filter = ("game_mode", "hallucination_detected", "created_at")
     search_fields = ("input_context", "output_text")
     readonly_fields = ("created_at",)
+
+
+@admin.register(SupportTicket)
+class SupportTicketAdmin(admin.ModelAdmin):
+    """L'endroit ou l'on repond aux tickets, a la main.
+
+    Arbitrage du 2026-09-10 : pas de generation. Le volume est trivial a ce
+    niveau de trafic, une reponse generee serait a relire de toute facon, et une
+    generation isolee paie un demarrage a froid du L4 -- mesure a ~1 h 20/mois
+    pour une facture totale de 13-16 EUR.
+
+    `subject`, `query`, `user` et `created_at` sont en lecture seule : ce sont
+    les mots de l'utilisateur et l'horodatage de sa demande. On ne reecrit pas
+    la question de quelqu'un pour lui repondre.
+    """
+
+    list_display = ("id", "user", "subject", "status", "a_une_reponse", "created_at")
+    list_filter = ("status", "created_at")
+    search_fields = ("subject", "query", "user__username")
+    readonly_fields = ("user", "subject", "query", "feedback_score", "created_at")
+    fields = (
+        "user",
+        "created_at",
+        "subject",
+        "query",
+        "response",
+        "status",
+        "feedback_score",
+    )
+
+    @admin.display(boolean=True, description="Répondu")
+    def a_une_reponse(self, obj) -> bool:
+        return bool(obj.response)

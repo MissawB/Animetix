@@ -4974,7 +4974,7 @@ export interface components {
          *     teste `feedback_score !== null`, donc un champ absent (`undefined` cote JS)
          *     afficherait « SIGNAL NEGATIF » sur un ticket que personne n'a note.
          *
-         *     `ai_response`, `status` et `feedback_score` sont en lecture seule : ils
+         *     `response`, `status` et `feedback_score` sont en lecture seule : ils
          *     decrivent le traitement du ticket, pas la demande. Un utilisateur ne se
          *     repond pas a lui-meme, ne se resout pas son propre ticket, et ne pose son
          *     score que par l'action `rate`, qui verifie qu'une reponse existe.
@@ -4983,7 +4983,7 @@ export interface components {
             readonly id?: number;
             subject?: string;
             query?: string;
-            readonly ai_response?: string | null;
+            readonly response?: string | null;
             readonly status?: components["schemas"]["StatusEnum"];
             readonly feedback_score?: number | null;
             /** Format: date-time */
@@ -5036,7 +5036,7 @@ export interface components {
          *     teste `feedback_score !== null`, donc un champ absent (`undefined` cote JS)
          *     afficherait « SIGNAL NEGATIF » sur un ticket que personne n'a note.
          *
-         *     `ai_response`, `status` et `feedback_score` sont en lecture seule : ils
+         *     `response`, `status` et `feedback_score` sont en lecture seule : ils
          *     decrivent le traitement du ticket, pas la demande. Un utilisateur ne se
          *     repond pas a lui-meme, ne se resout pas son propre ticket, et ne pose son
          *     score que par l'action `rate`, qui verifie qu'une reponse existe.
@@ -5045,7 +5045,7 @@ export interface components {
             readonly id: number;
             subject: string;
             query: string;
-            readonly ai_response: string | null;
+            readonly response: string | null;
             readonly status: components["schemas"]["StatusEnum"];
             readonly feedback_score: number | null;
             /** Format: date-time */
