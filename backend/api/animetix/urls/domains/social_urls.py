@@ -36,6 +36,17 @@ urlpatterns = [
         name="api-club-events",
     ),
     path(
+        # L'action `join` du ViewSet existe depuis toujours -- `@action(detail=True,
+        # methods=["post"])`, avec sa verification d'appartenance au club -- mais
+        # elle n'etait ROUTEE nulle part : ce fichier declare ses chemins un par
+        # un avec `as_view({...})`, ce qui n'enregistre pas les `@action` qu'un
+        # routeur DRF aurait exposees. Le frontend appelait donc l'URL que le
+        # routeur aurait produite, et recevait un 404.
+        "club-events/<int:pk>/join/",
+        api_views.ClubEventViewSet.as_view({"post": "join"}),
+        name="api-club-event-join",
+    ),
+    path(
         "club-events/<int:pk>/",
         api_views.ClubEventViewSet.as_view(
             {

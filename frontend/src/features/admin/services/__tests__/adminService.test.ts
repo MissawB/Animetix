@@ -9,16 +9,6 @@ const mocked = vi.mocked(apiClient);
 describe('adminService', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it('getEval fetches the eval endpoint', async () => {
-    const data = { eval: true };
-    mocked.mockResolvedValue(data);
-
-    const result = await adminService.getEval();
-
-    expect(mocked).toHaveBeenCalledWith('/api/v1/admin/eval/');
-    expect(result).toBe(data);
-  });
-
   it('getHealth fetches the health endpoint', async () => {
     const data = { health: 'ok' };
     mocked.mockResolvedValue(data);

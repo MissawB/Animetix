@@ -405,7 +405,18 @@
 
   **✅ Supprimées** : `getLatent`, `getManga`, `getSpatial` (`/api/v1/lab/…` au singulier, alors que les routes disent `labs/`) — **zéro appelant réel**, et leurs trois tests avec.
 
-  **⏸️ Six restent, inscrites en dérogation datée dans la garde** — parce que remplacer une URL ne suffit pas : il faut vérifier que la route cible rend la **forme** que la page attend, sinon on échange un 404 franc contre un rendu cassé, ce qui est pire. **Trois ont un appelant vivant**, donc la page ne peut aujourd'hui que rater :
+  **✅ Quatre des six réglées le 2026-09-10 ; deux restent, et ce ne sont pas des URL à corriger.** _(rédaction d'origine ci-dessous)_
+
+  - **`/api/v1/admin/eval/`** et **`/api/v1/graph/lore-map/`** : fonctions sans aucun appelant → **supprimées** (avec le test `getEval` qui assertait sur le mock). La vraie route de la seconde est `graph/world-map/`.
+  - **`/api/v1/billing/admin/financial-summary/` → `/api/v1/admin/financials/`** : le tableau de bord financier était cassé alors que le bon backend existait depuis toujours. **Vérifié champ par champ avant de changer l'URL** — `AdminFinancialsAPIView` rend exactement les cinq clés que `FinancialDashboardPage` lit (`total_ai_cost`, `cost_by_engine`, `ad_stats`, `donation_stats`, `recommendation`). Une cible qui existe ne suffit pas : sans la bonne forme on échange un 404 franc contre un rendu cassé.
+  - **`/api/v1/club-events/<id>/join/`** : ce n'était **pas** une faute côté client. `ClubEventViewSet.join` existe depuis toujours — `@action(detail=True, methods=["post"])`, vérification d'appartenance au club, bascule join/leave — mais `social_urls.py` déclare ses chemins un par un avec `as_view({...})`, ce qui **n'enregistre pas** les `@action` qu'un routeur DRF aurait exposées. Du code écrit, relu, gardé par permission… et injoignable. **Route ajoutée + 3 tests** (membre rejoint, second appel retire, non-membre refusé en 403), qui rougissent tous les trois si la route est déregistrée.
+  - **Faux positif de ma propre garde, corrigé** : elle extrayait l'ancienne URL citée dans un **commentaire** (mon motif traite les backticks comme délimiteurs, à cause des gabarits TS). Les commentaires sont désormais dépouillés avant l'analyse — sinon la garde rougit sur sa propre documentation.
+
+  **⏸️ Deux restent, inscrites en dérogation datée dans la garde** — et elles ont un appelant **vivant** avec **aucun** backend, aujourd'hui ni jamais :
+  - **`/api/v1/admin/health/`** : `HealthPage` l'interroge **toutes les 30 s** et attend `{brain_status, cache_status, celery_status}`. Ces trois clés n'existent **nulle part** au backend, ni dans le contrat OpenAPI généré : les trois tuiles n'ont jamais eu de producteur. ⚠️ Et les sonder naïvement **réveillerait le brain GPU deux fois par minute** — le mécanisme mesuré à ~35 démarrages L4/jour. Le panneau qui marche est `ClusterHealthPanel`, sur `/api/monitoring/cluster-health/`.
+  - **`/api/v1/support/tickets/`** et **`…/<id>/rate/`** : `SupportDashboardPage` liste, crée et note des tickets. Le backend n'a pas **une seule** route contenant « tickets ».
+
+  _Rédaction d'origine : **Six restent, inscrites en dérogation datée dans la garde**_ — parce que remplacer une URL ne suffit pas : il faut vérifier que la route cible rend la **forme** que la page attend, sinon on échange un 404 franc contre un rendu cassé, ce qui est pire. **Trois ont un appelant vivant**, donc la page ne peut aujourd'hui que rater :
 
   | Le frontend appelle | Route réelle mesurée |
   |---|---|

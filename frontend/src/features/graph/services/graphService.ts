@@ -8,5 +8,4 @@ export const graphService = {
   getDebugger: async () => apiClient('/api/v1/graph/debugger/'),
   postDebugger: async (data: Record<string, unknown>) =>
     apiClient('/api/v1/graph/debugger/', { method: 'POST', body: JSON.stringify(data) }),
-  getLoreMap: async () => apiClient('/api/v1/graph/lore-map/'),
 };

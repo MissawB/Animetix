@@ -53,6 +53,18 @@ def _chemins_de_services():
     )
 
 
+# Les commentaires ne sont pas du code. Sans ce depouillage, une URL PERIMEE
+# citee dans un commentaire -- « `/api/v1/...` qui ne resolvait vers aucune
+# route » -- serait extraite comme si elle etait appelee, et la garde rougirait
+# sur sa propre documentation. Rencontre le 2026-09-10 en corrigeant
+# `billingService`, ou l'ancienne URL est nommee juste au-dessus de la nouvelle.
+MOTIF_COMMENTAIRE = re.compile(r"//[^\n]*|/\*.*?\*/", re.DOTALL)
+
+
+def _sans_commentaires(source: str) -> str:
+    return MOTIF_COMMENTAIRE.sub("", source)
+
+
 def _normalise(url: str) -> str:
     """Rend l'URL resolvable : sans requete, avec les gabarits substitues.
 
@@ -66,34 +78,43 @@ def _normalise(url: str) -> str:
 
 
 # URL PERIMEES, mesurees le 2026-09-10 en confrontant chaque litteral au
-# routeur Django. Chacune est datee, et la vraie route est nommee quand elle
-# existe : la liste doit RETRECIR.
+# routeur Django. Il en restait SIX ; QUATRE ont ete reglees le meme jour, et
+# les deux qui subsistent ne sont pas des URL a corriger.
 #
-# Elles ne sont PAS corrigees ici, et c'est deliberé : remplacer une URL ne
-# suffit pas, il faut verifier que la route cible rend la FORME que la page
-# attend -- sinon on echange un 404 franc contre un rendu casse, ce qui est
-# pire. Trois d'entre elles ont de plus un appelant vivant, donc la page
-# correspondante ne peut aujourd'hui QUE rater.
+# Reglees :
+#   /api/v1/admin/eval/                  fonction sans appelant -> supprimee
+#   /api/v1/graph/lore-map/              idem (la vraie route est graph/world-map/)
+#   /api/v1/billing/admin/.../summary/   -> /api/v1/admin/financials/, apres avoir
+#                                        verifie CHAMP PAR CHAMP que la cible rend
+#                                        les cinq cles que la page lit
+#   /api/v1/club-events/<id>/join/       l'action `join` du ViewSet existait mais
+#                                        n'etait ROUTEE nulle part -> route ajoutee
 #
-#   frontend                                        -> route reelle mesuree
-#   /api/v1/admin/eval/                             -> api/v1/admin/ai_eval/data/
-#   /api/v1/admin/health/                           -> AUCUNE candidate evidente
-#   /api/v1/billing/admin/financial-summary/        -> api/v1/admin/financials/
-#   /api/v1/graph/lore-map/                         -> api/v1/graph/world-map/
-#                                                      (fonction sans appelant)
-#   /api/v1/support/tickets/...                     -> AUCUNE : le backend n'a
-#                                                      pas une seule route
-#                                                      contenant « tickets »
-#   /api/v1/club-events/<id>/join/                  -> seuls `club-events/` et
-#                                                      `club-events/<int:pk>/`
+# Les deux restantes ont un appelant VIVANT et AUCUN backend, aujourd'hui ni
+# jamais. Ce ne sont donc pas des fautes de frappe : ce sont deux ecrans qui
+# promettent une fonctionnalite que le serveur n'a jamais eue. Les « corriger »
+# demanderait de construire ces backends ou de retirer les ecrans -- une decision
+# produit, pas un renommage.
+#
+#   /api/v1/admin/health/       `HealthPage` interroge cette URL toutes les 30 s
+#                               et attend `{brain_status, cache_status,
+#                               celery_status}`. Ces trois cles n'existent NULLE
+#                               PART au backend, ni dans le contrat OpenAPI
+#                               genere. Les trois tuiles n'ont jamais eu de
+#                               producteur. Note de cout : les sonder naivement
+#                               reveillerait le brain GPU deux fois par minute --
+#                               le mecanisme mesure a ~35 demarrages L4/jour. Le
+#                               panneau qui MARCHE est `ClusterHealthPanel`, sur
+#                               `/api/monitoring/cluster-health/`.
+#
+#   /api/v1/support/tickets/    `SupportDashboardPage` liste, cree et note des
+#   .../<id>/rate/              tickets. Le backend n'a pas UNE SEULE route
+#                               contenant « tickets ». Meme famille que le
+#                               Video-RAG et les collections textuelles vides.
 PERIMEES = {
-    "/api/v1/admin/eval/",
     "/api/v1/admin/health/",
-    "/api/v1/billing/admin/financial-summary/",
-    "/api/v1/graph/lore-map/",
     "/api/v1/support/tickets/",
     "/api/v1/support/tickets/${id}/rate/",
-    "/api/v1/club-events/${eventId}/join/",
 }
 
 
@@ -109,7 +130,7 @@ def _urls_declarees():
     """
     trouvees = []
     for chemin in _chemins_de_services():
-        source = chemin.read_text(encoding="utf-8")
+        source = _sans_commentaires(chemin.read_text(encoding="utf-8"))
         for brute in MOTIF_URL.findall(source):
             if brute in PERIMEES:
                 continue
@@ -126,7 +147,9 @@ def test_chaque_URL_perimee_est_encore_ecrite_quelque_part():
     ecrites = {
         brute
         for chemin in _chemins_de_services()
-        for brute in MOTIF_URL.findall(chemin.read_text(encoding="utf-8"))
+        for brute in MOTIF_URL.findall(
+            _sans_commentaires(chemin.read_text(encoding="utf-8"))
+        )
     }
     fantomes = PERIMEES - ecrites
 
