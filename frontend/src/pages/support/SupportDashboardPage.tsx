@@ -19,7 +19,12 @@ const SupportDashboardPage: React.FC = () => {
   const { data: tickets, isLoading } = useQuery<SupportTicket[]>({
     queryKey: ['support-tickets'],
     queryFn: async () => {
-      return supportService.getTickets();
+      // L'endpoint est paginé DRF : la liste est dans `results`. Même
+      // normalisation que `ClubDiscoveryPage`, pour que la page tienne quelle
+      // que soit la pagination côté serveur.
+      const data = (await supportService.getTickets()) as
+        SupportTicket[] | { results?: SupportTicket[] };
+      return Array.isArray(data) ? data : (data?.results ?? []);
     },
   });
 

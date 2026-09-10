@@ -126,6 +126,19 @@ urlpatterns = [
         name="api_custom_config",
     ),
     path(
+        # Tickets de support. Le modele `SupportTicket` existait en base depuis
+        # longtemps ; ces deux routes -- et la vue -- manquaient, alors que
+        # `SupportDashboardPage` les appelait (mesure du 2026-09-10).
+        "support/tickets/",
+        api_views.SupportTicketViewSet.as_view({"get": "list", "post": "create"}),
+        name="api_support_tickets",
+    ),
+    path(
+        "support/tickets/<int:pk>/rate/",
+        api_views.SupportTicketViewSet.as_view({"patch": "rate"}),
+        name="api_support_ticket_rate",
+    ),
+    path(
         # `HealthPage` interrogeait cette URL toutes les 30 s depuis toujours,
         # sans qu'aucune route ne l'ait jamais servie (mesure du 2026-09-10).
         "admin/health/",

@@ -115,10 +115,14 @@ def _normalise(url: str) -> str:
 #   .../<id>/rate/              tickets. Le backend n'a pas UNE SEULE route
 #                               contenant « tickets ». Meme famille que le
 #                               Video-RAG et les collections textuelles vides.
-PERIMEES = {
-    "/api/v1/support/tickets/",
-    "/api/v1/support/tickets/${id}/rate/",
-}
+# VIDE, et c'est l'etat vise : les six URL mesurees le 2026-09-10 sont toutes
+# reglees. La derniere -- les tickets de support -- a demande de construire le
+# serialiseur, la vue et les routes ; le MODELE `SupportTicket` existait deja en
+# base, ce qui ne se devinait pas depuis le routeur.
+#
+# Cette liste doit RETRECIR, jamais grandir. Y ajouter une entree pour faire
+# passer le test reintroduirait exactement le defaut qu'il mesure.
+PERIMEES: set[str] = set()
 
 
 def _urls_declarees():

@@ -4135,6 +4135,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/support/tickets/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Lister ses tickets, en creer, noter la reponse recue.
+         *
+         *     Pas de `update` ni de `destroy` : rien dans l'ecran ne les demande, et un
+         *     ticket d'assistance modifiable apres coup rendrait l'historique du staff
+         *     inexploitable.
+         */
+        get: operations["api_v1_support_tickets_list"];
+        put?: never;
+        /**
+         * @description Lister ses tickets, en creer, noter la reponse recue.
+         *
+         *     Pas de `update` ni de `destroy` : rien dans l'ecran ne les demande, et un
+         *     ticket d'assistance modifiable apres coup rendrait l'historique du staff
+         *     inexploitable.
+         */
+        post: operations["api_v1_support_tickets_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/support/tickets/{id}/rate/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * @description Note la reponse recue. Le score juge une reponse, donc elle doit exister.
+         *
+         *     `get_object()` s'appuie sur `get_queryset()` : noter le ticket d'un autre
+         *     rend donc 404, et non 403 -- on ne confirme meme pas son existence.
+         */
+        patch: operations["api_v1_support_tickets_rate_partial_update"];
+        trace?: never;
+    };
     "/api/v1/transparency/": {
         parameters: {
             query?: never;
@@ -4763,6 +4815,21 @@ export interface components {
             previous?: string | null;
             results: components["schemas"]["Profile"][];
         };
+        PaginatedSupportTicketList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["SupportTicket"][];
+        };
         PaginatedUserAdminList: {
             /** @example 123 */
             count: number;
@@ -4896,6 +4963,32 @@ export interface components {
             personalization_settings?: unknown;
             readonly has_api_key?: string;
         };
+        /**
+         * @description Le contrat que `SupportDashboardPage` consomme deja.
+         *
+         *     `SupportTicket` existait en base depuis longtemps ; c'est le serialiseur, la
+         *     vue et les routes qui manquaient -- le routeur n'avait pas une seule route
+         *     contenant « tickets » (mesure du 2026-09-10).
+         *
+         *     `feedback_score` est rendu MEME quand il est nul, et jamais omis : la page
+         *     teste `feedback_score !== null`, donc un champ absent (`undefined` cote JS)
+         *     afficherait « SIGNAL NEGATIF » sur un ticket que personne n'a note.
+         *
+         *     `ai_response`, `status` et `feedback_score` sont en lecture seule : ils
+         *     decrivent le traitement du ticket, pas la demande. Un utilisateur ne se
+         *     repond pas a lui-meme, ne se resout pas son propre ticket, et ne pose son
+         *     score que par l'action `rate`, qui verifie qu'une reponse existe.
+         */
+        PatchedSupportTicket: {
+            readonly id?: number;
+            subject?: string;
+            query?: string;
+            readonly ai_response?: string | null;
+            readonly status?: components["schemas"]["StatusEnum"];
+            readonly feedback_score?: number | null;
+            /** Format: date-time */
+            readonly created_at?: string;
+        };
         Profile: {
             readonly id: number;
             readonly user: components["schemas"]["User"];
@@ -4924,6 +5017,39 @@ export interface components {
             wallet_balance?: number;
             personalization_settings?: unknown;
             readonly has_api_key: string;
+        };
+        /**
+         * @description * `open` - Ouvert
+         *     * `resolved` - Résolu
+         *     * `closed` - Fermé
+         * @enum {string}
+         */
+        StatusEnum: "open" | "resolved" | "closed";
+        /**
+         * @description Le contrat que `SupportDashboardPage` consomme deja.
+         *
+         *     `SupportTicket` existait en base depuis longtemps ; c'est le serialiseur, la
+         *     vue et les routes qui manquaient -- le routeur n'avait pas une seule route
+         *     contenant « tickets » (mesure du 2026-09-10).
+         *
+         *     `feedback_score` est rendu MEME quand il est nul, et jamais omis : la page
+         *     teste `feedback_score !== null`, donc un champ absent (`undefined` cote JS)
+         *     afficherait « SIGNAL NEGATIF » sur un ticket que personne n'a note.
+         *
+         *     `ai_response`, `status` et `feedback_score` sont en lecture seule : ils
+         *     decrivent le traitement du ticket, pas la demande. Un utilisateur ne se
+         *     repond pas a lui-meme, ne se resout pas son propre ticket, et ne pose son
+         *     score que par l'action `rate`, qui verifie qu'une reponse existe.
+         */
+        SupportTicket: {
+            readonly id: number;
+            subject: string;
+            query: string;
+            readonly ai_response: string | null;
+            readonly status: components["schemas"]["StatusEnum"];
+            readonly feedback_score: number | null;
+            /** Format: date-time */
+            readonly created_at: string;
         };
         /**
          * @description * `free` - Free
@@ -10341,6 +10467,80 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    api_v1_support_tickets_list: {
+        parameters: {
+            query?: {
+                /** @description Un numéro de page de l'ensemble des résultats. */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedSupportTicketList"];
+                };
+            };
+        };
+    };
+    api_v1_support_tickets_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupportTicket"];
+                "application/x-www-form-urlencoded": components["schemas"]["SupportTicket"];
+                "multipart/form-data": components["schemas"]["SupportTicket"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportTicket"];
+                };
+            };
+        };
+    };
+    api_v1_support_tickets_rate_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedSupportTicket"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedSupportTicket"];
+                "multipart/form-data": components["schemas"]["PatchedSupportTicket"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportTicket"];
+                };
             };
         };
     };
