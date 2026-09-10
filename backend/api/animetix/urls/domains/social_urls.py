@@ -126,6 +126,13 @@ urlpatterns = [
         name="api_custom_config",
     ),
     path(
+        # `HealthPage` interrogeait cette URL toutes les 30 s depuis toujours,
+        # sans qu'aucune route ne l'ait jamais servie (mesure du 2026-09-10).
+        "admin/health/",
+        api_views.AdminHealthAPIView.as_view(),
+        name="api_admin_health",
+    ),
+    path(
         "admin/users/",
         api_views.UserManagementViewSet.as_view({"get": "list"}),
         name="api_admin_users",

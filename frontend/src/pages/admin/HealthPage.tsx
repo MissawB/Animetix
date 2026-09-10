@@ -97,16 +97,22 @@ const HealthPage: React.FC = () => {
                   color="amber"
                   loading={isLoading}
                 />
+                {/* « CLOUD TASKS » et non « CELERY » : `settings.py` déclare
+                    Celery décommissionné au profit des Cloud Run Jobs, et
+                    `enqueue_task` passe par Cloud Tasks. La tuile nommait un
+                    composant parti. */}
                 <HealthCard
-                  title="CELERY"
-                  status={isLoading ? '...' : data?.celery_status}
+                  title="CLOUD TASKS"
+                  status={isLoading ? '...' : data?.tasks_status}
                   Icon={Settings}
                   color="purple"
                   loading={isLoading}
                 />
+                {/* Le statut venait d'un littéral `'Connected'`. La page rend
+                    côté client : elle l'affichait donc même API injoignable. */}
                 <HealthCard
                   title="POSTGRES"
-                  status={isLoading ? '...' : 'Connected'}
+                  status={isLoading ? '...' : data?.db_status}
                   Icon={Server}
                   color="emerald"
                   loading={isLoading}
@@ -214,7 +220,17 @@ const HealthCard: React.FC<HealthCardProps> = ({ title, status, Icon, color, loa
         <Skeleton variant="rectangular" className="w-20 h-6" />
       ) : (
         <Badge
-          variant={status === 'Online' || status === 'Connected' ? 'success' : 'danger'}
+          // Trois etats, pas deux. « Non sondé » n'est pas une panne : le
+          // brain n'est volontairement pas interrogé ici (une requête toutes
+          // les 30 s réveillerait le GPU en continu). L'afficher en rouge
+          // serait un mensonge de sens contraire.
+          variant={
+            status === 'Online' || status === 'Connected'
+              ? 'success'
+              : status?.startsWith('Non sondé') || status === 'Eager (dev)'
+                ? 'neutral'
+                : 'danger'
+          }
           className="font-black italic px-4 py-1"
         >
           {status?.toUpperCase()}

@@ -96,7 +96,11 @@ def _normalise(url: str) -> str:
 # demanderait de construire ces backends ou de retirer les ecrans -- une decision
 # produit, pas un renommage.
 #
-#   /api/v1/admin/health/       `HealthPage` interroge cette URL toutes les 30 s
+#   /api/v1/admin/health/       REGLEE le 2026-09-10 : endpoint construit
+#                               (`AdminHealthAPIView`), qui mesure base et cache
+#                               pour de vrai, nomme Cloud Tasks au lieu de
+#                               Celery (decommissionne) et NE SONDE PAS le brain.
+#                               Redaction d'origine : `HealthPage` interroge cette URL toutes les 30 s
 #                               et attend `{brain_status, cache_status,
 #                               celery_status}`. Ces trois cles n'existent NULLE
 #                               PART au backend, ni dans le contrat OpenAPI
@@ -112,7 +116,6 @@ def _normalise(url: str) -> str:
 #                               contenant « tickets ». Meme famille que le
 #                               Video-RAG et les collections textuelles vides.
 PERIMEES = {
-    "/api/v1/admin/health/",
     "/api/v1/support/tickets/",
     "/api/v1/support/tickets/${id}/rate/",
 }

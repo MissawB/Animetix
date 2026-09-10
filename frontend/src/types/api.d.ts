@@ -189,6 +189,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/health/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Etat des dependances d'infrastructure, pour la page « System Core ».
+         *
+         *     Cree le 2026-09-10. `HealthPage` interrogeait cette URL toutes les 30 s
+         *     depuis toujours : elle n'existait pas, et les tuiles affichaient
+         *     `undefined`.
+         *
+         *     Trois choix, chacun impose par un fait mesure :
+         *
+         *     - LE BRAIN N'EST PAS SONDE. A 30 s d'intervalle, une sonde le reveillerait
+         *       deux fois par minute -- le mecanisme mesure a ~35 demarrages L4 par jour
+         *       pour zero utilisateur, celui qui a fait couper l'ingestion nocturne. On
+         *       dit qu'on ne sait pas, et on renvoie au panneau qui mesure vraiment.
+         *     - IL N'Y A PLUS DE CELERY. `settings.py` le declare decommissionne au profit
+         *       des Cloud Run Jobs, et `enqueue_task` passe par Cloud Tasks en production,
+         *       en execution immediate en developpement. Annoncer une tuile « Celery »
+         *       decrirait un composant PARTI.
+         *     - POSTGRES etait cable en dur sur « Connected » dans la page. La page rendant
+         *       cote client, elle l'affichait meme API injoignable. Le statut vient d'ici,
+         *       apres une vraie requete.
+         *
+         *     Les libelles sont ceux que `HealthCard` sait lire : « Online » et
+         *     « Connected » passent en vert, le reste en neutre ou en rouge.
+         */
+        get: operations["api_v1_admin_health_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/observability/": {
         parameters: {
             query?: never;
@@ -530,6 +570,23 @@ export interface paths {
         head?: never;
         /** @description API endpoint pour gérer les événements de clubs. */
         patch: operations["api_v1_club_events_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/club-events/{id}/join/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description API endpoint pour gérer les événements de clubs. */
+        post: operations["api_v1_club_events_join_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/clubs/": {
@@ -5198,6 +5255,24 @@ export interface operations {
             };
         };
     };
+    api_v1_admin_health_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     api_v1_admin_observability_retrieve: {
         parameters: {
             query?: never;
@@ -5715,6 +5790,33 @@ export interface operations {
                 "application/json": components["schemas"]["PatchedClubEvent"];
                 "application/x-www-form-urlencoded": components["schemas"]["PatchedClubEvent"];
                 "multipart/form-data": components["schemas"]["PatchedClubEvent"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClubEvent"];
+                };
+            };
+        };
+    };
+    api_v1_club_events_join_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClubEvent"];
+                "application/x-www-form-urlencoded": components["schemas"]["ClubEvent"];
+                "multipart/form-data": components["schemas"]["ClubEvent"];
             };
         };
         responses: {
