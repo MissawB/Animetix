@@ -58,7 +58,7 @@ repos:
         name: pytest (tests unitaires, barrière couverture 76% — miroir CI)
         # Gate kept in lockstep with ci.yml + pyproject.toml — enforced by
         # tests/deploy/test_coverage_gate.py; bump the three together.
-        entry: python scripts/run_in_venv.py -m pytest -m "not integration" --cov=backend --cov-fail-under=76 --cov-report=term-missing --cov-report=xml
+        entry: python scripts/run_in_venv.py -m pytest -m "not integration" --cov=backend --cov-fail-under=80 --cov-report=term-missing --cov-report=xml
         language: system
         types: [python]
         pass_filenames: false
