@@ -47,17 +47,20 @@ MARQUEURS_TRAVAIL = (
     "llm",
 )
 
-# La seule exception, et elle est DATEE et JUSTIFIEE, pas tolerante par defaut.
+# VIDE, et c'est l'etat vise. La derniere entree est tombee le 2026-09-10.
 #
-# `MangaVoiceLabView` (200 Bx) declenche un workflow GCP ASYNCHRONE : la vue
-# rend un `task_id` et le travail se poursuit ailleurs. « Le service est rendu »
-# n'y a donc pas de point evident -- c'est une decision produit (facturer a
-# l'acceptation ? au resultat ? rembourser sur echec du workflow ?), pas un
-# correctif mecanique.
+# Elle couvrait `MangaVoiceLabView` (200 Bx), qui declenche un workflow GCP
+# ASYNCHRONE : la vue rend un `task_id` et le travail se poursuit ailleurs. La
+# question ouverte etait « ou est le service rendu ? ». Reponse retenue, la
+# meme que pour `archetypist` : l'ACCEPTATION de la tache. Le 202 promet que
+# le workflow est declenche et son polling en file ; c'est la seule chose que
+# la vue puisse garantir, et c'est donc ce qu'elle facture. Le debit a suivi
+# `enqueue_polling_task`, un `ensure_berrix` refuse tot les fonds insuffisants
+# (402), et un `trigger_pipeline` qui echoue ne facture plus rien.
 #
 # Cette liste doit RETRECIR, jamais grandir. Y ajouter une entree pour faire
 # passer le test reintroduirait exactement le defaut qu'il mesure.
-DEROGATIONS = {("api/labs/manga.py", "post", 103)}
+DEROGATIONS: set[tuple[str, str, int]] = set()
 
 
 def _sites_fautifs():

@@ -99,12 +99,19 @@ class MangaVoiceLabView(APIView):
                 {"error": "Missing image or reference_audio in payload"}, status=400
             )
 
-        # Déduction des Berrix (200 Bx pour orchestration GCP + Audio)
-        deduct_berrix(
-            request.user,
-            FEATURE_BX_COSTS["manga_voice"],
-            "Manga Voice Lab (Doublage IA)",
-        )
+        # Le point de facturation d'une tâche ASYNCHRONE est son ACCEPTATION,
+        # pas l'appel de la vue. Ici le service rendu est « le workflow est
+        # lancé et son polling est en file » -- c'est ce que le 202 promet, et
+        # c'est la seule chose que cette vue puisse garantir.
+        #
+        # Débiter ici facturait 200 Bx sur un `trigger_pipeline` qui échoue :
+        # l'utilisateur payait le prix fort pour un 500, sans rien recevoir.
+        # Même arbitrage que `archetypist`, et même forme que `audio.py` :
+        # `ensure_berrix` refuse tôt (DRF rend `PaymentRequired` en 402), donc
+        # on n'appelle pas GCP pour quelqu'un qui ne peut pas payer, et le
+        # débit n'a lieu qu'une fois la tâche acceptée.
+        cout = FEATURE_BX_COSTS["manga_voice"]
+        ensure_berrix(request.user, cout)
 
         task_id = str(uuid.uuid4())
         filename = f"manga_voice_{task_id}.wav"
@@ -126,6 +133,9 @@ class MangaVoiceLabView(APIView):
 
                 # Cloud Task pour le polling
                 client.enqueue_polling_task(execution_name, task_id)
+                # La tâche est acceptée : workflow déclenché ET polling en
+                # file. C'est ici, et pas avant, que les 200 Bx sont dus.
+                deduct_berrix(request.user, cout, "Manga Voice Lab (Doublage IA)")
                 return Response({"task_id": task_id}, status=202)
             except Exception as e:
                 cache.set(
@@ -149,6 +159,10 @@ class MangaVoiceLabView(APIView):
                 },
                 timeout=3600,
             )
+            # Le repli local rend un résultat complet et réussi : il facture
+            # donc comme la voie de production. Ne pas débiter ici ferait
+            # diverger le comportement mesuré en dev de celui servi en prod.
+            deduct_berrix(request.user, cout, "Manga Voice Lab (Doublage IA)")
             return Response({"task_id": task_id}, status=202)
 
 
