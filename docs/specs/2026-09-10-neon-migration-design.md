@@ -1,0 +1,150 @@
+# Migration de la base de production vers Neon Launch
+
+Date : 2026-09-10
+Statut : conçu, non exécuté
+
+## Objet
+
+Déplacer la base de production `animetix` de Cloud SQL (`animetix-db`,
+Postgres 15, db-f1-micro, europe-west9) vers un projet Neon sur le plan
+Launch, pour ramener le dernier coût fixe significatif de **~9,5 €/mois à
+~2 €/mois**.
+
+C'est le seul état durable du projet. Le design est donc écrit autour d'un
+retour arrière possible à tout instant, pas autour de la rapidité.
+
+## Ce qui a été mesuré avant de décider
+
+| Fait | Valeur | Source |
+| --- | --- | --- |
+| Taille de la base en production | **352,5 Mo** | API Monitoring, `cloudsql.googleapis.com/database/disk/bytes_used`, 2026-09-10 |
+| Migration Django la plus haute | **0067** | `backend/api/animetix/migrations/` |
+| Migration du projet Neon de **dev** | 0043 | mémoire projet `remote-db-schema-sync` |
+| Pilote Postgres | **psycopg2-binary 2.9.12** | `requirements-web.txt:145` |
+| Collections vectorielles peuplées | **CCIP 16 221, CLIP 9 165** | mémoire projet `prod-text-vector-collections-are-empty` |
+| Collections textuelles | **6, toutes vides** | `TEXT_COLLECTIONS`, `backend/core/domain/services/text_index.py:33` |
+| Modèle d'embedding textuel actif | `jina-embeddings-v3`, **1024 d** | `resolve_text_embedding_version()`, défaut `v3` |
+
+### Pourquoi pas un palier gratuit
+
+Aucun ne convient, sur la foi des pages tarifaires officielles des éditeurs
+(les comparatifs de blogs annoncent des chiffres contredits par ces pages —
+ne pas s'y fier) :
+
+- **Neon Free** et **Supabase Free** plafonnent à **0,5 Go**. Or la base fait
+  déjà 352 Mo, et le job `animetix-build-text-index` — déployé et prêt —
+  ajouterait 225 à 300 Mo (~45 000 fiches × 4 Ko d'embedding + le champ
+  `document` qui stocke le synopsis). Projection : **~600 Mo**. Chez Neon,
+  au-delà du quota « operations increasing storage fail » : ce sont les
+  écritures de tout le site qui cassent, pas seulement l'indexation.
+- **Supabase Free** met en pause les projets après une semaine d'inactivité.
+- **Aiven Free** offre 1 Go mais éteint le service sur inactivité, ne garde
+  qu'une sauvegarde de secours, et Aiven le déconseille explicitement en
+  production. Pour une base que ce projet a déjà perdue une fois
+  (cf. `prod-down-gcp-billing-disabled`), le compromis est mauvais.
+- **Render** supprime la base gratuite à 30 jours ; **Railway** n'offre qu'un
+  crédit d'essai.
+
+Neon a supprimé tout minimum mensuel sur Launch en décembre 2025 : la
+facturation est purement à l'usage (0,35 $/Go-mois de stockage,
+0,106 $/CU-heure). L'estimation de ~2 €/mois est **la nôtre**, pas un
+engagement de Neon — à confronter à la facture réelle au bout d'un mois.
+
+## Cible
+
+- **Nouveau projet Neon**, plan Launch, région AWS **eu-central-1
+  (Francfort)** — la plus proche de `europe-west9` (Paris).
+- Compute minimum **0,25 CU**, suspension automatique à 5 min.
+- Extension `vector` créée **avant** toute restauration.
+- Point de terminaison **poolé** (`-pooler`) pour l'application ; point de
+  terminaison **direct** pour les migrations Django.
+
+> **Ne pas réutiliser le projet Neon de développement.** Il est en
+> `us-east-1` (~90 ms depuis Paris) et son schéma est figé à la migration
+> 0043 contre 0067 en production. Les mélanger corromprait le schéma.
+
+Compatibilité du pooler : le projet utilise **psycopg2**, pas psycopg3.
+Django n'émet donc pas de *prepared statements* côté serveur et PgBouncer en
+mode transaction convient sans réglage particulier. `CONN_MAX_AGE=600` et
+`CONN_HEALTH_CHECKS=True` sont déjà en place
+(`backend/api/animetix_project/settings.py:470`).
+
+Aucun changement de code n'est attendu : `settings.py:434` lit `DATABASE_URL`
+et pose déjà `sslmode=require` dès que l'hôte n'est pas une socket Unix
+(`settings.py:449`).
+
+## Procédure de bascule
+
+Fenêtre nocturne, après le job hebdomadaire de 05:00 le lundi.
+
+1. **Geler les écritures** — mettre en pause les 4 déclencheurs actifs
+   (`sync-catalog`, `dpo-optimization`, `manga-updates`,
+   `maintenance-mlops`).
+2. **Exporter** —
+   `gcloud sql export sql animetix-db gs://animetix-build-bucket/migration/animetix-<date>.sql --database=animetix`.
+   Passe par IAM, sans mot de passe : le secret `DATABASE_URL` est
+   inaccessible en lecture (classifieur).
+   - Destination : `animetix-build-bucket` (vide, europe-west9, aucune
+     liaison `allUsers` — vérifié le 2026-09-10). **Y forcer
+     `public-access-prevention` avant l'export** : le fichier contient toute
+     la base en clair.
+   - Prérequis : accorder l'écriture sur le bucket au compte de service de
+     l'instance Cloud SQL.
+   - **Supprimer le dump** à la fin de la fenêtre d'observation, avec Cloud SQL.
+3. **Réécrire les propriétaires** — le dump référence le rôle `postgres` ;
+   Neon impose `neondb_owner`. C'est l'étape la plus salissante de
+   l'opération, à traiter explicitement et non comme une formalité. Deux
+   voies, à trancher dans le plan d'exécution :
+   - filtrer le dump (retirer les `OWNER TO postgres`, `GRANT`/`REVOKE` et
+     les `CREATE EXTENSION` déjà posés) avant de le rejouer ;
+   - ou refaire l'export avec `pg_dump --no-owner --no-acl` depuis un poste
+     disposant du mot de passe — plus propre, mais hors de ma portée.
+   Dans les deux cas, la restauration doit s'exécuter **sans une seule
+   erreur** ; un `psql` qui continue après des échecs produit une base
+   partielle qui passe les contrôles superficiels.
+4. **Restaurer dans une branche Neon**, jamais directement dans la branche
+   principale.
+5. **Contrôler la parité sur la branche**, avant toute bascule :
+   - nombre de lignes par table, des deux côtés ;
+   - `VectorRecord` par collection : **CCIP 16 221**, **CLIP 9 165** ;
+   - `django_migrations` au maximum à **0067** ;
+   - `manage.py migrate --check` ne doit rien avoir à faire ;
+   - une recherche vectorielle rend des résultats non vides.
+6. **Basculer** — nouvelle version du secret `DATABASE_URL`. Les 10
+   consommateurs lisent `latest` : le service web à sa prochaine révision,
+   les 9 jobs à leur prochaine exécution.
+7. **Vérifier en direct** — page d'accueil, un point d'API qui lit la base,
+   une poignée de main WebSocket, une recherche vectorielle.
+8. **Réactiver les déclencheurs**, puis surveiller la première exécution de
+   chaque job.
+
+## Retour arrière
+
+- Restaurer la version précédente du secret `DATABASE_URL`, redéployer le web.
+- **Cloud SQL reste allumé et intact pendant 7 jours** après la bascule, puis
+  est supprimé sur décision explicite.
+- **Point de non-retour :** toute écriture arrivée sur Neon après la bascule
+  est perdue en cas de retour arrière. À énoncer avant de basculer, pas après.
+
+## Risques acceptés
+
+| Risque | Effet | Position |
+| --- | --- | --- |
+| Latence réseau | < 1 ms → ~15 ms par requête ; ~+0,3 s sur une page qui en enchaîne 20 | accepté ; le site a déjà des démarrages à froid de 60 s |
+| Réveil de Neon | la 1re requête après 5 min d'inactivité paie le redémarrage | accepté |
+| Facture variable | l'estimation de 2 €/mois n'engage personne | à mesurer sur la 1re facture réelle |
+| Réécriture des rôles | un dump mal réécrit échoue à la restauration | traité en étape 3, sur une branche |
+| Index pgvector | les index HNSW doivent être présents après restauration | vérifié en étape 5 |
+
+## Dépendances non levées
+
+- **Création du projet Neon** : demande une clé d'API Neon. À faire par le
+  propriétaire du compte, ou à déléguer explicitement.
+- **Nouvelle `DATABASE_URL`** : ne peut être produite qu'après la création du
+  projet.
+
+## Hors périmètre
+
+- Peupler les collections textuelles (`animetix-build-text-index`). La
+  migration rend l'opération *possible* ; elle ne la déclenche pas.
+- Toute reprise du graphe Neo4j, dont l'instance n'existe plus.
