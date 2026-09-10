@@ -159,10 +159,16 @@ class MangaVoiceLabView(APIView):
                 },
                 timeout=3600,
             )
-            # Le repli local rend un résultat complet et réussi : il facture
-            # donc comme la voie de production. Ne pas débiter ici ferait
-            # diverger le comportement mesuré en dev de celui servi en prod.
-            deduct_berrix(request.user, cout, "Manga Voice Lab (Doublage IA)")
+            # AUCUN débit ici, et c'est volontaire. Ce repli ne rend pas un
+            # service : il rend « [Local Dev Fallback] Traduction simulée. »
+            # et une URL factice. Facturer 200 Bx une chaîne de caractères
+            # constante serait pire que le défaut qu'on vient de corriger.
+            #
+            # Ma première version débitait, au nom de la symétrie avec la prod.
+            # Mauvais raisonnement : ce qui doit être symétrique, c'est « on
+            # paie quand on reçoit quelque chose », pas le nombre d'appels à
+            # `deduct_berrix`. Le garde qui l'a dit est
+            # `test_le_repli_de_developpement_ne_facture_rien`.
             return Response({"task_id": task_id}, status=202)
 
 
