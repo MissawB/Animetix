@@ -161,6 +161,37 @@ paths:
       responses:
         '200':
           description: No response body
+  /api/v1/admin/health/:
+    get:
+      operationId: api_v1_admin_health_retrieve
+      description: |-
+        Etat des dependances d'infrastructure, pour la page « System Core ».
+
+        Cree le 2026-09-10. `HealthPage` interrogeait cette URL toutes les 30 s
+        depuis toujours : elle n'existait pas, et les tuiles affichaient
+        `undefined`.
+
+        Trois choix, chacun impose par un fait mesure :
+
+        - LE BRAIN N'EST PAS SONDE. A 30 s d'intervalle, une sonde le reveillerait
+          deux fois par minute -- le mecanisme mesure a ~35 demarrages L4 par jour
+          pour zero utilisateur, celui qui a fait couper l'ingestion nocturne. On
+          dit qu'on ne sait pas, et on renvoie au panneau qui mesure vraiment.
+        - IL N'Y A PLUS DE CELERY. `settings.py` le declare decommissionne au profit
+          des Cloud Run Jobs, et `enqueue_task` passe par Cloud Tasks en production,
+          en execution immediate en developpement. Annoncer une tuile « Celery »
+          decrirait un composant PARTI.
+        - POSTGRES etait cable en dur sur « Connected » dans la page. La page rendant
+          cote client, elle l'affichait meme API injoignable. Le statut vient d'ici,
+          apres une vraie requete.
+
+        Les libelles sont ceux que `HealthCard` sait lire : « Online » et
+        « Connected » passent en vert, le reste en neutre ou en rouge.
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
   /api/v1/admin/observability/:
     get:
       operationId: api_v1_admin_observability_retrieve
@@ -562,6 +593,37 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/v1/club-events/{id}/join/:
+    post:
+      operationId: api_v1_club_events_join_create
+      description: API endpoint pour gérer les événements de clubs.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClubEvent'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ClubEvent'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ClubEvent'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClubEvent'
+          description: ''
   /api/v1/clubs/:
     get:
       operationId: api_v1_clubs_list
@@ -3957,6 +4019,94 @@ paths:
       responses:
         '200':
           description: No response body
+  /api/v1/support/tickets/:
+    get:
+      operationId: api_v1_support_tickets_list
+      description: |-
+        Lister ses tickets, en creer, noter la reponse recue.
+
+        Pas de `update` ni de `destroy` : rien dans l'ecran ne les demande, et un
+        ticket d'assistance modifiable apres coup rendrait l'historique du staff
+        inexploitable.
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: Un numéro de page de l'ensemble des résultats.
+        schema:
+          type: integer
+      tags:
+      - api
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedSupportTicketList'
+          description: ''
+    post:
+      operationId: api_v1_support_tickets_create
+      description: |-
+        Lister ses tickets, en creer, noter la reponse recue.
+
+        Pas de `update` ni de `destroy` : rien dans l'ecran ne les demande, et un
+        ticket d'assistance modifiable apres coup rendrait l'historique du staff
+        inexploitable.
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SupportTicket'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SupportTicket'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SupportTicket'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupportTicket'
+          description: ''
+  /api/v1/support/tickets/{id}/rate/:
+    patch:
+      operationId: api_v1_support_tickets_rate_partial_update
+      description: |-
+        Note la reponse recue. Le score juge une reponse, donc elle doit exister.
+
+        `get_object()` s'appuie sur `get_queryset()` : noter le ticket d'un autre
+        rend donc 404, et non 403 -- on ne confirme meme pas son existence.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedSupportTicket'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedSupportTicket'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedSupportTicket'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupportTicket'
+          description: ''
   /api/v1/transparency/:
     get:
       operationId: api_v1_transparency_retrieve
@@ -5081,6 +5231,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Profile'
+    PaginatedSupportTicketList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/SupportTicket'
     PaginatedUserAdminList:
       type: object
       required:
@@ -5365,6 +5538,48 @@ components:
         has_api_key:
           type: string
           readOnly: true
+    PatchedSupportTicket:
+      type: object
+      description: |-
+        Le contrat que `SupportDashboardPage` consomme deja.
+
+        `SupportTicket` existait en base depuis longtemps ; c'est le serialiseur, la
+        vue et les routes qui manquaient -- le routeur n'avait pas une seule route
+        contenant « tickets » (mesure du 2026-09-10).
+
+        `feedback_score` est rendu MEME quand il est nul, et jamais omis : la page
+        teste `feedback_score !== null`, donc un champ absent (`undefined` cote JS)
+        afficherait « SIGNAL NEGATIF » sur un ticket que personne n'a note.
+
+        `response`, `status` et `feedback_score` sont en lecture seule : ils
+        decrivent le traitement du ticket, pas la demande. Un utilisateur ne se
+        repond pas a lui-meme, ne se resout pas son propre ticket, et ne pose son
+        score que par l'action `rate`, qui verifie qu'une reponse existe.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        subject:
+          type: string
+          maxLength: 255
+        query:
+          type: string
+        response:
+          type: string
+          readOnly: true
+          nullable: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/StatusEnum'
+          readOnly: true
+        feedback_score:
+          type: integer
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
     Profile:
       type: object
       properties:
@@ -5442,6 +5657,66 @@ components:
       - id
       - rank
       - user
+    StatusEnum:
+      enum:
+      - open
+      - resolved
+      - closed
+      type: string
+      description: |-
+        * `open` - Ouvert
+        * `resolved` - Résolu
+        * `closed` - Fermé
+    SupportTicket:
+      type: object
+      description: |-
+        Le contrat que `SupportDashboardPage` consomme deja.
+
+        `SupportTicket` existait en base depuis longtemps ; c'est le serialiseur, la
+        vue et les routes qui manquaient -- le routeur n'avait pas une seule route
+        contenant « tickets » (mesure du 2026-09-10).
+
+        `feedback_score` est rendu MEME quand il est nul, et jamais omis : la page
+        teste `feedback_score !== null`, donc un champ absent (`undefined` cote JS)
+        afficherait « SIGNAL NEGATIF » sur un ticket que personne n'a note.
+
+        `response`, `status` et `feedback_score` sont en lecture seule : ils
+        decrivent le traitement du ticket, pas la demande. Un utilisateur ne se
+        repond pas a lui-meme, ne se resout pas son propre ticket, et ne pose son
+        score que par l'action `rate`, qui verifie qu'une reponse existe.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        subject:
+          type: string
+          maxLength: 255
+        query:
+          type: string
+        response:
+          type: string
+          readOnly: true
+          nullable: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/StatusEnum'
+          readOnly: true
+        feedback_score:
+          type: integer
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - feedback_score
+      - id
+      - query
+      - response
+      - status
+      - subject
     TierEnum:
       enum:
       - free

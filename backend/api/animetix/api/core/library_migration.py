@@ -51,6 +51,33 @@ def _sources():
     return Container.persistence.suwayomi_adapter().get_sources_or_raise()
 
 
+def source_progress(user, source):
+    """La progression de l'œuvre d'origine, VERROUILLÉE en lecture.
+
+    `select_for_update` et pas un simple `filter` : ces lignes sont réécrites
+    par le lecteur à chaque page tournée. Lues sans verrou, une page tournée
+    entre la lecture et l'écriture de la migration n'était pas emportée — la
+    perte est récupérable par un retour B→A, mais silencieuse.
+
+    Le verrou n'a d'effet qu'en **PostgreSQL** : le backend SQLite de Django
+    déclare `has_select_for_update = False` et laisse tomber la directive sans
+    rien dire. Les tests tournant sur SQLite, ils vérifient que la directive
+    est bien ÉMISE (`query.select_for_update`), pas que la base l'honore —
+    c'est le seul niveau observable ici, et le dire vaut mieux que de laisser
+    croire à une garantie mesurée.
+
+    À n'appeler que dans un `transaction.atomic()` : hors transaction,
+    PostgreSQL refuse le verrou.
+    """
+    from animetix.models import MangaReadingProgress
+
+    return (
+        MangaReadingProgress.objects.filter(user=user, chapter__manga=source)
+        .select_related("chapter")
+        .select_for_update()
+    )
+
+
 def _probe(suwayomi_manga_id):
     """Indirection remplacée par les tests."""
     return Container.persistence.suwayomi_adapter().probe_manga_chapters(
@@ -210,7 +237,6 @@ class LibraryMigrateView(APIView):
     def post(self, request):
         from animetix.models import (
             FavoriteManga,
-            MangaReadingProgress,
             MangaTrackerLink,
             MediaItem,
         )
@@ -257,26 +283,41 @@ class LibraryMigrateView(APIView):
             )
 
         source = favorite.manga
-        # Les valeurs VOULUES viennent de la progression existante de l'œuvre
-        # d'origine : même forme que les entrées d'un fichier d'import, donc
-        # le même moteur les applique.
-        numbers = {}
-        rows = MangaReadingProgress.objects.filter(
-            user=request.user, chapter__manga=source
-        ).select_related("chapter")
-        for row in rows:
-            numbers[row.chapter.number] = {
-                "last_page_read": row.last_page_read,
-                "is_read": row.is_read,
-                "is_bookmarked": row.is_bookmarked,
-            }
 
         with transaction.atomic():
-            target_favorite, _created = FavoriteManga.objects.get_or_create(
+            # Les valeurs VOULUES viennent de la progression existante de
+            # l'œuvre d'origine : même forme que les entrées d'un fichier
+            # d'import, donc le même moteur les applique.
+            #
+            # Lue DANS la transaction et sous verrou (voir `source_progress`) :
+            # elle l'était auparavant en dehors, si bien qu'une page tournée
+            # entre la lecture et l'écriture n'était pas emportée.
+            numbers = {}
+            for row in source_progress(request.user, source):
+                numbers[row.chapter.number] = {
+                    "last_page_read": row.last_page_read,
+                    "is_read": row.is_read,
+                    "is_bookmarked": row.is_bookmarked,
+                }
+
+            target_favorite, created = FavoriteManga.objects.get_or_create(
                 user=request.user,
                 manga=target,
                 defaults={"status": favorite.status},
             )
+            # Une œuvre migrée n'est pas une œuvre NOUVELLEMENT ajoutée : sans
+            # cette reprise, `created_at` repartait à « maintenant » et un tri
+            # « récemment ajouté » faisait remonter en tête une œuvre suivie
+            # depuis des mois. La migration réussissait, la progression était
+            # portée — seul l'ordre de la bibliothèque mentait.
+            #
+            # Écriture APRÈS création, et non un `defaults` : `created_at` est
+            # en `auto_now_add`, donc Django écrase toute valeur fournie à
+            # l'INSERT. Et seulement si l'on vient de créer : quand la cible
+            # était déjà suivie, sa propre date d'ajout est la bonne.
+            if created:
+                target_favorite.created_at = favorite.created_at
+                target_favorite.save(update_fields=["created_at"])
             # `last_read_chapter` ne recule jamais, même quand la cible était
             # déjà suivie et plus avancée.
             highest = max(target_favorite.last_read_chapter, favorite.last_read_chapter)

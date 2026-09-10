@@ -13,7 +13,7 @@ logger = get_logger("animetix." + __name__)
 
 from core.domain.services.berrix_economy import FEATURE_BX_COSTS  # noqa: E402
 
-from animetix.api.billing import deduct_berrix  # noqa: E402
+from animetix.api.billing import deduct_berrix, ensure_berrix  # noqa: E402
 
 
 class VideoFateZeroLabView(APIView):
@@ -39,12 +39,13 @@ class VideoFateZeroLabView(APIView):
         if not video_file:
             return Response({"error": "Video file is required."}, status=400)
 
-        # Déduction des Berrix (500 Bx pour transfert de style vidéo - Très lourd)
-        deduct_berrix(
-            request.user,
-            FEATURE_BX_COSTS["style_transfer"],
-            f"FateZero Style Transfer: {studio_style}",
-        )
+        # Contrôle AVANT (lecture seule), débit APRÈS le travail — la convention
+        # des labs, commentée dans `MangaCleanLabView`. 500 Bx est le tarif le
+        # plus élevé du catalogue, et `transform_video_to_anime_sota` passe par
+        # le brain GPU, qui dort par défaut : débiter d'abord faisait perdre la
+        # somme entière sur un 500.
+        cout = FEATURE_BX_COSTS["style_transfer"]
+        ensure_berrix(request.user, cout)
 
         try:
             video_bytes = video_file.read()
@@ -52,17 +53,19 @@ class VideoFateZeroLabView(APIView):
             result_url = self.studio_transform_service.transform_video_to_anime_sota(
                 video_bytes, studio_style
             )
-
-            return Response(
-                {
-                    "status": "success",
-                    "video_url": result_url,
-                    "message": f"Transformation {studio_style} (FateZero) réussie.",
-                }
-            )
         except Exception:
             logger.exception("Error in VideoFateZeroLabView")
             return Response({"error": "Internal server error"}, status=500)
+
+        deduct_berrix(request.user, cout, f"FateZero Style Transfer: {studio_style}")
+
+        return Response(
+            {
+                "status": "success",
+                "video_url": result_url,
+                "message": f"Transformation {studio_style} (FateZero) réussie.",
+            }
+        )
 
 
 class VideoRAGIndexView(APIView):

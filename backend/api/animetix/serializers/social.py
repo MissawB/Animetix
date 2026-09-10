@@ -9,6 +9,7 @@ from ..models import (
     Friendship,
     Notification,
     Profile,
+    SupportTicket,
     TrackerConnection,
 )
 
@@ -200,3 +201,43 @@ class RegisterSerializer(serializers.Serializer):
     username = serializers.CharField()
     email = serializers.EmailField()
     password = serializers.CharField(write_only=True)
+
+
+class SupportTicketSerializer(serializers.ModelSerializer):
+    """Le contrat que `SupportDashboardPage` consomme deja.
+
+    `SupportTicket` existait en base depuis longtemps ; c'est le serialiseur, la
+    vue et les routes qui manquaient -- le routeur n'avait pas une seule route
+    contenant « tickets » (mesure du 2026-09-10).
+
+    `feedback_score` est rendu MEME quand il est nul, et jamais omis : la page
+    teste `feedback_score !== null`, donc un champ absent (`undefined` cote JS)
+    afficherait « SIGNAL NEGATIF » sur un ticket que personne n'a note.
+
+    `response`, `status` et `feedback_score` sont en lecture seule : ils
+    decrivent le traitement du ticket, pas la demande. Un utilisateur ne se
+    repond pas a lui-meme, ne se resout pas son propre ticket, et ne pose son
+    score que par l'action `rate`, qui verifie qu'une reponse existe.
+    """
+
+    class Meta:
+        model = SupportTicket
+        fields = [
+            "id",
+            "subject",
+            "query",
+            "response",
+            "status",
+            "feedback_score",
+            "created_at",
+        ]
+        read_only_fields = ["response", "status", "feedback_score", "created_at"]
+
+    def to_representation(self, instance):
+        ret = super().to_representation(instance)
+        # Meme traitement que les autres textes libres de ce module : le sujet et
+        # la demande sont saisis par l'utilisateur et relus par le staff.
+        for cle in ("subject", "query"):
+            if ret.get(cle):
+                ret[cle] = sanitize_html_content(ret[cle])
+        return ret

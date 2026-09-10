@@ -43,6 +43,12 @@ class WalletTransaction(models.Model):
         ("ai_usage", "AI Consumption"),
         ("daily_grant", "Daily Grant"),
         ("welcome_bonus", "Welcome Bonus"),
+        # Restitution d'un debit pour un service qui n'a finalement PAS ete
+        # rendu -- typiquement un workflow GCP asynchrone accepte puis echoue
+        # (cf. `refund_task_charge`). Un type distinct, et non un `ai_usage`
+        # positif : l'historique doit dire « on vous a rendu » et non
+        # « consommation IA +200 », et toute somme par type resterait juste.
+        ("refund", "Refund"),
     ]
     user = models.ForeignKey(
         User, on_delete=models.CASCADE, related_name="wallet_transactions"

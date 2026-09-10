@@ -19,6 +19,11 @@ class Neo4jGraphAdapter(GraphPersistencePort):
         # pool instead of each opening their own.
         self._manager = neo4j_manager or _shared_manager
 
+    @property
+    def uri(self) -> str:
+        """L'URI sondee, pour que le tableau de bord nomme ce qu'il a mesure."""
+        return self._manager.uri
+
     def execute_query(
         self, query: str, parameters: Optional[Dict[str, Any]] = None
     ) -> List[Dict[str, Any]]:

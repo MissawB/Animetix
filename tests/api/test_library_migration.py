@@ -438,3 +438,101 @@ def test_migrate_rejects_a_hostile_body_instead_of_crashing(library):
     )
     assert res.status_code == 400
     assert res.json()["error"] == "not_suwayomi"
+
+
+@pytest.mark.django_db
+def test_la_migration_conserve_la_date_d_ajout_a_la_bibliotheque(migratable):
+    """Une oeuvre migree n'est pas une oeuvre NOUVELLEMENT ajoutee.
+
+    `FavoriteManga.created_at` est en `auto_now_add`, et la migration cree un
+    favori pour la cible : la date repartait donc a « maintenant », et un tri
+    « recemment ajoute » faisait remonter en tete une oeuvre suivie depuis des
+    mois. Rien ne le signalait -- la migration reussit, la progression est
+    portee, seul l'ordre de la bibliotheque ment.
+
+    Subtilite qui rend le correctif non trivial : `auto_now_add=True` IGNORE
+    la valeur passee a la creation (Django l'ecrase a l'INSERT), donc la
+    reprendre demande une ecriture APRES `get_or_create`, pas un `defaults`.
+    """
+    from datetime import timedelta
+
+    from animetix.models import FavoriteManga
+    from django.utils import timezone
+
+    client, user, dead, target = migratable
+
+    ancienne_date = timezone.now() - timedelta(days=120)
+    FavoriteManga.objects.filter(user=user, manga=dead).update(created_at=ancienne_date)
+
+    res = _migrate(client, DEAD, TARGET)
+    assert res.status_code == 200
+
+    cible = FavoriteManga.objects.get(user=user, manga=target)
+    ecart = abs((cible.created_at - ancienne_date).total_seconds())
+    assert ecart < 1, (
+        "la date d'ajout doit suivre l'oeuvre : sinon un tri « recemment "
+        f"ajoute » la fait remonter (ecart observe : {ecart:.0f} s)"
+    )
+
+
+@pytest.mark.django_db
+def test_la_migration_ne_reecrit_pas_la_date_d_une_cible_deja_suivie(migratable):
+    """Garde de DIRECTION du test precedent.
+
+    Quand la cible etait DEJA dans la bibliotheque, sa propre date d'ajout est
+    la bonne : la migration y verse une progression, elle ne la (re)cree pas.
+    Reprendre la date de la source l'antidaterait -- ou la rajeunirait -- sans
+    raison.
+
+    Sans ce test, appliquer la reprise inconditionnellement passait au vert :
+    mutation faite, `if created` remplace par `if True`, 23 tests verts.
+    """
+    from datetime import timedelta
+
+    from animetix.models import FavoriteManga
+    from django.utils import timezone
+
+    client, user, dead, target = migratable
+
+    date_source = timezone.now() - timedelta(days=200)
+    date_cible = timezone.now() - timedelta(days=3)
+    FavoriteManga.objects.filter(user=user, manga=dead).update(created_at=date_source)
+    FavoriteManga.objects.create(user=user, manga=target)
+    FavoriteManga.objects.filter(user=user, manga=target).update(created_at=date_cible)
+
+    assert _migrate(client, DEAD, TARGET).status_code == 200
+
+    cible = FavoriteManga.objects.get(user=user, manga=target)
+    assert (
+        abs((cible.created_at - date_cible).total_seconds()) < 1
+    ), "la date de la cible deja suivie doit rester la sienne"
+
+
+@pytest.mark.django_db
+def test_la_progression_source_est_lue_sous_verrou():
+    """Ces lignes sont reecrites par le lecteur a chaque page tournee.
+
+    Lues sans verrou -- et, avant le 2026-09-09, HORS de la transaction --, une
+    page tournee entre la lecture et l'ecriture de la migration n'etait pas
+    emportee. La perte est recuperable par un retour B->A, mais silencieuse.
+
+    CE QUE CE TEST MESURE, ET CE QU'IL NE MESURE PAS. Il verifie que la
+    directive de verrouillage est EMISE, en lisant `query.select_for_update` --
+    un attribut reel du queryset, pas un mock. Il ne verifie PAS que la base
+    l'honore : le backend SQLite de Django declare
+    `has_select_for_update = False` et laisse tomber la directive sans rien
+    dire, or les tests tournent sur SQLite et la production sur PostgreSQL.
+    Le dire vaut mieux que de laisser croire a une garantie mesuree.
+    """
+    from animetix.api.core.library_migration import source_progress
+    from django.contrib.auth.models import User
+
+    user = User.objects.create_user(username="verrou", password="pw")
+
+    # On n'EVALUE pas le queryset : hors transaction, PostgreSQL refuserait le
+    # verrou. On n'inspecte que la requete construite.
+    requete = source_progress(user, None)
+
+    assert (
+        requete.query.select_for_update is True
+    ), "la progression source doit etre verrouillee en lecture"

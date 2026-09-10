@@ -10,7 +10,7 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 
-from animetix.api.billing import deduct_berrix
+from animetix.api.billing import deduct_berrix, ensure_berrix
 
 from ...containers import Container
 from ...models import MediaItem, VsBattle
@@ -113,13 +113,19 @@ def run_vs_battle(
             status=status.HTTP_403_FORBIDDEN,
         )
 
-    # Berrix deduction for the GPU battle reasoning (raises 402 if balance too low).
-    # Kept outside the try below so PaymentRequired propagates as 402, not 500.
-    deduct_berrix(
-        request.user,
-        FEATURE_BX_COSTS["vs_battle"],
-        "Arène — combat IA",
-    )
+    # Contrôle AVANT (lecture seule), débit APRÈS le travail — la convention
+    # déjà tenue par les labs (`audio.py`, `manga.py`, `spatial.py`), commentée
+    # en toutes lettres dans `MangaCleanLabView`.
+    #
+    # `ensure_berrix` lève 402 sans rien écrire : la propagation en 402 plutôt
+    # qu'en 500, que le placement précédent cherchait à obtenir, est conservée —
+    # l'appel reste hors du `try`. Ce qui change est l'ORDRE.
+    #
+    # Ce n'était pas un cas de laboratoire : `run_battle` passe par le brain GPU,
+    # qui dort par défaut et rend 404 le temps d'un démarrage à froid. Un joueur
+    # perdait 12 Bx pour une erreur 500, sans trace ni recours.
+    cout = FEATURE_BX_COSTS["vs_battle"]
+    ensure_berrix(request.user, cout)
 
     try:
         result = vs_service.run_battle(
@@ -147,17 +153,6 @@ def run_vs_battle(
         usage_port.log_usage(
             engine="arena-vs-battle", units=10, user_id=request.user.id
         )
-
-        return Response(
-            {
-                "id": battle_record.id,
-                "character_a": result.character_a.model_dump(),
-                "character_b": result.character_b.model_dump(),
-                "winner": result.winner,
-                "verdict_summary": result.verdict_summary,
-                "debate_history": [turn.model_dump() for turn in result.debate_history],
-            }
-        )
     except ValueError as ve:
         logger.warning(f"VS Battle validation error: {ve}")
         return Response({"error": str(ve)}, status=status.HTTP_400_BAD_REQUEST)
@@ -167,6 +162,21 @@ def run_vs_battle(
             {"error": "Erreur interne lors de la résolution du combat."},
             status=status.HTTP_500_INTERNAL_SERVER_ERROR,
         )
+
+    # Hors du `try`, une fois le combat rendu : un débit qui lèverait ne doit pas
+    # être rattrapé en 500 par les branches ci-dessus.
+    deduct_berrix(request.user, cout, "Arène — combat IA")
+
+    return Response(
+        {
+            "id": battle_record.id,
+            "character_a": result.character_a.model_dump(),
+            "character_b": result.character_b.model_dump(),
+            "winner": result.winner,
+            "verdict_summary": result.verdict_summary,
+            "debate_history": [turn.model_dump() for turn in result.debate_history],
+        }
+    )
 
 
 @api_view(["POST"])

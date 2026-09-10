@@ -64,6 +64,11 @@ LOGGING = {
         "simple": {
             "format": "[%(asctime)s] %(levelname)s %(message)s",
         },
+        # Aucun prefixe : la ligne EST la charge utile. Voir le handler
+        # `journal_console` ci-dessous.
+        "raw": {
+            "format": "%(message)s",
+        },
     },
     "filters": {
         "duration_filter": {
@@ -86,6 +91,21 @@ LOGGING = {
             "formatter": "structured",
             "filters": ["duration_filter"],
         },
+        # Le journal du sentinel (spec swarm §7) est un CORPUS, pas de la
+        # trace : il doit sortir en JSON pur, sans prefixe.
+        #
+        # Cloud Run analyse une ligne de stdout qui est un objet JSON et la
+        # range en `jsonPayload`, dont chaque champ devient interrogeable --
+        # `would_flip` compris, celui dont depend le passage de `shadow` a
+        # `active` (§8). Passee par `structured_console`, la meme ligne
+        # deviendrait un `textPayload` prefixe de « [date] INFO [nom:ligne]
+        # [time_ms:0] », que tout lecteur devrait eplucher avant de la parser.
+        "journal_console": {
+            "level": "INFO",
+            "class": "logging.StreamHandler",
+            "stream": "ext://sys.stdout",
+            "formatter": "raw",
+        },
     },
     "loggers": {
         "django": {
@@ -96,6 +116,14 @@ LOGGING = {
         "animetix": {
             "handlers": ["structured_console"],
             "level": "DEBUG",
+            "propagate": False,
+        },
+        # `propagate: False` : sans lui la ligne partirait AUSSI sur
+        # `structured_console` et serait journalisee deux fois, une version
+        # parsable et une version prefixee.
+        "animetix.swarm.sentinel.journal": {
+            "handlers": ["journal_console"],
+            "level": "INFO",
             "propagate": False,
         },
     },

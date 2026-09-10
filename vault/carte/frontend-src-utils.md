@@ -2,7 +2,7 @@
 
 # frontend/src/utils
 
-Couche **frontend** - 10 fichiers, 624 lignes.
+Couche **frontend** - 11 fichiers, 671 lignes.
 
 ## Fichiers
 
@@ -10,6 +10,7 @@ Couche **frontend** - 10 fichiers, 624 lignes.
 - `frontend/src/utils/apiClient.ts` (138 l.)
 - `frontend/src/utils/authErrors.ts` (111 l.)
 - `frontend/src/utils/firebase.ts` (49 l.)
+- `frontend/src/utils/imageDataUrl.ts` (47 l.)
 - `frontend/src/utils/lazyImageRescue.ts` (66 l.)
 - `frontend/src/utils/logger.ts` (15 l.)
 - `frontend/src/utils/normalizeText.ts` (14 l.)

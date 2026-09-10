@@ -40,20 +40,23 @@ Estimation based on a production deployment on **Google Cloud Platform (GCP)** o
 
 | Resource | Service | Est. Monthly Cost | Role |
 | :--- | :--- | :--- | :--- |
-| **GPU vision (`animetix-brain`)** | Cloud Run GPU (serverless, L4) | ~~**$0 idle**~~ → **measured ~210 h/month with zero users** (see the 2026-08-11 correction below) | CLIP/CCIP, image, video, audio, 3D, manga OCR |
-| **GPU text (`animetix-llm`)** | Cloud Run GPU (serverless, L4, 8 vCPU / 32 GiB) | **not yet measured** — added by the August 2026 split, after the measurement below | All text generation + moderation |
-| **Cloud Run** | Django Backend | **$40 - $150** | API, WebSockets, scheduled Jobs |
-| **Cloud SQL** | `animetix-db` (Postgres 15 + pgvector) | **~$10** measured | Relational persistence **and** the vector store — same instance |
-| **Neo4j Aura** | Managed graph | free/low tier | Knowledge graph |
-| **Redis** | Managed cache | **~€33** measured | Channels layer, caching |
+| **GPU vision (`animetix-brain`)** | Cloud Run GPU (serverless, L4) | ~~**$0 idle**~~ → ~~210 h/mois~~ → **9 h/mois mesure le 2026-09-10**, puis **~1 h 20/mois (18 min x 4,3 semaines)** apres passage de `maintenance-mlops` en hebdomadaire (voir les deux corrections ci-dessous) | CLIP/CCIP, image, video, audio, 3D, manga OCR |
+| **GPU text (`animetix-llm`)** | Cloud Run GPU — **jamais deploye** : aucun service `animetix-llm` n'existe (verifie 2026-09-10) | **€0** | `LLM_API_URL` pointe sur le L4 du brain |
+| **Cloud Run** | Django Backend | **~€3 mesure** (2026-09-10) | API, WebSockets, scheduled Jobs |
+| **Base de production** | **Neon** `frosty-cloud-93307388` (eu-central-1, Launch) depuis le 2026-09-10 | **~2 € estimé**, à confirmer sur la 1re facture | Persistance relationnelle **et** magasin de vecteurs |
+| ~~Cloud SQL~~ | `animetix-db` gardé allumé jusqu'au **2026-09-17** pour le retour arrière, puis à supprimer | ~10 € tant qu'il tourne | — |
+| **Neo4j Aura** | Managed graph | **€0 — l'instance n'existe plus** (DNS ne resout pas, 2026-09-10) | Knowledge graph |
+| **Redis** | Upstash serverless (Memorystore supprime le 2026-07-22) | **~€0** | Channels layer, caching |
 | **Compute Engine** | `animetix-suwayomi` (e2-medium, sleeps by default) | low, usage-driven | Manga sources backend |
-| **Cloud Storage** | GCS Buckets | **$15 - $50** | Media assets, manga pages, deploy assets |
+| **Cloud Storage** | GCS Buckets | **~€0,30 mesure** (11,5 Go au total, 2026-09-10) | Media assets, manga pages, deploy assets |
+| **Artifact Registry** | `animetix-repo` (europe-west9) | **12–24 € — poste n°1 avant la purge du 2026-09-10** | Images web + brain (modeles bakes) |
+| **Persistent Disk** | 2 disques `animetix-suwayomi` (40 Go, VM eteinte) | **~€2,5** | Bibliothèque manga, conservée à dessein |
 
 > ⚠️ **This table previously double-counted the vector store** as a separate $30–60 line. pgvector is an **extension inside the same Cloud SQL instance** — it has no bill of its own. It also listed "Celery Workers", which no longer exist: scheduled work runs as **Cloud Run Jobs** driven by Cloud Scheduler.
 
 > ⚠️ **A second L4 service is now in the picture and is not in the numbers below.** The 2026-08-11 measurement was taken when there was **one** GPU service. The text extraction (2026-08-26) created `animetix-llm`, which is woken by a different set of callers than the brain. **Re-measure before quoting any GPU total** — the method is at the end of the correction note.
 
-**Total Estimated Infrastructure Cost:** the honest answer is that the *fixed* floor is small (roughly Redis + Cloud SQL, on the order of €45/month) and the GPU services are the dominant, load-driven variable — which, as the correction below shows, was ~$200/month for **zero users** before it was diagnosed.
+**Total mesure (2026-09-10) : ~33–45 €/mois avant intervention, ~13–16 €/mois apres.** Le GPU n'est plus le poste dominant : il est tombe de ~210 h/mois a **9 h/mois** (une reprise par jour, 18 min), puis a **~1 h 20/mois (18 min x 4,3 semaines)** en passant `maintenance-mlops` en hebdomadaire. Le poste n°1 etait devenu le **stockage d'images**, absent de ce tableau jusqu'ici.
 
 > ⚠️ **Audit note (2026-06-22): GPU cost posture corrected — the brain already scales to zero.**
 > The `animetix-brain` GPU service runs on **Cloud Run (serverless)**, deployed by the versioned script [`scripts/deploy/gcp/deploy_brain.py`](../scripts/deploy/gcp/deploy_brain.py) (NVIDIA L4, secrets, VPC egress, GCS-FUSE model volume). Cloud Run's default `minInstances=0` means the GPU **already scales to zero → $0 when idle** (cold-start latency on the first request); the earlier "$450-1200 fixed" framing was inaccurate — this cost is load-driven, not a permanent floor.
@@ -68,6 +71,18 @@ Estimation based on a production deployment on **Google Cloud Platform (GCP)** o
 > - the nightly ingestion job held the GPU 4 h/night **producing nothing** (it crashed on every save and was retried 4×).
 >
 > Fixed in `2bcda453`, `f96d0590`, `c72e3eeb`, `e8f02555` — none of it deployed yet (see TODO.md 🟠). **Method note for whoever audits this next: do not infer GPU cost from `minInstances`.** Count `textPayload:"Starting new instance"` per day and reconstruct instance lifetimes from `labels.instanceId` (first and last log). A manifest describes intent; only the logs describe the bill.
+
+
+> 🛑 **Correction (2026-09-10) : le poste n°1 n'etait plus le GPU mais le registre d'images — et il ne figurait pas dans ce tableau.**
+> Inventaire live `gcloud`, projet `animetix` :
+> - **Artifact Registry : 245 Go, 42 images, 2 servies.** Les images `brain` embarquent les modeles (~13 Go piece) et il y en avait 16. **37 images non referencees supprimees le 2026-09-10** ; conservees : `brain@240952ad` (servie), `web@732ba9af` (servie, tag `latest`), `web@32ab3049` (retour arriere). Attention : la taille facturee ne baisse qu'apres le ramasse-miettes d'AR, pas immediatement apres le `delete`.
+> - **Une politique de nettoyage existait deja mais en `dryRun: true`** — elle n'a jamais rien supprime. Telle qu'ecrite (`olderThan: 30d`, `tagState: ANY`, **aucune regle `keep`**), l'armer en l'etat aurait supprime l'image brain servie une fois celle-ci agee de 30 jours. Toute reecriture doit commencer par une regle `Keep` / `mostRecentVersions`.
+> - **Le GPU ne se reveille plus qu'une fois par jour, 18 min** (03:01→03:19 UTC), depuis la suppression du job `data-ingestion` le 2026-09-07. Le seul declencheur restant etait `maintenance-mlops`, **passe en hebdomadaire le 2026-09-10** (`0 5 * * 1`, Europe/Paris).
+> - **6 des 7 etapes de `maintenance-mlops` sont des no-ops**, chronometrees dans les logs : la carte du monde interroge un Neo4j dont le DNS ne resout plus et sert 7 communautes factices codees en dur ; le *graph healer* enchaine 100 resolutions DNS echouees ; pre-entrainement, RAGAS et sync latente durent moins d'une seconde chacun. Seule l'etape « AI regression benchmarks » travaille (7 min) — c'est elle qui allume le L4.
+> - **PITR desactive sur `animetix-db`** le 2026-09-10 (sauvegardes quotidiennes conservees, 7 retenues). Instance restee `RUNNABLE`, sans coupure observee.
+> - **Cloud Logging n'est pas un poste** : ~5 000 entrees sur 7 jours, tres loin des 50 Gio gratuits.
+> - Restent non mesurables en CLI : Sentry (`SENTRY_DSN` cable) et les appels Gemini (`GEMINI_API_KEY`), factures hors GCP.
+
 
 ---
 

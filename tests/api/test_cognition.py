@@ -109,6 +109,11 @@ def test_ai_debate_arena_view():
     with (
         _override(debate_service=debate_service),
         patch("animetix.api.cognition.deduct_berrix"),
+        # `ensure_berrix` est le controle de solde ajoute le 2026-09-09 quand le
+        # debit est passe APRES le debat : sans ce patch il interroge le Profile
+        # d'un `MagicMock`, et le test echoue sur la plomberie au lieu de mesurer
+        # la vue.
+        patch("animetix.api.cognition.ensure_berrix"),
     ):
         with patch.object(AIDebateArenaView, "permission_classes", []):
             from rest_framework.test import force_authenticate  # noqa: E402

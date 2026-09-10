@@ -78,6 +78,6 @@ omit = [
 
 [tool.coverage.report]
 # Kept in lockstep with --cov-fail-under in .github/workflows/ci.yml (ratchet).
-fail_under = 76
+fail_under = 80
 show_missing = true
 

@@ -1,3 +1,5 @@
+import hashlib
+
 from animetix_project.logging_config import get_logger
 from dependency_injector.wiring import Provide, inject
 from rest_framework import permissions, response, status, views
@@ -47,10 +49,41 @@ class SeichijunreiMapView(views.APIView):
                     continue
 
                 for loc in pilgrimage_data:
-                    # On s'assure d'avoir au moins le nom et la ville (les coordonnées sont nouvelles)
+                    # Une entrée malformée ne doit pas éteindre la carte de TOUT
+                    # LE MONDE. Sans ce test, `loc.get(...)` sur une chaîne lève
+                    # `AttributeError`, l'`except` global attrape, et l'endpoint
+                    # entier rend 500 : une seule fiche abîmée privait tous les
+                    # médias de leurs lieux.
+                    if not isinstance(loc, dict):
+                        logger.warning(
+                            "Lieu de pèlerinage ignoré sur %s : %r n'est pas un objet",
+                            item.external_id,
+                            loc,
+                        )
+                        continue
+
+                    # `lat`/`lng` peuvent être absents — la page les filtre
+                    # (`validLocations`), donc on les sert tels quels plutôt que
+                    # de décider ici pour un futur consommateur. Le commentaire
+                    # d'origine annonçait une vérification du nom et de la ville
+                    # qui n'existait pas.
                     locations.append(
                         {
-                            "id": f"{item.external_id}_{hash(loc.get('location_name', ''))}",
+                            # Empreinte STABLE, et non `hash()` : celui-ci est
+                            # randomisé par processus en Python, donc l'« id »
+                            # changeait à chaque redémarrage et différait d'une
+                            # instance Cloud Run à l'autre pour le même lieu.
+                            # Le front s'en sert comme clé React, et rien de
+                            # durable — lien partagé, favori — ne pouvait s'y
+                            # accrocher. `external_id` reste en tête pour que
+                            # l'identifiant soit diagnosticable à l'œil.
+                            "id": (
+                                f"{item.external_id}_"
+                                + hashlib.sha1(
+                                    str(loc.get("location_name", "")).encode("utf-8"),
+                                    usedforsecurity=False,
+                                ).hexdigest()[:10]
+                            ),
                             "media_id": item.external_id,
                             "media_title": item.title,
                             "media_type": item.media_type,

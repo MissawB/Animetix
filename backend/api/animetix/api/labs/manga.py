@@ -20,7 +20,11 @@ logger = get_logger("animetix." + __name__)
 from core.domain.entities.exceptions import InfrastructureError  # noqa: E402
 from core.domain.services.berrix_economy import FEATURE_BX_COSTS  # noqa: E402
 
-from animetix.api.billing import deduct_berrix, ensure_berrix  # noqa: E402
+from animetix.api.billing import (  # noqa: E402
+    deduct_berrix,
+    ensure_berrix,
+    marqueur_tache,
+)  # noqa: E402
 
 
 def _to_raw_base64(image_result) -> str:
@@ -99,12 +103,19 @@ class MangaVoiceLabView(APIView):
                 {"error": "Missing image or reference_audio in payload"}, status=400
             )
 
-        # Déduction des Berrix (200 Bx pour orchestration GCP + Audio)
-        deduct_berrix(
-            request.user,
-            FEATURE_BX_COSTS["manga_voice"],
-            "Manga Voice Lab (Doublage IA)",
-        )
+        # Le point de facturation d'une tâche ASYNCHRONE est son ACCEPTATION,
+        # pas l'appel de la vue. Ici le service rendu est « le workflow est
+        # lancé et son polling est en file » -- c'est ce que le 202 promet, et
+        # c'est la seule chose que cette vue puisse garantir.
+        #
+        # Débiter ici facturait 200 Bx sur un `trigger_pipeline` qui échoue :
+        # l'utilisateur payait le prix fort pour un 500, sans rien recevoir.
+        # Même arbitrage que `archetypist`, et même forme que `audio.py` :
+        # `ensure_berrix` refuse tôt (DRF rend `PaymentRequired` en 402), donc
+        # on n'appelle pas GCP pour quelqu'un qui ne peut pas payer, et le
+        # débit n'a lieu qu'une fois la tâche acceptée.
+        cout = FEATURE_BX_COSTS["manga_voice"]
+        ensure_berrix(request.user, cout)
 
         task_id = str(uuid.uuid4())
         filename = f"manga_voice_{task_id}.wav"
@@ -126,6 +137,18 @@ class MangaVoiceLabView(APIView):
 
                 # Cloud Task pour le polling
                 client.enqueue_polling_task(execution_name, task_id)
+                # La tâche est acceptée : workflow déclenché ET polling en
+                # file. C'est ici, et pas avant, que les 200 Bx sont dus.
+                # La description porte le `task_id` : c'est le SEUL ancrage
+                # qui permette au rappel de polling de retrouver qui a paye
+                # quoi, s'il faut rembourser un workflow accepte puis echoue
+                # (`refund_task_charge`). En base, donc durable -- pas dans le
+                # cache, qui est `LocMemCache` hors production.
+                deduct_berrix(
+                    request.user,
+                    cout,
+                    f"Manga Voice Lab (Doublage IA) {marqueur_tache(task_id)}",
+                )
                 return Response({"task_id": task_id}, status=202)
             except Exception as e:
                 cache.set(
@@ -149,6 +172,16 @@ class MangaVoiceLabView(APIView):
                 },
                 timeout=3600,
             )
+            # AUCUN débit ici, et c'est volontaire. Ce repli ne rend pas un
+            # service : il rend « [Local Dev Fallback] Traduction simulée. »
+            # et une URL factice. Facturer 200 Bx une chaîne de caractères
+            # constante serait pire que le défaut qu'on vient de corriger.
+            #
+            # Ma première version débitait, au nom de la symétrie avec la prod.
+            # Mauvais raisonnement : ce qui doit être symétrique, c'est « on
+            # paie quand on reçoit quelque chose », pas le nombre d'appels à
+            # `deduct_berrix`. Le garde qui l'a dit est
+            # `test_le_repli_de_developpement_ne_facture_rien`.
             return Response({"task_id": task_id}, status=202)
 
 
