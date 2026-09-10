@@ -158,3 +158,82 @@ def test_writing_a_bigger_or_equal_held_out_is_allowed(tmp_path):
 
 def test_writing_where_nothing_exists_is_allowed(tmp_path):
     refuse_to_clobber(tmp_path / "absent.jsonl", 5)
+
+
+# ---------------------------------------------------------------------------
+# LE SECOND DOMICILE DU JEU RETENU
+#
+# Il n'a longtemps existe qu'en quarantaine -- un depot dont le nom invite a la
+# suppression, et dont la suppression a ete proposee le 2026-09-08. Le perdre
+# ne detruirait pas un artefact : il detruirait la capacite a JUGER tous les
+# suivants, puisque toute la puissance statistique de la barriere en depend.
+# ---------------------------------------------------------------------------
+
+import ast as _ast  # noqa: E402
+
+RECIPE = (
+    pathlib.Path(__file__).resolve().parents[2]
+    / "scripts"
+    / "training"
+    / "train_otaku_qwen38.py"
+)
+
+
+def test_the_held_out_repo_is_a_single_source():
+    """Le nom vit dans held_out.py, avec le reste de ce qui decrit le jeu
+    retenu. Recopie dans la recette, il divergerait au premier renommage."""
+    from scripts.training.held_out import HELD_OUT_REPO
+
+    assert HELD_OUT_REPO
+    recipe = RECIPE.read_text(encoding="utf-8")
+    assert "HELD_OUT_REPO" in recipe, "la recette n'utilise pas la constante"
+    assert f'"{HELD_OUT_REPO}"' not in recipe, (
+        "le nom du depot est REECRIT dans la recette au lieu d'etre importe : "
+        "deux constantes a maintenir egales."
+    )
+
+
+def test_the_held_out_is_NOT_published_next_to_the_artifact_it_judges():
+    """Un jeu d'evaluation publie a cote de l'artefact qu'il juge invite le run
+    suivant a s'entrainer dessus -- et un jeu retenu contamine ne mesure plus
+    rien tout en ressemblant exactement a un jeu sain."""
+    from scripts.training.held_out import HELD_OUT_REPO
+
+    assert HELD_OUT_REPO != "MissawB/otaku-qwen38-27b-adapter"
+    assert not HELD_OUT_REPO.endswith("-quarantine"), (
+        "le second domicile est le depot dont on voulait justement le rendre "
+        "independant."
+    )
+
+
+def test_both_copies_are_written_in_the_same_gesture():
+    """LA PROPRIETE QUI REND LA DIVERGENCE IMPOSSIBLE.
+
+    Deux fichiers ecrits par le meme code au meme instant ne peuvent pas
+    diverger. Deux fichiers synchronises « quand on y pense » le font toujours,
+    et on ne s'en apercoit qu'en lisant un verdict rendu sur l'ancienne
+    version. Ce test verifie que les deux `upload_file` du jeu retenu sont dans
+    la MEME branche conditionnelle.
+    """
+    tree = _ast.parse(RECIPE.read_text(encoding="utf-8"))
+    coupables = []
+    for node in _ast.walk(tree):
+        if not isinstance(node, _ast.If):
+            continue
+        uploads = [
+            n
+            for n in _ast.walk(node)
+            if isinstance(n, _ast.Call)
+            and getattr(n.func, "attr", None) == "upload_file"
+            and any(
+                getattr(kw.value, "id", "") == "HELD_OUT_PATH"
+                for kw in n.keywords
+                if kw.arg == "path_or_fileobj"
+            )
+        ]
+        if uploads:
+            coupables.append(len(uploads))
+    assert 2 in coupables, (
+        "les deux publications du jeu retenu ne partent pas de la meme "
+        f"branche (trouve : {coupables}). Separees, elles divergeront."
+    )

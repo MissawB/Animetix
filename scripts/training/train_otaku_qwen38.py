@@ -1,16 +1,37 @@
 #!/usr/bin/env python3
 # /// script
 # requires-python = ">=3.10"
+# # EPINGLAGE STRICT : les memes dix versions que
+# # scripts/deploy/huggingface/hf_job_entrypoint.py, dont le docstring dit
+# # pourquoi. Ce bloc-ci est INERTE sur HF Jobs (uv ne lit que celui du
+# # fichier LANCE) mais actif pour un `uv run` local. Les laisser diverger,
+# # c'est faire repeter au run local une autre recette que celle du job --
+# # exactement le defaut que le run de fumee du 2026-09-01 a paye.
+# # tests/deploy/test_hf_job_stack_pinning.py garde l'egalite des deux blocs.
+# # POURQUOI torchvision, QUE PERSONNE N'IMPORTE.
+# # La base est MULTIMODALE. SFTTrainer appelle AutoProcessor.from_pretrained,
+# # qui passe par video_processing_auto et instancie Qwen3VLVideoProcessor --
+# # alors que l'entrainement est purement textuel et ne verra jamais une image
+# # ni une video. Sans torchvision, le job meurt en ImportError APRES le
+# # chargement des poids de depart : mesure sur L40S le 2026-09-02,
+# # `Qwen3VLVideoProcessor requires the Torchvision library`. 0.28.0 est la
+# # version compatible avec torch 2.13.0, mesuree par job CPU.
+# # AUCUN `import torchvision` n'existe dans le depot. Ne pas en conclure
+# # qu'elle est inutile : c'est exactement le nettoyage qui rendrait le job
+# # mortel en laissant la suite verte. Garde :
+# # tests/deploy/test_hf_job_stack_pinning.py, les trois tests `..._pin...`.
 # dependencies = [
-#     "trl>=0.12.0",
-#     "peft>=0.7.0",
-#     "transformers>=4.57.0",
-#     "accelerate>=0.24.0",
-#     "datasets",
-#     "trackio",
-#     "bitsandbytes",
-#     "torch",
-#     "huggingface-hub",
+#     "trl==1.12.0",
+#     "peft==0.20.0",
+#     "transformers==5.16.1",
+#     "accelerate==1.14.0",
+#     "datasets==5.0.1",
+#     "bitsandbytes==0.50.2",
+#     "torch==2.13.0",
+#     # video processor d'une base multimodale, cf. la note ci-dessus
+#     "torchvision==0.28.0",
+#     "huggingface-hub==1.29.0",
+#     "safetensors==0.8.0",
 # ]
 # ///
 """QLoRA SFT of the Otaku expert adapter on Qwen3.8-27B.
@@ -120,7 +141,6 @@ import json
 import os
 
 import torch
-import trackio
 from datasets import load_dataset
 from huggingface_hub import HfApi
 from peft import LoraConfig
@@ -155,6 +175,13 @@ HUB_MODEL_ID = os.getenv("HUB_MODEL_ID", "MissawB/otaku-qwen38-27b-adapter")
 # money, it is catching a load/collator/config failure before those 25h start.
 SMOKE = os.getenv("SMOKE", "").strip().lower() in ("1", "true", "yes")
 
+# REPETITION DU CHEMIN DE SAUVEGARDE. Ce n'est PAS une fumee : elle PUBLIE,
+# dans la vraie quarantaine, avec les memes hub_* et les memes droits que le
+# run reel. Seules les PERIODES changent -- deux pas, une sauvegarde a chaque
+# pas. Voir checkpoint_rehearsal.py pour ce qu'elle mesure et pourquoi elle
+# existe : au 2026-09-03, `_push_from_checkpoint`, `hub_strategy="checkpoint"`
+# et `hub_always_push=True` n'avaient jamais tourne une seule fois.
+
 # Import FRERE (voir la note detaillee sur check_adapter_sane en fin de
 # fichier : ce script tourne en execution directe, sys.path[0] est
 # scripts/training et il n'existe aucun __init__.py).
@@ -163,8 +190,26 @@ SMOKE = os.getenv("SMOKE", "").strip().lower() in ("1", "true", "yes")
 # Son nom, sa taille minimale et le nom de son producteur vivent dans
 # held_out.py, importe AUSSI par evaluate_otaku_adapter.py : une seule source,
 # pas deux constantes qu'un garde regex doit maintenir egales.
-from base_quantization import build_model_init_kwargs  # noqa: E402
-from held_out import held_out_path, refuse_to_clobber  # noqa: E402
+from base_quantization import (  # noqa: E402
+    TRAINING_COMPUTE_DTYPE_NAME,
+    build_model_init_kwargs,
+    compute_dtype_mismatch,
+    force_compute_dtype,
+    quantized_compute_dtypes,
+)
+from checkpoint_rehearsal import (  # noqa: E402
+    REHEARSAL_MAX_STEPS,
+    REHEARSAL_SAVE_STEPS,
+    build_probe,
+    format_rehearsal_report,
+    rehearsing,
+)
+from divergence_guard import (  # noqa: E402
+    DivergenceAbort,
+    build_divergence_guard,
+    selftest as divergence_selftest,
+)
+from held_out import HELD_OUT_REPO, held_out_path, refuse_to_clobber  # noqa: E402
 
 # Le nom de la quarantaine se DERIVE du depot canonique, dans un seul fichier.
 # Recopie ici, il divergerait au premier renommage de HUB_MODEL_ID -- et
@@ -173,6 +218,27 @@ from held_out import held_out_path, refuse_to_clobber  # noqa: E402
 from hub_repos import publish_quarantine_readme, quarantine_repo  # noqa: E402
 
 QUARANTINE_REPO = quarantine_repo(HUB_MODEL_ID)
+
+# LE GARDE DE DIVERGENCE SE PROUVE AVANT LE GPU, PAS PENDANT LA PANNE.
+# Sa branche d'arret ne s'execute sur aucun run sain : elle ne serait exercee
+# que le jour ou l'on en depend. Ce test tourne ici, dans l'image du job, avec
+# le `transformers` reellement installe -- il coute des microsecondes et
+# echoue bruyamment si le protocole `TrainerCallback` a bouge entre deux
+# majeures (ce qui est arrive a `warmup_ratio` le 2026-09-01, en silence).
+print(divergence_selftest())
+
+# La periode de sauvegarde du RUN REEL, nommee une fois. La repetition la
+# raccourcit pour tourner en minutes, mais son rapport juge la duree des
+# poussees contre CELLE-CI : c'est la periode qui compte.
+REAL_SAVE_STEPS = 50
+
+REHEARSAL = rehearsing()
+if REHEARSAL and SMOKE:
+    raise SystemExit(
+        "SMOKE et REHEARSE_CHECKPOINT sont contradictoires : la fumee "
+        "DESACTIVE la publication (push_to_hub=not SMOKE) et la repetition "
+        "en depend entierement. Choisir l'un des deux."
+    )
 
 # Chemin DISTINCT en fumee. `probe_ollama_adapter.sh` lance ce script en
 # SMOKE=1, et le jeu retenu d'un run de fumee n'en est pas un : c'est un split
@@ -204,7 +270,23 @@ print(f"Otaku SFT — base={TRAIN_BASE_MODEL} dataset={DATASET} smoke={SMOKE}")
 base_config = AutoConfig.from_pretrained(
     TRAIN_BASE_MODEL, trust_remote_code=True, token=HF_TOKEN
 )
+# LE DTYPE DE CALCUL DU CHECKPOINT, CORRIGE EN PLACE -- c'est la panne du
+# 2026-09-04. `unsloth/Qwen3.8-27B-unsloth-bnb-4bit` annonce float16 la ou
+# `Qwen/Qwen3.8-27B` est nativement bfloat16 ; les matmuls quantifies
+# tournaient donc en fp16 pendant que tout le reste etait en bf16, et
+# `bf16=True` ne monte aucun GradScaler pour rattraper un depassement fp16.
+# Voir force_compute_dtype pour le detail et pour pourquoi on CORRIGE cette
+# config plutot que d'en passer une autre (elle serait ignoree).
+previous_compute_dtype = force_compute_dtype(base_config)
 model_init_kwargs = build_model_init_kwargs(base_config, torch.bfloat16)
+if previous_compute_dtype is not None:
+    # `config=` est ce qui donne son sens a la correction : sans lui,
+    # `from_pretrained` relirait la config du depot et retrouverait float16.
+    model_init_kwargs["config"] = base_config
+    print(
+        f"Dtype de calcul 4-bit : {previous_compute_dtype} annonce par le "
+        f"checkpoint -> force a {TRAINING_COMPUTE_DTYPE_NAME}"
+    )
 print(
     "Point de depart : "
     + (
@@ -299,11 +381,51 @@ if not SMOKE:
             repo_type="model",
             commit_message="Jeu retenu de la barriere d'evaluation",
         )
+        # ET DANS SON PROPRE DEPOT, DANS LE MEME GESTE.
+        #
+        # Le jeu retenu n'a longtemps existe qu'en quarantaine -- un depot dont
+        # le nom invite a la suppression, et dont la suppression a ete
+        # proposee le 2026-09-08. Le perdre ne detruirait pas un artefact : il
+        # detruirait la capacite a JUGER tous les suivants.
+        #
+        # Ecrit ICI et pas plus tard, parce qu'une copie faite a la main
+        # DERIVE. Deux fichiers ecrits par le meme code au meme instant ne le
+        # peuvent pas ; deux fichiers synchronises "quand on y pense" le font
+        # toujours, et on ne s'en apercoit qu'en lisant un verdict rendu sur
+        # l'ancienne version.
+        #
+        # PAS dans le depot canonique : un jeu d'evaluation publie a cote de
+        # l'artefact qu'il juge invite le run suivant a s'entrainer dessus, et
+        # un jeu retenu contamine ne mesure plus rien tout en ressemblant
+        # exactement a un jeu sain.
+        hf_api.create_repo(
+            HELD_OUT_REPO, repo_type="dataset", private=True, exist_ok=True
+        )
+        hf_api.upload_file(
+            path_or_fileobj=HELD_OUT_PATH,
+            path_in_repo=os.path.basename(HELD_OUT_PATH),
+            repo_id=HELD_OUT_REPO,
+            repo_type="dataset",
+            commit_message="Jeu retenu -- second domicile, ecrit par le meme run",
+        )
+        print(f"Jeu retenu aussi publie dans {HELD_OUT_REPO}")
     print(f"Quarantaine prete : {QUARANTINE_REPO} (contenu NON valide)")
 # --- fin quarantaine ---
 
 config = SFTConfig(
     output_dir="otaku-qwen38-27b-adapter",
+    # LE MODELE ET LE TOKENIZER DOIVENT AVOIR LA MEME PERMISSION.
+    # `model_init_kwargs` en porte deja un (build_model_init_kwargs), et il
+    # l'emporte pour les POIDS : trl fait
+    # `model_init_kwargs.setdefault("trust_remote_code", args.trust_remote_code)`.
+    # Mais le processeur, lui, ne lit que la config :
+    # `AutoProcessor.from_pretrained(..., trust_remote_code=args.trust_remote_code)`
+    # (trl 1.12.0, sft_trainer.py -- le champ est apparu dans SFTConfig avec
+    # cette version, a False par defaut). Sans cette ligne, la recette demande
+    # du code distant pour les poids et le refuse pour le tokenizer : une
+    # seule intention, deux reponses, et l'ecart ne se voit qu'au chargement,
+    # sur un job deja parti.
+    trust_remote_code=True,
     # PUBLICATION AUTOMATIQUE, ET ELLE VISE LA QUARANTAINE.
     #
     # `transformers` publie a deux endroits quand `push_to_hub` est vrai, tous
@@ -337,7 +459,7 @@ config = SFTConfig(
     # le prix d'un checkpoint qui existe vraiment.
     hub_always_push=True,
     num_train_epochs=1,
-    max_steps=5 if SMOKE else -1,
+    max_steps=5 if SMOKE else (REHEARSAL_MAX_STEPS if REHEARSAL else -1),
     # 27B en 4-bit sur A100 40 Go : le lot par device descend, l'accumulation
     # monte pour garder un lot effectif de 32.
     per_device_train_batch_size=1,
@@ -347,8 +469,10 @@ config = SFTConfig(
     # qui materialise les logits de tout le lot d'un coup -- a max_length=4096
     # sur un vocabulaire de 152 k, un lot de 8 pese ~10 Go une fois upcaste en
     # fp32 par la loss. Et `transformers` EVALUE AVANT DE SAUVEGARDER : avec
-    # eval_steps et save_steps tous deux a 250, l'OOM tombe vers l'heure 5,
-    # AVANT le premier checkpoint. Cinq heures payees, zero artefact.
+    # eval_steps a 250, l'OOM tombe vers l'heure 7 -- et il tombait AVANT le
+    # premier checkpoint tant que save_steps valait 250 lui aussi. Sept heures
+    # payees, zero artefact : c'est exactement ce qui est arrive le
+    # 2026-09-03, pour une autre panne. Voir save_steps plus bas.
     per_device_eval_batch_size=1,
     gradient_accumulation_steps=32,
     # Borne EXPLICITE. Sans elle, le pic memoire depend de l'exemple le plus
@@ -361,12 +485,90 @@ config = SFTConfig(
     # reproduire.
     max_length=4096,
     gradient_checkpointing=True,
-    learning_rate=2e-4,
-    warmup_ratio=0.1,
+    # 1e-4, ET C'EST UN CHOIX CONSERVATEUR -- PAS LE CORRECTIF D'UNE PANNE.
+    #
+    # Une version anterieure de ce commentaire disait « 2e-4 est une valeur de
+    # recette 7B » et en faisait la cause de la divergence du 2026-09-04. C'est
+    # FAUX, et la recherche du 2026-09-06 l'a etabli : Unsloth recommande 2e-4
+    # y compris a cette taille (lora-hyperparameters-guide), et la cause etait
+    # ailleurs -- fp16 dans les matmuls quantifies, bf16 partout ailleurs, sans
+    # GradScaler. Voir base_quantization.force_compute_dtype.
+    #
+    # Ce qui reste vrai, et qui fonde 1e-4 : c'est le point de depart
+    # recommande pour une recherche de learning rate (« searching around
+    # 1e-4 »), et il est dans la bande d'Unsloth (2e-4 a 5e-6). Sur un
+    # redemarrage a ~66 $ la fois, la moitie basse de la bande recommandee est
+    # le bon endroit ou etre. Remonter a 2e-4 est defendable une fois le
+    # correctif de dtype confirme par un run qui converge.
+    learning_rate=1e-4,
+    # 0.3, ET C'EST LA VALEUR DU PAPIER QLORA -- pas un chiffre invente ici.
+    # Dettmers et al. 2305.14314 : max grad norm 0.3, et lora_dropout 0.05 pour
+    # les modeles de 33B et 65B (0.1 en dessous de 13B). Notre 27B est du bon
+    # cote de cette frontiere, et lora_dropout vaut deja 0.05 plus bas.
+    #
+    # IL FALLAIT SURTOUT L'ECRIRE. Non pose, `transformers` clippe a 1.0 -- le
+    # defaut etait donc actif le 2026-09-04 et n'a PAS empeche la divergence.
+    # Deux choses a en retenir avant de le croire suffisant :
+    # les normes journalisees (76, 95) sont PRE-clip, donc elles disent que le
+    # gradient etait deja monstrueux, pas que le clipping dormait ; et un
+    # gradient qui contient deja un Inf produit un NaN AU clipping, que la
+    # borne soit 1.0 ou 0.3. Le clipping borne l'amplitude, il ne desinfecte
+    # rien : c'est divergence_guard qui arrete, pas lui.
+    max_grad_norm=0.3,
+    # `warmup_ratio=0.1` ici a tue le run de fumee du 2026-09-01 :
+    # `SFTConfig.__init__() got an unexpected keyword argument`. transformers
+    # 5.x a FONDU les deux arguments en un seul, et `warmup_steps` y est
+    # desormais un `float` qui porte les deux sens (training_args.py,
+    # `get_warmup_steps`) :
+    #
+    #     int(self.warmup_steps) if self.warmup_steps >= 1
+    #     else math.ceil(num_training_steps * self.warmup_steps)
+    #
+    # La branche `< 1` est mot pour mot l'ancien
+    # `math.ceil(num_training_steps * self.warmup_ratio)` de 4.57. Donc 0.1
+    # n'est pas une approximation du reglage precedent : c'est LE MEME calcul.
+    #
+    # Et c'est pour ca qu'on garde le RATIO plutot que de coder un nombre de
+    # pas. Un nombre de pas n'a de sens que dans un seul regime : 120 pas de
+    # montee (les ~10 % d'une epoque) sur un run de 25 h, c'est vingt-quatre
+    # fois `max_steps=5` en fumee -- le LR n'atteindrait jamais sa valeur de
+    # croisiere et la repetition generale n'exercerait pas le meme scheduler
+    # que le run reel. Le ratio suit la longueur du run, et le `ceil` garantit
+    # au moins UN pas de montee meme en fumee (ceil(5 * 0.1) = 1) : c'est
+    # exactement la borne qu'un int() aurait perdue.
+    warmup_steps=0.1,
     lr_scheduler_type="cosine",
     logging_steps=10,
     save_strategy="steps",
-    save_steps=250,
+    # 50, ET LE CHIFFRE SE DERIVE D'UN TEMPS, PAS D'UN NOMBRE DE PAS.
+    #
+    # C'etait 250. Le run reel du 2026-09-03 est mort a 7 h 18 et n'a laisse
+    # AUCUN checkpoint : depot de quarantaine modifie pour la derniere fois a
+    # l'instant du demarrage, trois fichiers, 0,6 Mo. La courbe etait pourtant
+    # saine (4,229 -> 2,732 -> 1,522 -> 0,8416 -> 0,6916) : sept heures de
+    # descente mesurees, et rien a en montrer.
+    #
+    # Le debit MESURE sur ce run est de ~102 s le pas sur l40sx1. A ce
+    # debit, 250 pas placent le PREMIER checkpoint a ~7,1 h -- juste apres
+    # l'heure ou le run est mort. Ce n'etait donc pas de la malchance : toute
+    # panne survenant avant la huitieme heure emportait tout. Une revue avait
+    # chiffre le risque a « ~40 % du run » et il avait ete accepte ; a 102
+    # secondes le pas, 250 pas ne sont pas une granularite, c'est un pari.
+    #
+    # 50 pas x ~102 s = ~85 minutes de perte maximale, sous les 90 minutes
+    # acceptees -- ~4 % d'un run de ~35 h. AVANT de remettre 250, lire ce que
+    # ca coute : le lien entre ce nombre et le temps reel est garde par
+    # tests/deploy/test_hf_job_stack_pinning.py, qui lit le debit mesure dans
+    # scripts/deploy/huggingface/job_stack.json.
+    save_steps=REHEARSAL_SAVE_STEPS if REHEARSAL else REAL_SAVE_STEPS,
+    # RESTE A 2, et ce n'est pas un oubli. `save_total_limit` borne le disque
+    # LOCAL, pas la frequence : deux dossiers, quelle que soit la cadence.
+    # Monter avec `save_steps` ne protegerait rien de plus -- ce qui compte
+    # est l'AGE du dernier checkpoint, pas leur nombre -- et le disque du job
+    # est ephemere. Cote Hub, `hub_strategy="checkpoint"` ecrit toujours sous
+    # `last-checkpoint` : l'arbre du depot ne grossit pas, seule l'HISTOIRE
+    # git gagne un commit par poussee (~25 au lieu de ~5 sur une epoque). La
+    # taille d'un checkpoint LoRA n'a pas ete mesuree -- voir le rapport.
     save_total_limit=2,
     # La fumee EVALUE, elle aussi. C'est la repetition generale du run de 25 h :
     # sauter l'evaluation, c'etait sauter exactement l'etape qui deborde, donc
@@ -374,11 +576,42 @@ config = SFTConfig(
     # attraper. `eval_steps` descend a la portee de `max_steps=5` en fumee,
     # sinon aucune evaluation ne se declencherait avant la fin du run.
     eval_strategy="steps",
-    eval_steps=5 if SMOKE else 250,
+    # En repetition, l'evaluation est DEPERIODISEE, pas coupee : son
+    # mecanisme reste le meme, mais sa periode passe au-dela de
+    # `max_steps` pour qu'elle ne se declenche pas. La faire tourner ici
+    # sur le jeu retenu REEL (~788 exemples, ~8 min extrapolees des
+    # 3,657 s pour 6 exemples de la fumee) noierait la mesure de la
+    # poussee dans une mesure qui n'est pas la sienne. La fumee, elle,
+    # evalue bien -- au pas 5.
+    eval_steps=5 if SMOKE else (REHEARSAL_MAX_STEPS + 1 if REHEARSAL else 250),
     bf16=True,
-    report_to="trackio",
-    project="animetix-expert",
-    run_name="qwen38-27b-otaku-sft" + ("-smoke" if SMOKE else ""),
+    # AUCUN REPORTER, ET DIT EXPLICITEMENT.
+    #
+    # C'etait `report_to="trackio"` + `project="animetix-expert"`. Le run reel
+    # du 2026-09-03 est mort a 7 h 18 dedans :
+    #
+    #     trackio/deploy.py::sync -> sqlite_storage.py::export_for_static_space
+    #     -> _write_parquet_rows
+    #     pyarrow.lib.ArrowNotImplementedError: Cannot write struct type
+    #     'rank_pattern' with no child field to Parquet.
+    #
+    # trackio synchronise PERIODIQUEMENT vers un espace statique et serialise
+    # la config du run en Parquet. La LoraConfig de PEFT porte `rank_pattern`,
+    # un dict VIDE : pyarrow ne sait pas ecrire une structure sans champ. Ni
+    # la donnee ni le chemin ne nous appartiennent, et le chemin tue un run de
+    # 35 h a sa septieme heure. Les metriques sont deja dans les logs du job --
+    # c'est de la qu'a ete lue la courbe de perte de ce run-la.
+    #
+    # "none" plutot que rien : sur transformers 4.x un `report_to` absent vaut
+    # None, que `__post_init__` change en "all" -- donc toute integration
+    # presente dans l'image se rebranche seule. Le defaut change en v5, mais
+    # s'en remettre a un defaut qui vient de changer de sens entre deux
+    # majeures est precisement ce que l'epinglage strict existe pour eviter.
+    # Garde : tests/deploy/test_hf_job_stack_pinning.py.
+    report_to="none",
+    run_name="qwen38-27b-otaku-sft"
+    + ("-smoke" if SMOKE else "")
+    + ("-rehearsal" if REHEARSAL else ""),
     # In current TRL these belong to the CONFIG, not to the trainer: passing
     # model_init_kwargs= to SFTTrainer raises TypeError.
     # Decides plus haut, sur la config du depot : sur un checkpoint deja
@@ -416,14 +649,81 @@ trainer = SFTTrainer(
     args=config,
 )
 
-trainer.train()
+# CE QUE LE MODELE PORTE VRAIMENT, une fois charge -- et avant la premiere
+# seconde de GPU utile. La correction posee plus haut agit sur une config ;
+# ceci lit l'attribut `compute_dtype` des modules 4-bit REELLEMENT construits,
+# qui est ce qui decide du dtype des matmuls. Entre les deux il y a
+# `merge_quantization_configs`, TRL, et deux majeures de transformers : assez
+# de chemin pour qu'une correction se perde en silence.
+#
+# Le 2026-09-04, cet ecart a coute 36 h 50 et ~66 $ sans un mot dans le log.
+mismatch = compute_dtype_mismatch(trainer.model)
+if mismatch is not None:
+    raise SystemExit(
+        "DTYPE DE CALCUL INCOHERENT -- le job s'arrete avant d'entrainer.\n"
+        f"  {mismatch}\n"
+        "  Verifier force_compute_dtype et le passage de `config=` dans "
+        "model_init_kwargs."
+    )
+print(
+    f"Dtype de calcul verifie sur les modules charges : "
+    f"{quantized_compute_dtypes(trainer.model)}"
+)
+
+# La sonde de repetition, et SEULEMENT en repetition : elle chronometre
+# chaque sauvegarde et pese chaque checkpoint. En run reel elle n'existe
+# pas -- on ne met pas d'instrument neuf dans un chemin de 35 h pour le
+# confort du log.
+rehearsal_records = []
+if REHEARSAL:
+    trainer.add_callback(build_probe(config.output_dir, rehearsal_records))
+
+# INCONDITIONNEL, lui -- fumee, repetition et run reel. Il ne coute rien par
+# pas (il relit ce que `transformers` journalise deja) et le seul run ou il
+# aurait ete inutile est celui qui n'a pas encore diverge.
+trainer.add_callback(build_divergence_guard())
+
+try:
+    trainer.train()
+except DivergenceAbort as abort:
+    # ON SORT ICI, ET SURTOUT PAS PLUS BAS. Tout ce qui suit
+    # -- save_model(), la carte, la conversion -- PUBLIE. Au moment ou le
+    # garde leve, les poids ne sont pas forcement NaN : ils explosent. Un
+    # adaptateur seulement degrade traverserait check_adapter_sane en vert.
+    print(abort)
+    # Drainer la poussee en cours AVANT de mourir. Avec
+    # `hub_always_push=True`, `_push_from_checkpoint` tourne dans un thread :
+    # tuer le processus pendant qu'il televerse laisse `last-checkpoint`
+    # a moitie ecrit, c'est-a-dire exactement l'artefact dont on a besoin
+    # pour reprendre. `getattr` parce que c'est une API PRIVEE de
+    # `transformers` : si elle disparait en v6, on veut perdre le drainage,
+    # pas l'arret.
+    finish_push = getattr(trainer, "_finish_current_push", None)
+    if callable(finish_push):
+        print("Attente de la poussee de checkpoint en cours...")
+        finish_push()
+    # `from None` : le rapport de divergence vient d'etre imprime en entier
+    # juste au-dessus. Rechainer l'exception ajouterait une trace de pile qui
+    # noierait le seul message qu'on veut voir dans le log d'un job paye.
+    raise SystemExit(1) from None
+
+# --- QUEUE DE PUBLICATION ---------------------------------------------------
+# Tout ce qui suit ne s'execute que si l'entrainement s'est termine SANS
+# divergence : le rattrapage ci-dessus sort en SystemExit(1) avant d'y arriver.
+#
+# Ce marqueur est explicite parce qu'il est LU : tests/mlops/
+# test_train_otaku_qwen38.py execute cette queue sous doublures et decoupe le
+# script dessus. Il decoupait sur `trainer.train()`, ce qui a cesse d'etre
+# possible le 2026-09-06 -- l'appel est desormais enveloppe d'un try/except, et
+# le texte qui le suit n'est plus une suite Python autonome. Deplacer ce
+# commentaire, c'est deplacer ce que ces tests executent.
 
 # INCONDITIONNEL, et avant toute publication. Deux pannes distinctes :
-# - en fumee, `max_steps=5` avec `save_steps=250` ne declenche AUCUN
+# - en fumee, `max_steps=5` avec `save_steps=50` ne declenche AUCUN
 #   checkpoint : sans cette ligne, `output_dir` reste vide et la conversion
 #   GGUF du probe echoue apres le pull de 18 Go et les 22,4 Go du checkpoint ;
 # - sur le run reel, si la publication explicite de la fin echoue (401), 25 h
-#   payees ne survivraient que dans le dernier checkpoint a 250 pas.
+#   payees ne survivraient que dans le dernier checkpoint, a 50 pas.
 # Hors fumee, cet appel PUBLIE aussi -- vers la QUARANTAINE
 # (`_internal_call=False` avec `push_to_hub=True`). C'est voulu : ce qui part
 # avant le verdict va dans un depot dont rien n'est promis.
@@ -507,7 +807,20 @@ if not SMOKE:
     # dernier endroit ou la reposer.
     publish_quarantine_readme(hf_api, HUB_MODEL_ID, QUARANTINE_REPO)
 
-trackio.finish()
+if REHEARSAL:
+    # APRES la derniere poussee : lire le depot plus tot le jugerait a
+    # moitie ecrit. `list_repo_files` est une LECTURE, elle ne modifie
+    # rien dans la quarantaine.
+    print(
+        format_rehearsal_report(
+            records=rehearsal_records,
+            repo_files=hf_api.list_repo_files(QUARANTINE_REPO, repo_type="model"),
+            quarantine_repo=QUARANTINE_REPO,
+            real_save_steps=REAL_SAVE_STEPS,
+        )
+    )
+    raise SystemExit(0)
+
 print(
     f"Done. Adaptateur en QUARANTAINE : {QUARANTINE_REPO} -- non valide.\n"
     f"  Promotion vers {HUB_MODEL_ID} : uniquement apres un GO de\n"

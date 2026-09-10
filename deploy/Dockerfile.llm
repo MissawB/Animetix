@@ -5,8 +5,16 @@
 # n'avait que ~11.8 GiB disponibles au pic (trois modèles Ollama résidents plus
 # CLIP, CCIP et SmolVLM). Ici Qwen3.8 est seul sur sa carte avec le guardrail.
 #
-# Pas d'étage de bake GGUF : ils n'existaient que pour le fine-tune otaku,
-# abandonné. On économise ~90 min de build.
+# DEUX tags de génération sont bakés : la base `qwen3.8:27b` et le fine-tune
+# `otaku-qwen3.8:27b` (base + ADAPTER). Le service choisit lequel il sert par
+# `LLM_MODEL_NAME`, donc un retour arrière est une BASCULE DE VARIABLE, pas une
+# reconstruction de ~90 min. C'est toute la raison de servir un ADAPTER plutôt
+# qu'un modèle fusionné.
+#
+# Cet en-tête a dit « pas d'étage de bake GGUF : ils n'existaient que pour le
+# fine-tune otaku, abandonné » jusqu'au 2026-09-08. Le fine-tune a repris,
+# convergé (job 6a9dc0d1, eval_loss 0,561) et passé la barrière
+# comportementale (job 6a9fc68a).
 # ---------------------------------------------------------------------------
 FROM python:3.12-slim AS llm-builder
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -72,10 +80,20 @@ ENV OLLAMA_MODEL=${OLLAMA_MODEL}
 ARG GUARDRAIL_MODEL=qwen2.5:1.5b-instruct
 ENV GUARDRAIL_MODEL=${GUARDRAIL_MODEL}
 
-# num_ctx 4096 est un GARDE, pas un réglage. Le KV de qwen3.8 coûte 256 KiB par
-# token (64 couches x 4 têtes KV x head_dim 256 x 2 x 2 octets) : 1.0 GiB à 4096,
-# 8 GiB à 32768. Budget de la carte : 16.8 (poids) + 1.0 (KV) + 1.5 (guardrail)
-# + 0.7 (buffers) = ~20.0 GiB sur 22.0. Monter num_ctx fait déborder.
+# num_ctx 4096 est un GARDE, pas un réglage.
+#
+# LE CHIFFRE DÉRIVÉ ET LE CHIFFRE MESURÉ NE SONT PAS LE MÊME, et ce fichier
+# annonçait le premier. Dérivé : 64 couches x 4 têtes KV x head_dim 256 x 2 x
+# 2 octets = 256 KiB par token, soit 1.0 GiB à 4096. MESURÉ sur L4 à n_ctx
+# 4096 : ~256 MiB. L'écart vient de ce qu'Ollama n'alloue pas la fenêtre
+# entière d'avance. On garde la borne à 4096 -- c'est aussi la longueur sur
+# laquelle l'adaptateur otaku a été entraîné (max_length=4096), donc la seule
+# que le service puisse reproduire -- mais on cesse de la justifier par un
+# budget faux.
+#
+# Budget de la carte, avec la valeur mesurée : 16.8 (poids) + 0.25 (KV) + 1.5
+# (guardrail) + 0.7 (buffers) = ~19.3 GiB sur 22.0. La marge est plus large
+# qu'annoncée ; ce n'est pas une invitation à monter num_ctx sans re-mesurer.
 #
 # TEMPLATE et PARAMETER stop ne sont PAS décoratifs (spec §1). Un `FROM` nu
 # laisse le modèle générer jusqu'au bout de sa fenêtre : le client abandonne à
@@ -85,21 +103,94 @@ ENV GUARDRAIL_MODEL=${GUARDRAIL_MODEL}
 # Le `ollama show ... | grep` qui suit vérifie CE QUI A ÉTÉ ÉCRIT, pas ce qu'on
 # croit avoir écrit : une erreur de quoting qui avalerait le TEMPLATE ne se
 # verrait autrement qu'en prod, en timeouts.
+# LE TAG DU FINE-TUNE, et d'où vient son GGUF.
+#
+# `MissawB/otaku-qwen38-27b-adapter` est PUBLIC depuis le 2026-09-08 : le build
+# n'a donc besoin d'AUCUN secret, et se lance comme n'importe quel autre.
+#
+# Une version anterieure de ce fichier montait le jeton HF en secret BuildKit,
+# le temps que le dépôt soit privé. C'est retiré volontairement : un
+# `--mount=type=secret` rend le `cat /run/secrets/...` obligatoire, donc tout
+# build lancé sans le secret aurait échoué — sur un dépôt qui n'en demande plus.
+#
+# Ce qui reste interdit, et ne dépend pas de la visibilité : passer un jeton en
+# `--build-arg` ou en `ENV`. Les deux restent lisibles dans les couches de
+# l'image publiée. Si ce dépôt redevenait privé, `curl -fsSL` échouerait en 401
+# et le build s'arrêterait — bruyamment, ce qui est le bon comportement.
+ARG OTAKU_MODEL=otaku-qwen3.8:27b
+ENV OTAKU_MODEL=${OTAKU_MODEL}
+ARG OTAKU_ADAPTER_REPO=MissawB/otaku-qwen38-27b-adapter
+ARG OTAKU_ADAPTER_FILE=otaku-adapter.gguf
+
+# LE CADRE EST ÉCRIT UNE FOIS, puis concaténé des DEUX côtés.
+#
+# Il était écrit en toutes lettres dans le seul Modelfile du tag stock. Avec un
+# second tag, deux copies auraient divergé — et la production servirait alors un
+# encadrement différent de celui que la barrière a mesuré. Les deux Modelfiles
+# ne doivent différer QUE par la ligne ADAPTER : c'est toute la valeur du
+# témoin, et `scripts/training/ollama_modelfile.py` tient la même règle du côté
+# de la barrière.
+#
+# Le `! grep ADAPTER` sur le tag stock n'est pas symétrique par élégance : un
+# tag de base qui porterait un adaptateur ferait servir le fine-tune sous le nom
+# de la base, et le retour arrière par bascule de `LLM_MODEL_NAME` ne reviendrait
+# nulle part.
+# LE PULL SE REPREND, PARCE QU'IL ECHOUE POUR DE VRAI.
+#
+# Mesure le 2026-09-08, premier build reel de cette image : le blob de 16 Go de
+# `qwen3.8:27b` a rendu `max retries exceeded` apres 26 min 37 s, le debit etant
+# tombe de 10 a 4,7 Mo/s. Ce n'est pas une panne de recette -- c'est ce qu'un
+# telechargement de 17,7 Go fait de temps en temps, et le build entier mourait
+# avec lui.
+#
+# `ollama pull` REPREND un blob partiel : une nouvelle tentative ne recommence
+# pas de zero.
+#
+# LE `return 1` FINAL EST LOAD-BEARING. Une boucle `for` qui s'epuise sort en 0
+# -- c'est le statut du dernier `sleep` -- donc sans lui, cinq echecs
+# consecutifs laisseraient la chaine `&&` continuer vers un `ollama create` sur
+# un modele absent. Le garde
+# tests/deploy/test_llm_model_tag_is_baked.py::test_the_pull_retry_fails_loudly
+# le tient.
 RUN ollama serve & \
     OLLAMA_PID=$!; \
     for _ in $(seq 1 30); do ollama list >/dev/null 2>&1 && break; sleep 1; done; \
-    ollama pull "$OLLAMA_MODEL" \
-    && ollama pull "$GUARDRAIL_MODEL" \
-    && { printf 'FROM %s\nPARAMETER num_ctx 4096\n' "$OLLAMA_MODEL"; \
+    _pull() { \
+      for tentative in 1 2 3 4 5; do \
+        ollama pull "$1" && return 0; \
+        echo "AVERTISSEMENT: pull de $1 echoue ($tentative/5), reprise dans 15 s" >&2; \
+        sleep 15; \
+      done; \
+      echo "ERREUR: pull de $1 abandonne apres 5 tentatives." >&2; \
+      return 1; \
+    }; \
+    _pull "$OLLAMA_MODEL" \
+    && _pull "$GUARDRAIL_MODEL" \
+    && { printf 'PARAMETER num_ctx 4096\n'; \
          printf 'PARAMETER stop "<|im_start|>"\nPARAMETER stop "<|im_end|>"\n'; \
          printf 'TEMPLATE """{{ if .System }}<|im_start|>system\n{{ .System }}<|im_end|>\n{{ end }}{{ if .Prompt }}<|im_start|>user\n{{ .Prompt }}<|im_end|>\n{{ end }}<|im_start|>assistant\n{{ .Response }}<|im_end|>\n"""\n'; \
-       } > /tmp/Modelfile.capped \
+       } > /tmp/Modelfile.frame \
+    && { printf 'FROM %s\n' "$OLLAMA_MODEL"; cat /tmp/Modelfile.frame; } > /tmp/Modelfile.capped \
     && ollama create "$OLLAMA_MODEL" -f /tmp/Modelfile.capped \
     && ollama show "$OLLAMA_MODEL" --modelfile > /tmp/Modelfile.effective \
     && grep -q 'num_ctx 4096' /tmp/Modelfile.effective \
     && grep -q 'PARAMETER stop' /tmp/Modelfile.effective \
     && grep -q 'TEMPLATE' /tmp/Modelfile.effective \
     && grep -q 'im_end' /tmp/Modelfile.effective \
+    && ! grep -q 'ADAPTER' /tmp/Modelfile.effective \
+    && mkdir -p /opt/ollama-adapters \
+    && curl -fsSL \
+         "https://huggingface.co/${OTAKU_ADAPTER_REPO}/resolve/main/${OTAKU_ADAPTER_FILE}" \
+         -o "/opt/ollama-adapters/${OTAKU_ADAPTER_FILE}" \
+    && { printf 'FROM %s\nADAPTER /opt/ollama-adapters/%s\n' "$OLLAMA_MODEL" "$OTAKU_ADAPTER_FILE"; \
+         cat /tmp/Modelfile.frame; } > /tmp/Modelfile.otaku \
+    && ollama create "$OTAKU_MODEL" -f /tmp/Modelfile.otaku \
+    && ollama show "$OTAKU_MODEL" --modelfile > /tmp/Modelfile.otaku.effective \
+    && grep -q 'ADAPTER' /tmp/Modelfile.otaku.effective \
+    && grep -q 'num_ctx 4096' /tmp/Modelfile.otaku.effective \
+    && grep -q 'PARAMETER stop' /tmp/Modelfile.otaku.effective \
+    && grep -q 'TEMPLATE' /tmp/Modelfile.otaku.effective \
+    && grep -q 'im_end' /tmp/Modelfile.otaku.effective \
     && ollama list \
     && kill "$OLLAMA_PID"
 

@@ -419,3 +419,190 @@ def test_the_margin_can_never_tolerate_a_large_share_of_the_responses():
             f"tolererait que le fine-tune soit corrompu sur "
             f"{100 * margin / total:.0f} % de reponses de plus que le stock."
         )
+
+
+# ---------------------------------------------------------------------------
+# LE TEMOIN DOIT PARLER
+#
+# Job 6a9fbcba (2026-09-08) : le temoin a rendu TROIS reponses vides sur trois.
+# Les trois regles du verdict ont ete satisfaites, dont deux par vacuite --
+# `ft_ok < stock_ok` devient `3 < 0`, et diverger d'un silence est gratuit. Le
+# GO ne comparait rien.
+# ---------------------------------------------------------------------------
+
+from scripts.training.evaluate_otaku_adapter import mute_probes  # noqa: E402
+
+
+def test_a_silent_witness_is_detected():
+    assert mute_probes("stock", ["", "  ", "\n"]) == [0, 1, 2]
+
+
+def test_a_single_silent_probe_is_enough():
+    """Une sonde sans reponse est une sonde qu'on ne peut pas comparer. La
+    tolerer laisserait le verdict porter sur un echantillon ampute sans le
+    dire."""
+    assert mute_probes("stock", ["une reponse", "", "une autre"]) == [1]
+
+
+def test_a_talking_witness_passes():
+    """Anti-vacuite : un controle qui refuserait tout serait pire que pas de
+    controle -- il rendrait la barriere inutilisable et finirait desactive."""
+    assert mute_probes("stock", ["Denji.", "Masashi Kishimoto.", "Sunrise."]) == []
+
+
+def test_the_request_disables_reasoning_mode():
+    """La famille Qwen3 met sa sortie dans `thinking` et laisse `response`
+    vide. Sans `think: False`, le stock brule ses 200 jetons a reflechir et
+    la barriere lit du vide -- ce qui est exactement arrive."""
+    body = build_request_body("qwen3.8:27b", "Qui a cree Naruto ?")
+    assert body.get("think") is False, (
+        "la requete ne desactive plus le raisonnement : le temoin rendra de "
+        "nouveau des reponses vides."
+    )
+
+
+def test_the_answer_falls_back_to_thinking_when_response_is_empty(monkeypatch):
+    """Si un modele ignore `think: False` -- ou si Ollama cesse de l'honorer --
+    tout ce qu'il a produit est dans `thinking`. Mieux vaut mesurer un
+    raisonnement que mesurer du vide : le vide traverse les regles
+    comparatives sans rien dire."""
+    import contextlib
+    import io
+    import json as _json
+
+    from scripts.training import evaluate_otaku_adapter as ev
+
+    class _Res(io.BytesIO):
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+    def fake_urlopen(req, timeout=None):
+        return _Res(_json.dumps({"response": "", "thinking": "je reflechis"}).encode())
+
+    monkeypatch.setattr(ev.urllib.request, "urlopen", fake_urlopen)
+    with contextlib.suppress(Exception):
+        pass
+    assert ev.ask("http://x", "m", "p") == "je reflechis"
+
+
+def test_the_answer_prefers_response_over_thinking(monkeypatch):
+    """Le repli ne doit pas VOLER la reponse quand elle existe."""
+    import io
+    import json as _json
+
+    from scripts.training import evaluate_otaku_adapter as ev
+
+    class _Res(io.BytesIO):
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+    def fake_urlopen(req, timeout=None):
+        return _Res(
+            _json.dumps({"response": "la reponse", "thinking": "du bruit"}).encode()
+        )
+
+    monkeypatch.setattr(ev.urllib.request, "urlopen", fake_urlopen)
+    assert ev.ask("http://x", "m", "p") == "la reponse"
+
+
+# ---------------------------------------------------------------------------
+# L'AXE CONNAISSANCE -- il REFUSE, il ne recompense pas
+#
+# Trouve par mutation : rien n'exercait `verdict(..., knowledge=...)`. Le seuil
+# pouvait passer a 0,5 et la branche entiere disparaitre sans qu'un test
+# bronche -- un axe qu'on a paye 35 h de GPU pour mesurer, et qui n'aurait
+# jamais rien refuse.
+# ---------------------------------------------------------------------------
+
+from scripts.training.evaluate_otaku_adapter import KNOWLEDGE_ALPHA  # noqa: E402
+
+
+def _knowledge(wins, losses, n=120, p=None):
+    from scripts.training.answer_quality import sign_test_p_value
+
+    return {
+        "n": n,
+        "wins": wins,
+        "losses": losses,
+        "ties": n - wins - losses,
+        "stock_mean": 0.40,
+        "finetune_mean": 0.30,
+        "p_value": sign_test_p_value(wins, losses) if p is None else p,
+    }
+
+
+def _ok(**over):
+    base = dict(
+        stock_ok=3,
+        stock_bad=0,
+        ft_ok=3,
+        ft_bad=0,
+        total_responses=123,
+        divergent_probes=3,
+    )
+    base.update(over)
+    return base
+
+
+def test_a_finetune_that_recalls_significantly_less_is_refused():
+    """Le cas que cet axe existe pour attraper : l'adaptateur cite MOINS de
+    faits que la base, systematiquement."""
+    code, message = verdict(**_ok(), knowledge=_knowledge(wins=30, losses=85))
+    assert code == 1, message
+    assert "moins du contenu" in message.lower() or "MOINS" in message
+
+
+def test_a_finetune_that_recalls_slightly_less_by_chance_is_NOT_refused():
+    """59-61 sur 120 est du bruit. Refuser la-dessus couterait un run entier
+    de 35 h pour une piece qui est tombee du mauvais cote."""
+    code, _ = verdict(**_ok(), knowledge=_knowledge(wins=59, losses=61))
+    assert code == 0
+
+
+def test_a_finetune_that_recalls_MORE_is_never_refused():
+    """La regle demande "pas significativement pire", jamais "meilleur"."""
+    code, _ = verdict(**_ok(), knowledge=_knowledge(wins=85, losses=30))
+    assert code == 0
+
+
+def test_the_knowledge_axis_is_optional_and_defaults_to_not_refusing():
+    """Sans mesure, pas de refus : un axe absent ne doit pas bloquer."""
+    assert verdict(**_ok())[0] == 0
+    assert verdict(**_ok(), knowledge=None)[0] == 0
+
+
+def test_the_significance_threshold_is_strict():
+    """0,01 et non 0,05 : ce verdict tombe apres 35 h de GPU, et refuser a
+    tort coute un run entier quand laisser passer coute une bascule de
+    variable d'environnement."""
+    assert KNOWLEDGE_ALPHA == 0.01
+    # Un ecart dont la p-valeur tombe entre les deux seuils NE DOIT PAS
+    # refuser : c'est toute la difference entre 0,01 et 0,05.
+    entre_deux = _knowledge(wins=48, losses=72)
+    assert 0.01 < entre_deux["p_value"] < 0.05, entre_deux["p_value"]
+    assert verdict(**_ok(), knowledge=entre_deux)[0] == 0
+
+
+def test_the_request_carries_the_system_prompt_of_its_example():
+    """`train_otaku_qwen38.py` choisit SYSTEM_EN ou SYSTEM_FR par exemple. La
+    barriere imposait SYSTEM_FR a tous : sur un jeu retenu a 362 anglais /
+    426 francais, pres de la moitie des questions partaient dans un regime
+    jamais vu a l'entrainement."""
+    anglais = "You are Animetix, an absolute expert in otaku culture."
+    body = build_request_body("m", "Who is Fremy Speeddraw?", anglais)
+    assert body["system"] == anglais, (
+        "le systeme de l'exemple est ignore : la question part dans le mauvais "
+        "regime et l'ecart sera impute au modele."
+    )
+
+
+def test_the_request_falls_back_to_the_french_system_when_none_is_given():
+    """Les trois sondes sont en francais et n'ont pas de systeme propre."""
+    body = build_request_body("m", "Qui a cree Naruto ?")
+    assert body["system"] == SYSTEM_FR

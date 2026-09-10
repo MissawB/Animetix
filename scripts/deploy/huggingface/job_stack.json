@@ -1,0 +1,82 @@
+{
+  "_comment": "La pile que le job Otaku resout, et le verdict de la derniere mesure faite dessus. Ce fichier n'est pas de la documentation : tests/deploy/test_hf_job_stack_pinning.py le confronte aux blocs PEP 723 et a verify_job_stack.py, et rougit au premier ecart. Bouger un pin sans relancer la sonde casse la suite.",
+  "measured_at": "2026-09-03",
+  "measured_how": "job CPU Hugging Face pour les versions resolues, puis lecture des sources aux tags epingles (github.com/huggingface/{transformers,trl,peft,datasets,huggingface_hub}) pour les signatures et les cinq faits porteurs. Le 2026-09-02, ajout du fait trl the_processor_permission_comes_only_from_the_config, lu verbatim dans trl/trainer/sft_trainer.py au tag v1.12.0. Le 2026-09-02 toujours, job CPU sur transformers 5.16.1 pour la FORME de BitsAndBytesConfig : dataclass d'un seul champ (fields() -> ['quant_method']) dont les parametres vivent dans un __init__ ecrit a la main, et dont l'appel a quatre arguments reussit. La sonde lisait les champs et refusait la campagne a tort ; elle lit desormais la signature d'appel. Le 2026-09-02, run de fumee sur la vraie plateforme : le modele NE SE CHARGE PAS sur a10g-large (24 Go, bitsandbytes rend `Some modules are dispatched on the CPU or the disk`) et SE CHARGE sur l40sx1 (48 Go) ; le plancher VRAM de cette pile a max_length=4096 est donc entre les deux, et le `QLoRA works with 24GB` d'Unsloth ne vaut pas pour TRL + PEFT + bitsandbytes. L'echec suivant, sur L40S, etait `Qwen3VLVideoProcessor requires the Torchvision library` ; torchvision==0.28.0 a ensuite ete mesuree compatible avec torch==2.13.0 par un job CPU. Le 2026-09-03, run de fumee fonctionnellement REUSSI sur l40sx1 : 526,9 s pour 5 pas (~111 s/pas), train_loss 2,967, eval_loss 1,555, adaptateur de 512 tenseurs ecrit, garde NaN passe. Seul echec restant : le trackio.finish() du script, retire depuis. Le 2026-09-03, RUN REEL sur l40sx1 : mort a 7 h 18 dans trackio/deploy.py::sync -> export_for_static_space -> _write_parquet_rows, `ArrowNotImplementedError: Cannot write struct type 'rank_pattern' with no child field to Parquet` -- la LoraConfig de PEFT porte un rank_pattern vide. Debit mesure sur ce run : ~102 s le pas. trackio a ete retire de la pile en consequence ; le fait porteur du cycle de son run est retire avec lui. Le 2026-09-04, RUN REEL numero deux sur l40sx1 (job 6a9a6a3be686246ca69a079c) : 36 h 50, 1207 pas sur 1207, epoque terminee -- et RIEN de publiable. Il a DIVERGE au pas 230 (grad_norm 0,32 stable depuis 200 pas, puis 0,75 / 2,13 / 8,06 / 76,0 / 95,0) et rendait NaN au pas 320 ; les 887 pas suivants, soit ~25 h et ~45 $, ont tourne sur des poids morts sans que rien ne s'en apercoive. check_adapter_sane a bien refuse de publier (512 tenseurs sur 512 NaN) mais il s'execute APRES l'entrainement. Trois correctifs le 2026-09-06 : scripts/training/divergence_guard.py (arret des la montee -- il aurait leve au pas 280), learning_rate 2e-4 -> 1e-4 (l'explosion demarre quand le cosine atteint son plateau haut, seule cause dont le calendrier colle), et max_grad_norm ECRIT a 0,3 (non pose, il valait le defaut 1.0 de transformers : le clipping etait donc actif et n'a pas suffi). Le 2026-09-06, VERIFIE aux tags epingles avant de payer quoi que ce soit, parce que warmup_ratio avait deja ete refuse par cette meme classe : SFTConfig n'herite PAS directement de TrainingArguments (trl 1.12.0 : `class SFTConfig(_BaseConfig)`, puis `class _BaseConfig(TrainingArguments)` dans trl/trainer/base_config.py). max_grad_norm n'est redefini ni dans l'un ni dans l'autre, et transformers 5.16.1 le declare `max_grad_norm: float = field(...)` documente `defaults to 1.0` : l'argument est donc accepte, et le defaut annonce dans la recette est le bon. Le garde vivant est check_call_sites, qui lit la SIGNATURE dans le job plutot que la source sur GitHub.",
+  "versions": {
+    "trl": "1.12.0",
+    "transformers": "5.16.1",
+    "peft": "0.20.0",
+    "accelerate": "1.14.0",
+    "datasets": "5.0.1",
+    "bitsandbytes": "0.50.2",
+    "torch": "2.13.0",
+    "torchvision": "0.28.0",
+    "huggingface-hub": "1.29.0",
+    "safetensors": "0.8.0"
+  },
+  "measured_throughput": {
+    "seconds_per_step": 102,
+    "flavor": "l40sx1",
+    "measured_at": "2026-09-03",
+    "how": "Run REEL, pas une fumee : 7 h 18 de parcours avant la panne trackio, soit ~258 pas a ~102 s. Remplace l'extrapolation de 5 pas du run de fumee (~111 s/pas), qui portait la compilation des noyaux. Sur les ~1 230 pas d'une epoque : ~35 h, ~63 $ sur L40S. CONFIRME LE 2026-09-04 sur une EPOQUE COMPLETE (job 6a9a6a3be686246ca69a079c, 1207 pas, 132 624 s de parcours) : en retirant les 5 evaluations mesurees a 487,6 s chacune (2 438 s) et les ~24 poussees de checkpoint a ~483 s (11 592 s), il reste ~98,3 s de calcul pur par pas. La valeur amortie sur l'horloge, poussees et evaluations comprises, est de 109,9 s. Les 102 s retenues ici sont entre les deux et n'ont donc pas ete bougees : c'est un chiffre de granularite de sauvegarde, et le calcul pur (98,3) sous-estimerait la perte tandis que l'amorti (109,9) compte deux fois le temps de poussee -- une panne PENDANT une poussee ne perd pas les pas, le checkpoint precedent tient.",
+    "_what_it_gates": "La granularite de sauvegarde. save_steps compte des PAS, ce qu'un crash coute est un TEMPS : tests/deploy/test_hf_job_stack_pinning.py multiplie l'un par l'autre et refuse au-dela de 90 minutes de perte maximale. save_steps=250 placait le premier checkpoint a ~7,1 h -- le run est mort a 7 h 18 sans un seul artefact."
+  },
+  "pins_no_import_justifies": {
+    "torchvision": "Base MULTIMODALE : SFTTrainer appelle AutoProcessor.from_pretrained, qui passe par video_processing_auto et instancie Qwen3VLVideoProcessor, alors que l'entrainement est purement textuel et ne verra jamais une image ni une video. Sans elle le job meurt en ImportError APRES le chargement des poids de depart (mesure sur L40S le 2026-09-02). 0.28.0 mesuree compatible avec torch 2.13.0 par job CPU.",
+    "accelerate": "Backend de placement et de dispatch que transformers exige des qu'un modele est charge quantifie ; la recette le pilote par SFTConfig/TrainingArguments et ne l'importe jamais. Son absence se verrait au chargement, pas a la resolution.",
+    "bitsandbytes": "Le quantizer 4 bits que BitsAndBytesConfig designe par son nom (quant_method=bitsandbytes) et que transformers importe pour nous. C'est aussi lui qui a rendu `Some modules are dispatched on the CPU or the disk` sur 24 Go de VRAM."
+  },
+  "_pins_no_import_justifies_comment": "Les dependances epinglees qu'AUCUN `import` du depot ne reclame. Elles sont les seules que personne ne peut retrouver en greppant, donc les seules qu'un nettoyage de bonne foi puisse supprimer en laissant la suite verte. tests/deploy/test_hf_job_stack_pinning.py exige que cette liste soit exactement celle des pins sans import, dans les DEUX sens.",
+  "facts": {
+    "the_processor_permission_comes_only_from_the_config": {
+      "claim": "trl 1.12.0 lit trust_remote_code a deux endroits qui ne se valent pas : model_init_kwargs.setdefault(...) laisse gagner le True que build_model_init_kwargs pose deja pour les POIDS, tandis que AutoProcessor ne recoit que args.trust_remote_code -- False par defaut. Fonde la ligne trust_remote_code=True de SFTConfig dans la recette : sans elle, le modele est charge avec du code distant et le tokenizer sans, et l'ecart ne se voit qu'au chargement, sur un job deja parti.",
+      "module": "trl.trainer.sft_trainer",
+      "evidence": [
+        "model_init_kwargs.setdefault(\"trust_remote_code\", args.trust_remote_code)",
+        "get_config_model_id(model.config), trust_remote_code=args.trust_remote_code"
+      ]
+    },
+    "a_passed_bnb_config_is_ignored": {
+      "claim": "Quand le checkpoint porte deja un quantization_config, merge_quantization_configs ne recopie RIEN du BitsAndBytesConfig passe (absent de LOADING_ATTRIBUTES_CONFIG_TYPES) et se contente d'un warnings.warn. Fonde la decision de scripts/training/base_quantization.py.",
+      "module": "transformers.quantizers.auto",
+      "evidence": [
+        "already has a `quantization_config` attribute",
+        "LOADING_ATTRIBUTES_CONFIG_TYPES"
+      ]
+    },
+    "save_model_publishes_when_push_to_hub_is_set": {
+      "claim": "Trainer.save_model() publie de lui-meme quand push_to_hub est vrai. Fonde le choix d'un hub_model_id de QUARANTAINE plutot que le depot canonique : ce qui part avant le garde de sante ne doit atteindre qu'un depot dont rien n'est promis.",
+      "module": "transformers.trainer",
+      "evidence": [
+        "if self.args.push_to_hub and not _internal_call:"
+      ]
+    },
+    "checkpoint_pushes_exclude_the_checkpoint_directory": {
+      "claim": "_push_from_checkpoint exclut checkpoint-* de l'upload, donc hub_strategy='every_save' ne pousse PAS l'etat de l'optimiseur ; et sans hub_always_push, un push est saute en silence quand le precedent est encore en vol. Fonde hub_strategy='checkpoint' et hub_always_push=True.",
+      "module": "transformers.trainer",
+      "evidence": [
+        "ignore_patterns=[\"_*\", f\"{PREFIX_CHECKPOINT_DIR}-*\"]",
+        "if not self.args.hub_always_push and self.push_in_progress is not None"
+      ]
+    },
+    "evaluation_runs_before_saving": {
+      "claim": "_maybe_log_save_evaluate evalue AVANT de sauvegarder. Avec eval_steps et save_steps tous deux a 250, un debordement d'evaluation tombe donc avant le premier checkpoint : des heures payees, zero artefact. Fonde per_device_eval_batch_size=1.",
+      "module": "transformers.trainer",
+      "evidence": [
+        "if self.control.should_evaluate:",
+        "if self.control.should_save:"
+      ]
+    }
+  },
+  "executed_checks": {
+    "check_evaluation_precedes_saving": "L'ORDRE des deux branches de _maybe_log_save_evaluate, que la seule presence des deux extraits ne prouve pas. Fonde per_device_eval_batch_size=1.",
+    "check_a_passed_bnb_config_is_really_ignored": "merge_quantization_configs appele pour de vrai, avec un config de checkpoint et un config d'appel differents, et l'avertissement capture. Fonde scripts/training/base_quantization.py.",
+    "check_a_corrected_checkpoint_config_survives_the_merge": "merge_quantization_configs appele sur un dict de checkpoint DONT ON A CORRIGE `bnb_4bit_compute_dtype` en chaine : il doit ressortir torch.bfloat16, et un temoin a `float16` doit ressortir torch.float16 (sans quoi le check ne mesurerait rien). Fonde force_compute_dtype -- le correctif du 2026-09-04, ou les matmuls quantifies tournaient en fp16 pendant que tout le reste etait en bf16, sans GradScaler.",
+    "check_warmup_steps_still_means_a_ratio_below_one": "get_warmup_steps appele avec warmup_steps=0.1 sur 5 puis 1200 pas : il doit rendre ceil(total * 0.1). Un argument peut etre ACCEPTE et pourtant reinterprete -- 0.1 retombant sur int(0.1)==0 supprimerait la montee de LR sans une erreur ni un mot dans le log."
+  },
+  "_executed_checks_comment": "Ce que la sonde EXECUTE, par opposition aux `facts` qu'elle cherche comme extraits dans la source. Un fait qu'on execute vaut mieux qu'un fait qu'on lit : il survit a une reecriture de la source qui garderait le comportement. tests/deploy/test_hf_job_stack_pinning.py exige que cette liste soit exactement celle des verifications de comportement que main() lance.",
+  "rejected_sft_config_kwargs": [
+    "warmup_ratio"
+  ],
+  "_rejected_comment": "Mesure sur la pile ci-dessus : transformers 5.x a FONDU warmup_ratio dans warmup_steps, qui est desormais un float et interprete une valeur < 1 comme un ratio (get_warmup_steps : int(warmup_steps) si >= 1, sinon ceil(num_training_steps * warmup_steps)). Le run de fumee du 2026-09-01 est mort dessus."
+}

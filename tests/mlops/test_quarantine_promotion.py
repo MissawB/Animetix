@@ -153,7 +153,32 @@ def test_the_export_asks_the_single_source_for_the_quarantine_name():
 # ===========================================================================
 
 
-def _execute_sft_config(smoke: bool) -> dict:
+def _cr():
+    """Le module frere `checkpoint_rehearsal`, importe comme le job l'importe."""
+    import sys
+
+    path = str(REPO_ROOT / "scripts" / "training")
+    if path not in sys.path:
+        sys.path.insert(0, path)
+    import checkpoint_rehearsal
+
+    return checkpoint_rehearsal
+
+
+def _script_literal(name: str):
+    """Une affectation litterale de premier niveau de la recette, lue dans
+    son AST -- pas une copie ecrite dans ce fichier."""
+    import ast
+
+    for node in ast.parse(SCRIPT).body:
+        if isinstance(node, ast.Assign) and any(
+            getattr(target, "id", None) == name for target in node.targets
+        ):
+            return ast.literal_eval(node.value)
+    raise AssertionError(name + " introuvable dans la recette")
+
+
+def _execute_sft_config(smoke: bool, rehearsal: bool = False) -> dict:
     """Exécute la tranche `config = SFTConfig(...)` avec une doublure.
 
     Les kwargs enregistrés sont ceux réellement passés — un `push_to_hub=True`
@@ -171,6 +196,13 @@ def _execute_sft_config(smoke: bool) -> dict:
     namespace = {
         "SFTConfig": fake_sft_config,
         "SMOKE": smoke,
+        # Les constantes de la repetition de checkpoint viennent du module
+        # FRERE, pas d'une copie ecrite ici : le test doit mesurer ce que la
+        # recette produit, pas ce qu'on lui souffle.
+        "REHEARSAL": rehearsal,
+        "REHEARSAL_MAX_STEPS": _cr().REHEARSAL_MAX_STEPS,
+        "REHEARSAL_SAVE_STEPS": _cr().REHEARSAL_SAVE_STEPS,
+        "REAL_SAVE_STEPS": _script_literal("REAL_SAVE_STEPS"),
         "HUB_MODEL_ID": CANONICAL,
         "QUARANTINE_REPO": QUARANTINE,
         "HF_TOKEN": "fake-token",
@@ -304,21 +336,37 @@ def _transformers_trainer_source():
 
 
 def test_the_quarantine_card_denounces_itself():
+    """La carte est en ANGLAIS depuis le 2026-09-08 : elle s'adresse aux
+    lecteurs du Hub. Les quatre propriétés gardées ici sont inchangées — seule
+    la langue dans laquelle on les cherche a bougé. Traduire la carte sans
+    traduire ces expressions aurait rendu le garde vacuant : il aurait cherché
+    du français dans un texte anglais et n'aurait plus rien mesuré."""
     card = quarantine_readme(CANONICAL)
     head = card[:600]
 
-    assert "quarantaine" in head.lower()
-    assert re.search(r"n'a PAS pass|n'a pas pass", head), (
+    assert "quarantine" in head.lower()
+    assert re.search(r"has NOT passed|has not passed", head), (
         "la carte ne dit pas que ce contenu n'a pas passé la barrière " "d'évaluation."
     )
-    assert re.search(r"barri[eè]re d'[ée]valuation", head, re.IGNORECASE)
-    assert re.search(r"ne doit pas [êe]tre servi", head, re.IGNORECASE), (
+    assert re.search(r"evaluation gate", head, re.IGNORECASE)
+    assert re.search(r"must not be served", head, re.IGNORECASE), (
         "la carte ne dit pas quoi NE PAS faire. Ce projet a déjà laissé un "
         "adaptateur corrompu publié pendant des mois."
     )
     # Le dépôt canonique est nommé : le lecteur doit savoir où l'artefact
     # validé se trouvera, s'il finit par exister.
     assert CANONICAL in card
+
+
+def test_the_quarantine_card_carries_no_french_leftovers():
+    """Anti-traduction-partielle. Une carte à moitié traduite est pire qu'une
+    carte française : le lecteur anglophone lit la moitié qu'il comprend et
+    saute l'avertissement."""
+    card = quarantine_readme(CANONICAL)
+    for francais in ("barrière", "quarantaine", "dépôt", "entraînement", "servi"):
+        assert (
+            francais not in card.lower()
+        ), f"la carte de quarantaine contient encore du français : {francais!r}"
 
 
 def test_the_quarantine_card_names_the_gate_that_would_validate_it():
@@ -357,7 +405,7 @@ def test_publish_quarantine_readme_uploads_the_card_to_the_quarantine():
     assert kwargs["path_in_repo"] == "README.md"
     payload = kwargs["path_or_fileobj"]
     assert isinstance(payload, (bytes, bytearray))
-    assert "quarantaine" in payload.decode("utf-8").lower()
+    assert "quarantine" in payload.decode("utf-8").lower()
     assert CANONICAL not in [
         call[1] for call in api.calls
     ], "publish_quarantine_readme touche au dépôt canonique."
@@ -366,6 +414,11 @@ def test_publish_quarantine_readme_uploads_the_card_to_the_quarantine():
 # ===========================================================================
 # 4. La queue du script : quels dépôts sont réellement nommés
 # ===========================================================================
+
+
+def _trackio_finish_without_a_run():
+    """`trackio.finish()` de trackio 0.37.0 quand aucun run n'est ouvert."""
+    raise RuntimeError("Call trackio.init() before trackio.finish().")
 
 
 def _sanity(sane: bool = True, all_lora_b_zero: bool = False) -> dict:
@@ -384,10 +437,27 @@ def _sanity(sane: bool = True, all_lora_b_zero: bool = False) -> dict:
     }
 
 
-def _execute_tail(sanity: dict, smoke: bool = False):
+# OU COMMENCE « LA QUEUE ». Meme raison que dans
+# tests/mlops/test_train_otaku_qwen38.py : depuis le 2026-09-06,
+# `trainer.train()` est enveloppe d'un `try/except DivergenceAbort` (le garde
+# de divergence, ne du run qui a paye 25 h de L40S sur des poids NaN), donc le
+# texte qui le suit commence par un `except` et n'est plus une suite Python
+# autonome. Le marqueur est un commentaire POSE DANS LA RECETTE, la ou la
+# publication commence -- c'est-a-dire exactement ce que ces tests mesurent.
+TAIL_MARKER = "# --- QUEUE DE PUBLICATION"
+
+
+def _publication_tail() -> str:
+    assert TAIL_MARKER in SCRIPT, (
+        "le marqueur de queue de publication a disparu de la recette : ces "
+        "tests ne savent plus quelle portion executer."
+    )
+    return SCRIPT[SCRIPT.index(TAIL_MARKER) :]
+
+
+def _execute_tail(sanity: dict, smoke: bool = False, rehearsal: bool = False):
     """Exécute tout ce qui suit `trainer.train()` avec des doublures."""
-    marker = "trainer.train()"
-    tail = SCRIPT[SCRIPT.index(marker) + len(marker) :]
+    tail = _publication_tail()
 
     events: list = []
     api = _FakeHfApi()
@@ -403,15 +473,24 @@ def _execute_tail(sanity: dict, smoke: bool = False):
         ),
         "config": types.SimpleNamespace(output_dir="fake-adapter-dir"),
         "SMOKE": smoke,
+        # Les constantes de la repetition de checkpoint viennent du module
+        # FRERE, pas d'une copie ecrite ici : le test doit mesurer ce que la
+        # recette produit, pas ce qu'on lui souffle.
+        "REHEARSAL": rehearsal,
+        "REHEARSAL_MAX_STEPS": _cr().REHEARSAL_MAX_STEPS,
+        "REHEARSAL_SAVE_STEPS": _cr().REHEARSAL_SAVE_STEPS,
+        "REAL_SAVE_STEPS": _script_literal("REAL_SAVE_STEPS"),
         "HUB_MODEL_ID": CANONICAL,
         "QUARANTINE_REPO": QUARANTINE,
         "HELD_OUT_PATH": "fake-heldout.jsonl",
         "hf_api": api,
         "publish_quarantine_readme": publish_quarantine_readme,
         "os": os,
-        "trackio": types.SimpleNamespace(
-            finish=lambda: events.append(("trackio.finish", None))
-        ),
+        # Doublure FIDELE : trackio 0.37.0 leve quand personne n'a appele
+        # init(), et le script n'appelle jamais init() -- c'est le callback de
+        # transformers qui ouvre et ferme le run. Une doublure permissive a
+        # laisse passer un `trackio.finish()` jusqu'a la vraie plateforme.
+        "trackio": types.SimpleNamespace(finish=_trackio_finish_without_a_run),
         "print": lambda *a, **k: events.append(("print", " ".join(str(x) for x in a))),
     }
 
@@ -513,8 +592,7 @@ def test_the_refusal_says_the_canonical_repo_was_not_reached():
 
 def _ordered_events(sanity: dict):
     """Une trace UNIQUE, dans l'ordre, des publications et des cartes."""
-    marker = "trainer.train()"
-    tail = SCRIPT[SCRIPT.index(marker) + len(marker) :]
+    tail = _publication_tail()
     ordered: list = []
 
     class _OrderedApi:
@@ -536,13 +614,18 @@ def _ordered_events(sanity: dict):
         ),
         "config": types.SimpleNamespace(output_dir="fake-adapter-dir"),
         "SMOKE": False,
+        "REHEARSAL": False,
         "HUB_MODEL_ID": CANONICAL,
         "QUARANTINE_REPO": QUARANTINE,
         "HELD_OUT_PATH": "fake-heldout.jsonl",
         "hf_api": _OrderedApi(),
         "publish_quarantine_readme": publish_quarantine_readme,
         "os": os,
-        "trackio": types.SimpleNamespace(finish=lambda: None),
+        # Doublure FIDELE : trackio 0.37.0 leve quand personne n'a appele
+        # init(), et le script n'appelle jamais init() -- c'est le callback de
+        # transformers qui ouvre et ferme le run. Une doublure permissive a
+        # laisse passer un `trackio.finish()` jusqu'a la vraie plateforme.
+        "trackio": types.SimpleNamespace(finish=_trackio_finish_without_a_run),
         "print": lambda *a, **k: None,
     }
     previous = sys.modules.get("check_adapter_sane")
@@ -576,6 +659,13 @@ def _execute_quarantine_setup(smoke: bool = False):
         "QUARANTINE_REPO": QUARANTINE,
         "HELD_OUT_PATH": "fake-heldout.jsonl",
         "SMOKE": smoke,
+        # Les constantes de la repetition de checkpoint viennent du module
+        # FRERE, pas d'une copie ecrite ici : le test doit mesurer ce que la
+        # recette produit, pas ce qu'on lui souffle.
+        "REHEARSAL": False,
+        "REHEARSAL_MAX_STEPS": _cr().REHEARSAL_MAX_STEPS,
+        "REHEARSAL_SAVE_STEPS": _cr().REHEARSAL_SAVE_STEPS,
+        "REAL_SAVE_STEPS": _script_literal("REAL_SAVE_STEPS"),
         "publish_quarantine_readme": publish_quarantine_readme,
         "os": os,
         "print": lambda *a, **k: None,

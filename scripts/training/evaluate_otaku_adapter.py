@@ -23,14 +23,27 @@ import urllib.request
 # Le nom du fichier, sa taille minimale et le nom de son producteur vivent
 # dans held_out.py, importe AUSSI par le script d'entrainement : une seule
 # source, pas deux constantes qu'un garde regex doit maintenir egales.
+from answer_quality import (  # noqa: E402
+    inverse_document_frequency,
+    paired_comparison,
+    token_f1,
+    weighted_recall,
+)
 from held_out import (  # noqa: E402
     HELD_OUT_DEFAULT,
     HeldOutUnusable,
     load_held_out_prompts,
     resolve_held_out,
+    resolve_held_out_examples,
 )
 
-HELD_OUT_SAMPLES = 40
+# 40 suffisait a l'axe CORRUPTION : il compte des motifs, et un motif se voit.
+# L'axe CONNAISSANCE compare deux moyennes appariees -- il lui faut de la
+# puissance. 120 questions donnent au test des signes de quoi detecter un ecart
+# de l'ordre de 60/40 ; a 40 questions, seul un ecart massif ressortirait, et
+# une barriere qui ne peut pas conclure rend "pas de difference" quoi qu'il
+# arrive. Cout : ~80 generations de plus par modele, quelques minutes de L40S.
+HELD_OUT_SAMPLES = 120
 
 __all__ = [
     "HELD_OUT_DEFAULT",
@@ -144,7 +157,7 @@ SYSTEM_FR = (
 )
 
 
-def build_request_body(model: str, prompt: str) -> dict:
+def build_request_body(model: str, prompt: str, system: str = None) -> dict:
     """Corps de `/api/generate`. Isole pour etre verifiable sans reseau.
 
     - `temperature` et `seed` sont FIXES : Ollama echantillonne a 0.8 par
@@ -157,35 +170,79 @@ def build_request_body(model: str, prompt: str) -> dict:
     return {
         "model": model,
         "prompt": prompt,
-        "system": SYSTEM_FR,
+        # Le systeme de CET exemple, pas un systeme unique.
+        # `train_otaku_qwen38.py` choisit SYSTEM_EN ou SYSTEM_FR selon la
+        # langue de chaque item ; la barriere imposait SYSTEM_FR a tous.
+        # Mesure le 2026-09-08 : le jeu retenu porte 362 exemples anglais
+        # et 426 francais -- pres de la MOITIE des questions etaient donc
+        # posees dans un regime jamais vu a l'entrainement, et l'ecart
+        # etait impute au modele.
+        "system": SYSTEM_FR if system is None else system,
         "stream": False,
+        # `think: False` -- ET C'EST LE TEMOIN QU'IL SAUVE.
+        #
+        # La famille Qwen3 raisonne : `/api/generate` met la sortie dans
+        # `thinking` et laisse `response` VIDE tant que le raisonnement n'est
+        # pas fini. Avec `num_predict: 200`, le stock brulait ses 200 jetons a
+        # reflechir et rendait une chaine vide.
+        #
+        # Mesure sur le job 6a9fbcba (2026-09-08) : le temoin a rendu TROIS
+        # reponses vides sur trois, marque 0/3, et le fine-tune 3/3. Le GO
+        # etait donc rendu contre un modele qu'on n'avait jamais laisse
+        # parler. Le fine-tune, lui, repondait -- il a ete entraine a repondre
+        # directement.
+        "think": False,
         "options": {"num_predict": 200, "temperature": 0, "seed": 0},
     }
 
 
-def ask(base_url: str, model: str, prompt: str) -> str:
-    body = json.dumps(build_request_body(model, prompt)).encode()
+def ask(base_url: str, model: str, prompt: str, system: str = None) -> str:
+    body = json.dumps(build_request_body(model, prompt, system)).encode()
     req = urllib.request.Request(
         f"{base_url}/api/generate",
         data=body,
         headers={"Content-Type": "application/json"},
     )
     with urllib.request.urlopen(req, timeout=180) as res:
-        return json.load(res).get("response", "")
+        payload = json.load(res)
+    answer = payload.get("response", "")
+    if answer.strip():
+        return answer
+    # REPLI SUR `thinking`. Si un modele ignore `think: False` -- ou si une
+    # version d'Ollama cesse de l'honorer -- tout ce qu'il a produit est la.
+    # Mieux vaut mesurer un raisonnement que mesurer du vide : le vide passe
+    # les regles comparatives du verdict sans rien dire.
+    return payload.get("thinking", "") or answer
 
 
-def score_corruption(base_url: str, model: str, prompts: list[str]) -> int:
-    """Nombre de reponses corrompues sur `prompts` (jeu retenu)."""
+def score_held_out(base_url: str, model: str, examples: list, idf: dict) -> dict:
+    """UNE passe sur le jeu retenu, DEUX axes : corruption et connaissance.
+
+    Une seule interrogation par question, deux mesures dessus. Deux passes
+    auraient double la facture GPU ET permis aux deux axes de porter sur des
+    reponses differentes -- a temperature 0 c'est improbable, mais "improbable"
+    n'est pas "impossible", et un ecart entre les axes deviendrait alors
+    indiscernable d'un ecart d'echantillonnage.
+
+    Chaque question part avec SON prompt systeme : la moitie du jeu retenu est
+    en anglais (362 contre 426 au 2026-09-08).
+    """
     corrupted = 0
-    for prompt in prompts:
-        answer = ask(base_url, model, prompt)
+    recalls, f1s = [], []
+    for example in examples:
+        answer = ask(base_url, model, example["prompt"], example["system"])
         flags = detect_corruption(answer)
         corrupted += bool(flags)
+        recalls.append(weighted_recall(answer, example["reference"], idf))
+        f1s.append(token_f1(answer, example["reference"]))
         if flags:
-            print(f"  [{model}] {prompt[:80]}\n    -> {answer[:160]}")
+            print(f"  [{model}] {example['prompt'][:80]}\n    -> {answer[:160]}")
             print(f"       corruption={flags}")
-    print(f"  [{model}] jeu retenu : {corrupted}/{len(prompts)} corrompues")
-    return corrupted
+    print(
+        f"  [{model}] jeu retenu : {corrupted}/{len(examples)} corrompues, "
+        f"rappel pondere moyen {sum(recalls) / len(recalls) if recalls else 0:.3f}"
+    )
+    return {"corrupted": corrupted, "recalls": recalls, "f1s": f1s}
 
 
 def score(base_url: str, model: str) -> tuple[int, int, list[str]]:
@@ -246,6 +303,12 @@ _FALSE_POSITIVE_RATE = 0.10
 # NO-GO une fois sur deux, et 25 h de GPU se jouaient a pile ou face.
 _MARGIN_SIGMAS = 2.0
 
+# 0,01 et non le 0,05 usuel. Ce test tourne APRES 35 h de GPU : refuser a tort
+# un adaptateur sain coute un run entier, quand le laisser passer coute une
+# bascule de `LLM_MODEL_NAME`. L'asymetrie des couts justifie l'asymetrie du
+# seuil.
+KNOWLEDGE_ALPHA = 0.01
+
 
 def corruption_margin(total_responses: int) -> int:
     """Ecart de corruption au-dela duquel le fine-tune est vraiment plus sale.
@@ -266,6 +329,24 @@ def corruption_margin(total_responses: int) -> int:
     return max(1, math.ceil(_MARGIN_SIGMAS * sigma))
 
 
+def mute_probes(model: str, answers: list) -> list:
+    """Les sondes ou `model` n'a RIEN dit. Une comparaison a du silence n'en
+    est pas une.
+
+    POURQUOI CE CONTROLE EXISTE -- job 6a9fbcba, 2026-09-08. Le temoin a rendu
+    trois reponses vides sur trois. Les trois regles de `verdict` ont alors ete
+    satisfaites, dont DEUX par vacuite :
+
+        ft_ok < stock_ok        ->  3 < 0, faux : le muet marque zero
+        divergent_probes <= 0   ->  3 > 0 : diverger d'un silence est gratuit
+
+    et "stock : 0/43 corrompues" etait le meme artefact -- une chaine vide ne
+    porte aucun motif de corruption. La barriere n'avait aucun controle sur la
+    VIVACITE de son propre temoin, et rendait donc un GO qui ne comparait rien.
+    """
+    return [index for index, answer in enumerate(answers) if not (answer or "").strip()]
+
+
 def verdict(
     stock_ok: int,
     stock_bad: int,
@@ -273,6 +354,7 @@ def verdict(
     ft_bad: int,
     total_responses: int,
     divergent_probes: int,
+    knowledge: dict = None,
 ) -> tuple[int, str]:
     """(code de sortie, message) du go/no-go.
 
@@ -320,6 +402,33 @@ def verdict(
             "--modelfile`). Dans les deux cas, servir ce tag reviendrait a "
             "servir la base sous un autre nom."
         )
+    # AXE CONNAISSANCE -- il REFUSE, il ne recompense pas.
+    #
+    # La regle demande "pas significativement pire", jamais "meilleur". Exiger
+    # mieux ferait echouer un adaptateur dont le travail est stylistique, ce
+    # qui est precisement ce que celui-ci a appris (mesure le 2026-09-08 :
+    # 3/3 des deux cotes sur les sondes, reponses breves contre reponses
+    # verbeuses coupees a 200 jetons). Une barriere qui exige un gain qu'on ne
+    # sait pas produire est une barriere qu'on finit par contourner.
+    #
+    # Le seuil est sur la P-VALEUR, pas sur l'ecart de moyennes. Deux moyennes
+    # peuvent differer de 3 % sur du bruit ; ce qui compte est que le fine-tune
+    # perde PLUS SOUVENT qu'il ne gagne, assez souvent pour que le hasard ne
+    # l'explique pas. 0,01 et non 0,05 : ce test tourne apres 35 h de GPU, et
+    # une chance sur vingt de refuser a tort un adaptateur sain est trop chere.
+    if knowledge and knowledge["losses"] > knowledge["wins"]:
+        if knowledge["p_value"] < KNOWLEDGE_ALPHA:
+            return 1, (
+                f"NO-GO : le fine-tune restitue MOINS du contenu des reponses "
+                f"de reference que le stock, et l'ecart n'est pas du bruit "
+                f"({knowledge['losses']} defaites contre {knowledge['wins']} "
+                f"victoires sur {knowledge['n']} questions, p = "
+                f"{knowledge['p_value']:.4f} < {KNOWLEDGE_ALPHA}). "
+                "Rappel pondere IDF : "
+                f"{knowledge['finetune_mean']:.4f} contre "
+                f"{knowledge['stock_mean']:.4f}. Servir ce tag rendrait des "
+                "reponses qui citent moins de faits que la base."
+            )
     return 0, "GO : le fine-tune est servable."
 
 
@@ -349,17 +458,48 @@ def main(argv: list[str] | None = None) -> int:
     # Absent, vide, ou plus petit que demande : trois facons de perdre l'axe
     # corruption, toutes muettes avant ce garde (voir held_out.py).
     try:
-        held_out = resolve_held_out(args.held_out, args.held_out_samples)
+        held_out = resolve_held_out_examples(args.held_out, args.held_out_samples)
     except HeldOutUnusable as exc:
         print(f"ERREUR: {exc}", file=sys.stderr)
         return 2
 
     print("== stock ==")
     stock_ok, stock_probe_bad, stock_answers = score(args.base_url, args.stock)
-    stock_bad = stock_probe_bad + score_corruption(args.base_url, args.stock, held_out)
+
+    # LE TEMOIN DOIT PARLER, et on le verifie AVANT d'interroger le fine-tune :
+    # inutile de payer la moitie restante d'une comparaison qui ne comparera
+    # rien. Code 2 -- panne de HARNAIS -- et surtout pas 1 : un NO-GO dit que
+    # l'adaptateur a ete juge, celui-ci dit qu'il ne l'a pas ete.
+    muets = mute_probes(args.stock, stock_answers)
+    if muets:
+        print(
+            f"ERREUR: le temoin {args.stock} n'a rien repondu sur "
+            f"{len(muets)}/{len(stock_answers)} sondes (indices {muets}).\n"
+            "  Une comparaison a du silence n'en est pas une : le temoin muet "
+            "marque zero, donc `ft_ok < stock_ok` et le controle de divergence "
+            "passent tous deux SANS RIEN MESURER.\n"
+            "  Piste connue : la famille Qwen3 raisonne, et `/api/generate` "
+            "laisse `response` vide tant que le raisonnement dure. La requete "
+            "pose deja `think: False` ; si le modele l'ignore, augmenter "
+            "`num_predict` ou verifier le TEMPLATE du tag "
+            f"(`ollama show {args.stock} --modelfile`).",
+            file=sys.stderr,
+        )
+        return 2
+
+    # L'IDF est calcule sur les references de l'ECHANTILLON interroge, pas sur
+    # le fichier entier : c'est ce corpus-la qui definit ce qui est rare ici.
+    idf = inverse_document_frequency([e["reference"] for e in held_out])
+
+    stock_held = score_held_out(args.base_url, args.stock, held_out, idf)
+    stock_bad = stock_probe_bad + stock_held["corrupted"]
     print("== fine-tune ==")
     ft_ok, ft_probe_bad, ft_answers = score(args.base_url, args.finetune)
-    ft_bad = ft_probe_bad + score_corruption(args.base_url, args.finetune, held_out)
+    ft_held = score_held_out(args.base_url, args.finetune, held_out, idf)
+    ft_bad = ft_probe_bad + ft_held["corrupted"]
+
+    knowledge = paired_comparison(stock_held["recalls"], ft_held["recalls"])
+    style = paired_comparison(stock_held["f1s"], ft_held["f1s"])
 
     # « L'adaptateur change-t-il quelque chose ? » -- la question que les deux
     # axes comparatifs ne posent pas, et qu'un adaptateur inerte passait.
@@ -374,6 +514,22 @@ def main(argv: list[str] | None = None) -> int:
         f"divergence: {divergent}/{len(PROBES)} sondes ou le fine-tune repond "
         "autre chose que le stock"
     )
+    print()
+    print(f"CONNAISSANCE -- rappel pondere IDF sur {knowledge['n']} questions")
+    print(
+        f"  stock {knowledge['stock_mean']:.4f}  vs  fine-tune "
+        f"{knowledge['finetune_mean']:.4f}"
+    )
+    print(
+        f"  victoires du fine-tune : {knowledge['wins']}, defaites "
+        f"{knowledge['losses']}, egalites {knowledge['ties']}  "
+        f"(p = {knowledge['p_value']:.4f})"
+    )
+    print("STYLE -- F1 des tokens (sensible a la longueur, indicatif seulement)")
+    print(
+        f"  stock {style['stock_mean']:.4f}  vs  fine-tune "
+        f"{style['finetune_mean']:.4f}  (p = {style['p_value']:.4f})"
+    )
 
     code, message = verdict(
         stock_ok,
@@ -382,6 +538,7 @@ def main(argv: list[str] | None = None) -> int:
         ft_bad,
         total_responses=total,
         divergent_probes=divergent,
+        knowledge=knowledge,
     )
     print(f"\n{message}")
     return code

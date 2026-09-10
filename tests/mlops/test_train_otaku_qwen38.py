@@ -20,6 +20,26 @@ SCRIPT_PATH = TRAINING_DIR / "train_otaku_qwen38.py"
 
 SCRIPT = SCRIPT_PATH.read_text(encoding="utf-8")
 
+# OU COMMENCE « LA QUEUE ». Ces tests decoupaient sur `trainer.train()` et
+# executaient tout ce qui suivait. Depuis le 2026-09-06 cet appel est enveloppe
+# d'un `try/except DivergenceAbort` (le garde de divergence, ne a du run qui a
+# paye 25 h de L40S sur des poids NaN) : le texte qui suit `trainer.train()`
+# commence donc par un `except` et n'est plus une suite Python autonome.
+#
+# Le marqueur est un commentaire POSE DANS LA RECETTE, pas une ligne de code
+# choisie au hasard : il dit ou commence la publication, ce qui est exactement
+# ce que ces tests mesurent. `PUBLICATION_TAIL` reste ce qu'il a toujours ete
+# -- tout ce qui peut publier -- et le rattrapage de divergence en est
+# volontairement EXCLU, puisqu'il sort avant d'y arriver. Sa propre garantie
+# (il sort, donc il ne publie pas) vit dans tests/mlops/test_divergence_guard.py.
+TAIL_MARKER = "# --- QUEUE DE PUBLICATION"
+assert TAIL_MARKER in SCRIPT, (
+    "le marqueur de queue de publication a disparu de la recette : ces tests "
+    "ne savent plus quelle portion executer, et un `pass` glisse a la place "
+    "d'une publication passerait inapercu."
+)
+PUBLICATION_TAIL = SCRIPT[SCRIPT.index(TAIL_MARKER) :]
+
 
 DOCKERFILE_LLM = REPO_ROOT / "deploy" / "Dockerfile.llm"
 
@@ -523,12 +543,16 @@ def test_model_init_kwargs_is_on_the_config_not_the_trainer():
     config laissait passer la panne exacte que ce docstring nomme — le kwarg
     présent AUSSI sur le trainer."""
     config_block = SCRIPT[SCRIPT.index("SFTConfig(") : SCRIPT.index("peft_config")]
-    assert "model_init_kwargs" in config_block
+    assert "model_init_kwargs=" in config_block
     trainer_block = SCRIPT[
         SCRIPT.index("SFTTrainer(") : SCRIPT.index("trainer.train()")
     ]
+    # Le signe `=` fait partie de la mesure. Sans lui, ce test cherchait un MOT
+    # et rougissait sur un commentaire ou un message d'erreur qui nomme
+    # `model_init_kwargs` -- ce qui est arrivé le 2026-09-06, où le garde de
+    # dtype dit au lecteur où regarder. Ce qui casse TRL est le KWARG.
     assert (
-        "model_init_kwargs" not in trainer_block
+        "model_init_kwargs=" not in trainer_block
     ), "model_init_kwargs est passé à SFTTrainer : TypeError au démarrage."
 
 
@@ -563,7 +587,12 @@ def test_a_smoke_mode_exists_and_is_opt_in():
     """`max_steps=100` en dur avait fait de CHAQUE run un test de fumée. Le mode
     doit exister — le probe de la Task 1 s'en sert — mais rester opt-in."""
     assert 'SMOKE = os.getenv("SMOKE"' in SCRIPT
-    assert "max_steps=5 if SMOKE else -1" in SCRIPT
+    # La BRANCHE de fumee, pas la ligne entiere : le `else` porte desormais
+    # le choix entre run reel et repetition de checkpoint. Ce que ce garde
+    # protege est « la fumee borne a 5 pas et reste opt-in » ; la valeur du
+    # run reel se mesure en EVALUANT l'expression, dans
+    # tests/deploy/test_hf_job_stack_pinning.py.
+    assert "max_steps=5 if SMOKE else" in SCRIPT
 
 
 def test_the_documented_launch_installs_the_declared_dependencies():
@@ -585,14 +614,16 @@ def test_the_adapter_is_written_to_disk_unconditionally():
     GPU et les ~54 Go de safetensors. Sur le run réel, c'est le filet du push :
     un 401 à la publication ne doit pas réduire 25 h payées au dernier
     checkpoint à 250 pas."""
-    tail = SCRIPT[SCRIPT.index("trainer.train()") :]
+    tail = PUBLICATION_TAIL
     assert "trainer.save_model()" in tail, "aucun save_model() après train()"
     save = tail.index("trainer.save_model()")
     push = tail.index("trainer.push_to_hub()")
     assert save < push, "le save doit précéder le push, pas en dépendre"
-    # Rien de conditionnel entre la fin de l'entraînement et l'écriture sur
-    # disque : c'est CE point qui a manqué, pas la présence de l'appel.
-    between = tail[len("trainer.train()") : save]
+    # Rien de conditionnel entre le début de la queue de publication et
+    # l'écriture sur disque : c'est CE point qui a manqué, pas la présence de
+    # l'appel. La tranche part du marqueur lui-même — donc du premier
+    # caractère exécutable après le rattrapage de divergence.
+    between = tail[:save]
     assert "if " not in between, (
         "save_model() est repassé sous condition : en mode fumée l'adaptateur "
         "ne serait plus écrit."
@@ -841,6 +872,136 @@ def test_the_smoke_run_exercises_at_least_one_evaluation():
     assert "eval_dataset=eval_dataset" in trainer_block
 
 
+# --- Le modèle et le tokenizer doivent avoir la MÊME permission -----------
+#
+# Mesuré dans trl 1.12.0 (`trl/trainer/sft_trainer.py`, la version que le job
+# épingle) : `SFTConfig` y a gagné un champ `trust_remote_code`, à `False` par
+# défaut, et le trainer s'en sert à DEUX endroits qui ne se valent plus :
+#
+#     model_init_kwargs.setdefault("trust_remote_code", args.trust_remote_code)
+#     ...
+#     processing_class = AutoProcessor.from_pretrained(
+#         get_config_model_id(model.config), trust_remote_code=args.trust_remote_code
+#     )
+#
+# `setdefault` : la valeur que `base_quantization.build_model_init_kwargs`
+# pose l'emporte pour le MODÈLE. Le processeur, lui, ne lit que
+# `args.trust_remote_code` — donc `False` tant que la config ne le pose pas.
+# La recette demanderait alors du code distant pour les poids et le
+# refuserait pour le tokenizer : une incohérence qui ne se voit qu'au
+# chargement, sur un job déjà parti.
+
+
+def test_the_processor_gets_the_same_remote_code_permission_as_the_model():
+    """Une seule intention, deux chemins : ils doivent dire la même chose.
+
+    Le garde lit la permission RÉELLE que `build_model_init_kwargs` accorde au
+    modèle (pas une constante recopiée) et exige que `SFTConfig` accorde la
+    même — c'est la seule que verra `AutoProcessor`."""
+    import types
+
+    from scripts.training.base_quantization import build_model_init_kwargs
+
+    for_the_model = build_model_init_kwargs(types.SimpleNamespace(), "bfloat16")[
+        "trust_remote_code"
+    ]
+
+    config_block = _config_block()
+    match = re.search(r"trust_remote_code=(?P<expr>[^,\n]+)", config_block)
+    assert match, (
+        "SFTConfig ne pose pas `trust_remote_code` : trl 1.12 le laisse à "
+        f"False et charge le tokenizer sans, alors que le modèle est chargé "
+        f"avec {for_the_model!r}."
+    )
+    for_the_processor = ast.literal_eval(match.group("expr").strip())
+    assert for_the_processor == for_the_model, (
+        f"le modèle est chargé avec trust_remote_code={for_the_model!r} et le "
+        f"tokenizer avec {for_the_processor!r} : une seule intention, deux "
+        "réponses."
+    )
+
+
+# --- La montée du LR doit avoir un sens dans les DEUX régimes -------------
+#
+# `warmup_ratio=0.1` a tué le run de fumée du 2026-09-01 : transformers 5.x a
+# fondu l'argument dans `warmup_steps`, qui y est un `float` interprétant une
+# valeur < 1 comme un ratio. La traduction n'est pas mécanique : un nombre de
+# pas en dur n'a de sens que dans UN régime. 120 pas (les ~10 % d'une époque
+# du run réel) contre `max_steps=5` en fumée, c'est un LR qui n'atteint jamais
+# sa valeur de croisière — la répétition générale n'exercerait plus le même
+# scheduler que le run qu'elle répète.
+
+
+def _warmup_steps_for(total_steps: int) -> int:
+    """Le nombre de pas de montée que transformers CALCULERA, pour un run de
+    `total_steps` pas.
+
+    On réimplémente `TrainingArguments.get_warmup_steps` de la pile ÉPINGLÉE
+    (transformers 5.16.1) plutôt que d'appeler celle de `.venv` : la locale est
+    en 4.57.6, où l'argument n'existe pas sous cette forme. La formule est
+    citée dans le commentaire de la recette et dans job_stack.json."""
+    import math
+
+    config_block = _config_block()
+    match = re.search(r"warmup_steps=(?P<expr>[^,\n]+)", config_block)
+    assert match, (
+        "aucun `warmup_steps` dans SFTConfig : sans montée, un LR de 2e-4 "
+        "s'applique dès le premier pas sur un 27B en 4-bit."
+    )
+    # `literal_eval` et pas `eval` : la valeur attendue est un littéral
+    # numérique, et un littéral n'a pas besoin d'un évaluateur qui exécute du
+    # code. Une expression conditionnelle (`X if SMOKE else Y`) lèverait ici —
+    # c'est voulu : le réglage doit valoir dans les deux régimes SANS se
+    # dédoubler, sinon la fumée cesse de répéter le run réel.
+    value = ast.literal_eval(match.group("expr").strip())
+    return int(value) if value >= 1 else math.ceil(total_steps * value)
+
+
+def test_the_recipe_does_not_pass_the_argument_the_pinned_stack_removed():
+    """`warmup_ratio` n'existe plus dans transformers 5.x. Le `TypeError`
+    tombe tôt — mais après le pull des 22,4 Go du checkpoint de départ, et
+    seulement une fois le job lancé."""
+    config_block = _config_block()
+    assert "warmup_ratio" not in config_block, (
+        "la recette repasse `warmup_ratio` : la pile épinglée le refuse "
+        "(voir scripts/deploy/huggingface/job_stack.json)."
+    )
+
+
+def test_the_warmup_makes_sense_in_the_smoke_regime_too():
+    """AU MOINS un pas de montée en fumée, et pas plus que le run entier.
+
+    Les deux bornes attrapent les deux traductions naïves : un `warmup_steps`
+    codé sur le run réel (120) dépasse `max_steps=5` et la fumée tournerait
+    tout entière en montée ; un ratio tronqué à l'entier (`int(5 * 0.1) = 0`)
+    supprimerait la montée du seul régime qui la répète."""
+    smoke_max_steps = _smoke_value(
+        re.search(r"max_steps=(?P<expr>[^,\n]+)", _config_block()).group("expr")
+    )
+    warmup = _warmup_steps_for(smoke_max_steps)
+    assert warmup >= 1, (
+        f"la fumée ne monte sur aucun pas (warmup={warmup} pour "
+        f"max_steps={smoke_max_steps}) : elle n'exerce plus le scheduler du "
+        "run réel."
+    )
+    assert warmup <= smoke_max_steps, (
+        f"la fumée passerait ses {smoke_max_steps} pas en montée "
+        f"(warmup={warmup}) : le LR n'atteint jamais sa valeur de croisière, "
+        "et la répétition générale ne répète plus le run de 25 h."
+    )
+
+
+def test_the_warmup_still_covers_a_real_run():
+    """Et sur le run réel — ~1200 pas d'optimiseur pour une époque au lot
+    effectif de 32 — la montée doit rester une vraie montée, pas un pas
+    symbolique hérité d'un réglage de fumée."""
+    warmup = _warmup_steps_for(1200)
+    assert warmup >= 10, (
+        f"seulement {warmup} pas de montée sur un run de ~1200 : un LR de "
+        "2e-4 appliqué presque immédiatement sur un 27B en 4-bit."
+    )
+
+
 # --- Publier APRES le garde, et imprimer ce que le garde a vu --------------
 #
 # Le commentaire du script pretendait que le garde NaN empeche un adaptateur
@@ -886,7 +1047,7 @@ def test_the_trainers_automatic_publication_targets_the_quarantine():
 
 
 def test_the_only_publication_happens_after_the_sanity_verdict():
-    tail = SCRIPT[SCRIPT.index("trainer.train()") :]
+    tail = PUBLICATION_TAIL
     scan = tail.index("scan_adapter(")
     refusal = tail.index("raise SystemExit")
     push = tail.index("trainer.push_to_hub()")
@@ -983,7 +1144,7 @@ def test_the_sanity_report_is_printed_whatever_the_verdict():
     """Le garde ne rendait que `sanity["sane"]` : tenseurs nommes, comptes et
     avertissements mouraient dans le seul chemin qui compte -- le log d'un run
     paye 25 h."""
-    tail = SCRIPT[SCRIPT.index("trainer.train()") :]
+    tail = PUBLICATION_TAIL
     assert "format_report" in tail, (
         "le rapport du garde n'est jamais formate : le diagnostic (tenseurs "
         "nommes, comptes, avertissements) n'atteint aucun log."
@@ -1007,7 +1168,7 @@ def test_the_training_refuses_an_adapter_that_learned_nothing():
     Le garde doit donc lire le fait ET le lire en mode « entraine » : sur un
     adaptateur fraichement initialise, des `lora_B` nuls sont l'etat NORMAL de
     PEFT, et les refuser serait un faux positif."""
-    tail = SCRIPT[SCRIPT.index("trainer.train()") :]
+    tail = PUBLICATION_TAIL
     assert "all_lora_b_zero" in tail, (
         "le script ne lit pas si l'adaptateur a appris quelque chose : un "
         "adaptateur inerte serait publie, converti et servi."
@@ -1156,6 +1317,52 @@ def test_the_spec_says_the_gguf_path_keeps_the_full_weights_config():
     )
 
 
+def test_the_spec_carries_the_measured_duration_not_the_unsloth_estimate():
+    """« 15 à 25 h » venait du gain de vitesse d'Unsloth, sur une pile que la
+    recette n'utilise pas ; la spec le marquait « non re-dérivé » et renvoyait
+    la mesure à plus tard. Elle est faite : le run de fumée du 2026-09-03 sur
+    `l40sx1` a rendu 526,9 s pour 5 pas, soit ~111 s/pas, donc ~38 h pour les
+    ~1 230 pas d'une époque. Une spec qui garde le chiffre d'une autre pile
+    fait budgéter un run qui n'existe pas."""
+    callout = _spec_callout("Durée et coût")
+
+    assert "35 h" in callout, "la durée mesurée n'y est pas"
+    assert (
+        "non re-dérivé" not in callout.lower()
+    ), "la spec renvoie encore la mesure à plus tard alors qu'elle est faite"
+    # L'ancienne estimation a le droit de RESTER CITÉE -- c'est l'histoire du
+    # chiffre, et l'interdire ferait rougir une spec correcte (le défaut exact
+    # que verify_job_stack.py a eu le 2026-09-02). Ce qui est interdit, c'est
+    # qu'elle soit encore la CLAIM : la mesure doit être annoncée avant.
+    if "15 à 25 h" in callout:
+        assert callout.lower().index("mesur") < callout.index("15 à 25 h"), (
+            "la spec ouvre encore sur l'estimation Unsloth : elle ne peut y "
+            "figurer qu'après la mesure, comme le chiffre qu'elle remplace."
+        )
+
+
+def test_the_spec_says_where_the_duration_comes_from_and_what_it_owes():
+    """Un chiffre sans provenance ne se re-vérifie pas, et un chiffre sans
+    réserve se lit comme une garantie. Celui-ci est une EXTRAPOLATION de cinq
+    pas — et les premiers pas portent la compilation des noyaux, donc le
+    régime établi est probablement plus rapide. Les deux doivent être écrits,
+    sinon quelqu'un traitera ~38 h comme un plancher."""
+    callout = _spec_callout("Durée et coût")
+
+    assert "102 s" in callout, "le débit mesuré, d'où tout le reste dérive"
+    assert "l40sx1" in callout.lower(), "la carte sur laquelle il a été mesuré"
+    assert "7 h 18" in callout, (
+        "la spec ne dit pas d'OÙ vient le débit : ~102 s/pas a été relevé sur "
+        "le run RÉEL du 2026-09-03, qui a tourné 7 h 18 avant de mourir. Sans "
+        "cette provenance, on ne peut pas savoir qu'il vaut mieux que "
+        "l'extrapolation de cinq pas qu'il remplace."
+    )
+    assert "épreuve" in callout.lower() or "cinquième" in callout.lower(), (
+        "la spec ne dit pas quelle fraction du parcours a réellement été "
+        "mesurée : ~35 h se lirait comme un chiffre observé de bout en bout."
+    )
+
+
 def test_the_spec_does_not_keep_vram_numbers_from_another_stack():
     """Le KV mesure sur L4 a num_ctx 4096 est de 256 Mio. La spec en annoncait
     1,0 Gio -- quatre fois trop -- et batissait son budget dessus."""
@@ -1207,14 +1414,39 @@ def _sanity(sane: bool = True, all_lora_b_zero: bool = False) -> dict:
 REPORT_MARKER = "== RAPPORT DU GARDE =="
 
 
-def _execute_guard_tail(sanity: dict, smoke: bool = False):
+def _faithful_trackio(events: list):
+    """Une doublure de `trackio` qui REFUSE ce que le vrai refuse.
+
+    L'ancienne doublure etait un `lambda: events.append(...)` : elle rendait
+    `finish()` idempotent et sans consequence. Le script pouvait donc appeler
+    `trackio.finish()` sans run ouvert, la suite locale restait verte, et le
+    run de fumee du 2026-09-03 est mort dessus sur la vraie plateforme :
+
+        RuntimeError: Call trackio.init() before trackio.finish().
+
+    Une doublure plus permissive que la chose doublee ne mesure pas la chose
+    doublee. Celle-ci suit trackio 0.37.0 verbatim (`trackio/__init__.py`,
+    tag trackio@0.37.0) : `finish()` lit `context_vars.current_run`, et leve
+    si personne n'a appele `init()`. Le script, lui, n'appelle jamais
+    `init()` -- c'est le callback de transformers qui le fait."""
+
+    def finish():
+        events.append(("trackio.finish", None))
+        raise RuntimeError("Call trackio.init() before trackio.finish().")
+
+    def init(*args, **kwargs):
+        events.append(("trackio.init", None))
+
+    return types.SimpleNamespace(finish=finish, init=init)
+
+
+def _execute_guard_tail(sanity: dict, smoke: bool = False, rehearsal: bool = False):
     """Execute tout ce qui suit `trainer.train()` dans le script.
 
     Rend `(events, printed, systemexit_ou_None)`. `events` est la trace des
     appels reellement passes aux doublures : c'est la seule facon de constater
     qu'une publication a eu lieu ou non."""
-    marker = "trainer.train()"
-    tail = SCRIPT[SCRIPT.index(marker) + len(marker) :]
+    tail = PUBLICATION_TAIL
 
     events: list[tuple[str, object]] = []
     printed: list[str] = []
@@ -1235,6 +1467,12 @@ def _execute_guard_tail(sanity: dict, smoke: bool = False):
         ),
         "config": types.SimpleNamespace(output_dir="fake-adapter-dir"),
         "SMOKE": smoke,
+        # La queue porte une branche `if REHEARSAL:` qui imprime le rapport
+        # de repetition puis sort. Par defaut on execute le RUN REEL.
+        "REHEARSAL": rehearsal,
+        "REAL_SAVE_STEPS": 50,
+        "rehearsal_records": [{"step": 1, "seconds": 30.0, "bytes": 1024}],
+        "format_rehearsal_report": lambda **kw: "== RAPPORT DE REPETITION ==",
         "HUB_MODEL_ID": "MissawB/fake-adapter",
         # Depuis la quarantaine (2026-08-27) : la queue repose la carte du
         # depot apres chaque publication, parce que `create_model_card()`
@@ -1243,14 +1481,16 @@ def _execute_guard_tail(sanity: dict, smoke: bool = False):
         "hf_api": types.SimpleNamespace(
             create_repo=lambda repo_id, **kw: events.append(("create_repo", repo_id)),
             upload_file=lambda **kw: events.append(("upload_file", kw.get("repo_id"))),
+            list_repo_files=lambda repo_id, **kw: events.append(
+                ("list_repo_files", repo_id)
+            )
+            or ["last-checkpoint/adapter_model.safetensors"],
         ),
         "publish_quarantine_readme": lambda api, canonical, quarantine: events.append(
             ("readme", quarantine)
         ),
         "os": os,
-        "trackio": types.SimpleNamespace(
-            finish=lambda: events.append(("trackio.finish", None))
-        ),
+        "trackio": _faithful_trackio(events),
         # Shadow du builtin : la sortie du script est ce qu'on mesure.
         "print": lambda *args, **kwargs: printed.append(" ".join(str(a) for a in args)),
     }
@@ -1283,6 +1523,47 @@ def test_the_harness_sees_a_publication_when_there_is_one():
         "du vide."
     )
     assert ("save_model", None) in events
+
+
+def test_the_tail_does_not_close_the_trackio_run_itself():
+    """Fil-piege : la queue du script ne doit pas ressusciter trackio.
+
+    Historique, en deux temps. Le run de fumee du 2026-09-03 est mort a sa
+    derniere ligne sur le `trackio.finish()` du script : le cycle appartenait
+    au `TrackioCallback` de transformers, qui ouvre et ferme le run tout seul.
+    Puis le run REEL du meme jour est mort a 7 h 18 DANS trackio, sur sa
+    synchronisation periodique vers un espace statique
+    (`ArrowNotImplementedError` : la `LoraConfig` de PEFT porte un
+    `rank_pattern` vide que pyarrow ne sait pas ecrire en Parquet).
+
+    trackio est donc parti entierement -- `report_to="none"`, plus de pin.
+    Ce test reste parce que la doublure du harnais, elle, est restee : elle
+    leve comme le vrai trackio, donc toute resurrection dans la queue rougit
+    ici. Le garde de coherence complet (code, pins, manifeste) vit dans
+    tests/deploy/test_hf_job_stack_pinning.py."""
+    events, _printed, raised = _execute_guard_tail(_sanity())
+
+    assert raised is None
+    assert ("trackio.finish", None) not in events, (
+        "la queue du script ferme le run trackio elle-meme. Le callback de "
+        "transformers l'a deja ferme : trackio leve `Call trackio.init() "
+        "before trackio.finish().` et le job sort en erreur apres un "
+        "entrainement reussi."
+    )
+
+
+def test_the_tail_reaches_its_last_line_after_a_healthy_run():
+    """Anti-vacuite du test ci-dessus, et mesure de ce que l'exception
+    coutait vraiment : la derniere ligne du script nomme le depot de
+    quarantaine et le chemin de promotion. C'est la seule trace qui survit a
+    la machine louee, et elle mourait avec le `trackio.finish()`."""
+    _events, printed, raised = _execute_guard_tail(_sanity())
+
+    assert raised is None
+    assert any("QUARANTAINE" in line for line in printed), (
+        "la queue n'atteint plus sa derniere ligne : le log du run ne dit "
+        f"plus ou est l'adaptateur. Imprime : {printed}"
+    )
 
 
 def test_the_report_is_printed_on_a_HEALTHY_adapter():
@@ -1456,3 +1737,113 @@ def test_the_fake_sanity_matches_what_scan_adapter_really_returns(tmp_path):
         assert isinstance(fake[key], list)
     assert isinstance(real["lora_b_count"], int)
     assert isinstance(fake["lora_b_count"], int)
+
+
+def test_the_rehearsal_tail_emits_its_report_and_stops_there():
+    """L'instrument est-il BRANCHE ? Un rapport parfait qui n'est jamais
+    imprime ne mesure rien -- et c'est la forme d'echec la plus discrete d'une
+    repetition : elle tournerait, elle couterait, et elle ne dirait rien.
+
+    Elle s'arrete la, aussi : la ligne finale du run reel nomme la promotion
+    vers le depot canonique, et une repetition de deux pas n'a rien a promouvoir.
+    """
+    events, printed, raised = _execute_guard_tail(_sanity(), rehearsal=True)
+
+    assert any("RAPPORT DE REPETITION" in line for line in printed), (
+        "la queue n'imprime pas le rapport de repetition : la mesure est "
+        f"perdue. Imprime : {printed}"
+    )
+    assert isinstance(raised, SystemExit) and raised.code == 0
+    assert not any("Promotion vers" in line for line in printed), (
+        "la repetition affiche le message de fin d'un vrai entrainement : "
+        "deux pas n'ont rien a promouvoir."
+    )
+
+
+def test_the_real_run_never_emits_a_rehearsal_report():
+    """Le pendant : hors repetition, l'instrument reste hors du chemin de
+    35 h. On ne met pas un `list_repo_files` de plus dans un run paye."""
+    _events, printed, raised = _execute_guard_tail(_sanity())
+
+    assert raised is None
+    assert not any("RAPPORT DE REPETITION" in line for line in printed)
+
+
+# --- L'instrument est-il BRANCHE au trainer ? -----------------------------
+#
+# Trouve par mutation : decrocher la sonde
+# (`if REHEARSAL: trainer.add_callback(...)` -> `if False:`) laissait la suite
+# ENTIEREMENT verte. La repetition serait partie, aurait paye le chargement du
+# modele, pousse ses checkpoints -- et n'aurait chronometre RIEN. Le rapport
+# aurait dit « AUCUNE sauvegarde », mais seulement une fois le job paye.
+#
+# Ce bloc-ci vit AVANT `trainer.train()`, donc hors de la queue que les autres
+# harnais executent. Il lui faut son propre banc.
+
+
+def _execute_probe_hook(rehearsal: bool):
+    """Execute la tranche qui accroche les callbacks, avec un trainer double.
+
+    La tranche s'arrete au `try:` qui enveloppe `trainer.train()` : elle
+    decoupait sur `trainer.train()` lui-meme, ce qui laisse desormais un `try:`
+    sans corps -- une SyntaxError qui ferait rougir ces deux tests pour une
+    raison qui n'a rien a voir avec ce qu'ils mesurent.
+    """
+    start = SCRIPT.index("rehearsal_records = []")
+    block = SCRIPT[start : SCRIPT.index("\ntry:\n", start)]
+
+    added = []
+    namespace = {
+        "REHEARSAL": rehearsal,
+        "trainer": types.SimpleNamespace(add_callback=lambda cb: added.append(cb)),
+        "config": types.SimpleNamespace(output_dir="fake-adapter-dir"),
+        "build_probe": lambda output_dir, records, **kw: ("sonde", output_dir, records),
+        "build_divergence_guard": lambda *a, **kw: ("garde-divergence",),
+    }
+    exec(compile(block, "<probe-hook>", "exec"), namespace)  # noqa: S102
+    return added, namespace["rehearsal_records"]
+
+
+def test_the_rehearsal_actually_hooks_its_probe_to_the_trainer():
+    """Sans cette accroche, la repetition ne mesure rien et ne le dit qu'a la
+    fin d'un job deja paye."""
+    added, records = _execute_probe_hook(rehearsal=True)
+
+    probes = [cb for cb in added if cb[0] == "sonde"]
+    assert len(probes) == 1, "la sonde de repetition n'est pas accrochee au trainer"
+    _name, output_dir, given_records = probes[0]
+    assert output_dir == "fake-adapter-dir", (
+        "la sonde pese un autre dossier que celui ou le trainer ecrit ses "
+        "checkpoints : les tailles rapportees seraient toutes nulles."
+    )
+    assert given_records is records, (
+        "la sonde ecrit dans une autre liste que celle que le rapport lit : "
+        "le rapport dirait « AUCUNE sauvegarde » quoi qu'il arrive."
+    )
+
+
+def test_the_real_run_carries_no_rehearsal_instrument():
+    """Hors repetition, la SONDE ne s'accroche pas : on ne met pas d'instrument
+    neuf dans un chemin de 35 h pour le confort du log."""
+    added, _records = _execute_probe_hook(rehearsal=False)
+    assert [cb for cb in added if cb[0] == "sonde"] == []
+
+
+def test_the_divergence_guard_is_hooked_in_the_REAL_run_too():
+    """LA REGLE « rien de neuf dans le chemin paye » A UNE EXCEPTION, ET UNE
+    SEULE, et elle s'est achetee a 66 $.
+
+    Le garde de divergence n'est pas un instrument de confort : c'est lui qui
+    coupe. Le run du 2026-09-04 a diverge au pas 230, rendait NaN au pas 320,
+    et a continue jusqu'au pas 1207 -- 887 pas, ~25 h de L40S, sur des poids
+    morts. Le decrocher hors repetition, c'est racheter ces 25 heures.
+
+    Il est donc accroche dans les TROIS regimes -- fumee, repetition et run
+    reel -- et ce test le verifie dans celui qui coute.
+    """
+    for rehearsal in (True, False):
+        added, _records = _execute_probe_hook(rehearsal=rehearsal)
+        assert ("garde-divergence",) in added, (
+            "le garde de divergence n'est pas accroche au trainer "
+            f"(REHEARSAL={rehearsal}) : plus rien n'arrete un run qui diverge."
+        )

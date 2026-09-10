@@ -59,10 +59,14 @@ mkdir -p "$(dirname "$FINETUNE_MODELFILE")" "$(dirname "$STOCK_MODELFILE")"
 #
 # Recopie des deux cotes, cette recette divergerait, et la barriere mesurerait
 # cette divergence-la plutot que l'adaptateur.
+# Le cadre vient de scripts/training/ollama_modelfile.py, et n'est plus
+# recopie ici. Depuis le 2026-09-08 la barriere tourne aussi dans un job GPU
+# dont le point d'entree est en Python (ce poste n'a que 8 Go de VRAM pour un
+# modele de 17,7 Go) : deux copies auraient diverge en silence, et un cadre qui
+# diverge ne casse rien -- il decale le verdict.
+MODELFILE_PY="$REPO_ROOT/scripts/training/ollama_modelfile.py"
 _modelfile_frame() {
-  printf 'PARAMETER num_ctx 4096\n'
-  printf 'PARAMETER stop "<|im_start|>"\nPARAMETER stop "<|im_end|>"\n'
-  printf 'TEMPLATE """{{ if .System }}<|im_start|>system\n{{ .System }}<|im_end|>\n{{ end }}{{ if .Prompt }}<|im_start|>user\n{{ .Prompt }}<|im_end|>\n{{ end }}<|im_start|>assistant\n{{ .Response }}<|im_end|>\n"""\n'
+  python "$MODELFILE_PY" --frame
 }
 
 # ---------------------------------------------------------------------------
