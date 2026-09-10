@@ -419,6 +419,10 @@ def test_manga_voice_local_fallback():
     force_authenticate(request, user=MagicMock(id=1))
     with (
         patch("animetix.api.labs.manga.deduct_berrix"),
+        # `ensure_berrix` : controle de solde ajoute le 2026-09-10 quand le debit
+        # est passe APRES l'acceptation de la tache. Sans ce patch il interroge le
+        # Profile d'un `MagicMock` et le test echoue sur la plomberie.
+        patch("animetix.api.labs.manga.ensure_berrix"),
         patch("django.core.cache.cache.set") as mock_cache_set,
         patch("animetix.api.labs.manga.settings") as mock_settings,
     ):
@@ -440,6 +444,10 @@ def test_manga_voice_production_success():
     force_authenticate(request, user=MagicMock(id=1))
     with (
         patch("animetix.api.labs.manga.deduct_berrix"),
+        # `ensure_berrix` : controle de solde ajoute le 2026-09-10 quand le debit
+        # est passe APRES l'acceptation de la tache. Sans ce patch il interroge le
+        # Profile d'un `MagicMock` et le test echoue sur la plomberie.
+        patch("animetix.api.labs.manga.ensure_berrix"),
         patch("django.core.cache.cache.set"),
         patch("animetix.api.labs.manga.settings") as mock_settings,
         patch("animetix.api.labs.manga.GCPWorkflowsClient") as mock_client_cls,
@@ -464,6 +472,10 @@ def test_manga_voice_production_error():
     force_authenticate(request, user=MagicMock(id=1))
     with (
         patch("animetix.api.labs.manga.deduct_berrix"),
+        # `ensure_berrix` : controle de solde ajoute le 2026-09-10 quand le debit
+        # est passe APRES l'acceptation de la tache. Sans ce patch il interroge le
+        # Profile d'un `MagicMock` et le test echoue sur la plomberie.
+        patch("animetix.api.labs.manga.ensure_berrix"),
         patch("django.core.cache.cache.set"),
         patch("animetix.api.labs.manga.settings") as mock_settings,
         patch("animetix.api.labs.manga.GCPWorkflowsClient") as mock_client_cls,
