@@ -148,15 +148,31 @@ class CatalogService:
             "artifacts",
             "emoji_sequences.json",
         )
-        data = {}
         if os.path.exists(path):
             try:
                 with open(path, "r", encoding="utf-8") as f:
                     data = json.load(f)
+                # On ne memorise QUE le succes.
+                #
+                # L'affectation etait auparavant hors du `try`, donc `{}` --
+                # fichier absent ou JSON illisible -- etait memorise comme un
+                # resultat. Le garde teste `is not None`, et `{}` n'est pas
+                # `None` : le vide etait donc fige pour la vie du processus, et
+                # aucun appel suivant ne retentait, meme le fichier une fois
+                # ecrit.
+                #
+                # Ce n'est pas theorique ici : les artefacts arrivent par un
+                # volume GCS-FUSE monte au demarrage du conteneur, et les
+                # fichiers sont ecrits par des pipelines qui tournent a part.
+                # Une instance Cloud Run qui lisait trop tot servait un jeu
+                # d'emojis vide jusqu'a son recyclage, sans autre symptome qu'un
+                # `logger.error` perdu au demarrage.
+                self._emoji_sequences = data
+                return data
             except Exception as e:
                 logger.error(f"Failed to load emoji sequences: {e}")
-        self._emoji_sequences = data
-        return data
+        # Pas de memoisation : le prochain appel retentera.
+        return {}
 
     def get_anime_episodes(self) -> Dict:
         """Episode titles and plot summaries, keyed by MAL id (string).
@@ -175,15 +191,20 @@ class CatalogService:
             "processed",
             "anime_episodes.json",
         )
-        data = {}
         if os.path.exists(path):
             try:
                 with open(path, "r", encoding="utf-8") as f:
                     data = json.load(f)
+                # Meme correction que `get_emoji_sequences` : on ne memorise que
+                # le succes, sinon une lecture ratee au demarrage fige le vide
+                # pour la vie du processus. La memoisation du SUCCES reste
+                # indispensable -- ce sont plusieurs milliers de synopsis, gardes
+                # hors de `MediaItem.metadata` pour cette raison exacte.
+                self._anime_episodes = data
+                return data
             except Exception as e:
                 logger.error(f"Failed to load anime episodes: {e}")
-        self._anime_episodes = data
-        return data
+        return {}
 
     def invalidate_cache(self, media_type: Optional[str] = None):
         """Invalide le cache pour un type spécifique ou tous les types."""
