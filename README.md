@@ -272,19 +272,19 @@ cd frontend && npm run test:e2e
 
 Animetix is a solo research project, and parts of it are ahead of others. This section is deliberately specific so that nothing above reads as a promise the code does not keep.
 
-**Not currently functional in the browser** — these labs have backend implementations but broken request paths, and will error if invoked:
+**Labs whose request wiring was broken — repaired on 2026-09-10, not yet verified against a live GPU backend.**
 
-* Voice Lab (zero-shot cloning), Manga Voice Lab
-* Manga Lab (panel segmentation / OCR / translation)
-* Video Lab (frame analysis & style transfer)
-* Spatial Lab (depth estimation, point-cloud export)
-* Cinematic Volumetric Reconstruction (the viewer is a placeholder)
-* Self-Evolving Compiler (only three hardcoded kernels are reachable; the LLM path is not wired to the UI)
-* Vision Quest (the game route resolves the wrong service)
+The cause was finally identified by comparing what the frontend calls against Django's **actual** URL table (a resolver dump, 388 patterns) instead of against this README. It was not the GPU, and it was not one bug:
 
-A concrete cause was known for part of that list, and **was fixed on 2026-09-08** (deployed): five upload call sites (`VideoLabPage`, `SpatialLabPage` twice, `SoundscapeLabPage`, `MangaVoicePage`) posted a `FormData` without the client's `isFormData` flag, so the request went out as `Content-Type: application/json`, the browser could not add the multipart boundary, and Django received an empty file — a systematic 400. It was fixed **at the source rather than one word per call site**: `apiClient` now inspects the body (`body instanceof FormData`) in addition to the flag, because forgetting that flag is a silent fault and it had already been made on five of the six call sites that send a file.
+* **Spatial Lab (Image-to-3D)** and **Cinematic Volumetric Reconstruction** posted to `/api/v1/spatial-lab/…`, which nothing serves — Django exposes `labs/spatial/…`. Both also named the file field wrong (`image_file`/`video_file` against the `image`/`video` the views read), so fixing only the path would have traded a 404 for a 400.
+* **Video Lab (style transfer)** posted to `labs/video/`, which is the read-only **metadata** view — a 405. The style transfer lives at `labs/video/fatezero/`, and nothing called it.
+* **Audio Lab** posted to `labs/audio/process/`, an endpoint that never existed. The page was building a voice-cloning payload and force-casting it (`as unknown as`); it now calls `labs/voice-cloning/`, which is real.
+* **Spatial Lab (depth estimation)** was the same kind of gap: `estimate_depth` existed on the port and both adapters, but **no view exposed it**. A route was added (`labs/spatial/depth/`), priced and throttled like its neighbours.
+* **Self-Evolving Compiler** charged Berrix *before* checking its kernel whitelist, and the field was pre-filled with a name that isn't on it — so a visitor's first click cost 20 Bx and returned 400. The check now runs first, and the field is a dropdown of the three served kernels.
 
-**That does not mean these labs now work.** The fix removes one systematic cause; each lab also depends on GPU services, and **none of this has been re-verified against a live backend**. The list above is therefore deliberately left as-is rather than rewritten optimistically — re-verification, not the fix, is what would justify editing it.
+A guard test (`tests/api/labs/test_lab_request_paths.py`) now resolves every `/api/v1/` path the labs call against the real urlconf, so this class of drift fails CI in either direction.
+
+**This does not mean these labs now work.** What is proven is that the request leaves for the right place in the right shape; each lab still depends on GPU services, and **none of this has been exercised against a live backend**. Still unverified for the same reason: Voice Lab, Manga Voice Lab, Manga Lab (panel segmentation / OCR / translation), and Vision Quest (whose game route resolves the wrong service — untouched by this pass).
 
 **Implemented but dormant:**
 
