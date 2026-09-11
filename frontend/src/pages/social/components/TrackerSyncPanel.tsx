@@ -139,7 +139,7 @@ export const TrackerSyncPanel: React.FC<TrackerSyncPanelProps> = ({ connections 
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* MyAnimeList */}
-        <div className="p-6 bg-surface-text rounded-2xl border border-surface-text/5 flex flex-col justify-between min-h-[160px]">
+        <div className="p-6 bg-surface-bg rounded-2xl border border-surface-text/10 flex flex-col justify-between min-h-[160px]">
           <div>
             <div className="flex items-center justify-between mb-2">
               <span className="font-black italic uppercase text-sm">MyAnimeList</span>
@@ -197,7 +197,7 @@ export const TrackerSyncPanel: React.FC<TrackerSyncPanelProps> = ({ connections 
         </div>
 
         {/* AniList */}
-        <div className="p-6 bg-surface-text rounded-2xl border border-surface-text/5 flex flex-col justify-between min-h-[160px]">
+        <div className="p-6 bg-surface-bg rounded-2xl border border-surface-text/10 flex flex-col justify-between min-h-[160px]">
           <div>
             <div className="flex items-center justify-between mb-2">
               <span className="font-black italic uppercase text-sm">AniList</span>
