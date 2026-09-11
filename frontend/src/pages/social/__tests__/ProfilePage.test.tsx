@@ -16,6 +16,7 @@ vi.mock('../../../features/social/services/socialService', () => ({
     linkTracker: vi.fn(),
     unlinkTracker: vi.fn(),
     updateAccountSettings: vi.fn(),
+    getGameplayHistory: vi.fn(),
   },
 }));
 
@@ -25,8 +26,15 @@ const mockProfileData = {
   id: 'USER-1',
   username: 'KiritoMaster',
   rank: 'Épiste Noir',
+  ranked_points: 1240,
   level: 42,
+  level_title: 'Maître Otaku',
+  level_xp_progress: 20,
   xp: 15400,
+  total_wins: 128,
+  total_games: 201,
+  current_streak: 5,
+  max_streak: 17,
   achievements_count: 8,
   collection_count: 24,
   unlocked_badges: ['Sponsor Or'],
@@ -82,10 +90,10 @@ describe('ProfilePage', () => {
     renderPage('KiritoMaster');
 
     expect(screen.getByText('KiritoMaster')).toBeInTheDocument();
-    expect(screen.getByText(/15400/)).toBeInTheDocument();
+    expect(screen.getByText(/15.400 XP/)).toBeInTheDocument();
     expect(screen.getByText('Premier Sang')).toBeInTheDocument();
     expect(screen.getByText(/SAO x Solo Leveling/i)).toBeInTheDocument();
-    expect(screen.getByText('SPONSOR OR')).toBeInTheDocument();
+    expect(screen.getByText(/sponsor or/i)).toBeInTheDocument();
   });
 
   it('renders tracker synchronization panel for own profile', async () => {
@@ -190,5 +198,64 @@ describe('ProfilePage', () => {
     });
     expect(screen.getByRole('textbox', { name: /Nouveau pseudo/i })).toHaveValue('Asuna');
     expect(screen.getByTestId('location')).toHaveTextContent('/profile/KiritoMaster');
+  });
+
+  it('shows the level title and the progress towards the next level', () => {
+    vi.mocked(useAuthStore).mockReturnValue({
+      user: null,
+    } as unknown as ReturnType<typeof useAuthStore>);
+
+    renderPage('KiritoMaster');
+
+    expect(screen.getByText(/Maître Otaku/)).toBeInTheDocument();
+    const bar = screen.getByRole('progressbar');
+    expect(bar).toHaveAttribute('aria-valuenow', '20');
+    // 15400 XP = 30 x 500 + 400 : il reste 100 XP avant le niveau 43.
+    expect(screen.getByText(/100 XP/)).toBeInTheDocument();
+  });
+
+  it('shows the game record: wins, games and streaks', () => {
+    vi.mocked(useAuthStore).mockReturnValue({
+      user: null,
+    } as unknown as ReturnType<typeof useAuthStore>);
+
+    renderPage('KiritoMaster');
+
+    expect(screen.getByText('128')).toBeInTheDocument();
+    expect(screen.getByText('201')).toBeInTheDocument();
+    expect(screen.getByText('17')).toBeInTheDocument();
+  });
+
+  it('hides the game history on someone else profile: the API only knows the viewer', () => {
+    vi.mocked(useAuthStore).mockReturnValue({
+      user: { username: 'Visitor' },
+    } as unknown as ReturnType<typeof useAuthStore>);
+
+    renderPage('KiritoMaster');
+
+    expect(screen.queryByText(/Historique de jeu/i)).not.toBeInTheDocument();
+    expect(socialService.getGameplayHistory).not.toHaveBeenCalled();
+  });
+
+  it('shows the game history on own profile', async () => {
+    vi.mocked(useAuthStore).mockReturnValue({
+      user: { username: 'KiritoMaster' },
+    } as unknown as ReturnType<typeof useAuthStore>);
+    vi.mocked(socialService.getGameplayHistory).mockResolvedValue([
+      {
+        id: 1,
+        game_mode: 'akinetix',
+        media_type: 'anime',
+        target_item: 'Naruto',
+        was_won: true,
+        history: [{}, {}, {}],
+        created_at: '2026-09-11T10:00:00Z',
+      },
+    ]);
+
+    renderPage('KiritoMaster');
+
+    expect(await screen.findByText('Naruto')).toBeInTheDocument();
+    expect(screen.getByText(/Historique de jeu/i)).toBeInTheDocument();
   });
 });

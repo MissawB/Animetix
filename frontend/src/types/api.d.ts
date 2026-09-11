@@ -4944,6 +4944,10 @@ export interface components {
             readonly user?: components["schemas"]["User"];
             /** Format: int64 */
             xp?: number;
+            readonly level?: number;
+            readonly level_title?: string;
+            /** Format: double */
+            readonly level_xp_progress?: number;
             /** Format: int64 */
             current_streak?: number;
             /** Format: int64 */
@@ -4999,6 +5003,10 @@ export interface components {
             readonly user: components["schemas"]["User"];
             /** Format: int64 */
             xp?: number;
+            readonly level: number;
+            readonly level_title: string;
+            /** Format: double */
+            readonly level_xp_progress: number;
             /** Format: int64 */
             current_streak?: number;
             /** Format: int64 */

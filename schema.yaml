@@ -5487,6 +5487,16 @@ components:
           maximum: 9223372036854775807
           minimum: -9223372036854775808
           format: int64
+        level:
+          type: integer
+          readOnly: true
+        level_title:
+          type: string
+          readOnly: true
+        level_xp_progress:
+          type: number
+          format: double
+          readOnly: true
         current_streak:
           type: integer
           maximum: 9223372036854775807
@@ -5600,6 +5610,16 @@ components:
           maximum: 9223372036854775807
           minimum: -9223372036854775808
           format: int64
+        level:
+          type: integer
+          readOnly: true
+        level_title:
+          type: string
+          readOnly: true
+        level_xp_progress:
+          type: number
+          format: double
+          readOnly: true
         current_streak:
           type: integer
           maximum: 9223372036854775807
@@ -5660,6 +5680,9 @@ components:
       - avatar
       - has_api_key
       - id
+      - level
+      - level_title
+      - level_xp_progress
       - rank
       - user
     StatusEnum:

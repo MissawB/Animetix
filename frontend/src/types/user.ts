@@ -24,8 +24,17 @@ export interface Profile {
   username: string;
   xp: number;
   level: number;
+  /** « Maître Otaku », « Nouveau Né »… — palier narratif dérivé du niveau. */
+  level_title?: string;
+  /** Pourcentage (0-100) d'XP accompli vers le niveau suivant. */
+  level_xp_progress?: number;
   avatar?: string | null;
   rank?: string;
+  ranked_points?: number;
+  total_wins?: number;
+  total_games?: number;
+  current_streak?: number;
+  max_streak?: number;
   achievements_count?: number;
   collection_count?: number;
   recent_achievements?: ApiAchievement[];

@@ -492,6 +492,18 @@ def test_profile_detail_returns_achievements_and_fusions(other_user):
     assert len(resp.data["recent_fusions"]) == 1
 
 
+def test_profile_detail_exposes_level_progress(auth_client, user):
+    """Le header du profil affiche le niveau, son titre et la progression vers
+    le suivant : ces proprietes du modele doivent sortir dans le JSON."""
+    user.profile.xp = 1250  # niveau 3, a mi-chemin du 4 (500 XP par niveau)
+    user.profile.save()
+    resp = auth_client.get(reverse("api_profile_detail", args=["alice"]))
+    assert resp.status_code == 200
+    assert resp.data["level"] == 3
+    assert resp.data["level_title"] == user.profile.level_title
+    assert resp.data["level_xp_progress"] == 50.0
+
+
 def test_profile_detail_not_found(auth_client):
     resp = auth_client.get(reverse("api_profile_detail", args=["ghost"]))
     assert resp.status_code == 404

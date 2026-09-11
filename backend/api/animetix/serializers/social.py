@@ -48,6 +48,9 @@ class UserAdminSerializer(serializers.ModelSerializer):
 class ProfileSerializer(serializers.ModelSerializer):
     user = UserSerializer(read_only=True)
     rank = serializers.ReadOnlyField()
+    level = serializers.IntegerField(read_only=True)
+    level_title = serializers.CharField(read_only=True)
+    level_xp_progress = serializers.FloatField(read_only=True)
     has_api_key = serializers.SerializerMethodField()
     avatar = serializers.SerializerMethodField()
 
@@ -57,6 +60,9 @@ class ProfileSerializer(serializers.ModelSerializer):
             "id",
             "user",
             "xp",
+            "level",
+            "level_title",
+            "level_xp_progress",
             "current_streak",
             "max_streak",
             "last_win_date",

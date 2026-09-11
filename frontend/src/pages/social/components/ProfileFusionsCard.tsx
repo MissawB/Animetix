@@ -1,56 +1,66 @@
 import React from 'react';
-import { Zap, ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ApiCreativeFusion } from '../../../features/social/types/profileTypes';
+import { ProfileSectionTitle } from './ProfileSectionTitle';
 
 interface ProfileFusionsCardProps {
   topFusions?: ApiCreativeFusion[];
+  collectionCount?: number;
 }
 
-export const ProfileFusionsCard: React.FC<ProfileFusionsCardProps> = ({ topFusions }) => {
+export const ProfileFusionsCard: React.FC<ProfileFusionsCardProps> = ({
+  topFusions,
+  collectionCount,
+}) => {
   const { t } = useTranslation();
+  const items = topFusions ?? [];
 
   return (
-    <section className="rounded-2xl border border-surface-text/10 bg-surface-bg p-6 md:p-8">
-      <h3 className="mb-6 flex items-center gap-2 text-xs font-black uppercase tracking-widest text-surface-muted">
-        <Zap className="h-4 w-4 text-info-ink" />
-        {t('social.profile.favorite_fusions', 'Fusions Favorites')}
-      </h3>
-      <div className="grid grid-cols-2 gap-3">
-        {topFusions?.map((fusion: ApiCreativeFusion, i: number) => (
-          <div
-            key={i}
-            className="group relative aspect-video cursor-pointer overflow-hidden rounded-xl border border-surface-text/10 transition-colors hover:border-kon"
-          >
-            <img
-              src={fusion.image_url ?? undefined}
-              className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110"
-              alt=""
-              loading="lazy"
-              decoding="async"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#0B0C10] via-[#0B0C10]/30 to-transparent" />
-            <p className="absolute bottom-3 left-3 w-[80%] truncate text-[8px] font-black uppercase text-surface-text">
-              {fusion.title_a} x {fusion.title_b}
-            </p>
-          </div>
-        ))}
-      </div>
-      {(!topFusions || topFusions.length === 0) && (
-        <p className="py-8 text-center italic text-surface-muted">
-          {t('social.profile.empty_collection', 'La collection est vide.')}
+    <section aria-labelledby="profile-fusions">
+      <ProfileSectionTitle
+        id="profile-fusions"
+        title={t('social.profile.favorite_fusions', 'Fusions favorites')}
+        count={collectionCount}
+      />
+      {items.length > 0 ? (
+        <ul className="grid grid-cols-2 gap-3">
+          {items.map((fusion: ApiCreativeFusion, i: number) => (
+            <li
+              key={i}
+              className="relative aspect-video overflow-hidden rounded-lg border border-surface-text/10 bg-surface-bg"
+            >
+              <img
+                src={fusion.image_url ?? undefined}
+                className="h-full w-full object-cover"
+                alt=""
+                loading="lazy"
+                decoding="async"
+              />
+              {/* Voile d'encre de nuit sous la légende : le crème reste lisible
+                  quelle que soit l'image, dans les deux éditions. */}
+              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#0B0C10] to-transparent px-3 pb-2.5 pt-8">
+                <p className="truncate text-xs font-semibold text-[#F4F1E8]">
+                  {fusion.title_a} x {fusion.title_b}
+                </p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="py-6 text-sm text-surface-muted">
+          {t(
+            'social.profile.empty_collection',
+            'Aucune fusion pour l’instant — la Fusion créative en crée depuis deux œuvres.',
+          )}
         </p>
       )}
-      <div className="mt-6 border-t border-surface-text/10 pt-6">
-        <Link
-          to="/social/collection/"
-          className="text-[10px] font-black uppercase tracking-widest text-info-ink no-underline transition-colors hover:text-surface-text"
-        >
-          {t('social.profile.go_collection', 'Accéder à la collection')}
-          <ArrowRight className="ml-1 inline h-3 w-3" />
-        </Link>
-      </div>
+      <Link
+        to="/social/collection/"
+        className="mt-5 inline-block text-sm font-semibold text-accent-ink underline-offset-4 hover:underline"
+      >
+        {t('social.profile.go_collection', 'Voir la collection')}
+      </Link>
     </section>
   );
 };

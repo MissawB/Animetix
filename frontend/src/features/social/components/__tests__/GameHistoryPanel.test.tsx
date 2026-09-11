@@ -84,7 +84,7 @@ describe('GameHistoryPanel', () => {
     expect(screen.getByText('Naruto')).toBeInTheDocument();
     expect(screen.getByText('Goku')).toBeInTheDocument();
     expect(screen.getByText('CLASSIC')).toBeInTheDocument();
-    expect(screen.getByText('3 Tours')).toBeInTheDocument();
-    expect(screen.getByText('0 Tours')).toBeInTheDocument();
+    expect(screen.getByText('3 tours')).toBeInTheDocument();
+    expect(screen.getByText('0 tours')).toBeInTheDocument();
   });
 });
