@@ -493,6 +493,13 @@ class FallbackInferenceAdapter(
             "adapters": list(self._cached_statuses),
         }
 
+    def capable_of(self, method_name: str) -> bool:
+        """Lecture STATIQUE du registre : un moteur configuré porte-t-il
+        `method_name` ? Aucun appel réseau, aucun modèle chargé — c'est ce qui
+        permet à `labs/availability/` de répondre sans réveiller de GPU.
+        """
+        return bool(self._capabilities.for_method(method_name))
+
     def set_primary_adapter(self, index: int) -> bool:
         """Change dynamiquement l'adaptateur prioritaire."""
         if 0 <= index < len(self.adapters):

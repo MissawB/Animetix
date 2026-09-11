@@ -116,6 +116,11 @@ urlpatterns = [
         name="api_labs_admin_release_models",
     ),
     path(
+        "labs/availability/",
+        api_views.LabsAvailabilityView.as_view(),
+        name="api_labs_availability",
+    ),
+    path(
         "mlops/dpo/curation/",
         api_views.DPOCurationViewSet.as_view({"get": "list", "post": "create"}),
         name="api_dpo_curation",
