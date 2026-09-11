@@ -5,9 +5,21 @@
  * ses trois appelants et leurs tests continuent de fonctionner tels quels.
  */
 
-export type SuwayomiWakeState = 'running' | 'starting' | 'asleep' | 'unreachable';
+export type SuwayomiWakeState =
+  'running' | 'starting' | 'asleep' | 'unreachable' | 'capacity_unavailable';
 
-const KNOWN: readonly SuwayomiWakeState[] = ['running', 'starting', 'asleep', 'unreachable'];
+const KNOWN: readonly SuwayomiWakeState[] = [
+  'running',
+  'starting',
+  'asleep',
+  'unreachable',
+  'capacity_unavailable',
+];
+
+/** États dont RIEN ne sortira tout seul : aucune reprise ne tourne, et la
+ *  grille reste vide. Ils appellent donc un état vide au centre, là où un
+ *  démarrage en cours se contente d'un bandeau au-dessus du contenu. */
+const TERMINAL: readonly SuwayomiWakeState[] = ['unreachable', 'capacity_unavailable'];
 
 const DEFAULT_RETRY_MS = 15_000;
 /** Un intermédiaire peut renvoyer un `Retry-After` d'une journée : sans
@@ -42,3 +54,13 @@ export const suwayomiRetryDelayMs = (err: unknown): number => {
   }
   return Math.min(seconds * 1000, MAX_RETRY_MS);
 };
+
+/**
+ * Faut-il le registre terminal (panneau centré) plutôt que le bandeau ?
+ *
+ * `givenUp` compte autant que l'état : il arrive sur `starting`, c'est-à-dire
+ * que le serveur dit encore « ça monte » alors que plus rien ne sonde. C'est
+ * la seule chose qui distingue ce cas d'un démarrage normal.
+ */
+export const isTerminalWakeState = (state: SuwayomiWakeState | null, givenUp = false): boolean =>
+  givenUp || (state !== null && TERMINAL.includes(state));

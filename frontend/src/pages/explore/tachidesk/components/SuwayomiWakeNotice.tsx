@@ -1,4 +1,4 @@
-import type { SuwayomiWakeState } from '../hooks/suwayomiWake';
+import { isTerminalWakeState, type SuwayomiWakeState } from '../hooks/suwayomiWake';
 
 interface Props {
   state: SuwayomiWakeState | null;
@@ -11,25 +11,23 @@ const SHELL =
   'rounded-lg border border-surface-text/20 bg-surface-card px-4 py-3 text-sm text-surface-text';
 
 /**
- * Avis unique pour les trois situations du serveur manga.
+ * Bandeau du registre TRANSITOIRE : le serveur démarre, ou il dort et un
+ * connecté peut l'allumer. Dans les deux cas la page garde son contenu, donc
+ * un fil au-dessus suffit.
  *
- * Trois textes distincts, parce qu'ils appellent trois gestes différents :
- * patienter, se connecter, ou revenir plus tard. Un message générique
- * laisserait l'utilisateur sans action possible.
+ * Deux textes distincts, parce qu'ils appellent deux gestes différents :
+ * patienter, ou se connecter. Les situations TERMINALES (panne, pénurie de
+ * capacité, abandon des reprises) sont rendues par `SuwayomiWakePanel`, au
+ * centre de la zone vide.
  */
 export function SuwayomiWakeNotice({ state, authenticated, givenUp, onWake }: Props) {
   if (!state || state === 'running') return null;
 
-  // L'abandon passe AVANT `starting` : une fois le plafond de reprises atteint,
-  // continuer d'afficher « ça démarre » avec une roue qui tourne serait un
-  // mensonge — plus rien ne se recharge.
-  if (givenUp) {
-    return (
-      <div role="status" className={SHELL}>
-        Le serveur manga met plus de temps que prévu. Recharge la page dans quelques minutes.
-      </div>
-    );
-  }
+  // Les états TERMINAUX (panne, pénurie de capacité, abandon des reprises) sont
+  // rendus par `SuwayomiWakePanel`, au centre de la zone vide. Les rendre ici
+  // aussi afficherait le message en double. Le bandeau ne garde que le
+  // transitoire, où la page a encore du contenu à ne pas voler.
+  if (isTerminalWakeState(state, givenUp)) return null;
 
   if (state === 'starting') {
     return (
@@ -58,9 +56,5 @@ export function SuwayomiWakeNotice({ state, authenticated, givenUp, onWake }: Pr
     );
   }
 
-  return (
-    <div role="status" className={SHELL}>
-      Le serveur manga est indisponible. Réessaie dans quelques minutes.
-    </div>
-  );
+  return null;
 }

@@ -26,8 +26,12 @@ class SpyLifecycle(ComputeLifecyclePort):
     """Compte les réveils. `ensure_awake_calls` est ce qui prouve qu'un visiteur
     anonyme ne déclenche AUCUN démarrage — l'assertion centrale de ce fichier."""
 
-    def __init__(self, state=WakeState.ASLEEP):
+    def __init__(self, state=WakeState.ASLEEP, awake_state=WakeState.STARTING):
         self.state = state
+        # Verdict rendu par le reveil. Distinct de `state`, qui est l'etat VU
+        # sans effet de bord : une machine eteinte peut tres bien ne pas
+        # pouvoir demarrer, et c'est justement le cas qui nous occupe.
+        self.awake_state = awake_state
         self.peek_calls = 0
         self.ensure_awake_calls = 0
 
@@ -37,7 +41,7 @@ class SpyLifecycle(ComputeLifecyclePort):
 
     def ensure_awake(self):
         self.ensure_awake_calls += 1
-        return WakeState.STARTING
+        return self.awake_state
 
 
 # `reset_last_overriding()` et NON `reset_override()` : ce dernier vide toute
@@ -160,3 +164,35 @@ def test_la_forme_historique_du_503_est_preservee(lifecycle, dead_adapter):
 
     assert body["error"] == "suwayomi_unreachable"
     assert isinstance(body["message"], str) and body["message"]
+
+
+@pytest.mark.django_db
+def test_la_penurie_de_capacite_a_son_propre_message(
+    lifecycle, dead_adapter, staff_client
+):
+    """« Le serveur demarre » serait un mensonge : rien ne demarre, et rien ne
+    redemarrera tant que la zone n'aura pas libere de la capacite. Mesure du
+    2026-09-11 : le front a affiche « demarrage en cours » pendant que Compute
+    refusait trois fois de suite."""
+    lifecycle.awake_state = WakeState.CAPACITY_UNAVAILABLE
+
+    res = staff_client.get(reverse("api_suwayomi_sources"))
+
+    body = res.json()
+    assert res.status_code == 503
+    assert body["state"] == "capacity_unavailable"
+    assert "pas un problème de ton côté" in body["message"]
+
+
+@pytest.mark.django_db
+def test_la_penurie_de_capacite_ne_porte_pas_de_retry_after(
+    lifecycle, dead_adapter, staff_client
+):
+    """Un `Retry-After` ferait repasser le client dans quinze secondes, pour se
+    voir refuser a l'identique. L'attente utile se compte en minutes, et c'est
+    le texte qui la porte."""
+    lifecycle.awake_state = WakeState.CAPACITY_UNAVAILABLE
+
+    res = staff_client.get(reverse("api_suwayomi_sources"))
+
+    assert not res.has_header("Retry-After")

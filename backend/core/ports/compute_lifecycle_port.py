@@ -19,6 +19,12 @@ class WakeState(str, Enum):
     STARTING = "starting"
     ASLEEP = "asleep"
     UNREACHABLE = "unreachable"
+    # Jamais rendu par `machine_state` : ce n'est pas un statut de machine mais
+    # le verdict d'une tentative de demarrage refusee par la zone. La machine,
+    # elle, est bel et bien TERMINATED. Un etat distinct d'`UNREACHABLE` parce
+    # qu'il appelle un autre geste : revenir plus tard, et non signaler une
+    # panne.
+    CAPACITY_UNAVAILABLE = "capacity_unavailable"
 
 
 # `STOPPING` est rangé ici à dessein : la machine redescend et un `start`

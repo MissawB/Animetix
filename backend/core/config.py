@@ -37,6 +37,10 @@ class Settings(BaseSettings):
     # Fenêtre pendant laquelle une machine RUNNING mais muette est considérée
     # comme en train de démarrer plutôt qu'en panne.
     SUWAYOMI_BOOT_GRACE_SECONDS: int = 180
+    # Duree pendant laquelle on croit un refus de capacite zonale sur
+    # parole, sans retenter. La capacite se libere en general en quelques
+    # minutes ; retenter plus tot ne fait que marteler l'API pour rien.
+    SUWAYOMI_CAPACITY_BACKOFF_SECONDS: int = 300
     SUWAYOMI_RETRY_AFTER_SECONDS: int = 15
     SUWAYOMI_IMAGE_CACHE_SECONDS: int = 604800
 

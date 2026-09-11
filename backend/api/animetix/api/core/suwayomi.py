@@ -30,15 +30,23 @@ SUWAYOMI_UNREACHABLE_MSG = (
     "http://127.0.0.1:4567 (valeur de SUWAYOMI_URL), puis réessaie."
 )
 
-# Trois états, trois messages, parce qu'ils appellent trois gestes différents :
-# patienter, se connecter, revenir plus tard. Un message unique laisserait
-# l'utilisateur sans action.
+# Quatre états, quatre messages, parce qu'ils appellent quatre gestes
+# différents : patienter, se connecter, revenir plus tard, signaler. Un message
+# unique laisserait l'utilisateur sans action.
 _WAKE_MESSAGES = {
     WakeState.STARTING: (
         "Le serveur manga démarre, environ une minute. La page se recharge "
         "toute seule."
     ),
     WakeState.ASLEEP: "Le serveur manga est en veille. Connecte-toi pour le démarrer.",
+    # Distinct de `STARTING` : rien ne démarre. Annoncer un démarrage ferait
+    # tourner la reprise du front sur une machine que l'hébergeur refuse
+    # d'allumer. Le texte ne nomme ni la zone ni le fournisseur -- l'utilisateur
+    # n'en peut rien, et c'est une information d'infrastructure.
+    WakeState.CAPACITY_UNAVAILABLE: (
+        "Le démarrage du serveur manga a échoué, ce n'est pas un problème de ton "
+        "côté. Réessaie dans une dizaine de minutes."
+    ),
 }
 
 

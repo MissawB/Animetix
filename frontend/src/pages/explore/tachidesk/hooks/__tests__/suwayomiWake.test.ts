@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { suwayomiWakeState, suwayomiRetryDelayMs } from '../suwayomiWake';
+import { suwayomiWakeState, suwayomiRetryDelayMs, isTerminalWakeState } from '../suwayomiWake';
 
 // L'erreur levée par `apiClient` est un `Error` enrichi de champs : c'est la
 // forme réelle, pas un objet nu. Un test qui doublerait un objet nu passerait
@@ -58,5 +58,37 @@ describe('suwayomiRetryDelayMs', () => {
     // Un `Retry-After: 86400` renvoyé par un intermédiaire bloquerait la
     // reprise pendant une journée entière.
     expect(suwayomiRetryDelayMs(wakeError('starting', 86400))).toBe(60000);
+  });
+});
+
+describe('capacity_unavailable', () => {
+  it('reconnaît la pénurie de capacité', () => {
+    // Sans cette entrée l'état tombe dans `null`, et l'utilisateur reçoit le
+    // message générique à la place de la vraie raison.
+    expect(suwayomiWakeState(wakeError('capacity_unavailable'))).toBe('capacity_unavailable');
+  });
+});
+
+describe('isTerminalWakeState', () => {
+  it('range le démarrage et la veille dans le transitoire', () => {
+    // Ces deux-là bougent tout seuls : un bandeau suffit, la page garde son
+    // contenu.
+    expect(isTerminalWakeState('starting')).toBe(false);
+    expect(isTerminalWakeState('asleep')).toBe(false);
+    expect(isTerminalWakeState('running')).toBe(false);
+    expect(isTerminalWakeState(null)).toBe(false);
+  });
+
+  it('range la pénurie et la panne dans le terminal', () => {
+    // Rien ne se rechargera tout seul et la grille reste vide : c'est un état
+    // vide, pas un avis au-dessus d'un contenu.
+    expect(isTerminalWakeState('capacity_unavailable')).toBe(true);
+    expect(isTerminalWakeState('unreachable')).toBe(true);
+  });
+
+  it('traite l abandon des reprises comme terminal', () => {
+    // `givenUp` arrive sur `starting` : l'état dit « ça monte » alors que plus
+    // rien ne sonde. C'est la seule chose qui le distingue.
+    expect(isTerminalWakeState('starting', true)).toBe(true);
   });
 });

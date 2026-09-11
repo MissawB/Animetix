@@ -5,7 +5,8 @@ import { useTachideskExplorer } from './tachidesk/hooks/useTachideskExplorer';
 import { ExplorerHeader } from './tachidesk/components/ExplorerHeader';
 import { ErrorPanel } from './tachidesk/components/ErrorPanel';
 import { SuwayomiWakeNotice } from './tachidesk/components/SuwayomiWakeNotice';
-import { suwayomiWakeState } from './tachidesk/hooks/suwayomiWake';
+import { SuwayomiWakePanel } from './tachidesk/components/SuwayomiWakePanel';
+import { suwayomiWakeState, isTerminalWakeState } from './tachidesk/hooks/suwayomiWake';
 import { useSuwayomiWakeRetry } from './tachidesk/hooks/useSuwayomiWakeRetry';
 import { exploreService } from '../../features/explore/services/exploreService';
 import { useAuthStore } from '../../store/authStore';
@@ -233,115 +234,122 @@ const TachideskExplorerPage: React.FC = () => {
         />
         {error && !wakeState && <ErrorPanel error={error} onDismiss={handleDismissError} />}
 
-        <div className="flex-1 flex overflow-hidden">
-          {/* Main panel */}
-          {activeTab === 'catalog' ? (
-            /* CATALOG TAB VIEW */
-            <>
-              <main className="flex-1 overflow-y-auto px-8 py-8 space-y-8">
-                {/* Search and Source Selector */}
-                <CatalogToolbar
-                  sources={sources}
-                  selectedSource={selectedSource}
-                  searchQuery={searchQuery}
-                  loadingSources={loadingSources}
-                  loadingMangas={loadingMangas}
-                  activeFilterCount={activeFilterCount}
-                  filtersUnavailable={filtersUnavailable}
-                  globalSearch={globalSearch}
-                  onSourceChange={setSelectedSource}
-                  onSearchQueryChange={setSearchQuery}
-                  onSubmit={handleSubmit}
-                  onOpenFilters={handleOpenFilters}
-                  onToggleGlobalSearch={handleToggleGlobalSearch}
-                />
-
-                {/* Résultats : un éventail de sections (une par extension) en
-                    multi-source, ou la grille + pagination habituelles sinon. */}
-                {globalSearch ? (
-                  <GlobalSearchResults
-                    sections={sections}
-                    onSelectManga={selectManga}
-                    getProxiedImageUrl={getProxiedImageUrl}
-                    onSeeAll={handleSeeAll}
+        {/* États TERMINAUX : rien ne se rechargera tout seul et la grille
+            resterait vide. On remplace donc la zone de contenu par un état
+            vide centré, au lieu d'annoncer une panne au-dessus d'un vide. */}
+        {isTerminalWakeState(wakeState, givenUp) ? (
+          <SuwayomiWakePanel state={wakeState} givenUp={givenUp} onRetry={handleWake} />
+        ) : (
+          <div className="flex-1 flex overflow-hidden">
+            {/* Main panel */}
+            {activeTab === 'catalog' ? (
+              /* CATALOG TAB VIEW */
+              <>
+                <main className="flex-1 overflow-y-auto px-8 py-8 space-y-8">
+                  {/* Search and Source Selector */}
+                  <CatalogToolbar
+                    sources={sources}
+                    selectedSource={selectedSource}
+                    searchQuery={searchQuery}
+                    loadingSources={loadingSources}
+                    loadingMangas={loadingMangas}
+                    activeFilterCount={activeFilterCount}
+                    filtersUnavailable={filtersUnavailable}
+                    globalSearch={globalSearch}
+                    onSourceChange={setSelectedSource}
+                    onSearchQueryChange={setSearchQuery}
+                    onSubmit={handleSubmit}
+                    onOpenFilters={handleOpenFilters}
+                    onToggleGlobalSearch={handleToggleGlobalSearch}
                   />
-                ) : (
-                  <>
-                    <MangaGrid
-                      mangas={mangas}
-                      selectedManga={selectedManga}
-                      loadingMangas={loadingMangas}
+
+                  {/* Résultats : un éventail de sections (une par extension) en
+                    multi-source, ou la grille + pagination habituelles sinon. */}
+                  {globalSearch ? (
+                    <GlobalSearchResults
+                      sections={sections}
                       onSelectManga={selectManga}
                       getProxiedImageUrl={getProxiedImageUrl}
+                      onSeeAll={handleSeeAll}
                     />
-
-                    {/* Pagination + navigation alphabétique */}
-                    {!loadingMangas && (mangas.length > 0 || page > 1) && (
-                      <CatalogPagination
-                        page={page}
-                        hasNextPage={hasNextPage}
-                        lastPage={lastPage}
-                        onGoToPage={goToPage}
-                        onSeekLetter={seekLetter}
-                        showAlphabet={showAlphabet}
+                  ) : (
+                    <>
+                      <MangaGrid
+                        mangas={mangas}
+                        selectedManga={selectedManga}
+                        loadingMangas={loadingMangas}
+                        onSelectManga={selectManga}
+                        getProxiedImageUrl={getProxiedImageUrl}
                       />
-                    )}
-                  </>
-                )}
-              </main>
 
-              {/* Panneau des filtres de la source Suwayomi */}
-              <SourceFiltersModal
-                sourceId={selectedSource}
-                isOpen={isFiltersOpen}
-                onClose={handleCloseFilters}
-                selection={filterSelection}
-                onApplied={onFiltersApplied}
-              />
+                      {/* Pagination + navigation alphabétique */}
+                      {!loadingMangas && (mangas.length > 0 || page > 1) && (
+                        <CatalogPagination
+                          page={page}
+                          hasNextPage={hasNextPage}
+                          lastPage={lastPage}
+                          onGoToPage={goToPage}
+                          onSeekLetter={seekLetter}
+                          showAlphabet={showAlphabet}
+                        />
+                      )}
+                    </>
+                  )}
+                </main>
 
-              {/* Popup de détail de l'œuvre */}
-              <MangaDetailModal
-                isOpen={!!selectedManga}
-                selectedManga={selectedManga}
-                mangaDetails={mangaDetails}
-                chapters={chapters}
-                loadingDetails={loadingDetails}
-                importStatus={importStatus}
-                importingChapter={importingChapter}
-                onClose={handleCloseDrawer}
-                onReadChapter={handleReadChapter}
+                {/* Panneau des filtres de la source Suwayomi */}
+                <SourceFiltersModal
+                  sourceId={selectedSource}
+                  isOpen={isFiltersOpen}
+                  onClose={handleCloseFilters}
+                  selection={filterSelection}
+                  onApplied={onFiltersApplied}
+                />
+
+                {/* Popup de détail de l'œuvre */}
+                <MangaDetailModal
+                  isOpen={!!selectedManga}
+                  selectedManga={selectedManga}
+                  mangaDetails={mangaDetails}
+                  chapters={chapters}
+                  loadingDetails={loadingDetails}
+                  importStatus={importStatus}
+                  importingChapter={importingChapter}
+                  onClose={handleCloseDrawer}
+                  onReadChapter={handleReadChapter}
+                  getProxiedImageUrl={getProxiedImageUrl}
+                  isFavorited={isFavorited}
+                  favoriteStatus={favoriteStatus}
+                  togglingFavorite={togglingFavorite}
+                  onToggleFavorite={toggleFavorite}
+                  onUpdateFavoriteStatus={updateFavoriteStatus}
+                  progressByChapter={progressByChapter}
+                  progressSummary={progressSummary}
+                  onToggleChapterRead={onToggleChapterRead}
+                  progressMediaId={progressMediaId}
+                  // La source de l'ŒUVRE ouverte, pas celle du sélecteur : en
+                  // multi-source, la carte cliquée vient de sa propre section.
+                  mangaSource={mangaSource}
+                />
+              </>
+            ) : (
+              /* EXTENSIONS TAB VIEW */
+              <ExtensionsTab
+                extensions={extensions}
+                filteredExtensions={filteredExtensions}
+                updateExtensions={updateExtensions}
+                installedExtensions={installedExtensions}
+                availableExtensions={availableExtensions}
+                extensionSearchQuery={extensionSearchQuery}
+                loadingExtensions={loadingExtensions}
+                actionProgress={actionProgress}
+                onSearchQueryChange={setExtensionSearchQuery}
+                onAction={handleExtensionAction}
                 getProxiedImageUrl={getProxiedImageUrl}
-                isFavorited={isFavorited}
-                favoriteStatus={favoriteStatus}
-                togglingFavorite={togglingFavorite}
-                onToggleFavorite={toggleFavorite}
-                onUpdateFavoriteStatus={updateFavoriteStatus}
-                progressByChapter={progressByChapter}
-                progressSummary={progressSummary}
-                onToggleChapterRead={onToggleChapterRead}
-                progressMediaId={progressMediaId}
-                // La source de l'ŒUVRE ouverte, pas celle du sélecteur : en
-                // multi-source, la carte cliquée vient de sa propre section.
-                mangaSource={mangaSource}
               />
-            </>
-          ) : (
-            /* EXTENSIONS TAB VIEW */
-            <ExtensionsTab
-              extensions={extensions}
-              filteredExtensions={filteredExtensions}
-              updateExtensions={updateExtensions}
-              installedExtensions={installedExtensions}
-              availableExtensions={availableExtensions}
-              extensionSearchQuery={extensionSearchQuery}
-              loadingExtensions={loadingExtensions}
-              actionProgress={actionProgress}
-              onSearchQueryChange={setExtensionSearchQuery}
-              onAction={handleExtensionAction}
-              getProxiedImageUrl={getProxiedImageUrl}
-            />
-          )}
-        </div>
+            )}
+          </div>
+        )}
       </div>
     </AnimatedPage>
   );
