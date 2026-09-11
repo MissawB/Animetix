@@ -2579,33 +2579,84 @@
       "title": "Contact us"
     },
     "privacy": {
-      "badge": "Privacy",
-      "intro": "This policy explains what personal data Animetix collects, why, and how we protect it — including our use of advertising cookies.",
-      "s_ads": {
-        "p1": "This site displays ads served by Google AdSense. Google and its partners use cookies to serve ads based on your visits to this site and other websites.",
-        "p2": "Advertising cookies (notably the DoubleClick cookie) let Google and its partners personalize ads. You can opt out of personalized advertising via Google Ads Settings (adssettings.google.com), or decline third-party cookies at www.aboutads.info/choices.",
-        "p3": "In the European Economic Area, a consent banner records your choice before any non-essential advertising cookie is set. You can change or withdraw this consent at any time from the site settings.",
-        "title": "Cookies and advertising (Google AdSense)"
+      "title": "What the site keeps about you, and why.",
+      "intro": "This page says which data Animetix keeps, what it is for, how long it stays and who can see it. It serves as the privacy policy under the GDPR.",
+      "updated": "Updated on 11 September 2026.",
+      "register": {
+        "caption": "Register of the data kept: data, purpose, retention, who sees it",
+        "col_what": "Data",
+        "col_why": "Why",
+        "col_kept": "Kept",
+        "col_who": "Who sees it",
+        "rows": {
+          "email": {
+            "what": "Email address and sign-in identifier",
+            "why": "Create your account and sign you back in (Google or Firebase).",
+            "kept": "As long as the account exists",
+            "who": "You, and Firebase for sign-in"
+          },
+          "profile": {
+            "what": "Username, level, scores",
+            "why": "Leaderboard, daily challenge, public profile.",
+            "kept": "As long as the account exists",
+            "who": "Everyone"
+          },
+          "berrix": {
+            "what": "Berrix balance and games played",
+            "why": "Run the games and the AI workshops.",
+            "kept": "As long as the account exists",
+            "who": "You"
+          },
+          "creations": {
+            "what": "Lab creations (images, sounds, text)",
+            "why": "Give them back to you when you return.",
+            "kept": "As long as the account exists",
+            "who": "You; everyone if you publish them"
+          },
+          "ip": {
+            "what": "IP address and device type",
+            "why": "Security and rate limiting.",
+            "kept": "30 days, in the server logs",
+            "who": "The site’s author"
+          },
+          "crashes": {
+            "what": "Crash reports",
+            "why": "Fix bugs (Sentry).",
+            "kept": "90 days",
+            "who": "The site’s author, Sentry"
+          },
+          "ads": {
+            "what": "Advertising cookies",
+            "why": "Show ads, only with your consent.",
+            "kept": "Durations set by Google",
+            "who": "Google and its partners"
+          }
+        }
       },
-      "s_contact": {
-        "title": "Contact us"
+      "ads": {
+        "heading": "Ads and consent",
+        "p1": "The site shows Google AdSense ads. In the European Economic Area and the United Kingdom, no advertising cookie is set before you answer the consent banner: by default, everything is refused.",
+        "p2_lead": "You can change your mind at any time: “Manage my consent”, in the site settings, reopens the banner. For personalised advertising at Google, go through",
+        "google_settings": "Google’s ads settings",
+        "p2_mid": "; for other ad networks’ cookies, through"
       },
-      "s_data": {
-        "p1": "When you create an account, we process your email address and an authentication identifier (via Google Identity / Firebase). As you browse, we store your game preferences, match history, Berrix balance, and the content you generate in the Labs.",
-        "p2": "Technical data (IP address, device type, pages visited) is recorded for security, rate limiting, and audience measurement.",
-        "title": "Data we collect"
+      "hosting": {
+        "heading": "Where the data lives",
+        "p1": "The site runs on Google Cloud; its database is hosted by Neon in Frankfurt, in the European Union. Sign-in goes through Firebase (Google), crash reports through Sentry.",
+        "p2": "The AI models run on the site’s own servers: your games and creations are never sent to an outside AI provider. Nothing is sold to anyone."
       },
-      "s_rights": {
-        "p1": "Under the GDPR, you have the right to access, rectify, erase, restrict, port, and object to the processing of your personal data. You can exercise these rights, or withdraw your consent, by contacting us at the address below.",
-        "p2": "We keep your data for as long as your account is active, then for the applicable legal retention period. You can request account deletion at any time.",
-        "title": "Your rights (GDPR)"
+      "rights": {
+        "heading": "Your rights",
+        "p1": "You can ask for access to your data, its correction, its erasure, its portability, or object to a processing. The account and everything attached to it are deleted on request.",
+        "contact_lead": "To do so, write on",
+        "contact_link": "the contact page",
+        "contact_end": " or to the address below. If the answer does not satisfy you, you can complain to",
+        "cnil": "the CNIL (French data protection authority)"
       },
-      "s_third": {
-        "p1": "We rely on processors that handle certain data on our behalf: Google AdSense (advertising), Google/Firebase (authentication), and AI inference providers for the Labs features. Each applies its own privacy policy. We do not sell your personal data.",
-        "title": "Third-party services"
-      },
-      "title": "Privacy Policy",
-      "updated": "Last updated: July 2026"
+      "contact": {
+        "heading": "Contact",
+        "lead": "Data controller: the site’s author,"
+      }
     }
   },
   "library": {
@@ -3368,7 +3419,7 @@
     },
     "/privacy/": {
       "title": "Privacy and personal data — Animetix",
-      "description": "What the site collects, why it collects it, how long it is kept, and how to have your account and everything attached to it deleted."
+      "description": "The register of what Animetix keeps about you: which data, why, for how long, who sees it — and how to refuse ads or have your account deleted."
     },
     "/pricing/": {
       "title": "Berrix Wallet, your AI energy — Animetix",

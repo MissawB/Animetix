@@ -2579,33 +2579,84 @@
       "title": "Contactez-nous"
     },
     "privacy": {
-      "badge": "Confidentialité",
-      "intro": "Cette politique explique quelles données personnelles Animetix collecte, pourquoi, et comment nous les protégeons — y compris l'usage des cookies publicitaires.",
-      "s_ads": {
-        "p1": "Ce site affiche des annonces fournies par Google AdSense. Google et ses partenaires utilisent des cookies pour diffuser des annonces en fonction de vos visites sur ce site et sur d'autres sites Internet.",
-        "p2": "Les cookies publicitaires (notamment le cookie DoubleClick) permettent à Google et à ses partenaires de personnaliser les annonces. Vous pouvez désactiver la publicité personnalisée en visitant les Paramètres des annonces Google (adssettings.google.com), ou refuser les cookies tiers via www.aboutads.info/choices.",
-        "p3": "Dans l'Espace économique européen, un bandeau de consentement recueille votre choix avant tout dépôt de cookie publicitaire non essentiel. Vous pouvez modifier ou retirer ce consentement à tout moment depuis les paramètres du site.",
-        "title": "Cookies et publicité (Google AdSense)"
+      "title": "Ce que le site garde de vous, et pourquoi.",
+      "intro": "Cette page dit quelles données Animetix conserve, à quoi elles servent, combien de temps elles restent et qui peut les voir. Elle vaut politique de confidentialité au sens du RGPD.",
+      "updated": "Mise à jour le 11 septembre 2026.",
+      "register": {
+        "caption": "Registre des données conservées : donnée, pourquoi, durée, qui la voit",
+        "col_what": "Donnée",
+        "col_why": "Pourquoi",
+        "col_kept": "Gardée",
+        "col_who": "Qui la voit",
+        "rows": {
+          "email": {
+            "what": "Adresse e-mail et identifiant de connexion",
+            "why": "Créer votre compte et vous y reconnecter (Google ou Firebase).",
+            "kept": "Tant que le compte existe",
+            "who": "Vous, et Firebase pour la connexion"
+          },
+          "profile": {
+            "what": "Pseudo, niveau, scores",
+            "why": "Classement, défi du jour, profil public.",
+            "kept": "Tant que le compte existe",
+            "who": "Tout le monde"
+          },
+          "berrix": {
+            "what": "Solde de Berrix et parties jouées",
+            "why": "Faire tourner les jeux et les ateliers IA.",
+            "kept": "Tant que le compte existe",
+            "who": "Vous"
+          },
+          "creations": {
+            "what": "Créations des Labs (images, sons, textes)",
+            "why": "Vous les rendre quand vous revenez.",
+            "kept": "Tant que le compte existe",
+            "who": "Vous ; tout le monde si vous les publiez"
+          },
+          "ip": {
+            "what": "Adresse IP et type d’appareil",
+            "why": "Sécurité et limitation de débit.",
+            "kept": "30 jours, dans les journaux du serveur",
+            "who": "L’auteur du site"
+          },
+          "crashes": {
+            "what": "Rapports de plantage",
+            "why": "Corriger les bugs (Sentry).",
+            "kept": "90 jours",
+            "who": "L’auteur du site, Sentry"
+          },
+          "ads": {
+            "what": "Cookies publicitaires",
+            "why": "Afficher des annonces, seulement avec votre consentement.",
+            "kept": "Durées fixées par Google",
+            "who": "Google et ses partenaires"
+          }
+        }
       },
-      "s_contact": {
-        "title": "Nous contacter"
+      "ads": {
+        "heading": "Publicité et consentement",
+        "p1": "Le site affiche des annonces Google AdSense. Dans l’Espace économique européen et au Royaume-Uni, aucun cookie publicitaire n’est déposé avant votre réponse au bandeau de consentement : par défaut, tout est refusé.",
+        "p2_lead": "Vous pouvez changer d’avis à tout moment : « Gérer mon consentement », dans les réglages du site, rouvre le bandeau. Pour la publicité personnalisée chez Google, passez par",
+        "google_settings": "les paramètres des annonces Google",
+        "p2_mid": " ; pour les cookies des autres régies, par"
       },
-      "s_data": {
-        "p1": "Lorsque vous créez un compte, nous traitons votre adresse e-mail et un identifiant d'authentification (via Google Identity / Firebase). Pendant votre navigation, nous conservons vos préférences de jeu, votre historique de parties, votre solde de Berrix et les contenus que vous générez dans les Labs.",
-        "p2": "Des données techniques (adresse IP, type d'appareil, pages consultées) sont enregistrées pour la sécurité, la limitation de débit et la mesure d'audience.",
-        "title": "Données que nous collectons"
+      "hosting": {
+        "heading": "Où vivent les données",
+        "p1": "Le site tourne sur Google Cloud ; sa base de données est hébergée par Neon, à Francfort, dans l’Union européenne. La connexion passe par Firebase (Google), les rapports de plantage par Sentry.",
+        "p2": "Les modèles d’IA tournent sur les serveurs du site : vos parties et vos créations ne sont envoyées à aucun fournisseur d’IA extérieur. Rien n’est vendu à personne."
       },
-      "s_rights": {
-        "p1": "Conformément au RGPD, vous disposez d'un droit d'accès, de rectification, d'effacement, de limitation, de portabilité et d'opposition sur vos données personnelles. Vous pouvez exercer ces droits, ou retirer votre consentement, en nous contactant à l'adresse ci-dessous.",
-        "p2": "Nous conservons vos données aussi longtemps que votre compte est actif, puis pendant la durée légale applicable. Vous pouvez demander la suppression de votre compte à tout moment.",
-        "title": "Vos droits (RGPD)"
+      "rights": {
+        "heading": "Vos droits",
+        "p1": "Vous pouvez demander l’accès à vos données, leur correction, leur effacement, leur portabilité, ou vous opposer à un traitement. Le compte et tout ce qui y est rattaché sont supprimés sur demande.",
+        "contact_lead": "Pour cela, écrivez sur",
+        "contact_link": "la page contact",
+        "contact_end": " ou à l’adresse ci-dessous. Si la réponse ne vous convient pas, vous pouvez saisir",
+        "cnil": "la CNIL"
       },
-      "s_third": {
-        "p1": "Nous nous appuyons sur des sous-traitants qui traitent certaines données pour notre compte : Google AdSense (publicité), Google/Firebase (authentification), ainsi que des fournisseurs d'inférence IA pour les fonctionnalités des Labs. Chacun applique sa propre politique de confidentialité. Nous ne vendons pas vos données personnelles.",
-        "title": "Services tiers"
-      },
-      "title": "Politique de confidentialité",
-      "updated": "Dernière mise à jour : juillet 2026"
+      "contact": {
+        "heading": "Contact",
+        "lead": "Responsable du traitement : l’auteur du site,"
+      }
     }
   },
   "library": {
@@ -3368,7 +3419,7 @@
     },
     "/privacy/": {
       "title": "Confidentialité et données personnelles — Animetix",
-      "description": "Ce que le site collecte, pourquoi il le collecte, combien de temps il le garde, et comment demander la suppression de votre compte et de son historique."
+      "description": "Le registre de ce qu’Animetix garde de vous : quelle donnée, pourquoi, combien de temps, qui la voit, et comment refuser la pub ou supprimer le compte."
     },
     "/pricing/": {
       "title": "Berrix Wallet, votre énergie IA — Animetix",
