@@ -53,7 +53,10 @@ class UnifiedInferenceAdapter(
     """
 
     # Attributs de modeles charges DIRECTEMENT par les mixins (hors _lazy_load).
-    # Un mixin qui ajoute un modele sans passer par _lazy_load doit l'ajouter ici.
+    # Un mixin qui ajoute un modele sans passer par _lazy_load doit l'ajouter ici :
+    # cette liste est volontairement exhaustive et explicite (pas de reflection
+    # sur tous les attributs) -- elle doit grandir avec tout nouveau modele
+    # qu'un mixin assigne directement a `self`.
     MODEL_ATTRS = (
         "_tts_model",
         "_audioldm_pipeline",
@@ -67,6 +70,10 @@ class UnifiedInferenceAdapter(
         "_vlm_processor",
         "_video_vlm",
         "_video_processor",
+        "_clip_model",
+        "_colpali_model",
+        "_colpali_processor",
+        "_detector_pipeline",
     )
 
     def __init__(
@@ -113,11 +120,11 @@ class UnifiedInferenceAdapter(
     def process_manga_page(self, image_data: bytes) -> Dict[str, Any]:
         return self._manga_ocr.process_manga_page(image_data)
 
-    def release_models(self) -> list:
+    def release_models(self) -> list[str]:
         """Libere tous les modeles charges par ce moteur (via `_lazy_load` ou
         directement par un mixin), pour permettre a la sonde locale de charger
         la capacite suivante sur un GPU trop petit pour les faire cohabiter."""
-        freed = (
+        freed: list[str] = (
             list(LazyLoadMixin.release_models(self))
             if isinstance(self, LazyLoadMixin)
             else []
@@ -130,6 +137,12 @@ class UnifiedInferenceAdapter(
         if ocr is not None and getattr(ocr, "_pipeline", None) is not None:
             ocr._pipeline = None
             freed.append("_manga_ocr._pipeline")
+        # _rerank est un LazyLoadMixin a part entiere (son CrossEncoder est
+        # charge via _lazy_load DANS le composant) : on delegue plutot que de
+        # dupliquer la mecanique de nettoyage.
+        rerank = getattr(self, "_rerank", None)
+        if isinstance(rerank, LazyLoadMixin):
+            freed.extend(f"_rerank.{attr}" for attr in rerank.release_models())
         _empty_cuda_cache()
         return sorted(set(freed))
 

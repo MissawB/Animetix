@@ -46,13 +46,49 @@ def test_unified_release_covers_attributes_loaded_outside_lazy_load(monkeypatch)
     engine._tts_model = MagicMock()  # charge directement par AudioMixin
     engine._vlm_model = MagicMock()  # charge directement par VlmMixin
     engine.pipe = MagicMock()  # ImageGenMixin
+    engine._clip_model = MagicMock()  # charge directement par ClipVisionMixin
+    engine._colpali_model = MagicMock()  # charge directement par ClipVisionMixin
+    engine._colpali_processor = MagicMock()  # charge directement par ClipVisionMixin
+    engine._detector_pipeline = MagicMock()  # charge directement par VlmMixin
 
     freed = engine.release_models()
 
-    assert set(freed) == {"_tts_model", "_vlm_model", "pipe"}
-    assert (
-        engine._tts_model is None and engine._vlm_model is None and engine.pipe is None
+    assert set(freed) == {
+        "_tts_model",
+        "_vlm_model",
+        "pipe",
+        "_clip_model",
+        "_colpali_model",
+        "_colpali_processor",
+        "_detector_pipeline",
+    }
+    assert engine._tts_model is None
+    assert engine._vlm_model is None
+    assert engine.pipe is None
+    assert engine._clip_model is None
+    assert engine._colpali_model is None
+    assert engine._colpali_processor is None
+    assert engine._detector_pipeline is None
+
+
+def test_unified_release_frees_cross_encoder_nested_in_rerank_component(monkeypatch):
+    monkeypatch.setenv("LLM_API_URL", "http://localhost:11434/v1")
+    engine = UnifiedInferenceAdapter(
+        api_base="http://localhost:11434/v1", model_name="x"
     )
+    # RerankComponent charge son CrossEncoder via _lazy_load (pas directement) :
+    # on simule ce chemin plutot que d'assigner l'attribut a la main, sinon
+    # _lazy_loaded ne le suivrait pas et le test mentirait sur le comportement reel.
+    engine._rerank._lazy_load(
+        "_cross_encoder",
+        lambda: setattr(engine._rerank, "_cross_encoder", MagicMock()),
+        label="test",
+    )
+
+    freed = engine.release_models()
+
+    assert "_rerank._cross_encoder" in freed
+    assert engine._rerank._cross_encoder is None
 
 
 def test_fallback_delegates_release_to_every_adapter_that_can():

@@ -15,7 +15,9 @@ class LazyLoadMixin:
     either swallows (default) or wraps the error in ``InferenceError``.
     """
 
-    _lazy_loaded: set  # attributs charges par _lazy_load, a liberer par release_models
+    _lazy_loaded: set[
+        str
+    ]  # attributs charges par _lazy_load, a liberer par release_models
 
     def _lazy_load(
         self,
@@ -43,11 +45,11 @@ class LazyLoadMixin:
             self._lazy_loaded = set()
         self._lazy_loaded.add(attr)
 
-    def release_models(self) -> list:
+    def release_models(self) -> list[str]:
         """Remet a None chaque attribut charge par `_lazy_load`, libere le cache
         CUDA, et rend la liste des attributs liberes (vide si rien n'etait charge).
         Idempotent."""
-        freed = []
+        freed: list[str] = []
         for attr in sorted(getattr(self, "_lazy_loaded", set())):
             if getattr(self, attr, None) is not None:
                 setattr(self, attr, None)

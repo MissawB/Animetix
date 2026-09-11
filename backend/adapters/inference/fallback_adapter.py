@@ -476,9 +476,9 @@ class FallbackInferenceAdapter(
             )
         return default_for(method_name)
 
-    def release_models(self) -> dict:
+    def release_models(self) -> dict[str, list[str]]:
         """Libere les modeles de chaque adaptateur qui sait le faire."""
-        freed = {}
+        freed: dict[str, list[str]] = {}
         for adapter in self.adapters:
             release = getattr(adapter, "release_models", None)
             if callable(release):
