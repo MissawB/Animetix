@@ -133,6 +133,22 @@ class SketchixScoreView(APIView):
                 status=status.HTTP_402_PAYMENT_REQUIRED,
             )
 
+        # Slot EN VOL avant l'inférence : un brain froid (L4 scale-to-zero)
+        # dépasse parfois les 20 s de `scoring` ; sans ce marqueur le salon
+        # clôturait la manche et la note revenue ensuite était facturée sans
+        # jamais compter. `advance_clock` retient la manche tant qu'un slot
+        # est en vol, jusqu'au plafond dur.
+        cache.set(
+            skey,
+            {
+                "status": "pending",
+                "inflight_since": t,
+                "score": None,
+                "raw": None,
+                "recognized_rank": None,
+            },
+            sr.ROOM_TTL,
+        )
         character = rnd["character"]
         ref_key = f"sketchix_ref_{character['external_id']}"
         try:
@@ -145,20 +161,27 @@ class SketchixScoreView(APIView):
             result = scoring.score_drawing(png, reference, character["external_id"])
         except Exception as e:
             logger.warning(f"Sketchix : notation impossible ({e})")
-            cache.set(
-                skey,
-                {
-                    "status": "failed",
-                    "score": None,
-                    "raw": None,
-                    "recognized_rank": None,
-                },
-                sr.ROOM_TTL,
-            )
+            self._mark_failed(skey)
             self._refresh(code)
             return Response(
                 {"error": "L'IA est indisponible, dessin non noté."},
                 status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
+
+        # Le brain a répondu : la manche est-elle encore ouverte ? Plafond dur
+        # atteint, manche suivante lancée, retour au salon — dans tous ces cas
+        # la note n'aurait nulle part où compter : on ne prélève rien.
+        room = cache.get(sr.room_key(code))
+        if not (
+            room
+            and room["state"] in ("drawing", "scoring")
+            and (room.get("round") or {}).get("index") == rnd["index"]
+        ):
+            self._mark_failed(skey)
+            self._refresh(code)
+            return Response(
+                {"error": "Manche terminée, aucun Bx prélevé."},
+                status=status.HTTP_409_CONFLICT,
             )
 
         try:
@@ -169,16 +192,7 @@ class SketchixScoreView(APIView):
             # Le solde s'est vidé entre le contrôle ci-dessus et le débit
             # (course rare, concurrence) : aucun Bx prélevé, mais le brain a
             # déjà tourné — la manche ne doit pas rester bloquée en `pending`.
-            cache.set(
-                skey,
-                {
-                    "status": "failed",
-                    "score": None,
-                    "raw": None,
-                    "recognized_rank": None,
-                },
-                sr.ROOM_TTL,
-            )
+            self._mark_failed(skey)
             self._refresh(code)
             raise
 
@@ -210,6 +224,15 @@ class SketchixScoreView(APIView):
             logger.warning(f"Sketchix : journalisation impossible ({e})")
         self._refresh(code)
         return Response(payload)
+
+    @staticmethod
+    def _mark_failed(skey: str) -> None:
+        """Statut terminal sans note : la manche ne doit pas attendre ce slot."""
+        cache.set(
+            skey,
+            {"status": "failed", "score": None, "raw": None, "recognized_rank": None},
+            sr.ROOM_TTL,
+        )
 
     @staticmethod
     def _refresh(code: str) -> None:

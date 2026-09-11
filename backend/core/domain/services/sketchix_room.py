@@ -15,7 +15,11 @@ ROUND_SECONDS = (30, 60, 90, 120)
 MAX_ROUNDS = 5
 GRACE_SECONDS = 5
 SCORING_SECONDS = 20
+# Un brain froid (L4 scale-to-zero) peut dépasser 20 s : un dessin dont la
+# notation est EN VOL retient la manche jusqu'à ce plafond dur, jamais au-delà.
+SCORING_HARD_CAP_SECONDS = 90
 THUMBNAIL_MAX_BYTES = 10_000
+THUMBNAIL_PREFIX = "data:image/jpeg;base64,"
 TERMINAL = frozenset({"scored", "guest", "failed"})
 DEFAULT_SETTINGS: Dict[str, Any] = {
     "difficulty": "Normal",
@@ -97,6 +101,10 @@ def accepts_submission(room: Dict[str, Any], now: float) -> bool:
     rnd = room.get("round")
     if not rnd:
         return False
+    # Borne haute absolue, même sur un état périmé (réveil perdu, pod
+    # redémarré) : au-delà du plafond dur, plus rien n'est accepté.
+    if now > rnd["ends_at"] + GRACE_SECONDS + SCORING_HARD_CAP_SECONDS:
+        return False
     if room["state"] == "scoring":
         return True
     return room["state"] == "drawing" and now >= rnd["ends_at"] - GRACE_SECONDS
@@ -106,6 +114,19 @@ def _all_terminal(room: Dict[str, Any], submissions: Dict[str, Any]) -> bool:
     return all(
         submissions.get(cid, {}).get("status") in TERMINAL for cid in room["players"]
     )
+
+
+def is_in_flight(sub: Optional[Dict[str, Any]]) -> bool:
+    """Une notation partie vers le brain mais pas encore revenue : la vue
+    REST pose `pending` + `inflight_since` AVANT l'inférence. Un `pending`
+    sans `inflight_since` est un joueur qui n'a rien envoyé."""
+    return bool(
+        sub and sub.get("status") == "pending" and sub.get("inflight_since") is not None
+    )
+
+
+def _any_in_flight(room: Dict[str, Any], submissions: Dict[str, Any]) -> bool:
+    return any(is_in_flight(submissions.get(cid)) for cid in room["players"])
 
 
 def advance_clock(
@@ -122,10 +143,32 @@ def advance_clock(
         changed = True
     if room["state"] == "scoring":
         since = rnd.get("scoring_since") or rnd["ends_at"]
-        if _all_terminal(room, submissions) or now >= since + SCORING_SECONDS:
+        if (
+            _all_terminal(room, submissions)
+            or (
+                now >= since + SCORING_SECONDS and not _any_in_flight(room, submissions)
+            )
+            or now >= since + SCORING_HARD_CAP_SECONDS
+        ):
             finish_round(room, submissions)
             changed = True
     return changed
+
+
+def next_wake(room: Dict[str, Any], now: float) -> Optional[float]:
+    """Prochain instant où le chrono peut faire bouger l'état, strictement
+    dans le futur (jamais un réveil dans le passé, qui bouclerait à vide)."""
+    rnd = room.get("round")
+    if not rnd:
+        return None
+    if room["state"] == "drawing":
+        return float(rnd["ends_at"])
+    if room["state"] == "scoring":
+        since = rnd.get("scoring_since") or rnd["ends_at"]
+        for when in (since + SCORING_SECONDS, since + SCORING_HARD_CAP_SECONDS):
+            if when > now:
+                return float(when)
+    return None
 
 
 def finish_round(room: Dict[str, Any], submissions: Dict[str, Any]) -> None:

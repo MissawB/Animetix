@@ -219,6 +219,77 @@ def test_inference_failure_is_503_marks_failed_and_costs_nothing(
 
 
 @pytest.mark.django_db
+def test_slot_is_marked_in_flight_before_inference(
+    player, scoring, quota_ok, room, frozen_now
+):
+    """Avant l'appel GPU, la clé de statut porte `pending` + `inflight_since` :
+    c'est ce marqueur qui retient la manche pendant un brain froid."""
+    client, user = player
+    _bind(room, user)
+    seen = {}
+
+    def _capture(*_a, **_k):
+        seen["status"] = cache.get(sr.status_key("ABC", 1, "cid-1"))
+        return ScoreResult(score=73, raw=0.61, recognized_rank=2)
+
+    scoring.score_drawing.side_effect = _capture
+    assert _post(client).status_code == 200
+    assert seen["status"]["status"] == "pending"
+    assert seen["status"]["inflight_since"] == 70.0
+    assert sr.is_in_flight(seen["status"])
+    assert cache.get(sr.status_key("ABC", 1, "cid-1"))["status"] == "scored"
+
+
+@pytest.mark.django_db
+def test_round_closed_during_inference_is_409_and_costs_nothing(
+    player, scoring, quota_ok, room, frozen_now
+):
+    """Plafond dur atteint pendant l'inférence : la manche est déjà dans
+    l'historique, la note n'a nulle part où compter — aucun Bx prélevé."""
+    client, user = player
+    _bind(room, user)
+
+    def _close_room(*_a, **_k):
+        closed = cache.get(sr.room_key("ABC"))
+        closed["state"] = "results"
+        cache.set(sr.room_key("ABC"), closed, sr.ROOM_TTL)
+        return ScoreResult(score=73, raw=0.61, recognized_rank=2)
+
+    scoring.score_drawing.side_effect = _close_room
+    res = _post(client)
+    assert res.status_code == 409
+    assert res.json()["error"] == "Manche terminée, aucun Bx prélevé."
+    assert Profile.objects.get(user=user).wallet_balance == 100
+    assert WalletTransaction.objects.filter(user=user).count() == 0
+    assert cache.get(sr.status_key("ABC", 1, "cid-1"))["status"] == "failed"
+    assert not GameplaySession.objects.filter(user=user).exists()
+    frozen_now.get_channel_layer.return_value.group_send.assert_awaited_once_with(
+        sr.group_name("ABC"), {"type": "refresh_state"}
+    )
+
+
+@pytest.mark.django_db
+def test_next_round_started_during_inference_is_409_and_costs_nothing(
+    player, scoring, quota_ok, room, frozen_now
+):
+    """Même garde sur l'index : l'hôte a relancé (manche 2 en `drawing`)."""
+    client, user = player
+    _bind(room, user)
+
+    def _next_round(*_a, **_k):
+        r = cache.get(sr.room_key("ABC"))
+        r["state"] = "drawing"
+        r["round"]["index"] = 2
+        cache.set(sr.room_key("ABC"), r, sr.ROOM_TTL)
+        return ScoreResult(score=73, raw=0.61, recognized_rank=2)
+
+    scoring.score_drawing.side_effect = _next_round
+    assert _post(client).status_code == 409
+    assert Profile.objects.get(user=user).wallet_balance == 100
+    assert cache.get(sr.status_key("ABC", 1, "cid-1"))["status"] == "failed"
+
+
+@pytest.mark.django_db
 def test_gameplay_session_failure_still_returns_200_and_charges_once(
     player, scoring, quota_ok, room, frozen_now, mocker
 ):
