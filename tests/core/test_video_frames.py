@@ -5,7 +5,7 @@ appelants tenter d'ouvrir du MP4 brut avec PIL ou `imageio.get_reader` sur un
 
 import io
 
-from adapters.inference.video_frames import first_frame_png, read_frames
+from core.utils.video_frames import first_frame_png, read_frames, read_video
 from PIL import Image
 
 from scripts.probe.labs_fixtures import tiny_mp4
@@ -37,3 +37,14 @@ def test_read_frames_returns_eight_frames():
 
     assert len(frames) == 8
     assert frames[0].shape == (64, 64, 3)
+
+
+def test_read_video_returns_the_real_fps():
+    video_bytes = _mp4_or_skip()
+
+    frames, fps = read_video(video_bytes)
+
+    assert len(frames) == 8
+    # tiny_mp4() encode a 8 fps (scripts/probe/labs_fixtures.py) : le fps
+    # doit venir du conteneur, pas d'une valeur par defaut fixe.
+    assert fps == 8.0

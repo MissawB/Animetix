@@ -1,6 +1,6 @@
 import logging
 
-from adapters.inference.video_frames import first_frame_png
+from core.utils.video_frames import first_frame_png
 
 from ....ports.inference_port import InferencePort
 from ..prompt_manager import PromptManager

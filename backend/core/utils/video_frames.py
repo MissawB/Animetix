@@ -6,6 +6,9 @@ en images exploitables par PIL/numpy. `imageio.get_reader(BytesIO(...))` et
 la sonde locale (`Could not find a backend...`, `cannot identify image
 file...`). La recette validee sur ce poste passe par `imageio.v3` avec le
 plugin FFMPEG explicite.
+
+Un pur utilitaire (imageio/PIL/numpy, aucun etat d'adaptateur) : vit dans
+`core.utils` pour que `core` n'importe jamais `adapters`.
 """
 
 import io
@@ -19,6 +22,15 @@ def read_frames(video_bytes: bytes) -> list[np.ndarray]:
     """Toutes les images d'une video, en tableaux numpy (H, W, 3)."""
     frames = iio.imread(io.BytesIO(video_bytes), extension=".mp4", plugin="FFMPEG")
     return list(frames)
+
+
+def read_video(video_bytes: bytes) -> tuple[list[np.ndarray], float]:
+    """Images et fps reel d'une video (verifie sur ce poste : `immeta`
+    fonctionne avec le plugin FFMPEG sur un `BytesIO`)."""
+    frames = read_frames(video_bytes)
+    meta = iio.immeta(io.BytesIO(video_bytes), extension=".mp4", plugin="FFMPEG")
+    fps = meta.get("fps", 24.0)
+    return frames, fps
 
 
 def first_frame_png(video_bytes: bytes) -> bytes:

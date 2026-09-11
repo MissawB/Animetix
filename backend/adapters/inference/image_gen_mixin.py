@@ -7,7 +7,6 @@ from io import BytesIO  # noqa: E402
 from typing import TYPE_CHECKING, Dict, List  # noqa: E402
 
 from adapters.inference.lazy_load_mixin import LazyLoadMixin  # noqa: E402
-from adapters.inference.video_frames import read_frames  # noqa: E402
 from core.domain.exceptions import InferenceError  # noqa: E402
 from core.utils.lazy_import import lazy_import  # noqa: E402
 from core.utils.local_models import LOCAL_DIFFUSION_MODEL_ID  # noqa: E402
@@ -15,6 +14,7 @@ from core.utils.model_registry import (  # noqa: E402
     resolve_trust_remote_code,
     trusted_revision,
 )
+from core.utils.video_frames import read_video  # noqa: E402
 
 torch = lazy_import("torch")
 np = lazy_import("numpy")
@@ -195,8 +195,7 @@ class ImageGenMixin(LazyLoadMixin):
         try:
             from PIL import Image as PILImage  # noqa: E402
 
-            frames = read_frames(video_data)
-            fps = 24
+            frames, fps = read_video(video_data)
             pil_frames = [PILImage.fromarray(f).resize((512, 512)) for f in frames]
             input_frames = pil_frames[:8]
             attn_proc = CrossFrameAttentionProcessor(unet_chunk_size=len(input_frames))
