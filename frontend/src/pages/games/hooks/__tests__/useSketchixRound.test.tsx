@@ -1,0 +1,119 @@
+import { renderHook, act, waitFor } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+
+const score = vi.fn();
+const addToast = vi.fn();
+let authed = true;
+vi.mock('../../../../features/games/services/sketchixService', () => ({
+  sketchixService: { score: (...a: unknown[]) => score(...a) },
+}));
+vi.mock('../../../../store/authStore', () => ({
+  useAuthStore: (sel: (s: { isAuthenticated: boolean }) => unknown) =>
+    sel({ isAuthenticated: authed }),
+}));
+vi.mock('../../../../store/toastStore', () => ({
+  useToastStore: (sel: (s: { addToast: typeof addToast }) => unknown) => sel({ addToast }),
+}));
+
+import { useSketchixRound } from '../useSketchixRound';
+
+const canvas = {
+  current: {
+    toPngDataUrl: () => 'data:image/png;base64,PNG',
+    toThumbnailDataUrl: () => 'data:image/jpeg;base64,TH',
+    clear: vi.fn(),
+  },
+};
+
+function setup(over: Partial<Parameters<typeof useSketchixRound>[0]> = {}) {
+  const sendAction = vi.fn();
+  const initial = {
+    roomCode: 'ABCDE',
+    myId: 'cid-1',
+    state: 'drawing' as const,
+    roundIndex: 1,
+    canvas,
+    sendAction,
+    ...over,
+  };
+  const hook = renderHook((p: typeof initial) => useSketchixRound(p), { initialProps: initial });
+  return { ...hook, sendAction, initial };
+}
+
+describe('useSketchixRound', () => {
+  beforeEach(() => {
+    score.mockReset();
+    addToast.mockReset();
+    authed = true;
+  });
+
+  it('connecté : à scoring, envoie la vignette puis note le dessin, une seule fois', async () => {
+    score.mockResolvedValue({ score: 50, raw: 0.5, recognized_rank: null });
+    const { result, rerender, sendAction, initial } = setup();
+    expect(result.current.locked).toBe(false);
+    rerender({ ...initial, state: 'scoring' });
+    expect(result.current.locked).toBe(true);
+    await waitFor(() =>
+      expect(score).toHaveBeenCalledWith('ABCDE', 'cid-1', 'data:image/png;base64,PNG'),
+    );
+    expect(sendAction).toHaveBeenCalledWith('thumbnail', {
+      thumbnail: 'data:image/jpeg;base64,TH',
+    });
+    rerender({ ...initial, state: 'scoring' });
+    rerender({ ...initial, state: 'results' });
+    expect(score).toHaveBeenCalledTimes(1);
+  });
+
+  it('invité : submit_guest avec la vignette, jamais le service', async () => {
+    authed = false;
+    const { rerender, sendAction, initial } = setup();
+    rerender({ ...initial, state: 'scoring' });
+    await waitFor(() =>
+      expect(sendAction).toHaveBeenCalledWith('submit_guest', {
+        thumbnail: 'data:image/jpeg;base64,TH',
+      }),
+    );
+    expect(score).not.toHaveBeenCalled();
+  });
+
+  it('expiration locale : verrouille, envoie tick, soumet', async () => {
+    score.mockResolvedValue({ score: 1, raw: 0.1, recognized_rank: null });
+    const { result, sendAction } = setup();
+    act(() => result.current.onTimerExpire());
+    expect(result.current.locked).toBe(true);
+    expect(sendAction).toHaveBeenCalledWith('tick', {});
+    await waitFor(() => expect(score).toHaveBeenCalledTimes(1));
+  });
+
+  it('nouvelle manche : déverrouille et réarme', async () => {
+    score.mockResolvedValue({ score: 1, raw: 0.1, recognized_rank: null });
+    const { result, rerender, initial } = setup();
+    rerender({ ...initial, state: 'scoring' });
+    await waitFor(() => expect(score).toHaveBeenCalledTimes(1));
+    rerender({ ...initial, state: 'drawing', roundIndex: 2 });
+    expect(result.current.locked).toBe(false);
+    rerender({ ...initial, state: 'scoring', roundIndex: 2 });
+    await waitFor(() => expect(score).toHaveBeenCalledTimes(2));
+  });
+
+  it('402 → toast solde, 403 → toast quota, autre → toast indisponible', async () => {
+    const { rerender, initial } = setup();
+    score.mockRejectedValueOnce(Object.assign(new Error('x'), { status: 402 }));
+    rerender({ ...initial, state: 'scoring' });
+    await waitFor(() =>
+      expect(addToast).toHaveBeenCalledWith(expect.stringMatching(/Solde Bx/), 'error'),
+    );
+    score.mockRejectedValueOnce(Object.assign(new Error('x'), { status: 403 }));
+    rerender({ ...initial, state: 'drawing', roundIndex: 2 });
+    rerender({ ...initial, state: 'scoring', roundIndex: 2 });
+    await waitFor(() =>
+      expect(addToast).toHaveBeenCalledWith(expect.stringMatching(/Quota/), 'error'),
+    );
+    score.mockRejectedValueOnce(new Error('boom'));
+    rerender({ ...initial, state: 'drawing', roundIndex: 3 });
+    rerender({ ...initial, state: 'scoring', roundIndex: 3 });
+    await waitFor(() =>
+      expect(addToast).toHaveBeenCalledWith(expect.stringMatching(/indisponible/), 'error'),
+    );
+  });
+});
