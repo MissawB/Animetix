@@ -525,25 +525,45 @@ def test_my_collection(auth_client, user, other_user):
 # ==========================================================================
 # NotificationListView (GET marks read + POST)
 # ==========================================================================
-def test_notification_list_known_bug(user):
-    """NotificationListView.get calls ``.update()`` on a sliced queryset
-    (``[:50]``) which Django forbids -> TypeError/500. BUG: the endpoint is
-    broken whenever it is hit. We assert the real, current behaviour.
-    """
+def test_notification_list_returns_latest_without_marking_read(auth_client, user):
+    """Regression : ``.update()`` sur un queryset tranche (``[:50]``) levait
+    TypeError -> 500 a chaque visite de la page. Le GET liste, il ne marque
+    pas lu : la page surligne les non-lues et propose « tout marquer lu »."""
     Notification.objects.create(user=user, title="Hi", message="m", is_read=False)
-    client = APIClient(raise_request_exception=False)
-    client.force_authenticate(user=user)
-    resp = client.get(reverse("api_notifications"))
-    assert resp.status_code == 500
+    resp = auth_client.get(reverse("api_notifications"))
+    assert resp.status_code == 200
+    assert [n["title"] for n in resp.data] == ["Hi"]
+    assert resp.data[0]["is_read"] is False
+    assert Notification.objects.get(user=user).is_read is False
 
 
-def test_notification_post_known_bug(user):
-    """Same sliced-queryset ``.update()`` bug on the POST handler."""
-    Notification.objects.create(user=user, title="Hi", message="m", is_read=False)
-    client = APIClient(raise_request_exception=False)
-    client.force_authenticate(user=user)
-    resp = client.post(reverse("api_notifications"), {}, format="json")
-    assert resp.status_code == 500
+def test_notification_list_caps_at_fifty_most_recent(auth_client, user):
+    for i in range(60):
+        Notification.objects.create(user=user, title=f"n{i}", message="m")
+    resp = auth_client.get(reverse("api_notifications"))
+    assert resp.status_code == 200
+    assert len(resp.data) == 50
+    assert resp.data[0]["title"] == "n59"
+
+
+def test_notification_list_only_own(auth_client, user, other_user):
+    Notification.objects.create(user=other_user, title="theirs", message="m")
+    resp = auth_client.get(reverse("api_notifications"))
+    assert resp.status_code == 200
+    assert resp.data == []
+
+
+def test_notification_post_marks_all_read(auth_client, user, other_user):
+    Notification.objects.create(user=user, title="a", message="m", is_read=False)
+    Notification.objects.create(user=user, title="b", message="m", is_read=False)
+    theirs = Notification.objects.create(
+        user=other_user, title="c", message="m", is_read=False
+    )
+    resp = auth_client.post(reverse("api_notifications"), {}, format="json")
+    assert resp.status_code == 200
+    assert not Notification.objects.filter(user=user, is_read=False).exists()
+    theirs.refresh_from_db()
+    assert theirs.is_read is False
 
 
 # ==========================================================================
