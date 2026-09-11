@@ -3,6 +3,7 @@ import json
 import logging
 import os
 import time
+from io import BytesIO
 from typing import Any, Dict, List, Optional
 
 import httpx
@@ -31,6 +32,7 @@ from core.ports.inference_port import InferencePort
 from core.utils.inference_config import check_unified_config
 from core.utils.local_models import LLM_OLLAMA_MODEL
 from core.utils.security import is_safe_url, safe_http_request
+from PIL import Image
 from pydantic import BaseModel
 
 logger = logging.getLogger("animetix." + __name__)
@@ -136,6 +138,29 @@ class UnifiedInferenceAdapter(
         """
         ocr = self.process_manga_page(image_data)
         layout = [b for b in ocr.get("layout", []) if b.get("text") and b.get("bbox")]
+        full_text = ocr.get("text", "")
+
+        # Pas de bulle exploitable mais du texte quand même : on traduit la page
+        # entière comme une seule bulle couvrant toute l'image (même repli que
+        # `MangaFlowService.translate_manga_page` côté web).
+        if not layout and full_text:
+            translated = self.generate(
+                f"Translate into {target_lang}: {full_text}",
+                system_prompt=self._MANGA_TRANSLATION_SYSTEM,
+            ).text.strip()
+            with Image.open(BytesIO(image_data)) as img:
+                width, height = img.size
+            bbox = [0, 0, width, height]
+            image_b64 = self.inpaint_text_bubbles(
+                image_data, [{"text": translated, "bbox": bbox}]
+            )
+            return {
+                "image_url_or_b64": image_b64,
+                "bubbles": [
+                    {"original": full_text, "translated": translated, "bbox": bbox}
+                ],
+            }
+
         bubbles, placements = [], []
         for bubble in layout:
             translated = self.generate(
