@@ -8,6 +8,7 @@ from core.utils.security import validate_file_mime_type, validate_file_size
 from dependency_injector.wiring import Provide, inject  # noqa: E402
 from rest_framework import permissions, status
 from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from ...containers import Container  # noqa: E402
@@ -89,6 +90,11 @@ class VoiceProfileIngestView(APIView):
     """Ingestion dynamique de voix à la volée depuis YouTube."""
 
     permission_classes = [permissions.IsAuthenticated]
+    # Même convention que `manga.py` (garde `test_throttles.py`) : cette route
+    # appelle un moteur d'inférence et prélève des Bx. Sans limite, le seul
+    # garde-fou contre le martèlement était le portefeuille de l'utilisateur.
+    throttle_scope = "gpu"
+    throttle_classes = [ScopedRateThrottle]
 
     @inject
     def __init__(
@@ -160,6 +166,11 @@ class SoundscapeGenerationView(APIView):
     """Génère un soundscape ambiant pour une vidéo."""
 
     permission_classes = [permissions.IsAuthenticated]
+    # Même convention que `manga.py` (garde `test_throttles.py`) : cette route
+    # appelle un moteur d'inférence et prélève des Bx. Sans limite, le seul
+    # garde-fou contre le martèlement était le portefeuille de l'utilisateur.
+    throttle_scope = "gpu"
+    throttle_classes = [ScopedRateThrottle]
 
     @inject
     def __init__(
@@ -204,6 +215,11 @@ class SpeechToSpeechLabView(APIView):
     """Interaction directe voix-à-voix (S2S)."""
 
     permission_classes = [permissions.IsAuthenticated]
+    # Même convention que `manga.py` (garde `test_throttles.py`) : cette route
+    # appelle un moteur d'inférence et prélève des Bx. Sans limite, le seul
+    # garde-fou contre le martèlement était le portefeuille de l'utilisateur.
+    throttle_scope = "gpu"
+    throttle_classes = [ScopedRateThrottle]
 
     @inject
     def __init__(
@@ -251,6 +267,11 @@ class SpeechToSpeechLabView(APIView):
 
 class VoiceCloningLabView(APIView):
     permission_classes = [permissions.IsAuthenticated]
+    # Même convention que `manga.py` (garde `test_throttles.py`) : cette route
+    # appelle un moteur d'inférence et prélève des Bx. Sans limite, le seul
+    # garde-fou contre le martèlement était le portefeuille de l'utilisateur.
+    throttle_scope = "gpu"
+    throttle_classes = [ScopedRateThrottle]
 
     @inject
     def __init__(

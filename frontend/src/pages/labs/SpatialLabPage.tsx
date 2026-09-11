@@ -166,7 +166,7 @@ const SpatialLabPage: React.FC = () => {
             </p>
             <div className="mt-6 space-y-3">
               <Link to="/lab/spatial/gallery/" className={`${LAB_BTN_GHOST} w-full justify-center`}>
-                {t('labs.spatial.view_gallery', 'VOIR MA GALERIE 3D')}{' '}
+                {t('labs.spatial.view_gallery', 'GALERIE 3D — BIENTÔT')}{' '}
                 <ArrowRight className="h-3 w-3" aria-hidden="true" />
               </Link>
 

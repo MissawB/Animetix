@@ -181,7 +181,6 @@ const FROZEN: Record<string, number> = {
   'pages/labs/components/SingularityLabCard.tsx': 3,
   'pages/labs/components/ThemeCombobox.tsx': 1,
   'pages/labs/components/ToTNodeInspectionModal.tsx': 1,
-  'pages/labs/DioramaGalleryPage.tsx': 2,
   'pages/labs/LatentSpacePage.tsx': 2,
   'pages/labs/LiquidNeuralNetworkLabPage.tsx': 1,
   'pages/labs/MangaLabPage.tsx': 1,

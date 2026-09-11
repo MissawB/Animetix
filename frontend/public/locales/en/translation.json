@@ -2178,17 +2178,11 @@
     },
     "diorama": {
       "back_to_spatial": "Back to Spatial Lab",
-      "btn_create_first": "CREATE MY FIRST DIORAMA",
-      "btn_sdk_vr": "ACCESS VR SDK",
-      "complexity": "Complexity",
-      "download_format_note": "Download your models in .PLY or .USDZ format for external viewing.",
-      "export_vr": "Export to VR",
+      "btn_go_spatial": "GENERATE A RECONSTRUCTION",
+      "coming_soon_desc": "Reconstructions generated in the Spatial Lab are not stored yet: the gallery will open as soon as they are. Until then, each generation is shown in the Spatial Lab for the duration of the session.",
+      "coming_soon_title": "Gallery — coming soon",
       "gallery_title_part1": "Gallery of",
       "gallery_title_part2": "Dioramas",
-      "no_creations_desc": "You have not generated any dioramas in the Nexus yet.",
-      "no_creations_title": "No creations found",
-      "search_aria": "Search for a reconstruction",
-      "search_placeholder": "SEARCH...",
       "subtitle": "Visualize your AI-generated 3D volumetric reconstructions"
     },
     "dummy_test_key": "This is a temporary test.",
@@ -2486,7 +2480,7 @@
       "guide_title": "Spatial Guide",
       "interactive_model": "Interactive 3D Model ({{format}})",
       "no_source": "No source loaded",
-      "view_gallery": "VIEW MY 3D GALLERY"
+      "view_gallery": "3D GALLERY — COMING SOON"
     }
   },
   "labs.offline_manga.system_init": "Initializing system...",
