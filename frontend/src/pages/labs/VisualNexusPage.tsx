@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Video, Zap, Film, Clock, ChevronRight, Play, Lock } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { apiClient } from '../../utils/apiClient';
 import { useAuthStore } from '../../store/authStore';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -46,9 +46,21 @@ const VisualNexusPage: React.FC = () => {
     },
   });
 
+  // Disponibilité du Video-RAG. La collection n'est peuplée que par un endpoint
+  // admin sans point d'entrée dans l'interface : pour tout le monde elle est
+  // vide et une recherche ne peut jamais aboutir (503 avant débit côté API).
+  // Même clé de cache que le hub de recherche, qui lit déjà ce drapeau.
+  const { data: videoLab } = useQuery<{ video_rag_available?: boolean }>({
+    queryKey: ['video-rag-availability'],
+    queryFn: () => apiClient('/api/v1/labs/video/'),
+    staleTime: 5 * 60 * 1000,
+  });
+  const indexUnavailable = videoLab?.video_rag_available === false;
+
   // Video-RAG est un mode IA (GPU) qui coûte des Berrix et requiert une session :
   // on gate avant l'appel plutôt que de laisser l'API renvoyer un 401/402 brut.
   const runSearch = (q: string) => {
+    if (indexUnavailable) return;
     if (!useAuthStore.getState().isAuthenticated) {
       setAuthError(true);
       return;
@@ -73,159 +85,183 @@ const VisualNexusPage: React.FC = () => {
         lede="Décris une scène avec tes mots et le moteur retrouve le moment exact dans des milliers d'heures d'anime, grâce à l'indexation sémantique temporelle Video-LLaVA."
       />
 
+      {/* Index vide : on le dit, au lieu de présenter un moteur « prêt » qui
+          rendrait un 503 à chaque essai. */}
+      {indexUnavailable && (
+        <LabPanel title="Recherche de scène" corner="Video-RAG">
+          <LabEmpty
+            icon={<Video className="h-20 w-20" aria-hidden="true" />}
+            title="Nexus visuel — bientôt"
+            hint="La recherche par scène s'appuie sur un index vidéo qui n'est pas encore constitué. Elle s'activera dès que des vidéos seront indexées — en attendant, la méta-recherche couvre animes, mangas et personnages."
+          />
+          <div className="mt-6 text-center">
+            <Link to="/search/" className={`${LAB_BTN_GHOST} no-underline`}>
+              Aller à la méta-recherche
+            </Link>
+          </div>
+        </LabPanel>
+      )}
+
       {/* Recherche */}
-      <LabPanel title="Recherche de scène" corner="Video-RAG">
-        <form onSubmit={handleSearch} className="space-y-6">
-          <div className="space-y-2">
-            <label htmlFor="nexus-query" className={LAB_LABEL}>
-              Description de la scène
-            </label>
-            <input
-              id="nexus-query"
-              type="text"
-              aria-label="Décrire une scène à rechercher"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Ex. : un combat sous la pluie avec des éclairs bleus, un sourire triste au coucher du soleil…"
-              className={LAB_INPUT}
-            />
-          </div>
-
-          <button
-            type="submit"
-            disabled={searchMutation.isPending || !query.trim()}
-            className={LAB_CTA}
-          >
-            {searchMutation.isPending ? (
-              <Zap className="h-6 w-6 animate-spin" />
-            ) : (
-              'Scanner le multivers'
-            )}
-          </button>
-
-          <div className="flex flex-wrap items-center gap-3">
-            <span className={LAB_LABEL}>Suggestions</span>
-            {SUGGESTIONS.map((suggestion) => (
-              <button
-                key={suggestion}
-                type="button"
-                onClick={() => {
-                  setQuery(suggestion);
-                  runSearch(suggestion);
-                }}
-                className={LAB_BTN_GHOST}
-              >
-                {suggestion}
-              </button>
-            ))}
-          </div>
-
-          {authError && (
-            <div className="rounded-2xl border border-shu/30 bg-shu/5 p-8 text-center">
-              <Lock className="mx-auto mb-4 h-8 w-8 text-accent-ink" aria-hidden="true" />
-              <h4 className="font-manga text-sm font-black uppercase italic text-surface-text">
-                Connexion requise
-              </h4>
-              <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-surface-muted">
-                Ce mode utilise l'IA (GPU) et coûte des Berrix. Connecte-toi pour scanner le
-                multivers.
-              </p>
-              <Link to="/auth/login/" className={`${LAB_BTN_GHOST} mt-4 no-underline`}>
-                Se connecter
-              </Link>
+      {!indexUnavailable && (
+        <LabPanel title="Recherche de scène" corner="Video-RAG">
+          <form onSubmit={handleSearch} className="space-y-6">
+            <div className="space-y-2">
+              <label htmlFor="nexus-query" className={LAB_LABEL}>
+                Description de la scène
+              </label>
+              <input
+                id="nexus-query"
+                type="text"
+                aria-label="Décrire une scène à rechercher"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Ex. : un combat sous la pluie avec des éclairs bleus, un sourire triste au coucher du soleil…"
+                className={LAB_INPUT}
+              />
             </div>
-          )}
-        </form>
-      </LabPanel>
+
+            <button
+              type="submit"
+              disabled={searchMutation.isPending || !query.trim()}
+              className={LAB_CTA}
+            >
+              {searchMutation.isPending ? (
+                <Zap className="h-6 w-6 animate-spin" />
+              ) : (
+                'Scanner le multivers'
+              )}
+            </button>
+
+            <div className="flex flex-wrap items-center gap-3">
+              <span className={LAB_LABEL}>Suggestions</span>
+              {SUGGESTIONS.map((suggestion) => (
+                <button
+                  key={suggestion}
+                  type="button"
+                  onClick={() => {
+                    setQuery(suggestion);
+                    runSearch(suggestion);
+                  }}
+                  className={LAB_BTN_GHOST}
+                >
+                  {suggestion}
+                </button>
+              ))}
+            </div>
+
+            {authError && (
+              <div className="rounded-2xl border border-shu/30 bg-shu/5 p-8 text-center">
+                <Lock className="mx-auto mb-4 h-8 w-8 text-accent-ink" aria-hidden="true" />
+                <h4 className="font-manga text-sm font-black uppercase italic text-surface-text">
+                  Connexion requise
+                </h4>
+                <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-surface-muted">
+                  Ce mode utilise l'IA (GPU) et coûte des Berrix. Connecte-toi pour scanner le
+                  multivers.
+                </p>
+                <Link to="/auth/login/" className={`${LAB_BTN_GHOST} mt-4 no-underline`}>
+                  Se connecter
+                </Link>
+              </div>
+            )}
+          </form>
+        </LabPanel>
+      )}
 
       {/* Résultats */}
-      <div className="mt-10">
-        <AnimatePresence mode="wait">
-          {searchMutation.isPending ? (
-            <motion.div
-              key="pending"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3"
-            >
-              {[1, 2, 3].map((i) => (
-                <div
-                  key={i}
-                  className="aspect-video animate-pulse rounded-2xl border border-surface-text/10 bg-surface-card"
-                />
-              ))}
-            </motion.div>
-          ) : searchResults.length > 0 ? (
-            <motion.div
-              key="results"
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-            >
-              <LabPanel title="Segments identifiés" corner={`${searchResults.length} moments`}>
-                <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-                  {searchResults.map((segment, idx) => (
-                    <motion.div
-                      key={idx}
-                      initial={{ opacity: 0, scale: 0.95 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      transition={{ delay: idx * 0.1 }}
-                    >
-                      <article className="group overflow-hidden rounded-2xl border border-surface-text/10 bg-surface-bg transition-colors hover:border-warning-ink/40">
-                        <div className="relative aspect-video border-b border-surface-text/10 bg-surface-bg">
-                          <div className="absolute inset-0 flex items-center justify-center">
-                            <Film className="h-12 w-12 text-surface-muted/50" aria-hidden="true" />
-                          </div>
-
-                          <div className="absolute inset-0 flex items-center justify-center bg-surface-bg/60 opacity-0 transition-opacity group-hover:opacity-100">
-                            <div className="flex h-14 w-14 items-center justify-center rounded-full bg-shu">
-                              <Play
-                                className="h-7 w-7 fill-current text-surface-text"
+      {!indexUnavailable && (
+        <div className="mt-10">
+          <AnimatePresence mode="wait">
+            {searchMutation.isPending ? (
+              <motion.div
+                key="pending"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3"
+              >
+                {[1, 2, 3].map((i) => (
+                  <div
+                    key={i}
+                    className="aspect-video animate-pulse rounded-2xl border border-surface-text/10 bg-surface-card"
+                  />
+                ))}
+              </motion.div>
+            ) : searchResults.length > 0 ? (
+              <motion.div
+                key="results"
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+              >
+                <LabPanel title="Segments identifiés" corner={`${searchResults.length} moments`}>
+                  <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+                    {searchResults.map((segment, idx) => (
+                      <motion.div
+                        key={idx}
+                        initial={{ opacity: 0, scale: 0.95 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        transition={{ delay: idx * 0.1 }}
+                      >
+                        <article className="group overflow-hidden rounded-2xl border border-surface-text/10 bg-surface-bg transition-colors hover:border-warning-ink/40">
+                          <div className="relative aspect-video border-b border-surface-text/10 bg-surface-bg">
+                            <div className="absolute inset-0 flex items-center justify-center">
+                              <Film
+                                className="h-12 w-12 text-surface-muted/50"
                                 aria-hidden="true"
                               />
                             </div>
+
+                            <div className="absolute inset-0 flex items-center justify-center bg-surface-bg/60 opacity-0 transition-opacity group-hover:opacity-100">
+                              <div className="flex h-14 w-14 items-center justify-center rounded-full bg-shu">
+                                <Play
+                                  className="h-7 w-7 fill-current text-surface-text"
+                                  aria-hidden="true"
+                                />
+                              </div>
+                            </div>
+
+                            <div className="absolute bottom-3 right-3 flex items-center gap-2 rounded-lg border border-surface-text/10 bg-surface-bg/80 px-3 py-1 font-mono text-[10px] font-bold text-surface-text">
+                              <Clock className="h-3 w-3 text-warning-ink" aria-hidden="true" />
+                              {Math.floor(segment.start_time / 60)}:
+                              {(segment.start_time % 60).toString().padStart(2, '0')} -{' '}
+                              {Math.floor(segment.end_time / 60)}:
+                              {(segment.end_time % 60).toString().padStart(2, '0')}
+                            </div>
+
+                            <span className="absolute left-3 top-3 rounded-full border border-warning-ink/40 bg-surface-bg/80 px-3 py-1 text-[9px] font-black uppercase tracking-widest text-warning-ink">
+                              Match {Math.round(segment.score * 100)} %
+                            </span>
                           </div>
 
-                          <div className="absolute bottom-3 right-3 flex items-center gap-2 rounded-lg border border-surface-text/10 bg-surface-bg/80 px-3 py-1 font-mono text-[10px] font-bold text-surface-text">
-                            <Clock className="h-3 w-3 text-warning-ink" aria-hidden="true" />
-                            {Math.floor(segment.start_time / 60)}:
-                            {(segment.start_time % 60).toString().padStart(2, '0')} -{' '}
-                            {Math.floor(segment.end_time / 60)}:
-                            {(segment.end_time % 60).toString().padStart(2, '0')}
+                          <div className="p-6">
+                            <h4 className="font-manga truncate text-lg font-black uppercase italic text-surface-text transition-colors group-hover:text-warning-ink">
+                              {segment.media_title || `Vidéo #${segment.video_id}`}
+                            </h4>
+                            <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-surface-muted">
+                              «&nbsp;{segment.description}&nbsp;»
+                            </p>
+                            <div className="mt-4 flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-warning-ink opacity-0 transition-opacity group-hover:opacity-100">
+                              Extraire ce segment{' '}
+                              <ChevronRight className="h-3 w-3" aria-hidden="true" />
+                            </div>
                           </div>
-
-                          <span className="absolute left-3 top-3 rounded-full border border-warning-ink/40 bg-surface-bg/80 px-3 py-1 text-[9px] font-black uppercase tracking-widest text-warning-ink">
-                            Match {Math.round(segment.score * 100)} %
-                          </span>
-                        </div>
-
-                        <div className="p-6">
-                          <h4 className="font-manga truncate text-lg font-black uppercase italic text-surface-text transition-colors group-hover:text-warning-ink">
-                            {segment.media_title || `Vidéo #${segment.video_id}`}
-                          </h4>
-                          <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-surface-muted">
-                            «&nbsp;{segment.description}&nbsp;»
-                          </p>
-                          <div className="mt-4 flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-warning-ink opacity-0 transition-opacity group-hover:opacity-100">
-                            Extraire ce segment{' '}
-                            <ChevronRight className="h-3 w-3" aria-hidden="true" />
-                          </div>
-                        </div>
-                      </article>
-                    </motion.div>
-                  ))}
-                </div>
-              </LabPanel>
-            </motion.div>
-          ) : (
-            <LabEmpty
-              icon={<Video className="h-20 w-20" aria-hidden="true" />}
-              title="Moteur optique prêt"
-              hint="Décris une scène dans le champ ci-dessus, ou pars d'une suggestion : les segments correspondants s'afficheront ici avec leur minutage."
-            />
-          )}
-        </AnimatePresence>
-      </div>
+                        </article>
+                      </motion.div>
+                    ))}
+                  </div>
+                </LabPanel>
+              </motion.div>
+            ) : (
+              <LabEmpty
+                icon={<Video className="h-20 w-20" aria-hidden="true" />}
+                title="Moteur optique prêt"
+                hint="Décris une scène dans le champ ci-dessus, ou pars d'une suggestion : les segments correspondants s'afficheront ici avec leur minutage."
+              />
+            )}
+          </AnimatePresence>
+        </div>
+      )}
 
       <LabGuide
         steps={[
