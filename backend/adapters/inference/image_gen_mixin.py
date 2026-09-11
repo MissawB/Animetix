@@ -185,7 +185,7 @@ class ImageGenMixin(LazyLoadMixin):
             return f"data:image/jpeg;base64,{base64.b64encode(buf.getvalue()).decode('utf-8')}"
         except Exception as e:
             logger.error(f"❌ Img2Anime failed: {e}")
-            return ""
+            raise InferenceError(f"Style transfer failed: {e}") from e
 
     def transform_video_to_anime(
         self, video_data: bytes, studio_style: str = "", prompt: str = ""
@@ -225,7 +225,7 @@ class ImageGenMixin(LazyLoadMixin):
             return f"data:video/mp4;base64,{res_base64}"
         except Exception as e:
             logger.error(f"❌ Video2Anime failed: {e}")
-            return ""
+            raise InferenceError(f"Style transfer failed: {e}") from e
 
     def inpaint_text_bubbles(self, image_data: bytes, bubbles: List[Dict]) -> str:
         from PIL import (
