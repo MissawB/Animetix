@@ -4,6 +4,10 @@ import { useMutation } from '@tanstack/react-query';
 import { apiClient } from '../../utils/apiClient';
 import { useTranslation } from 'react-i18next';
 import {
+  useLabsAvailability,
+  isLabUnavailable,
+} from '../../features/labs/hooks/useLabsAvailability';
+import {
   LabPage,
   LabHeader,
   LabPanel,
@@ -20,6 +24,8 @@ interface SoundscapeResult {
 
 const SoundscapeLabPage: React.FC = () => {
   const { t } = useTranslation();
+  const { data: availability } = useLabsAvailability();
+  const unavailable = isLabUnavailable(availability, 'soundscape');
   const [videoFile, setVideoFile] = useState<File | null>(null);
   const [videoPreview, setVideoPreview] = useState<string | null>(null);
   const [result, setResult] = useState<SoundscapeResult | null>(null);
@@ -65,37 +71,53 @@ const SoundscapeLabPage: React.FC = () => {
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
         {/* Controls */}
         <div className="space-y-8 lg:col-span-4">
-          <LabPanel title={t('labs.soundscape.orchestrator_title', 'Orchestrateur audio')}>
-            <div className="space-y-4">
-              <button
-                type="button"
-                onClick={() => document.getElementById('video-sound-upload')?.click()}
-                className={`${LAB_BTN_GHOST} w-full justify-center rounded-xl py-3.5`}
-              >
-                {videoFile
-                  ? t('labs.soundscape.change_video', 'Changer la vidéo')
-                  : t('labs.soundscape.load_video', 'Charger une vidéo')}
-              </button>
-              <input
-                type="file"
-                id="video-sound-upload"
-                aria-label={t('labs.soundscape.load_video', 'Charger une vidéo')}
-                className="hidden"
-                accept="video/*"
-                onChange={handleUpload}
+          {unavailable ? (
+            <LabPanel title={t('labs.soundscape.orchestrator_title', 'Orchestrateur audio')}>
+              <LabEmpty
+                icon={<Music className="h-16 w-16" aria-hidden="true" />}
+                title={t('labs.soundscape.unavailable_title', 'Paysage sonore — indisponible')}
+                hint={
+                  availability?.soundscape?.reason ??
+                  t(
+                    'labs.soundscape.unavailable_hint',
+                    "Aucun moteur d'inférence configuré ne sert ce laboratoire.",
+                  )
+                }
               />
+            </LabPanel>
+          ) : (
+            <LabPanel title={t('labs.soundscape.orchestrator_title', 'Orchestrateur audio')}>
+              <div className="space-y-4">
+                <button
+                  type="button"
+                  onClick={() => document.getElementById('video-sound-upload')?.click()}
+                  className={`${LAB_BTN_GHOST} w-full justify-center rounded-xl py-3.5`}
+                >
+                  {videoFile
+                    ? t('labs.soundscape.change_video', 'Changer la vidéo')
+                    : t('labs.soundscape.load_video', 'Charger une vidéo')}
+                </button>
+                <input
+                  type="file"
+                  id="video-sound-upload"
+                  aria-label={t('labs.soundscape.load_video', 'Charger une vidéo')}
+                  className="hidden"
+                  accept="video/*"
+                  onChange={handleUpload}
+                />
 
-              <button
-                type="button"
-                onClick={() => mutation.mutate()}
-                disabled={!videoFile || mutation.isPending}
-                className={LAB_CTA}
-              >
-                <Wand2 className="h-5 w-5" aria-hidden="true" />{' '}
-                {t('labs.soundscape.generate_btn', "Générer l'ambiance")}
-              </button>
-            </div>
-          </LabPanel>
+                <button
+                  type="button"
+                  onClick={() => mutation.mutate()}
+                  disabled={!videoFile || mutation.isPending}
+                  className={LAB_CTA}
+                >
+                  <Wand2 className="h-5 w-5" aria-hidden="true" />{' '}
+                  {t('labs.soundscape.generate_btn', "Générer l'ambiance")}
+                </button>
+              </div>
+            </LabPanel>
+          )}
 
           <LabPanel title={t('labs.soundscape.how_title', 'Comment ça marche')}>
             <p className="text-sm leading-relaxed text-surface-muted">

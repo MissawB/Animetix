@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Search, ArrowRight, Plus } from 'lucide-react';
+import { Search, ArrowRight, Plus, Mic } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { useNavigate } from 'react-router-dom';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -8,7 +8,18 @@ import { useTranslation } from 'react-i18next';
 import { useAudioLab } from '../../features/labs/hooks/useAudioLab';
 import { useQuickIngestForm } from '../../features/labs/hooks/useQuickIngestForm';
 import { CardSkeleton } from '../../components/ui/Skeleton';
-import { LabPage, LabHeader, LAB_INPUT, LAB_BTN_GHOST } from './components/shared/LabKit';
+import {
+  useLabsAvailability,
+  isLabUnavailable,
+} from '../../features/labs/hooks/useLabsAvailability';
+import {
+  LabPage,
+  LabHeader,
+  LabPanel,
+  LabEmpty,
+  LAB_INPUT,
+  LAB_BTN_GHOST,
+} from './components/shared/LabKit';
 import { VoiceProfile } from '../../types';
 import { useToastStore } from '../../store/toastStore';
 import { AudioLabRecordingPanel, type Recording } from './components/AudioLabRecordingPanel';
@@ -20,6 +31,8 @@ import { AudioLabGuideSection } from './components/AudioLabGuideSection';
 const AudioLabPage: React.FC = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const { data: availability } = useLabsAvailability();
+  const unavailable = isLabUnavailable(availability, 'audio');
 
   const audioSchema = React.useMemo(
     () =>
@@ -219,43 +232,59 @@ const AudioLabPage: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
         {/* Main Recording & Cloning Area (Left & Center) */}
         <div className="lg:col-span-8 space-y-12">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {/* Recording Panel */}
-            <div className="md:col-span-1">
-              <AudioLabRecordingPanel
-                isRecording={isRecording}
-                selectedSeiyuu={selectedSeiyuu}
-                audioLoading={audioLoading}
-                recordings={recordings}
-                startRecording={startRecording}
-                stopRecording={stopRecording}
-                onFileChange={handleFileChange}
-                onDragOver={onDragOver}
-                onDragLeave={onDragLeave}
-                onDrop={onDrop}
-                onClearRecordings={() => {
-                  setRecordings([]);
-                  setAudioFile(null);
-                  setSelectedSeiyuu(null);
-                }}
-                isDraggingOver={isDraggingOver}
+          {unavailable ? (
+            <LabPanel title={t('labs.audio.forge_title', 'Forge vocale')}>
+              <LabEmpty
+                icon={<Mic className="h-16 w-16" aria-hidden="true" />}
+                title={t('labs.audio.unavailable_title', 'Forge vocale — indisponible')}
+                hint={
+                  availability?.audio?.reason ??
+                  t(
+                    'labs.audio.unavailable_hint',
+                    "Aucun moteur d'inférence configuré ne sert ce laboratoire.",
+                  )
+                }
               />
-            </div>
+            </LabPanel>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+              {/* Recording Panel */}
+              <div className="md:col-span-1">
+                <AudioLabRecordingPanel
+                  isRecording={isRecording}
+                  selectedSeiyuu={selectedSeiyuu}
+                  audioLoading={audioLoading}
+                  recordings={recordings}
+                  startRecording={startRecording}
+                  stopRecording={stopRecording}
+                  onFileChange={handleFileChange}
+                  onDragOver={onDragOver}
+                  onDragLeave={onDragLeave}
+                  onDrop={onDrop}
+                  onClearRecordings={() => {
+                    setRecordings([]);
+                    setAudioFile(null);
+                    setSelectedSeiyuu(null);
+                  }}
+                  isDraggingOver={isDraggingOver}
+                />
+              </div>
 
-            {/* Cloning Panel */}
-            <div className="md:col-span-2 space-y-8">
-              <AudioLabSynthesisForm
-                register={register}
-                handleSubmit={handleSubmit}
-                errors={errors}
-                onSubmit={onSubmit}
-                selectedSeiyuu={selectedSeiyuu}
-                disabled={recordings.length === 0 && !audioFile}
-                audioUrl={data?.audio_url}
-                playResult={playResult}
-              />
+              {/* Cloning Panel */}
+              <div className="md:col-span-2 space-y-8">
+                <AudioLabSynthesisForm
+                  register={register}
+                  handleSubmit={handleSubmit}
+                  errors={errors}
+                  onSubmit={onSubmit}
+                  selectedSeiyuu={selectedSeiyuu}
+                  disabled={recordings.length === 0 && !audioFile}
+                  audioUrl={data?.audio_url}
+                  playResult={playResult}
+                />
+              </div>
             </div>
-          </div>
+          )}
         </div>
 
         {/* Sidebar Seiyuu / Doubleur Database */}

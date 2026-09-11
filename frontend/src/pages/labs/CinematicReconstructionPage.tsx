@@ -5,6 +5,10 @@ import { useTranslation } from 'react-i18next';
 import { apiClient } from '../../utils/apiClient';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
+  useLabsAvailability,
+  isLabUnavailable,
+} from '../../features/labs/hooks/useLabsAvailability';
+import {
   LabPage,
   LabHeader,
   LabPanel,
@@ -26,6 +30,8 @@ interface DCSResult {
 
 const CinematicReconstructionPage: React.FC = () => {
   const { t } = useTranslation();
+  const { data: availability } = useLabsAvailability();
+  const unavailable = isLabUnavailable(availability, 'cinematic');
   const [videoFile, setVideoFile] = useState<File | null>(null);
   const [videoPreview, setVideoPreview] = useState<string | null>(null);
   const [reconstructionResult, setReconstructionResult] = useState<DCSResult | null>(null);
@@ -77,70 +83,96 @@ const CinematicReconstructionPage: React.FC = () => {
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
         {/* Configuration & Upload */}
         <div className="space-y-8 lg:col-span-4">
-          <LabPanel
-            title={t('labs.cinematic.video_source', 'Source Vidéo')}
-            corner="Dynamic Cinematic Splatting"
-          >
-            <form onSubmit={onSubmit} className="space-y-6">
-              <div className="group relative">
-                <input
-                  type="file"
-                  accept="video/*"
-                  onChange={onFileChange}
-                  aria-label={t('labs.cinematic.video_source_aria', 'Importer une vidéo source')}
-                  className="absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0"
-                />
-                <div
-                  className={`flex aspect-video w-full flex-col items-center justify-center rounded-2xl border-2 border-dashed p-6 transition-colors ${
-                    videoFile
-                      ? 'border-warning-ink/50 bg-[#FDB913]/5'
-                      : 'border-surface-text/15 bg-surface-bg group-hover:border-surface-text/30'
-                  }`}
-                >
-                  {videoPreview ? (
-                    <video
-                      src={videoPreview}
-                      className="h-full w-full rounded-xl object-cover"
-                      muted
-                      aria-label={t(
-                        'labs.cinematic.video_preview_aria',
-                        'Aperçu de la vidéo source',
-                      )}
-                    />
-                  ) : (
-                    <>
-                      <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border border-surface-text/10 bg-surface-card">
-                        <Video className="h-6 w-6 text-surface-muted" aria-hidden="true" />
-                      </div>
-                      <p className="text-center text-[10px] font-black uppercase tracking-widest text-surface-muted">
-                        Glisse une vidéo ou clique pour parcourir
-                      </p>
-                    </>
-                  )}
-                </div>
-              </div>
-
-              {videoFile && (
-                <div className="rounded-xl border border-surface-text/10 bg-surface-bg p-4">
-                  <p className={`${LAB_LABEL} mb-1`}>
-                    {t('labs.cinematic.selected_file', 'Fichier sélectionné')}
-                  </p>
-                  <p className="truncate text-sm font-bold text-surface-text">{videoFile.name}</p>
-                  <p className="text-[10px] font-bold text-surface-muted">
-                    {(videoFile.size / (1024 * 1024)).toFixed(2)} MB
-                  </p>
-                </div>
-              )}
-
-              <button type="submit" disabled={mutation.isPending || !videoFile} className={LAB_CTA}>
-                {mutation.isPending ? (
-                  <Loader2 className="h-6 w-6 animate-spin" />
-                ) : (
-                  t('labs.cinematic.reconstruction_title', 'LANCER LA RECONSTRUCTION')
+          {unavailable ? (
+            <LabPanel
+              title={t('labs.cinematic.video_source', 'Source Vidéo')}
+              corner="Dynamic Cinematic Splatting"
+            >
+              <LabEmpty
+                icon={<Box className="h-16 w-16" aria-hidden="true" />}
+                title={t(
+                  'labs.cinematic.unavailable_title',
+                  'Cinematic Reconstruction — indisponible',
                 )}
-              </button>
-            </form>
-          </LabPanel>
+                hint={
+                  availability?.cinematic?.reason ??
+                  t(
+                    'labs.cinematic.unavailable_hint',
+                    "Aucun moteur d'inférence configuré ne sert ce laboratoire.",
+                  )
+                }
+              />
+            </LabPanel>
+          ) : (
+            <LabPanel
+              title={t('labs.cinematic.video_source', 'Source Vidéo')}
+              corner="Dynamic Cinematic Splatting"
+            >
+              <form onSubmit={onSubmit} className="space-y-6">
+                <div className="group relative">
+                  <input
+                    type="file"
+                    accept="video/*"
+                    onChange={onFileChange}
+                    aria-label={t('labs.cinematic.video_source_aria', 'Importer une vidéo source')}
+                    className="absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0"
+                  />
+                  <div
+                    className={`flex aspect-video w-full flex-col items-center justify-center rounded-2xl border-2 border-dashed p-6 transition-colors ${
+                      videoFile
+                        ? 'border-warning-ink/50 bg-[#FDB913]/5'
+                        : 'border-surface-text/15 bg-surface-bg group-hover:border-surface-text/30'
+                    }`}
+                  >
+                    {videoPreview ? (
+                      <video
+                        src={videoPreview}
+                        className="h-full w-full rounded-xl object-cover"
+                        muted
+                        aria-label={t(
+                          'labs.cinematic.video_preview_aria',
+                          'Aperçu de la vidéo source',
+                        )}
+                      />
+                    ) : (
+                      <>
+                        <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border border-surface-text/10 bg-surface-card">
+                          <Video className="h-6 w-6 text-surface-muted" aria-hidden="true" />
+                        </div>
+                        <p className="text-center text-[10px] font-black uppercase tracking-widest text-surface-muted">
+                          Glisse une vidéo ou clique pour parcourir
+                        </p>
+                      </>
+                    )}
+                  </div>
+                </div>
+
+                {videoFile && (
+                  <div className="rounded-xl border border-surface-text/10 bg-surface-bg p-4">
+                    <p className={`${LAB_LABEL} mb-1`}>
+                      {t('labs.cinematic.selected_file', 'Fichier sélectionné')}
+                    </p>
+                    <p className="truncate text-sm font-bold text-surface-text">{videoFile.name}</p>
+                    <p className="text-[10px] font-bold text-surface-muted">
+                      {(videoFile.size / (1024 * 1024)).toFixed(2)} MB
+                    </p>
+                  </div>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={mutation.isPending || !videoFile}
+                  className={LAB_CTA}
+                >
+                  {mutation.isPending ? (
+                    <Loader2 className="h-6 w-6 animate-spin" />
+                  ) : (
+                    t('labs.cinematic.reconstruction_title', 'LANCER LA RECONSTRUCTION')
+                  )}
+                </button>
+              </form>
+            </LabPanel>
+          )}
 
           <LabPanel title="Pipeline DCS">
             <ul className="space-y-4">

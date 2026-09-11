@@ -4,6 +4,10 @@ import { AnimatedPage } from '../../components/ui/AnimatedPage';
 import { labs, type LabEntry } from './labHubData';
 import { type SealInk } from './components/shared/LabKit';
 import { SingularityLabCard } from './components/SingularityLabCard';
+import {
+  useLabsAvailability,
+  isLabUnavailable,
+} from '../../features/labs/hooks/useLabsAvailability';
 
 /** Overrides each entry's title/desc with its i18n translation (falling back to
  *  the bundled French copy), memoised against the active language. */
@@ -54,6 +58,7 @@ const ResearchCore: React.FC = () => (
 const LabHubPage: React.FC = () => {
   const { t } = useTranslation();
   const translatedLabs = useTranslatedLabs(labs);
+  const { data: availability } = useLabsAvailability();
 
   const particles = React.useMemo(
     () =>
@@ -120,6 +125,7 @@ const LabHubPage: React.FC = () => {
                 index={idx}
                 featured={FEATURED_INDICES.has(idx)}
                 ink={INK_CYCLE[idx % INK_CYCLE.length]}
+                unavailable={isLabUnavailable(availability, lab.id)}
               />
             ))}
           </div>

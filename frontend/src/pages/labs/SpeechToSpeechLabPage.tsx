@@ -1,17 +1,24 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { Radio } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
-import { LabPage, LabHeader } from './components/shared/LabKit';
+import { LabPage, LabHeader, LabPanel, LabEmpty } from './components/shared/LabKit';
 import { apiClient } from '../../utils/apiClient';
 import { auth } from '../../utils/firebase';
 import { useAuthStore } from '../../store/authStore';
 import { VoiceProfile } from '../../types';
 import { logger } from '../../utils/logger';
+import {
+  useLabsAvailability,
+  isLabUnavailable,
+} from '../../features/labs/hooks/useLabsAvailability';
 import { S2SCastingSidebar } from './components/S2SCastingSidebar';
 import { S2SControlPanel, type S2SStatus } from './components/S2SControlPanel';
 import { S2STranscriptConsole } from './components/S2STranscriptConsole';
 import { S2SGuideSection } from './components/S2SGuideSection';
 
 const SpeechToSpeechLabPage: React.FC = () => {
+  const { data: availability } = useLabsAvailability();
+  const unavailable = isLabUnavailable(availability, 'speech-to-speech');
   const [status, setStatus] = useState<S2SStatus>('connecting');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [transcripts, setTranscripts] = useState<string[]>([]);
@@ -285,27 +292,40 @@ const SpeechToSpeechLabPage: React.FC = () => {
 
         {/* S2S Main Console (Right) */}
         <div className="lg:col-span-8">
-          <div className="grid h-full grid-cols-1 gap-8 md:grid-cols-12">
-            <S2SControlPanel
-              status={status}
-              isRecording={isRecording}
-              errorMessage={errorMessage}
-              startRecording={startRecording}
-              stopRecording={stopRecording}
-              connectWebSocket={connectWebSocket}
-            />
+          {unavailable ? (
+            <LabPanel title="Liaison live">
+              <LabEmpty
+                icon={<Radio className="h-16 w-16" aria-hidden="true" />}
+                title="Speech-to-Speech — indisponible"
+                hint={
+                  availability?.['speech-to-speech']?.reason ??
+                  "Aucun moteur d'inférence configuré ne sert ce laboratoire."
+                }
+              />
+            </LabPanel>
+          ) : (
+            <div className="grid h-full grid-cols-1 gap-8 md:grid-cols-12">
+              <S2SControlPanel
+                status={status}
+                isRecording={isRecording}
+                errorMessage={errorMessage}
+                startRecording={startRecording}
+                stopRecording={stopRecording}
+                connectWebSocket={connectWebSocket}
+              />
 
-            <S2STranscriptConsole
-              status={status}
-              isRecording={isRecording}
-              transcripts={transcripts}
-              onReset={() => {
-                stopAudioPlayback();
-                setTranscripts([]);
-                setStatus('ready');
-              }}
-            />
-          </div>
+              <S2STranscriptConsole
+                status={status}
+                isRecording={isRecording}
+                transcripts={transcripts}
+                onReset={() => {
+                  stopAudioPlayback();
+                  setTranscripts([]);
+                  setStatus('ready');
+                }}
+              />
+            </div>
+          )}
         </div>
       </div>
 

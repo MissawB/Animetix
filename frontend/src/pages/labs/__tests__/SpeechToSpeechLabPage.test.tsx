@@ -54,3 +54,42 @@ describe('SpeechToSpeechLabPage', () => {
     expect(await screen.findByText('Kana Hanazawa')).toBeInTheDocument();
   });
 });
+
+/** `fetch` par URL : la disponibilité et le catalogue seiyuu répondent
+ *  différemment, comme sur le vrai backend. */
+const repondreSelon = (reponses: Record<string, unknown>) => {
+  global.fetch = vi.fn((input: RequestInfo | URL) => {
+    const url = String(input);
+    const cle = Object.keys(reponses).find((prefixe) => url.startsWith(prefixe));
+    if (!cle) return Promise.reject(new Error(`appel inattendu : ${url}`));
+    return Promise.resolve({ ok: true, json: () => Promise.resolve(reponses[cle]) });
+  }) as unknown as typeof fetch;
+};
+
+const URL_DISPONIBILITE = '/api/v1/labs/availability/';
+const URL_SEIYUU = '/api/v1/labs/audio/seiyuu/';
+
+describe('SpeechToSpeechLabPage — disponibilité du moteur', () => {
+  it("dit la raison et retire le bouton d'enregistrement quand le moteur est indisponible", async () => {
+    repondreSelon({
+      [URL_DISPONIBILITE]: {
+        'speech-to-speech': { available: false, reason: 'aucun moteur configure pour clone_voice' },
+      },
+      [URL_SEIYUU]: { results: [profile] },
+    });
+    renderPage();
+
+    await screen.findByText(/aucun moteur configure pour clone_voice/);
+    expect(screen.queryByRole('button', { name: /parler au micro/i })).not.toBeInTheDocument();
+  });
+
+  it('garde la liaison live et son bouton quand le moteur est explicitement disponible', async () => {
+    repondreSelon({
+      [URL_DISPONIBILITE]: { 'speech-to-speech': { available: true, reason: null } },
+      [URL_SEIYUU]: { results: [profile] },
+    });
+    renderPage();
+
+    expect(await screen.findByRole('button', { name: /parler au micro/i })).toBeInTheDocument();
+  });
+});
