@@ -413,12 +413,29 @@ def _prepare_probe_user(username: str, secret: str) -> str:
 
 
 def _balance(base: str, s) -> int | None:
-    r = s.get(f"{base}/api/v1/auth/me/", timeout=30)
-    return r.json().get("wallet_balance") if r.ok else None
+    """Lit le solde courant. Best-effort comme `_vram_used_mb`/`_unload_ollama` :
+    une panne serveur pendant une ligne C ne doit pas faire perdre les
+    resultats deja mesures (`run()` continue avec `bx_delta = None`)."""
+    try:
+        r = s.get(f"{base}/api/v1/auth/me/", timeout=30)
+    except Exception as e:
+        print(f"auth/me: {e}")
+        return None
+    if not r.ok:
+        print(f"auth/me: HTTP {r.status_code}")
+        return None
+    return r.json().get("wallet_balance")
 
 
 def _release(base: str, s) -> None:
-    s.post(f"{base}/api/v1/labs/admin/release-models/", timeout=120)
+    """Decharge les modeles. Best-effort : ne doit jamais interrompre `run()`."""
+    try:
+        r = s.post(f"{base}/api/v1/labs/admin/release-models/", timeout=120)
+    except Exception as e:
+        print(f"release-models: {e}")
+        return
+    if not r.ok:
+        print(f"release-models: HTTP {r.status_code}")
 
 
 def _unload_ollama(model: str) -> None:
@@ -459,42 +476,45 @@ def run(
                 )
             )
             continue
-        data, files = p.payload(fixtures)
-        before, vram0 = _balance(base, s), _vram_used_mb()
-        t0 = time.perf_counter()
         try:
-            if p.method == "GET":
-                r = s.request(
-                    p.method,
-                    f"{base}/api/v1/{p.route}",
-                    params=data or None,
-                    timeout=900,
-                )
-            elif files:
-                r = s.request(
-                    p.method,
-                    f"{base}/api/v1/{p.route}",
-                    data=data or None,
-                    files=files,
-                    timeout=900,
-                )
-            else:
-                r = s.request(
-                    p.method, f"{base}/api/v1/{p.route}", json=data or None, timeout=900
-                )
-            status, body = r.status_code, (r.json() if r.content else {})
-        except Exception as e:  # serveur tombé, timeout
-            status, body = None, {"error": str(e)}
-        latency = time.perf_counter() - t0
-        vram1 = _vram_used_mb()
-        after = _balance(base, s)
-        verdict, detail = (
-            verdict_for(status, body, p.expected_field)
-            if status
-            else ("BROKEN", body["error"])
-        )
-        results.append(
-            Result(
+            data, files = p.payload(fixtures)
+            before, vram0 = _balance(base, s), _vram_used_mb()
+            t0 = time.perf_counter()
+            try:
+                if p.method == "GET":
+                    r = s.request(
+                        p.method,
+                        f"{base}/api/v1/{p.route}",
+                        params=data or None,
+                        timeout=900,
+                    )
+                elif files:
+                    r = s.request(
+                        p.method,
+                        f"{base}/api/v1/{p.route}",
+                        data=data or None,
+                        files=files,
+                        timeout=900,
+                    )
+                else:
+                    r = s.request(
+                        p.method,
+                        f"{base}/api/v1/{p.route}",
+                        json=data or None,
+                        timeout=900,
+                    )
+                status, body = r.status_code, (r.json() if r.content else {})
+            except Exception as e:  # serveur tombé, timeout
+                status, body = None, {"error": str(e)}
+            latency = time.perf_counter() - t0
+            vram1 = _vram_used_mb()
+            after = _balance(base, s)
+            verdict, detail = (
+                verdict_for(status, body, p.expected_field)
+                if status
+                else ("BROKEN", body["error"])
+            )
+            result = Result(
                 p.lab,
                 p.group,
                 verdict,
@@ -508,8 +528,17 @@ def run(
                 ),
                 detail,
             )
+        except Exception as e:
+            # Filet de sécurité : une panne inattendue (ex. `_balance` qui
+            # remonte une exception malgré sa propre garde) ne doit pas
+            # avorter le script avant `write_report` -- on perd cette ligne,
+            # pas toutes les précédentes.
+            result = Result(p.lab, p.group, "BROKEN", None, 0.0, None, None, str(e))
+        results.append(result)
+        print(
+            f"{p.lab:22} {result.verdict:12} {result.status} "
+            f"{result.latency_s:6.1f}s  {result.detail}"
         )
-        print(f"{p.lab:22} {verdict:12} {status} {latency:6.1f}s  {detail}")
         if p.group == "C" and release:
             _release(base, s)
     return results
@@ -618,6 +647,21 @@ def _setup_django_outside_pytest() -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """CLI de la sonde des labos.
+
+    `--dry-run` : valide la table (routes résolvables, pièces jointes
+    présentes) sans toucher au serveur.
+
+    Mode live (défaut) : prépare un utilisateur de sonde par ORM (clé API
+    développeur `ax_pro_<profile_id>_<secret>`, tier pro, solde remis à
+    100 000 Bx, staff+superuser pour `release-models/`), lance les lignes de
+    `PROBES` retenues (`--group {A,B,C}`, `--only <lab>` répétable) contre
+    `--base` (défaut `http://localhost:8000`), décharge Ollama entre les
+    groupes B et C puis les modèles HF après chaque ligne C (désactivable
+    via `--no-release`), et écrit un rapport markdown dans `--report`
+    (défaut `docs/analysis/<date>-labs-local-e2e.md`). `--user`/`--secret`
+    contrôlent l'identité et la clé de la sonde.
+    """
     parser = argparse.ArgumentParser(description="Sonde de bout en bout des labos")
     parser.add_argument(
         "--dry-run", action="store_true", help="Valide la table sans appeler le serveur"

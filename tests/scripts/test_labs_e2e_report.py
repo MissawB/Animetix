@@ -1,6 +1,7 @@
 """Logique pure de la sonde (verdicts, rapport, chemin nichés) — aucun réseau."""
 
-from scripts.probe.labs_e2e import Result, verdict_for, write_report
+import scripts.probe.labs_e2e as labs_e2e
+from scripts.probe.labs_e2e import Probe, Result, run, verdict_for, write_report
 
 
 def test_a_200_with_the_field_the_page_reads_is_ok():
@@ -34,6 +35,39 @@ def test_a_dotted_expected_field_is_resolved_through_nested_dicts():
         200, {"phases": {"prepare": {}}}, "phases.prepare.proposal_id"
     )
     assert verdict == "BROKEN" and "phases.prepare.proposal_id" in detail
+
+
+def test_run_survives_balance_raising(monkeypatch):
+    """Une panne (ConnectionError/Timeout) dans `_balance` pendant une ligne C
+    est réaliste (serveur pas encore prêt ou tombé en cours de route) : elle
+    ne doit pas remonter hors de `run()` et faire perdre les résultats déjà
+    mesurés -- la ligne en cours devient BROKEN, `bx_delta` reste `None`, et
+    la boucle continue."""
+
+    def _raise(base, s):
+        raise ConnectionError("boom")
+
+    monkeypatch.setattr(labs_e2e, "_balance", _raise)
+    monkeypatch.setattr(labs_e2e, "_vram_used_mb", lambda: None)
+
+    class FakeResponse:
+        status_code = 200
+        content = b'{"ok": true}'
+
+        def json(self):
+            return {"ok": True}
+
+    class FakeSession:
+        def request(self, method, url, **kwargs):
+            raise AssertionError("ne doit pas etre appele : _balance casse avant")
+
+    probe = Probe("crashy", "C", "labs/x/", "POST", lambda fx: ({}, {}), "ok")
+    results = run("http://x", FakeSession(), [probe], {})
+
+    assert len(results) == 1
+    assert results[0].verdict == "BROKEN"
+    assert results[0].bx_delta is None
+    assert "boom" in results[0].detail
 
 
 def test_report_is_a_markdown_table_with_environment(tmp_path):
