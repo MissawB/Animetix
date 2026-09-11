@@ -97,9 +97,8 @@ partir de `results` — pendant `scoring`, seul le statut est visible.
 
 ### 4.1 Endpoint
 
-`POST /api/games/sketchix/score/` — `IsAuthenticated`, throttle scoped
-`sketchix_score` (10/min/utilisateur). Corps : `room_code`, `cid`, `image`
-(PNG base64, ≤ 300 Ko, décodé ≤ 512×512, fond blanc).
+`POST /api/games/sketchix/score/` — `IsAuthenticated`. Corps : `room_code`,
+`cid`, `image` (PNG base64, ≤ 300 Ko, décodé ≤ 512×512, fond blanc).
 En v1 le throttle est le scope partagé `gpu` (30/h/utilisateur), pas un scope
 dédié : une passe par manche et cinq manches par partie laissent jouer
 plusieurs parties, et coupent un script.
