@@ -3799,44 +3799,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/profiles/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description API endpoint pour visualiser et modifier les profils utilisateurs. */
-        get: operations["api_v1_profiles_list"];
-        put?: never;
-        /** @description API endpoint pour visualiser et modifier les profils utilisateurs. */
-        post: operations["api_v1_profiles_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/profiles/{user__username}/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description API endpoint pour visualiser et modifier les profils utilisateurs. */
-        get: operations["api_v1_profiles_retrieve"];
-        /** @description API endpoint pour visualiser et modifier les profils utilisateurs. */
-        put: operations["api_v1_profiles_update"];
-        post?: never;
-        /** @description API endpoint pour visualiser et modifier les profils utilisateurs. */
-        delete: operations["api_v1_profiles_destroy"];
-        options?: never;
-        head?: never;
-        /** @description API endpoint pour visualiser et modifier les profils utilisateurs. */
-        patch: operations["api_v1_profiles_partial_update"];
-        trace?: never;
-    };
     "/api/v1/profiles/avatar/": {
         parameters: {
             query?: never;
@@ -3863,7 +3825,14 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description API endpoint pour visualiser et modifier les profils utilisateurs. */
+        /**
+         * @description Actions sur SON profil (`me/`, `avatar/`, `update_settings/`, portefeuille,
+         *     cles API). Volontairement sans liste ni detail : en ModelViewSet sous
+         *     IsAuthenticatedOrReadOnly, `/profiles/` livrait tous les profils (e-mail,
+         *     solde, cle API) a un anonyme et `/profiles/<username>/` acceptait un PATCH
+         *     de n'importe quel membre sur n'importe quel profil. Le profil public d'un
+         *     autre membre, c'est `/profile/<username>/` (ProfileDetailView).
+         */
         post: operations["api_v1_profiles_claim_donation_create"];
         delete?: never;
         options?: never;
@@ -3880,7 +3849,14 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description API endpoint pour visualiser et modifier les profils utilisateurs. */
+        /**
+         * @description Actions sur SON profil (`me/`, `avatar/`, `update_settings/`, portefeuille,
+         *     cles API). Volontairement sans liste ni detail : en ModelViewSet sous
+         *     IsAuthenticatedOrReadOnly, `/profiles/` livrait tous les profils (e-mail,
+         *     solde, cle API) a un anonyme et `/profiles/<username>/` acceptait un PATCH
+         *     de n'importe quel membre sur n'importe quel profil. Le profil public d'un
+         *     autre membre, c'est `/profile/<username>/` (ProfileDetailView).
+         */
         post: operations["api_v1_profiles_generate_api_key_create"];
         delete?: never;
         options?: never;
@@ -3895,7 +3871,14 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description API endpoint pour visualiser et modifier les profils utilisateurs. */
+        /**
+         * @description Actions sur SON profil (`me/`, `avatar/`, `update_settings/`, portefeuille,
+         *     cles API). Volontairement sans liste ni detail : en ModelViewSet sous
+         *     IsAuthenticatedOrReadOnly, `/profiles/` livrait tous les profils (e-mail,
+         *     solde, cle API) a un anonyme et `/profiles/<username>/` acceptait un PATCH
+         *     de n'importe quel membre sur n'importe quel profil. Le profil public d'un
+         *     autre membre, c'est `/profile/<username>/` (ProfileDetailView).
+         */
         get: operations["api_v1_profiles_me_retrieve"];
         put?: never;
         post?: never;
@@ -3938,7 +3921,14 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description API endpoint pour visualiser et modifier les profils utilisateurs. */
+        /**
+         * @description Actions sur SON profil (`me/`, `avatar/`, `update_settings/`, portefeuille,
+         *     cles API). Volontairement sans liste ni detail : en ModelViewSet sous
+         *     IsAuthenticatedOrReadOnly, `/profiles/` livrait tous les profils (e-mail,
+         *     solde, cle API) a un anonyme et `/profiles/<username>/` acceptait un PATCH
+         *     de n'importe quel membre sur n'importe quel profil. Le profil public d'un
+         *     autre membre, c'est `/profile/<username>/` (ProfileDetailView).
+         */
         post: operations["api_v1_profiles_revoke_api_key_create"];
         delete?: never;
         options?: never;
@@ -3955,7 +3945,14 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description API endpoint pour visualiser et modifier les profils utilisateurs. */
+        /**
+         * @description Actions sur SON profil (`me/`, `avatar/`, `update_settings/`, portefeuille,
+         *     cles API). Volontairement sans liste ni detail : en ModelViewSet sous
+         *     IsAuthenticatedOrReadOnly, `/profiles/` livrait tous les profils (e-mail,
+         *     solde, cle API) a un anonyme et `/profiles/<username>/` acceptait un PATCH
+         *     de n'importe quel membre sur n'importe quel profil. Le profil public d'un
+         *     autre membre, c'est `/profile/<username>/` (ProfileDetailView).
+         */
         post: operations["api_v1_profiles_update_personalization_create"];
         delete?: never;
         options?: never;
@@ -3976,7 +3973,14 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** @description API endpoint pour visualiser et modifier les profils utilisateurs. */
+        /**
+         * @description Actions sur SON profil (`me/`, `avatar/`, `update_settings/`, portefeuille,
+         *     cles API). Volontairement sans liste ni detail : en ModelViewSet sous
+         *     IsAuthenticatedOrReadOnly, `/profiles/` livrait tous les profils (e-mail,
+         *     solde, cle API) a un anonyme et `/profiles/<username>/` acceptait un PATCH
+         *     de n'importe quel membre sur n'importe quel profil. Le profil public d'un
+         *     autre membre, c'est `/profile/<username>/` (ProfileDetailView).
+         */
         patch: operations["api_v1_profiles_update_settings_partial_update"];
         trace?: never;
     };
@@ -4096,7 +4100,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Liste des notifications de l'utilisateur. */
+        /**
+         * @description Les 50 plus recentes, telles quelles : la page surligne les non-lues
+         *     et propose « tout marquer lu » — c'est le POST qui marque, pas la
+         *     lecture. (L'ancien ``.update()`` sur le queryset tranche levait
+         *     TypeError : la page repondait 500 a chaque visite.)
+         */
         get: operations["api_v1_social_notifications_retrieve"];
         put?: never;
         /** @description Liste des notifications de l'utilisateur. */
@@ -4804,21 +4813,6 @@ export interface components {
              */
             previous?: string | null;
             results: components["schemas"]["GoldDatasetEntry"][];
-        };
-        PaginatedProfileList: {
-            /** @example 123 */
-            count: number;
-            /**
-             * Format: uri
-             * @example http://api.example.org/accounts/?page=4
-             */
-            next?: string | null;
-            /**
-             * Format: uri
-             * @example http://api.example.org/accounts/?page=2
-             */
-            previous?: string | null;
-            results: components["schemas"]["Profile"][];
         };
         PaginatedSupportTicketList: {
             /** @example 123 */
@@ -9927,148 +9921,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-        };
-    };
-    api_v1_profiles_list: {
-        parameters: {
-            query?: {
-                /** @description Un numéro de page de l'ensemble des résultats. */
-                page?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PaginatedProfileList"];
-                };
-            };
-        };
-    };
-    api_v1_profiles_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["Profile"];
-                "application/x-www-form-urlencoded": components["schemas"]["Profile"];
-                "multipart/form-data": components["schemas"]["Profile"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Profile"];
-                };
-            };
-        };
-    };
-    api_v1_profiles_retrieve: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                user__username: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Profile"];
-                };
-            };
-        };
-    };
-    api_v1_profiles_update: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                user__username: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["Profile"];
-                "application/x-www-form-urlencoded": components["schemas"]["Profile"];
-                "multipart/form-data": components["schemas"]["Profile"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Profile"];
-                };
-            };
-        };
-    };
-    api_v1_profiles_destroy: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                user__username: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No response body */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    api_v1_profiles_partial_update: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                user__username: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["PatchedProfile"];
-                "application/x-www-form-urlencoded": components["schemas"]["PatchedProfile"];
-                "multipart/form-data": components["schemas"]["PatchedProfile"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Profile"];
-                };
             };
         };
     };

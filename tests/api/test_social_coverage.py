@@ -504,6 +504,69 @@ def test_profile_detail_exposes_level_progress(auth_client, user):
     assert resp.data["level_xp_progress"] == 50.0
 
 
+PRIVATE_PROFILE_FIELDS = {
+    "wallet_balance",
+    "tier",
+    "has_api_key",
+    "personalization_settings",
+    "last_win_date",
+}
+
+
+def test_profile_detail_is_public_shape_only(api_client, other_user):
+    """Le profil public de bob ne doit livrer ni son e-mail, ni son solde, ni
+    l'existence d'une cle API, ni ses reglages — a un anonyme comme a tout
+    autre membre. Ces champs ne sortent que par /auth/me/ et /profiles/me/."""
+    other_user.email = "bob@example.com"
+    other_user.save()
+    other_user.profile.wallet_balance = 1234
+    other_user.profile.save()
+    resp = api_client.get(reverse("api_profile_detail", args=["bob"]))
+    assert resp.status_code == 200
+    assert resp.data["username"] == "bob"
+    assert "bob@example.com" not in str(resp.data)
+    assert not PRIVATE_PROFILE_FIELDS & set(resp.data)
+    # Ce que la page profil lit doit rester la.
+    for key in (
+        "xp",
+        "level",
+        "level_title",
+        "level_xp_progress",
+        "rank",
+        "ranked_points",
+        "total_wins",
+        "total_games",
+        "current_streak",
+        "max_streak",
+        "unlocked_badges",
+        "custom_username_color",
+        "avatar",
+    ):
+        assert key in resp.data, key
+
+
+def test_profiles_collection_is_not_browsable(api_client, auth_client, other_user):
+    """`/api/v1/profiles/` listait tous les profils (e-mail, solde...) a
+    quiconque, et `/api/v1/profiles/<username>/` etait modifiable par tout
+    membre connecte. Seules les actions (`me/`, `avatar/`...) ont une raison
+    d'exister."""
+    assert api_client.get("/api/v1/profiles/").status_code in (403, 404, 405)
+    assert api_client.get("/api/v1/profiles/bob/").status_code in (403, 404, 405)
+    before = other_user.profile.wallet_balance
+    resp = auth_client.patch(
+        "/api/v1/profiles/bob/", {"wallet_balance": 999999}, format="json"
+    )
+    assert resp.status_code in (403, 404, 405)
+    other_user.profile.refresh_from_db()
+    assert other_user.profile.wallet_balance == before
+
+
+def test_profiles_me_still_serves_private_fields(auth_client, user):
+    resp = auth_client.get("/api/v1/profiles/me/")
+    assert resp.status_code == 200
+    assert "wallet_balance" in resp.data
+
+
 def test_profile_detail_not_found(auth_client):
     resp = auth_client.get(reverse("api_profile_detail", args=["ghost"]))
     assert resp.status_code == 404
