@@ -156,15 +156,15 @@ PROBES: list[Probe] = [
     # R6 : la vue lit `fact`/`media` (pas `theme`, qui n'existe pas côté
     # action `swarm`) et rend `proposal_id`. Écart trouvé (hors R6) :
     # `proposal_id` est niché sous `phases.prepare.proposal_id`, pas au
-    # premier niveau de la réponse -- à vérifier au moment du contrôleur live
-    # (Tâche 6) : un simple `.get("proposal_id")` échouerait.
+    # premier niveau de la réponse -- `verdict_for` résout les chemins pointés
+    # (R7) pour lire ce champ nichés.
     Probe(
         "swarm",
         "B",
         "singularity-lab/",
         "POST",
         _json(action="swarm", fact="Berserk is a seinen manga", media="Berserk"),
-        "proposal_id",
+        "phases.prepare.proposal_id",
     ),
     # --- C : gros modèles HF en processus --------------------------------
     Probe(
@@ -317,6 +317,286 @@ def dry_run(fixtures_dir: Path = FIXTURES_DIR, generate: bool = True) -> list[st
     return problems
 
 
+@dataclasses.dataclass
+class Result:
+    lab: str
+    group: str
+    verdict: str
+    status: int | None
+    latency_s: float
+    bx_delta: int | None
+    vram_peak_mb: int | None
+    detail: str
+
+
+_MISSING = object()  # sentinelle : distincte de `None`, qui est une valeur JSON valide
+
+
+def _resolve_path(body, expected_field: str):
+    """Descend un chemin pointé (`phases.prepare.proposal_id`) dans `body`.
+
+    Chaque segment est soit une clé de dict, soit un index de liste (convention
+    numérique déjà utilisée pour les réponses qui sont des listes au premier
+    niveau, ex. `expected_field="0"`). Renvoie `_MISSING` dès qu'un segment ne
+    peut pas être suivi (clé absente, index hors bornes, valeur non indexable).
+    """
+    current = body
+    for segment in expected_field.split("."):
+        if isinstance(current, list):
+            if not segment.isdigit() or int(segment) >= len(current):
+                return _MISSING
+            current = current[int(segment)]
+        elif isinstance(current, dict):
+            if segment not in current:
+                return _MISSING
+            current = current[segment]
+        else:
+            return _MISSING
+    return current
+
+
+def verdict_for(status: int, body, expected_field: str) -> tuple[str, str]:
+    if status == 503:
+        msg = body.get("message") if isinstance(body, dict) else None
+        return ("UNAVAILABLE", msg) if msg else ("BROKEN", "503 sans message lisible")
+    if status != 200:
+        err = body.get("error") if isinstance(body, dict) else str(body)[:120]
+        return "BROKEN", f"HTTP {status}: {err}"
+    value = _resolve_path(body, expected_field)
+    present = value is not _MISSING and value not in (None, "", [], {})
+    return (
+        ("OK", "")
+        if present
+        else ("BROKEN", f"200 sans le champ `{expected_field}` que la page lit")
+    )
+
+
+def _vram_used_mb() -> int | None:
+    import subprocess
+
+    try:
+        out = subprocess.run(
+            ["nvidia-smi", "--query-gpu=memory.used", "--format=csv,noheader,nounits"],
+            capture_output=True,
+            text=True,
+            timeout=5,
+            check=True,
+        ).stdout
+        return int(out.strip().splitlines()[0])
+    except Exception:
+        return None
+
+
+def _prepare_probe_user(username: str, secret: str) -> str:
+    """Crée/recharge l'utilisateur de sonde par ORM et renvoie sa clé API brute.
+
+    `is_staff`/`is_superuser` sont nécessaires pour `release-models/`
+    (`IsAdminUser`). Le tier `pro` et `check_api_key` sont exigés par
+    `DeveloperApiKeyAuthentication` (`backend/api/animetix/auth.py:241-283`) ;
+    le solde est remonté à 100 000 Bx pour ne jamais être le facteur limitant
+    d'une passe complète.
+    """
+    from django.contrib.auth.models import User
+
+    user, _created = User.objects.get_or_create(username=username)
+    user.is_staff = True
+    user.is_superuser = True
+    user.save()
+
+    profile = user.profile
+    profile.tier = "pro"
+    profile.wallet_balance = 100_000
+    raw = f"ax_pro_{profile.pk}_{secret}"
+    profile.set_api_key(raw)
+    profile.save()
+    return raw
+
+
+def _balance(base: str, s) -> int | None:
+    r = s.get(f"{base}/api/v1/auth/me/", timeout=30)
+    return r.json().get("wallet_balance") if r.ok else None
+
+
+def _release(base: str, s) -> None:
+    s.post(f"{base}/api/v1/labs/admin/release-models/", timeout=120)
+
+
+def _unload_ollama(model: str) -> None:
+    import requests
+
+    try:
+        requests.post(
+            "http://localhost:11434/api/generate",
+            json={"model": model, "keep_alive": 0},
+            timeout=30,
+        )
+    except Exception:
+        pass
+
+
+def run(
+    base, s, probes, fixtures, release: bool = True, ollama_model: str = ""
+) -> list[Result]:
+    import time
+
+    results = []
+    last_group = None
+    for p in probes:
+        if p.group == "C" and last_group == "B" and ollama_model:
+            _unload_ollama(ollama_model)
+        last_group = p.group
+        if any(not fixtures.get(n) for n in p.needs):
+            results.append(
+                Result(
+                    p.lab,
+                    p.group,
+                    "SKIPPED",
+                    None,
+                    0.0,
+                    None,
+                    None,
+                    "piece jointe absente",
+                )
+            )
+            continue
+        data, files = p.payload(fixtures)
+        before, vram0 = _balance(base, s), _vram_used_mb()
+        t0 = time.perf_counter()
+        try:
+            if p.method == "GET":
+                r = s.request(
+                    p.method,
+                    f"{base}/api/v1/{p.route}",
+                    params=data or None,
+                    timeout=900,
+                )
+            elif files:
+                r = s.request(
+                    p.method,
+                    f"{base}/api/v1/{p.route}",
+                    data=data or None,
+                    files=files,
+                    timeout=900,
+                )
+            else:
+                r = s.request(
+                    p.method, f"{base}/api/v1/{p.route}", json=data or None, timeout=900
+                )
+            status, body = r.status_code, (r.json() if r.content else {})
+        except Exception as e:  # serveur tombé, timeout
+            status, body = None, {"error": str(e)}
+        latency = time.perf_counter() - t0
+        vram1 = _vram_used_mb()
+        after = _balance(base, s)
+        verdict, detail = (
+            verdict_for(status, body, p.expected_field)
+            if status
+            else ("BROKEN", body["error"])
+        )
+        results.append(
+            Result(
+                p.lab,
+                p.group,
+                verdict,
+                status,
+                round(latency, 1),
+                None if before is None or after is None else after - before,
+                (
+                    max(v for v in (vram0, vram1) if v is not None)
+                    if (vram0 or vram1)
+                    else None
+                ),
+                detail,
+            )
+        )
+        print(f"{p.lab:22} {verdict:12} {status} {latency:6.1f}s  {detail}")
+        if p.group == "C" and release:
+            _release(base, s)
+    return results
+
+
+def write_report(results: list[Result], env: dict, path: Path) -> None:
+    import datetime
+
+    lines = (
+        [
+            f"# Labos — preuve locale de bout en bout ({datetime.date.today().isoformat()})",
+            "",
+            "**Ce que `OK` veut dire** : la chaine route -> service -> moteur -> reponse "
+            "fonctionne ET la reponse porte le champ que la page lit. La qualite des "
+            "modeles de substitution n est pas evaluee. `UNAVAILABLE` = 503 avec message "
+            "lisible (honnete). `BROKEN` = 500, 4xx inattendu, ou 200 sans le champ.",
+            "",
+            "## Environnement",
+            "",
+        ]
+        + [f"- `{k}` : {v}" for k, v in env.items()]
+        + [
+            "",
+            "## Resultats",
+            "",
+            "| lab | groupe | verdict | HTTP | latence (s) | dBx | VRAM pic (Mo) | detail |",
+            "|---|---|---|---|---|---|---|---|",
+        ]
+    )
+    for r in results:
+        lines.append(
+            f"| {r.lab} | {r.group} | {r.verdict} | {r.status or '-'} | {r.latency_s} | "
+            f"{r.bx_delta if r.bx_delta is not None else '-'} | {r.vram_peak_mb or '-'} | {r.detail} |"
+        )
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def _collect_env() -> dict:
+    """Rassemble le contexte matériel/logiciel à consigner dans le rapport."""
+    import os
+    import subprocess
+
+    env: dict[str, str] = {}
+    try:
+        out = subprocess.run(
+            ["nvidia-smi", "--query-gpu=name", "--format=csv,noheader"],
+            capture_output=True,
+            text=True,
+            timeout=5,
+            check=True,
+        ).stdout
+        env["gpu"] = out.strip().splitlines()[0] if out.strip() else "aucun"
+    except Exception:
+        env["gpu"] = "aucun (nvidia-smi indisponible)"
+
+    for var in (
+        "LLM_MODEL_NAME",
+        "LOCAL_VLM_MODEL_ID",
+        "LOCAL_VIDEO_VLM_MODEL_ID",
+        "LOCAL_DIFFUSION_MODEL",
+    ):
+        env[var] = os.environ.get(var, "(non defini)")
+
+    for pkg in ("torch", "transformers", "diffusers"):
+        try:
+            mod = __import__(pkg)
+            env[pkg] = getattr(mod, "__version__", "?")
+        except Exception:
+            env[pkg] = "(non installe)"
+
+    try:
+        import subprocess as _sp
+
+        env["commit"] = _sp.run(
+            ["git", "rev-parse", "--short", "HEAD"],
+            capture_output=True,
+            text=True,
+            timeout=5,
+            check=True,
+            cwd=str(Path(__file__).resolve().parent),
+        ).stdout.strip()
+    except Exception:
+        env["commit"] = "?"
+
+    return env
+
+
 def _setup_django_outside_pytest() -> None:
     """Prépare `sys.path`/`DJANGO_SETTINGS_MODULE` comme `backend/api/manage.py`.
 
@@ -338,27 +618,93 @@ def _setup_django_outside_pytest() -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """CLI minimale : seule `--dry-run` est supportée à ce stade (Tâche 6 ajoute la mesure live)."""
     parser = argparse.ArgumentParser(description="Sonde de bout en bout des labos")
     parser.add_argument(
         "--dry-run", action="store_true", help="Valide la table sans appeler le serveur"
     )
+    parser.add_argument(
+        "--base", default="http://localhost:8000", help="URL du serveur local"
+    )
+    parser.add_argument(
+        "--group", choices=("A", "B", "C"), help="Ne lancer qu'un groupe"
+    )
+    parser.add_argument(
+        "--only",
+        action="append",
+        default=[],
+        help="Ne lancer que ce(s) lab(s) (répétable)",
+    )
+    parser.add_argument(
+        "--no-release",
+        action="store_true",
+        help="Ne pas décharger les modèles entre les rows C",
+    )
+    parser.add_argument("--user", default="probe", help="Nom d'utilisateur de la sonde")
+    parser.add_argument(
+        "--secret", default="probe-secret", help="Secret de la clé API de la sonde"
+    )
+    parser.add_argument(
+        "--report",
+        default=None,
+        help="Chemin du rapport (défaut : docs/analysis/<date>-labs-local-e2e.md)",
+    )
     args = parser.parse_args(argv)
 
-    if not args.dry_run:
-        parser.error(
-            "seul --dry-run est supporté pour l'instant (la mesure live vient en Tâche 6)"
-        )
-
     _setup_django_outside_pytest()
-    problems = dry_run()
-    for p in problems:
-        print(p)
 
-    # `clip.mp4` peut manquer légitimement (imageio/numpy absents) : ce n'est
-    # pas un échec de la sonde elle-même.
-    blocking = [p for p in problems if "clip.mp4" not in p]
-    return 1 if blocking else 0
+    if args.dry_run:
+        problems = dry_run()
+        for p in problems:
+            print(p)
+
+        # `clip.mp4` peut manquer légitimement (imageio/numpy absents) : ce n'est
+        # pas un échec de la sonde elle-même.
+        blocking = [p for p in problems if "clip.mp4" not in p]
+        return 1 if blocking else 0
+
+    import datetime
+    import os
+
+    import django
+    import requests
+    from django.apps import apps
+
+    if not apps.ready:
+        django.setup()
+
+    fixtures = ensure_fixtures(FIXTURES_DIR)
+
+    probes = PROBES
+    if args.group:
+        probes = [p for p in probes if p.group == args.group]
+    if args.only:
+        probes = [p for p in probes if p.lab in args.only]
+
+    raw_key = _prepare_probe_user(args.user, args.secret)
+    session = requests.Session()
+    session.headers["X-API-Key"] = raw_key
+
+    llm_model = os.environ.get("LLM_MODEL_NAME", "")
+    results = run(
+        args.base,
+        session,
+        probes,
+        fixtures,
+        release=not args.no_release,
+        ollama_model=llm_model,
+    )
+
+    report_path = (
+        Path(args.report)
+        if args.report
+        else Path("docs/analysis")
+        / f"{datetime.date.today().isoformat()}-labs-local-e2e.md"
+    )
+    report_path.parent.mkdir(parents=True, exist_ok=True)
+    write_report(results, _collect_env(), report_path)
+    print(f"rapport ecrit : {report_path}")
+
+    return 1 if any(r.verdict == "BROKEN" for r in results) else 0
 
 
 if __name__ == "__main__":
