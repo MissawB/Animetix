@@ -37,10 +37,13 @@ const VideoLabPage: React.FC = () => {
     mutationFn: async () => {
       if (!videoFile) return;
       const formData = new FormData();
-      formData.append('video_file', videoFile);
+      // `VideoFateZeroLabView` lit `request.FILES.get("video")`. Le POST
+      // partait vers `labs/video/`, qui est la vue de METADONNEES (GET seul,
+      // donc 405) : le transfert de style vit sur `labs/video/fatezero/`.
+      formData.append('video', videoFile);
       formData.append('studio_style', studioStyle);
 
-      return apiClient('/api/v1/labs/video/', {
+      return apiClient('/api/v1/labs/video/fatezero/', {
         method: 'POST',
         body: formData,
         headers: {},

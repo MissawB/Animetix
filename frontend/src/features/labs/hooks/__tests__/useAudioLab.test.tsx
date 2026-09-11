@@ -16,9 +16,9 @@ const makeWrapper = () => {
 };
 
 const mockState = (overrides: Partial<AudioLabState> = {}): AudioLabState =>
-  ({ status: 'idle', ...overrides } as unknown as AudioLabState);
+  ({ status: 'idle', ...overrides }) as unknown as AudioLabState;
 
-const mockProfile = (): VoiceProfile => ({ name: 'Mamoru Miyano' } as unknown as VoiceProfile);
+const mockProfile = (): VoiceProfile => ({ name: 'Mamoru Miyano' }) as unknown as VoiceProfile;
 
 describe('useAudioLab', () => {
   beforeEach(() => {
@@ -44,7 +44,7 @@ describe('useAudioLab', () => {
     const { result } = renderHook(() => useAudioLab(), { wrapper: makeWrapper() });
     await waitFor(() => expect(result.current.loading).toBe(false));
 
-    const payload = { media_id: 'm1', source_lang: 'ja', target_lang: 'en' };
+    const payload = { text: 'bonjour', audio_file: new File(['x'], 'ref.wav') };
     await act(async () => {
       await result.current.processAudio(payload);
     });
@@ -56,7 +56,10 @@ describe('useAudioLab', () => {
   it('searchSeiyuu forwards args and exposes results', async () => {
     (audioLabService.getState as Mock).mockResolvedValue(mockState());
     const profiles = [mockProfile()];
-    (audioLabService.searchSeiyuu as Mock).mockResolvedValue({ query: 'miyano', results: profiles });
+    (audioLabService.searchSeiyuu as Mock).mockResolvedValue({
+      query: 'miyano',
+      results: profiles,
+    });
 
     const { result } = renderHook(() => useAudioLab(), { wrapper: makeWrapper() });
     await waitFor(() => expect(result.current.loading).toBe(false));

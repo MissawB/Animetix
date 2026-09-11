@@ -15,6 +15,11 @@ urlpatterns = [
         name="api_transparency",
     ),
     path(
+        "labs/spatial/depth/",
+        api_views.DepthEstimationView.as_view(),
+        name="api_spatial_depth",
+    ),
+    path(
         "labs/spatial/", api_views.SpatialLabDataView.as_view(), name="api_spatial_lab"
     ),
     path(

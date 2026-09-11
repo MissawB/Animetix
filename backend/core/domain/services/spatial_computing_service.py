@@ -20,6 +20,18 @@ class SpatialComputingService:
         """
         self.inference_engine = inference_engine
 
+    def estimate_depth(self, image_data: bytes) -> bytes:
+        """Rend la carte de profondeur brute (PNG) d'une image 2D.
+
+        `reconstruct_3d_scene` fait déjà cette étape en interne ; l'exposer
+        seule est ce que le Spatial Lab demandait depuis toujours sans qu'aucune
+        vue ne le serve. On ne rattrape PAS l'exception ici : l'appelant doit
+        pouvoir distinguer « le moteur dort » d'une carte vide, sous peine de
+        facturer un échec (le défaut corrigé partout ailleurs dans les labs).
+        """
+        logger.info("📏 Spatial Computing: estimating monocular depth map...")
+        return self.inference_engine.estimate_depth(image_data)
+
     def generate_3d_scene(self, image_data: bytes, depth_map: bytes) -> Dict[str, Any]:
         """
         Délègue la génération de la scène 3D à l'unité d'inférence.

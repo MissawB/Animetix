@@ -81,6 +81,7 @@ FEATURE_COMPUTE_USD: dict[str, float] = {
     "manga_clean": 0.004,
     "manga_translate": 0.004,
     "voice_clone": 0.005,
+    "depth_estimation": 0.005,  # one Depth-Anything-small forward pass
     "image_to_3d": 0.04,
     "cinematic_3d": 0.15,
     # GPU-backed games (inference per round)
@@ -108,7 +109,8 @@ FEATURE_BX_COSTS: dict[str, int] = {
     "speech_to_speech": 10,
     "video_rag": 6,  # RAG/vector search over indexed video embeddings
     "s2s_live": 12,  # Gemini Multimodal Live session (flat per-session charge)
-    # Medium inference
+    # Medium inference — depth_estimation floor is 13
+    "depth_estimation": 15,
     "singularity_basic": 20,
     "manga_clean": 20,
     "manga_translate": 20,

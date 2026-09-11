@@ -48,10 +48,10 @@ const SpatialLabPage: React.FC = () => {
     mutationFn: async () => {
       if (!image && !imageFile) return;
       const formData = new FormData();
-      if (imageFile) formData.append('image_file', imageFile);
-      else if (image) formData.append('image_url', image);
+      // `DepthEstimationView` lit `request.FILES.get("image")`.
+      if (imageFile) formData.append('image', imageFile);
 
-      return apiClient('/api/v1/spatial-lab/', {
+      return apiClient('/api/v1/labs/spatial/depth/', {
         method: 'POST',
         body: formData,
         headers: {},
@@ -66,11 +66,16 @@ const SpatialLabPage: React.FC = () => {
     mutationFn: async () => {
       if (!image && !imageFile) return;
       const formData = new FormData();
-      if (imageFile) formData.append('image_file', imageFile);
-      else if (image) formData.append('image_url', image);
-      formData.append('mode', 'mesh'); // 'gaussian_splatting' is also supported via WebGL, but the GLB viewer renders mesh output
+      // `Generate3DDataView` lit `request.FILES.get("image")` et `title`, rien
+      // d'autre : `image_file`, `image_url` et `mode` n'etaient lus par aucune
+      // vue. `image` n'est de toute facon qu'un `URL.createObjectURL` local,
+      // donc une URL `blob:` que le serveur ne pourrait pas ouvrir.
+      if (imageFile) {
+        formData.append('image', imageFile);
+        formData.append('title', imageFile.name);
+      }
 
-      return apiClient('/api/v1/spatial-lab/generate-3d/', {
+      return apiClient('/api/v1/labs/spatial/generate-3d/', {
         method: 'POST',
         body: formData,
         headers: {},

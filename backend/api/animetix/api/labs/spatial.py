@@ -1,15 +1,19 @@
 """Spatial-computing labs: image/video to 3D reconstruction."""
 
+import base64
+
 from animetix_project.logging_config import get_logger
 from dependency_injector.wiring import Provide, inject  # noqa: E402
 from rest_framework import permissions
 from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from ...containers import Container  # noqa: E402
 
 logger = get_logger("animetix." + __name__)
 
+from core.domain.entities.exceptions import InfrastructureError  # noqa: E402
 from core.domain.services.berrix_economy import FEATURE_BX_COSTS  # noqa: E402
 
 from animetix.api.billing import deduct_berrix, ensure_berrix  # noqa: E402
@@ -38,6 +42,80 @@ class SpatialLabDataView(APIView):
                         "endpoint": "/api/v1/labs/spatial/cinematic/",
                     },
                 ],
+            }
+        )
+
+
+class DepthEstimationView(APIView):
+    """Rend la carte de profondeur monoculaire d'une image.
+
+    Route neuve (2026-09-10). `estimate_depth` existait sur le port et sur les
+    deux adaptateurs, mais aucune vue ne l'exposait : le bouton « EST.
+    PROFONDEUR » du Spatial Lab postait depuis toujours sur un chemin qui
+    n'avait jamais été enregistré. C'est le seul des cinq labos cassés de cet
+    audit dont le correctif n'était pas une ligne d'URL.
+    """
+
+    permission_classes = [permissions.IsAuthenticated]
+    throttle_scope = "gpu"
+    throttle_classes = [ScopedRateThrottle]
+
+    @inject
+    def __init__(
+        self,
+        spatial_service=Provide[Container.core.spatial_computing_service],
+        **kwargs,
+    ):
+        super().__init__(**kwargs)
+        self.spatial_service = spatial_service
+
+    def post(self, request):
+        image_file = request.FILES.get("image")
+
+        if not image_file:
+            return Response({"error": "Image file is required."}, status=400)
+
+        # Contrôle AVANT (une lecture, aucune écriture), débit APRÈS : le brain
+        # dort par défaut, et une estimation qui n'aboutit pas ne doit rien
+        # coûter. Même arbitrage que `Generate3DDataView` juste en dessous.
+        cost = FEATURE_BX_COSTS["depth_estimation"]
+        ensure_berrix(request.user, cost)
+
+        try:
+            image_bytes = image_file.read()
+            depth_map = self.spatial_service.estimate_depth(image_bytes)
+            # L'encodage reste DANS le `try` : c'est du travail, pas de la
+            # facturation. Une forme inattendue doit lever ici, avant le débit.
+            encoded = base64.b64encode(depth_map).decode("utf-8")
+        except InfrastructureError:
+            # Dépendance absente ou endormie, pas un bug applicatif : la page
+            # doit pouvoir distinguer les deux (cf. `MangaCleanLabView`).
+            logger.warning("Depth estimation unavailable: no serving backend")
+            # La clé reste, pour qu'une page puisse brancher dessus ; le
+            # `message` est ce que l'utilisateur verra, car `apiClient` le
+            # préfère à `error` — sans lui, l'écran toasterait
+            # « depth_unavailable » tel quel.
+            return Response(
+                {
+                    "error": "depth_unavailable",
+                    "message": (
+                        "Estimation de profondeur indisponible : aucun moteur "
+                        "de vision ne répond. Réessayez dans un instant."
+                    ),
+                },
+                status=503,
+            )
+        except Exception:
+            logger.exception("Error in DepthEstimationView")
+            return Response({"error": "Internal server error"}, status=500)
+
+        # Hors du `try` : un `except Exception` qui l'engloberait avalerait un
+        # échec de facturation et rendrait 500 après avoir déjà produit la carte.
+        deduct_berrix(request.user, cost, "Spatial: Estimation de profondeur")
+        return Response(
+            {
+                "status": "success",
+                "depth_map": f"data:image/png;base64,{encoded}",
             }
         )
 

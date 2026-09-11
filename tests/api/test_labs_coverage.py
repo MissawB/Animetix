@@ -178,15 +178,26 @@ def _run_singularity(payload, overrides=()):
             overridden_providers.append(provider)
     for provider, mock in overrides:
         provider.override(mock)
-    d = patch("animetix.api.labs.singularity.deduct_berrix")
-    d.start()
+    # Les DEUX cotes de la facturation sont neutralises : l'utilisateur est un
+    # `MagicMock`, et `ensure_berrix` fait une vraie requete `Profile.objects`
+    # qui leve dessus. Depuis que l'action `compile` controle le solde avant de
+    # travailler (2026-09-10), ne patcher que `deduct_berrix` ne suffit plus.
+    # Ce que cette facturation doit faire est mesure ailleurs, sur le SOLDE
+    # reel : `tests/api/labs/test_compiler_lab_billing.py`.
+    patches = [
+        patch("animetix.api.labs.singularity.deduct_berrix"),
+        patch("animetix.api.labs.singularity.ensure_berrix"),
+    ]
+    for p in patches:
+        p.start()
     try:
         view = SingularityLabDataView.as_view(permission_classes=[])
         return view(request)
     finally:
         for provider in overridden_providers:
             provider.reset_last_overriding()
-        d.stop()
+        for p in patches:
+            p.stop()
 
 
 def test_singularity_compile_success():

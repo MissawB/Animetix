@@ -10,19 +10,12 @@ import { useQuickIngestForm } from '../../features/labs/hooks/useQuickIngestForm
 import { CardSkeleton } from '../../components/ui/Skeleton';
 import { LabPage, LabHeader, LAB_INPUT, LAB_BTN_GHOST } from './components/shared/LabKit';
 import { VoiceProfile } from '../../types';
-import type { AudioProcessPayload } from '../../features/labs/services/audioLabService';
 import { useToastStore } from '../../store/toastStore';
 import { AudioLabRecordingPanel, type Recording } from './components/AudioLabRecordingPanel';
 import { AudioLabSynthesisForm, type AudioFormValues } from './components/AudioLabSynthesisForm';
 import { AudioLabQuickIngestPanel } from './components/AudioLabQuickIngestPanel';
 import { SeiyuuProfileCard } from './components/SeiyuuProfileCard';
 import { AudioLabGuideSection } from './components/AudioLabGuideSection';
-
-interface VoiceCloningPayload {
-  text: string;
-  audio_file: File | null;
-  source_type: 'upload' | 'library';
-}
 
 const AudioLabPage: React.FC = () => {
   const { t } = useTranslation();
@@ -183,12 +176,7 @@ const AudioLabPage: React.FC = () => {
   };
 
   const onSubmit = async (values: AudioFormValues) => {
-    const payload: VoiceCloningPayload = {
-      text: values.text,
-      audio_file: audioFile,
-      source_type: audioFile ? 'upload' : 'library',
-    };
-    await processAudio(payload as unknown as AudioProcessPayload);
+    await processAudio({ text: values.text, audio_file: audioFile });
   };
 
   const playResult = () => {

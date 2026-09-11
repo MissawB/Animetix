@@ -17,9 +17,16 @@ import {
   LAB_CTA,
 } from './components/shared/LabKit';
 
+/**
+ * Les seuls noyaux que `SingularityLabDataView` accepte (action `compile`).
+ * Le champ etait une saisie libre pre-remplie avec `semantic_cosine_opt`, qui
+ * n'en fait pas partie : le premier clic rendait 400.
+ */
+const NOYAUX_SERVIS = ['cosine_similarity', 'euclidean_distance', 'vector_norm'] as const;
+
 const CompilerLabPage: React.FC = () => {
   const { t } = useTranslation();
-  const [fnName, setFnName] = useState('semantic_cosine_opt');
+  const [fnName, setFnName] = useState<string>(NOYAUX_SERVIS[0]);
   const [cCode, setCCode] = useState(
     '// Version optimisée générée à la volée\ndouble semantic_cosine_opt(double* a, double* b, int n) {\n    double dot = 0.0;\n    // ... calcul matriciel vectorisé C ...\n    return dot;\n}',
   );
@@ -59,14 +66,19 @@ const CompilerLabPage: React.FC = () => {
                 <label htmlFor="fn-name" className={LAB_LABEL}>
                   {t('labs.compiler.target_function', 'Fonction Cible')}
                 </label>
-                <input
+                <select
                   id="fn-name"
-                  type="text"
                   aria-label={t('labs.compiler.target_function', 'Fonction Cible')}
                   value={fnName}
                   onChange={(e) => setFnName(e.target.value)}
                   className={`${LAB_INPUT} font-mono`}
-                />
+                >
+                  {NOYAUX_SERVIS.map((noyau) => (
+                    <option key={noyau} value={noyau}>
+                      {noyau}
+                    </option>
+                  ))}
+                </select>
               </div>
 
               <button
@@ -192,7 +204,7 @@ const CompilerLabPage: React.FC = () => {
             title: 'La compilation',
             body: t(
               'labs.compiler.guide_compile_desc',
-              "Entrez une fonction supportée (cosine_similarity, euclidean_distance, vector_norm) et lancez l'optimisation : le noyau est compilé en code machine puis testé immédiatement.",
+              "Choisissez un noyau dans la liste et lancez l'optimisation : il est compilé en code machine puis testé immédiatement. Trois noyaux sont servis — cosine_similarity, euclidean_distance, vector_norm — et ce sont les seuls que la liste propose.",
             ),
           },
           {

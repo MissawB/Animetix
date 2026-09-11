@@ -150,11 +150,6 @@ class SingularityLabDataView(APIView):
             return self.get(request)
 
         if action == "compile":
-            deduct_berrix(
-                request.user,
-                FEATURE_BX_COSTS["singularity_basic"],
-                "Singularity: Compilation de Kernel",
-            )
             function_name = request.data.get(
                 "function_name", "cosine_similarity"
             ).strip()
@@ -165,25 +160,42 @@ class SingularityLabDataView(APIView):
             ]
             if function_name not in allowed_functions:
                 return Response(
-                    {"error": f'Function "{function_name}" not allowed.'}, status=400
+                    {
+                        "error": f'Function "{function_name}" not allowed.',
+                        "allowed": allowed_functions,
+                    },
+                    status=400,
                 )
+
+            # Contrôle AVANT (une lecture, aucune écriture), débit APRÈS : la
+            # convention des labs. Le débit avait lieu avant la liste blanche,
+            # et le champ de la page était pré-rempli avec un nom qui n'y
+            # figure pas — le premier clic d'un visiteur facturait donc 20 Bx
+            # pour rendre 400.
+            cout = FEATURE_BX_COSTS["singularity_basic"]
+            ensure_berrix(request.user, cout)
+
             try:
                 compiler = self.self_evolving_compiler
                 optimized_fn = compiler.analyze_and_optimize(function_name)
                 a = np.array([1.0, 2.0, 3.0])
                 b = np.array([1.0, 2.0, 3.0])
                 test_val = optimized_fn(a, b)
-                return Response(
-                    {
-                        "status": "success",
-                        "message": f"Kernel '{function_name}' compilé dynamiquement !",
-                        "test_output": f"Result: {test_val:.4f}",
-                        "mode": compiler.mode,
-                    }
-                )
             except Exception:
                 logger.exception("Error in singularity compile action")
                 return Response({"error": "Internal server error"}, status=500)
+
+            # Hors du `try` : un `except Exception` qui l'engloberait avalerait
+            # un échec de facturation et rendrait 500 après avoir déjà compilé.
+            deduct_berrix(request.user, cout, "Singularity: Compilation de Kernel")
+            return Response(
+                {
+                    "status": "success",
+                    "message": f"Kernel '{function_name}' compilé dynamiquement !",
+                    "test_output": f"Result: {test_val:.4f}",
+                    "mode": compiler.mode,
+                }
+            )
 
         elif action == "plasticity":
             deduct_berrix(

@@ -32,7 +32,7 @@ const CinematicReconstructionPage: React.FC = () => {
 
   const mutation = useMutation<DCSResult, Error, FormData>({
     mutationFn: (formData: FormData) =>
-      apiClient('/api/v1/spatial-lab/cinematic-reconstruction/', {
+      apiClient('/api/v1/labs/spatial/cinematic/', {
         method: 'POST',
         body: formData,
         isFormData: true,
@@ -55,7 +55,8 @@ const CinematicReconstructionPage: React.FC = () => {
     e.preventDefault();
     if (videoFile) {
       const formData = new FormData();
-      formData.append('video_file', videoFile);
+      // `CinematicReconstructionView` lit `request.FILES.get("video")`.
+      formData.append('video', videoFile);
       formData.append('title', videoFile.name);
       mutation.mutate(formData);
     }
