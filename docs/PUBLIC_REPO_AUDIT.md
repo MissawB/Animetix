@@ -20,20 +20,33 @@ suffirait à repasser sous la barre, pour une ligne.
 
 ## Bloquants réels
 
-### 1. Un jeton Hugging Face en clair dans l'historique
+### 1. ~~Un jeton Hugging Face en clair dans l'historique~~ — DÉJÀ MORT
 
 ```bash
 git log --all -G"hf_[A-Za-z0-9]{34}" --oneline --name-only
 ```
 
-Ajouté par `1b0960e8` dans `scripts/deploy/deploy_jobs.py`, retiré par
-`919dd69c` — dont le titre est *« security: remove hardcoded Hugging Face
-token »*. **Le retrait n'efface pas l'historique.** La valeur correspond au
-motif d'un vrai jeton (`hf_` + 34 caractères), pas à un gabarit.
+Ajouté par `1b0960e8` le 2026-06-03 dans `scripts/deploy/deploy_jobs.py`,
+retiré par `919dd69c` le 2026-06-21 — dont le titre est *« security: remove
+hardcoded Hugging Face token »*. Dix-huit jours en clair, et le retrait
+n'efface pas l'historique : la valeur (`hf_aREQ…bIZt`) correspond au motif
+d'un vrai jeton.
 
-**À faire :** le révoquer sur Hugging Face. Plus sûr et bien plus simple
-qu'une réécriture d'historique. Vérifier s'il s'agit du même que le secret
-`HF_TOKEN` encore monté en production — si oui, en régénérer un.
+**Vérifié le 2026-09-11 : Hugging Face le rejette.**
+
+```bash
+curl -s -H "Authorization: Bearer <le jeton>" https://huggingface.co/api/whoami-v2
+# HTTP 401  {"error":"Invalid username or password."}
+```
+
+Il a donc été révoqué ou régénéré, vraisemblablement lors du commit qui l'a
+retiré du code. **Rien à faire.** Le `HF_TOKEN` encore monté en production est
+un autre jeton, toujours valide, qui n'apparaît nulle part dans l'historique
+(le motif ne remonte que ce seul commit).
+
+La première version de cet audit demandait de le révoquer : elle avait établi
+sa *présence* dans l'historique, pas sa *validité*. Distinguer les deux avant
+de déclencher une rotation — un jeton mort dans l'historique ne bloque rien.
 
 ### 2. Git LFS : 152 Mo que le public ferait payer
 
@@ -118,11 +131,12 @@ adresse `@users.noreply.github.com` pour ceux qui préfèrent.
 
 ## Ordre conseillé
 
-1. Révoquer le jeton Hugging Face (§1) — quelques minutes, à faire de toute
-   façon, public ou non.
-2. Déployer le correctif du brain puis retirer `allUsers` (§5).
-3. Sortir les fichiers de LFS (§2), le miroir GCS existant déjà.
-4. Trancher la question des données tierces (§3) — le seul arbitrage réel.
+1. Déployer le correctif du brain puis retirer `allUsers` (§5). Bloqué tant
+   que la facturation GitHub Actions n'est pas réglée — c'est le vrai
+   préalable, et il commence par un paiement.
+2. Sortir les fichiers de LFS (§2), le miroir GCS existant déjà.
+3. Trancher la question des données tierces (§3) — le seul arbitrage réel.
 
-Les points 1 et 2 sont à faire **indépendamment** de toute ouverture : ce sont
-des correctifs de sécurité, pas des préalables administratifs.
+Le point 1 est à faire **indépendamment** de toute ouverture : c'est un
+correctif de sécurité, pas un préalable administratif. Le jeton Hugging Face
+(§1) est déjà mort et ne compte plus.
