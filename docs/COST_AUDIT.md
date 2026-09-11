@@ -44,7 +44,7 @@ Estimation based on a production deployment on **Google Cloud Platform (GCP)** o
 | **GPU text (`animetix-llm`)** | Cloud Run GPU — **jamais deploye** : aucun service `animetix-llm` n'existe (verifie 2026-09-10) | **€0** | `LLM_API_URL` pointe sur le L4 du brain |
 | **Cloud Run** | Django Backend | **~€3 mesure** (2026-09-10) | API, WebSockets, scheduled Jobs |
 | **Base de production** | **Neon** `frosty-cloud-93307388` (eu-central-1, Launch) depuis le 2026-09-10 | **~2 € estimé**, à confirmer sur la 1re facture | Persistance relationnelle **et** magasin de vecteurs |
-| ~~Cloud SQL~~ | `animetix-db` gardé allumé jusqu'au **2026-09-17** pour le retour arrière, puis à supprimer | ~10 € tant qu'il tourne | — |
+| ~~Cloud SQL~~ | `animetix-db` **supprimée le 2026-09-11** (fenêtre d'observation ramenée à 1 jour, Neon sans erreur et déjà 2 migrations en avance). Plus de retour arrière ; seul le dump d'avant-bascule reste dans `gs://animetix-build-bucket/migration/` | **0 €** | — |
 | **Neo4j Aura** | Managed graph | **€0 — l'instance n'existe plus** (DNS ne resout pas, 2026-09-10) | Knowledge graph |
 | **Redis** | Upstash serverless (Memorystore supprime le 2026-07-22) | **~€0** | Channels layer, caching |
 | **Compute Engine** | `animetix-suwayomi` (e2-medium, sleeps by default) | low, usage-driven | Manga sources backend |
@@ -56,7 +56,7 @@ Estimation based on a production deployment on **Google Cloud Platform (GCP)** o
 
 > ⚠️ **A second L4 service is now in the picture and is not in the numbers below.** The 2026-08-11 measurement was taken when there was **one** GPU service. The text extraction (2026-08-26) created `animetix-llm`, which is woken by a different set of callers than the brain. **Re-measure before quoting any GPU total** — the method is at the end of the correction note.
 
-**Total mesure (2026-09-10) : ~33–45 €/mois avant intervention, ~13–16 €/mois apres.** Le GPU n'est plus le poste dominant : il est tombe de ~210 h/mois a **9 h/mois** (une reprise par jour, 18 min), puis a **~1 h 20/mois (18 min x 4,3 semaines)** en passant `maintenance-mlops` en hebdomadaire. Le poste n°1 etait devenu le **stockage d'images**, absent de ce tableau jusqu'ici.
+**Total mesure (2026-09-10) : ~33–45 €/mois avant intervention, ~13–16 €/mois apres — et ~9 €/mois depuis la suppression de Cloud SQL le 2026-09-11.** Le GPU n'est plus le poste dominant : il est tombe de ~210 h/mois a **9 h/mois** (une reprise par jour, 18 min), puis a **~1 h 20/mois (18 min x 4,3 semaines)** en passant `maintenance-mlops` en hebdomadaire. Le poste n°1 etait devenu le **stockage d'images**, absent de ce tableau jusqu'ici.
 
 > ⚠️ **Audit note (2026-06-22): GPU cost posture corrected — the brain already scales to zero.**
 > The `animetix-brain` GPU service runs on **Cloud Run (serverless)**, deployed by the versioned script [`scripts/deploy/gcp/deploy_brain.py`](../scripts/deploy/gcp/deploy_brain.py) (NVIDIA L4, secrets, VPC egress, GCS-FUSE model volume). Cloud Run's default `minInstances=0` means the GPU **already scales to zero → $0 when idle** (cold-start latency on the first request); the earlier "$450-1200 fixed" framing was inaccurate — this cost is load-driven, not a permanent floor.
