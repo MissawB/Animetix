@@ -27,6 +27,7 @@ class AnimetixConfig(AppConfig):
                 "animetix.api.games.emoji",
                 "animetix.api.games.paradox",
                 "animetix.api.games.vision",
+                "animetix.api.games.sketchix",
                 "animetix.api.games.blindtest",
                 "animetix.api.games.covertest",
                 "animetix.api.games.akinetix_rl",
