@@ -79,6 +79,29 @@ ALLOWED_INTERNAL_HOSTS = [
 ]
 
 
+def _configured_internal_endpoints() -> set:
+    """Les services internes que la CONFIGURATION connaît, en (hôte, port).
+
+    La liste figée ci-dessus ne connaît que les noms docker-compose. En
+    production, la VM Suwayomi est une IP privée (`10.200.0.3`) que seule
+    `SUWAYOMI_URL` connaît : sans cette entrée, `allow_internal=True` ne
+    libérait rien pour elle, et le proxy d'images rendait 500 sur chaque
+    vignette (mesuré le 2026-09-11 : 110 refus, zéro image).
+
+    Le port fait partie de la clé : autoriser `10.200.0.3` tout entier
+    ouvrirait le port SSH de la même machine. Import tardif : les tests
+    remplacent l'objet `settings` et doivent être vus.
+    """
+    from core.config import settings
+
+    endpoints = set()
+    url = getattr(settings, "SUWAYOMI_URL", "") or ""
+    parsed = urlparse(url)
+    if parsed.hostname:
+        endpoints.add((parsed.hostname, parsed.port))
+    return endpoints
+
+
 def is_safe_url(
     url: str, allowed_schemes: Optional[List[str]] = None, allow_internal: bool = False
 ) -> bool:
@@ -98,7 +121,10 @@ def is_safe_url(
         if not hostname:
             return False
 
-        is_whitelisted = hostname in ALLOWED_INTERNAL_HOSTS
+        is_whitelisted = (
+            hostname in ALLOWED_INTERNAL_HOSTS
+            or (hostname, parsed.port) in _configured_internal_endpoints()
+        )
 
         if is_whitelisted:
             if allow_internal:

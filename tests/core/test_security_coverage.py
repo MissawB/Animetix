@@ -134,6 +134,58 @@ def test_is_safe_url_internal_host_allowed_when_opted_in(host):
     assert is_safe_url(f"http://{host}/api", allow_internal=True) is True
 
 
+# --- is_safe_url: l'hote Suwayomi CONFIGURE ------------------------------
+#
+# Mesure du 2026-09-11 en production : 110 « Unsafe URL detected:
+# http://10.200.0.3:4567/... » en une soiree, zero image affichee. La VM
+# Suwayomi a une IP privee, `allow_internal=True` ne liberait que la liste
+# figee des noms docker-compose, et le proxy d'images rendait 500 depuis le
+# 25 aout sans que personne ne parcoure de manga en ligne pour le voir.
+
+
+@pytest.fixture
+def suwayomi_on_private_ip(monkeypatch):
+    from core.config import settings
+
+    monkeypatch.setattr(settings, "SUWAYOMI_URL", "http://10.200.0.3:4567")
+
+
+def test_is_safe_url_allows_the_configured_suwayomi_host_when_opted_in(
+    suwayomi_on_private_ip,
+):
+    assert (
+        is_safe_url(
+            "http://10.200.0.3:4567/api/v1/manga/1/thumbnail", allow_internal=True
+        )
+        is True
+    )
+
+
+def test_is_safe_url_still_blocks_the_configured_suwayomi_host_without_opt_in(
+    suwayomi_on_private_ip,
+):
+    """La configuration n'est pas un laissez-passer : seul un appelant qui a
+    dit `allow_internal=True` -- et donc valide l'URL lui-meme -- y accede."""
+    assert is_safe_url("http://10.200.0.3:4567/api/v1/manga/1/thumbnail") is False
+
+
+@pytest.mark.parametrize(
+    "other",
+    [
+        # Meme sous-reseau, autre machine : pas Suwayomi.
+        "http://10.200.0.9:4567/api/v1/manga/1/thumbnail",
+        # Meme IP, autre port : pas le Suwayomi configure.
+        "http://10.200.0.3:22/",
+        # Le serveur de metadonnees GCP : LE cas que le garde existe pour bloquer.
+        "http://169.254.169.254/computeMetadata/v1/",
+    ],
+)
+def test_is_safe_url_whitelists_only_the_configured_suwayomi_endpoint(
+    suwayomi_on_private_ip, other
+):
+    assert is_safe_url(other, allow_internal=True) is False
+
+
 # --- is_safe_url: real IP-classification rejections ----------------------
 
 
