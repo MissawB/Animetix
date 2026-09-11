@@ -11,11 +11,14 @@ import random
 import time
 from urllib.parse import parse_qs
 
+from animetix_project.logging_config import get_logger
 from asgiref.sync import sync_to_async
 from core.domain.services import sketchix_room as sr
 
 from ..containers import get_container
 from .base import BaseConsumer, state_adapter
+
+logger = get_logger("animetix." + __name__)
 
 
 def now() -> float:  # indirection : les tests figent l'horloge
@@ -79,6 +82,7 @@ class SketchixConsumer(BaseConsumer):
             if user is not None and getattr(user, "is_authenticated", False)
             else None
         )
+        self._wake_task = None  # filet du chrono, arme par start_round/_wake_at
 
         room = await self.get_room() or sr.fresh_room()
         await self.channel_layer.group_add(self.room_group_name, self.channel_name)
@@ -99,6 +103,9 @@ class SketchixConsumer(BaseConsumer):
         await self.broadcast_state()
 
     async def disconnect(self, close_code):
+        task = getattr(self, "_wake_task", None)
+        if task and not task.done():
+            task.cancel()
         await self.channel_layer.group_discard(self.room_group_name, self.channel_name)
         room = await self.get_room()
         if not room:
@@ -204,7 +211,7 @@ class SketchixConsumer(BaseConsumer):
             index, character, t, room["settings"]["round_seconds"]
         )
         room["state"] = "drawing"
-        asyncio.create_task(self._wake_at(room["round"]["ends_at"]))
+        self._arm_wake(room["round"]["ends_at"])
 
     def _pick_character(self, difficulty, played):
         """Sync (catalogue) — appelé via sync_to_async."""
@@ -229,22 +236,37 @@ class SketchixConsumer(BaseConsumer):
             )
         return random.choice(pool) if pool else None
 
+    def _arm_wake(self, when):
+        """Programme (ou reprogramme) le filet du chrono, en gardant une
+        référence forte : une tâche asyncio sans référence peut être ramassée
+        par le GC avant de se terminer."""
+        task = getattr(self, "_wake_task", None)
+        if task and not task.done():
+            task.cancel()
+        self._wake_task = asyncio.create_task(self._wake_at(when))
+
     async def _wake_at(self, when):
         """Filet du chrono côté serveur : pousse la transition même si aucun
         client n'envoie `tick`. Perdu si le pod redémarre — `tick` et la vue
-        REST couvrent ce cas (advance_clock à chaque action)."""
+        REST couvrent ce cas (advance_clock à chaque action). Une erreur
+        transitoire (cache indisponible, etc.) ne doit pas remonter jusqu'à
+        planter la tâche en silence : on la journalise et on abandonne ce
+        réveil-ci plutôt que de casser le filet pour la manche entière."""
         await asyncio.sleep(max(0.0, when - now()))
-        room = await self.get_room()
-        if not room:
-            return
-        subs = await self.load_submissions(room)
-        if sr.advance_clock(room, subs, now()):
-            await self.save_room(room)
-            await self.broadcast_state()
-        if room["state"] == "scoring":
-            asyncio.create_task(
-                self._wake_at(room["round"]["scoring_since"] + sr.SCORING_SECONDS)
-            )
+        try:
+            room = await self.get_room()
+            if not room:
+                return
+            subs = await self.load_submissions(room)
+            if sr.advance_clock(room, subs, now()):
+                await self.save_room(room)
+                await self.broadcast_state()
+            if room["state"] == "scoring":
+                self._arm_wake(room["round"]["scoring_since"] + sr.SCORING_SECONDS)
+        except asyncio.CancelledError:
+            raise
+        except Exception as e:
+            logger.warning(f"Sketchix : réveil du chrono échoué ({e})")
 
     # ── diffusion ──────────────────────────────────────────────────────────
     async def refresh_state(self, event):

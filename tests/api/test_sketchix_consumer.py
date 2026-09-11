@@ -241,6 +241,14 @@ async def test_refresh_state_event_rebroadcasts(store, clock, mocker):
     c.broadcast_state.assert_awaited_once()
 
 
+async def test_refresh_state_from_non_host_does_not_rebroadcast(store, clock, mocker):
+    store[sr.room_key("ABC")] = _room()
+    c = _consumer(cid="cid-g", channel="chan-g")
+    mocker.patch.object(c, "broadcast_state", AsyncMock())
+    await c.refresh_state({"type": "refresh_state"})
+    c.broadcast_state.assert_not_awaited()
+
+
 async def test_back_to_lobby_resets_scores_keeps_names(store, clock):
     room = _room(state="final")
     room["players"]["cid-host"]["total_score"] = 150
@@ -271,3 +279,14 @@ async def test_disconnect_removes_player_and_deletes_empty_room(store, clock):
     store[sr.room_key("ABC")] = room
     await _consumer().disconnect(1000)
     assert sr.room_key("ABC") not in store
+
+
+async def test_disconnect_reassigns_host_to_remaining_player(store, clock, mocker):
+    store[sr.room_key("ABC")] = _room()
+    c = _consumer()
+    mocker.patch.object(c, "broadcast_state", AsyncMock())
+    await c.disconnect(1000)
+    room = store[sr.room_key("ABC")]
+    assert room["host"] == "cid-g"
+    assert "cid-host" not in room["players"]
+    c.broadcast_state.assert_awaited_once()
