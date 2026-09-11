@@ -476,6 +476,15 @@ class FallbackInferenceAdapter(
             )
         return default_for(method_name)
 
+    def release_models(self) -> dict:
+        """Libere les modeles de chaque adaptateur qui sait le faire."""
+        freed = {}
+        for adapter in self.adapters:
+            release = getattr(adapter, "release_models", None)
+            if callable(release):
+                freed[type(adapter).__name__] = release()
+        return freed
+
     def health_check(self) -> dict:
         self._refresh_health_if_stale()
         is_online = any(s.get("status") == "online" for s in self._cached_statuses)

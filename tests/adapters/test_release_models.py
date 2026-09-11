@@ -1,0 +1,65 @@
+"""Liberer la VRAM entre deux capacites lourdes.
+
+Sur un GPU de 8 Go, XTTS, AudioLDM, Stable Diffusion et un VLM ne cohabitent
+pas : la sonde locale doit pouvoir decharger un mixin avant d'en charger un
+autre. Les mixins chargent leurs modeles dans des attributs (`_tts_model`,
+`pipe`, `_vlm_model`...), parfois via `_lazy_load`, parfois directement.
+`release_models()` doit couvrir les deux.
+"""
+
+from unittest.mock import MagicMock
+
+from adapters.inference.fallback_adapter import FallbackInferenceAdapter
+from adapters.inference.lazy_load_mixin import LazyLoadMixin
+from adapters.inference.unified_inference_adapter import UnifiedInferenceAdapter
+
+
+class _Loader(LazyLoadMixin):
+    def __init__(self):
+        self._thing = None
+
+    def load(self):
+        self._lazy_load("_thing", self._build, label="thing")
+
+    def _build(self):
+        self._thing = object()
+
+
+def test_lazy_load_records_what_it_loaded_and_release_frees_it():
+    loader = _Loader()
+    loader.load()
+    assert loader._thing is not None
+    assert "_thing" in loader._lazy_loaded
+
+    freed = loader.release_models()
+
+    assert freed == ["_thing"]
+    assert loader._thing is None
+    assert loader.release_models() == []  # idempotent
+
+
+def test_unified_release_covers_attributes_loaded_outside_lazy_load(monkeypatch):
+    monkeypatch.setenv("LLM_API_URL", "http://localhost:11434/v1")
+    engine = UnifiedInferenceAdapter(
+        api_base="http://localhost:11434/v1", model_name="x"
+    )
+    engine._tts_model = MagicMock()  # charge directement par AudioMixin
+    engine._vlm_model = MagicMock()  # charge directement par VlmMixin
+    engine.pipe = MagicMock()  # ImageGenMixin
+
+    freed = engine.release_models()
+
+    assert set(freed) == {"_tts_model", "_vlm_model", "pipe"}
+    assert (
+        engine._tts_model is None and engine._vlm_model is None and engine.pipe is None
+    )
+
+
+def test_fallback_delegates_release_to_every_adapter_that_can():
+    a = MagicMock(spec=["release_models"])
+    a.release_models.return_value = ["_tts_model"]
+    a.__class__.__name__ = "A"
+    b = MagicMock(spec=[])  # pas de release_models : ignore, pas d'erreur
+    fallback = FallbackInferenceAdapter(adapters=[a, b])
+
+    assert fallback.release_models() == {"A": ["_tts_model"]}

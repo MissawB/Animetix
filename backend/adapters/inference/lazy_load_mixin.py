@@ -15,6 +15,8 @@ class LazyLoadMixin:
     either swallows (default) or wraps the error in ``InferenceError``.
     """
 
+    _lazy_loaded: set  # attributs charges par _lazy_load, a liberer par release_models
+
     def _lazy_load(
         self,
         attr: str,
@@ -33,3 +35,35 @@ class LazyLoadMixin:
                 raise InferenceError(
                     f"Critical failure during {label} model loading: {e}"
                 ) from e
+        else:
+            self._remember_loaded(attr)
+
+    def _remember_loaded(self, attr: str) -> None:
+        if not hasattr(self, "_lazy_loaded"):
+            self._lazy_loaded = set()
+        self._lazy_loaded.add(attr)
+
+    def release_models(self) -> list:
+        """Remet a None chaque attribut charge par `_lazy_load`, libere le cache
+        CUDA, et rend la liste des attributs liberes (vide si rien n'etait charge).
+        Idempotent."""
+        freed = []
+        for attr in sorted(getattr(self, "_lazy_loaded", set())):
+            if getattr(self, attr, None) is not None:
+                setattr(self, attr, None)
+                freed.append(attr)
+        _empty_cuda_cache()
+        return freed
+
+
+def _empty_cuda_cache() -> None:
+    import gc
+
+    gc.collect()
+    try:
+        import torch
+
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+    except Exception:  # torch absent ou sans CUDA : rien a liberer
+        pass
