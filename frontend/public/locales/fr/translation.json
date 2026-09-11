@@ -475,7 +475,31 @@
       "other_provider": "Cette adresse est déjà liée à une autre méthode de connexion. Utilisez celle avec laquelle vous avez créé le compte.",
       "user_disabled": "Ce compte est désactivé. Contactez-nous pour le réactiver.",
       "operation_not_allowed": "Cette méthode de connexion n'est pas activée pour le moment.",
-      "unknown": "La connexion a échoué. Réessayez dans un instant."
+      "unknown": "La connexion a échoué. Réessayez dans un instant.",
+      "dead_action_link": "Ce lien ne fonctionne plus : il a déjà servi ou il a expiré. Demandez-en un nouveau."
+    },
+    "action": {
+      "brand_reset": "Nouveau départ. Choisis un mot de passe que tu n’utilises nulle part ailleurs.",
+      "brand_default": "Ton aventure reprend là où tu l’as laissée.",
+      "dead_title": "Ce lien ne fonctionne plus",
+      "dead_hint": "Il a déjà servi, ou plus d’une heure s’est écoulée depuis l’envoi du mail. Un nouveau lien remplace celui-ci.",
+      "dead_cta": "Recevoir un nouveau lien",
+      "dead_how": "Sur la page de connexion, saisissez votre e-mail puis « Mot de passe oublié ? ».",
+      "reset_title": "Nouveau mot de passe",
+      "reset_for": "pour",
+      "new_password": "Nouveau mot de passe",
+      "confirm_password": "Confirmation",
+      "rule_length": "{{n}} caractères ou plus",
+      "rule_not_email": "différent de votre adresse e-mail",
+      "show_password": "Afficher le mot de passe",
+      "hide_password": "Masquer le mot de passe",
+      "mismatch": "Les deux saisies ne sont pas identiques.",
+      "submit": "Enregistrer le nouveau mot de passe",
+      "done_title": "Mot de passe enregistré",
+      "done_hint": "Vos autres sessions ont été déconnectées. Connectez-vous avec le nouveau mot de passe.",
+      "done_cta": "Se connecter",
+      "verified_title": "Adresse e-mail confirmée",
+      "recovered_title": "Adresse e-mail rétablie"
     }
   },
   "billing": {

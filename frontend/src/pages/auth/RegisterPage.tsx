@@ -69,12 +69,7 @@ const RegisterPage: React.FC = () => {
           </span>
 
           <div className="relative z-10 flex flex-col items-center w-full max-w-sm">
-            <BrandLogo
-              tone="light"
-              alt="Animetix"
-              className="w-40 xl:w-48 select-none"
-              loading="lazy"
-            />
+            <BrandLogo alt="Animetix" className="w-40 xl:w-48 select-none" loading="lazy" />
             <span className="font-manga text-surface-text text-4xl tracking-tighter mt-6">
               ANIME<span className="text-accent-ink">TIX</span>
             </span>

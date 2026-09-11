@@ -475,7 +475,31 @@
       "other_provider": "This address is already linked to another sign-in method. Use the one you created the account with.",
       "user_disabled": "This account is disabled. Contact us to reactivate it.",
       "operation_not_allowed": "This sign-in method isn't enabled right now.",
-      "unknown": "Sign-in failed. Try again in a moment."
+      "unknown": "Sign-in failed. Try again in a moment.",
+      "dead_action_link": "This link no longer works: it has been used or has expired. Request a new one."
+    },
+    "action": {
+      "brand_reset": "Fresh start. Pick a password you use nowhere else.",
+      "brand_default": "Your adventure picks up where you left it.",
+      "dead_title": "This link no longer works",
+      "dead_hint": "It has already been used, or more than an hour has passed since the email was sent. A new link replaces this one.",
+      "dead_cta": "Get a new link",
+      "dead_how": "On the sign-in page, enter your email and choose “Forgot password?”.",
+      "reset_title": "New password",
+      "reset_for": "for",
+      "new_password": "New password",
+      "confirm_password": "Confirmation",
+      "rule_length": "{{n}} characters or more",
+      "rule_not_email": "different from your email address",
+      "show_password": "Show password",
+      "hide_password": "Hide password",
+      "mismatch": "The two entries don’t match.",
+      "submit": "Save the new password",
+      "done_title": "Password saved",
+      "done_hint": "Your other sessions have been signed out. Sign in with the new password.",
+      "done_cta": "Sign in",
+      "verified_title": "Email address confirmed",
+      "recovered_title": "Email address restored"
     }
   },
   "billing": {
