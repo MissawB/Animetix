@@ -64,7 +64,9 @@ urlpatterns = [
         name="django.contrib.sitemaps.views.sitemap",
     ),
     path("admin/", admin.site.urls),
-    path("favicon.ico", RedirectView.as_view(url="/static/animetix/img/logo/logo.png")),
+    # `frontend/public/favicon.ico` est copie dans dist/ et servi sous /static/
+    # (cf. test_favicon_route) ; l'ancienne cible n'a jamais existe.
+    path("favicon.ico", RedirectView.as_view(url="/static/favicon.ico")),
     path(
         "i18n/",
         include("django.conf.urls.i18n"),  # noqa: E402
