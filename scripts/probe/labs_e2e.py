@@ -359,7 +359,7 @@ def verdict_for(status: int, body, expected_field: str) -> tuple[str, str]:
     if status == 503:
         msg = body.get("message") if isinstance(body, dict) else None
         return ("UNAVAILABLE", msg) if msg else ("BROKEN", "503 sans message lisible")
-    if status != 200:
+    if not 200 <= status < 300:
         err = body.get("error") if isinstance(body, dict) else str(body)[:120]
         return "BROKEN", f"HTTP {status}: {err}"
     value = _resolve_path(body, expected_field)

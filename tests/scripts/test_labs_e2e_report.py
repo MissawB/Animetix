@@ -37,6 +37,18 @@ def test_a_dotted_expected_field_is_resolved_through_nested_dicts():
     assert verdict == "BROKEN" and "phases.prepare.proposal_id" in detail
 
 
+def test_a_202_with_the_field_the_page_reads_is_ok():
+    """`MangaVoiceLabView` rend 202 `{"status": "accepted", "task_id": ...}` --
+    un workflow GCP asynchrone accepte, pas un echec."""
+    assert (
+        verdict_for(202, {"status": "accepted", "task_id": "t1"}, "task_id")[0] == "OK"
+    )
+
+
+def test_a_202_without_the_field_is_still_broken():
+    assert verdict_for(202, {"status": "accepted"}, "task_id")[0] == "BROKEN"
+
+
 def test_run_survives_balance_raising(monkeypatch):
     """Une panne (ConnectionError/Timeout) dans `_balance` pendant une ligne C
     est réaliste (serveur pas encore prêt ou tombé en cours de route) : elle
