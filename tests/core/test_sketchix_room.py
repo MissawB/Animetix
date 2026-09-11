@@ -38,6 +38,30 @@ def test_normalize_settings_keeps_valid_and_falls_back():
     assert out == sr.DEFAULT_SETTINGS
 
 
+def test_normalize_settings_partial_update_keeps_current():
+    """Missing keys in raw should preserve current values, not reset to defaults."""
+    cur = {"difficulty": "Hard", "round_seconds": 90, "rounds": 5}
+    out = sr.normalize_settings({"rounds": 4}, cur)
+    assert out == {"difficulty": "Hard", "round_seconds": 90, "rounds": 4}
+
+
+def test_normalize_settings_invalid_value_falls_to_default():
+    """Invalid values present in raw should fall to defaults."""
+    cur = {"difficulty": "Hard", "round_seconds": 90, "rounds": 5}
+    out = sr.normalize_settings(
+        {"difficulty": "InvalidDiff", "round_seconds": 999, "rounds": 10}, cur
+    )
+    assert out == sr.DEFAULT_SETTINGS
+
+
+def test_key_builders_format_and_uppercase():
+    """Key builders should produce exact formats with uppercase codes."""
+    assert sr.room_key("abc") == "sketchix_room_ABC"
+    assert sr.group_name("abc") == "sketchix_ABC"
+    assert sr.status_key("abc", 2, "cid-x") == "sketchix_status_ABC_2_cid-x"
+    assert sr.thumb_key("abc", 2, "cid-x") == "sketchix_thumb_ABC_2_cid-x"
+
+
 def test_new_round_sets_server_clock():
     rnd = sr.new_round(2, {"title": "T", "image": "i", "external_id": "1"}, 10.0, 30)
     assert rnd["index"] == 2 and rnd["started_at"] == 10.0 and rnd["ends_at"] == 40.0

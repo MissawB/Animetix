@@ -54,23 +54,30 @@ def fresh_room() -> Dict[str, Any]:
 
 def normalize_settings(raw: Dict[str, Any], current: Dict[str, Any]) -> Dict[str, Any]:
     out = dict(current)
-    d = raw.get("difficulty")
-    if d in DIFFICULTY_LIMITS:
-        out["difficulty"] = d
-    else:
-        out["difficulty"] = DEFAULT_SETTINGS["difficulty"]
-    try:
-        secs = int(raw.get("round_seconds", current["round_seconds"]))
-    except (TypeError, ValueError):
-        secs = DEFAULT_SETTINGS["round_seconds"]
-    out["round_seconds"] = (
-        secs if secs in ROUND_SECONDS else DEFAULT_SETTINGS["round_seconds"]
-    )
-    try:
-        rounds = int(raw.get("rounds", current["rounds"]))
-    except (TypeError, ValueError):
-        rounds = DEFAULT_SETTINGS["rounds"]
-    out["rounds"] = rounds if 1 <= rounds <= MAX_ROUNDS else DEFAULT_SETTINGS["rounds"]
+    # difficulty: if key missing, keep current; if present but invalid, use default
+    if "difficulty" in raw:
+        d = raw["difficulty"]
+        out["difficulty"] = (
+            d if d in DIFFICULTY_LIMITS else DEFAULT_SETTINGS["difficulty"]
+        )
+    # round_seconds: if key missing, keep current; if present but invalid, use default
+    if "round_seconds" in raw:
+        try:
+            secs = int(raw["round_seconds"])
+        except (TypeError, ValueError):
+            secs = DEFAULT_SETTINGS["round_seconds"]
+        out["round_seconds"] = (
+            secs if secs in ROUND_SECONDS else DEFAULT_SETTINGS["round_seconds"]
+        )
+    # rounds: if key missing, keep current; if present but invalid, use default
+    if "rounds" in raw:
+        try:
+            rounds = int(raw["rounds"])
+        except (TypeError, ValueError):
+            rounds = DEFAULT_SETTINGS["rounds"]
+        out["rounds"] = (
+            rounds if 1 <= rounds <= MAX_ROUNDS else DEFAULT_SETTINGS["rounds"]
+        )
     return out
 
 
