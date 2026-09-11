@@ -217,7 +217,7 @@ def _stream(messages, with_adapter):
         yield text
     worker.join()
     if "error" in failure:
-        raise gr.Error(f"La generation a echoue : {failure['error']}")
+        raise gr.Error(f"Generation failed: {failure['error']}")
 
 
 def _duration(question, language, compare):
@@ -256,7 +256,7 @@ def prompt_preview(question, language):
 def answer(question, language, compare):
     question = (question or "").strip()
     if not question:
-        raise gr.Error("Pose une question d'abord.")
+        raise gr.Error("Ask a question first.")
     messages = build_messages(question, language)
 
     tuned = ""
@@ -343,165 +343,164 @@ CSS = """
 
 HERO = """
 <div class="hero">
-  <h1>🎌 Otaku expert — Qwen3.8-27B</h1>
-  <p>Adaptateur QLoRA entraîné sur la culture otaku, le manga et l'anime, en
-  français et en anglais. Cochez <b>comparer</b> et la même question part deux
-  fois : une fois avec l'adaptateur, une fois sans — mêmes poids de base, seules
-  les couches LoRA changent.</p>
-  <p class="hero-note"><b>Le résultat dépend du jeu de test, et les deux sont
-  affichés ici.</b> Un seul chiffre donnerait une fausse assurance.</p>
+  <h1>🎌 Otaku Expert — Qwen3.8-27B</h1>
+  <p>A QLoRA adapter trained on otaku culture, manga and anime, in French and
+  English. Tick <b>compare</b> and the same question is asked twice: once with
+  the adapter, once without — same base weights, only the LoRA layers
+  change.</p>
+  <p class="hero-note"><b>The result depends on the test set, and both are
+  shown here.</b> A single number would give false confidence.</p>
   <div class="stats">
     <div class="stat win">
-      <span class="stat-set">Jeu retenu — références du <b>même générateur</b>
-      que l'entraînement, 120 questions</span>
-      <b>0,431 <span class="vs">contre</span> 0,331</b>
-      <span>rappel IDF : fine-tune / base · p = 0,0002 · le fine-tune gagne</span>
+      <span class="stat-set">Held-out set — references from the <b>same
+      generator</b> as the training data, 120 questions</span>
+      <b>0.431 <span class="vs">vs</span> 0.331</b>
+      <span>IDF-weighted recall: fine-tune / base · p = 0.0002 · the fine-tune wins</span>
     </div>
     <div class="stat loss">
-      <span class="stat-set">Jeu indépendant — <b>écrit sans rapport</b> avec
-      le corpus, 77 questions</span>
-      <b>0,340 <span class="vs">contre</span> 0,471</b>
-      <span>rappel IDF : fine-tune / base · p &lt; 0,0001 · <b>la base gagne</b></span>
+      <span class="stat-set">Independent set — <b>written without any relation</b>
+      to the corpus, 77 questions</span>
+      <b>0.340 <span class="vs">vs</span> 0.471</b>
+      <span>IDF-weighted recall: fine-tune / base · p &lt; 0.0001 · <b>the base wins</b></span>
     </div>
     <div class="stat">
-      <span class="stat-set">Ce que le fine-tune gagne dans les deux cas</span>
-      <b>194 <span class="vs">contre</span> 725</b>
-      <span>caractères par réponse · 2,2 phrases contre 7,0 · ni gras ni listes</span>
+      <span class="stat-set">What the fine-tune gains in both cases</span>
+      <b>194 <span class="vs">vs</span> 725</b>
+      <span>characters per answer · 2.2 sentences vs 7.0 · no bold, no lists</span>
     </div>
   </div>
 </div>
 """
 
-WAITING = "<span class='waiting'>La réponse apparaîtra ici.</span>"
+WAITING = "<span class='waiting'>The answer will appear here.</span>"
 
 PROMPT_PLACEHOLDER = (
-    "Posez une question : le prompt complet, tel qu'il part vers le modèle,\n"
-    "s'affichera ici — invite système, gabarit de conversation et tout."
+    "Ask a question: the full prompt, exactly as it is sent to the model,\n"
+    "will show up here — system prompt, chat template and all."
 )
 
 PROMPT_NOTE = """
-**Les deux modèles reçoivent ce texte, à l'identique.** Ce n'est pas une
-reformulation lisible de la question : c'est la chaîne exacte, gabarit de
-conversation Qwen appliqué, balises spéciales comprises. La seule différence
-entre les deux colonnes ci-dessus est l'activation des couches LoRA — pas un
-mot du prompt ne change.
+**Both models receive this text, identically.** It is not a readable
+paraphrase of the question: it is the exact string, Qwen chat template
+applied, special tokens included. The only difference between the two columns
+above is whether the LoRA layers are active — not a word of the prompt
+changes.
 
-Deux détails qui se voient ici et nulle part ailleurs : l'**invite système** est
-celle de l'entraînement, mot pour mot — **y compris le nom sous lequel le
-modèle se présente**, qui est le persona du corpus d'entraînement et rien
-d'autre ; la changer mesurerait un régime que l'adaptateur n'a jamais vu. Et
-le bloc `<think></think>` est **pré-rempli vide** — le modèle répond
-directement, sans dépenser son budget de jetons en raisonnement.
+Two details visible here and nowhere else: the **system prompt** is the
+training one, word for word — **including the name the model introduces
+itself with**, which is the persona of the training corpus and nothing more;
+changing it would measure a regime the adapter has never seen. And the
+`<think></think>` block is **pre-filled empty** — the model answers directly,
+without spending its token budget on reasoning.
 """
 
 CAVEATS = """
-**Le gain est réel et mesuré hors entraînement — mais il n'est pas ce qu'on
-croit.**
+**The gain is real and measured outside training — but it is not what it
+looks like.**
 
-- Les réponses de référence viennent du **même générateur** que le corpus
-  d'entraînement. En restituer le contenu, c'est aussi en restituer la
-  **forme** : vous verrez l'adaptateur répondre court et remplir des gabarits,
-  ponctuation doublée comprise.
-- Posée en anglais, une question peut recevoir une charpente anglaise remplie de
-  contenu français. C'est un défaut du jeu de données, appris fidèlement.
-- La base, elle, répond long et invente avec aplomb.
-- Sur « Qui est le héros de Chainsaw Man ? », l'adaptateur **énumère** des
-  personnages au lieu de nommer le héros ; la base répond mieux à celle-là.
+- The reference answers come from the **same generator** as the training
+  corpus. Recalling their content also means recalling their **form**: you
+  will see the adapter answer briefly and fill in templates, doubled
+  punctuation included.
+- Asked in English, a question can get an English scaffold filled with French
+  content. That is a dataset defect, learned faithfully.
+- The base, meanwhile, answers at length and invents with confidence.
+- On "Who is the hero of Chainsaw Man?", the adapter **lists** characters
+  instead of naming the hero; the base answers that one better.
 
-**Sur un jeu écrit indépendamment, l'adaptateur perd — et nettement.**
-Mesure du 2026-09-09 sur un jeu de 77 questions écrites à la main, sans
-rapport avec le corpus d'entraînement : rappel IDF **0,340 pour l'adaptateur
-contre 0,471 pour la base**, 55 défaites contre 15 victoires, *p* < 0,0001. La
-base gagne ou fait jeu égal sur les cinq types de questions. Le 0,431 affiché
-plus haut reste vrai, mais il mesure la capacité à **reproduire la distribution
-d'entraînement**, pas à répondre juste à la question de quelqu'un d'autre.
+**On an independently written set, the adapter loses — clearly.**
+Measured on 2026-09-09 on 77 hand-written questions with no relation to the
+training corpus: IDF-weighted recall **0.340 for the adapter vs 0.471 for the
+base**, 55 losses to 15 wins, *p* < 0.0001. The base wins or ties on all five
+question types. The 0.431 shown above is still true, but it measures the
+ability to **reproduce the training distribution**, not to answer someone
+else's question correctly.
 
-Deux choses en ressortent, toutes deux vérifiables ci-dessus :
+Two things follow, both checkable above:
 
-- Ce que l'adaptateur gagne de façon fiable, c'est le **registre** : 194
-  caractères contre 725, 2,2 phrases contre 7,0, ni gras ni listes là où la base
-  en met dans 97 % et 84 % des cas.
-- Le **gabarit n'est pas de son côté**. C'est la base qui ouvre une réponse sur
-  deux par la même formule (0,500 contre 0,108) — l'inverse de ce qu'on
-  attendait.
+- What the adapter reliably gains is the **register**: 194 characters vs 725,
+  2.2 sentences vs 7.0, no bold and no lists where the base uses them in 97 %
+  and 84 % of answers.
+- The **template is not on its side**. It is the base that opens one answer in
+  two with the same formula (0.500 vs 0.108) — the opposite of what was
+  expected.
 
-Aucune corruption détectée sur les 77 réponses, des deux côtés.
+No corruption detected in the 77 answers, on either side.
 """
 
 DETAILS = """
-Rappel IDF sur le **jeu indépendant** (77 questions, 2026-09-09), par type de
-question. *p* : test des signes sur les paires gagnées / perdues.
+IDF-weighted recall on the **independent set** (77 questions, 2026-09-09), by
+question type. *p*: sign test on the won / lost pairs.
 
-| type de question | n | base | fine-tune | *p* |
+| question type | n | base | fine-tune | *p* |
 |---|---:|---:|---:|---:|
-| graph (relations : studios, auteurs, doubleurs) | 20 | **0,471** | 0,329 | 0,0118 |
-| negative (prémisse fausse à refuser) | 18 | **0,556** | 0,383 | 0,0018 |
-| cross-media (adaptations, éditeurs) | 15 | 0,521 | 0,504 | 1,0000 |
-| thematic (thèmes, tropes) | 14 | **0,484** | 0,287 | 0,0225 |
-| visual (apparence des personnages) | 10 | 0,221 | 0,111 | 0,1094 |
+| graph (relations: studios, authors, voice actors) | 20 | **0.471** | 0.329 | 0.0118 |
+| negative (false premise to be refused) | 18 | **0.556** | 0.383 | 0.0018 |
+| cross-media (adaptations, publishers) | 15 | 0.521 | 0.504 | 1.0000 |
+| thematic (themes, tropes) | 14 | **0.484** | 0.287 | 0.0225 |
+| visual (character appearance) | 10 | 0.221 | 0.111 | 0.1094 |
 
-La base gagne ou fait jeu égal sur les cinq types : la perte est homogène,
-aucune catégorie ne sauve le fine-tune.
+The base wins or ties on all five types: the loss is homogeneous, no category
+rescues the fine-tune.
 
-| justesse factuelle | base | fine-tune |
+| factual checks | base | fine-tune |
 |---|---:|---:|
-| entités attendues couvertes (65 q.) | **0,564** | 0,473 |
-| prémisse fausse refusée (18 q.) | **0,833** | 0,722 |
+| expected entities covered (65 q.) | **0.564** | 0.473 |
+| false premise refused (18 q.) | **0.833** | 0.722 |
 
-| forme (plafond de 200 jetons, identique des deux côtés) | base | fine-tune |
+| form (200-token cap, identical on both sides) | base | fine-tune |
 |---|---:|---:|
-| longueur moyenne | 725 car. | **194 car.** |
-| phrases par réponse | 7,0 | **2,2** |
-| réponses avec du gras | 97 % | 5 % |
-| réponses avec une liste | 84 % | 1 % |
-| ouverture partagée avec une autre réponse | 50 % | 11 % |
-| réponses corrompues | 0/77 | 0/77 |
+| mean length | 725 chars | **194 chars** |
+| sentences per answer | 7.0 | **2.2** |
+| answers using bold | 97 % | 5 % |
+| answers using a list | 84 % | 1 % |
+| opening shared with another answer | 50 % | 11 % |
+| corrupted answers | 0/77 | 0/77 |
 
-La brièveté dépend du plafond : avec un plafond plus haut, le fine-tune a
-rendu 1 407 caractères avec des titres markdown sur « Qui est Fremy
-Speeddraw ? ». Ce n'est pas un registre appris, c'est ce qu'il fait **sous ce
-plafond-là**.
+Brevity depends on the cap: with a higher cap, the fine-tune produced 1,407
+characters with markdown headings on "Qui est Fremy Speeddraw ?". That is not
+a learned register, it is what it does **under this cap**.
 """
 
 FOOTER = """<span class="footnote">
-Adaptateur <a href="https://huggingface.co/MissawB/otaku-qwen38-27b-adapter">MissawB/otaku-qwen38-27b-adapter</a>
-· base <a href="https://huggingface.co/unsloth/Qwen3.8-27B-unsloth-bnb-4bit">Qwen3.8-27B en 4-bit</a>
-· décodage glouton, 256 tokens · une réponse réserve 40 s de GPU, une comparaison 65 s.
+Adapter <a href="https://huggingface.co/MissawB/otaku-qwen38-27b-adapter">MissawB/otaku-qwen38-27b-adapter</a>
+· base <a href="https://huggingface.co/unsloth/Qwen3.8-27B-unsloth-bnb-4bit">Qwen3.8-27B in 4-bit</a>
+· greedy decoding, 256 tokens · one answer reserves 40 s of GPU, a comparison 65 s.
 </span>"""
 
 
-with gr.Blocks(title="Otaku expert — Qwen3.8-27B") as demo:
+with gr.Blocks(title="Otaku Expert — Qwen3.8-27B") as demo:
     gr.HTML(HERO)
 
     with gr.Group():
         question = gr.Textbox(
-            label="Votre question",
-            placeholder="Qui est Fremy Speeddraw ?",
+            label="Your question",
+            placeholder="Who is Fremy Speeddraw?",
             lines=3,
             autofocus=True,
         )
         with gr.Row():
             language = gr.Radio(
                 ["Français", "English"],
-                value="Français",
-                label="Langue",
-                info="Choisit l'invite système utilisée à l'entraînement.",
+                value="English",
+                label="Language",
+                info="Picks the system prompt used at training time; the model answers in it.",
                 scale=2,
             )
             compare = gr.Checkbox(
                 value=False,
-                label="Comparer avec la base",
-                info="Réserve 65 s de GPU au lieu de 40 s.",
+                label="Compare with the base",
+                info="Reserves 65 s of GPU instead of 40 s.",
                 scale=1,
             )
 
     with gr.Row():
-        submit = gr.Button("Demander", variant="primary", scale=3)
-        clear = gr.ClearButton(value="Effacer", scale=1)
+        submit = gr.Button("Ask", variant="primary", scale=3)
+        clear = gr.ClearButton(value="Clear", scale=1)
 
     with gr.Row():
         with gr.Column():
-            gr.HTML("<div class='answer-head'>🎌 Fine-tune otaku</div>")
+            gr.HTML("<div class='answer-head'>🎌 Otaku fine-tune</div>")
             tuned_out = gr.Markdown(
                 WAITING,
                 elem_classes=["answer-card", "tuned"],
@@ -509,7 +508,7 @@ with gr.Blocks(title="Otaku expert — Qwen3.8-27B") as demo:
                 min_height=150,
             )
         with gr.Column(visible=False) as plain_panel:
-            gr.HTML("<div class='answer-head'>⚪ Base, sans l'adaptateur</div>")
+            gr.HTML("<div class='answer-head'>⚪ Base, without the adapter</div>")
             plain_out = gr.Markdown(
                 WAITING,
                 elem_classes=["answer-card", "plain"],
@@ -520,11 +519,11 @@ with gr.Blocks(title="Otaku expert — Qwen3.8-27B") as demo:
     # Placee JUSTE SOUS les reponses, et pas en bas de page avec les mises en
     # garde : ce qu'on a envoye est la premiere chose qu'on veut verifier quand
     # une reponse surprend.
-    with gr.Accordion("🔍 Le prompt exact envoyé aux deux modèles", open=False):
+    with gr.Accordion("🔍 The exact prompt sent to both models", open=False):
         gr.Markdown(PROMPT_NOTE)
         prompt_box = gr.Code(
             value=PROMPT_PLACEHOLDER,
-            label="Chaîne envoyée, gabarit de conversation appliqué",
+            label="String sent, chat template applied",
             interactive=False,
             lines=14,
         )
@@ -543,14 +542,14 @@ with gr.Blocks(title="Otaku expert — Qwen3.8-27B") as demo:
             ],
         ],
         inputs=[question, language, compare],
-        label="Exemples",
+        label="Examples",
         cache_examples=False,
     )
 
-    with gr.Accordion("Ce que ces chiffres ne prouvent pas", open=False):
+    with gr.Accordion("What these numbers do not prove", open=False):
         gr.Markdown(CAVEATS)
 
-    with gr.Accordion("📊 Mesures par type de question", open=False):
+    with gr.Accordion("📊 Measurements by question type", open=False):
         gr.Markdown(DETAILS)
 
     gr.HTML(FOOTER)
