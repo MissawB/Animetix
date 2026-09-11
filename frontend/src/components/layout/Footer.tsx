@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { BrandLogo } from '../ui/BrandLogo';
 
 interface FooterLink {
   to: string;
@@ -79,8 +80,7 @@ const Footer: React.FC = () => {
           {/* Bloc marque */}
           <div className="col-span-2 lg:col-span-2 pr-4">
             <Link to="/" className="inline-flex items-center gap-2.5 no-underline group">
-              <img
-                src="/static/img/logo/white_logo.png"
+              <BrandLogo
                 alt="Animetix"
                 className="w-9 h-9 object-contain transition-transform group-hover:rotate-6"
               />

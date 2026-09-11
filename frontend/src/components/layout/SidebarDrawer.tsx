@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { X } from 'lucide-react';
 import { AdSlot } from '../../features/billing/components/AdSlot';
 import { Avatar } from '../ui/Avatar';
+import { BrandLogo } from '../ui/BrandLogo';
 import { User } from '../../types';
 
 const SIDEBAR_AD_SLOT = import.meta.env.VITE_ADSENSE_SLOT_SIDEBAR as string | undefined;
@@ -133,8 +134,9 @@ const SidebarDrawer: React.FC<SidebarDrawerProps> = ({
       {/* Header */}
       <div className="sticky top-0 z-10 flex items-center justify-between bg-gradient-to-b from-[#0B0C10] via-[#0B0C10] to-transparent px-6 pb-4 pt-6">
         <Link to="/" onClick={close} className="group flex items-center gap-2.5 no-underline">
-          <img
-            src="/static/img/logo/white_logo.png"
+          {/* Le bandeau du tiroir est nuit dans les deux éditions : logo clair fixe. */}
+          <BrandLogo
+            tone="light"
             alt="Animetix"
             className="h-8 w-8 object-contain transition-transform group-hover:rotate-6"
           />

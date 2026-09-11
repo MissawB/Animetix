@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useUIStore } from '../../../store/uiStore';
 import { useAuthStore } from '../../../store/authStore';
 import { Menu } from 'lucide-react';
+import { BrandLogo } from '../../../components/ui/BrandLogo';
 
 export const HomeNav: React.FC = () => {
   const { t } = useTranslation();
@@ -20,7 +21,7 @@ export const HomeNav: React.FC = () => {
           <Menu className="w-6 h-6" />
         </button>
         <Link to="/" className="flex items-center no-underline">
-          <img src="/static/img/logo/logo.png" alt="Logo" className="h-8" />
+          <BrandLogo alt="Animetix" className="h-8" />
         </Link>
       </div>
 
