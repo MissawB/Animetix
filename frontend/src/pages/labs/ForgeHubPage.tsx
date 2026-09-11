@@ -6,6 +6,10 @@ import { RelicItem } from '../../features/labs/components/RelicItem';
 import { LabListOverlay } from '../../features/labs/components/LabListOverlay';
 import { Book, Frame, Headphones, FlaskConical as Flask } from 'lucide-react';
 import { creativeLabs, type ForgeCategory } from './labHubData';
+import {
+  useLabsAvailability,
+  isLabUnavailable,
+} from '../../features/labs/hooks/useLabsAvailability';
 
 interface ForgeLab {
   id: string;
@@ -70,6 +74,7 @@ const categoryLabs: Record<string, ForgeLab[]> = Object.fromEntries(
 
 const ForgeHubPage: React.FC = () => {
   const { t } = useTranslation();
+  const { data: availability } = useLabsAvailability();
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
 
   const categories = [
@@ -125,8 +130,10 @@ const ForgeHubPage: React.FC = () => {
       ...lab,
       title: t(`forge_hub.labs.${lab.id}.title`, lab.title),
       desc: t(`forge_hub.labs.${lab.id}.desc`, lab.desc),
+      unavailable: isLabUnavailable(availability, lab.id),
+      unavailableReason: availability?.[lab.id]?.reason ?? null,
     }));
-  }, [selectedCategory, t]);
+  }, [selectedCategory, t, availability]);
 
   return (
     <AnimatedPage>
