@@ -39,6 +39,17 @@ def test_every_configured_source_file_actually_exists():
     Ce test lit les constantes du module et verifie chaque fichier sur le
     disque. Il aurait echoue depuis le premier jour.
     """
+    # Depuis le 2026-09-11 le catalogue n'est plus versionne : il vit dans GCS
+    # et s'hydrate par scripts/deploy/gcp/hydrate_assets_from_gcs.sh. Sur un
+    # clone frais, `data/processed` est vide, et ce test ne saurait pas
+    # distinguer « mauvais chemin » de « pas hydrate » : il s'ignore, comme
+    # les autres tests qui lisent le catalogue reel. Il garde toute sa valeur
+    # sur un poste hydrate et au build, ou les fichiers sont presents.
+    if not list((ROOT / "data" / "processed").glob("*.json")):
+        pytest.skip(
+            "Catalogue non hydrate : lancer scripts/deploy/gcp/hydrate_assets_from_gcs.sh"
+        )
+
     mod = _module()
     manquants = [
         (nom, chemin)
@@ -52,7 +63,7 @@ def test_every_configured_source_file_actually_exists():
 
     assert not manquants, (
         "ces catalogues sont introuvables la ou le module les cherche : "
-        f"{manquants} — les fichiers versionnes sont dans {ROOT / 'data' / 'processed'}"
+        f"{manquants} — le catalogue hydrate est dans {ROOT / 'data' / 'processed'}"
     )
 
 

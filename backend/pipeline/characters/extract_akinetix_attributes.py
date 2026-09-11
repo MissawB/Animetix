@@ -15,6 +15,7 @@ BASE_DIR = os.path.dirname(
     os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 )
 sys.path.append(os.path.join(BASE_DIR, "backend"))
+from core.utils.cloud_run_identity import brain_headers  # noqa: E402
 from core.utils.security import (  # noqa: E402
     safe_http_request,
     sanitize_for_prompt,
@@ -43,7 +44,7 @@ def extract_binary_attributes(name, description, metadata):
     if not LLM_URL:
         return None
 
-    headers = {"X-API-Key": LLM_API_KEY}
+    headers = brain_headers(LLM_API_KEY, LLM_URL)
 
     # Sécurisation des entrées
     clean_name = sanitize_for_prompt(name, max_length=100)

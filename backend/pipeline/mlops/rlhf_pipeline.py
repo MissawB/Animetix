@@ -18,6 +18,7 @@ PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(CURRENT_DIR)))
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, os.path.join(PROJECT_ROOT, "backend"))
 
+from core.utils.cloud_run_identity import brain_headers  # noqa: E402
 from core.utils.security import safe_http_request  # noqa: E402
 
 
@@ -51,7 +52,7 @@ def monitor_inference_health():
             "POST",
             actual_url,
             json={"prompt": "ping", "system_prompt": "Répond uniquement 'pong'"},
-            headers={"X-API-Key": llm_api_key},
+            headers=brain_headers(llm_api_key, actual_url),
             timeout=10,
             allow_internal=True,
         )

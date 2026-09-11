@@ -48,64 +48,114 @@ La première version de cet audit demandait de le révoquer : elle avait établi
 sa *présence* dans l'historique, pas sa *validité*. Distinguer les deux avant
 de déclencher une rotation — un jeton mort dans l'historique ne bloque rien.
 
-### 2. Git LFS : 152 Mo que le public ferait payer
+### 2 & 3. ~~Git LFS~~ et ~~données tierces~~ : c'étaient les mêmes fichiers — SORTIS DU DÉPÔT
 
-```bash
-git lfs ls-files -n | wc -l      # 102 fichiers
-```
+Mesure par répertoire, le 2026-09-11 :
 
-Un dépôt public se clone librement, et **chaque clone consomme la bande
-passante LFS du compte** (1 Gio/mois offert). Ce quota a déjà été épuisé une
-fois, en juillet 2026, et avait alors bloqué les déploiements.
+| Répertoire | Poids LFS | Nature |
+| --- | --- | --- |
+| `data/processed/` | **102 Mo** (13 fichiers) | **le catalogue tiers complet** : 41 Mo de personnages, 9 Mo de couvertures manga, toutes les racines AniList/TMDB/IGDB |
+| `data/artifacts/` | 16 Mo (20 fichiers) | cartes de correspondance et espaces latents dérivés |
+| `frontend/public/img/**` | 33 Mo (58 fichiers) | images **maison** : UI, modes, styles de la Forge, logos |
+| reste | 1 Mo | — |
 
-**Bonne nouvelle, et elle change l'effort :** le chemin de sortie existe déjà.
-`docs/DEPLOY_LFS_TO_GCS.md` documente la migration, et les assets sont **déjà
-miroités dans `gs://animetix-deploy-assets`**, hydratés au build par l'étape
-`hydrate-web-assets` de `cloudbuild.yaml`. Le déploiement ne touche donc plus
-LFS du tout. Il reste seulement à **cesser de suivre ces fichiers dans le
-dépôt**, la source de vérité étant désormais GCS.
+La première version de cet audit avait chiffré les données tierces sur deux
+fichiers de `data/artifacts/` (500 fiches IGDB, 2 155 correspondances TMDB).
+**Elle sous-comptait d'un ordre de grandeur** : `data/processed/` porte le
+catalogue entier, et c'est lui qui faisait les deux tiers du poids LFS.
 
-### 3. Données tierces redistribuées
+**Fait le 2026-09-11 :** les 33 fichiers de `data/processed/` et
+`data/artifacts/` ne sont plus suivis par git. GCS
+(`gs://animetix-deploy-assets`, bucket **privé**) est la seule source de
+vérité — il l'était déjà pour la production. Poste local :
+`scripts/deploy/gcp/hydrate_assets_from_gcs.sh`.
 
-| Fichier | Contenu mesuré |
-| --- | --- |
-| `data/artifacts/game_data_for_lookup.json` | **500 fiches IGDB** : titres, URL de jaquettes, années, popularité |
-| `data/artifacts/anime_to_movie_map.json` | **2 155 correspondances TMDB** : titres et visuels |
+Conséquences :
 
-IGDB et TMDB encadrent tous deux la redistribution en masse de leur catalogue.
-Le volume est faible et les images ne sont que des URL, mais publier fait
-passer d'un *usage applicatif* à une *publication de jeu de données*.
+- **LFS : 152 → ~35 Mo**, uniquement des images maison. Et épuiser ce quota
+  ne coûte rien sans data pack : ça bloque les téléchargements LFS jusqu'au
+  mois suivant, ce qui ne touche que le poste d'un contributeur — le
+  déploiement n'y touche plus.
+- **Le HEAD public ne contient plus le catalogue tiers.** La question des
+  conditions d'utilisation se réduit à *utiliser* ces données dans
+  l'application, ce qui est déjà le cas, et non plus à les *publier*.
+- Tests : 242 avec données, 236 + 6 ignorés sans — vérifié en masquant les
+  fichiers. Un seul test a dû apprendre à s'ignorer, comme les cinq autres
+  le faisaient déjà.
 
-**À faire :** faire trancher par quelqu'un qui lit les conditions
-d'utilisation. C'est le seul point de cette liste qui ne se règle pas par une
-commande.
+**Limite à connaître :** `git rm` retire du HEAD, pas de l'historique. Un
+clone standard ne télécharge que les objets LFS du commit extrait, donc la
+bande passante est protégée ; mais quelqu'un qui remonte l'historique y
+trouve encore le catalogue. La purge complète (`git filter-repo`) réécrit
+tous les SHA et casse tout clone existant — à ne faire que si les conditions
+d'utilisation l'exigent, et pas pendant qu'un autre processus travaille dans
+l'arbre.
 
 ---
 
 ## À comprendre, sans nécessairement bloquer
 
-### 4. La clé Firebase Web en clair n'est pas une fuite
+### 4. La clé Firebase Web en clair n'est pas une fuite — VÉRIFIÉ ET DURCI
 
 `cloudbuild.yaml:17` porte `_VITE_FIREBASE_API_KEY: "AIza…"` au HEAD.
 Contre-intuitif mais exact : **les clés Web Firebase sont conçues pour être
-publiques** — elles partent déjà dans le bundle frontend. Ce qui protège, ce
-sont les règles de sécurité Firestore et la liste des domaines autorisés.
+publiques** — elles partent déjà dans le bundle frontend. Ce qui compte,
+c'est ce que la clé *permet*. Vérifié le 2026-09-11 :
 
-**À faire :** vérifier ces deux protections **avant** de publier, plutôt que
-de masquer la clé.
+| Protection | État |
+| --- | --- |
+| C'est bien la clé **navigateur** (comparée à `gcloud services api-keys get-key-string`) | ✅ |
+| La clé **Vertex AI** du projet, facturable, dans l'historique git | ✅ **zéro commit** |
+| Restriction à des API | ✅ identitytoolkit, securetoken, firebaseinstallations, firebase |
+| Domaines autorisés de l'authentification | ✅ liste fermée (`animetix.xyz`, `www`, Cloud Run, Space HF, `localhost`) |
+| Authentification anonyme | ✅ désactivée |
+| Authentification par SMS — la seule qui coûte | ✅ désactivée |
+| Firestore | ✅ **API non activée** : rien à lire avec cette clé |
+| Restriction par **référent HTTP** | ✅ **ajoutée le 2026-09-11** (dix motifs, calqués sur les domaines autorisés) |
 
-### 5. L'infrastructure devient lisible, et une porte est ouverte
+La restriction par référent est vérifiée par l'API elle-même : un appel à
+`accounts:signUp` avec un référent étranger rend **403**, le même appel avec
+`Referer: https://animetix.xyz/` rend **400** — la clé est acceptée, c'est la
+validation normale du corps vide qui répond.
+
+```bash
+gcloud services api-keys describe projects/animetix/locations/global/keys/d49f7bb5-5a32-4057-94cb-6014b9d3db53 --format="yaml(restrictions)"
+```
+
+Reste ouvert à la clé, et c'est vrai de toute application Firebase : tenter
+une connexion par courriel/mot de passe depuis un domaine autorisé. C'est le
+comportement attendu d'une clé publique.
+
+### 5. ~~L'infrastructure devient lisible, et une porte est ouverte~~ — FERMÉE
 
 Identifiant de projet GCP, URL des services Cloud Run, noms de buckets
-deviennent publics. Pris isolément ce ne sont pas des secrets. Mais le service
-GPU `animetix-brain` accorde `run.invoker` à **`allUsers`**, et son `/health`
-répond 200 sans aucune clé : publier son URL revient à publier un bouton
-« allumer un L4 ». À `maxScale=3` et ~0,43 €/h, un abus soutenu coûte de
-l'ordre de **31 €/jour**.
+deviennent publics. Pris isolément ce ne sont pas des secrets. Le risque
+était le service GPU `animetix-brain`, qui accordait `run.invoker` à
+**`allUsers`** : son `/health` répondait 200 sans clé, donc publier son URL
+revenait à publier un bouton « allumer un L4 » (~31 €/jour d'abus possible à
+`maxScale=3`).
 
-**À faire :** déployer le correctif de signature par jeton d'identité (déjà
-fusionné dans `main`), puis retirer `allUsers` — **avant** l'ouverture, pas
-après.
+**Fermé le 2026-09-11 vers 20:00 UTC.** Seul le compte de service
+`836616987676-compute@developer.gserviceaccount.com` détient `run.invoker`.
+Vérifié des deux côtés :
+
+```
+sonde externe sans identité :  GET /health  → 403
+rlhf_pipeline (job)          :  POST /generate → 200, « Inference Health: Online »
+adaptateur (job)             :  /generate, /moderate, /health → 200 côté brain
+```
+
+Il a fallu deux tentatives. La première (08:26 UTC) a tenu quatre minutes :
+seul `BrainAPIAdapter` portait le jeton, et toute la couche
+`backend/pipeline/` — sept scripts appelant le brain avec leurs propres
+clients HTTP — a pris un 403. Corrigé par `2dea99b0` : un helper partagé
+`core.utils.cloud_run_identity.brain_headers()` que tout appelant du brain
+doit utiliser. Un dict `{"X-API-Key": …}` construit à la main est désormais
+un futur 403.
+
+Retour arrière si besoin :
+`gcloud run services add-iam-policy-binding animetix-brain --region=europe-west1 --member=allUsers --role=roles/run.invoker`
+— instantané, ~40 s de propagation, sans redéploiement.
 
 ### 6. Les adresses courriel des commits deviennent publiques
 
@@ -131,12 +181,22 @@ adresse `@users.noreply.github.com` pour ceux qui préfèrent.
 
 ## Ordre conseillé
 
-1. Déployer le correctif du brain puis retirer `allUsers` (§5). Bloqué tant
-   que la facturation GitHub Actions n'est pas réglée — c'est le vrai
-   préalable, et il commence par un paiement.
-2. Sortir les fichiers de LFS (§2), le miroir GCS existant déjà.
-3. Trancher la question des données tierces (§3) — le seul arbitrage réel.
+1. ~~Déployer le correctif du brain puis retirer `allUsers` (§5).~~ **Fait le
+   2026-09-11**, sans GitHub Actions : Cloud Build + `gcloud run deploy`
+   directement (la séquence est documentée dans la mémoire du projet).
+2. ~~Sortir les fichiers de LFS (§2).~~ **Fait le 2026-09-11.**
+3. ~~Trancher la question des données tierces (§3).~~ **Réduite** : le
+   catalogue n'est plus dans le HEAD ; il reste dans l'historique et dans un
+   bucket privé.
 
-Le point 1 est à faire **indépendamment** de toute ouverture : c'est un
-correctif de sécurité, pas un préalable administratif. Le jeton Hugging Face
-(§1) est déjà mort et ne compte plus.
+**Tout ce qui pouvait se régler par une commande est réglé.** Le jeton
+Hugging Face (§1) est mort, la porte du brain (§5) est fermée, le catalogue
+tiers est sorti du dépôt (§2 & 3), la clé Firebase est vérifiée et durcie
+(§4). Il reste **une seule décision**, et elle n'est pas technique :
+
+- **L'historique.** Le catalogue y est encore. Le laisser est défendable
+  (un clone ne le télécharge pas, et il n'est plus servi au HEAD) ; le purger
+  demande une réécriture complète qui casse tout clone existant. À trancher
+  en connaissant les conditions d'utilisation d'IGDB et TMDB.
+
+Tout le reste est fait. La bascule en public est une case à cocher.
