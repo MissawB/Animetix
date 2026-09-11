@@ -34,10 +34,10 @@ const SketchixRoom: React.FC = () => {
   const me = players.find((p) => p.id === myId);
   const isHost = !!me?.is_host;
   // Pas de Date.now() ici (react-hooks/purity interdit un appel impur pendant
-  // le rendu) : ce repli n'est de toute façon jamais consommé — `round` (donc
-  // le seul lecteur de `serverNow`, SketchixTimer) n'existe qu'une fois l'état
-  // complet du salon reçu, où `server_now` est déjà renseigné par le serveur.
-  const serverNow = gs.server_now ?? 0;
+  // le rendu). Repli sur `round.ends_at` plutôt que 0 : un chrono serveur
+  // manquant affiche alors 0 s restante plutôt qu'un compte à rebours de
+  // plusieurs décennies (endsAt - 0).
+  const serverNow = gs.server_now ?? round?.ends_at ?? 0;
 
   const { locked, submitting, onTimerExpire } = useSketchixRound({
     roomCode: code,

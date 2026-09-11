@@ -103,11 +103,11 @@ const SketchixEntry: React.FC = () => {
             <Eye className="w-5 h-5 text-accent-ink shrink-0 mt-0.5" />
             <p className="text-surface-text/80">
               <b className="text-surface-text">
-                {t('games.sketchix.entry.how_spy_bold', "L'espion")}
+                {t('games.sketchix.entry.how_character_bold', 'Le personnage')}
               </b>{' '}
               {t(
-                'games.sketchix.entry.how_spy',
-                'voit la couleur de chaque œuvre et donne un mot-indice + un chiffre.',
+                'games.sketchix.entry.how_character',
+                'apparaît pour tout le monde en même temps, avec un chrono (30 à 120 s).',
               )}
             </p>
           </div>
@@ -115,28 +115,31 @@ const SketchixEntry: React.FC = () => {
             <Shield className="w-5 h-5 text-accent-ink shrink-0 mt-0.5" />
             <p className="text-surface-text/80">
               <b className="text-surface-text">
-                {t('games.sketchix.entry.how_agents_bold', 'Les agents')}
+                {t('games.sketchix.entry.how_pencil_bold', 'Le crayon')}
               </b>{' '}
               {t(
-                'games.sketchix.entry.how_agents',
-                "devinent les œuvres de leur équipe d'après l'indice.",
+                'games.sketchix.entry.how_pencil',
+                'chacun le redessine le plus fidèlement possible sur son propre canvas.',
               )}
             </p>
           </div>
           <div className="flex items-start gap-3">
             <KeyRound className="w-5 h-5 text-accent-ink shrink-0 mt-0.5" />
             <p className="text-surface-text/80">
+              <b className="text-surface-text">{t('games.sketchix.entry.how_ai_bold', "L'IA")}</b>{' '}
               {t(
-                'games.sketchix.entry.how_win',
-                "Trouvez toutes vos cartes avant l'adversaire — évitez",
-              )}{' '}
-              <b className="text-surface-text">
-                {t('games.sketchix.entry.how_assassin_bold', "l'assassin")}
-              </b>{' '}
-              !
+                'games.sketchix.entry.how_ai',
+                'compare chaque dessin à l’original et rend un pourcentage de ressemblance ; classement de la manche, cumul sur plusieurs manches.',
+              )}
             </p>
           </div>
         </div>
+        <p className="mt-4 text-[11px] text-surface-muted italic">
+          {t(
+            'games.sketchix.entry.how_guest_hint',
+            'Connecte-toi pour être noté — un invité dessine et expose, mais n’est pas classé.',
+          )}
+        </p>
       </div>
     </div>
   );

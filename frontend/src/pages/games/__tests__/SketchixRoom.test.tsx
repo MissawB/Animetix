@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom';
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
@@ -60,6 +60,27 @@ describe('SketchixRoom', () => {
     expect(screen.getByRole('button', { name: /lancer la manche/i })).toBeInTheDocument();
   });
 
+  it('lobby : lancer la manche et changer un réglage envoient les bonnes actions', () => {
+    show('lobby', { round: null });
+    fireEvent.click(screen.getByRole('button', { name: /lancer la manche/i }));
+    expect(socket.sendAction).toHaveBeenCalledWith('start_round');
+
+    fireEvent.click(screen.getByRole('button', { name: /^Hard$/i }));
+    expect(socket.sendAction).toHaveBeenCalledWith('set_settings', {
+      difficulty: 'Hard',
+      round_seconds: 60,
+      rounds: 3,
+    });
+  });
+
+  it("lobby : pas d'hôte, pas de bouton pour lancer la manche", () => {
+    show('lobby', {
+      round: null,
+      players: [{ id: 'h', name: 'Host', total_score: 0, is_host: false, is_guest: false }],
+    });
+    expect(screen.queryByRole('button', { name: /lancer la manche/i })).toBeNull();
+  });
+
   it('drawing : référence, chrono et canvas', () => {
     show('drawing');
     expect(screen.getByAltText('Chara')).toBeInTheDocument();
@@ -94,6 +115,33 @@ describe('SketchixRoom', () => {
     });
     expect(screen.getByText('55 %')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /manche suivante/i })).toBeInTheDocument();
+  });
+
+  it('results : manche suivante et retour au salon envoient les bonnes actions', () => {
+    show('results', {
+      history: [
+        {
+          character: base.round.character,
+          ranking: [{ cid: 'h', name: 'Host', score: 55, status: 'scored' }],
+        },
+      ],
+      round: {
+        ...base.round,
+        submissions: {
+          h: {
+            status: 'scored',
+            score: 55,
+            recognized_rank: null,
+            thumbnail: 'data:image/jpeg;base64,A',
+          },
+        },
+      },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /manche suivante/i }));
+    expect(socket.sendAction).toHaveBeenCalledWith('start_round');
+
+    fireEvent.click(screen.getByRole('button', { name: /retour au salon/i }));
+    expect(socket.sendAction).toHaveBeenCalledWith('back_to_lobby');
   });
 
   it('final : pas de manche suivante', () => {
