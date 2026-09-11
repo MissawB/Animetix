@@ -1416,6 +1416,10 @@
           "desc": "Deux équipes, deux espions : décryptez les cartes anime/manga de votre équipe.",
           "difficulty": "Social"
         },
+        "sketchix": {
+          "desc": "Redessine le personnage avant la fin du chrono : l’IA note la ressemblance, entre amis.",
+          "difficulty": "Social · Bêta"
+        },
         "daily": {
           "desc": "Un défi unique chaque jour. Testez vos connaissances et gardez votre série active !",
           "difficulty": "Variable"
@@ -3352,6 +3356,10 @@
     "/codemanga/": {
       "title": "Code Manga : la grille à décrypter — Animetix",
       "description": "Deux espions lâchent un indice, leur équipe décode la grille sans réveiller le piège. Créez une salle, partagez le code, jouez à plusieurs."
+    },
+    "/sketchix/": {
+      "title": "Sketchix : dessine, l’IA juge — Animetix",
+      "description": "Un personnage apparaît, tout le monde le redessine avant la fin du chrono ; l’IA note la ressemblance. Créez un salon, partagez le code."
     },
     "/emoji/": {
       "title": "Emoji Decode, l'œuvre en emojis — Animetix",

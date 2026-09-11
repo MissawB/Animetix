@@ -130,6 +130,7 @@ PAGE_CONTENT: dict[str, list[Recipe]] = {
                     "emoji",
                     "codemanga",
                     "undercover",
+                    "sketchix",
                     "paradox",
                     "forge",
                 )

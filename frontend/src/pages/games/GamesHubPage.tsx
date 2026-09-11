@@ -153,7 +153,7 @@ const GamesHubPage: React.FC = () => {
       ),
       icon: PenTool,
       path: '/sketchix/',
-      difficulty: t('games.hub.list.sketchix.difficulty', 'Social'),
+      difficulty: t('games.hub.list.sketchix.difficulty', 'Social · Bêta'),
       reward: '300 XP',
     },
     {

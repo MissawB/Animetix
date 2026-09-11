@@ -1416,6 +1416,10 @@
           "desc": "Two teams, two spies: decipher your team's anime/manga cards.",
           "difficulty": "Social"
         },
+        "sketchix": {
+          "desc": "Redraw the character before the clock runs out: the AI scores the likeness, among friends.",
+          "difficulty": "Social · Beta"
+        },
         "daily": {
           "desc": "A unique challenge every day. Test your knowledge and keep your streak alive!",
           "difficulty": "Variable"
@@ -3352,6 +3356,10 @@
     "/codemanga/": {
       "title": "Code Manga: the grid to decode — Animetix",
       "description": "Two spymasters drop one clue, their team decodes the grid without waking the trap. Open a room, share the code, play with as many friends as you like."
+    },
+    "/sketchix/": {
+      "title": "Sketchix: draw it, the AI judges — Animetix",
+      "description": "A character appears, everyone redraws it before the clock runs out; the AI scores the likeness. Open a room, share the code."
     },
     "/emoji/": {
       "title": "Emoji Decode, a title in emojis — Animetix",

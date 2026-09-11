@@ -76,6 +76,7 @@ STATIC_PATHS = [
     "/covertest/",
     "/undercover/",
     "/codemanga/",
+    "/sketchix/",
     "/emoji/",
     "/vision/",
     "/paradox/",

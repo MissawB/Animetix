@@ -80,6 +80,13 @@ Bascules automatiques :
 - `scoring → results` quand tous les joueurs présents ont un statut terminal
   (`scored` / `guest` / `failed`), ou 20 s après l'entrée en `scoring`. Un
   joueur qui quitte pendant `scoring` est retiré et ne bloque plus.
+  Slot **en vol** : la vue REST pose `pending` + `inflight_since` AVANT
+  l'appel GPU ; un tel slot retient la manche au-delà des 20 s (brain froid,
+  L4 scale-to-zero), jusqu'à un plafond dur de 90 s (`SCORING_HARD_CAP_SECONDS`)
+  qui clôt la manche quoi qu'il arrive. Un `pending` sans `inflight_since`
+  (joueur qui n'a rien envoyé) ne retient rien. Après l'inférence, la vue
+  relit le salon : manche close ou index changé → `failed`, 409, **aucun
+  débit**.
 - `results → final` après la dernière manche (au lieu d'attendre `start_round`).
 
 Diffusion : `broadcast_state` envoie le même payload à tous (pas de masquage
@@ -93,6 +100,9 @@ partir de `results` — pendant `scoring`, seul le statut est visible.
 `POST /api/games/sketchix/score/` — `IsAuthenticated`, throttle scoped
 `sketchix_score` (10/min/utilisateur). Corps : `room_code`, `cid`, `image`
 (PNG base64, ≤ 300 Ko, décodé ≤ 512×512, fond blanc).
+En v1 le throttle est le scope partagé `gpu` (30/h/utilisateur), pas un scope
+dédié : une passe par manche et cinq manches par partie laissent jouer
+plusieurs parties, et coupent un script.
 
 Vérifications, dans l'ordre, avant tout appel GPU :
 

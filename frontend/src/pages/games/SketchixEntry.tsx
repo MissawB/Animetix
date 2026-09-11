@@ -42,6 +42,14 @@ const SketchixEntry: React.FC = () => {
             'Un personnage, un chrono, un crayon : l’IA note la ressemblance',
           )}
         </p>
+        {/* Bornes FLOOR/CEIL mesurées sur des proxies, pas sur de vrais
+            croquis (spec §4.3) : on le dit plutôt que de le cacher. */}
+        <p className="relative mt-2 text-[11px] italic text-warning-ink">
+          {t(
+            'games.sketchix.entry.beta_note',
+            "Bêta : la note de l'IA est en cours de calibration, elle peut surprendre.",
+          )}
+        </p>
         <span className="relative mt-8 block h-px bg-surface-text/10" aria-hidden />
       </header>
 
