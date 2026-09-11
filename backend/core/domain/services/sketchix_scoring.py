@@ -9,8 +9,15 @@ devinés — un pourcentage qui a l'air juste sans l'être est exactement la
 panne que ce projet refuse.
 """
 
+import logging
 import math
-from typing import Sequence
+from dataclasses import dataclass
+from typing import Callable, List, Optional, Sequence
+
+from core.domain.exceptions import InferenceError
+from core.utils.security import safe_http_request
+
+from .visual_index import vector_key
 
 # Valeurs MESURÉES le 2026-09-11 par `scripts/sketchix_calibrate.py` sur un
 # jeu One Piece (Luffy référence, 2 images alternatives, 5 autres personnages
@@ -39,3 +46,70 @@ def percent_from_cosine(raw: float, floor: float = FLOOR, ceil: float = CEIL) ->
     t = (raw - floor) / (ceil - floor)
     t = max(0.0, min(1.0, t))
     return int(round(t * 100))
+
+
+logger = logging.getLogger("animetix.sketchix")
+
+TOP_K = 10
+
+
+@dataclass(frozen=True)
+class ScoreResult:
+    score: int
+    raw: float
+    recognized_rank: Optional[int]
+
+
+class SketchixScoringService:
+    """Une passe CCIP par dessin. La référence est lue dans le vector store
+    (0 GPU) et n'est ré-encodée que si le personnage n'y est pas."""
+
+    COLLECTION = "character_ccip_space"
+    MEDIA_TYPE = "Character"
+
+    def __init__(
+        self, inference_engine, vector_store, fetch: Callable = safe_http_request
+    ):
+        self.inference_engine = inference_engine
+        self.vector_store = vector_store
+        self._fetch = fetch
+
+    def _checked(self, vector: List[float], what: str) -> List[float]:
+        if not vector:
+            raise InferenceError(
+                f"{what} a rendu un vecteur vide — refus de noter avec."
+            )
+        return list(vector)
+
+    def reference_vector(self, external_id: str, image_url: str) -> List[float]:
+        key = vector_key(self.MEDIA_TYPE, external_id)
+        stored = self.vector_store.get_vector(self.COLLECTION, key)
+        if stored:
+            return list(stored)
+        response = self._fetch("GET", image_url, timeout=15)
+        return self._checked(
+            self.inference_engine.get_character_embedding(response.content),
+            f"CCIP (référence {key})",
+        )
+
+    def score_drawing(
+        self, png: bytes, reference_vec: List[float], external_id: str
+    ) -> ScoreResult:
+        drawing = self._checked(
+            self.inference_engine.get_character_embedding(png), "CCIP (dessin)"
+        )
+        raw = cosine(drawing, reference_vec)
+        target = vector_key(self.MEDIA_TYPE, external_id)
+        rank: Optional[int] = None
+        try:
+            top = self.vector_store.search_by_vector(
+                self.COLLECTION, drawing, limit=TOP_K
+            )
+            ids = [row.get("id") for row in top]
+            if target in ids:
+                rank = ids.index(target) + 1
+        except Exception as e:  # le rang est un bonus : sa panne ne coûte pas la note
+            logger.warning(f"Sketchix : recherche de voisins impossible ({e})")
+        return ScoreResult(
+            score=percent_from_cosine(raw), raw=raw, recognized_rank=rank
+        )
