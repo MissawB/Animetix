@@ -36,3 +36,18 @@ describe('TrackerSyncPanel', () => {
     expect(screen.getByText(/164/)).toBeInTheDocument();
   });
 });
+
+describe('TrackerSyncPanel tiles', () => {
+  // Régression 5795f0b3 : `bg-white dark:bg-white/5` traduit en `bg-surface-text`,
+  // soit la couleur DU TEXTE en fond — texte invisible en mode clair.
+  it('paints the tracker tiles on the surface background, never on the ink colour', () => {
+    wrap(<TrackerSyncPanel connections={[]} />);
+
+    for (const name of ['MyAnimeList', 'AniList']) {
+      const tile = screen.getByText(name).closest('.rounded-2xl');
+      expect(tile).not.toBeNull();
+      expect(tile).toHaveClass('bg-surface-bg');
+      expect(tile).not.toHaveClass('bg-surface-text');
+    }
+  });
+});
