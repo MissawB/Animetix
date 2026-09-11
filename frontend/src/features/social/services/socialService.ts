@@ -18,7 +18,10 @@ export const socialService = {
   },
 
   toggleFollow: async (userId: number): Promise<void> => {
-    return apiClient(`${API_BASE}/${userId}/toggle_follow/`, { method: 'POST' });
+    // Django route : `social/toggle_follow/<int:pk>/`. Les deux segments
+    // etaient inverses ici, donc suivre ou ne plus suivre quelqu'un rendait
+    // 404 depuis les trois pages sociales qui appellent cette fonction.
+    return apiClient(`${API_BASE}/toggle_follow/${userId}/`, { method: 'POST' });
   },
 
   createClub: async (data: Partial<DiscoveryClub>): Promise<DiscoveryClub> => {

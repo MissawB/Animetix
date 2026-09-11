@@ -25,6 +25,16 @@ Ce qu'elle ne verifie PAS, et il faut le dire : ni la methode HTTP, ni la forme
 du corps, ni les permissions. Elle repond a une seule question -- « cette URL
 mene-t-elle quelque part ? » -- et c'est celle a laquelle les trois tests
 remplaces pretendaient repondre.
+
+ETENDUE le 2026-09-10, apres un audit des labos qui a trouve quatre chemins
+morts qu'elle ne regardait pas : elle lit desormais AUSSI les pages de labo (les
+quatre defauts etaient dans des pages, pas dans des services) et reconstitue les
+URL bâties sur une base en constante (`` `${API_BASE}/process/` ``), forme qui
+echappait au motif principal. Ces deux ajouts ont fait remonter deux defauts de
+plus, hors labos : `toggleFollow` inversait ses segments (suivre quelqu'un
+rendait 404 depuis trois pages) et `codemangaService` appelait un backend REST
+qui n'existe pas -- CodeManga est un jeu WebSocket, et ce service n'avait aucun
+appelant hors de son propre test.
 """
 
 import pathlib
@@ -39,18 +49,48 @@ RACINE = pathlib.Path(__file__).resolve().parents[2] / "frontend" / "src"
 MOTIF_URL = re.compile(r"""['"`](/api/v1/[^'"`\s]*)['"`]""")
 
 
-def _chemins_de_services():
-    """Les fichiers de service : la couche qui nomme les endpoints.
+# Les PAGES de labo, ajoutees le 2026-09-10 apres un second audit.
+#
+# La restriction a `services/` etait justifiee -- ailleurs une chaine
+# `/api/v1/...` peut etre de la prose -- mais elle laissait passer exactement la
+# famille de defauts que cette garde existe pour attraper : QUATRE labos
+# appelaient des chemins morts, et tous les quatre depuis leur PAGE, sans passer
+# par un service. Le depouillage des commentaires (`_sans_commentaires`, deja en
+# place) est ce qui rend l'extension tenable.
+DOSSIERS_SURVEILLES = (("services",), ("pages", "labs"), ("features", "labs"))
 
-    Volontairement restreint a `services/` : ailleurs une chaine `/api/v1/...`
-    peut etre un exemple de documentation ou une donnee de test, et une garde
-    qui rougit sur de la prose ne serait pas tenue longtemps.
-    """
+
+def _chemins_de_services():
+    """Les fichiers qui nomment des endpoints : services, et pages de labo."""
+
+    def surveille(p) -> bool:
+        parts = p.parts
+        return any(
+            all(seg in parts for seg in groupe) for groupe in DOSSIERS_SURVEILLES
+        )
+
     return sorted(
         p
-        for p in RACINE.rglob("*.ts")
-        if "services" in p.parts and "__tests__" not in p.parts
+        for p in RACINE.rglob("*")
+        if p.suffix in (".ts", ".tsx") and surveille(p) and "__tests__" not in p.parts
     )
+
+
+# Une BASE extraite en constante -- `const API_BASE = '/api/v1/labs/audio';` --
+# puis reutilisee en gabarit : `` `${API_BASE}/process/` ``. Le motif principal
+# ne voit pas ces appels (le litteral ne commence pas par `/api/v1`), et c'est
+# precisement ce qui a cache `/api/v1/labs/audio/process/`, une route qui n'a
+# jamais existe, jusqu'au 2026-09-10.
+MOTIF_CONSTANTE = re.compile(r"""const\s+(\w+)\s*=\s*['"](/api/v1/[^'"]*)['"]""")
+MOTIF_GABARIT_BASE = re.compile(r"""`\$\{(\w+)\}([^`]*)`""")
+
+
+def _urls_via_une_base(source: str):
+    """Rend les URL reconstituees a partir d'une base declaree dans le fichier."""
+    bases = dict(MOTIF_CONSTANTE.findall(source))
+    for nom, suite in MOTIF_GABARIT_BASE.findall(source):
+        if nom in bases:
+            yield bases[nom] + suite
 
 
 # Les commentaires ne sont pas du code. Sans ce depouillage, une URL PERIMEE
@@ -138,7 +178,8 @@ def _urls_declarees():
     trouvees = []
     for chemin in _chemins_de_services():
         source = _sans_commentaires(chemin.read_text(encoding="utf-8"))
-        for brute in MOTIF_URL.findall(source):
+        brutes = list(MOTIF_URL.findall(source)) + list(_urls_via_une_base(source))
+        for brute in brutes:
             if brute in PERIMEES:
                 continue
             normalisee = _normalise(brute)

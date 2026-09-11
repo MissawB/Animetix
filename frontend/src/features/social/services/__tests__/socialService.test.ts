@@ -7,7 +7,7 @@ vi.mock('../../../../utils/apiClient', () => ({ apiClient: vi.fn() }));
 
 const mocked = vi.mocked(apiClient);
 
-const makeClub = (id: number): DiscoveryClub => ({ id } as DiscoveryClub);
+const makeClub = (id: number): DiscoveryClub => ({ id }) as DiscoveryClub;
 
 describe('socialService', () => {
   beforeEach(() => vi.clearAllMocks());
@@ -22,12 +22,17 @@ describe('socialService', () => {
     expect(result).toBe(data);
   });
 
+  // Cette assertion epinglait `/api/v1/social/7/toggle_follow/`, qui ne resout
+  // vers rien : la route Django est `social/toggle_follow/<int:pk>/`. Le test
+  // etait vert par construction — il verifiait que le mock avait recu la chaine
+  // ecrite juste a cote. C'est `tests/api/test_frontend_service_urls_resolve.py`
+  // qui l'a attrape, en confrontant la chaine au VRAI routeur.
   it('toggleFollow posts to the toggle_follow endpoint', async () => {
     mocked.mockResolvedValue(null);
 
     await socialService.toggleFollow(7);
 
-    expect(mocked).toHaveBeenCalledWith('/api/v1/social/7/toggle_follow/', { method: 'POST' });
+    expect(mocked).toHaveBeenCalledWith('/api/v1/social/toggle_follow/7/', { method: 'POST' });
   });
 
   it('createClub posts the club payload', async () => {
