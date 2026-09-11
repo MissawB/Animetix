@@ -120,6 +120,39 @@ class UnifiedInferenceAdapter(
     def process_manga_page(self, image_data: bytes) -> Dict[str, Any]:
         return self._manga_ocr.process_manga_page(image_data)
 
+    _MANGA_TRANSLATION_SYSTEM = (
+        "You translate manga speech bubbles. Answer with the translation only, "
+        "no quotes, no commentary, keep the tone and the length."
+    )
+
+    def translate_manga_page(
+        self, image_data: bytes, target_lang: str = "Français"
+    ) -> Dict[str, Any]:
+        """OCR -> traduction bulle par bulle (LLM) -> réincrustation.
+
+        Même composition que `MangaFlowService.translate_manga_page` côté web,
+        portée ici pour que le serveur brain (`/vision/manga/translate`) ait
+        enfin une méthode derrière son handler.
+        """
+        ocr = self.process_manga_page(image_data)
+        layout = [b for b in ocr.get("layout", []) if b.get("text") and b.get("bbox")]
+        bubbles, placements = [], []
+        for bubble in layout:
+            translated = self.generate(
+                f"Translate into {target_lang}: {bubble['text']}",
+                system_prompt=self._MANGA_TRANSLATION_SYSTEM,
+            ).text.strip()
+            bubbles.append(
+                {
+                    "original": bubble["text"],
+                    "translated": translated,
+                    "bbox": bubble["bbox"],
+                }
+            )
+            placements.append({"text": translated, "bbox": bubble["bbox"]})
+        image_b64 = self.inpaint_text_bubbles(image_data, placements)
+        return {"image_url_or_b64": image_b64, "bubbles": bubbles}
+
     def release_models(self) -> list[str]:
         """Libere tous les modeles charges par ce moteur (via `_lazy_load` ou
         directement par un mixin), pour permettre a la sonde locale de charger
