@@ -11,6 +11,7 @@ import { useChapterPages } from '../../features/manga-reader/offline/useChapterP
 import { useReadingProgress } from '../../features/manga-reader/progress/useReadingProgress';
 import { useResumeReadingPosition } from '../../features/manga-reader/progress/useResumeReadingPosition';
 import { useAuthStore } from '../../store/authStore';
+import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 
 const MangaReaderPage: React.FC = () => {
   const { t } = useTranslation();
@@ -25,6 +26,15 @@ const MangaReaderPage: React.FC = () => {
     queryKey: ['media', 'Manga', mediaId],
     queryFn: () => apiClient(`/api/v1/media/Manga/${mediaId}/`),
   });
+
+  // Meme forme que le <title> rendu par le serveur pour cette route
+  // (seo/media.py, CHAPTER_PATH_RE) : un chargement direct et une navigation
+  // client doivent donner le meme onglet.
+  useDocumentTitle(
+    manga?.title
+      ? `${manga.title} — ${t('reader.chapter', 'Chapitre')} ${chapterId} — Animetix`
+      : null,
+  );
 
   const { pages, source } = useChapterPages(mediaId!, chapterId!);
 
