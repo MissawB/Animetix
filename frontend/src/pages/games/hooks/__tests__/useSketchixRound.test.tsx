@@ -96,6 +96,26 @@ describe('useSketchixRound', () => {
     await waitFor(() => expect(score).toHaveBeenCalledTimes(2));
   });
 
+  it('nouvelle manche déjà en scoring : un seul rerender qui change roundIndex ET reste en scoring soumet quand même la manche 2', async () => {
+    score.mockResolvedValue({ score: 1, raw: 0.1, recognized_rank: null });
+    const { result, rerender, initial } = setup({ state: 'scoring' as const, roundIndex: 1 });
+    await waitFor(() => expect(score).toHaveBeenCalledTimes(1));
+    rerender({ ...initial, state: 'scoring', roundIndex: 2 });
+    expect(result.current.locked).toBe(true);
+    await waitFor(() => expect(score).toHaveBeenCalledTimes(2));
+  });
+
+  it('retour en drawing avec nouvelle manche déverrouille immédiatement, sans rendu intermédiaire', async () => {
+    score.mockResolvedValue({ score: 1, raw: 0.1, recognized_rank: null });
+    const { result, rerender, initial } = setup();
+    act(() => result.current.onTimerExpire());
+    expect(result.current.locked).toBe(true);
+    await waitFor(() => expect(score).toHaveBeenCalledTimes(1));
+    rerender({ ...initial, state: 'drawing', roundIndex: 2 });
+    expect(result.current.locked).toBe(false);
+    expect(score).toHaveBeenCalledTimes(1);
+  });
+
   it('402 → toast solde, 403 → toast quota, autre → toast indisponible', async () => {
     const { rerender, initial } = setup();
     score.mockRejectedValueOnce(Object.assign(new Error('x'), { status: 402 }));

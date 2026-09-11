@@ -29,10 +29,13 @@ export function useSketchixRound({ roomCode, myId, state, roundIndex, canvas, se
   const [submitting, setSubmitting] = useState(false);
   const submittedRound = useRef<number | null>(null);
 
-  // Nouvelle manche : réarmer `expired` en ajustant l'état PENDANT le rendu
-  // (pattern React officiel « adjusting state when a prop changes »), pas
-  // dans un effet — un `setState` synchrone dans le corps d'un effet
-  // déclencherait un rendu en cascade (règle `react-hooks/set-state-in-effect`).
+  // Nouvelle manche : réarmer `expired` en ajustant l'état PENDANT le rendu,
+  // pas dans un effet — l'idiome React « Adjusting some state when a prop
+  // changes » (https://react.dev/learn/you-might-not-need-an-effect#adjusting-some-state-when-a-prop-changes) :
+  // comparer la prop à un état miroir pendant le rendu et corriger
+  // immédiatement si elle a changé. Un `setState` synchrone dans le corps
+  // d'un effet, lui, déclencherait un rendu en cascade (règle
+  // `react-hooks/set-state-in-effect`).
   const [trackedRound, setTrackedRound] = useState(roundIndex);
   if (roundIndex !== trackedRound) {
     setTrackedRound(roundIndex);
