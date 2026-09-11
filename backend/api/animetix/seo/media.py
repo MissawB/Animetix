@@ -15,6 +15,18 @@ MEDIA_PATH_RE = re.compile(
     r"^/media/(?P<media_type>[^/]{1,64})/(?P<external_id>[^/]{1,64})/$"
 )
 
+# Route du LECTEUR : `/media/manga/<id>/<chapitre>/`, trois segments, `manga`
+# en minuscule (c'est la route React, pas le `media_type`). `mediaId` est un
+# identifiant du CATALOGUE — le lecteur charge `/api/v1/media/Manga/<id>/` —
+# donc le serveur peut nommer le manga sans toucher à Suwayomi, ni réveiller
+# la VM pour un passage de robot. Le numéro accepte une décimale : les
+# chapitres bonus (12.5) existent. Mesuré le 2026-09-11 : sans ce motif, tout
+# chapitre de tout manga servait « Manga — Animetix ».
+CHAPTER_PATH_RE = re.compile(
+    r"^/media/manga/(?P<external_id>[^/]{1,64})/(?P<chapter>\d{1,6}(?:\.\d{1,3})?)/$"
+)
+CHAPTER_LABELS = {"fr": "Chapitre", "en": "Chapter"}
+
 SCHEMA_TYPES = {"Anime": "TVSeries", "Movie": "Movie", "Manga": "Book"}
 OG_TYPES = {"Anime": "video.tv_show", "Movie": "video.movie", "Manga": "book"}
 
@@ -191,6 +203,61 @@ def _build(media_type: str, external_id: str, lang: str):
     )
 
 
+def _build_chapter(external_id: str, chapter: str, lang: str):
+    from animetix.models.catalog import MediaItem
+
+    item = (
+        MediaItem.objects.filter(media_type="Manga", external_id=external_id)
+        .only(
+            "external_id",
+            "title",
+            "title_english",
+            "synopsis_fr",
+            "synopsis_en",
+            "description",
+            "image_url",
+        )
+        .first()
+    )
+    if item is None:
+        return None
+
+    title = _titles(item, lang)
+    label = CHAPTER_LABELS.get(lang, CHAPTER_LABELS["fr"])
+    heading = f"{title} — {label} {chapter}"
+    path = f"/media/manga/{external_id}/{chapter}/"
+    alternates = {
+        "fr": absolute_url(f"/fr{path}"),
+        "en": absolute_url(f"/en{path}"),
+    }
+    alternates["x-default"] = alternates["fr"]
+    return PageMetadata(
+        title=f"{heading} — Animetix",
+        description=_descriptions(item, lang),
+        canonical=absolute_url(f"/{lang}{path}"),
+        alternates=alternates,
+        # Des scans tiers : jamais indexés, quel que soit MEDIA_PAGES_INDEXABLE
+        # (d'où l'absence de `_with_indexing_policy` sur ce chemin). `follow`
+        # reste : les liens du lecteur irriguent le crawl des fiches.
+        robots="noindex,follow",
+        image=item.image_url or "",
+        og_type="book",
+        heading=heading,
+    )
+
+
+def _resolve_chapter(match, lang: str):
+    external_id = match.group("external_id")
+    chapter = match.group("chapter")
+    key = f"seo:chapter:{lang}:{external_id}:{chapter}"
+    cached = cache.get(key)
+    if cached is not None:
+        return cached or None
+    built = _build_chapter(external_id, chapter, lang)
+    cache.set(key, built or False, CACHE_TTL)
+    return built
+
+
 def _with_indexing_policy(meta: PageMetadata) -> PageMetadata:
     """Pose le ``robots`` de la fiche selon ``MEDIA_PAGES_INDEXABLE``.
 
@@ -209,7 +276,10 @@ def _with_indexing_policy(meta: PageMetadata) -> PageMetadata:
 
 
 def resolve_media(canonical_path: str, lang: str):
-    """``PageMetadata`` d'une fiche, ou ``None`` si le chemin n'en est pas une."""
+    """``PageMetadata`` d'une fiche ou d'un chapitre, ou ``None`` sinon."""
+    chapter = CHAPTER_PATH_RE.match(canonical_path)
+    if chapter:
+        return _resolve_chapter(chapter, lang)
     match = MEDIA_PATH_RE.match(canonical_path)
     if not match:
         return None
