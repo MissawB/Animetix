@@ -2178,17 +2178,11 @@
     },
     "diorama": {
       "back_to_spatial": "Retour au Lab Spatial",
-      "btn_create_first": "CRÉER MON PREMIER DIORAMA",
-      "btn_sdk_vr": "ACCÉDER AU SDK VR",
-      "complexity": "Complexity",
-      "download_format_note": "Téléchargez vos modèles au format .PLY ou .USDZ pour visionnage externe.",
-      "export_vr": "Exporter en VR",
+      "btn_go_spatial": "GÉNÉRER UNE RECONSTRUCTION",
+      "coming_soon_desc": "Les reconstructions générées dans le Lab Spatial ne sont pas encore conservées : la galerie s'activera dès qu'elles le seront. En attendant, chaque génération s'affiche dans le Lab Spatial, le temps de la session.",
+      "coming_soon_title": "Galerie — bientôt",
       "gallery_title_part1": "Galerie des",
       "gallery_title_part2": "Dioramas",
-      "no_creations_desc": "Vous n'avez pas encore généré de dioramas dans le Nexus.",
-      "no_creations_title": "Aucune création trouvée",
-      "search_aria": "Rechercher une reconstruction",
-      "search_placeholder": "RECHERCHER...",
       "subtitle": "Visualisez vos reconstructions volumétriques 3D générées par IA"
     },
     "dummy_test_key": "Ceci est un test temporaire.",
@@ -2486,7 +2480,7 @@
       "guide_title": "Guide Spatial",
       "interactive_model": "Modèle 3D Interactif ({{format}})",
       "no_source": "Aucune source chargée",
-      "view_gallery": "VOIR MA GALERIE 3D"
+      "view_gallery": "GALERIE 3D — BIENTÔT"
     }
   },
   "labs.offline_manga.system_init": "Initialisation du système...",
