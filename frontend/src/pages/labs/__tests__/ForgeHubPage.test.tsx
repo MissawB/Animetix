@@ -116,11 +116,14 @@ describe('ForgeHubPage', () => {
     // Le badge n'apparaît qu'après résolution de la requête de disponibilité :
     // attendre le texte « Indisponible » lui-même, pas seulement la carte
     // (déjà là au premier rendu, avant que le drapeau ne soit connu).
-    await screen.findByText(/Indisponible/);
+    const badge = await screen.findByText('Indisponible');
     const carteVoiceLab = screen.getByText('Voice Lab').closest('a');
     expect(carteVoiceLab).not.toBeNull();
     expect(carteVoiceLab).toHaveAttribute('href', '/lab/voice/');
     expect(carteVoiceLab?.textContent).toMatch(/Indisponible/);
+    // La raison voyage en info-bulle native sur le badge, pas seulement
+    // dans le drapeau de données.
+    expect(badge).toHaveAttribute('title', 'aucun moteur configure pour clone_voice');
 
     const carteSoundscape = screen.getByText('Soundscape Lab').closest('a');
     expect(carteSoundscape?.textContent).not.toMatch(/Indisponible/);

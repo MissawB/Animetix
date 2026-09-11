@@ -6,9 +6,12 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 // Unauthenticated → connectWebSocket() hits the auth gate and returns before
 // ever constructing a WebSocket, so the render test never touches the (jsdom-
-// absent) WebSocket / getUserMedia APIs.
+// absent) WebSocket / getUserMedia APIs. `getState` est un `vi.fn()` : les
+// tests de la section « websocket vs disponibilité » l'écrasent pour rendre
+// l'utilisateur authentifié, seule façon d'isoler le nouveau garde-fou de
+// disponibilité de l'ancien garde-fou d'authentification.
 vi.mock('../../../store/authStore', () => ({
-  useAuthStore: { getState: () => ({ isAuthenticated: false }) },
+  useAuthStore: { getState: vi.fn(() => ({ isAuthenticated: false })) },
 }));
 vi.mock('../../../utils/firebase', () => ({ auth: { currentUser: null } }));
 
@@ -21,6 +24,7 @@ const profile = {
 };
 
 import SpeechToSpeechLabPage from '../SpeechToSpeechLabPage';
+import { useAuthStore } from '../../../store/authStore';
 
 const renderPage = () => {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -91,5 +95,56 @@ describe('SpeechToSpeechLabPage — disponibilité du moteur', () => {
     renderPage();
 
     expect(await screen.findByRole('button', { name: /parler au micro/i })).toBeInTheDocument();
+  });
+});
+
+/**
+ * Un `speech-to-speech` indisponible ne doit pas seulement cacher le bouton :
+ * la page ne doit PAS ouvrir de socket (ni aller chercher un jeton Firebase)
+ * contre un moteur que l'API vient de déclarer absent. On authentifie
+ * l'utilisateur dans ces deux tests pour isoler ce garde-fou de l'ancien
+ * garde-fou d'authentification (sinon un utilisateur non connecté masquerait
+ * la régression : le socket ne s'ouvrirait de toute façon jamais).
+ */
+describe('SpeechToSpeechLabPage — le socket suit la disponibilité', () => {
+  let WebSocketSpy: ReturnType<typeof vi.fn>;
+
+  beforeEach(() => {
+    vi.mocked(useAuthStore.getState).mockReturnValue({ isAuthenticated: true } as ReturnType<
+      typeof useAuthStore.getState
+    >);
+    // Fonction classique (pas une flèche) : `new WebSocket(...)` doit rester
+    // constructible, ce qu'une arrow function ne permet jamais.
+    WebSocketSpy = vi.fn(function MockWebSocket() {
+      return { close: vi.fn(), send: vi.fn() };
+    });
+    vi.stubGlobal('WebSocket', WebSocketSpy);
+  });
+
+  it("n'ouvre jamais de socket quand le moteur est indisponible", async () => {
+    repondreSelon({
+      [URL_DISPONIBILITE]: {
+        'speech-to-speech': { available: false, reason: 'aucun moteur configure pour clone_voice' },
+      },
+      [URL_SEIYUU]: { results: [profile] },
+    });
+    renderPage();
+
+    await screen.findByText(/aucun moteur configure pour clone_voice/);
+    // Laisse le setTimeout(100ms) du montage s'écouler s'il devait, à tort, se déclencher.
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    expect(WebSocketSpy).not.toHaveBeenCalled();
+  });
+
+  it('ouvre le socket une fois quand le moteur est explicitement disponible', async () => {
+    repondreSelon({
+      [URL_DISPONIBILITE]: { 'speech-to-speech': { available: true, reason: null } },
+      [URL_SEIYUU]: { results: [profile] },
+    });
+    renderPage();
+
+    await screen.findByRole('button', { name: /parler au micro/i });
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    expect(WebSocketSpy).toHaveBeenCalledTimes(1);
   });
 });

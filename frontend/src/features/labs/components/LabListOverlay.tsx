@@ -125,7 +125,10 @@ export const LabListOverlay: React.FC<LabListOverlayProps> = ({
                       <h3 className="flex flex-wrap items-center gap-2 font-manga text-xl font-black uppercase italic text-surface-text transition-colors group-hover:text-[color:var(--cat)]">
                         {lab.title}
                         {lab.unavailable && (
-                          <span className="rounded-full bg-surface-text/10 px-2 py-0.5 text-[8px] font-black tracking-widest text-surface-muted">
+                          <span
+                            className="rounded-full bg-surface-text/10 px-2 py-0.5 text-[8px] font-black tracking-widest text-surface-muted"
+                            title={lab.unavailableReason ?? undefined}
+                          >
                             Indisponible
                           </span>
                         )}

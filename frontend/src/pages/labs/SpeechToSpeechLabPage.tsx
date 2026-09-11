@@ -215,8 +215,17 @@ const SpeechToSpeechLabPage: React.FC = () => {
     }
   }, [stopRecording, stopAudioPlayback]);
 
-  // Connect to the WebSocket when page mounts or profile changes
+  // Connect to the WebSocket when page mounts or profile changes — jamais
+  // quand `/api/v1/labs/availability/` dit `speech-to-speech` indisponible :
+  // sinon la page ouvre quand même un socket (et va chercher un jeton
+  // Firebase) contre un moteur que l'API vient de déclarer absent. Si le
+  // drapeau passe à vrai pendant qu'un socket est ouvert, on le ferme.
   useEffect(() => {
+    if (unavailable) {
+      disconnectWebSocket();
+      return;
+    }
+
     const timer = setTimeout(() => {
       connectWebSocket();
     }, 100);
@@ -225,7 +234,7 @@ const SpeechToSpeechLabPage: React.FC = () => {
       clearTimeout(timer);
       disconnectWebSocket();
     };
-  }, [connectWebSocket, disconnectWebSocket]);
+  }, [connectWebSocket, disconnectWebSocket, unavailable]);
 
   const startRecording = async () => {
     if (status !== 'ready') return;
