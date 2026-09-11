@@ -91,7 +91,7 @@ const Navbar: React.FC = () => {
 
             {/* Notifications */}
             <Link
-              to="/notifications"
+              to="/notifications/"
               className="relative grid h-10 w-10 place-items-center rounded-xl text-surface-muted transition-colors hover:bg-surface-text/[0.06] hover:text-surface-text"
               aria-label={t('nav.notifications', 'Notifications')}
             >
@@ -197,7 +197,7 @@ const Navbar: React.FC = () => {
                       {t('nav.perso_settings', 'Personnalisation avancée')}
                     </button>
 
-                    <Link to="/support" onClick={closeMenu} className={menuItem} role="menuitem">
+                    <Link to="/support/" onClick={closeMenu} className={menuItem} role="menuitem">
                       <HelpCircle className="h-4 w-4" /> {t('nav.support', 'Support technique')}
                     </Link>
 
