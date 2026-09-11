@@ -2510,20 +2510,65 @@
   "labs.offline_manga.system_init": "Initializing system...",
   "legal": {
     "about": {
+      "eyebrow": "About",
+      "title": "An interactive anime magazine, run by one person.",
+      "intro": "Animetix brings together games, a manga reader and creative workshops around a single catalogue of anime and manga. Part of it plays without an account; the rest needs an account and Berrix, credits you earn by playing.",
+      "colophon": {
+        "heading": "Colophon",
+        "title": "Title",
+        "subtitle": "Subtitle",
+        "since": "Since",
+        "since_value": "November 2025",
+        "by": "Run by",
+        "by_value": "one person, independent",
+        "price": "Price",
+        "price_value": "€0, no subscription",
+        "credits": "Credits",
+        "credits_value": "Berrix, earned by playing, never sold",
+        "data": "Data",
+        "languages": "Languages",
+        "languages_value": "French, English",
+        "contact": "Contact",
+        "contact_value": "write to the author"
+      },
+      "verbs": {
+        "heading": "What you can do here",
+        "play": {
+          "title": "Play",
+          "body": "Twelve games in the hub: guess a character in twenty questions, recognise an opening, find a title behind emojis, challenge someone to a duel. The logic games play without an account."
+        },
+        "read": {
+          "title": "Read",
+          "body": "A manga reader with its own library, and chapters you keep on your device to read offline."
+        },
+        "create": {
+          "title": "Create",
+          "body": "Workshops that produce images, sounds, voices and text from the catalogue. They run on GPUs: you need an account and Berrix."
+        },
+        "together": {
+          "title": "Together",
+          "body": "Friends, a world leaderboard, duels and a challenge renewed every day."
+        }
+      },
+      "money": {
+        "heading": "How it is paid for",
+        "body": "Nothing is for sale: no subscription, no shop, and Berrix cannot be bought. The site shows ads; the author pays the rest, servers and GPU alike. Games without AI cost almost nothing to run, which is why they stay open to everyone."
+      },
+      "data": {
+        "heading": "Where the data comes from",
+        "body": "The catalogue is built from the public data of MyAnimeList (through Jikan) and AniList: entries, characters, studios, ratings. The AI models reason over that catalogue.",
+        "links_lead": "What the platform publishes about itself:",
+        "open_data": "the datasets",
+        "transparency": "the models in use and their measured biases",
+        "links_and": ", and ",
+        "privacy": "what it keeps about you"
+      },
       "author": {
-        "body": "Animetix is an independent project designed and developed by an anime and AI-engineering enthusiast. It evolves continuously, with new game modes and new Labs added regularly.",
-        "title": "The author"
-      },
-      "intro": "Animetix (Anime Archetype Engine) is an interactive platform where AI meets anime culture: games, creative labs, and knowledge exploration.",
-      "mission": {
-        "body": "Animetix explores the world of anime and manga through artificial intelligence: guessing a character in 20 questions, solving narrative riddles, generating visual and audio creations. The goal is to make discovering anime culture both playful and intelligent.",
-        "title": "Our mission"
-      },
-      "tech": {
-        "body": "The platform combines an AI reasoning engine, a graph knowledge base (Neo4j), semantic vector search, and generative models (image, voice, text). Logic games stay free; GPU/AI features use credits called Berrix, earned by playing — no purchase required.",
-        "title": "The technology"
-      },
-      "title": "About Animetix"
+        "heading": "Who makes it",
+        "body": "Animetix is designed, built and hosted by one independent person, passionate about anime and AI engineering. The project started in November 2025 and changes every week: games and workshops arrive, others are removed when they do not keep their promise.",
+        "contact_lead": "A bug, a question, an idea:",
+        "contact_link": "write on the contact page"
+      }
     },
     "contact": {
       "badge": "Contact",
@@ -3315,8 +3360,8 @@
       "description": "Guess titles, explore a graph of thousands of anime and manga, and put open AI models to the test. No account needed to start playing."
     },
     "/about/": {
-      "title": "About the project and the engine — Animetix",
-      "description": "The mission behind the project, the stack that runs it — Neo4j graph, vector search, generative models — and the single person building all of it."
+      "title": "About Animetix — an interactive anime magazine",
+      "description": "What you can do here, how it is paid for, where the data comes from and who makes it: one person’s project since 2025, nothing for sale."
     },
     "/contact/": {
       "title": "Contact us and report a bug — Animetix",

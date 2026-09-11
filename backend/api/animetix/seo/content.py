@@ -78,14 +78,26 @@ PAGE_CONTENT: dict[str, list[Recipe]] = {
         },
     ],
     "/about/": [
-        {"paragraphs": ["legal.about.intro"]},
+        {"paragraphs": ["legal.about.title", "legal.about.intro"]},
         {
-            "heading": "legal.about.mission.title",
-            "paragraphs": ["legal.about.mission.body"],
+            "heading": "legal.about.verbs.heading",
+            "items": [
+                ["legal.about.verbs.play.title", "legal.about.verbs.play.body"],
+                ["legal.about.verbs.read.title", "legal.about.verbs.read.body"],
+                ["legal.about.verbs.create.title", "legal.about.verbs.create.body"],
+                ["legal.about.verbs.together.title", "legal.about.verbs.together.body"],
+            ],
         },
-        {"heading": "legal.about.tech.title", "paragraphs": ["legal.about.tech.body"]},
         {
-            "heading": "legal.about.author.title",
+            "heading": "legal.about.money.heading",
+            "paragraphs": ["legal.about.money.body"],
+        },
+        {
+            "heading": "legal.about.data.heading",
+            "paragraphs": ["legal.about.data.body"],
+        },
+        {
+            "heading": "legal.about.author.heading",
             "paragraphs": ["legal.about.author.body"],
         },
     ],

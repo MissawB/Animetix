@@ -2510,20 +2510,65 @@
   "labs.offline_manga.system_init": "Initialisation du système...",
   "legal": {
     "about": {
+      "eyebrow": "À propos",
+      "title": "Un magazine interactif sur l’anime, tenu par une seule personne.",
+      "intro": "Animetix réunit des jeux, un lecteur de manga et des ateliers de création autour d’un même catalogue d’animes et de mangas. Une partie se joue sans compte ; le reste demande un compte et des Berrix, des crédits qu’on gagne en jouant.",
+      "colophon": {
+        "heading": "Colophon",
+        "title": "Titre",
+        "subtitle": "Sous-titre",
+        "since": "Depuis",
+        "since_value": "novembre 2025",
+        "by": "Tenu par",
+        "by_value": "une personne, indépendante",
+        "price": "Prix",
+        "price_value": "0 €, sans abonnement",
+        "credits": "Crédits",
+        "credits_value": "Berrix, gagnés en jouant, jamais vendus",
+        "data": "Données",
+        "languages": "Langues",
+        "languages_value": "français, anglais",
+        "contact": "Contact",
+        "contact_value": "écrire à l’auteur"
+      },
+      "verbs": {
+        "heading": "Ce qu’on y fait",
+        "play": {
+          "title": "Jouer",
+          "body": "Douze jeux au hub : deviner un personnage en vingt questions, reconnaître un opening, retrouver un titre derrière des emojis, se défier en duel. Les jeux de logique se jouent sans compte."
+        },
+        "read": {
+          "title": "Lire",
+          "body": "Un lecteur de manga avec sa bibliothèque, et des chapitres qu’on garde sur l’appareil pour lire hors-ligne."
+        },
+        "create": {
+          "title": "Créer",
+          "body": "Des ateliers qui produisent des images, des sons, des voix et des textes à partir du catalogue. Ils tournent sur GPU : il faut un compte et des Berrix."
+        },
+        "together": {
+          "title": "Ensemble",
+          "body": "Des amis, un classement mondial, des duels et un défi renouvelé chaque jour."
+        }
+      },
+      "money": {
+        "heading": "Comment c’est payé",
+        "body": "Rien n’est à vendre : pas d’abonnement, pas de boutique, et les Berrix ne s’achètent pas. Le site affiche de la publicité ; l’auteur paie le reste, les serveurs comme le GPU. Les jeux sans IA ne coûtent presque rien à faire tourner, c’est pour cela qu’ils restent ouverts à tous."
+      },
+      "data": {
+        "heading": "D’où viennent les données",
+        "body": "Le catalogue est construit à partir des données publiques de MyAnimeList (via Jikan) et d’AniList : fiches, personnages, studios, notes. Les modèles d’IA raisonnent sur ce catalogue.",
+        "links_lead": "Ce que la plateforme publie sur elle-même :",
+        "open_data": "les jeux de données",
+        "transparency": "les modèles utilisés et leurs biais mesurés",
+        "links_and": ", et ",
+        "privacy": "ce qu’elle conserve de vous"
+      },
       "author": {
-        "body": "Animetix est un projet indépendant conçu et développé par un passionné d'anime et d'ingénierie IA. Il est en évolution continue, avec de nouveaux modes de jeu et de nouveaux Labs ajoutés régulièrement.",
-        "title": "L'auteur"
-      },
-      "intro": "Animetix (Anime Archetype Engine) est une plateforme interactive où l'IA rencontre la culture anime : jeux, laboratoires créatifs et exploration de connaissances.",
-      "mission": {
-        "body": "Animetix explore l'univers de l'animation et du manga à travers l'intelligence artificielle : deviner un personnage en 20 questions, résoudre des énigmes narratives, générer des créations visuelles et sonores. L'objectif est de rendre la découverte de la culture anime à la fois ludique et intelligente.",
-        "title": "Notre mission"
-      },
-      "tech": {
-        "body": "La plateforme combine un moteur de raisonnement par IA, une base de connaissances en graphe (Neo4j), de la recherche vectorielle sémantique et des modèles génératifs (image, voix, texte). Les jeux de logique restent gratuits ; les fonctionnalités GPU/IA utilisent des crédits appelés Berrix, que l'on gagne en jouant — aucun achat n'est nécessaire.",
-        "title": "La technologie"
-      },
-      "title": "À propos d’Animetix"
+        "heading": "Qui fait ça",
+        "body": "Animetix est conçu, développé et hébergé par une seule personne, indépendante, passionnée d’anime et d’ingénierie IA. Le projet a commencé en novembre 2025 et change chaque semaine : des jeux et des ateliers arrivent, d’autres sont retirés quand ils ne tiennent pas leurs promesses.",
+        "contact_lead": "Un bug, une question, une idée :",
+        "contact_link": "écrivez sur la page contact"
+      }
     },
     "contact": {
       "badge": "Contact",
@@ -3315,8 +3360,8 @@
       "description": "Devinez des œuvres, explorez un graphe de milliers d'animes et de mangas, et testez des modèles d'IA ouverts. Sans compte pour commencer."
     },
     "/about/": {
-      "title": "À propos du moteur et du projet — Animetix",
-      "description": "La mission du projet, la pile qui le fait tourner — graphe Neo4j, recherche vectorielle, modèles génératifs — et la seule personne derrière tout ça."
+      "title": "À propos d’Animetix — un magazine interactif sur l’anime",
+      "description": "Ce qu’on y fait, comment c’est payé, d’où viennent les données et qui fait ça : un projet tenu par une seule personne, sans rien à vendre."
     },
     "/contact/": {
       "title": "Contact et signalement de bug — Animetix",
