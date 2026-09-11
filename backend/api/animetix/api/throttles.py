@@ -6,11 +6,25 @@ CPU qu'ils étaient désactivés (`throttle_classes = []`), supprimant TOUTE
 protection. On ajoute des limites par minute et un throttle dédié aux jeux CPU.
 """
 
+from rest_framework.settings import api_settings
 from rest_framework.throttling import (
     AnonRateThrottle,
+    ScopedRateThrottle,
     SimpleRateThrottle,
     UserRateThrottle,
 )
+
+
+def scoped_on_top_of_defaults() -> list:
+    """`throttle_classes` d'une vue qui AJOUTE un scope horaire (`gpu`,
+    `llm_turn`) sans perdre les défauts (1000/j, 120/min).
+
+    Écrire `throttle_classes = [ScopedRateThrottle]` remplace les défauts : le
+    cap journalier disparaît, et 180/h × 24 dépasse 1000/j. Les labos ont pris
+    ce raccourci avec `gpu` (30/h, plus strict que tout, donc sans effet) ; les
+    routes hors labos passent par ici. Garde : `test_throttles.py`.
+    """
+    return [*api_settings.DEFAULT_THROTTLE_CLASSES, ScopedRateThrottle]
 
 
 class BurstAnonRateThrottle(AnonRateThrottle):

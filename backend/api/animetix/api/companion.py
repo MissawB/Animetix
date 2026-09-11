@@ -5,6 +5,8 @@ from rest_framework import permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from animetix.api.throttles import scoped_on_top_of_defaults
+
 from ..containers import Container
 
 logger = logging.getLogger("animetix.companion")
@@ -17,6 +19,11 @@ class CompanionInteractView(APIView):
     """
 
     permission_classes = [permissions.IsAuthenticated]
+    # Un appel d'inférence par TOUR (20+ par partie) : `gpu` couperait une
+    # partie, `llm_turn` (180/h) coupe un script. AJOUTÉ aux défauts.
+    # Arbitrage par route du 2026-09-11, garde `test_throttles.py`.
+    throttle_scope = "llm_turn"
+    throttle_classes = scoped_on_top_of_defaults()
 
     @inject
     def __init__(

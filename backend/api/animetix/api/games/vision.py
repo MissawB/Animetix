@@ -9,6 +9,7 @@ from rest_framework.views import APIView
 
 from animetix.api.billing import deduct_berrix
 from animetix.api.dependencies import get_session_service
+from animetix.api.throttles import scoped_on_top_of_defaults
 
 from ...containers import Container
 from ...forms import VisionQuestForm
@@ -102,6 +103,11 @@ class VisionGameStartView(CpuGameAPIView):
 
 class VisionGameGuessView(APIView):
     permission_classes = [permissions.IsAuthenticated]
+    # Un appel d'inférence par TOUR (20+ par partie) : `gpu` couperait une
+    # partie, `llm_turn` (180/h) coupe un script. AJOUTÉ aux défauts.
+    # Arbitrage par route du 2026-09-11, garde `test_throttles.py`.
+    throttle_scope = "llm_turn"
+    throttle_classes = scoped_on_top_of_defaults()
 
     @inject
     def post(

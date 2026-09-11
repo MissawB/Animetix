@@ -9,7 +9,15 @@ from rest_framework.throttling import ScopedRateThrottle
 
 def test_all_declared_scopes_have_a_rate():
     rates = settings.REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"]
-    for scope in ("anon", "user", "anon_burst", "user_burst", "cpu_game", "gpu"):
+    for scope in (
+        "anon",
+        "user",
+        "anon_burst",
+        "user_burst",
+        "cpu_game",
+        "gpu",
+        "llm_turn",
+    ):
         assert scope in rates, f"missing rate for scope {scope}"
         assert rates[scope], f"empty rate for scope {scope}"
 
@@ -152,3 +160,139 @@ def test_every_labs_view_that_bills_declares_the_gpu_throttle():
         "garde-fou contre le martelage est le portefeuille de l'utilisateur :\n  "
         + "\n  ".join(unlimited)
     )
+
+
+# --- Hors labos : l'arbitrage PAR ROUTE, enfin pose (2026-09-11) ------------
+#
+# Les 11 vues restantes avaient les defauts DRF (1000/jour, 120/min) mais aucun
+# plafond horaire sur l'INFERENCE. Trois cas, mesures dans le code et le front :
+#   A. generation lourde, une par action (LLM multi-tours, CLIP) -> `gpu` 30/h ;
+#   B. un appel d'inference PAR TOUR de jeu ou de chat, 20+ par partie -> un
+#      scope dedie `llm_turn` 180/h : 30/h couperait une partie d'Animinator ;
+#   C. base seule (GraphNeighborsView, Neo4j) -> les defauts suffisent, zero GPU.
+# Dans tous les cas le scope s'AJOUTE aux defauts : les remplacer relachait le
+# cap journalier (180/h x 24 > 1000/j).
+#
+# `MediaSearchView` est le cas piege : son GET texte est un lookup SQL gratuit
+# appele a chaque frappe de la barre de recherche, seul son POST (image, CLIP)
+# facture. Un `throttle_scope` de classe s'appliquerait aux deux ; le scope y
+# est donc pose par methode.
+
+ROUTE_SCOPES = {
+    "animetix.api.cognition.AIDebateArenaView": "gpu",
+    "animetix.api.cognition.CounterfactualSimulatorView": "gpu",
+    "animetix.api.cognition.CoveOracleView": "gpu",
+    "animetix.api.forge_vn.ForgeVNView": "gpu",
+    "animetix.api.games.archetypist.ArchetypistStartFusionView": "gpu",
+    "animetix.api.games.paradox.ParadoxGameStartView": "gpu",
+    "animetix.api.core.media.MediaSearchView": "gpu",
+    "animetix.api.games.animinator.AniminatorAskView": "llm_turn",
+    "animetix.api.companion.CompanionInteractView": "llm_turn",
+    "animetix.api.games.vision.VisionGameGuessView": "llm_turn",
+}
+DB_ONLY_BILLED_VIEWS = {"animetix.api.graph.GraphNeighborsView"}
+
+
+def _api_views_that_bill():
+    """Toute APIView du paquet `animetix.api` dont le source appelle la
+    facturation — labos compris, pour que la garde n'ait qu'un angle."""
+    import importlib
+    import inspect
+    import pkgutil
+
+    from animetix import api
+    from rest_framework.views import APIView
+
+    found = []
+    for module_info in pkgutil.walk_packages(api.__path__, prefix="animetix.api."):
+        module = importlib.import_module(module_info.name)
+        for _name, obj in inspect.getmembers(module, inspect.isclass):
+            if not issubclass(obj, APIView) or obj.__module__ != module.__name__:
+                continue
+            source = inspect.getsource(obj)
+            if "deduct_berrix(" in source or "ensure_berrix(" in source:
+                found.append(obj)
+    return found
+
+
+def _scoped_throttle_of(view):
+    """Le scope effectivement APPLIQUE par un ScopedRateThrottle, ou None.
+
+    Lit `throttle_classes` (le cas courant) ou, quand la vue surcharge
+    `get_throttles`, instancie la vue avec la methode demandee et regarde ce
+    qu'elle rend reellement — un `throttle_scope` de classe sans classe qui
+    l'applique ne limite rien.
+    """
+
+    def applied(method):
+        instance = view()
+        instance.request = type("Req", (), {"method": method})()
+        instance.args, instance.kwargs = (), {}
+        throttles = instance.get_throttles()
+        return any(isinstance(t, ScopedRateThrottle) for t in throttles)
+
+    scope = getattr(view, "throttle_scope", None)
+    if scope is None:
+        return {}
+    return {m: scope for m in ("GET", "POST") if applied(m)}
+
+
+def test_llm_turn_scope_is_looser_than_gpu_but_bounded():
+    t = ScopedRateThrottle()
+    t.scope = "llm_turn"
+    num, period = t.parse_rate(t.get_rate())
+    assert period == 3600 and 30 < num <= 300, (
+        "llm_turn doit rester HORAIRE, plus large que gpu (30/h) pour ne pas "
+        "couper une partie, mais borne pour couper un script"
+    )
+
+
+def test_every_billed_view_outside_labs_has_its_route_scope():
+    """La table ci-dessus est l'arbitrage. Une vue qui facture et n'y figure
+    pas, ou qui n'applique pas le scope prevu, rougit en se nommant."""
+    problems = []
+    for view in _api_views_that_bill():
+        key = f"{view.__module__}.{view.__name__}"
+        if ".labs." in key or key in DB_ONLY_BILLED_VIEWS:
+            continue
+        expected = ROUTE_SCOPES.get(key)
+        applied = _scoped_throttle_of(view)
+        if expected is None:
+            problems.append(f"{key}: facture des Bx mais absente de ROUTE_SCOPES")
+        elif expected not in applied.values():
+            problems.append(
+                f"{key}: attendu `{expected}`, applique {applied or 'rien'}"
+            )
+    assert problems == [], "\n  " + "\n  ".join(problems)
+
+
+def test_route_scopes_table_names_only_billed_views():
+    """L'inverse : une entree de la table dont la vue ne facture plus (ou n'existe
+    plus) est une dette de documentation, pas une protection."""
+    billed = {f"{v.__module__}.{v.__name__}" for v in _api_views_that_bill()}
+    stale = sorted((set(ROUTE_SCOPES) | DB_ONLY_BILLED_VIEWS) - billed)
+    assert stale == [], f"entrees de ROUTE_SCOPES sans vue facturante : {stale}"
+
+
+def test_scoped_views_keep_the_default_throttles_underneath():
+    """Le scope horaire s'ajoute aux defauts (1000/j, 120/min) ; les remplacer
+    relacherait le cap journalier."""
+    import importlib
+
+    from rest_framework.throttling import UserRateThrottle
+
+    for key in ROUTE_SCOPES:
+        module_name, class_name = key.rsplit(".", 1)
+        view = getattr(importlib.import_module(module_name), class_name)
+        assert UserRateThrottle in getattr(
+            view, "throttle_classes", []
+        ), f"{key} a perdu le cap journalier par utilisateur"
+
+
+def test_media_search_scopes_only_its_billed_method():
+    """Le GET texte (navigation, SQL, gratuit) ne doit pas heriter du plafond du
+    POST image (CLIP, facture)."""
+    from animetix.api.core.media import MediaSearchView
+
+    applied = _scoped_throttle_of(MediaSearchView)
+    assert applied == {"POST": "gpu"}, applied

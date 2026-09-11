@@ -9,6 +9,7 @@ from dependency_injector.wiring import Provide, inject  # noqa: E402
 from rest_framework.response import Response  # noqa: E402
 
 from animetix.api.billing import deduct_berrix, ensure_berrix  # noqa: E402
+from animetix.api.throttles import scoped_on_top_of_defaults  # noqa: E402
 
 from ..containers import Container  # noqa: E402
 from ..models import AIFeedback, ArchetypeDriftSnapshot  # noqa: E402
@@ -143,6 +144,10 @@ class AIDebateArenaView(APIView):
     """
 
     permission_classes = [permissions.IsAuthenticated]
+    # Génération lourde, une par action : plafond `gpu` (30/h) AJOUTÉ aux
+    # défauts. Arbitrage par route du 2026-09-11, garde `test_throttles.py`.
+    throttle_scope = "gpu"
+    throttle_classes = scoped_on_top_of_defaults()
 
     @inject
     def __init__(
@@ -276,6 +281,10 @@ class CounterfactualSimulatorView(APIView):
     """
 
     permission_classes = [permissions.IsAuthenticated]
+    # Génération lourde, une par action : plafond `gpu` (30/h) AJOUTÉ aux
+    # défauts. Arbitrage par route du 2026-09-11, garde `test_throttles.py`.
+    throttle_scope = "gpu"
+    throttle_classes = scoped_on_top_of_defaults()
 
     @inject
     def __init__(
@@ -318,6 +327,10 @@ class CoveOracleView(APIView):
     """
 
     permission_classes = [permissions.IsAuthenticated]
+    # Génération lourde, une par action : plafond `gpu` (30/h) AJOUTÉ aux
+    # défauts. Arbitrage par route du 2026-09-11, garde `test_throttles.py`.
+    throttle_scope = "gpu"
+    throttle_classes = scoped_on_top_of_defaults()
 
     @inject
     def __init__(

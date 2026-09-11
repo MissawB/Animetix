@@ -22,6 +22,7 @@ from django.utils.decorators import method_decorator
 from django_ratelimit.decorators import ratelimit  # noqa: E402
 from rest_framework import permissions, status
 from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from animetix.api.billing import deduct_berrix
@@ -108,6 +109,18 @@ class MediaSearchView(APIView):
     """Recherche d'œuvres via SQL ou Multi-Modale (CLIP)."""
 
     permission_classes = [permissions.AllowAny]
+    # Seul le POST (image → CLIP) facture des Bx ; le GET texte est un lookup SQL
+    # gratuit appelé à chaque frappe de la barre de recherche. Un scope de
+    # classe s'appliquerait aux deux : il est donc posé par méthode, en plus des
+    # défauts et du `ratelimit` de rafale ci-dessus (5/min). Arbitrage par route
+    # du 2026-09-11, garde `test_throttles.py`.
+    throttle_scope = "gpu"
+
+    def get_throttles(self):
+        throttles = super().get_throttles()
+        if self.request.method == "POST":
+            throttles.append(ScopedRateThrottle())
+        return throttles
 
     @inject
     def __init__(

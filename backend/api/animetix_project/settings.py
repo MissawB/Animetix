@@ -380,6 +380,11 @@ REST_FRAMEWORK = {
         "user_burst": "120/min",
         "cpu_game": "60/min",
         "gpu": "30/hour",
+        # Un appel d'inférence PAR TOUR de jeu ou de chat (Animinator, Companion,
+        # Vision) : 20+ appels par partie, donc `gpu` couperait une partie. 3/min
+        # en moyenne ne gêne pas un humain et coupe un script. S'ajoute aux
+        # défauts (1000/j, 120/min), ne les remplace pas.
+        "llm_turn": "180/hour",
         # Endpoints qui CREDITENT des Bx. Distinct des defauts, qui sont
         # partages entre toutes les vues et autorisaient 120 credits/minute.
         "bx_credit": "10/hour",

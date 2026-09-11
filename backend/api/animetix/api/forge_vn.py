@@ -8,6 +8,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from animetix.api.billing import deduct_berrix, ensure_berrix  # noqa: E402
+from animetix.api.throttles import scoped_on_top_of_defaults
 
 from ..containers import Container
 from ..models import CreativeFusion
@@ -49,6 +50,10 @@ class ForgeVNView(APIView):
     """
 
     permission_classes = [permissions.IsAuthenticatedOrReadOnly]
+    # Génération lourde, une par action : plafond `gpu` (30/h) AJOUTÉ aux
+    # défauts. Arbitrage par route du 2026-09-11, garde `test_throttles.py`.
+    throttle_scope = "gpu"
+    throttle_classes = scoped_on_top_of_defaults()
 
     @inject
     def __init__(

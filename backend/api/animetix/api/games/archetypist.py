@@ -19,6 +19,7 @@ logger = get_logger("animetix." + __name__)
 from core.domain.services.berrix_economy import FEATURE_BX_COSTS  # noqa: E402
 
 from animetix.api.billing import deduct_berrix, ensure_berrix  # noqa: E402
+from animetix.api.throttles import scoped_on_top_of_defaults  # noqa: E402
 
 from ...serializers import ArchetypistFusionSerializer  # noqa: E402
 
@@ -30,6 +31,10 @@ from ...serializers import ArchetypistFusionSerializer  # noqa: E402
 
 class ArchetypistStartFusionView(APIView):
     permission_classes = [permissions.IsAuthenticated]
+    # Génération lourde, une par action : plafond `gpu` (30/h) AJOUTÉ aux
+    # défauts. Arbitrage par route du 2026-09-11, garde `test_throttles.py`.
+    throttle_scope = "gpu"
+    throttle_classes = scoped_on_top_of_defaults()
 
     @inject
     def post(
