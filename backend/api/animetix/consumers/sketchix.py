@@ -72,7 +72,9 @@ class SketchixConsumer(BaseConsumer):
 
     # ── cycle de vie ───────────────────────────────────────────────────────
     async def connect(self):
-        self.room_code = self.scope["url_route"]["kwargs"]["room_code"].upper()
+        # Même plafond que la vue REST (`[:8]`) : clés cache et groupe dérivent
+        # du même code, sinon un code long donnerait deux salons.
+        self.room_code = self.scope["url_route"]["kwargs"]["room_code"].upper()[:8]
         self.room_group_name = sr.group_name(self.room_code)
         qs = parse_qs(self.scope.get("query_string", b"").decode())
         self.cid = (qs.get("cid", [None])[0] or self.channel_name)[:64]
@@ -99,6 +101,12 @@ class SketchixConsumer(BaseConsumer):
         if not room["host"] or room["host"] not in room["players"]:
             room["host"] = self.cid
         await self.save_room(room)
+        # Le filet du chrono meurt avec le consumer qui l'a armé (celui de
+        # l'hôte au `start_round`) : chaque arrivée — refresh de l'hôte,
+        # joueur tardif — en réarme un sur l'échéance courante.
+        wake = sr.next_wake(room, now())
+        if wake is not None:
+            self._arm_wake(wake)
         await self.accept()
         await self.broadcast_state()
 
@@ -118,6 +126,10 @@ class SketchixConsumer(BaseConsumer):
                 return
             if room["host"] == self.cid:
                 room["host"] = next(iter(room["players"]))
+            # Un `pending` qui s'en va ne retient plus la manche : le chrono
+            # ne regarde que les joueurs présents.
+            subs = await self.load_submissions(room)
+            sr.advance_clock(room, subs, now())
             await self.save_room(room)
             await self.broadcast_state()
 
@@ -185,14 +197,23 @@ class SketchixConsumer(BaseConsumer):
         if not sr.accepts_submission(room, t):
             return False
         thumb = data.get("thumbnail")
+        # La vignette est rendue telle quelle dans un <img> chez tous les
+        # joueurs : seule une data-URL JPEG produite par le canvas est admise.
         if (
             not isinstance(thumb, str)
-            or not thumb
+            or not thumb.startswith(sr.THUMBNAIL_PREFIX)
             or len(thumb) > sr.THUMBNAIL_MAX_BYTES
         ):
             return False
+        idx = room["round"]["index"]
+        # Un dessin déjà noté est figé : sa vignette ne se remplace plus.
+        existing = await state_adapter.get_state(
+            sr.status_key(self.room_code, idx, self.cid)
+        )
+        if existing and existing.get("status") == "scored":
+            return False
         await state_adapter.set_state(
-            sr.thumb_key(self.room_code, room["round"]["index"], self.cid),
+            sr.thumb_key(self.room_code, idx, self.cid),
             thumb,
             timeout=sr.ROOM_TTL,
         )
@@ -257,12 +278,17 @@ class SketchixConsumer(BaseConsumer):
             room = await self.get_room()
             if not room:
                 return
+            t = now()
             subs = await self.load_submissions(room)
-            if sr.advance_clock(room, subs, now()):
+            if sr.advance_clock(room, subs, t):
                 await self.save_room(room)
                 await self.broadcast_state()
-            if room["state"] == "scoring":
-                self._arm_wake(room["round"]["scoring_since"] + sr.SCORING_SECONDS)
+            # Toujours en `scoring` (un slot en vol retient la manche) : le
+            # prochain réveil est l'échéance suivante — 20 s puis le plafond
+            # dur — jamais un instant déjà passé.
+            wake = sr.next_wake(room, t)
+            if wake is not None:
+                self._arm_wake(wake)
         except asyncio.CancelledError:
             raise
         except Exception as e:

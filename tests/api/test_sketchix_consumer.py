@@ -98,6 +98,46 @@ async def test_connect_anonymous_has_no_user_id(store, clock):
     assert store[sr.room_key("ABC")]["players"]["cid-host"]["user_id"] is None
 
 
+async def test_connect_caps_room_code_to_eight_chars(store, clock):
+    """Même plafond que la vue REST : un code long ne doit pas ouvrir un
+    salon que `/score/` ne retrouverait jamais."""
+    c = _consumer(code="abcdefghijkl")
+    await c.connect()
+    assert c.room_code == "ABCDEFGH"
+    assert c.room_group_name == sr.group_name("ABCDEFGH")
+    assert sr.room_key("ABCDEFGH") in store
+
+
+async def test_connect_into_drawing_room_arms_the_clock(store, clock):
+    """Le filet meurt avec le consumer qui l'a armé : un refresh de l'hôte ou
+    un joueur tardif doit en réarmer un sur l'échéance courante."""
+    room = _room(state="drawing")
+    room["round"] = sr.new_round(
+        1, {"title": "T", "image": "i", "external_id": "1"}, 1000.0, 60
+    )
+    store[sr.room_key("ABC")] = room
+    await _consumer(cid="cid-late", channel="chan-late").connect()
+    sx.SketchixConsumer._wake_at.assert_called_once_with(1060.0)
+
+
+async def test_connect_into_scoring_room_arms_the_scoring_deadline(store, clock):
+    room = _room(state="scoring")
+    room["round"] = sr.new_round(
+        1, {"title": "T", "image": "i", "external_id": "1"}, 940.0, 60
+    )
+    room["round"]["scoring_since"] = 1000.0
+    store[sr.room_key("ABC")] = room
+    clock["t"] = 1005.0
+    await _consumer().connect()
+    sx.SketchixConsumer._wake_at.assert_called_once_with(1000.0 + sr.SCORING_SECONDS)
+
+
+async def test_connect_into_lobby_arms_nothing(store, clock):
+    store[sr.room_key("ABC")] = _room()
+    await _consumer().connect()
+    sx.SketchixConsumer._wake_at.assert_not_called()
+
+
 async def test_only_host_changes_settings(store, clock):
     store[sr.room_key("ABC")] = _room()
     g = _consumer(cid="cid-g", channel="chan-g")
@@ -185,15 +225,58 @@ async def test_submit_guest_rejected_too_early_or_too_big(store, clock):
     )
     store[sr.room_key("ABC")] = room
     g = _consumer(cid="cid-g", channel="chan-g")
-    await g.receive(json.dumps({"action": "submit_guest", "thumbnail": "x"}))
+    valid = "data:image/jpeg;base64,AAAA"
+    await g.receive(json.dumps({"action": "submit_guest", "thumbnail": valid}))
     assert sr.status_key("ABC", 1, "cid-g") not in store
     clock["t"] = 1061.0
+    too_big = "data:image/jpeg;base64," + "A" * sr.THUMBNAIL_MAX_BYTES
+    await g.receive(json.dumps({"action": "submit_guest", "thumbnail": too_big}))
+    assert sr.thumb_key("ABC", 1, "cid-g") not in store
+
+
+async def test_thumbnail_must_be_a_jpeg_data_url(store, clock):
+    """La vignette est rendue dans un <img> chez tous les joueurs : une URL
+    externe ou un SVG ne doivent jamais entrer dans le salon."""
+    room = _room(state="scoring")
+    room["round"] = sr.new_round(
+        1, {"title": "T", "image": "i", "external_id": "1"}, 940.0, 60
+    )
+    room["round"]["scoring_since"] = 1000.0
+    store[sr.room_key("ABC")] = room
+    g = _consumer(cid="cid-g", channel="chan-g")
+    for bad in ("https://evil/x.jpg", "data:image/svg+xml;base64,AAAA", "x", ""):
+        await g.receive(json.dumps({"action": "thumbnail", "thumbnail": bad}))
+        assert sr.thumb_key("ABC", 1, "cid-g") not in store, bad
     await g.receive(
+        json.dumps({"action": "thumbnail", "thumbnail": "data:image/jpeg;base64,AAAA"})
+    )
+    assert store[sr.thumb_key("ABC", 1, "cid-g")] == "data:image/jpeg;base64,AAAA"
+
+
+async def test_thumbnail_after_scored_is_refused(store, clock):
+    """Un dessin déjà noté est figé : ni sa vignette ni son statut ne bougent
+    (`submit_guest` ne peut pas effacer une note payée)."""
+    room = _room(state="scoring")
+    room["round"] = sr.new_round(
+        1, {"title": "T", "image": "i", "external_id": "1"}, 940.0, 60
+    )
+    room["round"]["scoring_since"] = 1000.0
+    store[sr.room_key("ABC")] = room
+    store[sr.thumb_key("ABC", 1, "cid-host")] = "data:image/jpeg;base64,ORIG"
+    scored = {"status": "scored", "score": 80, "raw": 0.7, "recognized_rank": 1}
+    store[sr.status_key("ABC", 1, "cid-host")] = dict(scored)
+    h = _consumer()
+    await h.receive(
+        json.dumps({"action": "thumbnail", "thumbnail": "data:image/jpeg;base64,NEW"})
+    )
+    assert store[sr.thumb_key("ABC", 1, "cid-host")] == "data:image/jpeg;base64,ORIG"
+    await h.receive(
         json.dumps(
-            {"action": "submit_guest", "thumbnail": "x" * (sr.THUMBNAIL_MAX_BYTES + 1)}
+            {"action": "submit_guest", "thumbnail": "data:image/jpeg;base64,NEW"}
         )
     )
-    assert sr.thumb_key("ABC", 1, "cid-g") not in store
+    assert store[sr.thumb_key("ABC", 1, "cid-host")] == "data:image/jpeg;base64,ORIG"
+    assert store[sr.status_key("ABC", 1, "cid-host")] == scored
 
 
 async def test_tick_moves_to_scoring_then_results_when_all_terminal(store, clock):
@@ -290,3 +373,60 @@ async def test_disconnect_reassigns_host_to_remaining_player(store, clock, mocke
     assert room["host"] == "cid-g"
     assert "cid-host" not in room["players"]
     c.broadcast_state.assert_awaited_once()
+
+
+async def test_disconnect_of_last_pending_player_finishes_the_round(store, clock):
+    """Un `pending` qui quitte pendant `scoring` ne retient plus la manche :
+    le chrono est réévalué sur les joueurs présents avant la rediffusion."""
+    room = _room(state="scoring")
+    room["round"] = sr.new_round(
+        1, {"title": "T", "image": "i", "external_id": "1"}, 940.0, 60
+    )
+    room["round"]["scoring_since"] = 1000.0
+    store[sr.room_key("ABC")] = room
+    store[sr.status_key("ABC", 1, "cid-host")] = {
+        "status": "scored",
+        "score": 80,
+        "raw": 0.7,
+        "recognized_rank": 1,
+    }
+    clock["t"] = 1002.0  # bien avant les 20 s : seul le départ termine
+    await _consumer(cid="cid-g", channel="chan-g").disconnect(1000)
+    room = store[sr.room_key("ABC")]
+    assert "cid-g" not in room["players"]
+    assert room["state"] == "results"
+    assert room["players"]["cid-host"]["total_score"] == 80
+    assert [r["cid"] for r in room["history"][0]["ranking"]] == ["cid-host"]
+
+
+async def test_wake_at_rearms_on_the_next_future_deadline(store, mocker):
+    """Le filet ne doit jamais se réarmer sur un instant passé (boucle à vide
+    pendant qu'un slot en vol retient la manche) : après les 20 s, c'est le
+    plafond dur, puis plus rien."""
+    now = {"t": 1000.0 + sr.SCORING_SECONDS}
+    mocker.patch.object(sx, "now", side_effect=lambda: now["t"])
+    mocker.patch.object(sx.asyncio, "sleep", new=AsyncMock())
+    room = _room(state="scoring")
+    room["round"] = sr.new_round(
+        1, {"title": "T", "image": "i", "external_id": "1"}, 940.0, 60
+    )
+    room["round"]["scoring_since"] = 1000.0
+    store[sr.room_key("ABC")] = room
+    store[sr.status_key("ABC", 1, "cid-host")] = {
+        "status": "pending",
+        "inflight_since": 1001.0,
+        "score": None,
+        "raw": None,
+        "recognized_rank": None,
+    }
+    store[sr.status_key("ABC", 1, "cid-g")] = {"status": "guest", "score": None}
+    c = _consumer()
+    armed = []
+    mocker.patch.object(c, "_arm_wake", side_effect=armed.append)
+    await c._wake_at(1000.0 + sr.SCORING_SECONDS)
+    assert store[sr.room_key("ABC")]["state"] == "scoring"  # slot en vol
+    assert armed == [1000.0 + sr.SCORING_HARD_CAP_SECONDS]
+    now["t"] = 1000.0 + sr.SCORING_HARD_CAP_SECONDS
+    await c._wake_at(now["t"])
+    assert store[sr.room_key("ABC")]["state"] == "results"
+    assert armed == [1000.0 + sr.SCORING_HARD_CAP_SECONDS]  # rien de plus

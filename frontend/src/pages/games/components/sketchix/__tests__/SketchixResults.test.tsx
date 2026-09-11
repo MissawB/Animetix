@@ -58,6 +58,31 @@ describe('SketchixResults', () => {
     expect(screen.getAllByRole('img', { name: /dessin de/i })).toHaveLength(2);
   });
 
+  it('une vignette qui n’est pas une data-URL image n’est pas rendue en <img>', () => {
+    const tainted: SketchixRound = {
+      ...round,
+      submissions: {
+        ...round.submissions,
+        a: { ...round.submissions.a, thumbnail: 'https://evil.example/track.jpg' },
+      },
+    };
+    render(
+      <SketchixResults
+        state="results"
+        round={tainted}
+        players={players}
+        history={history}
+        isHost={false}
+        onNext={vi.fn()}
+        onLobby={vi.fn()}
+      />,
+    );
+    expect(screen.getAllByRole('img', { name: /dessin de/i })).toHaveLength(1); // Bob seul
+    expect(screen.queryByRole('img', { name: /dessin de Ann/i })).toBeNull();
+    expect(screen.getAllByText(/pas de dessin/i)).toHaveLength(2); // Ann et Cid
+    expect(document.querySelector('img[src^="https://"]')).toBeNull();
+  });
+
   it('l’hôte voit « manche suivante » en results et « retour au salon » en final', () => {
     const onNext = vi.fn();
     const onLobby = vi.fn();

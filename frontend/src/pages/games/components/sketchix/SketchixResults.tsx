@@ -43,7 +43,9 @@ export const SketchixResults: React.FC<Props> = ({
                 key={r.cid}
                 className="rounded-2xl border border-surface-text/10 bg-surface-card p-3 flex flex-col gap-2"
               >
-                {sub?.thumbnail ? (
+                {/* Seule une data-URL image sort du canvas ; tout autre
+                    contenu (URL externe glissée dans le salon) n'est pas rendu. */}
+                {sub?.thumbnail?.startsWith('data:image/') ? (
                   <img
                     src={sub.thumbnail}
                     alt={t('games.sketchix.results.drawing_of', 'Dessin de {{name}}', { name })}
