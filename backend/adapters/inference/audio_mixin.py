@@ -151,8 +151,11 @@ class AudioMixin(LazyLoadMixin):
         samples = np.array(audio.get_array_of_samples()).astype(np.float32)
         samples /= float(1 << (8 * audio.sample_width - 1))
 
+        # `KyutaiSpeechToTextProcessor.__call__` a pour signature
+        # (images=None, text=None, videos=None, audio=None, **kwargs) : en
+        # positionnel, `samples` atterrit dans `images` et est ignore.
         inputs = self._stt_processor(
-            samples, sampling_rate=24000, return_tensors="pt"
+            audio=samples, sampling_rate=24000, return_tensors="pt"
         ).to("cuda")
         with torch.no_grad():
             tokens = self._stt_model.generate(**inputs)
