@@ -2520,7 +2520,7 @@
         "since": "Since",
         "since_value": "November 2025",
         "by": "Run by",
-        "by_value": "one person, independent",
+        "by_value": "an AI-engineering student, alone",
         "price": "Price",
         "price_value": "€0, no subscription",
         "credits": "Credits",
@@ -2565,9 +2565,10 @@
       },
       "author": {
         "heading": "Who makes it",
-        "body": "Animetix is designed, built and hosted by one independent person, passionate about anime and AI engineering. The project started in November 2025 and changes every week: games and workshops arrive, others are removed when they do not keep their promise.",
+        "body": "Animetix is designed, built and hosted by one person: an AI-engineering student, mostly interested in research, who keeps trying to learn more about artificial intelligence. This site is how they do it. It leans heavily on research and on the use of AI, to demystify it by making it interesting, through the other passion that runs their life: anime and manga.",
         "contact_lead": "A bug, a question, an idea:",
-        "contact_link": "write on the contact page"
+        "contact_link": "write on the contact page",
+        "body2": "They have a past in web development, but it is not their trade: a large part of the site is “vibe-coded”, written with AI assistants. The project started in November 2025 and changes every week: games and workshops arrive, others are removed when they do not keep their promise."
       }
     },
     "contact": {

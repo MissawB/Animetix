@@ -65,7 +65,7 @@ const AboutPage: React.FC = () => {
     },
     {
       term: t('legal.about.colophon.by', 'Tenu par'),
-      detail: t('legal.about.colophon.by_value', 'une personne, indépendante'),
+      detail: t('legal.about.colophon.by_value', 'un étudiant en ingénierie IA, seul'),
     },
     {
       term: t('legal.about.colophon.price', 'Prix'),
@@ -233,7 +233,13 @@ const AboutPage: React.FC = () => {
                 <p className={`mt-4 ${prose}`}>
                   {t(
                     'legal.about.author.body',
-                    'Animetix est conçu, développé et hébergé par une seule personne, indépendante, passionnée d’anime et d’ingénierie IA. Le projet a commencé en novembre 2025 et change chaque semaine : des jeux et des ateliers arrivent, d’autres sont retirés quand ils ne tiennent pas leurs promesses.',
+                    'Animetix est conçu, développé et hébergé par une seule personne : un étudiant en ingénierie IA, surtout intéressé par la recherche, qui cherche à en apprendre toujours plus sur l’intelligence artificielle. Ce site est sa façon de le faire. Il s’appuie énormément sur la recherche et sur l’usage de l’IA, pour la démystifier en la rendant intéressante, grâce à l’autre passion qui rythme sa vie : les animés et les mangas.',
+                  )}
+                </p>
+                <p className={`mt-4 ${prose}`}>
+                  {t(
+                    'legal.about.author.body2',
+                    'Il a un passé en développement web, mais ce n’est pas son métier : une grande part du site est « vibe-codée », écrite avec des assistants IA. Le projet a commencé en novembre 2025 et change chaque semaine : des jeux et des ateliers arrivent, d’autres sont retirés quand ils ne tiennent pas leurs promesses.',
                   )}
                 </p>
                 <p className={`mt-4 ${prose}`}>

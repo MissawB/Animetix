@@ -98,7 +98,7 @@ PAGE_CONTENT: dict[str, list[Recipe]] = {
         },
         {
             "heading": "legal.about.author.heading",
-            "paragraphs": ["legal.about.author.body"],
+            "paragraphs": ["legal.about.author.body", "legal.about.author.body2"],
         },
     ],
     "/contact/": [

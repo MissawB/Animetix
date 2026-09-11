@@ -2520,7 +2520,7 @@
         "since": "Depuis",
         "since_value": "novembre 2025",
         "by": "Tenu par",
-        "by_value": "une personne, indépendante",
+        "by_value": "un étudiant en ingénierie IA, seul",
         "price": "Prix",
         "price_value": "0 €, sans abonnement",
         "credits": "Crédits",
@@ -2565,9 +2565,10 @@
       },
       "author": {
         "heading": "Qui fait ça",
-        "body": "Animetix est conçu, développé et hébergé par une seule personne, indépendante, passionnée d’anime et d’ingénierie IA. Le projet a commencé en novembre 2025 et change chaque semaine : des jeux et des ateliers arrivent, d’autres sont retirés quand ils ne tiennent pas leurs promesses.",
+        "body": "Animetix est conçu, développé et hébergé par une seule personne : un étudiant en ingénierie IA, surtout intéressé par la recherche, qui cherche à en apprendre toujours plus sur l’intelligence artificielle. Ce site est sa façon de le faire. Il s’appuie énormément sur la recherche et sur l’usage de l’IA, pour la démystifier en la rendant intéressante, grâce à l’autre passion qui rythme sa vie : les animés et les mangas.",
         "contact_lead": "Un bug, une question, une idée :",
-        "contact_link": "écrivez sur la page contact"
+        "contact_link": "écrivez sur la page contact",
+        "body2": "Il a un passé en développement web, mais ce n’est pas son métier : une grande part du site est « vibe-codée », écrite avec des assistants IA. Le projet a commencé en novembre 2025 et change chaque semaine : des jeux et des ateliers arrivent, d’autres sont retirés quand ils ne tiennent pas leurs promesses."
       }
     },
     "contact": {
