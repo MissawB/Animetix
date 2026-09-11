@@ -45,7 +45,7 @@ describe('AboutPage', () => {
 
   it('porte un colophon daté du premier commit (novembre 2025)', () => {
     renderPage();
-    const colophon = screen.getByRole('region', { name: /colophon/i });
+    const colophon = screen.getByRole('region', { name: /fiche du site/i });
     expect(colophon.querySelector('dl')).not.toBeNull();
     expect(colophon).toHaveTextContent(/novembre 2025/);
   });

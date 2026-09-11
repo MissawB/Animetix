@@ -2,6 +2,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { AnimatedPage } from '../../components/ui/AnimatedPage';
+import { BrandLogo } from '../../components/ui/BrandLogo';
 
 /**
  * Page "À propos" — page publique requise (AdSense : transparence & confiance).
@@ -54,11 +55,6 @@ const AboutPage: React.FC = () => {
   ];
 
   const colophon: { term: string; detail: React.ReactNode }[] = [
-    { term: t('legal.about.colophon.title', 'Titre'), detail: 'Animetix' },
-    {
-      term: t('legal.about.colophon.subtitle', 'Sous-titre'),
-      detail: 'Anime Archetype Engine',
-    },
     {
       term: t('legal.about.colophon.since', 'Depuis'),
       detail: t('legal.about.colophon.since_value', 'novembre 2025'),
@@ -69,7 +65,7 @@ const AboutPage: React.FC = () => {
     },
     {
       term: t('legal.about.colophon.price', 'Prix'),
-      detail: t('legal.about.colophon.price_value', '0 €, sans abonnement'),
+      detail: t('legal.about.colophon.price_value', '0 €'),
     },
     {
       term: t('legal.about.colophon.credits', 'Crédits'),
@@ -82,14 +78,6 @@ const AboutPage: React.FC = () => {
     {
       term: t('legal.about.colophon.languages', 'Langues'),
       detail: t('legal.about.colophon.languages_value', 'français, anglais'),
-    },
-    {
-      term: t('legal.about.colophon.contact', 'Contact'),
-      detail: (
-        <Link to="/contact/" className="text-accent-ink underline underline-offset-4">
-          {t('legal.about.colophon.contact_value', 'écrire à l’auteur')}
-        </Link>
-      ),
     },
   ];
 
@@ -114,7 +102,7 @@ const AboutPage: React.FC = () => {
           {/* Deux colonnes dès `lg` : le texte à gauche, le colophon collé au
               défilement à droite. En dessous, l'ordre du DOM fait foi : titre,
               colophon, rubriques — le bloc de faits se lit avant le détail. */}
-          <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_19rem] lg:grid-rows-[auto_1fr] lg:gap-x-16">
+          <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_24rem] lg:grid-rows-[auto_1fr] lg:gap-x-16">
             <header className="mb-10 lg:mb-12">
               <h1 className="font-manga font-black italic uppercase tracking-tighter text-4xl md:text-5xl lg:text-6xl leading-[0.95] max-w-[18ch] text-surface-text">
                 {t(
@@ -132,28 +120,55 @@ const AboutPage: React.FC = () => {
               </p>
             </header>
 
+            {/* Un 奥付 de tankōbon : cadre à filet double, lignes de faits à
+                pointillés, et dans le coin la case 検印 — celle où l'auteur
+                tamponnait son sceau ; ici, le logo tient lieu de sceau. */}
             <section
               aria-labelledby="about-colophon"
-              className="mb-12 lg:mb-0 lg:col-start-2 lg:row-start-1 lg:row-span-2 lg:sticky lg:top-24 lg:self-start border-2 border-shu rounded-[2px] bg-surface-card px-5 py-5"
+              className="mb-12 lg:mb-0 lg:col-start-2 lg:row-start-1 lg:row-span-2 lg:sticky lg:top-24 lg:self-start border-[3px] border-double border-surface-text bg-surface-card px-6 pt-5 pb-6"
             >
-              <h2
-                id="about-colophon"
-                className="flex items-baseline justify-between mb-4 text-surface-text"
-              >
-                <span className="text-2xl font-black leading-none" aria-hidden>
-                  奥付
-                </span>
-                <span className="text-[11px] font-black uppercase tracking-[0.25em]">
-                  {t('legal.about.colophon.heading', 'Colophon')}
-                </span>
-              </h2>
-              <dl className="grid grid-cols-[6rem_minmax(0,1fr)] gap-x-3 gap-y-2.5 text-[13px] leading-snug">
+              <div className="mb-5 flex items-start justify-between">
+                <h2 id="about-colophon" className="pt-1 text-surface-text">
+                  <span className="text-4xl font-black leading-none" aria-hidden>
+                    奥付
+                  </span>
+                  <span className="sr-only">
+                    {t('legal.about.colophon.heading', 'Fiche du site')}
+                  </span>
+                </h2>
+                <div
+                  className="flex flex-col items-center border border-surface-text/50 px-2 pt-1 pb-1.5"
+                  aria-hidden
+                >
+                  <span className="text-[10px] leading-none tracking-[0.2em] text-surface-muted">
+                    検印
+                  </span>
+                  <BrandLogo className="mt-1 h-10 w-10 object-contain" />
+                </div>
+              </div>
+              <dl className="text-[15px] leading-snug">
                 {colophon.map((row) => (
-                  <React.Fragment key={row.term}>
-                    <dt className="text-surface-muted">{row.term}</dt>
-                    <dd className="text-surface-text font-medium">{row.detail}</dd>
-                  </React.Fragment>
+                  <div
+                    key={row.term}
+                    className="flex items-baseline justify-between gap-4 border-b border-dotted border-surface-text/30 py-2.5"
+                  >
+                    <dt className="shrink-0 text-surface-muted">{row.term}</dt>
+                    <dd className="text-right font-medium text-surface-text">{row.detail}</dd>
+                  </div>
                 ))}
+                <div className="mt-2 flex items-baseline justify-between gap-4 border-t border-surface-text pt-4">
+                  <dt className="shrink-0 text-surface-muted">
+                    {t('legal.about.colophon.contact', 'Contact')}
+                  </dt>
+                  <dd className="text-right font-medium">
+                    <Link
+                      to="/contact/"
+                      className="text-accent-ink underline decoration-1 underline-offset-4"
+                    >
+                      {t('legal.about.colophon.contact_value', 'écrire à l’auteur')}
+                    </Link>
+                  </dd>
+                </div>
               </dl>
             </section>
 
