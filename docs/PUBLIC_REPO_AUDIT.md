@@ -94,18 +94,36 @@ sont les règles de sécurité Firestore et la liste des domaines autorisés.
 **À faire :** vérifier ces deux protections **avant** de publier, plutôt que
 de masquer la clé.
 
-### 5. L'infrastructure devient lisible, et une porte est ouverte
+### 5. ~~L'infrastructure devient lisible, et une porte est ouverte~~ — FERMÉE
 
 Identifiant de projet GCP, URL des services Cloud Run, noms de buckets
-deviennent publics. Pris isolément ce ne sont pas des secrets. Mais le service
-GPU `animetix-brain` accorde `run.invoker` à **`allUsers`**, et son `/health`
-répond 200 sans aucune clé : publier son URL revient à publier un bouton
-« allumer un L4 ». À `maxScale=3` et ~0,43 €/h, un abus soutenu coûte de
-l'ordre de **31 €/jour**.
+deviennent publics. Pris isolément ce ne sont pas des secrets. Le risque
+était le service GPU `animetix-brain`, qui accordait `run.invoker` à
+**`allUsers`** : son `/health` répondait 200 sans clé, donc publier son URL
+revenait à publier un bouton « allumer un L4 » (~31 €/jour d'abus possible à
+`maxScale=3`).
 
-**À faire :** déployer le correctif de signature par jeton d'identité (déjà
-fusionné dans `main`), puis retirer `allUsers` — **avant** l'ouverture, pas
-après.
+**Fermé le 2026-09-11 vers 20:00 UTC.** Seul le compte de service
+`836616987676-compute@developer.gserviceaccount.com` détient `run.invoker`.
+Vérifié des deux côtés :
+
+```
+sonde externe sans identité :  GET /health  → 403
+rlhf_pipeline (job)          :  POST /generate → 200, « Inference Health: Online »
+adaptateur (job)             :  /generate, /moderate, /health → 200 côté brain
+```
+
+Il a fallu deux tentatives. La première (08:26 UTC) a tenu quatre minutes :
+seul `BrainAPIAdapter` portait le jeton, et toute la couche
+`backend/pipeline/` — sept scripts appelant le brain avec leurs propres
+clients HTTP — a pris un 403. Corrigé par `2dea99b0` : un helper partagé
+`core.utils.cloud_run_identity.brain_headers()` que tout appelant du brain
+doit utiliser. Un dict `{"X-API-Key": …}` construit à la main est désormais
+un futur 403.
+
+Retour arrière si besoin :
+`gcloud run services add-iam-policy-binding animetix-brain --region=europe-west1 --member=allUsers --role=roles/run.invoker`
+— instantané, ~40 s de propagation, sans redéploiement.
 
 ### 6. Les adresses courriel des commits deviennent publiques
 
@@ -131,12 +149,14 @@ adresse `@users.noreply.github.com` pour ceux qui préfèrent.
 
 ## Ordre conseillé
 
-1. Déployer le correctif du brain puis retirer `allUsers` (§5). Bloqué tant
-   que la facturation GitHub Actions n'est pas réglée — c'est le vrai
-   préalable, et il commence par un paiement.
+1. ~~Déployer le correctif du brain puis retirer `allUsers` (§5).~~ **Fait le
+   2026-09-11**, sans GitHub Actions : Cloud Build + `gcloud run deploy`
+   directement (la séquence est documentée dans la mémoire du projet).
 2. Sortir les fichiers de LFS (§2), le miroir GCS existant déjà.
 3. Trancher la question des données tierces (§3) — le seul arbitrage réel.
 
-Le point 1 est à faire **indépendamment** de toute ouverture : c'est un
-correctif de sécurité, pas un préalable administratif. Le jeton Hugging Face
-(§1) est déjà mort et ne compte plus.
+**Il ne reste plus aucun bloquant dur.** Le jeton Hugging Face (§1) est mort,
+la porte du brain (§5) est fermée. Les deux points restants sont des
+arbitrages : LFS est une question d'argent (bande passante par clone), les
+données tierces une question de conditions d'utilisation. L'ouverture est
+possible dès que ces deux-là sont tranchés.
