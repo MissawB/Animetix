@@ -2,11 +2,11 @@
 
 # frontend/src/features/billing/services
 
-Couche **frontend** - 1 fichiers, 30 lignes.
+Couche **frontend** - 1 fichiers, 36 lignes.
 
 ## Fichiers
 
-- `frontend/src/features/billing/services/billingService.ts` (30 l.)
+- `frontend/src/features/billing/services/billingService.ts` (36 l.)
 
 ## Depend de
 

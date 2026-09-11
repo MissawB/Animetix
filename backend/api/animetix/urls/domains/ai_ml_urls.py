@@ -72,11 +72,6 @@ urlpatterns = [
         api_views.SingularityLabDataView.as_view(),
         name="api_singularity_lab",
     ),
-    path(
-        "singularity-lab/command-center/",
-        api_views.SingularityCommandCenterView.as_view(),
-        name="api_singularity_command_center",
-    ),
     path("labs/video/", api_views.VideoLabDataView.as_view(), name="api_video_lab"),
     path(
         "labs/video/fatezero/",

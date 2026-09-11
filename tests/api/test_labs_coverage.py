@@ -6,8 +6,8 @@ test_diagnostics_api, test_voice_profile_api) by exercising the endpoints that
 were previously uncovered: latent-space / daily-challenge / transparency data
 views, the remaining Singularity POST actions (compile / plasticity / quantum /
 evolve_dynamic / swarm), the Liquid Neural Network lab, the Manga metadata +
-Manga-Voice orchestration, Video-RAG index/search, Tree-of-Thoughts, and the
-Singularity Command Center -- plus validation (400) and error (500) paths.
+Manga-Voice orchestration, Video-RAG index/search and Tree-of-Thoughts --
+plus validation (400) and error (500) paths.
 
 Pattern: views receive their services via ``@inject``/``Provide[...]`` from the
 real DI container, so tests override the concrete providers
@@ -29,7 +29,6 @@ from animetix.api.labs import (
     LiquidNeuralNetworkLabView,
     MangaLabDataView,
     MangaVoiceLabView,
-    SingularityCommandCenterView,
     SingularityLabDataView,
     TreeOfThoughtsLabView,
     VideoRAGIndexView,
@@ -722,17 +721,3 @@ def test_tree_of_thoughts_error():
         response = view(request)
     assert response.status_code == 500
     assert response.data["error"] == "Internal server error"
-
-
-# --------------------------------------------------------------------------- #
-# SingularityCommandCenterView
-# --------------------------------------------------------------------------- #
-def test_singularity_command_center():
-    request = factory.get("/api/v1/singularity-lab/command-center/")
-    view = SingularityCommandCenterView.as_view(permission_classes=[])
-    response = view(request)
-    assert response.status_code == 200
-    assert response.data["status"] == "operational"
-    service_ids = {s["id"] for s in response.data["services"]}
-    assert {"quantum", "plasticity", "swarm", "lnn"} <= service_ids
-    assert len(response.data["events"]) == 3

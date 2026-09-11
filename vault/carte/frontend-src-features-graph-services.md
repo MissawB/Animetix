@@ -2,11 +2,11 @@
 
 # frontend/src/features/graph/services
 
-Couche **frontend** - 1 fichiers, 12 lignes.
+Couche **frontend** - 1 fichiers, 11 lignes.
 
 ## Fichiers
 
-- `frontend/src/features/graph/services/graphService.ts` (12 l.)
+- `frontend/src/features/graph/services/graphService.ts` (11 l.)
 
 ## Depend de
 

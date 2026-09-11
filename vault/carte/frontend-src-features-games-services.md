@@ -2,7 +2,7 @@
 
 # frontend/src/features/games/services
 
-Couche **frontend** - 11 fichiers, 507 lignes.
+Couche **frontend** - 10 fichiers, 477 lignes.
 
 ## Fichiers
 
@@ -10,7 +10,6 @@ Couche **frontend** - 11 fichiers, 507 lignes.
 - `frontend/src/features/games/services/animinatorService.ts` (35 l.)
 - `frontend/src/features/games/services/blindtestService.ts` (102 l.)
 - `frontend/src/features/games/services/classicService.ts` (57 l.)
-- `frontend/src/features/games/services/codemangaService.ts` (30 l.)
 - `frontend/src/features/games/services/covertestService.ts` (38 l.)
 - `frontend/src/features/games/services/emojiService.ts` (43 l.)
 - `frontend/src/features/games/services/paradoxService.ts` (19 l.)

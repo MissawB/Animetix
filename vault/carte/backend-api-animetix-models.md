@@ -2,7 +2,7 @@
 
 # backend/api/animetix/models
 
-Couche **backend** - 9 fichiers, 1294 lignes.
+Couche **backend** - 9 fichiers, 1326 lignes.
 
 ## Fichiers
 
@@ -12,9 +12,9 @@ Couche **backend** - 9 fichiers, 1294 lignes.
 - `backend/api/animetix/models/extension_catalog.py` (77 l.)
 - `backend/api/animetix/models/games.py` (205 l.)
 - `backend/api/animetix/models/manga.py` (149 l.)
-- `backend/api/animetix/models/social.py` (238 l.)
+- `backend/api/animetix/models/social.py` (264 l.)
 - `backend/api/animetix/models/source_binding.py` (54 l.)
-- `backend/api/animetix/models/system.py` (90 l.)
+- `backend/api/animetix/models/system.py` (96 l.)
 
 ## Depend de
 

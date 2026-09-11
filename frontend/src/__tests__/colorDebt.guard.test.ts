@@ -187,7 +187,6 @@ const FROZEN_ALPHA: Record<string, number> = {
   'pages/labs/CompilerLabPage.tsx': 1,
   'pages/labs/LiquidNeuralNetworkLabPage.tsx': 1,
   'pages/labs/MultiverseCatalogPage.tsx': 1,
-  'pages/labs/SingularityCommandCenterPage.tsx': 1,
   'pages/labs/SoundscapeLabPage.tsx': 1,
   'pages/labs/SpatialLabPage.tsx': 2,
   'pages/labs/TreeOfThoughtsPage.tsx': 1,

@@ -2439,10 +2439,6 @@
       "try_youtube_ingest": "Essayez de lancer une ingestion depuis YouTube !",
       "youtube_ingest": "Ingestion YouTube"
     },
-    "singularity": {
-      "cluster_security": "Cluster Security :",
-      "subtitle": "Interface de monitoring centralisée pour l'orchestration des modèles cognitifs avancés."
-    },
     "soundscape": {
       "change_video": "CHANGER LA VIDÉO",
       "composing": "Composition AudioLDM...",

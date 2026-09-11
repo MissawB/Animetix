@@ -2,11 +2,11 @@
 
 # frontend/src/features/admin/types
 
-Couche **frontend** - 1 fichiers, 124 lignes.
+Couche **frontend** - 1 fichiers, 135 lignes.
 
 ## Fichiers
 
-- `frontend/src/features/admin/types/clusterHealth.ts` (124 l.)
+- `frontend/src/features/admin/types/clusterHealth.ts` (135 l.)
 
 ## Depend de
 
