@@ -122,6 +122,10 @@ gha-creds-*.json
 data/mlops/
 scripts/data/mlops/
 
+# Probe fixtures (generated deterministically at runtime)
+scripts/probe/fixtures/*
+!scripts/probe/fixtures/.gitkeep
+
 # Superpowers / agent-generated plans and specs
 docs/superpowers/
 
