@@ -62,7 +62,7 @@ class AudioMixin(LazyLoadMixin):
             raise InferenceError(
                 "CUDA GPU is not available. Local audio models loading is disabled."
             )
-        self._lazy_load("_tts_model", self._build_xtts, label="XTTS")
+        self._lazy_load("_tts_model", self._build_xtts, label="XTTS", on_error="raise")
 
     def _build_xtts(self):
         from TTS.api import TTS  # noqa: E402
@@ -91,7 +91,12 @@ class AudioMixin(LazyLoadMixin):
             raise InferenceError(
                 "CUDA GPU is not available. Local audio models loading is disabled."
             )
-        self._lazy_load("_audioldm_pipeline", self._build_audioldm, label="AudioLDM")
+        self._lazy_load(
+            "_audioldm_pipeline",
+            self._build_audioldm,
+            label="AudioLDM",
+            on_error="raise",
+        )
 
     def _build_audioldm(self):
         from diffusers import AudioLDMPipeline  # noqa: E402
