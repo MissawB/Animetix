@@ -2704,7 +2704,7 @@
     "lang": "Language",
     "leaderboard": "Leaderboard",
     "level_abbrev": "Lvl {{level}}",
-    "library": "My Library",
+    "library": "My library",
     "main": "Principal",
     "menu": "MENU",
     "my_profile": "My profile",
@@ -2726,7 +2726,12 @@
     "toggle_sidebar": "Open menu",
     "transparency": "transparency",
     "xp_amount": "{{xp}} XP",
-    "xp_to_next": "{{xp}} XP → LVL {{level}}"
+    "xp_to_next": "{{xp}} XP → LVL {{level}}",
+    "play": "Play",
+    "read": "Read",
+    "together": "Together",
+    "create": "Create",
+    "labs_short": "Labs"
   },
   "navbar": {
     "forge": "THE FORGE",
@@ -3073,6 +3078,18 @@
       "linked_works": "{{count}} linked works",
       "mal_hint": "keeps your MAL list up to date as you read.",
       "anilist_hint": "keeps your AniList list up to date automatically."
+    },
+    "notifications": {
+      "title": "Notifications",
+      "all_read": "All caught up",
+      "unread_one": "1 unread",
+      "unread_other": "{{count}} unread",
+      "mark_all_read": "Mark all as read",
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "empty_title": "Nothing new",
+      "empty_hint": "Unlocked achievements, incoming duels and community replies will land here.",
+      "empty_cta": "Start a game"
     }
   },
   "social.dashboard.clubs_desc": "Active communities.",

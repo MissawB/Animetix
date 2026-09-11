@@ -2704,7 +2704,7 @@
     "lang": "Langue",
     "leaderboard": "Classement",
     "level_abbrev": "Niv. {{level}}",
-    "library": "Ma Bibliothèque",
+    "library": "Ma bibliothèque",
     "main": "Principal",
     "menu": "MENU",
     "my_profile": "Mon profil",
@@ -2726,7 +2726,12 @@
     "toggle_sidebar": "Ouvrir le menu",
     "transparency": "transparence",
     "xp_amount": "{{xp}} XP",
-    "xp_to_next": "{{xp}} XP → NIV. {{level}}"
+    "xp_to_next": "{{xp}} XP → NIV. {{level}}",
+    "play": "Jouer",
+    "read": "Lire",
+    "together": "Ensemble",
+    "create": "Créer",
+    "labs_short": "Labs"
   },
   "navbar": {
     "forge": "LA FORGE",
@@ -3073,6 +3078,18 @@
       "linked_works": "{{count}} œuvres liées",
       "mal_hint": "met votre liste MAL à jour au fil de vos lectures.",
       "anilist_hint": "met votre liste AniList à jour automatiquement."
+    },
+    "notifications": {
+      "title": "Notifications",
+      "all_read": "Tout est lu",
+      "unread_one": "1 non lue",
+      "unread_other": "{{count}} non lues",
+      "mark_all_read": "Tout marquer comme lu",
+      "today": "Aujourd’hui",
+      "yesterday": "Hier",
+      "empty_title": "Rien de nouveau",
+      "empty_hint": "Succès débloqués, défis reçus et réponses de la communauté arriveront ici.",
+      "empty_cta": "Lancer une partie"
     }
   },
   "social.dashboard.clubs_desc": "Communautés actives.",

@@ -10,7 +10,10 @@ export interface Notification {
   id: number;
   title: string;
   message: string;
-  type: string;
+  /** `achievement` | `duel` | `social` | `system` | `info` — cf. Notification.TYPES. */
+  notification_type: string;
+  /** Destination in-app de l'entrée, quand elle en a une. */
+  link?: string | null;
   is_read: boolean;
   created_at: string;
 }
