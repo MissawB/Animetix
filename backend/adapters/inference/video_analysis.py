@@ -48,7 +48,7 @@ class VideoAnalysisMixin:
             model_id = LOCAL_VIDEO_VLM_MODEL
 
             quantization_config = None
-            if self.use_4bit:
+            if getattr(self, "use_4bit", False):
                 quantization_config = BitsAndBytesConfig(
                     load_in_4bit=True,
                     bnb_4bit_compute_dtype=_torch.float16,
