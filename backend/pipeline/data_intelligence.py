@@ -11,6 +11,7 @@ PROJECT_ROOT = os.path.dirname(os.path.dirname(CURRENT_DIR))
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, os.path.join(PROJECT_ROOT, "backend"))
 
+from core.utils.cloud_run_identity import brain_headers  # noqa: E402
 from core.utils.security import (  # noqa: E402
     safe_http_request,
     sanitize_for_prompt,
@@ -39,7 +40,7 @@ class DataIntelligence:
         self.brain_api_key = LLM_API_KEY
 
     def _get_headers(self):
-        return {"X-API-Key": self.brain_api_key}
+        return brain_headers(self.brain_api_key, self.brain_url)
 
     def extract_micro_tags(self, title, description, media_type):
         """Utilise le LLM pour générer des tags ultra-précis."""

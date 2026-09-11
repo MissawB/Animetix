@@ -22,6 +22,7 @@ from core.domain.services.ragas_eval_service import (  # noqa: E402
     EvaluationResult,
     RagasEvalService,
 )
+from core.utils.cloud_run_identity import brain_headers  # noqa: E402
 from core.utils.security import safe_http_request  # noqa: E402
 from sentence_transformers import SentenceTransformer  # noqa: E402
 
@@ -170,7 +171,7 @@ class RAGEvaluator:
                     "prompt": prompt,
                     "system_prompt": "Tu es un expert en Anime/Manga. Utilise le contexte fourni pour répondre de manière précise.",
                 },
-                headers={"X-API-Key": self.brain_api_key},
+                headers=brain_headers(self.brain_api_key, self.brain_url),
                 timeout=60,
                 allow_internal=True,
             )

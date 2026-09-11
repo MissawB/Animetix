@@ -25,6 +25,7 @@ from core.domain.services.ragas_eval_service import (  # noqa: E402
 from dotenv import load_dotenv  # noqa: E402
 
 load_dotenv()
+from core.utils.cloud_run_identity import brain_headers  # noqa: E402
 from core.utils.security import safe_http_request  # noqa: E402
 
 logger = logging.getLogger("animetix." + __name__)
@@ -96,7 +97,7 @@ async def evaluate_model(engine_name: str, config: Dict):
                 "POST",
                 actual_url,
                 json={"prompt": q, "system_prompt": "Tu es un expert en Anime/Manga."},
-                headers={"X-API-Key": LLM_API_KEY},
+                headers=brain_headers(LLM_API_KEY, actual_url),
                 timeout=60,
                 allow_internal=True,
             )
@@ -212,7 +213,10 @@ async def main():
         health_url = f"{health_url}/health"
 
     res = safe_http_request(
-        "GET", health_url, headers={"X-API-Key": LLM_API_KEY}, allow_internal=True
+        "GET",
+        health_url,
+        headers=brain_headers(LLM_API_KEY, health_url),
+        allow_internal=True,
     )
     engine = res.json().get("engine", "unknown")
 

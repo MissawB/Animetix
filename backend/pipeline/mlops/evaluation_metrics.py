@@ -17,6 +17,7 @@ PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(CURRENT_DIR)))
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, os.path.join(PROJECT_ROOT, "backend"))
 
+from core.utils.cloud_run_identity import brain_headers  # noqa: E402
 from core.utils.security import safe_http_request  # noqa: E402
 
 logger = logging.getLogger("animetix.pipeline." + __name__)
@@ -151,7 +152,7 @@ def ragas_performance_comparison():
                         "prompt": f"Context: {contexts}\n\nQuestion: {q}",
                         "system_prompt": "Expert Anime/Manga précis.",
                     },
-                    headers={"X-API-Key": brain_api_key},
+                    headers=brain_headers(brain_api_key, actual_url),
                     timeout=40,
                     allow_internal=True,
                 )
