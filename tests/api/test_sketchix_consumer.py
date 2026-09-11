@@ -1,0 +1,273 @@
+"""SketchixConsumer piloté directement, I/O mockées (comme test_codemanga_consumer).
+
+Vérifie le protocole ET les règles : hôte seul sur réglages/démarrage, tirage
+sans doublon, `submit_guest` ne pose jamais de score, agrégation des clés de
+statut/vignette, bascule results quand tous ont soumis, refresh_state."""
+
+import json
+from unittest.mock import AsyncMock, MagicMock
+
+import pytest
+from animetix.consumers import sketchix as sx
+from core.domain.services import sketchix_room as sr
+
+pytestmark = pytest.mark.asyncio
+
+
+def _consumer(code="abc", cid="cid-host", channel="chan-host", user=None):
+    c = sx.SketchixConsumer()
+    c.room_code = code.upper()
+    c.room_group_name = sr.group_name(code)
+    c.cid = cid
+    c.channel_name = channel
+    c.scope = {
+        "url_route": {"kwargs": {"room_code": code}},
+        "query_string": f"cid={cid}".encode(),
+        "user": user,
+    }
+    c.send = AsyncMock()
+    c.accept = AsyncMock()
+    c.channel_layer = AsyncMock()
+    return c
+
+
+@pytest.fixture
+def store(mocker):
+    data = {}
+
+    async def _get(key):
+        return data.get(key)
+
+    async def _set(key, value, timeout=None):
+        data[key] = value
+
+    async def _del(key):
+        data.pop(key, None)
+
+    mocker.patch.object(sx.state_adapter, "get_state", side_effect=_get)
+    mocker.patch.object(sx.state_adapter, "set_state", side_effect=_set)
+    mocker.patch.object(sx.state_adapter, "delete_state", side_effect=_del)
+    return data
+
+
+@pytest.fixture
+def catalog(mocker):
+    db = [{"id": i, "title": f"Chara {i}", "image": f"img{i}.png"} for i in range(30)]
+    cat = MagicMock()
+    cat.load_data = MagicMock(return_value={"db": db})
+    container = MagicMock()
+    container.core.catalog_service.return_value = cat
+    mocker.patch.object(sx, "get_container", return_value=container)
+    return cat
+
+
+@pytest.fixture
+def clock(mocker):
+    now = {"t": 1000.0}
+    mocker.patch.object(sx, "now", side_effect=lambda: now["t"])
+    # Le filet asyncio n'est pas testé ici : on vérifie seulement qu'il est armé.
+    mocker.patch.object(sx.SketchixConsumer, "_wake_at", new=AsyncMock())
+    return now
+
+
+def _room(host="cid-host", state="lobby"):
+    room = sr.fresh_room()
+    room["host"] = host
+    room["state"] = state
+    room["players"] = {
+        host: {"name": "Host", "channel": "chan-host", "user_id": 1, "total_score": 0},
+        "cid-g": {"name": "G", "channel": "chan-g", "user_id": None, "total_score": 0},
+    }
+    return room
+
+
+async def test_connect_registers_player_with_user_id(store, clock):
+    user = MagicMock(is_authenticated=True, id=7)
+    c = _consumer(user=user)
+    await c.connect()
+    room = store[sr.room_key("ABC")]
+    assert room["host"] == "cid-host"
+    assert room["players"]["cid-host"]["user_id"] == 7
+    assert room["players"]["cid-host"]["total_score"] == 0
+    c.accept.assert_awaited_once()
+
+
+async def test_connect_anonymous_has_no_user_id(store, clock):
+    c = _consumer(user=MagicMock(is_authenticated=False))
+    await c.connect()
+    assert store[sr.room_key("ABC")]["players"]["cid-host"]["user_id"] is None
+
+
+async def test_only_host_changes_settings(store, clock):
+    store[sr.room_key("ABC")] = _room()
+    g = _consumer(cid="cid-g", channel="chan-g")
+    await g.receive(json.dumps({"action": "set_settings", "rounds": 5}))
+    assert store[sr.room_key("ABC")]["settings"]["rounds"] == 3
+    h = _consumer()
+    await h.receive(
+        json.dumps({"action": "set_settings", "rounds": 5, "round_seconds": 90})
+    )
+    assert store[sr.room_key("ABC")]["settings"] == {
+        "difficulty": "Normal",
+        "round_seconds": 90,
+        "rounds": 5,
+    }
+
+
+async def test_start_round_draws_character_and_arms_clock(store, clock, catalog):
+    store[sr.room_key("ABC")] = _room()
+    h = _consumer()
+    await h.receive(json.dumps({"action": "start_round"}))
+    room = store[sr.room_key("ABC")]
+    assert room["state"] == "drawing"
+    assert room["round"]["index"] == 1
+    assert room["round"]["ends_at"] == 1000.0 + 60
+    assert set(room["round"]["character"]) == {"title", "image", "external_id"}
+    sx.SketchixConsumer._wake_at.assert_called_once_with(1060.0)
+
+
+async def test_start_round_excludes_already_played_titles(store, clock, catalog):
+    room = _room(state="results")
+    room["history"] = [
+        {
+            "character": {"title": f"Chara {i}", "image": "", "external_id": str(i)},
+            "ranking": [],
+        }
+        for i in range(29)
+    ]
+    room["settings"]["rounds"] = 5
+    room["round"] = sr.new_round(1, room["history"][0]["character"], 0, 60)
+    store[sr.room_key("ABC")] = room
+    await _consumer().receive(json.dumps({"action": "start_round"}))
+    assert store[sr.room_key("ABC")]["round"]["character"]["title"] == "Chara 29"
+    assert store[sr.room_key("ABC")]["round"]["index"] == 2
+
+
+async def test_guest_cannot_start_round(store, clock, catalog):
+    store[sr.room_key("ABC")] = _room()
+    await _consumer(cid="cid-g", channel="chan-g").receive(
+        json.dumps({"action": "start_round"})
+    )
+    assert store[sr.room_key("ABC")]["state"] == "lobby"
+
+
+async def test_submit_guest_writes_status_key_without_score(store, clock):
+    room = _room(state="drawing")
+    room["round"] = sr.new_round(
+        1, {"title": "T", "image": "i", "external_id": "1"}, 940.0, 60
+    )
+    store[sr.room_key("ABC")] = room
+    clock["t"] = 1001.0
+    g = _consumer(cid="cid-g", channel="chan-g")
+    await g.receive(
+        json.dumps(
+            {
+                "action": "submit_guest",
+                "thumbnail": "data:image/jpeg;base64,AAAA",
+                "score": 100,
+            }
+        )
+    )
+    status = store[sr.status_key("ABC", 1, "cid-g")]
+    assert status == {
+        "status": "guest",
+        "score": None,
+        "raw": None,
+        "recognized_rank": None,
+    }
+    assert store[sr.thumb_key("ABC", 1, "cid-g")] == "data:image/jpeg;base64,AAAA"
+
+
+async def test_submit_guest_rejected_too_early_or_too_big(store, clock):
+    room = _room(state="drawing")
+    room["round"] = sr.new_round(
+        1, {"title": "T", "image": "i", "external_id": "1"}, 1000.0, 60
+    )
+    store[sr.room_key("ABC")] = room
+    g = _consumer(cid="cid-g", channel="chan-g")
+    await g.receive(json.dumps({"action": "submit_guest", "thumbnail": "x"}))
+    assert sr.status_key("ABC", 1, "cid-g") not in store
+    clock["t"] = 1061.0
+    await g.receive(
+        json.dumps(
+            {"action": "submit_guest", "thumbnail": "x" * (sr.THUMBNAIL_MAX_BYTES + 1)}
+        )
+    )
+    assert sr.thumb_key("ABC", 1, "cid-g") not in store
+
+
+async def test_tick_moves_to_scoring_then_results_when_all_terminal(store, clock):
+    room = _room(state="drawing")
+    room["round"] = sr.new_round(
+        1, {"title": "T", "image": "i", "external_id": "1"}, 940.0, 60
+    )
+    store[sr.room_key("ABC")] = room
+    store[sr.status_key("ABC", 1, "cid-host")] = {
+        "status": "scored",
+        "score": 80,
+        "raw": 0.7,
+        "recognized_rank": 1,
+    }
+    store[sr.status_key("ABC", 1, "cid-g")] = {
+        "status": "guest",
+        "score": None,
+        "raw": None,
+        "recognized_rank": None,
+    }
+    clock["t"] = 1000.5
+    await _consumer().receive(json.dumps({"action": "tick"}))
+    room = store[sr.room_key("ABC")]
+    assert room["state"] == "results"
+    assert room["players"]["cid-host"]["total_score"] == 80
+
+
+async def test_broadcast_sends_public_state_with_my_id(store, clock):
+    room = _room(state="lobby")
+    store[sr.room_key("ABC")] = room
+    c = _consumer()
+    await c.broadcast_state()
+    calls = c.channel_layer.send.await_args_list
+    assert len(calls) == 2
+    msg = calls[0].args[1]["message"]
+    assert msg["type"] == "state" and msg["my_id"] == "cid-host"
+    assert "channel" not in json.dumps(msg["room"]["players"])
+
+
+async def test_refresh_state_event_rebroadcasts(store, clock, mocker):
+    store[sr.room_key("ABC")] = _room()
+    c = _consumer()
+    mocker.patch.object(c, "broadcast_state", AsyncMock())
+    await c.refresh_state({"type": "refresh_state"})
+    c.broadcast_state.assert_awaited_once()
+
+
+async def test_back_to_lobby_resets_scores_keeps_names(store, clock):
+    room = _room(state="final")
+    room["players"]["cid-host"]["total_score"] = 150
+    room["history"] = [{"character": {}, "ranking": []}]
+    store[sr.room_key("ABC")] = room
+    await _consumer().receive(json.dumps({"action": "back_to_lobby"}))
+    room = store[sr.room_key("ABC")]
+    assert room["state"] == "lobby" and room["history"] == [] and room["round"] is None
+    assert room["players"]["cid-host"] == {
+        "name": "Host",
+        "channel": "chan-host",
+        "user_id": 1,
+        "total_score": 0,
+    }
+
+
+async def test_disconnect_removes_player_and_deletes_empty_room(store, clock):
+    room = sr.fresh_room()
+    room["host"] = "cid-host"
+    room["players"] = {
+        "cid-host": {
+            "name": "H",
+            "channel": "chan-host",
+            "user_id": None,
+            "total_score": 0,
+        }
+    }
+    store[sr.room_key("ABC")] = room
+    await _consumer().disconnect(1000)
+    assert sr.room_key("ABC") not in store
