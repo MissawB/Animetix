@@ -23,10 +23,12 @@ interface NavDef {
   label: string;
 }
 
+/** Un verbe par groupe — « Jouer », « Lire »… — en titrage manga, bas de
+ *  casse : c'est ce que l'on vient faire, pas une rubrique administrative. */
 const SectionLabel: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <div className="mt-6 mb-2 flex items-center gap-2 px-1 first:mt-0">
-    <span className="h-3 w-0.5 flex-none bg-shu" aria-hidden />
-    <span className="whitespace-nowrap text-[10px] font-black uppercase tracking-[0.22em] text-surface-muted">
+  <div className="mt-6 mb-1.5 flex items-center gap-2.5 px-1 first:mt-0">
+    <span className="h-3.5 w-1 flex-none bg-shu" aria-hidden />
+    <span className="font-manga whitespace-nowrap text-sm font-black italic tracking-tight text-surface-text">
       {children}
     </span>
     <span className="h-px flex-1 bg-surface-text/10" aria-hidden />
@@ -62,7 +64,7 @@ const NavItem: React.FC<{ item: NavDef; active: boolean; onClick: () => void }> 
         {glyph}
       </span>
       <span
-        className={`truncate text-sm tracking-tight ${active ? 'font-black italic' : 'font-bold'}`}
+        className={`truncate pr-1 text-sm tracking-tight ${active ? 'font-black italic' : 'font-bold'}`}
       >
         {label}
       </span>
@@ -80,48 +82,39 @@ const SidebarDrawer: React.FC<SidebarDrawerProps> = ({
   const { t } = useTranslation();
   const close = () => toggleSidebar(true);
 
-  const mainLinks: NavDef[] = [
-    { to: '/', glyph: '家', label: t('nav.home', 'Accueil') },
-    { to: '/daily-challenge/', glyph: '日', label: t('nav.daily', 'Défi Quotidien') },
+  // Le tiroir liste les destinations quotidiennes, groupées par verbe. Tout
+  // le reste (défi du jour, hubs Research/Insight, papiers, Nexus, Transparence,
+  // Open Data, hors-ligne) reste joignable par son hub et par le plan du site
+  // du pied de page — labHubNavLinks.test veille à ce qu'aucune page ne
+  // devienne orpheline.
+  const playLinks: NavDef[] = [
     { to: '/games/hub/', glyph: '遊', label: t('nav.games', 'Jeux') },
-  ];
-
-  const exploreLinks: NavDef[] = [
-    { to: '/search/', glyph: '探', label: t('nav.search', 'Recherche') },
-    { to: '/explore/', glyph: '冒', label: t('nav.explore', 'Explorer') },
-    { to: '/media/manga/library/', glyph: '蔵', label: t('nav.library', 'Ma Bibliothèque') },
-    { to: '/media/manga/offline/', glyph: '冊', label: t('nav.offline_manga', 'Manga Hors-ligne') },
-  ];
-
-  const communityLinks: NavDef[] = [
-    { to: '/social/dashboard/', glyph: '会', label: t('nav.community', 'Communauté') },
-    ...(isAuthenticated
-      ? [
-          { to: '/social/friends/', glyph: '友', label: t('nav.friends', 'Amis') },
-          { to: '/social/sync/', glyph: '同', label: t('nav.offline_sync', 'Sync Hors-ligne') },
-        ]
-      : []),
     { to: '/leaderboard/', glyph: '位', label: t('nav.leaderboard', 'Classement') },
   ];
 
-  // Trois hubs couvrent l'ensemble des labs : Creative (création), Research
-  // (prototypes IA) et Insight (introspection). Chacun a besoin de son entrée,
-  // sinon ses labs deviennent injoignables au clic.
-  const creationLinks: NavDef[] = [
-    { to: '/lab/forge-hub/', glyph: '鍛', label: t('nav.forge', 'Creative Labs') },
-    { to: '/lab/', glyph: '実', label: t('nav.labs_hub', 'Research Labs') },
-    { to: '/lab/cognition-hub/', glyph: '知', label: t('nav.cognition', 'Insight Labs') },
-    { to: '/research/papers/', glyph: '究', label: t('nav.research', 'Papiers de recherche') },
+  const readLinks: NavDef[] = [
+    { to: '/explore/', glyph: '冒', label: t('nav.explore', 'Explorer') },
+    { to: '/search/', glyph: '探', label: t('nav.search', 'Recherche') },
+    { to: '/media/manga/library/', glyph: '蔵', label: t('nav.library', 'Ma bibliothèque') },
   ];
 
-  const systemLinks: NavDef[] = [
-    { to: '/social/nexus/', glyph: '絆', label: t('nav.nexus', 'Nexus Pro') },
-    { to: '/social/transparency/', glyph: '透', label: t('navbar.transparency', 'Transparence') },
-    { to: '/social/open-data/', glyph: '開', label: t('nav.open_data', 'Portail Open Data') },
+  const togetherLinks: NavDef[] = [
+    { to: '/social/dashboard/', glyph: '会', label: t('nav.community', 'Communauté') },
+    ...(isAuthenticated
+      ? [{ to: '/social/friends/', glyph: '友', label: t('nav.friends', 'Amis') }]
+      : []),
+  ];
+
+  // Le hub Creative mène aux hubs Research et Insight : une seule porte suffit.
+  const createLinks: NavDef[] = [
+    { to: '/lab/forge-hub/', glyph: '鍛', label: t('nav.labs_short', 'Labs') },
   ];
 
   const xp = user?.xp ?? 0;
-  const level = Math.max(1, Math.floor(xp / 500));
+  // Miroir de `Profile.level` côté backend : un niveau tous les 500 XP, à
+  // partir de 1. L'ancien `floor(xp / 500)` affichait un niveau de moins que
+  // la page profil.
+  const level = Math.floor(xp / 500) + 1;
   const xpProgress = ((xp % 500) / 500) * 100;
 
   return (
@@ -201,28 +194,23 @@ const SidebarDrawer: React.FC<SidebarDrawerProps> = ({
 
         {/* Navigation */}
         <nav className="space-y-0.5">
-          <SectionLabel>{t('nav.main', 'Principal')}</SectionLabel>
-          {mainLinks.map((it) => (
+          <SectionLabel>{t('nav.play', 'Jouer')}</SectionLabel>
+          {playLinks.map((it) => (
             <NavItem key={it.to} item={it} active={pathname === it.to} onClick={close} />
           ))}
 
-          <SectionLabel>{t('nav.exploration', 'Exploration')}</SectionLabel>
-          {exploreLinks.map((it) => (
+          <SectionLabel>{t('nav.read', 'Lire')}</SectionLabel>
+          {readLinks.map((it) => (
             <NavItem key={it.to} item={it} active={pathname === it.to} onClick={close} />
           ))}
 
-          <SectionLabel>{t('nav.community_section', 'Communauté')}</SectionLabel>
-          {communityLinks.map((it) => (
+          <SectionLabel>{t('nav.together', 'Ensemble')}</SectionLabel>
+          {togetherLinks.map((it) => (
             <NavItem key={it.to} item={it} active={pathname === it.to} onClick={close} />
           ))}
 
-          <SectionLabel>{t('nav.labs', 'Labs & Création')}</SectionLabel>
-          {creationLinks.map((it) => (
-            <NavItem key={it.to} item={it} active={pathname === it.to} onClick={close} />
-          ))}
-
-          <SectionLabel>{t('nav.system', 'Système')}</SectionLabel>
-          {systemLinks.map((it) => (
+          <SectionLabel>{t('nav.create', 'Créer')}</SectionLabel>
+          {createLinks.map((it) => (
             <NavItem key={it.to} item={it} active={pathname === it.to} onClick={close} />
           ))}
 
