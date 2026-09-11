@@ -226,15 +226,17 @@ const GraphDebuggerPage: React.FC = () => {
                   // (rgb(37 99 235), luminance 0.1532) elle fait lire à
                   // `text-surface-text` l'encre de nuit (crème) plutôt que celle
                   // du jour : 3.54:1 -> 4.58:1, compositing WCAG exact.
-                  // ⚠️ `hover:bg-navy-900` ci-dessous, lui, est VIVANT (une
-                  // variante l'emporte sur la base) : le bouton est donc bleu au
-                  // repos et navy au survol. Incohérence constatée, pas décidée —
-                  // elle attend un choix, elle n'en est pas un.
+                  // Le survol est celui du variant (`hover:bg-brand-primary/90`,
+                  // même famille que le repos). Jusqu'au 2026-09-11 la page y
+                  // superposait `hover:bg-navy-900`, VIVANT (une variante
+                  // l'emporte sur la base) : bleu au repos, navy au survol. Le
+                  // variant définit déjà son survol ; la page n'a pas à en poser
+                  // un autre. Garde : `GraphDebuggerPage.test.tsx`.
                   data-bs-theme="dark"
                   onClick={() => cleanupMutation.mutate()}
                   disabled={cleanupMutation.isPending}
                   fullWidth
-                  className="text-surface-text hover:bg-navy-900 py-6 rounded-2xl font-black italic text-lg uppercase shadow-xl hover:scale-105 active:scale-95 transition-all border-none"
+                  className="text-surface-text py-6 rounded-2xl font-black italic text-lg uppercase shadow-xl hover:scale-105 active:scale-95 transition-all border-none"
                 >
                   {cleanupMutation.isPending ? (
                     <Loader2 className="w-6 h-6 animate-spin" />
@@ -257,12 +259,13 @@ const GraphDebuggerPage: React.FC = () => {
                 <Button
                   // Même cas que EXECUTE CLEANUP ci-dessus, explication complète
                   // là-bas : `bg-black` était mort, il est retiré ; la
-                  // déclaration reste, elle vaut 3.54:1 -> 4.58:1.
+                  // déclaration reste, elle vaut 3.54:1 -> 4.58:1 ; le survol
+                  // est celui du variant.
                   data-bs-theme="dark"
                   onClick={() => mergeDuplicatesMutation.mutate()}
                   disabled={mergeDuplicatesMutation.isPending}
                   fullWidth
-                  className="text-surface-text hover:bg-navy-900 py-6 rounded-2xl font-black italic text-lg uppercase shadow-xl hover:scale-105 active:scale-95 transition-all border-none"
+                  className="text-surface-text py-6 rounded-2xl font-black italic text-lg uppercase shadow-xl hover:scale-105 active:scale-95 transition-all border-none"
                 >
                   {mergeDuplicatesMutation.isPending ? (
                     <Loader2 className="w-6 h-6 animate-spin" />

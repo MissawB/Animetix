@@ -180,4 +180,37 @@ describe('GraphDebuggerPage', () => {
       });
     });
   });
+
+  // 2026-09-11. Les deux boutons d'action sont des <Button variant="primary">
+  // (bleu, `bg-brand-primary`) dont le variant definit deja son survol dans la
+  // meme famille (`hover:bg-brand-primary/90`). La page y ajoutait
+  // `hover:bg-navy-900`, VIVANT (une variante l'emporte sur la base) : bleu au
+  // repos, navy au survol. L'incoherence etait constatee dans le TODO, pas
+  // decidee ; la decision est que le variant a raison et que la page n'a pas
+  // a poser une couleur de survol a part.
+  it('laisse a ses boutons d action le survol de leur variant, sans changer de famille', async () => {
+    mockApiClient.mockResolvedValue({
+      status: 'success',
+      isolated_nodes: 0,
+      temporal_conflicts: 0,
+      orphan_entities: 0,
+      duplicate_entities: 0,
+      details: [],
+    });
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter>
+          <GraphDebuggerPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    await waitFor(() => expect(screen.getByText('EXECUTE CLEANUP')).toBeInTheDocument());
+
+    for (const label of ['EXECUTE CLEANUP', 'MERGE DUPLICATES']) {
+      const bouton = screen.getByText(label).closest('button');
+      expect(bouton).not.toBeNull();
+      expect(bouton!.className).toMatch(/hover:bg-brand-primary/);
+      expect(bouton!.className).not.toMatch(/hover:bg-navy/);
+    }
+  });
 });
