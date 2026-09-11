@@ -23,6 +23,15 @@ from .visual_index import vector_key
 # jeu One Piece (Luffy référence, 2 images alternatives, 5 autres personnages
 # principaux) — voir la spec, section 4.3, pour le tableau complet et les
 # URLs. Écart CEIL - FLOOR = 0.31, largement au-dessus du seuil d'arrêt de 0.15.
+#
+# Rejouée le 2026-09-12 (« Mesure 2 », spec section 4.3) sur des croquis
+# PROXY (cartes de contours générées depuis la référence, pas des dessins à
+# la main). Le proxy le plus fidèle (contours complets) note SOUS le
+# gribouillis aléatoire — la règle de relèvement de FLOOR ne s'est donc pas
+# déclenchée et les deux constantes restent inchangées. Concern documenté :
+# un vrai croquis de joueur pourrait aussi tomber sous FLOOR. Ne pas
+# considérer ces bornes comme validées pour de vrais dessins avant une
+# mesure sur de vrais exports de canvas (voir « Suivi » dans la spec).
 FLOOR = 0.55
 CEIL = 0.86
 

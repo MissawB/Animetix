@@ -224,6 +224,74 @@ Une mesure sur de vrais croquis de joueurs reste recommandée avant la mise en
 production complète (tâche future), pour confirmer que FLOOR/CEIL séparent
 bien un trait maladroit d'un gribouillis aléatoire.
 
+### Mesure 2 — croquis PROXY (2026-09-12)
+
+Aucun humain n'était disponible pour dessiner dans cette passe non plus.
+Trois images ont été générées automatiquement à partir de
+`reference_luffy.jpg` par un script jetable
+(`.superpowers/sdd/2026-09-11-sketchix/calib/make_proxy_sketches.py`, non
+commité) : ce sont des **cartes de contours (edge maps)**, pas des dessins à
+la main — elles approximent un trait au mieux, sans les déformations, la
+simplification ou le style d'un vrai croquis de joueur.
+
+- `sketch_edges_full.png` : niveaux de gris → `ImageFilter.FIND_EDGES` →
+  tous les pixels de contour non nuls conservés en noir sur fond blanc,
+  recentré sur un canvas 512×512.
+- `sketch_edges_thin.png` : même détection, seuil plus haut pour ne garder
+  que les ~40 % de pixels de contour les plus forts (simule un trait plus
+  léger / plus propre).
+- `sketch_coarse.png` : référence réduite à 64×64 puis détection de contours
+  puis agrandissement à 512×512 (rendu grossier, façon croquis maladroit).
+
+Résultats (même exécution de `scripts/sketchix_calibrate.py`, même jeu
+« autres personnages » et « même personnage » que la Mesure 1) :
+
+| Paire (↔ référence) | cosinus |
+| --- | --- |
+| canvas blanc | 0.3355 |
+| gribouillis | 0.6351 |
+| autre personnage 1 (Roronoa Zoro) | 0.5735 |
+| autre personnage 2 (Sanji) | 0.5526 |
+| autre personnage 3 (Nico Robin) | 0.4443 |
+| autre personnage 4 (Tony Tony Chopper) | 0.5408 |
+| autre personnage 5 (Nami) | 0.4245 |
+| même personnage, image 1 | 0.8675 |
+| même personnage, image 2 | 0.8535 |
+| croquis proxy — contours complets (`sketch_edges_full.png`) | 0.5401 |
+| croquis proxy — contours allégés (`sketch_edges_thin.png`) | 0.7878 |
+| croquis proxy — grossier 64×64 (`sketch_coarse.png`) | 0.3707 |
+
+**Décision (règle du contrôleur pour cette passe) :** le jeu note des
+dessins au trait sur fond blanc, donc les faux pertinents à comparer au
+croquis sont le gribouillis et le proxy grossier — pas les photos couleur
+d'autres personnages. Le proxy « contours complets », qui est la
+reconstruction la plus fidèle et la plus complète de la silhouette du
+personnage de référence, obtient **0.5401** — **en dessous** du gribouillis
+aléatoire (0.6351), pas au-dessus. L'écart est négatif (-0.095), donc très
+loin de « dépasser nettement » le gribouillis. La règle prévue
+(« FLOOR = gribouillis arrondi au centième supérieur si le proxy le dépasse
+nettement ») ne s'applique donc pas ici : **les bornes ne sont pas
+modifiées** (`FLOOR = 0.55`, `CEIL = 0.86` inchangés).
+
+Point notable pour le suivi humain : avec les bornes actuelles, ce proxy de
+contours complets (0.5401) tombe SOUS `FLOOR` (0.55) et rendrait donc 0 %,
+alors que le gribouillis aléatoire (0.6351) rend 27 %. Le proxy « contours
+allégés » (0.7878, obtenu en ne gardant que les arêtes les plus fortes)
+rend au contraire un score élevé, proche du plafond « même personnage ». Ces
+deux résultats vont dans des sens opposés et ne permettent pas de trancher :
+il est plausible qu'un edge-map dense (bruité, plein de petits segments)
+ressemble plus à un gribouillis pour CCIP qu'un edge-map épuré ne ressemble
+à un vrai trait de dessin — ou que les proxies générés automatiquement ne
+soient tout simplement pas représentatifs de ce qu'un joueur dessine à la
+main. Statut : **DONE_WITH_CONCERNS**, remonté sans modification des
+bornes.
+
+**Suivi** : un humain doit rejouer `scripts/sketchix_calibrate.py` avec
+`--sketches` sur de vrais exports de canvas (dans le salon, après une
+manche, le PNG envoyé à `/score/` est `canvas.toDataURL('image/png')` ;
+récupérable aussi depuis la console navigateur) avant toute confiance dans
+`FLOOR`/`CEIL` pour de vrais dessins de joueurs.
+
 ## 5. Frontend
 
 ### 5.1 Pages et routes
