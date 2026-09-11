@@ -95,15 +95,36 @@ l'arbre.
 
 ## À comprendre, sans nécessairement bloquer
 
-### 4. La clé Firebase Web en clair n'est pas une fuite
+### 4. La clé Firebase Web en clair n'est pas une fuite — VÉRIFIÉ ET DURCI
 
 `cloudbuild.yaml:17` porte `_VITE_FIREBASE_API_KEY: "AIza…"` au HEAD.
 Contre-intuitif mais exact : **les clés Web Firebase sont conçues pour être
-publiques** — elles partent déjà dans le bundle frontend. Ce qui protège, ce
-sont les règles de sécurité Firestore et la liste des domaines autorisés.
+publiques** — elles partent déjà dans le bundle frontend. Ce qui compte,
+c'est ce que la clé *permet*. Vérifié le 2026-09-11 :
 
-**À faire :** vérifier ces deux protections **avant** de publier, plutôt que
-de masquer la clé.
+| Protection | État |
+| --- | --- |
+| C'est bien la clé **navigateur** (comparée à `gcloud services api-keys get-key-string`) | ✅ |
+| La clé **Vertex AI** du projet, facturable, dans l'historique git | ✅ **zéro commit** |
+| Restriction à des API | ✅ identitytoolkit, securetoken, firebaseinstallations, firebase |
+| Domaines autorisés de l'authentification | ✅ liste fermée (`animetix.xyz`, `www`, Cloud Run, Space HF, `localhost`) |
+| Authentification anonyme | ✅ désactivée |
+| Authentification par SMS — la seule qui coûte | ✅ désactivée |
+| Firestore | ✅ **API non activée** : rien à lire avec cette clé |
+| Restriction par **référent HTTP** | ✅ **ajoutée le 2026-09-11** (dix motifs, calqués sur les domaines autorisés) |
+
+La restriction par référent est vérifiée par l'API elle-même : un appel à
+`accounts:signUp` avec un référent étranger rend **403**, le même appel avec
+`Referer: https://animetix.xyz/` rend **400** — la clé est acceptée, c'est la
+validation normale du corps vide qui répond.
+
+```bash
+gcloud services api-keys describe projects/animetix/locations/global/keys/d49f7bb5-5a32-4057-94cb-6014b9d3db53 --format="yaml(restrictions)"
+```
+
+Reste ouvert à la clé, et c'est vrai de toute application Firebase : tenter
+une connexion par courriel/mot de passe depuis un domaine autorisé. C'est le
+comportement attendu d'une clé publique.
 
 ### 5. ~~L'infrastructure devient lisible, et une porte est ouverte~~ — FERMÉE
 
@@ -170,14 +191,12 @@ adresse `@users.noreply.github.com` pour ceux qui préfèrent.
 
 **Tout ce qui pouvait se régler par une commande est réglé.** Le jeton
 Hugging Face (§1) est mort, la porte du brain (§5) est fermée, le catalogue
-tiers est sorti du dépôt (§2 & 3). Il reste deux décisions qui ne sont pas
-techniques :
+tiers est sorti du dépôt (§2 & 3), la clé Firebase est vérifiée et durcie
+(§4). Il reste **une seule décision**, et elle n'est pas technique :
 
 - **L'historique.** Le catalogue y est encore. Le laisser est défendable
   (un clone ne le télécharge pas, et il n'est plus servi au HEAD) ; le purger
-  demande une réécriture complète. À trancher en connaissant les conditions
-  d'utilisation d'IGDB et TMDB.
-- **La clé Firebase (§4)** : vérifier les règles Firestore et les domaines
-  autorisés avant de publier — cinq minutes dans la console.
+  demande une réécriture complète qui casse tout clone existant. À trancher
+  en connaissant les conditions d'utilisation d'IGDB et TMDB.
 
-Après ça, la bascule en public est une case à cocher.
+Tout le reste est fait. La bascule en public est une case à cocher.
