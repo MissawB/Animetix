@@ -19,7 +19,9 @@ const getClientId = (): string => {
   try {
     let id = sessionStorage.getItem('animetix_ws_cid');
     if (!id) {
-      id = (crypto.randomUUID && crypto.randomUUID()) || `c_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+      id =
+        (crypto.randomUUID && crypto.randomUUID()) ||
+        `c_${Date.now()}_${Math.random().toString(36).slice(2)}`;
       sessionStorage.setItem('animetix_ws_cid', id);
     }
     return id;
@@ -30,7 +32,7 @@ const getClientId = (): string => {
 
 const useSocket = (
   roomCode: string | undefined,
-  type: 'undercover' | 'codemanga' | 'quizwho',
+  type: 'undercover' | 'codemanga' | 'quizwho' | 'sketchix',
   extraQuery?: Record<string, string>,
 ) => {
   const clientIdRef = useRef<string>(getClientId());
@@ -42,10 +44,12 @@ const useSocket = (
         .join('')
     : '';
   const [messages, setMessages] = useState<Record<string, unknown>[]>([]);
-  const [gameState, setGameState] = useState<Record<string, unknown> | null>({ myId: getClientId() });
+  const [gameState, setGameState] = useState<Record<string, unknown> | null>({
+    myId: getClientId(),
+  });
   const [connected, setConnected] = useState(false);
   const [reconnecting, setReconnecting] = useState(false);
-  
+
   const socketRef = useRef<WebSocket | null>(null);
   const reconnectAttemptsRef = useRef(0);
   const messageQueueRef = useRef<string[]>([]);
@@ -68,12 +72,11 @@ const useSocket = (
       logger.log(`Connecté à la room ${type}: ${roomCode}`);
       setConnected(true);
       setReconnecting(false);
-      
+
       if (reconnectAttemptsRef.current > 0) {
         addToast('Connexion rétablie !', 'success');
       }
       reconnectAttemptsRef.current = 0;
-
 
       while (messageQueueRef.current.length > 0 && socket.readyState === WebSocket.OPEN) {
         const msg = messageQueueRef.current.shift();
@@ -93,7 +96,11 @@ const useSocket = (
           // Code Manga: room fields under `room`, plus per-player my_role/my_team/my_id.
           const { type: _t, room, ...rest } = data;
           void _t;
-          setGameState((prev) => ({ ...(prev || {}), ...((room as Record<string, unknown>) || {}), ...rest }));
+          setGameState((prev) => ({
+            ...(prev || {}),
+            ...((room as Record<string, unknown>) || {}),
+            ...rest,
+          }));
         } else if (data.type === 'room_state') {
           // Undercover: state fields are at the top level — merge them in.
           const { type: _t, ...rest } = data;
@@ -106,22 +113,22 @@ const useSocket = (
           setMessages((prev) => [...prev, msg]);
           setGameState((prev) => ({
             ...(prev || {}),
-            messages: [...(((prev?.messages as unknown[]) || [])), msg],
+            messages: [...((prev?.messages as unknown[]) || []), msg],
           }));
         }
       } catch (err) {
-        console.error("Erreur de parsing WebSocket:", err);
+        console.error('Erreur de parsing WebSocket:', err);
       }
     };
 
     socket.onclose = (event) => {
       setConnected(false);
-      
+
       if (event.code !== 1000) {
         if (reconnectAttemptsRef.current < MAX_RECONNECT_ATTEMPTS) {
           setReconnecting(true);
           const delay = INITIAL_RECONNECT_DELAY * Math.pow(2, reconnectAttemptsRef.current);
-          
+
           if (reconnectAttemptsRef.current === 0) {
             addToast('Connexion perdue. Tentative de reconnexion...', 'info');
           }
@@ -138,9 +145,8 @@ const useSocket = (
     };
 
     socket.onerror = (err) => {
-      console.error("Erreur WebSocket:", err);
+      console.error('Erreur WebSocket:', err);
     };
-
   }, [roomCode, type, addToast, extraQueryStr]);
 
   useEffect(() => {
@@ -151,28 +157,31 @@ const useSocket = (
     connect();
     return () => {
       if (socketRef.current) {
-        socketRef.current.close(1000, "Component unmounted");
+        socketRef.current.close(1000, 'Component unmounted');
       }
     };
   }, [connect]);
 
-  const sendAction = useCallback((action: string, payload = {}) => {
-    const message = JSON.stringify({
-      type: 'action',
-      action,
-      ...payload
-    });
+  const sendAction = useCallback(
+    (action: string, payload = {}) => {
+      const message = JSON.stringify({
+        type: 'action',
+        action,
+        ...payload,
+      });
 
-    if (socketRef.current && socketRef.current.readyState === WebSocket.OPEN) {
-      socketRef.current.send(message);
-    } else {
-      console.warn("Socket non prêt. Message mis en file d'attente.");
-      messageQueueRef.current.push(message);
-      if (!reconnecting && !connected) {
-        addToast('Action en attente de reconnexion...', 'info');
+      if (socketRef.current && socketRef.current.readyState === WebSocket.OPEN) {
+        socketRef.current.send(message);
+      } else {
+        console.warn("Socket non prêt. Message mis en file d'attente.");
+        messageQueueRef.current.push(message);
+        if (!reconnecting && !connected) {
+          addToast('Action en attente de reconnexion...', 'info');
+        }
       }
-    }
-  }, [connected, reconnecting, addToast]);
+    },
+    [connected, reconnecting, addToast],
+  );
 
   return { messages, gameState, connected, reconnecting, sendAction };
 };
