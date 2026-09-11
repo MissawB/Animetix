@@ -151,8 +151,9 @@ class VideoAnalysisMixin:
                 # Assuming this mixin is used in an adapter that also has ClipVisionMixin
                 if hasattr(self, "_load_clip_model"):
                     self._load_clip_model()
-                    if getattr(self, "_clip_model", None) is not None:
-                        embedding = self._clip_model.encode(output_text).tolist()
+                    clip_model = getattr(self, "_clip_model", None)
+                    if clip_model is not None:
+                        embedding = clip_model.encode(output_text).tolist()
             except Exception as e:
                 logger.warning(f"Could not generate embedding for video summary: {e}")
 
