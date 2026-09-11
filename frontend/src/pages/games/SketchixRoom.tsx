@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Radio, KeyRound } from 'lucide-react';
@@ -11,6 +11,8 @@ import { SketchixResults } from './components/sketchix/SketchixResults';
 import { SketchixTimer } from './components/sketchix/SketchixTimer';
 import type { SketchixRoomState, SketchixSettings } from './components/sketchix/sketchixTypes';
 import { useSketchixRound } from './hooks/useSketchixRound';
+
+const SCORING_TICK_MS = 3000;
 
 const SketchixRoom: React.FC = () => {
   const { t } = useTranslation();
@@ -44,9 +46,19 @@ const SketchixRoom: React.FC = () => {
     myId,
     state,
     roundIndex: round?.index ?? null,
+    myStatus: round?.submissions?.[myId]?.status,
     canvas: canvasRef,
     sendAction,
   });
+
+  // Pendant `scoring`, le filet serveur peut être mort (consumer qui l'avait
+  // armé parti) : un `tick` toutes les 3 s garantit que la manche se clôt
+  // même si aucune note ne revient.
+  useEffect(() => {
+    if (state !== 'scoring') return undefined;
+    const id = window.setInterval(() => sendAction('tick', {}), SCORING_TICK_MS);
+    return () => window.clearInterval(id);
+  }, [state, sendAction]);
 
   if (!connected) {
     return (

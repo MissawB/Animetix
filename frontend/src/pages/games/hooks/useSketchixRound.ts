@@ -4,30 +4,47 @@ import { sketchixService } from '../../../features/games/services/sketchixServic
 import { useAuthStore } from '../../../store/authStore';
 import { useToastStore } from '../../../store/toastStore';
 import type { SketchCanvasHandle } from '../components/sketchix/SketchCanvas';
-import type { SketchixState } from '../components/sketchix/sketchixTypes';
+import type { SketchixState, SubmissionStatus } from '../components/sketchix/sketchixTypes';
 
 interface Args {
   roomCode: string;
   myId: string;
   state: SketchixState;
   roundIndex: number | null;
+  /** Statut serveur de MON slot cette manche (`round.submissions[myId]`).
+   *  `undefined` tant que le salon n'a rien dit. */
+  myStatus: SubmissionStatus | undefined;
   canvas: React.RefObject<SketchCanvasHandle | null>;
   sendAction: (action: string, payload?: Record<string, unknown>) => void;
 }
 
 /**
  * Soumet le dessin UNE fois par manche, au premier des deux signaux : le
- * serveur passe en `scoring`, ou le chrono local tombe à zéro (auquel cas on
- * prévient le serveur par `tick`). Le PNG plein ne part qu'au service de
- * notation ; le salon ne reçoit qu'une vignette.
+ * serveur passe de `drawing` à `scoring` SOUS NOS YEUX, ou le chrono local
+ * tombe à zéro (auquel cas on prévient le serveur par `tick`). Un montage qui
+ * démarre directement en `scoring` (refresh, arrivée tardive) ne soumet
+ * jamais : le canvas est vide, la note coûterait des Bx pour rien. Le PNG
+ * plein ne part qu'au service de notation ; le salon ne reçoit qu'une
+ * vignette.
  */
-export function useSketchixRound({ roomCode, myId, state, roundIndex, canvas, sendAction }: Args) {
+export function useSketchixRound({
+  roomCode,
+  myId,
+  state,
+  roundIndex,
+  myStatus,
+  canvas,
+  sendAction,
+}: Args) {
   const { t } = useTranslation();
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const addToast = useToastStore((s) => s.addToast);
   const [expired, setExpired] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const submittedRound = useRef<number | null>(null);
+  // Dernier état OBSERVÉ par l'effet de transition : `null` au montage, pour
+  // distinguer « je viens d'arriver en scoring » de « je viens d'y passer ».
+  const observedState = useRef<SketchixState | null>(null);
 
   // Nouvelle manche : réarmer `expired` en ajustant l'état PENDANT le rendu,
   // pas dans un effet — l'idiome React « Adjusting some state when a prop
@@ -46,6 +63,9 @@ export function useSketchixRound({ roomCode, myId, state, roundIndex, canvas, se
 
   const submit = useCallback(async () => {
     if (roundIndex === null || submittedRound.current === roundIndex || !canvas.current) return;
+    // Le serveur a déjà un verdict pour ce slot (refresh après notation,
+    // invité déjà exposé, échec IA) : il n'y a plus rien à soumettre.
+    if (myStatus !== undefined && myStatus !== 'pending') return;
     submittedRound.current = roundIndex;
     const thumbnail = canvas.current.toThumbnailDataUrl(128);
     if (!isAuthenticated) {
@@ -63,20 +83,25 @@ export function useSketchixRound({ roomCode, myId, state, roundIndex, canvas, se
           ? t('games.sketchix.errors.balance', 'Solde Bx insuffisant : dessin non noté.')
           : status === 403
             ? t('games.sketchix.errors.quota', 'Quota IA atteint : dessin non noté.')
-            : t('games.sketchix.errors.unavailable', "L'IA est indisponible, dessin non noté.");
+            : status === 409
+              ? t('games.sketchix.errors.closed', 'Manche déjà close : dessin non noté.')
+              : t('games.sketchix.errors.unavailable', "L'IA est indisponible, dessin non noté.");
       addToast(msg, 'error');
     } finally {
       setSubmitting(false);
     }
-  }, [roundIndex, canvas, isAuthenticated, sendAction, roomCode, myId, addToast, t]);
+  }, [roundIndex, myStatus, canvas, isAuthenticated, sendAction, roomCode, myId, addToast, t]);
 
   useEffect(() => {
-    // Le passage serveur à `scoring` doit déclencher IMMÉDIATEMENT la
-    // soumission (verrou anti-triche : la manche note ce qui existe au
-    // moment du signal). `submit` pose `setSubmitting(true)` avant son
-    // premier `await` ; même pattern que `start()` dans QuiEstCePage.tsx.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (state === 'scoring') void submit();
+    // Le passage serveur `drawing → scoring` doit déclencher IMMÉDIATEMENT
+    // la soumission (verrou anti-triche : la manche note ce qui existe au
+    // moment du signal). Seule une transition OBSERVÉE compte : un montage
+    // déjà en `scoring` n'a rien dessiné. `submit` pose `setSubmitting(true)`
+    // avant son premier `await` ; même pattern que `start()` dans
+    // QuiEstCePage.tsx.
+    const previous = observedState.current;
+    observedState.current = state;
+    if (state === 'scoring' && previous === 'drawing') void submit();
   }, [state, submit]);
 
   const onTimerExpire = useCallback(() => {

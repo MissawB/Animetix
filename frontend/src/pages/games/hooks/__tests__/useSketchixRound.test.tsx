@@ -32,6 +32,7 @@ function setup(over: Partial<Parameters<typeof useSketchixRound>[0]> = {}) {
     myId: 'cid-1',
     state: 'drawing' as const,
     roundIndex: 1,
+    myStatus: 'pending' as const,
     canvas,
     sendAction,
     ...over,
@@ -96,13 +97,67 @@ describe('useSketchixRound', () => {
     await waitFor(() => expect(score).toHaveBeenCalledTimes(2));
   });
 
-  it('nouvelle manche déjà en scoring : un seul rerender qui change roundIndex ET reste en scoring soumet quand même la manche 2', async () => {
+  it('montage directement en scoring (refresh, arrivée tardive) : rien n’est soumis, ni note ni submit_guest', async () => {
+    // Le canvas est vide : noter coûterait des Bx pour un dessin blanc.
     score.mockResolvedValue({ score: 1, raw: 0.1, recognized_rank: null });
-    const { result, rerender, initial } = setup({ state: 'scoring' as const, roundIndex: 1 });
-    await waitFor(() => expect(score).toHaveBeenCalledTimes(1));
-    rerender({ ...initial, state: 'scoring', roundIndex: 2 });
+    const { result, rerender, sendAction, initial } = setup({
+      state: 'scoring' as const,
+      roundIndex: 1,
+      myStatus: undefined,
+    });
     expect(result.current.locked).toBe(true);
-    await waitFor(() => expect(score).toHaveBeenCalledTimes(2));
+    rerender({ ...initial, state: 'scoring', roundIndex: 1, myStatus: 'pending' });
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(score).not.toHaveBeenCalled();
+    expect(sendAction).not.toHaveBeenCalledWith('submit_guest', expect.anything());
+    expect(sendAction).not.toHaveBeenCalledWith('thumbnail', expect.anything());
+    // Un saut de manche qui reste en scoring n'est pas non plus une
+    // transition drawing → scoring observée : toujours rien.
+    rerender({ ...initial, state: 'scoring', roundIndex: 2 });
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(score).not.toHaveBeenCalled();
+    // La manche suivante, vue de bout en bout, soumet normalement.
+    rerender({ ...initial, state: 'drawing', roundIndex: 3 });
+    rerender({ ...initial, state: 'scoring', roundIndex: 3 });
+    await waitFor(() => expect(score).toHaveBeenCalledTimes(1));
+  });
+
+  it('montage en scoring puis invité : submit_guest n’est pas envoyé non plus', async () => {
+    authed = false;
+    const { sendAction, initial, rerender } = setup({
+      state: 'scoring' as const,
+      myStatus: undefined,
+    });
+    rerender({ ...initial, state: 'scoring' });
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(sendAction).not.toHaveBeenCalled();
+  });
+
+  it('déjà noté côté serveur à la transition : aucun appel', async () => {
+    score.mockResolvedValue({ score: 1, raw: 0.1, recognized_rank: null });
+    const { rerender, sendAction, initial } = setup({ myStatus: 'scored' as const });
+    rerender({ ...initial, state: 'scoring', myStatus: 'scored' });
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(score).not.toHaveBeenCalled();
+    expect(sendAction).not.toHaveBeenCalled();
+  });
+
+  it('409 (manche déjà close) → toast dédié', async () => {
+    const { rerender, initial } = setup();
+    score.mockRejectedValueOnce(Object.assign(new Error('x'), { status: 409 }));
+    rerender({ ...initial, state: 'scoring' });
+    await waitFor(() =>
+      expect(addToast).toHaveBeenCalledWith(expect.stringMatching(/déjà close/), 'error'),
+    );
+    expect(addToast).not.toHaveBeenCalledWith(expect.stringMatching(/indisponible/), 'error');
   });
 
   it('retour en drawing avec nouvelle manche déverrouille immédiatement, sans rendu intermédiaire', async () => {

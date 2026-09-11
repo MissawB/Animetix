@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom';
 import React from 'react';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, act, cleanup } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
@@ -12,8 +12,13 @@ const socket = {
   reconnecting: false,
 };
 vi.mock('../../../hooks/useSocket', () => ({ default: () => socket }));
+const roundHook = vi.fn((_args: unknown) => ({
+  locked: false,
+  submitting: false,
+  onTimerExpire: vi.fn(),
+}));
 vi.mock('../hooks/useSketchixRound', () => ({
-  useSketchixRound: () => ({ locked: false, submitting: false, onTimerExpire: vi.fn() }),
+  useSketchixRound: (args: unknown) => roundHook(args),
 }));
 vi.mock('../../../store/authStore', () => ({
   useAuthStore: (sel: (s: { isAuthenticated: boolean }) => unknown) =>
@@ -52,7 +57,10 @@ function show(state: string, extra: Record<string, unknown> = {}) {
 }
 
 describe('SketchixRoom', () => {
-  beforeEach(() => socket.sendAction.mockReset());
+  beforeEach(() => {
+    socket.sendAction.mockReset();
+    roundHook.mockClear();
+  });
 
   it('lobby : réglages et code du salon', () => {
     show('lobby', { round: null });
@@ -91,6 +99,60 @@ describe('SketchixRoom', () => {
   it('scoring : le canvas reste visible et un état d’attente s’affiche', () => {
     show('scoring', { round: { ...base.round, scoring_since: 1060 } });
     expect(screen.getByText(/l’ia regarde/i)).toBeInTheDocument();
+  });
+
+  it('scoring : un tick part toutes les 3 s tant que l’état dure, puis s’arrête', () => {
+    vi.useFakeTimers();
+    try {
+      show('scoring', { round: { ...base.round, scoring_since: 1060 } });
+      expect(socket.sendAction).not.toHaveBeenCalledWith('tick', expect.anything());
+      act(() => {
+        vi.advanceTimersByTime(3000);
+      });
+      expect(socket.sendAction).toHaveBeenCalledWith('tick', {});
+      act(() => {
+        vi.advanceTimersByTime(3000);
+      });
+      expect(socket.sendAction.mock.calls.filter(([a]) => a === 'tick')).toHaveLength(2);
+      cleanup();
+      act(() => {
+        vi.advanceTimersByTime(9000);
+      });
+      expect(socket.sendAction.mock.calls.filter(([a]) => a === 'tick')).toHaveLength(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('drawing : aucun tick périodique', () => {
+    vi.useFakeTimers();
+    try {
+      show('drawing');
+      act(() => {
+        vi.advanceTimersByTime(9000);
+      });
+      expect(socket.sendAction).not.toHaveBeenCalledWith('tick', expect.anything());
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('transmet au hook le statut serveur de mon slot', () => {
+    show('scoring', {
+      round: {
+        ...base.round,
+        scoring_since: 1060,
+        submissions: { h: { status: 'scored', score: 40, recognized_rank: null } },
+      },
+    });
+    expect(roundHook).toHaveBeenLastCalledWith(
+      expect.objectContaining({ myId: 'h', state: 'scoring', roundIndex: 1, myStatus: 'scored' }),
+    );
+    cleanup();
+    show('lobby', { round: null });
+    expect(roundHook).toHaveBeenLastCalledWith(
+      expect.objectContaining({ state: 'lobby', roundIndex: null, myStatus: undefined }),
+    );
   });
 
   it('results : galerie', () => {
