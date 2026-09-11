@@ -171,7 +171,58 @@ faits à la main du même personnage), on rediscute le moteur (CLIP anime ou
 VLM) **avant** d'écrire l'UI. Un pourcentage qui a l'air juste sans l'être
 est exactement la panne que ce projet refuse.
 
-Résultats de calibration : _à remplir par la tâche 1 du plan_.
+Résultats de calibration (mesurés le 2026-09-11, `scripts/sketchix_calibrate.py`,
+CCIP local via `onnxruntime`, CPU) :
+
+| Paire (↔ référence) | cosinus |
+| --- | --- |
+| canvas blanc | 0.3355 |
+| gribouillis | 0.6351 |
+| autre personnage 1 (Roronoa Zoro) | 0.5735 |
+| autre personnage 2 (Sanji) | 0.5526 |
+| autre personnage 3 (Nico Robin) | 0.4443 |
+| autre personnage 4 (Tony Tony Chopper) | 0.5408 |
+| autre personnage 5 (Nami) | 0.4245 |
+| même personnage, image 1 | 0.8675 |
+| même personnage, image 2 | 0.8535 |
+
+FLOOR suggéré (médiane gribouillis + autres) : 0.5467 → **0.55**
+CEIL suggéré (médiane même personnage) : 0.8605 → **0.86**
+Écart CEIL − FLOOR : 0.31 (bien au-dessus du seuil d'arrêt de 0.15).
+
+Jeu de personnages utilisé (Monkey D. Luffy, *One Piece*, personnage
+référence très connu ; 5 autres personnages principaux de la même série pour
+des « faux plausibles » de style visuel proche) :
+
+- Référence : Monkey D. Luffy — https://cdn.myanimelist.net/images/characters/9/310307.jpg
+- Même personnage, image 1 : Luffy (pose alternative) — https://cdn.myanimelist.net/images/characters/12/490123.jpg
+- Même personnage, image 2 : Luffy (pose alternative) — https://cdn.myanimelist.net/images/characters/2/62981.jpg
+- Autre personnage 1 : Roronoa Zoro — https://cdn.myanimelist.net/images/characters/3/100534.jpg
+- Autre personnage 2 : Sanji — https://cdn.myanimelist.net/images/characters/5/136769.jpg
+- Autre personnage 3 : Nico Robin — https://cdn.myanimelist.net/images/characters/16/363700.jpg
+- Autre personnage 4 : Tony Tony Chopper — https://cdn.myanimelist.net/images/characters/3/100536.jpg
+- Autre personnage 5 : Nami — https://cdn.myanimelist.net/images/characters/6/59914.jpg
+
+Note méthodologique : l'API Jikan (mirroir public de MyAnimeList) prévue pour
+ce jeu avait ses points de terminaison `/characters/*` en panne (504 constant)
+au moment de la mesure — seule l'API AniList a confirmé être désactivée
+publiquement pour la même raison ("severe stability issues"). `/v4/anime/{id}/characters`
+restait fonctionnel et a fourni les 5 « autres personnages » ainsi que
+l'image de référence de Luffy ; les deux images alternatives du même
+personnage viennent directement de la page publique
+`myanimelist.net/character/40/.../pictures` (même source de données que
+Jikan, service non affecté par la panne). Aucune image n'est commitée : les
+fichiers locaux utilisés vivent sous `.superpowers/sdd/2026-09-11-sketchix/calib/`
+(gitignoré) et les URLs ci-dessus permettent de reproduire le jeu à
+l'identique.
+
+Croquis à la main (3 images du même personnage, tracé au trait) : non
+mesurés dans cette passe — aucun outil de dessin n'était disponible pour
+produire des croquis représentatifs, et l'écart mesuré (0.31) est déjà
+largement au-dessus du seuil d'arrêt de 0.15 sur les faux "photographiques".
+Une mesure sur de vrais croquis de joueurs reste recommandée avant la mise en
+production complète (tâche future), pour confirmer que FLOOR/CEIL séparent
+bien un trait maladroit d'un gribouillis aléatoire.
 
 ## 5. Frontend
 

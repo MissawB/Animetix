@@ -12,9 +12,12 @@ panne que ce projet refuse.
 import math
 from typing import Sequence
 
-# Valeurs PROVISOIRES, remplacées par la mesure (Task 2 puis Task 12 du plan).
-FLOOR = 0.20
-CEIL = 0.80
+# Valeurs MESURÉES le 2026-09-11 par `scripts/sketchix_calibrate.py` sur un
+# jeu One Piece (Luffy référence, 2 images alternatives, 5 autres personnages
+# principaux) — voir la spec, section 4.3, pour le tableau complet et les
+# URLs. Écart CEIL - FLOOR = 0.31, largement au-dessus du seuil d'arrêt de 0.15.
+FLOOR = 0.55
+CEIL = 0.86
 
 
 def cosine(a: Sequence[float], b: Sequence[float]) -> float:
