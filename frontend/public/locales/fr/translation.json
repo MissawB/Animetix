@@ -2570,13 +2570,30 @@
       }
     },
     "contact": {
-      "badge": "Contact",
-      "cta": "Envoyer un e-mail",
-      "email_label": "Adresse e-mail",
-      "intro": "Une question, un bug, une demande relative à vos données personnelles ou un partenariat ? Écrivez-nous, nous répondons à chaque message.",
-      "privacy_note": "Vos échanges sont traités conformément à notre",
-      "response": "Délai de réponse habituel : sous 48 heures.",
-      "title": "Contactez-nous"
+      "title": "Une question, un bug, une idée : écrivez.",
+      "response": "Réponse à la main, en général sous 48 heures.",
+      "routes": {
+        "heading": "Selon ce que vous avez à dire",
+        "bug": {
+          "what": "Un bug ou une question sur un jeu",
+          "support": "la page Support",
+          "rest": " si vous avez un compte, sinon l’e-mail"
+        },
+        "data": {
+          "what": "Vos données personnelles",
+          "where": "l’e-mail, avec le pseudo du compte"
+        },
+        "press": {
+          "what": "Presse, partenariat, droits",
+          "where": "l’e-mail"
+        }
+      },
+      "useful": {
+        "heading": "Pour une réponse utile",
+        "body": "Dites la page où vous étiez, ce que vous avez fait et ce que vous attendiez. Une capture d’écran vaut dix lignes."
+      },
+      "privacy_note": "Vos messages sont gardés le temps d’y répondre ; le reste est dans",
+      "privacy_link": "la politique de confidentialité"
     },
     "privacy": {
       "title": "Ce que le site garde de vous, et pourquoi.",
@@ -3415,7 +3432,7 @@
     },
     "/contact/": {
       "title": "Contact et signalement de bug — Animetix",
-      "description": "Un bug, une question sur vos données personnelles, une idée de partenariat ? Le formulaire arrive droit chez nous, et chaque message a sa réponse."
+      "description": "Un bug, une question sur vos données, une idée de partenariat ? L’adresse de l’auteur, et la page Support pour les comptes. Chaque message a sa réponse."
     },
     "/privacy/": {
       "title": "Confidentialité et données personnelles — Animetix",

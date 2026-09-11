@@ -2570,13 +2570,30 @@
       }
     },
     "contact": {
-      "badge": "Contact",
-      "cta": "Send an email",
-      "email_label": "Email address",
-      "intro": "A question, a bug, a request about your personal data, or a partnership? Write to us — we answer every message.",
-      "privacy_note": "Your messages are handled in accordance with our",
-      "response": "Typical response time: within 48 hours.",
-      "title": "Contact us"
+      "title": "A question, a bug, an idea: write.",
+      "response": "Answered by hand, usually within 48 hours.",
+      "routes": {
+        "heading": "Depending on what you have to say",
+        "bug": {
+          "what": "A bug or a question about a game",
+          "support": "the Support page",
+          "rest": " if you have an account, otherwise email"
+        },
+        "data": {
+          "what": "Your personal data",
+          "where": "email, with the account’s username"
+        },
+        "press": {
+          "what": "Press, partnership, rights",
+          "where": "email"
+        }
+      },
+      "useful": {
+        "heading": "For a useful answer",
+        "body": "Say which page you were on, what you did and what you expected. A screenshot is worth ten lines."
+      },
+      "privacy_note": "Your messages are kept as long as it takes to answer; the rest is in",
+      "privacy_link": "the privacy policy"
     },
     "privacy": {
       "title": "What the site keeps about you, and why.",
@@ -3414,8 +3431,8 @@
       "description": "What you can do here, how it is paid for, where the data comes from and who makes it: one person’s project since 2025, nothing for sale."
     },
     "/contact/": {
-      "title": "Contact us and report a bug — Animetix",
-      "description": "A bug, a question about your personal data, a partnership idea? The form lands straight in our inbox, and every message gets an answer."
+      "title": "Contact and bug reports — Animetix",
+      "description": "A bug, a question about your data, a partnership idea? The author’s address, and the Support page for accounts. Every message gets an answer, by hand."
     },
     "/privacy/": {
       "title": "Privacy and personal data — Animetix",

@@ -102,7 +102,19 @@ PAGE_CONTENT: dict[str, list[Recipe]] = {
         },
     ],
     "/contact/": [
-        {"paragraphs": ["legal.contact.intro", "legal.contact.response"]},
+        {"paragraphs": ["legal.contact.title", "legal.contact.response"]},
+        {
+            "heading": "legal.contact.routes.heading",
+            "items": [
+                ["legal.contact.routes.bug.what", "legal.contact.routes.bug.support"],
+                ["legal.contact.routes.data.what", "legal.contact.routes.data.where"],
+                ["legal.contact.routes.press.what", "legal.contact.routes.press.where"],
+            ],
+        },
+        {
+            "heading": "legal.contact.useful.heading",
+            "paragraphs": ["legal.contact.useful.body"],
+        },
     ],
     "/privacy/": [
         {"paragraphs": ["legal.privacy.title", "legal.privacy.intro"]},
