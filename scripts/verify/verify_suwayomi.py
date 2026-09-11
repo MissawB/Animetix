@@ -10,9 +10,14 @@ Usage :
   python scripts/verify/verify_suwayomi.py --cold-start    # temps de réveil réel
   python scripts/verify/verify_suwayomi.py --sleep-check   # la VM se rendort-elle
   python scripts/verify/verify_suwayomi.py --status        # état courant, sans effet
+
+La zone de la VM n'est PAS une constante : la sonde lit `SUWAYOMI_GCE_ZONE` sur
+`animetix-web` et regarde là où le web regarde. Si le web pointe au mauvais
+endroit, c'est ce que la sonde doit révéler, pas masquer. `--zone` force.
 """
 
 import argparse
+import json
 import shutil
 import subprocess
 import sys
@@ -21,18 +26,81 @@ import time
 import httpx
 
 PROJECT = "animetix"
-ZONE = "europe-west9-b"
+REGION = "europe-west9"
+WEB_SERVICE = "animetix-web"
+# Défaut de repli seulement : le 2026-09-11 la VM a déménagé en `-c`, et cette
+# constante codée en dur a fait planter la sonde sur une instance inexistante.
+ZONE = "europe-west9-c"
+ZONE_SOURCE = "défaut"
 INSTANCE = "animetix-suwayomi"
 BASE_URL = "https://animetix.xyz"
+
+
+def _gcloud() -> str:
+    # `shutil.which` : sous Windows le binaire est `gcloud.CMD`, et `subprocess`
+    # sans shell ne le trouve pas seul. Même résolution que `deploy_suwayomi.py`.
+    return shutil.which("gcloud") or "gcloud"
+
+
+def web_env() -> list:
+    """Les variables d'environnement de la révision servie par le web."""
+    result = subprocess.run(
+        [
+            _gcloud(),
+            "run",
+            "services",
+            "describe",
+            WEB_SERVICE,
+            f"--region={REGION}",
+            f"--project={PROJECT}",
+            "--format=json",
+        ],
+        text=True,
+        capture_output=True,
+        check=True,
+    )
+    containers = json.loads(result.stdout)["spec"]["template"]["spec"]["containers"]
+    return containers[0].get("env") or []
+
+
+def zone_from_web_env(env: list):
+    """`SUWAYOMI_GCE_ZONE` telle que le web la voit, ou None.
+
+    Fonction pure. Un secret monté par `valueFrom` n'a pas de `value` : on ne
+    doit pas lever dessus.
+    """
+    for var in env:
+        if var.get("name") == "SUWAYOMI_GCE_ZONE":
+            return var.get("value") or None
+    return None
+
+
+def configure(zone=None) -> None:
+    """Fixe la zone : explicite, sinon celle du web, sinon le défaut.
+
+    Une panne de lecture du web ne bloque pas la sonde ; on garde le défaut et
+    `show_status` dit d'où vient la zone, pour qu'un « instance absente » ne
+    soit pas pris pour une panne alors que c'est la sonde qui regarde ailleurs.
+    """
+    global ZONE, ZONE_SOURCE
+    if zone:
+        ZONE, ZONE_SOURCE = zone, "--zone"
+        return
+    try:
+        found = zone_from_web_env(web_env())
+    except Exception as exc:  # gcloud absent, droits, JSON inattendu
+        print(f"(zone du web illisible : {exc} ; défaut {ZONE} conservé)")
+        return
+    if found:
+        ZONE, ZONE_SOURCE = found, f"SUWAYOMI_GCE_ZONE de {WEB_SERVICE}"
 
 
 def instance_status() -> str:
     # `shutil.which` : sous Windows le binaire est `gcloud.CMD`, et `subprocess`
     # sans shell ne le trouve pas seul. Même résolution que `deploy_suwayomi.py`.
-    gcloud = shutil.which("gcloud") or "gcloud"
     result = subprocess.run(
         [
-            gcloud,
+            _gcloud(),
             "compute",
             "instances",
             "describe",
@@ -196,6 +264,7 @@ def show_status(base_url: str) -> int:
     Les deux peuvent diverger, et c'est précisément ce qu'on veut voir : une VM
     RUNNING dont l'API dit `unreachable` est une panne de Suwayomi, pas de GCE.
     """
+    print(f"zone              : {ZONE} (source : {ZONE_SOURCE})")
     print(f"instance GCE      : {instance_status()}")
     try:
         with httpx.Client(timeout=60.0) as client:
@@ -217,7 +286,11 @@ def main() -> int:
     parser.add_argument("--cold-start", action="store_true")
     parser.add_argument("--sleep-check", action="store_true")
     parser.add_argument("--status", action="store_true")
+    parser.add_argument(
+        "--zone", default=None, help="force la zone (défaut : celle du web)"
+    )
     args = parser.parse_args()
+    configure(zone=args.zone)
 
     if args.status:
         return show_status(args.base_url)

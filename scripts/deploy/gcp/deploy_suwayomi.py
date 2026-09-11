@@ -7,6 +7,22 @@ Modes :
   --dry-run  affiche les commandes gcloud sans les exécuter
   --apply    crée les ressources ; les créations tolèrent « already exists »
 
+Options, pour tous les modes :
+  --zone          zone cible (défaut : europe-west9-c)
+  --machine-type  gabarit de la VM (défaut : e2-medium)
+
+Pourquoi en argument : deux pénuries de capacité en dix-sept jours
+(`europe-west9-a` le 2026-08-25, `europe-west9-b` le 2026-09-11, toutes deux
+sur la famille e2). Changer de zone ou de gabarit doit être une ligne de
+commande, pas une édition du script.
+
+ATTENTION, le disque de données est ZONAL. Dans une autre zone, `disks create`
+ne dirait pas « already exists » : il créerait un disque NEUF et VIDE, et la VM
+démarrerait sur une bibliothèque vide sans un mot. `--apply` refuse donc de
+travailler si le disque existe ailleurs, et imprime les commandes de snapshot.
+Changer de gabarit, lui, se fait à froid sur l'instance existante :
+  gcloud compute instances set-machine-type animetix-suwayomi --zone=... --machine-type=...
+
 Création seule, jamais de suppression. Aucune valeur de secret n'est passée en
 argument — même contrat que `bootstrap_infra.py`.
 
@@ -23,10 +39,14 @@ import sys
 
 PROJECT_ID = "animetix"
 REGION = "europe-west9"
-# `europe-west9-a` n'avait plus de capacité e2-small le 2026-08-25 : la création
-# échoue sur `resource_availability`, pas sur un quota. Le sous-réseau étant
-# RÉGIONAL, changer de zone ne modifie ni l'adressage ni le pare-feu.
-ZONE = "europe-west9-b"
+# Historique des pénuries (`resource_availability`, jamais un quota) :
+#   2026-08-25  west9-a  plus de e2-small          -> création en b
+#   2026-09-11  west9-b  e2-medium, e2-standard-2, n2-standard-2 tous refusés ;
+#               west9-c  e2-medium, t2d, n2d refusés ; c3-standard-4 a pris
+#               -> déménagement en c par snapshot
+# Le sous-réseau étant RÉGIONAL, changer de zone ne modifie ni l'adressage ni
+# le pare-feu. Seul le disque est zonal, d'où la garde dans `apply()`.
+ZONE = "europe-west9-c"
 SUBNET = "default"
 SUBNET_RANGE = "10.200.0.0/20"
 IAP_RANGE = "35.235.240.0/20"
@@ -43,6 +63,11 @@ WEB_SERVICE_ACCOUNT = "836616987676-compute@developer.gserviceaccount.com"
 # soit ~1,6 Go plus l'OS. Sur 2 Go il ne reste aucune marge, et FlareSolverr
 # lance des Chrome qui font des pointes. La machine dormant l'essentiel du
 # temps, l'écart de facture se compte en dollars par mois.
+#
+# Depuis le 2026-09-11 l'instance tourne en `c3-standard-4` (4 vCPU, 16 Go) :
+# c'est le seul gabarit que la région avait à offrir ce jour-là. Le défaut reste
+# la mesure ; `--machine-type` porte le choix du jour. Un gabarit se change à
+# froid sur l'instance existante, sans passer par ce script.
 MACHINE_TYPE = "e2-medium"
 
 # `-x` exclut les caches Python : sans lui, un `py_compile` local expédie des
@@ -55,7 +80,10 @@ RSYNC_CMD = [
     "-r",
     "-d",
     "-x",
-    r"^__pycache__/.*|.*/__pycache__/.*|.*\.pyc$",
+    # Un SEUL motif, sans `|` : `gsutil` est resolu vers `gsutil.CMD`, donc
+    # lance par cmd.exe, qui lirait chaque `|` comme un tube. Les `.pyc` de
+    # Python 3 vivent dans `__pycache__`, ce motif les couvre.
+    r".*__pycache__.*",
     "deploy/suwayomi",
     BUCKET_PREFIX,
 ]
@@ -78,74 +106,169 @@ def exists(cmd):
     return run(cmd, check=False).returncode == 0
 
 
-CHECKS = {
-    "adresse interne statique": [
-        "gcloud",
-        "compute",
-        "addresses",
-        "describe",
-        ADDRESS,
-        f"--region={REGION}",
-        f"--project={PROJECT_ID}",
-    ],
-    "disque de données": [
-        "gcloud",
-        "compute",
-        "disks",
-        "describe",
-        DISK,
-        f"--zone={ZONE}",
-        f"--project={PROJECT_ID}",
-    ],
-    "instance": [
-        "gcloud",
-        "compute",
-        "instances",
-        "describe",
-        INSTANCE,
-        f"--zone={ZONE}",
-        f"--project={PROJECT_ID}",
-    ],
-    "pare-feu deny-all": [
-        "gcloud",
-        "compute",
-        "firewall-rules",
-        "describe",
-        f"{TAG}-deny-all",
-        f"--project={PROJECT_ID}",
-    ],
-    "pare-feu allow-vpc": [
-        "gcloud",
-        "compute",
-        "firewall-rules",
-        "describe",
-        f"{TAG}-allow-vpc",
-        f"--project={PROJECT_ID}",
-    ],
-    "pare-feu allow-iap": [
-        "gcloud",
-        "compute",
-        "firewall-rules",
-        "describe",
-        f"{TAG}-allow-iap",
-        f"--project={PROJECT_ID}",
-    ],
-    "secret du jeton": [
-        "gcloud",
-        "secrets",
-        "describe",
-        SECRET,
-        f"--project={PROJECT_ID}",
-    ],
-}
+def checks():
+    """La table des vérifications, évaluée à l'APPEL et non à l'import : elle
+    lit `ZONE`, que `configure()` peut avoir changé entre-temps. En dict de
+    module, `--check --zone=c` aurait regardé b sans le dire."""
+    return {
+        "adresse interne statique": [
+            "gcloud",
+            "compute",
+            "addresses",
+            "describe",
+            ADDRESS,
+            f"--region={REGION}",
+            f"--project={PROJECT_ID}",
+        ],
+        "disque de données": [
+            "gcloud",
+            "compute",
+            "disks",
+            "describe",
+            DISK,
+            f"--zone={ZONE}",
+            f"--project={PROJECT_ID}",
+        ],
+        "instance": [
+            "gcloud",
+            "compute",
+            "instances",
+            "describe",
+            INSTANCE,
+            f"--zone={ZONE}",
+            f"--project={PROJECT_ID}",
+        ],
+        "pare-feu deny-all": [
+            "gcloud",
+            "compute",
+            "firewall-rules",
+            "describe",
+            f"{TAG}-deny-all",
+            f"--project={PROJECT_ID}",
+        ],
+        "pare-feu allow-vpc": [
+            "gcloud",
+            "compute",
+            "firewall-rules",
+            "describe",
+            f"{TAG}-allow-vpc",
+            f"--project={PROJECT_ID}",
+        ],
+        "pare-feu allow-iap": [
+            "gcloud",
+            "compute",
+            "firewall-rules",
+            "describe",
+            f"{TAG}-allow-iap",
+            f"--project={PROJECT_ID}",
+        ],
+        "secret du jeton": [
+            "gcloud",
+            "secrets",
+            "describe",
+            SECRET,
+            f"--project={PROJECT_ID}",
+        ],
+    }
 
 
 def check():
-    missing = [label for label, cmd in CHECKS.items() if not exists(cmd)]
+    table = checks()
+    missing = [label for label, cmd in table.items() if not exists(cmd)]
     print()
-    for label in CHECKS:
+    for label in table:
         print(f"  {'MANQUANT' if label in missing else 'ok      '}  {label}")
+    elsewhere = foreign_disk_zone(disk_zones(), ZONE)
+    if elsewhere:
+        print(
+            f"\n  ATTENTION  le disque {DISK} existe en {elsewhere}, pas en {ZONE} :"
+            " `--apply` refusera. Voir la docstring pour le snapshot."
+        )
     return 1 if missing else 0
+
+
+def configure(zone=None, machine_type=None):
+    """Applique les choix de la ligne de commande aux constantes du module.
+
+    Réassigner des globales n'est pas élégant, mais c'est ce qui laisse toutes
+    les fonctions de commande inchangées : elles lisent `ZONE` et
+    `MACHINE_TYPE` au moment où elles construisent leur commande.
+    """
+    global ZONE, MACHINE_TYPE
+    if zone:
+        ZONE = zone
+    if machine_type:
+        MACHINE_TYPE = machine_type
+
+
+def disk_zones():
+    """Zones où un disque de ce nom existe déjà, dans tout le projet.
+
+    `strip()` sur chaque ligne : sous Windows, `--format=value` finit par un
+    retour chariot, et « europe-west9-b\\r » ne serait jamais égal à la cible.
+    """
+    result = run(
+        [
+            "gcloud",
+            "compute",
+            "disks",
+            "list",
+            f"--filter=name={DISK}",
+            "--format=value(zone.basename())",
+            f"--project={PROJECT_ID}",
+        ],
+        check=False,
+    )
+    return [line.strip() for line in (result.stdout or "").splitlines() if line.strip()]
+
+
+def foreign_disk_zone(found_zones, target_zone):
+    """La zone d'un disque existant AILLEURS que la cible, ou None.
+
+    Fonction pure : la table de test est la spécification. Aucun disque =
+    première installation, rien à protéger. Disque présent dans la cible = rien
+    à refuser non plus, même s'il en reste un ailleurs : c'est l'état normal
+    d'un déménagement, où l'ancien disque est gardé jusqu'à preuve que la
+    nouvelle VM fonctionne.
+    """
+    if target_zone in found_zones:
+        return None
+    for zone in found_zones:
+        if zone != target_zone:
+            return zone
+    return None
+
+
+def guard_disk_zone():
+    """Refuse de créer quoi que ce soit dans une zone où la bibliothèque n'est pas.
+
+    Doit passer AVANT la première création : une fois le pare-feu ou un disque
+    vide créés, le mal est fait. Changer de zone se fait par snapshot, jamais
+    par ce script — il ne supprime rien, et déplacer un disque, c'est
+    supprimer l'ancien.
+    """
+    elsewhere = foreign_disk_zone(disk_zones(), ZONE)
+    if elsewhere is None:
+        return
+    snapshot = f"{DISK}-move"
+    print(
+        f"REFUS : le disque {DISK} existe en {elsewhere}, pas en {ZONE}.\n"
+        "Le créer ici donnerait une bibliothèque VIDE. Pour déplacer la zone,\n"
+        "dans cet ordre (snapshot d'abord, ancien disque supprimé en dernier) :\n"
+        f"  gcloud compute disks snapshot {DISK} --zone={elsewhere} "
+        f"--snapshot-names={snapshot} --project={PROJECT_ID}\n"
+        f"  gcloud compute instances delete {INSTANCE} --zone={elsewhere} --project={PROJECT_ID}\n"
+        "      (libère l'IP interne statique ; le disque survit, auto-delete=no)\n"
+        f"  gcloud compute disks create {DISK} --zone={ZONE} "
+        f"--source-snapshot={snapshot} --type=pd-balanced --project={PROJECT_ID}\n"
+        f"  deploy_suwayomi.py --apply --zone={ZONE}\n"
+        "  puis mettre à jour SUWAYOMI_GCE_ZONE sur animetix-web (rappel n° 3),\n"
+        "  vérifier que la VM sert (scripts/verify/verify_suwayomi.py --status),\n"
+        f"  et seulement alors : gcloud compute disks delete {DISK} --zone={elsewhere} "
+        f"--project={PROJECT_ID}",
+        file=sys.stderr,
+    )
+    sys.exit(2)
 
 
 def firewall_commands():
@@ -275,6 +398,7 @@ def create_tolerating_existing(cmd):
 
 
 def apply():
+    guard_disk_zone()
     for cmd in firewall_commands() + storage_commands():
         create_tolerating_existing(cmd)
 
@@ -346,7 +470,10 @@ def main():
     group.add_argument("--check", action="store_true")
     group.add_argument("--dry-run", action="store_true")
     group.add_argument("--apply", action="store_true")
+    parser.add_argument("--zone", default=None, help=f"défaut : {ZONE}")
+    parser.add_argument("--machine-type", default=None, help=f"défaut : {MACHINE_TYPE}")
     args = parser.parse_args()
+    configure(zone=args.zone, machine_type=args.machine_type)
 
     if args.check:
         return check()
