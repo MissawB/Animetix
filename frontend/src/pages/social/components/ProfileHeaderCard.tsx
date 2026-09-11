@@ -1,5 +1,5 @@
 import React from 'react';
-import { Shield, Zap, Sparkles, Camera, Loader2 } from 'lucide-react';
+import { Shield, Zap, Sparkles, Camera, Loader2, Pencil, Check, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Avatar } from '../../../components/ui/Avatar';
 
@@ -13,6 +13,9 @@ interface ProfileHeaderCardProps {
   isOwnProfile?: boolean;
   isUploadingAvatar?: boolean;
   onAvatarSelected?: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  /** Renommage du pseudo (profil personnel uniquement). Doit rejeter en cas
+   *  d'échec serveur : l'éditeur reste alors ouvert avec la saisie. */
+  onUsernameSubmit?: (username: string) => Promise<void>;
 }
 
 export const ProfileHeaderCard: React.FC<ProfileHeaderCardProps> = ({
@@ -25,8 +28,42 @@ export const ProfileHeaderCard: React.FC<ProfileHeaderCardProps> = ({
   isOwnProfile,
   isUploadingAvatar,
   onAvatarSelected,
+  onUsernameSubmit,
 }) => {
   const { t } = useTranslation();
+  const [isEditingUsername, setIsEditingUsername] = React.useState(false);
+  const [draftUsername, setDraftUsername] = React.useState(username ?? '');
+  const [isSavingUsername, setIsSavingUsername] = React.useState(false);
+
+  const openUsernameEditor = () => {
+    setDraftUsername(username ?? '');
+    setIsEditingUsername(true);
+  };
+
+  const closeUsernameEditor = () => {
+    if (isSavingUsername) return;
+    setIsEditingUsername(false);
+  };
+
+  const submitUsername = async () => {
+    if (!onUsernameSubmit || isSavingUsername) return;
+    const next = draftUsername.trim();
+    if (!next || next === username) {
+      setIsEditingUsername(false);
+      return;
+    }
+    setIsSavingUsername(true);
+    try {
+      await onUsernameSubmit(next);
+      setIsEditingUsername(false);
+    } catch {
+      // apiClient a déjà toasté le message serveur ; on garde la saisie.
+    } finally {
+      setIsSavingUsername(false);
+    }
+  };
+
+  const canEditUsername = Boolean(isOwnProfile && onUsernameSubmit);
 
   const avatarNode = (
     <Avatar
@@ -93,12 +130,78 @@ export const ProfileHeaderCard: React.FC<ProfileHeaderCardProps> = ({
           <p className="mb-2 text-[10px] font-black uppercase tracking-[0.3em] text-surface-muted">
             {t('social.profile.eyebrow', 'Dossier · 探索者')}
           </p>
-          <h1
-            className="font-manga mb-4 text-5xl font-black uppercase italic tracking-tighter text-surface-text drop-shadow-sm animate-in fade-in duration-300"
-            style={{ color: customUsernameColor || undefined }}
-          >
-            {username}
-          </h1>
+          {isEditingUsername ? (
+            <form
+              className="mb-4 flex flex-wrap items-center justify-center gap-2 md:justify-start"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void submitUsername();
+              }}
+            >
+              <input
+                type="text"
+                autoFocus
+                value={draftUsername}
+                onChange={(e) => setDraftUsername(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    void submitUsername();
+                  } else if (e.key === 'Escape') {
+                    e.preventDefault();
+                    closeUsernameEditor();
+                  }
+                }}
+                disabled={isSavingUsername}
+                minLength={3}
+                maxLength={30}
+                aria-label={t('social.profile.username_new', 'Nouveau pseudo')}
+                className="font-manga w-full max-w-xs rounded-xl border border-surface-text/20 bg-surface-bg px-4 py-2 text-3xl font-black uppercase italic tracking-tighter text-surface-text outline-none transition-colors focus:border-shu"
+                style={{ color: customUsernameColor || undefined }}
+              />
+              <button
+                type="submit"
+                disabled={isSavingUsername}
+                aria-label={t('social.profile.username_save', 'Enregistrer le pseudo')}
+                className="grid h-10 w-10 place-items-center rounded-xl bg-shu text-on-accent transition-colors hover:bg-shu-bright disabled:opacity-60"
+              >
+                {isSavingUsername ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Check className="h-4 w-4" />
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={closeUsernameEditor}
+                disabled={isSavingUsername}
+                aria-label={t('social.profile.username_cancel', 'Annuler')}
+                className="grid h-10 w-10 place-items-center rounded-xl border border-surface-text/15 text-surface-muted transition-colors hover:text-surface-text disabled:opacity-60"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </form>
+          ) : (
+            <div className="mb-4 flex flex-wrap items-center justify-center gap-3 md:justify-start">
+              <h1
+                className="font-manga text-5xl font-black uppercase italic tracking-tighter text-surface-text drop-shadow-sm animate-in fade-in duration-300"
+                style={{ color: customUsernameColor || undefined }}
+              >
+                {username}
+              </h1>
+              {canEditUsername && (
+                <button
+                  type="button"
+                  onClick={openUsernameEditor}
+                  aria-label={t('social.profile.username_edit', 'Modifier le pseudo')}
+                  title={t('social.profile.username_edit', 'Modifier le pseudo')}
+                  className="grid h-9 w-9 place-items-center rounded-xl border border-surface-text/15 text-surface-muted transition-colors hover:border-warning-ink hover:text-warning-ink"
+                >
+                  <Pencil className="h-4 w-4" />
+                </button>
+              )}
+            </div>
+          )}
           <div className="flex flex-wrap justify-center gap-3 md:justify-start">
             <span className="inline-flex items-center gap-1.5 rounded-lg border border-shu/25 bg-shu/10 px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-accent-ink">
               <Shield className="h-3 w-3" />

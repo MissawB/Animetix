@@ -3040,7 +3040,12 @@
       "level": "Level {{level}}",
       "rank": "Rank: {{rank}}",
       "sync": "Syncing profile...",
-      "xp": "Total XP"
+      "xp": "Total XP",
+      "username_edit": "Edit username",
+      "username_new": "New username",
+      "username_save": "Save username",
+      "username_cancel": "Cancel",
+      "username_updated": "Username updated!"
     }
   },
   "social.dashboard.clubs_desc": "Active communities.",

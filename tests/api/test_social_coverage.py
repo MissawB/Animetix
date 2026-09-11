@@ -269,6 +269,53 @@ def test_profile_update_settings_color_with_sponsor_invalid(auth_client, user):
     assert resp.status_code == 400
 
 
+def test_profile_update_settings_username_renames_user(auth_client, user):
+    resp = auth_client.patch(
+        "/api/v1/profiles/update_settings/",
+        {"username": "alice_new"},
+        format="json",
+    )
+    assert resp.status_code == 200
+    assert resp.data["username"] == "alice_new"
+    user.refresh_from_db()
+    assert user.username == "alice_new"
+
+
+def test_profile_update_settings_username_taken_case_insensitive(
+    auth_client, user, other_user
+):
+    resp = auth_client.patch(
+        "/api/v1/profiles/update_settings/",
+        {"username": "BOB"},
+        format="json",
+    )
+    assert resp.status_code == 409
+    user.refresh_from_db()
+    assert user.username == "alice"
+
+
+def test_profile_update_settings_username_invalid_chars(auth_client, user):
+    resp = auth_client.patch(
+        "/api/v1/profiles/update_settings/",
+        {"username": "al ice!"},
+        format="json",
+    )
+    assert resp.status_code == 400
+    user.refresh_from_db()
+    assert user.username == "alice"
+
+
+def test_profile_update_settings_username_too_short(auth_client, user):
+    resp = auth_client.patch(
+        "/api/v1/profiles/update_settings/",
+        {"username": "  ab  "},
+        format="json",
+    )
+    assert resp.status_code == 400
+    user.refresh_from_db()
+    assert user.username == "alice"
+
+
 def test_profile_claim_donation(auth_client, user):
     resp = auth_client.post("/api/v1/profiles/claim_donation/", {}, format="json")
     assert resp.status_code == 200

@@ -3040,7 +3040,12 @@
       "level": "Niveau {{level}}",
       "rank": "Rang : {{rank}}",
       "sync": "Synchronisation du profil...",
-      "xp": "XP Totale"
+      "xp": "XP Totale",
+      "username_edit": "Modifier le pseudo",
+      "username_new": "Nouveau pseudo",
+      "username_save": "Enregistrer le pseudo",
+      "username_cancel": "Annuler",
+      "username_updated": "Pseudo mis à jour !"
     }
   },
   "social.dashboard.clubs_desc": "Communautés actives.",

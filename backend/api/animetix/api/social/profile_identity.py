@@ -2,6 +2,9 @@
 
 import uuid  # noqa: E402
 
+from django.contrib.auth.models import User
+from django.contrib.auth.validators import UnicodeUsernameValidator
+from django.core.exceptions import ValidationError as DjangoValidationError
 from pydantic import (
     BaseModel,
     ConfigDict,
@@ -40,6 +43,38 @@ class PersonalizationSchema(BaseModel):
     )
 
     model_config = ConfigDict(extra="forbid")
+
+
+USERNAME_MIN_LEN = 3
+USERNAME_MAX_LEN = 30
+
+
+def _validate_new_username(raw, current_user):
+    """Renvoie (pseudo normalise, None) ou (None, (message, statut HTTP)).
+
+    Memes regles que l'inscription (validateur Django : lettres, chiffres et
+    ``@.+-_``), longueur bornee, unicite insensible a la casse hors soi-meme."""
+    username = (raw or "").strip() if isinstance(raw, str) else ""
+    if not USERNAME_MIN_LEN <= len(username) <= USERNAME_MAX_LEN:
+        return None, (
+            f"Le pseudo doit faire entre {USERNAME_MIN_LEN} et "
+            f"{USERNAME_MAX_LEN} caracteres.",
+            status.HTTP_400_BAD_REQUEST,
+        )
+    try:
+        UnicodeUsernameValidator()(username)
+    except DjangoValidationError:
+        return None, (
+            "Pseudo invalide : lettres, chiffres et @ . + - _ uniquement.",
+            status.HTTP_400_BAD_REQUEST,
+        )
+    if (
+        User.objects.filter(username__iexact=username)
+        .exclude(pk=current_user.pk)
+        .exists()
+    ):
+        return None, ("Ce pseudo est deja pris.", status.HTTP_409_CONFLICT)
+    return username, None
 
 
 def _sniff_image_ext(head: bytes):
@@ -165,10 +200,21 @@ class ProfileIdentityMixin:
                     status=status.HTTP_403_FORBIDDEN,
                 )
 
+        new_username = request.data.get("username")
+        if new_username is not None:
+            username, error = _validate_new_username(new_username, request.user)
+            if error:
+                message, http_status = error
+                return Response({"error": message}, status=http_status)
+            if username != request.user.username:
+                request.user.username = username
+                request.user.save(update_fields=["username"])
+
         profile.save()
         return Response(
             {
                 "status": "updated",
+                "username": request.user.username,
                 "tier": profile.tier,
                 "custom_username_color": profile.custom_username_color,
                 "unlocked_badges": profile.unlocked_badges,

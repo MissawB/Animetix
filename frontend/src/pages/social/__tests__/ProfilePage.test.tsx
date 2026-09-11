@@ -1,6 +1,6 @@
 import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 import ProfilePage from '../ProfilePage';
@@ -15,8 +15,11 @@ vi.mock('../../../features/social/services/socialService', () => ({
     getTrackerConnections: vi.fn(),
     linkTracker: vi.fn(),
     unlinkTracker: vi.fn(),
+    updateAccountSettings: vi.fn(),
   },
 }));
+
+const LocationProbe = () => <div data-testid="location">{useLocation().pathname}</div>;
 
 const mockProfileData = {
   id: 'USER-1',
@@ -50,6 +53,7 @@ const renderPage = (username = 'KiritoMaster') => {
         <Routes>
           <Route path="/profile/:username" element={<ProfilePage />} />
         </Routes>
+        <LocationProbe />
       </MemoryRouter>
     </QueryClientProvider>,
   );
@@ -127,5 +131,64 @@ describe('ProfilePage', () => {
     await waitFor(() => {
       expect(socialService.linkTracker).toHaveBeenCalledWith('anilist', 'AniKirito', 'token12345');
     });
+  });
+
+  it('does not offer to edit the username on someone else profile', () => {
+    vi.mocked(useAuthStore).mockReturnValue({
+      user: { username: 'Visitor' },
+    } as unknown as ReturnType<typeof useAuthStore>);
+
+    renderPage('KiritoMaster');
+
+    expect(screen.queryByRole('button', { name: /Modifier le pseudo/i })).not.toBeInTheDocument();
+  });
+
+  it('renames the username and navigates to the new profile URL', async () => {
+    const refetchUser = vi.fn().mockResolvedValue(undefined);
+    vi.mocked(useAuthStore).mockReturnValue({
+      user: { username: 'KiritoMaster' },
+      refetchUser,
+    } as unknown as ReturnType<typeof useAuthStore>);
+    vi.mocked(socialService.updateAccountSettings).mockResolvedValue({
+      status: 'updated',
+      username: 'Asuna',
+      tier: 'free',
+    });
+
+    renderPage('KiritoMaster');
+
+    fireEvent.click(screen.getByRole('button', { name: /Modifier le pseudo/i }));
+    const input = screen.getByRole('textbox', { name: /Nouveau pseudo/i });
+    fireEvent.change(input, { target: { value: 'Asuna' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+
+    await waitFor(() => {
+      expect(screen.getByTestId('location')).toHaveTextContent('/profile/Asuna/');
+    });
+    expect(socialService.updateAccountSettings).toHaveBeenCalledWith({ username: 'Asuna' });
+    expect(refetchUser).toHaveBeenCalled();
+  });
+
+  it('keeps the editor open with the typed value when the server refuses', async () => {
+    vi.mocked(useAuthStore).mockReturnValue({
+      user: { username: 'KiritoMaster' },
+      refetchUser: vi.fn(),
+    } as unknown as ReturnType<typeof useAuthStore>);
+    vi.mocked(socialService.updateAccountSettings).mockRejectedValue(
+      Object.assign(new Error('Ce pseudo est deja pris.'), { status: 409 }),
+    );
+
+    renderPage('KiritoMaster');
+
+    fireEvent.click(screen.getByRole('button', { name: /Modifier le pseudo/i }));
+    const input = screen.getByRole('textbox', { name: /Nouveau pseudo/i });
+    fireEvent.change(input, { target: { value: 'Asuna' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+
+    await waitFor(() => {
+      expect(socialService.updateAccountSettings).toHaveBeenCalledWith({ username: 'Asuna' });
+    });
+    expect(screen.getByRole('textbox', { name: /Nouveau pseudo/i })).toHaveValue('Asuna');
+    expect(screen.getByTestId('location')).toHaveTextContent('/profile/KiritoMaster');
   });
 });

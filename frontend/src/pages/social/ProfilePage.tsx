@@ -1,5 +1,5 @@
 import React from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useNavigate } from 'react-router-dom';
 import { Brain } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -20,6 +20,7 @@ import { TrackerSyncPanel } from './components/TrackerSyncPanel';
 const ProfilePage: React.FC = () => {
   const { t } = useTranslation();
   const { username } = useParams<{ username: string }>();
+  const navigate = useNavigate();
   const { data: profile, isLoading, isError } = useProfile(username);
 
   const { user: currentUser, refetchUser } = useAuthStore();
@@ -63,6 +64,16 @@ const ProfilePage: React.FC = () => {
     }
   };
 
+  // Le pseudo est aussi l'URL du profil : après renommage on se déplace vers
+  // la nouvelle adresse, sinon la page continuerait d'interroger l'ancienne.
+  const handleUsernameSubmit = async (newUsername: string) => {
+    const result = await socialService.updateAccountSettings({ username: newUsername });
+    await refetchUser?.();
+    await queryClient.invalidateQueries({ queryKey: ['profile'] });
+    addToast(t('social.profile.username_updated', 'Pseudo mis à jour !'), 'success');
+    navigate(`/profile/${encodeURIComponent(result.username)}/`, { replace: true });
+  };
+
   if (isLoading)
     return (
       <div className="min-h-[calc(100vh-64px)] bg-surface-bg flex items-center justify-center">
@@ -100,6 +111,7 @@ const ProfilePage: React.FC = () => {
               isOwnProfile={isOwnProfile}
               isUploadingAvatar={isUploadingAvatar}
               onAvatarSelected={handleAvatarChange}
+              onUsernameSubmit={handleUsernameSubmit}
             />
 
             {/* Main Profile Body */}

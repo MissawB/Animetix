@@ -89,9 +89,15 @@ export const socialService = {
   },
 
   updateAccountSettings: async (data: {
+    username?: string;
     tier?: string;
     custom_username_color?: string;
-  }): Promise<{ status: string; tier: string; custom_username_color?: string }> => {
+  }): Promise<{
+    status: string;
+    username: string;
+    tier: string;
+    custom_username_color?: string;
+  }> => {
     return apiClient('/api/v1/profiles/update_settings/', {
       method: 'PATCH',
       body: JSON.stringify(data),
