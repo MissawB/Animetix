@@ -15,6 +15,7 @@ import {
   ShieldCheck,
   Search,
   Swords,
+  PenTool,
 } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 import { AnimatedPage } from '../../components/ui/AnimatedPage';
@@ -142,6 +143,17 @@ const GamesHubPage: React.FC = () => {
       icon: ShieldCheck,
       path: '/undercover/',
       difficulty: t('games.hub.list.undercover.difficulty', 'Social'),
+      reward: '300 XP',
+    },
+    {
+      title: 'Sketchix',
+      desc: t(
+        'games.hub.list.sketchix.desc',
+        'Redessine le personnage avant la fin du chrono : l’IA note la ressemblance, entre amis.',
+      ),
+      icon: PenTool,
+      path: '/sketchix/',
+      difficulty: t('games.hub.list.sketchix.difficulty', 'Social'),
       reward: '300 XP',
     },
     {

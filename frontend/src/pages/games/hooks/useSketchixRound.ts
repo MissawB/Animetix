@@ -11,7 +11,7 @@ interface Args {
   myId: string;
   state: SketchixState;
   roundIndex: number | null;
-  canvas: React.RefObject<SketchCanvasHandle>;
+  canvas: React.RefObject<SketchCanvasHandle | null>;
   sendAction: (action: string, payload?: Record<string, unknown>) => void;
 }
 

@@ -15,6 +15,8 @@ const UndercoverRoom = lazy(() => import('../../../pages/games/UndercoverRoom'))
 const UndercoverEntry = lazy(() => import('../../../pages/games/UndercoverEntry'));
 const CodeMangaRoom = lazy(() => import('../../../pages/games/CodeMangaRoom'));
 const CodeMangaEntry = lazy(() => import('../../../pages/games/CodeMangaEntry'));
+const SketchixRoom = lazy(() => import('../../../pages/games/SketchixRoom'));
+const SketchixEntry = lazy(() => import('../../../pages/games/SketchixEntry'));
 const AniminatorPage = lazy(() => import('../../../pages/games/AniminatorPage'));
 const CovertestPage = lazy(() => import('../../../pages/games/CovertestPage'));
 const CovertestLobbyPage = lazy(() => import('../../../pages/games/CovertestLobbyPage'));
@@ -60,5 +62,7 @@ export const GameRoutes = () => (
     <Route path="/undercover/room/:roomCode/" element={<UndercoverRoom />} />
     <Route path="/codemanga/" element={<CodeMangaEntry />} />
     <Route path="/codemanga/room/:roomCode/" element={<CodeMangaRoom />} />
+    <Route path="/sketchix/" element={<SketchixEntry />} />
+    <Route path="/sketchix/room/:roomCode/" element={<SketchixRoom />} />
   </>
 );
