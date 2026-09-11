@@ -99,3 +99,56 @@ def test_the_manga_lab_routes_match_their_already_throttled_neighbour():
     reference = MangaVoiceLabView.throttle_scope
     assert MangaCleanLabView.throttle_scope == reference
     assert MangaTranslateLabView.throttle_scope == reference
+
+
+# --- Generalisation aux labos : toute vue qui facture est limitee ----------
+#
+# 2026-09-11. Le constat du 2026-09-08 (21 vues facturant sans limite) refusait
+# le traitement en bloc parce que `gpu` = 30/heure casserait des routes de
+# parcours normal. Cet arbitrage ne vaut que HORS labos : dans `api/labs/`,
+# chaque vue qui preleve des Bx appelle un moteur d'inference (brain GPU ou
+# LLM), et la convention est deja ecrite trois fois dans `manga.py`. Huit vues
+# la manquaient encore : audio (x4), singularity (x2), spatial (x2).
+#
+# La garde lit le SOURCE, pas une liste : une vue nouvelle qui facture sans
+# se limiter rougit ici sans qu'on ait pense a l'ajouter.
+
+
+def _labs_views_that_bill():
+    import inspect
+    import pkgutil
+
+    from animetix.api import labs
+    from rest_framework.views import APIView
+
+    found = []
+    for module_info in pkgutil.iter_modules(labs.__path__):
+        module = __import__(f"animetix.api.labs.{module_info.name}", fromlist=["*"])
+        for _name, obj in inspect.getmembers(module, inspect.isclass):
+            if not issubclass(obj, APIView) or obj.__module__ != module.__name__:
+                continue
+            source = inspect.getsource(obj)
+            if "deduct_berrix(" in source or "ensure_berrix(" in source:
+                found.append(obj)
+    return found
+
+
+def test_the_probe_sees_the_billed_labs_views():
+    """Garde de la garde : si l'analyse ne trouvait rien, le test suivant
+    passerait a vide."""
+    names = {v.__name__ for v in _labs_views_that_bill()}
+    assert {"MangaVoiceLabView", "VoiceCloningLabView", "Generate3DDataView"} <= names
+
+
+def test_every_labs_view_that_bills_declares_the_gpu_throttle():
+    unlimited = sorted(
+        f"{v.__module__}.{v.__name__}"
+        for v in _labs_views_that_bill()
+        if getattr(v, "throttle_scope", None) != "gpu"
+        or ScopedRateThrottle not in getattr(v, "throttle_classes", [])
+    )
+    assert unlimited == [], (
+        "Ces vues de labos prelevent des Bx sans throttle `gpu` — le seul "
+        "garde-fou contre le martelage est le portefeuille de l'utilisateur :\n  "
+        + "\n  ".join(unlimited)
+    )

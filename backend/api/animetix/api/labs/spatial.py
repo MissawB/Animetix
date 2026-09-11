@@ -124,6 +124,11 @@ class Generate3DDataView(APIView):
     """Génère une scène 3D (PLY) à partir d'une image."""
 
     permission_classes = [permissions.IsAuthenticated]
+    # Même convention que `manga.py` (garde `test_throttles.py`) : cette route
+    # appelle un moteur d'inférence et prélève des Bx. Sans limite, le seul
+    # garde-fou contre le martèlement était le portefeuille de l'utilisateur.
+    throttle_scope = "gpu"
+    throttle_classes = [ScopedRateThrottle]
 
     @inject
     def __init__(
@@ -168,6 +173,11 @@ class CinematicReconstructionView(APIView):
     """Génère une séquence de scènes 3D à partir d'une vidéo."""
 
     permission_classes = [permissions.IsAuthenticated]
+    # Même convention que `manga.py` (garde `test_throttles.py`) : cette route
+    # appelle un moteur d'inférence et prélève des Bx. Sans limite, le seul
+    # garde-fou contre le martèlement était le portefeuille de l'utilisateur.
+    throttle_scope = "gpu"
+    throttle_classes = [ScopedRateThrottle]
 
     @inject
     def __init__(
