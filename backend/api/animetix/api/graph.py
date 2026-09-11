@@ -31,16 +31,18 @@ class GraphNeighborsView(APIView):
         self.graph_manager = graph_manager
 
     def get(self, request):
-        # Déduction des Bx (10 Bx pour exploration de graphe profonde)
         from core.domain.services.berrix_economy import FEATURE_BX_COSTS  # noqa: E402
 
-        from animetix.api.billing import deduct_berrix  # noqa: E402
+        from animetix.api.billing import deduct_berrix, ensure_berrix  # noqa: E402
 
-        deduct_berrix(
-            request.user,
-            FEATURE_BX_COSTS["knowledge_graph"],
-            "Exploration du Knowledge Graph",
-        )
+        # Contrôle AVANT (lecture seule, 402 sans rien écrire), débit APRÈS un
+        # voisinage effectivement rendu — la convention du dépôt (garde
+        # `test_billing_order_guard.py`). Jusqu'au 2026-09-11 le débit venait en
+        # tête : 10 Bx pour un 400 sans paramètres, et 10 Bx pour le 200 VIDE que
+        # l'adaptateur rend quand Neo4j est injoignable — ce qui est l'état de la
+        # prod depuis la disparition de l'instance.
+        cout = FEATURE_BX_COSTS["knowledge_graph"]
+        ensure_berrix(request.user, cout)
 
         item_id = request.query_params.get("id")
         media_type = request.query_params.get("type")
@@ -62,13 +64,19 @@ class GraphNeighborsView(APIView):
 
         try:
             data = self.graph_manager.get_neighborhood(item_id, media_type, depth)
-            return Response(data)
         except Exception:
             logger.exception("Failed to retrieve graph data")
             return Response(
                 {"error": "Failed to retrieve graph data"},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR,
             )
+
+        # Un voisinage vide n'est pas un service rendu : l'adaptateur rend
+        # exactement cette forme quand le graphe est absent. Hors du `try`, comme
+        # partout : un débit qui lèverait ne doit pas être rattrapé en 500.
+        if data.get("nodes"):
+            deduct_berrix(request.user, cout, "Exploration du Knowledge Graph")
+        return Response(data)
 
 
 WORLD_MAP_CACHE_KEY = "graph:world_map:v1"

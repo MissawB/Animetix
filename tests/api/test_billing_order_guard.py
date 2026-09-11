@@ -45,6 +45,11 @@ MARQUEURS_TRAVAIL = (
     "client",
     "brain",
     "llm",
+    # 2026-09-11 : `GraphNeighborsView` debitait 10 Bx puis interrogeait
+    # `self.graph_manager` -- un Neo4j qui n'existe plus, dont l'adaptateur
+    # avale l'erreur et rend un voisinage vide. La garde ne le voyait pas :
+    # aucun marqueur ne couvrait un « manager ».
+    "_manager.",
 )
 
 # VIDE, et c'est l'etat vise. La derniere entree est tombee le 2026-09-10.
