@@ -18,10 +18,8 @@
 # 100 Ko piece et se diffent mal de toute facon.
 frontend/e2e/**/*-snapshots/*.png -filter -diff -merge
 
-# Large generated data artifacts — stored via Git LFS to keep the core repo light.
-# (kept tracked because they are consumed at runtime by the offline DB / catalog sync)
-data/processed/*.json filter=lfs diff=lfs merge=lfs -text
-data/artifacts/*.json filter=lfs diff=lfs merge=lfs -text
+# data/processed/*.json et data/artifacts/*.json ne sont PLUS suivis (ni en
+# LFS ni ailleurs) depuis le 2026-09-11 : ils vivent dans GCS, voir .gitignore.
 
 # Shell scripts must stay LF (run in bash / Cloud Build).
 *.sh text eol=lf

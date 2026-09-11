@@ -31,13 +31,30 @@ The deploy no longer touches Git LFS. Instead:
 App code and `sync_catalog` are unchanged — the image still ships the same
 `/app/data/...` files, just sourced from GCS instead of LFS.
 
-The files remain in Git LFS for **local dev** (unchanged clone/pull workflow);
-GCS is only the *deploy* source. Nothing was removed from git history.
+~~The files remain in Git LFS for **local dev**~~ — **plus depuis le 2026-09-11.**
+`data/processed/*.json`, `data/artifacts/*.json` et `data/artifacts/*.npy` ne
+sont plus suivis par git du tout (ni LFS, ni autrement) : 118 Mo sur les
+152 Mo de LFS, et c'est le catalogue tiers (AniList/TMDB/IGDB) que le dépôt
+n'a pas à redistribuer — voir `docs/PUBLIC_REPO_AUDIT.md`. **GCS est désormais
+la seule source de vérité**, pour le déploiement comme pour le poste local.
+L'historique git n'a pas été réécrit : les anciens commits portent encore les
+objets LFS, mais un clone standard ne les télécharge pas.
+
+### Après un clone frais, ou quand le catalogue est republié
+
+```bash
+./scripts/deploy/gcp/hydrate_assets_from_gcs.sh
+```
+
+Miroir descendant de l'étape `hydrate-web-assets` du build : mêmes chemins,
+mêmes commandes. Sans lui, `data/processed` est vide, le pgvector adapter et
+`sync_catalog` ne trouvent rien, et les tests qui lisent le catalogue réel
+s'ignorent avec un message qui pointe ici.
 
 ## One-time setup (before the next deploy)
 
 Requires `gcloud`/`gsutil` authenticated with write access to project `animetix`,
-and the LFS files hydrated locally (`git lfs pull` if you only have pointers).
+and the data files present locally (hydrate them first, see above).
 
 ```bash
 ./scripts/deploy/gcp/sync_web_assets_to_gcs.sh

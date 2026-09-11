@@ -56,10 +56,17 @@ wandb/
 mlruns/
 lightning_logs/
 
-# Preserve specific artifacts for deployment (from original .gitignore)
-!data/artifacts/*.json
-!data/processed/*.json
-!data/artifacts/*.npy
+# Catalogue et artefacts derives : HORS du depot depuis le 2026-09-11.
+# Ils vivent dans gs://animetix-deploy-assets (source de verite), sont
+# hydrates au build par l'etape `hydrate-web-assets` de cloudbuild.yaml, et
+# sur un poste local par scripts/deploy/gcp/hydrate_assets_from_gcs.sh.
+# Pourquoi : 118 Mo sur les 152 Mo de Git LFS, et c'est le catalogue tiers
+# (AniList/TMDB/IGDB) que le depot n'a pas a redistribuer -- cf.
+# docs/PUBLIC_REPO_AUDIT.md. Les fichiers maison de data/ (guardrail/, mlops/)
+# restent versionnes normalement.
+data/artifacts/*.json
+data/processed/*.json
+data/artifacts/*.npy
 
 # Modeles du prefiltre CPU du garde-fou : publies par GCS
 # (scripts/deploy/gcp/sync_web_assets_to_gcs.sh) et cuits dans l'image web au
