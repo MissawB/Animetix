@@ -34,9 +34,10 @@ ADAPTER_MODEL = os.environ.get("ADAPTER_MODEL", "MissawB/otaku-qwen38-27b-adapte
 # la generation au-dela de la reservation GPU demandee plus bas.
 MAX_NEW_TOKENS = int(os.environ.get("MAX_NEW_TOKENS", "256"))
 
-# VERBATIM depuis scripts/training/train_otaku_qwen38.py. L'adaptateur n'a jamais
-# vu d'autre invite systeme, et la barriere a interroge chaque question avec la
-# sienne : changer un mot ici mesurerait un regime que le modele ne connait pas.
+# VERBATIM depuis le script d'entrainement de l'adaptateur. Il n'a jamais vu
+# d'autre invite systeme, et la barriere a interroge chaque question avec la
+# sienne : changer un mot ici -- le nom du persona compris -- mesurerait un
+# regime que le modele ne connait pas.
 SYSTEM_FR = (
     "Tu es Animetix, un expert absolu de la culture otaku, des mangas et des "
     "anime japonais. Tu reponds de maniere tres complete et precise en francais."
@@ -51,7 +52,7 @@ SYSTEMS = {"Français": SYSTEM_FR, "English": SYSTEM_EN}
 def _load_kwargs(config):
     """Comment charger CE point de depart, selon qu'il est deja quantifie.
 
-    Reprend la logique de `scripts/training/base_quantization.py` :
+    Reprend la logique du chargement fait a l'entrainement :
 
     - Point de depart deja quantifie (le defaut, unsloth bnb-4bit) : passer un
       `BitsAndBytesConfig` ne ferait rien du tout -- `merge_quantization_configs`
@@ -357,8 +358,8 @@ HERO = """
       <span>rappel IDF : fine-tune / base · p = 0,0002 · le fine-tune gagne</span>
     </div>
     <div class="stat loss">
-      <span class="stat-set">Gold set du projet — <b>écrit indépendamment</b>,
-      77 questions</span>
+      <span class="stat-set">Jeu indépendant — <b>écrit sans rapport</b> avec
+      le corpus, 77 questions</span>
       <b>0,340 <span class="vs">contre</span> 0,471</b>
       <span>rappel IDF : fine-tune / base · p &lt; 0,0001 · <b>la base gagne</b></span>
     </div>
@@ -386,10 +387,11 @@ entre les deux colonnes ci-dessus est l'activation des couches LoRA — pas un
 mot du prompt ne change.
 
 Deux détails qui se voient ici et nulle part ailleurs : l'**invite système** est
-celle de l'entraînement, mot pour mot (la changer mesurerait un régime que
-l'adaptateur n'a jamais vu), et le bloc `<think></think>` est **pré-rempli
-vide** — le modèle répond directement, sans dépenser son budget de jetons en
-raisonnement.
+celle de l'entraînement, mot pour mot — **y compris le nom sous lequel le
+modèle se présente**, qui est le persona du corpus d'entraînement et rien
+d'autre ; la changer mesurerait un régime que l'adaptateur n'a jamais vu. Et
+le bloc `<think></think>` est **pré-rempli vide** — le modèle répond
+directement, sans dépenser son budget de jetons en raisonnement.
 """
 
 CAVEATS = """
@@ -407,7 +409,7 @@ croit.**
   personnages au lieu de nommer le héros ; la base répond mieux à celle-là.
 
 **Sur un jeu écrit indépendamment, l'adaptateur perd — et nettement.**
-Mesure du 2026-09-09 sur les 77 questions du gold set du projet, écrites sans
+Mesure du 2026-09-09 sur un jeu de 77 questions écrites à la main, sans
 rapport avec le corpus d'entraînement : rappel IDF **0,340 pour l'adaptateur
 contre 0,471 pour la base**, 55 défaites contre 15 victoires, *p* < 0,0001. La
 base gagne ou fait jeu égal sur les cinq types de questions. Le 0,431 affiché
@@ -424,6 +426,41 @@ Deux choses en ressortent, toutes deux vérifiables ci-dessus :
   attendait.
 
 Aucune corruption détectée sur les 77 réponses, des deux côtés.
+"""
+
+DETAILS = """
+Rappel IDF sur le **jeu indépendant** (77 questions, 2026-09-09), par type de
+question. *p* : test des signes sur les paires gagnées / perdues.
+
+| type de question | n | base | fine-tune | *p* |
+|---|---:|---:|---:|---:|
+| graph (relations : studios, auteurs, doubleurs) | 20 | **0,471** | 0,329 | 0,0118 |
+| negative (prémisse fausse à refuser) | 18 | **0,556** | 0,383 | 0,0018 |
+| cross-media (adaptations, éditeurs) | 15 | 0,521 | 0,504 | 1,0000 |
+| thematic (thèmes, tropes) | 14 | **0,484** | 0,287 | 0,0225 |
+| visual (apparence des personnages) | 10 | 0,221 | 0,111 | 0,1094 |
+
+La base gagne ou fait jeu égal sur les cinq types : la perte est homogène,
+aucune catégorie ne sauve le fine-tune.
+
+| justesse factuelle | base | fine-tune |
+|---|---:|---:|
+| entités attendues couvertes (65 q.) | **0,564** | 0,473 |
+| prémisse fausse refusée (18 q.) | **0,833** | 0,722 |
+
+| forme (plafond de 200 jetons, identique des deux côtés) | base | fine-tune |
+|---|---:|---:|
+| longueur moyenne | 725 car. | **194 car.** |
+| phrases par réponse | 7,0 | **2,2** |
+| réponses avec du gras | 97 % | 5 % |
+| réponses avec une liste | 84 % | 1 % |
+| ouverture partagée avec une autre réponse | 50 % | 11 % |
+| réponses corrompues | 0/77 | 0/77 |
+
+La brièveté dépend du plafond : avec un plafond plus haut, le fine-tune a
+rendu 1 407 caractères avec des titres markdown sur « Qui est Fremy
+Speeddraw ? ». Ce n'est pas un registre appris, c'est ce qu'il fait **sous ce
+plafond-là**.
 """
 
 FOOTER = """<span class="footnote">
@@ -513,6 +550,9 @@ with gr.Blocks(title="Otaku expert — Qwen3.8-27B") as demo:
     with gr.Accordion("Ce que ces chiffres ne prouvent pas", open=False):
         gr.Markdown(CAVEATS)
 
+    with gr.Accordion("📊 Mesures par type de question", open=False):
+        gr.Markdown(DETAILS)
+
     gr.HTML(FOOTER)
 
     compare.change(
@@ -538,7 +578,7 @@ with gr.Blocks(title="Otaku expert — Qwen3.8-27B") as demo:
     #    quand le quota du visiteur est epuise, ce qui est justement le moment
     #    ou l'on veut pouvoir verifier ce qui part.
     # 2. Ajouter une sortie a `answer` aurait change la signature de l'endpoint
-    #    `/answer`, dont depend scripts/training/run_gold_set_comparison.py.
+    #    `/answer`, dont depend le harnais de mesure du gold set.
     #
     # `language.change` est du lot : changer de langue change l'invite systeme,
     # donc le prompt affiche doit suivre sans qu'on repose la question.
