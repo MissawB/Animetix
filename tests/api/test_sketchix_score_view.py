@@ -141,6 +141,9 @@ def test_invalid_image_is_400(player, scoring, quota_ok, room, frozen_now):
     _bind(room, user)
     assert _post(client, image="data:image/png;base64,bm9wZQ==").status_code == 400
     assert _post(client, image=_png((600, 600))).status_code == 400
+    # Data-URL sans virgule : `.split(",", 1)[1]` ne doit jamais lever
+    # d'IndexError non rattrapée (500) — c'est une image invalide, pas un bug.
+    assert _post(client, image="data:image/png;base64").status_code == 400
 
 
 @pytest.mark.django_db
@@ -213,6 +216,55 @@ def test_inference_failure_is_503_marks_failed_and_costs_nothing(
     assert _post(client).status_code == 503
     assert Profile.objects.get(user=user).wallet_balance == 100
     assert cache.get(sr.status_key("ABC", 1, "cid-1"))["status"] == "failed"
+
+
+@pytest.mark.django_db
+def test_gameplay_session_failure_still_returns_200_and_charges_once(
+    player, scoring, quota_ok, room, frozen_now, mocker
+):
+    """Le débit et la note sont acquis dès que le Bx est prélevé : la
+    journalisation (historique de partie) est du best-effort — sa panne ne
+    doit jamais retransformer une note gagnée et payée en 500."""
+    client, user = player
+    _bind(room, user)
+    mocker.patch.object(
+        GameplaySession.objects, "create", side_effect=RuntimeError("db down")
+    )
+    res = _post(client)
+    assert res.status_code == 200
+    body = res.json()
+    assert {k: body[k] for k in ("score", "raw", "recognized_rank")} == {
+        "score": 73,
+        "raw": 0.61,
+        "recognized_rank": 2,
+    }
+    assert Profile.objects.get(user=user).wallet_balance == 94
+    assert WalletTransaction.objects.filter(user=user).count() == 1
+    assert cache.get(sr.status_key("ABC", 1, "cid-1"))["status"] == "scored"
+
+
+@pytest.mark.django_db
+def test_payment_required_mid_request_is_402_marks_failed_and_costs_nothing(
+    player, scoring, quota_ok, room, frozen_now, mocker
+):
+    """Course rare : le solde se vide entre le contrôle et le débit (une
+    autre requête concurrente l'a consommé). Le brain a déjà tourné, mais
+    aucun Bx n'est prélevé — la manche ne doit pas rester bloquée."""
+    from animetix.api.billing import PaymentRequired
+    from animetix.api.games import sketchix as view_module
+
+    client, user = player
+    _bind(room, user)
+    mocker.patch.object(view_module, "deduct_berrix", side_effect=PaymentRequired())
+    res = _post(client)
+    assert res.status_code == 402
+    assert cache.get(sr.status_key("ABC", 1, "cid-1")) == {
+        "status": "failed",
+        "score": None,
+        "raw": None,
+        "recognized_rank": None,
+    }
+    assert WalletTransaction.objects.filter(user=user).count() == 0
 
 
 @pytest.mark.django_db

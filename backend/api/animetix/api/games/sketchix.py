@@ -23,7 +23,7 @@ from rest_framework import permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from animetix.api.billing import deduct_berrix
+from animetix.api.billing import PaymentRequired, deduct_berrix
 from animetix.api.throttles import scoped_on_top_of_defaults
 
 from ...containers import Container
@@ -48,6 +48,8 @@ def decode_drawing(image_field) -> bytes:
     """Data-URL ou base64 nu → octets PNG validés (taille, format, dimensions)."""
     if not isinstance(image_field, str) or not image_field:
         raise ValueError("image manquante")
+    if image_field.startswith("data:") and "," not in image_field:
+        raise ValueError("data-URL invalide")
     payload = (
         image_field.split(",", 1)[1] if image_field.startswith("data:") else image_field
     )
@@ -159,24 +161,53 @@ class SketchixScoreView(APIView):
                 status=status.HTTP_503_SERVICE_UNAVAILABLE,
             )
 
-        deduct_berrix(
-            request.user, cost, f"Sketchix — note CCIP ({character['title']})"
-        )
-        usage_port.log_usage(engine="ccip:sketchix", units=1, user_id=request.user.id)
+        try:
+            deduct_berrix(
+                request.user, cost, f"Sketchix — note CCIP ({character['title']})"
+            )
+        except PaymentRequired:
+            # Le solde s'est vidé entre le contrôle ci-dessus et le débit
+            # (course rare, concurrence) : aucun Bx prélevé, mais le brain a
+            # déjà tourné — la manche ne doit pas rester bloquée en `pending`.
+            cache.set(
+                skey,
+                {
+                    "status": "failed",
+                    "score": None,
+                    "raw": None,
+                    "recognized_rank": None,
+                },
+                sr.ROOM_TTL,
+            )
+            self._refresh(code)
+            raise
+
+        # À partir d'ici le Bx est prélevé : la note DOIT être posée. Le
+        # journal d'usage et l'historique de partie sont secondaires — leur
+        # panne ne doit jamais retransformer une note gagnée et payée en 500.
         payload = {
             "score": result.score,
             "raw": result.raw,
             "recognized_rank": result.recognized_rank,
         }
         cache.set(skey, {"status": "scored", **payload}, sr.ROOM_TTL)
-        GameplaySession.objects.create(
-            user=request.user,
-            game_mode="sketchix",
-            media_type="Character",
-            target_item=character["title"],
-            history=[payload],
-            was_won=result.score >= 50,
-        )
+        try:
+            usage_port.log_usage(
+                engine="ccip:sketchix", units=1, user_id=request.user.id
+            )
+        except Exception as e:
+            logger.warning(f"Sketchix : journalisation impossible ({e})")
+        try:
+            GameplaySession.objects.create(
+                user=request.user,
+                game_mode="sketchix",
+                media_type="Character",
+                target_item=character["title"],
+                history=[payload],
+                was_won=result.score >= 50,
+            )
+        except Exception as e:
+            logger.warning(f"Sketchix : journalisation impossible ({e})")
         self._refresh(code)
         return Response(payload)
 
