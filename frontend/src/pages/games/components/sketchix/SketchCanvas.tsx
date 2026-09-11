@@ -31,9 +31,9 @@ const toolBtn = (active: boolean) =>
   } disabled:opacity-40 disabled:cursor-not-allowed`;
 
 /**
- * Le papier. Canvas 512×512 logique, mis à l'échelle par CSS et par
- * devicePixelRatio ; un seul pointeur actif à la fois (le second doigt d'un
- * tactile ne trace pas). Le moteur (sketchEngine.ts) porte toute la logique.
+ * Le papier. Canvas 512×512 logique, mis à l'échelle par CSS seule ; un seul
+ * pointeur actif à la fois (le second doigt d'un tactile ne trace pas). Le
+ * moteur (sketchEngine.ts) porte toute la logique.
  */
 export const SketchCanvas = forwardRef<SketchCanvasHandle, Props>(
   ({ locked, className = '' }, ref) => {
@@ -48,12 +48,14 @@ export const SketchCanvas = forwardRef<SketchCanvasHandle, Props>(
     useEffect(() => {
       const canvas = canvasRef.current;
       if (!canvas) return;
-      const dpr = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1;
-      canvas.width = CANVAS_SIZE * dpr;
-      canvas.height = CANVAS_SIZE * dpr;
+      // Pas de devicePixelRatio ici : le modèle et le serveur de notation
+      // reçoivent exactement ce bitmap 512×512 (le serveur refuse tout envoi
+      // plus grand) ; les instantanés d'annulation (getImageData/putImageData,
+      // sketchEngine.ts) doivent porter sur la même grille que le canevas.
+      canvas.width = CANVAS_SIZE;
+      canvas.height = CANVAS_SIZE;
       const ctx = canvas.getContext('2d');
       if (!ctx) return;
-      ctx.scale(dpr, dpr);
       // CanvasRenderingContext2D.strokeStyle/fillStyle acceptent aussi
       // CanvasGradient | CanvasPattern ; SketchContext ne retient que le
       // sous-ensemble string dont le moteur a besoin (voir sketchEngine.ts).
@@ -94,24 +96,30 @@ export const SketchCanvas = forwardRef<SketchCanvasHandle, Props>(
       engineRef.current?.endStroke();
     };
 
-    useImperativeHandle(ref, () => ({
-      toPngDataUrl: () => canvasRef.current?.toDataURL('image/png') ?? '',
-      toThumbnailDataUrl: (size = 128) => {
-        const src = canvasRef.current;
-        if (!src) return '';
-        const off = document.createElement('canvas');
-        off.width = size;
-        off.height = size;
-        const ctx = off.getContext('2d');
-        if (!ctx) return '';
-        ctx.drawImage(src, 0, 0, size, size);
-        return off.toDataURL('image/jpeg', 0.6);
-      },
-      clear: () => {
-        engineRef.current?.clear();
-        setCanUndo(true);
-      },
-    }));
+    // Les refs fermées sur (canvasRef, engineRef) sont stables : pas besoin de
+    // recréer le handle à chaque rendu.
+    useImperativeHandle(
+      ref,
+      () => ({
+        toPngDataUrl: () => canvasRef.current?.toDataURL('image/png') ?? '',
+        toThumbnailDataUrl: (size = 128) => {
+          const src = canvasRef.current;
+          if (!src) return '';
+          const off = document.createElement('canvas');
+          off.width = size;
+          off.height = size;
+          const ctx = off.getContext('2d');
+          if (!ctx) return '';
+          ctx.drawImage(src, 0, 0, size, size);
+          return off.toDataURL('image/jpeg', 0.6);
+        },
+        clear: () => {
+          engineRef.current?.clear();
+          setCanUndo(true);
+        },
+      }),
+      [],
+    );
 
     return (
       <div className={`flex flex-col gap-3 ${className}`}>
@@ -177,9 +185,8 @@ export const SketchCanvas = forwardRef<SketchCanvasHandle, Props>(
             className={toolBtn(false)}
             disabled={locked || !canUndo}
             onClick={() => {
-              const ok = engineRef.current?.undo();
-              if (ok === false) setCanUndo(false);
-              else setCanUndo(!!engineRef.current?.canUndo);
+              engineRef.current?.undo();
+              setCanUndo(!!engineRef.current?.canUndo);
             }}
           >
             <RotateCcw className="w-4 h-4 inline mr-1" />{' '}

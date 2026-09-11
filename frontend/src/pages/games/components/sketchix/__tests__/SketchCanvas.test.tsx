@@ -84,4 +84,18 @@ describe('SketchCanvas', () => {
       'true',
     );
   });
+
+  it('ignore devicePixelRatio : le canevas reste 512×512 sans mise à l’échelle du contexte', () => {
+    const original = window.devicePixelRatio;
+    Object.defineProperty(window, 'devicePixelRatio', { value: 2, configurable: true });
+    try {
+      render(<SketchCanvas locked={false} />);
+      const canvas = screen.getByRole('img', { name: /zone de dessin/i }) as HTMLCanvasElement;
+      expect(canvas.width).toBe(512);
+      expect(canvas.height).toBe(512);
+      expect(ops).not.toContain('scale');
+    } finally {
+      Object.defineProperty(window, 'devicePixelRatio', { value: original, configurable: true });
+    }
+  });
 });
