@@ -192,7 +192,6 @@ const FROZEN: Record<string, number> = {
   'pages/labs/MultiverseStudioPage.tsx': 1,
   'pages/labs/NeuralDiagnosticsPage.tsx': 3,
   'pages/labs/QuantumLabPage.tsx': 2,
-  'pages/labs/SingularityCommandCenterPage.tsx': 3,
   'pages/labs/SoundscapeLabPage.tsx': 1,
   'pages/labs/SpatialLabPage.tsx': 3,
   'pages/labs/StrategyLabPage.tsx': 2,

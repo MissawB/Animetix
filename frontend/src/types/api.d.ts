@@ -2579,6 +2579,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/labs/spatial/depth/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Rend la carte de profondeur monoculaire d'une image.
+         *
+         *     Route neuve (2026-09-10). `estimate_depth` existait sur le port et sur les
+         *     deux adaptateurs, mais aucune vue ne l'exposait : le bouton « EST.
+         *     PROFONDEUR » du Spatial Lab postait depuis toujours sur un chemin qui
+         *     n'avait jamais été enregistré. C'est le seul des cinq labos cassés de cet
+         *     audit dont le correctif n'était pas une ligne d'URL.
+         */
+        post: operations["api_v1_labs_spatial_depth_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/labs/spatial/generate-3d/": {
         parameters: {
             query?: never;
@@ -4008,26 +4033,6 @@ export interface paths {
         put?: never;
         /** @description Interact with fifth generation Evolving AI and Singularity services (SOTA 2035+). */
         post: operations["api_v1_singularity_lab_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/singularity-lab/command-center/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * @description Vue unifiée pour le monitoring et le contrôle des expériences IA avancées.
-         *     Agrège les données de santé de Quantum, Plasticity, Swarm, LNN, etc.
-         */
-        get: operations["api_v1_singularity_lab_command_center_retrieve"];
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -8412,6 +8417,24 @@ export interface operations {
             };
         };
     };
+    api_v1_labs_spatial_depth_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     api_v1_labs_spatial_generate_3d_create: {
         parameters: {
             query?: never;
@@ -10307,24 +10330,6 @@ export interface operations {
         };
     };
     api_v1_singularity_lab_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No response body */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    api_v1_singularity_lab_command_center_retrieve: {
         parameters: {
             query?: never;
             header?: never;

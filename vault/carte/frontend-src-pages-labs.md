@@ -2,14 +2,14 @@
 
 # frontend/src/pages/labs
 
-Couche **frontend** - 30 fichiers, 8669 lignes.
+Couche **frontend** - 29 fichiers, 8464 lignes.
 
 ## Fichiers
 
-- `frontend/src/pages/labs/AudioLabPage.tsx` (381 l.)
-- `frontend/src/pages/labs/CinematicReconstructionPage.tsx` (311 l.)
+- `frontend/src/pages/labs/AudioLabPage.tsx` (369 l.)
+- `frontend/src/pages/labs/CinematicReconstructionPage.tsx` (312 l.)
 - `frontend/src/pages/labs/CognitionHubPage.tsx` (300 l.)
-- `frontend/src/pages/labs/CompilerLabPage.tsx` (212 l.)
+- `frontend/src/pages/labs/CompilerLabPage.tsx` (224 l.)
 - `frontend/src/pages/labs/CoveOraclePage.tsx` (337 l.)
 - `frontend/src/pages/labs/DioramaGalleryPage.tsx` (268 l.)
 - `frontend/src/pages/labs/ForgeHubPage.tsx` (210 l.)
@@ -23,17 +23,16 @@ Couche **frontend** - 30 fichiers, 8669 lignes.
 - `frontend/src/pages/labs/NeuralDiagnosticsPage.tsx` (181 l.)
 - `frontend/src/pages/labs/QuantumLabPage.tsx` (315 l.)
 - `frontend/src/pages/labs/SeiyuuDiscoveryPage.tsx` (252 l.)
-- `frontend/src/pages/labs/SingularityCommandCenterPage.tsx` (250 l.)
 - `frontend/src/pages/labs/SoundscapeLabPage.tsx` (230 l.)
-- `frontend/src/pages/labs/SpatialLabPage.tsx` (316 l.)
+- `frontend/src/pages/labs/SpatialLabPage.tsx` (321 l.)
 - `frontend/src/pages/labs/SpeechToSpeechLabPage.tsx` (318 l.)
 - `frontend/src/pages/labs/StrategyLabPage.tsx` (382 l.)
 - `frontend/src/pages/labs/SwarmLabPage.tsx` (485 l.)
 - `frontend/src/pages/labs/SynapticLabPage.tsx` (179 l.)
 - `frontend/src/pages/labs/TreeOfThoughtsPage.tsx` (268 l.)
-- `frontend/src/pages/labs/VideoLabPage.tsx` (336 l.)
+- `frontend/src/pages/labs/VideoLabPage.tsx` (339 l.)
 - `frontend/src/pages/labs/VideoRagPage.tsx` (230 l.)
-- `frontend/src/pages/labs/VisualNexusPage.tsx` (251 l.)
+- `frontend/src/pages/labs/VisualNexusPage.tsx` (287 l.)
 - `frontend/src/pages/labs/VoiceLabPage.tsx` (308 l.)
 - `frontend/src/pages/labs/labHubData.ts` (361 l.)
 

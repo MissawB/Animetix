@@ -2,7 +2,7 @@
 
 # frontend/src/pages/admin
 
-Couche **frontend** - 15 fichiers, 4208 lignes.
+Couche **frontend** - 15 fichiers, 4227 lignes.
 
 ## Fichiers
 
@@ -12,11 +12,11 @@ Couche **frontend** - 15 fichiers, 4208 lignes.
 - `frontend/src/pages/admin/AdminDashboardPage.tsx` (196 l.)
 - `frontend/src/pages/admin/AdminEvalPage.tsx` (139 l.)
 - `frontend/src/pages/admin/AdminGoldDatasetPage.tsx` (198 l.)
-- `frontend/src/pages/admin/ClusterHealthPanel.tsx` (150 l.)
+- `frontend/src/pages/admin/ClusterHealthPanel.tsx` (153 l.)
 - `frontend/src/pages/admin/EconomicAuditPage.tsx` (328 l.)
 - `frontend/src/pages/admin/FinancialDashboardPage.tsx` (393 l.)
 - `frontend/src/pages/admin/GraphDebuggerPage.tsx` (410 l.)
-- `frontend/src/pages/admin/HealthPage.tsx` (264 l.)
+- `frontend/src/pages/admin/HealthPage.tsx` (280 l.)
 - `frontend/src/pages/admin/MLOpsDashboard.tsx` (305 l.)
 - `frontend/src/pages/admin/SOTABenchmarkPage.tsx` (294 l.)
 - `frontend/src/pages/admin/TTCMonitoringPage.tsx` (138 l.)

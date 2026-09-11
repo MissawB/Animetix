@@ -1,7 +1,5 @@
 """Singularity/Ghost labs: evolving-AI experiments, LNN, ToT and diagnostics."""
 
-import datetime
-import random
 import time
 
 import numpy as np
@@ -422,99 +420,6 @@ class TreeOfThoughtsLabView(APIView):
 
         deduct_berrix(request.user, cout, "Tree-of-Thoughts (IA)")
         return Response(result)
-
-
-class SingularityCommandCenterView(APIView):
-    """
-    Vue unifiée pour le monitoring et le contrôle des expériences IA avancées.
-    Agrège les données de santé de Quantum, Plasticity, Swarm, LNN, etc.
-    """
-
-    permission_classes = [permissions.IsAuthenticated]
-
-    def get(self, request):
-        # 1. État des services (Simulation de santé système)
-        services = []
-        try:
-            # Quantum
-            services.append(
-                {
-                    "id": "quantum",
-                    "name": "Quantum Cognitive",
-                    "status": "online",
-                    "load": random.randint(5, 25),  # nosec B311
-                    "metrics": {"coherence": 0.98, "dimension": 4},
-                }
-            )
-
-            # Plasticity
-            services.append(
-                {
-                    "id": "plasticity",
-                    "name": "Synaptic Plasticity",
-                    "status": "online",
-                    "load": random.randint(10, 40),
-                    "metrics": {"learning_rate": 0.05, "synapses": 1024},
-                }
-            )
-
-            # Swarm
-            services.append(
-                {
-                    "id": "swarm",
-                    "name": "P2P Swarm Consensus",
-                    "status": "online",
-                    "load": random.randint(15, 60),
-                    "metrics": {"nodes": 12, "consensus_rate": 0.95},
-                }
-            )
-
-            # LNN
-            services.append(
-                {
-                    "id": "lnn",
-                    "name": "Liquid Neural Network",
-                    "status": "online",
-                    "load": random.randint(20, 80),
-                    "metrics": {"stability": 0.92, "dt": 0.05},
-                }
-            )
-        except Exception as e:
-            logger.error(f"Failed to aggregate health metrics for Ghost Labs: {e}")
-
-        # 2. Événements récents (Simulés pour le dashboard)
-        events = [
-            {
-                "time": (
-                    datetime.datetime.now() - datetime.timedelta(minutes=2)
-                ).isoformat(),
-                "type": "QUANTUM",
-                "msg": "Effondrement de fonction d'onde détecté (Shonen).",
-            },
-            {
-                "time": (
-                    datetime.datetime.now() - datetime.timedelta(minutes=5)
-                ).isoformat(),
-                "type": "PLASTICITY",
-                "msg": "Apprentissage Hebbien complété pour user_77.",
-            },
-            {
-                "time": (
-                    datetime.datetime.now() - datetime.timedelta(minutes=12)
-                ).isoformat(),
-                "type": "SWARM",
-                "msg": "Consensus Paxos-sémantique atteint sur 'One Piece Timeline'.",
-            },
-        ]
-
-        return Response(
-            {
-                "status": "operational",
-                "services": services,
-                "events": events,
-                "system_load": random.randint(30, 50),  # nosec B311
-            }
-        )
 
 
 class NeuralDiagnosticsLabView(APIView):

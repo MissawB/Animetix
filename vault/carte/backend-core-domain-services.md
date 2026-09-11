@@ -2,7 +2,7 @@
 
 # backend/core/domain/services
 
-Couche **backend** - 94 fichiers, 15464 lignes.
+Couche **backend** - 94 fichiers, 15567 lignes.
 
 ## Fichiers
 
@@ -18,9 +18,9 @@ Couche **backend** - 94 fichiers, 15464 lignes.
 - `backend/core/domain/services/alert_service.py` (100 l.)
 - `backend/core/domain/services/animinator_service.py` (81 l.)
 - `backend/core/domain/services/archetype_drift_service.py` (131 l.)
-- `backend/core/domain/services/berrix_economy.py` (146 l.)
+- `backend/core/domain/services/berrix_economy.py` (148 l.)
 - `backend/core/domain/services/blind_test_service.py` (126 l.)
-- `backend/core/domain/services/catalog_service.py` (206 l.)
+- `backend/core/domain/services/catalog_service.py` (227 l.)
 - `backend/core/domain/services/cfr_game_solver.py` (156 l.)
 - `backend/core/domain/services/cinematic_volumetric_reconstruction_service.py` (120 l.)
 - `backend/core/domain/services/companion_service.py` (193 l.)
@@ -30,7 +30,7 @@ Couche **backend** - 94 fichiers, 15464 lignes.
 - `backend/core/domain/services/cover_test_service.py` (136 l.)
 - `backend/core/domain/services/distillation_pipeline.py` (197 l.)
 - `backend/core/domain/services/domain_synthesizer.py` (309 l.)
-- `backend/core/domain/services/dpo_feedback_loop.py` (408 l.)
+- `backend/core/domain/services/dpo_feedback_loop.py` (413 l.)
 - `backend/core/domain/services/drift_service.py` (98 l.)
 - `backend/core/domain/services/dspy_prompt_optimizer.py` (124 l.)
 - `backend/core/domain/services/emoji_service.py` (170 l.)
@@ -44,7 +44,7 @@ Couche **backend** - 94 fichiers, 15464 lignes.
 - `backend/core/domain/services/graph_health.py` (32 l.)
 - `backend/core/domain/services/guardrail_band_policy.py` (44 l.)
 - `backend/core/domain/services/guardrail_service.py` (1031 l.)
-- `backend/core/domain/services/health_dashboard_service.py` (290 l.)
+- `backend/core/domain/services/health_dashboard_service.py` (353 l.)
 - `backend/core/domain/services/hierarchical_graph_rag.py` (80 l.)
 - `backend/core/domain/services/liquid_neural_network.py` (83 l.)
 - `backend/core/domain/services/llm_service.py` (410 l.)
@@ -84,7 +84,7 @@ Couche **backend** - 94 fichiers, 15464 lignes.
 - `backend/core/domain/services/source_count_service.py` (109 l.)
 - `backend/core/domain/services/source_discovery_service.py` (216 l.)
 - `backend/core/domain/services/spatial_audio_service.py` (49 l.)
-- `backend/core/domain/services/spatial_computing_service.py` (84 l.)
+- `backend/core/domain/services/spatial_computing_service.py` (96 l.)
 - `backend/core/domain/services/star_mlops_service.py` (118 l.)
 - `backend/core/domain/services/star_reasoner_service.py` (98 l.)
 - `backend/core/domain/services/swarm_consensus.py` (387 l.)

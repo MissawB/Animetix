@@ -2,7 +2,7 @@
 
 # backend/api/animetix/api/games
 
-Couche **backend** - 17 fichiers, 3927 lignes.
+Couche **backend** - 17 fichiers, 3949 lignes.
 
 ## Fichiers
 
@@ -10,7 +10,7 @@ Couche **backend** - 17 fichiers, 3927 lignes.
 - `backend/api/animetix/api/games/akinetix.py` (375 l.)
 - `backend/api/animetix/api/games/akinetix_rl.py` (136 l.)
 - `backend/api/animetix/api/games/animinator.py` (174 l.)
-- `backend/api/animetix/api/games/archetypist.py` (262 l.)
+- `backend/api/animetix/api/games/archetypist.py` (274 l.)
 - `backend/api/animetix/api/games/base.py` (21 l.)
 - `backend/api/animetix/api/games/blindtest.py` (273 l.)
 - `backend/api/animetix/api/games/classic.py` (504 l.)
@@ -21,7 +21,7 @@ Couche **backend** - 17 fichiers, 3927 lignes.
 - `backend/api/animetix/api/games/quiz_who.py` (252 l.)
 - `backend/api/animetix/api/games/undercover.py` (49 l.)
 - `backend/api/animetix/api/games/vision.py` (232 l.)
-- `backend/api/animetix/api/games/vs_battle.py` (190 l.)
+- `backend/api/animetix/api/games/vs_battle.py` (200 l.)
 - `backend/api/animetix/api/games/world_boss.py` (422 l.)
 
 ## Depend de

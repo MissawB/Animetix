@@ -15,10 +15,14 @@ const SpatialLabPage = lazy(() => import('../../../pages/labs/SpatialLabPage'));
 const DioramaGalleryPage = lazy(() => import('../../../pages/labs/DioramaGalleryPage'));
 const SoundscapeLabPage = lazy(() => import('../../../pages/labs/SoundscapeLabPage'));
 const SpeechToSpeechLabPage = lazy(() => import('../../../pages/labs/SpeechToSpeechLabPage'));
-const CinematicReconstructionPage = lazy(() => import('../../../pages/labs/CinematicReconstructionPage'));
+const CinematicReconstructionPage = lazy(
+  () => import('../../../pages/labs/CinematicReconstructionPage'),
+);
 const CompilerLabPage = lazy(() => import('../../../pages/labs/CompilerLabPage'));
 const ForgeHubPage = lazy(() => import('../../../pages/labs/ForgeHubPage'));
-const LiquidNeuralNetworkLabPage = lazy(() => import('../../../pages/labs/LiquidNeuralNetworkLabPage'));
+const LiquidNeuralNetworkLabPage = lazy(
+  () => import('../../../pages/labs/LiquidNeuralNetworkLabPage'),
+);
 const TreeOfThoughtsPage = lazy(() => import('../../../pages/labs/TreeOfThoughtsPage'));
 const CognitionHubPage = lazy(() => import('../../../pages/labs/CognitionHubPage'));
 const VoiceLabPage = lazy(() => import('../../../pages/labs/VoiceLabPage'));
@@ -26,7 +30,6 @@ const NeuralDiagnosticsPage = lazy(() => import('../../../pages/labs/NeuralDiagn
 const CoveOraclePage = lazy(() => import('../../../pages/labs/CoveOraclePage'));
 const StrategyLabPage = lazy(() => import('../../../pages/labs/StrategyLabPage'));
 const VideoRagPage = lazy(() => import('../../../pages/labs/VideoRagPage'));
-const SingularityCommandCenterPage = lazy(() => import('../../../pages/labs/SingularityCommandCenterPage'));
 const DeveloperPortalPage = lazy(() => import('../../../pages/dev/DeveloperPortalPage'));
 const MonitoringConsolePage = lazy(() => import('../../../pages/dev/MonitoringConsolePage'));
 const ApiHubPage = lazy(() => import('../../../pages/dev/ApiHubPage'));
@@ -61,7 +64,10 @@ export const LabRoutes = () => (
     <Route path="/lab/tot/" element={<TreeOfThoughtsPage />} />
     <Route path="/lab/multiverse/" element={<MultiverseStudioPage />} />
     <Route path="/lab/multiverse-generator/" element={<Navigate to="/lab/multiverse/" replace />} />
-    <Route path="/lab/multiverse-gallery/" element={<Navigate to="/multiverse/catalog/" replace />} />
+    <Route
+      path="/lab/multiverse-gallery/"
+      element={<Navigate to="/multiverse/catalog/" replace />}
+    />
     <Route path="/multiverse/catalog/" element={<MultiverseCatalogPage />} />
 
     <Route path="/lab/cognition-hub/" element={<CognitionHubPage />} />
@@ -70,7 +76,6 @@ export const LabRoutes = () => (
     <Route path="/lab/cove-oracle/" element={<CoveOraclePage />} />
     <Route path="/lab/strategy/" element={<StrategyLabPage />} />
     <Route path="/lab/video-rag/" element={<VideoRagPage />} />
-    <Route path="/lab/singularity/command-center/" element={<SingularityCommandCenterPage />} />
     <Route path="/developer/" element={<DeveloperPortalPage />} />
     <Route path="/dev/api-hub/" element={<ApiHubPage />} />
     <Route path="/dev/monitoring/" element={<MonitoringConsolePage />} />

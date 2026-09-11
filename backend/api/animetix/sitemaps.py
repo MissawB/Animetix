@@ -119,7 +119,6 @@ STATIC_PATHS = [
     "/lab/cove-oracle/",
     "/lab/strategy/",
     "/lab/video-rag/",
-    "/lab/singularity/command-center/",
     # Recherche & documentation
     "/research/papers/",
     "/research/papers/bed-llm/",

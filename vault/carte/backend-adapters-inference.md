@@ -2,14 +2,14 @@
 
 # backend/adapters/inference
 
-Couche **backend** - 39 fichiers, 7908 lignes.
+Couche **backend** - 39 fichiers, 8010 lignes.
 
 ## Fichiers
 
 - `backend/adapters/inference/__init__.py` (1 l.)
 - `backend/adapters/inference/audio_mixin.py` (275 l.)
 - `backend/adapters/inference/audio_transformers_adapter.py` (66 l.)
-- `backend/adapters/inference/brain_api_adapter.py` (356 l.)
+- `backend/adapters/inference/brain_api_adapter.py` (434 l.)
 - `backend/adapters/inference/brain_api_capabilities.py` (396 l.)
 - `backend/adapters/inference/brain_schemas.py` (162 l.)
 - `backend/adapters/inference/brain_service.py` (559 l.)
@@ -43,7 +43,7 @@ Couche **backend** - 39 fichiers, 7908 lignes.
 - `backend/adapters/inference/unified_inference_adapter.py` (729 l.)
 - `backend/adapters/inference/video_analysis.py` (281 l.)
 - `backend/adapters/inference/vision_transformers_adapter.py` (78 l.)
-- `backend/adapters/inference/vlm_mixin.py` (135 l.)
+- `backend/adapters/inference/vlm_mixin.py` (159 l.)
 - `backend/adapters/inference/workflows_client.py` (112 l.)
 
 ## Depend de

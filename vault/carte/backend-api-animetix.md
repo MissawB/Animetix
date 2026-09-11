@@ -2,12 +2,12 @@
 
 # backend/api/animetix
 
-Couche **backend** - 25 fichiers, 3316 lignes.
+Couche **backend** - 25 fichiers, 3371 lignes.
 
 ## Fichiers
 
 - `backend/api/animetix/__init__.py` (1 l.)
-- `backend/api/animetix/admin.py` (319 l.)
+- `backend/api/animetix/admin.py` (353 l.)
 - `backend/api/animetix/api_views.py` (20 l.)
 - `backend/api/animetix/apps.py` (68 l.)
 - `backend/api/animetix/auth.py` (283 l.)
@@ -25,10 +25,10 @@ Couche **backend** - 25 fichiers, 3316 lignes.
 - `backend/api/animetix/routing.py` (21 l.)
 - `backend/api/animetix/schemas.py` (22 l.)
 - `backend/api/animetix/signals.py` (282 l.)
-- `backend/api/animetix/sitemaps.py` (314 l.)
+- `backend/api/animetix/sitemaps.py` (313 l.)
 - `backend/api/animetix/tasks_client.py` (112 l.)
 - `backend/api/animetix/tasks_registry.py` (15 l.)
-- `backend/api/animetix/tasks_views.py` (236 l.)
+- `backend/api/animetix/tasks_views.py` (258 l.)
 - `backend/api/animetix/telemetry.py` (69 l.)
 - `backend/api/animetix/tests.py` (1 l.)
 

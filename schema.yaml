@@ -2391,6 +2391,22 @@ paths:
       responses:
         '200':
           description: No response body
+  /api/v1/labs/spatial/depth/:
+    post:
+      operationId: api_v1_labs_spatial_depth_create
+      description: |-
+        Rend la carte de profondeur monoculaire d'une image.
+
+        Route neuve (2026-09-10). `estimate_depth` existait sur le port et sur les
+        deux adaptateurs, mais aucune vue ne l'exposait : le bouton « EST.
+        PROFONDEUR » du Spatial Lab postait depuis toujours sur un chemin qui
+        n'avait jamais été enregistré. C'est le seul des cinq labos cassés de cet
+        audit dont le correctif n'était pas une ligne d'URL.
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
   /api/v1/labs/spatial/generate-3d/:
     post:
       operationId: api_v1_labs_spatial_generate_3d_create
@@ -3935,17 +3951,6 @@ paths:
       operationId: api_v1_singularity_lab_create
       description: Interact with fifth generation Evolving AI and Singularity services
         (SOTA 2035+).
-      tags:
-      - api
-      responses:
-        '200':
-          description: No response body
-  /api/v1/singularity-lab/command-center/:
-    get:
-      operationId: api_v1_singularity_lab_command_center_retrieve
-      description: |-
-        Vue unifiée pour le monitoring et le contrôle des expériences IA avancées.
-        Agrège les données de santé de Quantum, Plasticity, Swarm, LNN, etc.
       tags:
       - api
       responses:
