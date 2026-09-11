@@ -1,12 +1,24 @@
 name: Animetix CI/CD Pipeline
 
 on:
-  # Prod-only pipeline. On push/PR to main it runs the checks only.
+  # Prod-only pipeline. On a PR to main it runs the checks only.
   # A manual run from the Actions tab ("Run workflow") runs the checks AND, if the
   # deploy box stays ticked, ends with a deploy to the prod Cloud Run service.
+  #
+  # Le declencheur `push: [main]` a ete RETIRE le 2026-09-11, pour consommation
+  # de quota. Mesure sur les 100 derniers runs : 58 venaient de `push`, 23 de
+  # `pull_request`, 19 de `workflow_dispatch`. Ces 58 % n'imposaient RIEN --
+  # `main` n'a aucune protection de branche, et le deploiement passe de toute
+  # facon par `workflow_dispatch`, qui rejoue tous les controles avant de
+  # livrer. Pour une PR fusionnee, le run de `push` refaisait donc a l'identique
+  # ce que le run de `pull_request` venait de valider.
+  #
+  # CE QU'ON PERD : une poussee DIRECTE sur `main` n'est plus verifiee
+  # automatiquement. Elle ne l'etait deja pas *effectivement* puisque rien ne
+  # bloquait sur son resultat -- mais le signal disparait. Apres une poussee
+  # directe qui touche au backend, lancer les controles a la main depuis
+  # l'onglet Actions (sans cocher de case de deploiement).
   pull_request:
-    branches: [ main ]
-  push:
     branches: [ main ]
   workflow_dispatch:
     inputs:
