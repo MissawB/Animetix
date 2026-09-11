@@ -1,5 +1,5 @@
-# Exactement la pile qui a produit l'adaptateur, epinglee dans
-# scripts/deploy/huggingface/hf_job_entrypoint.py. Un adaptateur PEFT lu par une
+# Exactement la pile qui a produit l'adaptateur, aux memes versions que le
+# job d'entrainement. Un adaptateur PEFT lu par une
 # version de peft differente de celle qui l'a ecrit se charge en silence avec des
 # cles ignorees : les couches LoRA manquantes valent alors l'identite, donc le
 # Space servirait la base en pretendant servir le fine-tune.

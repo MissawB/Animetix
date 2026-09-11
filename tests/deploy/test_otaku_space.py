@@ -353,3 +353,42 @@ def test_the_answer_endpoint_keeps_its_two_outputs():
     assert len(named) == 1, "un seul declencheur doit porter api_name='answer'"
     outputs = next(kw.value for kw in named[0].keywords if kw.arg == "outputs")
     assert isinstance(outputs, ast.List) and len(outputs.elts) == 2
+
+
+def _published_text_outside_the_training_prompt() -> dict[str, str]:
+    """Les trois fichiers que le Space publie, l'invite systeme retiree.
+
+    `SYSTEM_FR` / `SYSTEM_EN` portent le nom du persona d'entrainement et
+    DOIVENT le garder (voir le test de verbatim plus haut) : leurs lignes sont
+    le seul endroit ou ce nom a le droit d'apparaitre.
+    """
+    lines = APP.read_text(encoding="utf-8").splitlines(keepends=True)
+    tree = ast.parse("".join(lines))
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and any(
+            isinstance(t, ast.Name) and t.id in {"SYSTEM_FR", "SYSTEM_EN"}
+            for t in node.targets
+        ):
+            for i in range(node.lineno - 1, node.end_lineno):
+                lines[i] = ""
+    return {
+        "app.py": "".join(lines),
+        "README.md": (SPACE / "README.md").read_text(encoding="utf-8"),
+        "requirements.txt": (SPACE / "requirements.txt").read_text(encoding="utf-8"),
+    }
+
+
+@pytest.mark.parametrize("published", ["app.py", "README.md", "requirements.txt"])
+def test_the_space_presents_itself_as_a_standalone_entity(published):
+    """Le Space est une entite a part, pas une vitrine du projet.
+
+    Deux fuites, toutes deux visibles depuis l'onglet Files d'un Space public :
+    le nom du projet dans le texte affiche, et les chemins `scripts/...` du
+    depot dans les commentaires -- un lecteur les suit et retombe sur le
+    projet entier.
+    """
+    text = _published_text_outside_the_training_prompt()[published]
+    assert not re.search(
+        r"animetix", text, re.I
+    ), f"{published} nomme le projet en dehors de l'invite d'entrainement"
+    assert not re.search(r"\bscripts/", text), f"{published} cite un chemin du depot"
