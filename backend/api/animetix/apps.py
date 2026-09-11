@@ -41,6 +41,7 @@ class AnimetixConfig(AppConfig):
                 "animetix.api.core.media",
                 "animetix.api.core.suwayomi",
                 "animetix.api.social",
+                "animetix.api.labs.admin_tools",
                 "animetix.api.labs.audio",
                 "animetix.api.labs.dashboards",
                 "animetix.api.labs.manga",

@@ -111,6 +111,11 @@ urlpatterns = [
         name="api_neural_diagnostics",
     ),
     path(
+        "labs/admin/release-models/",
+        api_views.ReleaseModelsView.as_view(),
+        name="api_labs_admin_release_models",
+    ),
+    path(
         "mlops/dpo/curation/",
         api_views.DPOCurationViewSet.as_view({"get": "list", "post": "create"}),
         name="api_dpo_curation",
