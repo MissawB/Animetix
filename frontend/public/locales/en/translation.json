@@ -3447,8 +3447,8 @@
       "description": "Refill your AI quota, switch on a 24-hour boost, or help pay for the servers on Ko-fi and Patreon. Nothing is paywalled; donors earn a badge."
     },
     "/support/": {
-      "title": "Open a support ticket — Animetix",
-      "description": "Describe the problem, send the ticket, follow its status through to resolution. Everything you have open stays visible on the support dashboard."
+      "title": "Your support requests — Animetix",
+      "description": "Write a request, find your exchanges and the team’s reply, written by hand and free. Accounts only; otherwise, use the contact page."
     },
     "/explore/": {
       "title": "Explore the catalogue — Animetix",
@@ -3549,6 +3549,53 @@
     "/developer/": {
       "title": "Developer portal and REST API — Animetix",
       "description": "Wire the catalogue, the graph and the models into your own apps: API key, quotas and usage all fit on a single developer dashboard."
+    }
+  },
+  "support": {
+    "status": {
+      "open": "open",
+      "resolved": "resolved",
+      "closed": "closed"
+    },
+    "title": "Your requests",
+    "intro": "Answered by hand, free, usually within 48 hours.",
+    "write": "Write a request",
+    "anonymous": {
+      "lead": "Requests are tied to an account.",
+      "login": "Sign in",
+      "mid": ", or write directly to",
+      "contact": "the contact page"
+    },
+    "list": {
+      "heading": "List of requests",
+      "loading": "Loading requests…",
+      "error": "The requests could not be loaded. Reload the page; if it persists, write to",
+      "error_link": "the contact page",
+      "empty": "No request yet. A bug, a question about a game: write, we answer by hand."
+    },
+    "form": {
+      "heading": "New request",
+      "subject": "Subject",
+      "subject_hint": "In one line",
+      "message": "Your message",
+      "message_hint": "The page you were on, what you did, what you expected.",
+      "error": "Sending failed. Try again, or write to the address on",
+      "error_link": "the contact page",
+      "sending": "Sending…",
+      "send": "Send the request",
+      "cancel": "Cancel"
+    },
+    "detail": {
+      "sent_on": "Sent on {{date}}",
+      "reply": "Reply from the team",
+      "no_reply": "No reply yet: it will appear here.",
+      "pick": "Pick a request, or write one."
+    },
+    "rate": {
+      "question": "Did this reply help?",
+      "yes": "Yes",
+      "no": "No",
+      "thanks": "Thanks, noted."
     }
   }
 }

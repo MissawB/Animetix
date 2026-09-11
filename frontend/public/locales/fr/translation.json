@@ -3447,8 +3447,8 @@
       "description": "Rechargez votre quota d'IA, activez un bonus de 24 h, ou aidez à payer les serveurs sur Ko-fi et Patreon. Rien n'est payant ; un don donne un badge."
     },
     "/support/": {
-      "title": "Ouvrir un ticket de support — Animetix",
-      "description": "Décrivez le problème, envoyez le ticket, suivez son statut jusqu'à la résolution. Toutes vos demandes en cours restent visibles depuis le tableau de bord."
+      "title": "Vos demandes de support — Animetix",
+      "description": "Écrivez une demande, retrouvez vos échanges et la réponse de l’équipe, écrite à la main et gratuite. Réservé aux comptes ; sinon, la page contact."
     },
     "/explore/": {
       "title": "Explorer le catalogue — Animetix",
@@ -3549,6 +3549,53 @@
     "/developer/": {
       "title": "Portail développeur et API REST — Animetix",
       "description": "Branchez le catalogue, le graphe et les modèles sur vos propres applications : clé d'API, quotas et consommation tiennent dans un seul tableau de bord."
+    }
+  },
+  "support": {
+    "status": {
+      "open": "ouvert",
+      "resolved": "résolu",
+      "closed": "fermé"
+    },
+    "title": "Vos demandes",
+    "intro": "Réponse à la main, gratuite, en général sous 48 heures.",
+    "write": "Écrire une demande",
+    "anonymous": {
+      "lead": "Les demandes sont liées à un compte.",
+      "login": "Connectez-vous",
+      "mid": ", ou écrivez directement à",
+      "contact": "la page contact"
+    },
+    "list": {
+      "heading": "Liste des demandes",
+      "loading": "Chargement des demandes…",
+      "error": "Les demandes n’ont pas pu être chargées. Rechargez la page ; si ça persiste, écrivez à",
+      "error_link": "la page contact",
+      "empty": "Aucune demande pour l’instant. Un bug, une question sur un jeu : écrivez, on répond à la main."
+    },
+    "form": {
+      "heading": "Nouvelle demande",
+      "subject": "Sujet",
+      "subject_hint": "En une ligne",
+      "message": "Votre message",
+      "message_hint": "La page où vous étiez, ce que vous avez fait, ce que vous attendiez.",
+      "error": "L’envoi a échoué. Réessayez, ou écrivez à l’adresse de",
+      "error_link": "la page contact",
+      "sending": "Envoi…",
+      "send": "Envoyer la demande",
+      "cancel": "Annuler"
+    },
+    "detail": {
+      "sent_on": "Envoyée le {{date}}",
+      "reply": "Réponse de l’équipe",
+      "no_reply": "Pas encore de réponse : elle s’affichera ici.",
+      "pick": "Choisissez une demande, ou écrivez-en une."
+    },
+    "rate": {
+      "question": "Cette réponse vous a aidé ?",
+      "yes": "Oui",
+      "no": "Non",
+      "thanks": "Merci, c’est noté."
     }
   }
 }
