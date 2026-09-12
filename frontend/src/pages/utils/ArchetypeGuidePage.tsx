@@ -2,7 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { AnimatedPage } from '../../components/ui/AnimatedPage';
-import { GROUND, SKY_W, Silhouette } from './guide/TokyoSkyline';
+import { Backdrop, GROUND, SKY_W, Silhouette } from './guide/TokyoSkyline';
 import { buildTowers } from './guide/gameTowers';
 
 /**
@@ -40,6 +40,7 @@ const ArchetypeGuidePage: React.FC = () => {
   const current = towers.find((tw) => tw.key === active) ?? towers[1];
   const ink = 'rgb(var(--color-text))';
   const paper = 'rgb(var(--color-bg))';
+  const shu = 'rgb(var(--color-accent-ink))';
   const glow = 'rgb(var(--color-warning-ink))';
 
   const skyline = (interactive: boolean) => (
@@ -53,10 +54,14 @@ const ArchetypeGuidePage: React.FC = () => {
       aria-hidden={interactive ? undefined : true}
     >
       <defs>
+        <pattern id="guide-grid" width="8" height="10" patternUnits="userSpaceOnUse">
+          <rect x="2" y="2" width="3" height="4" fill={ink} />
+        </pattern>
         <pattern id="guide-windows" width="8" height="10" patternUnits="userSpaceOnUse">
           <rect x="2" y="2" width="3" height="4" fill={glow} />
         </pattern>
       </defs>
+      <Backdrop ink={ink} paper={paper} />
       {towers.map((tw) =>
         interactive ? (
           <g
@@ -77,11 +82,11 @@ const ArchetypeGuidePage: React.FC = () => {
             }}
             style={{ opacity: active === tw.key ? 1 : 0.82 }}
           >
-            <Silhouette tower={tw} lit={active === tw.key} ink={ink} paper={paper} glow={glow} />
+            <Silhouette tower={tw} lit={active === tw.key} ink={ink} paper={paper} shu={shu} />
           </g>
         ) : (
           <g key={tw.key} style={{ opacity: active === tw.key ? 1 : 0.5 }}>
-            <Silhouette tower={tw} lit={active === tw.key} ink={ink} paper={paper} glow={glow} />
+            <Silhouette tower={tw} lit={active === tw.key} ink={ink} paper={paper} shu={shu} />
           </g>
         ),
       )}
@@ -137,7 +142,7 @@ const ArchetypeGuidePage: React.FC = () => {
             style={{
               transform: 'scaleY(-1)',
               transformOrigin: 'center',
-              opacity: 0.3,
+              opacity: 0.22,
               filter: 'blur(1px)',
               // Le masque vit dans le repère local, donc renversé avec lui :
               // « vers le haut » = opaque à la ligne d'eau, effacé vers le bas.
@@ -153,7 +158,11 @@ const ArchetypeGuidePage: React.FC = () => {
             <div className="max-w-5xl mx-auto px-6 py-6">
               <section
                 aria-live="polite"
-                className="max-w-[46ch] border-2 border-surface-text bg-surface-card/95 px-6 py-5 shadow-2xl backdrop-blur-[2px]"
+                className="max-w-[48ch] px-4 py-4 [text-shadow:0_1px_0_rgb(var(--color-bg))]"
+                style={{
+                  background:
+                    'radial-gradient(ellipse 80% 100% at 35% 50%, rgb(var(--color-bg) / 0.78), rgb(var(--color-bg) / 0.35) 55%, transparent 80%)',
+                }}
               >
                 <div className="flex items-start gap-3">
                   <span className="explore-stamp -rotate-2 mt-0.5 shrink-0" aria-hidden>
@@ -231,6 +240,11 @@ const ArchetypeGuidePage: React.FC = () => {
       </div>
 
       <style>{`
+        .guide-grid { opacity: 0.16; }
+        .dark .guide-grid, [data-bs-theme="dark"] .guide-grid { opacity: 0.12; }
+        .guide-win { opacity: 0; }
+        .dark .guide-win, [data-bs-theme="dark"] .guide-win { opacity: 0.22; }
+        .guide-win-lit, .dark .guide-win-lit, [data-bs-theme="dark"] .guide-win-lit { opacity: 0.95; }
         @keyframes guide-ripple {
           0% { transform: scaleY(-1) skewX(0deg); }
           50% { transform: scaleY(-1.02) skewX(0.5deg); }
