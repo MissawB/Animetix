@@ -1,6 +1,6 @@
 """Le bail VRAM : ce que LlmResident sait d'Ollama, puis le bail lui-même."""
 
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, call
 
 import pytest
 from adapters.inference.gpu_budget import (
@@ -62,6 +62,18 @@ def test_llm_resident_knows_its_cost():
     )
 
 
+def test_llm_resident_unload_raises_when_ollama_answers_an_error():
+    r = _resp({"error": "model not found"}, status=404)
+    r.raise_for_status.side_effect = RuntimeError("404 Not Found")
+    llm = LlmResident(
+        "http://localhost:11434/v1",
+        "qwen2.5:7b-instruct",
+        request=MagicMock(return_value=r),
+    )
+    with pytest.raises(RuntimeError, match="404"):
+        llm.unload()
+
+
 # --- Le bail lui-même ---------------------------------------------------------
 
 COSTS = {
@@ -74,15 +86,35 @@ COSTS = {
 }
 
 
-class _Gpu:
-    """Faux GPU : la VRAM libre suit ce que le bail charge et évince."""
+class _Clock:
+    """Horloge factice : n'avance que quand le bail dort."""
 
-    def __init__(self, capacity=24_000, llm_loaded=True):
+    def __init__(self):
+        self.t = 0.0
+
+    def __call__(self):
+        return self.t
+
+    def sleep(self, s):
+        self.t += s
+
+
+class _Gpu:
+    """Faux GPU : la VRAM libre suit ce que le bail charge et évince.
+
+    `unload_delay_s` : Ollama rend la VRAM du LLM avec ce retard (horloge factice).
+    """
+
+    def __init__(self, capacity=24_000, llm_loaded=True, unload_delay_s=0.0):
         self.capacity, self.used = capacity, {}
+        self.clock = _Clock()
+        self.sleep = MagicMock(side_effect=self.clock.sleep)
+        self._unload_delay_s = unload_delay_s
+        self._llm_back_at = None
         self.llm = MagicMock()
         self.llm.cost_mb = COSTS["llm"]
         self.llm.is_loaded.side_effect = lambda: self.used.get("llm") is not None
-        self.llm.unload.side_effect = lambda: self.used.pop("llm", None)
+        self.llm.unload.side_effect = self._unload_llm
         if llm_loaded:
             self.used["llm"] = COSTS["llm"]
         self.engine = MagicMock()
@@ -90,7 +122,16 @@ class _Gpu:
             [cap] if self.used.pop(cap, None) else []
         )
 
+    def _unload_llm(self):
+        if self._unload_delay_s:
+            self._llm_back_at = self.clock.t + self._unload_delay_s
+        else:
+            self.used.pop("llm", None)
+
     def free(self):
+        if self._llm_back_at is not None and self.clock.t >= self._llm_back_at:
+            self.used.pop("llm", None)
+            self._llm_back_at = None
         return self.capacity - sum(self.used.values())
 
     def budget(self, **kw):
@@ -100,7 +141,8 @@ class _Gpu:
             self.engine,
             mem_free=self.free,
             costs=COSTS,
-            sleep=lambda s: None,
+            sleep=self.sleep,
+            clock=self.clock,
             **kw,
         )
 
@@ -213,6 +255,52 @@ def test_a_second_thread_waits_for_the_lock_and_times_out():
             pass
     release.set()
     t.join(2)
+
+
+def test_a_failed_llm_unload_keeps_the_llm_among_the_residents():
+    gpu = _Gpu()
+    gpu.llm.unload.side_effect = RuntimeError("ollama 500")
+    b = gpu.budget()
+    with pytest.raises(RuntimeError, match="500"):
+        with b.lease("vlm"):
+            pass
+    assert b.residents() == ["llm"] and "llm" in gpu.used
+
+
+def test_the_lease_waits_for_vram_that_ollama_returns_late():
+    gpu = _Gpu(unload_delay_s=1.0)  # la VRAM du LLM revient après deux sommeils
+    b = gpu.budget(evict_wait_s=5.0)
+    with b.lease("vlm"):
+        gpu.load("vlm")
+    assert [e["event"] for e in b.journal].count("wait") == 2
+    assert gpu.sleep.call_count == 2 and gpu.used["vlm"] == 16_000
+
+
+def test_when_the_wait_expires_the_next_oldest_resident_is_evicted():
+    gpu = _Gpu(unload_delay_s=3.0)
+    b = gpu.budget(evict_wait_s=2.0)
+    with b.lease("xtts"):
+        gpu.load("xtts")  # résidents : llm (plus ancien), xtts
+    with b.lease(
+        "vlm"
+    ):  # llm déchargé à t=0, VRAM à t=3 ; attente jusqu'à t=2 seulement
+        gpu.load("vlm")
+    gpu.engine.release.assert_called_once_with("xtts")
+    assert gpu.used == {"vlm": 16_000} and b.residents() == ["vlm"]
+
+
+def test_evicting_a_phantom_resident_does_not_wait_for_vram():
+    gpu = _Gpu(llm_loaded=False)
+    b = gpu.budget()
+    with b.lease("depth"):
+        pass  # bail obtenu mais jamais chargé (OOM côté appelant) : fantôme
+    with b.lease("vlm"):
+        gpu.load("vlm")
+    with b.lease("flux"):  # 12 000 demandés, 8 000 libres
+        gpu.load("flux")
+    assert gpu.engine.release.call_args_list == [call("depth"), call("vlm")]
+    gpu.sleep.assert_not_called()
+    assert gpu.used == {"flux": 12_000}
 
 
 def test_the_journal_records_evictions():

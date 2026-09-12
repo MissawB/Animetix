@@ -58,14 +58,19 @@ class LlmResident:
         return any(m.get("name") == self.model_name for m in models)
 
     def unload(self) -> None:
-        """keep_alive à 0 : Ollama libère la VRAM du modèle sans l'oublier."""
-        self._request(
+        """keep_alive à 0 : Ollama libère la VRAM du modèle sans l'oublier.
+
+        Un statut d'erreur remonte : safe_http_request ne le vérifie pas, et le
+        bail ne doit pas croire déchargé un LLM qu'Ollama a refusé de lâcher.
+        """
+        r = self._request(
             "POST",
             f"{self.native}/api/generate",
             json={"model": self.model_name, "keep_alive": 0},
             timeout=30,
             allow_internal=True,
         )
+        r.raise_for_status()
 
 
 class Engine(Protocol):
@@ -94,12 +99,13 @@ class GpuBudget:
         lock_timeout_s: float = 300.0,
         evict_wait_s: float = 30.0,
         sleep: Callable[[float], None] = time.sleep,
+        clock: Callable[[], float] = time.monotonic,
     ) -> None:
         self.capacity_mb, self.llm, self.engine = capacity_mb, llm, engine
         self._mem_free, self.costs = mem_free, costs
         self.ceiling_mb = min(ceiling_mb, capacity_mb)
         self.lock_timeout_s, self.evict_wait_s = lock_timeout_s, evict_wait_s
-        self._sleep = sleep
+        self._sleep, self._clock = sleep, clock
         self._lock = threading.RLock()
         self._residents: OrderedDict[str, int] = OrderedDict()  # plus ancien en premier
         self._held: dict[str, int] = {}  # capacité -> baux en cours (réentrance)
@@ -139,20 +145,26 @@ class GpuBudget:
         if not loaded and "llm" in self._residents and not self._held.get("llm"):
             del self._residents["llm"]
 
-    def _evict_oldest(self, keep: str) -> bool:
-        """Évince le plus ancien résident libre ; faux s'il n'en reste aucun."""
+    def _evict_oldest(self, keep: str) -> bool | None:
+        """Évince le plus ancien résident libre.
+
+        None s'il n'en reste aucun ; sinon vrai si de la VRAM a vraiment été
+        rendue, faux pour un fantôme (bail obtenu, mais le chargement de
+        l'appelant avait échoué : le moteur ne tenait rien).
+        """
         for cap in list(self._residents):
             if cap == keep or self._held.get(cap):
                 continue
             if cap == "llm" and self.llm is not None:
                 self.llm.unload()
                 self._note("unload_llm", cap)
+                freed = True
             else:
-                self.engine.release(cap)
+                freed = bool(self.engine.release(cap))
                 self._note("evict", cap)
             del self._residents[cap]
-            return True
-        return False
+            return freed
+        return None
 
     def _make_room(self, capability: str, need: int) -> None:
         if need > self.ceiling_mb:
@@ -161,15 +173,18 @@ class GpuBudget:
                 f"({self.ceiling_mb} Mo planifiables)"
             )
         while self._mem_free() < need:
-            if not self._evict_oldest(keep=capability):
+            freed = self._evict_oldest(keep=capability)
+            if freed is None:
                 raise GpuBudgetError(
                     f"{capability} : {need} Mo demandés, {self._mem_free()} libres, "
                     "plus rien à évincer"
                 )
+            if not freed:
+                continue  # fantôme : rien n'était en VRAM, rien à attendre
             # La VRAM ne revient pas toujours à l'instant (Ollama décharge en
             # arrière-plan) : on lui laisse evict_wait_s avant d'évincer plus.
-            deadline = time.monotonic() + self.evict_wait_s
-            while self._mem_free() < need and time.monotonic() < deadline:
+            deadline = self._clock() + self.evict_wait_s
+            while self._mem_free() < need and self._clock() < deadline:
                 self._sleep(0.5)
                 self._note("wait", capability)
 
