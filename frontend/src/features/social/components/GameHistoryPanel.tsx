@@ -1,8 +1,9 @@
 import React from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
+import { Check, X } from 'lucide-react';
 import { socialService } from '../services/socialService';
-import { Card } from '../../../components/ui/Card';
-import { Gamepad2, Check, X, Clock } from 'lucide-react';
+import { ProfileSectionTitle } from '../../../pages/social/components/ProfileSectionTitle';
 
 interface GameSession {
   id: number;
@@ -14,80 +15,104 @@ interface GameSession {
   created_at: string;
 }
 
+const HISTORY_LIMIT = 10;
+
+/** Dix dernières parties du VISITEUR connecté — l'API ne sait rien du profil
+ *  consulté (`GameplaySessionListView` filtre sur `request.user`). La page ne
+ *  monte donc ce panneau que sur son propre profil. */
 export const GameHistoryPanel: React.FC = () => {
+  const { t, i18n } = useTranslation();
   const {
     data: sessions,
     isLoading,
     isError,
   } = useQuery<GameSession[]>({
     queryKey: ['gameplay-history'],
-    queryFn: () => socialService.getGameplayHistory(10),
+    queryFn: () => socialService.getGameplayHistory(HISTORY_LIMIT),
   });
 
+  const title = (
+    <ProfileSectionTitle
+      id="profile-history"
+      title={t('social.profile.game_history', 'Historique de jeu')}
+      aside={t('social.profile.only_you', 'visible par vous seul')}
+    />
+  );
+
   if (isLoading) {
-    return <div className="animate-pulse bg-surface-text/5 h-64 rounded-3xl"></div>;
+    return (
+      <section aria-labelledby="profile-history">
+        {title}
+        <div className="h-40 animate-pulse rounded-lg bg-surface-text/5" />
+      </section>
+    );
   }
 
   if (isError || !sessions) {
     return (
-      <div className="text-center opacity-50 italic">
-        Impossible de charger l'historique des jeux.
-      </div>
+      <section aria-labelledby="profile-history">
+        {title}
+        <p className="py-6 text-sm text-surface-muted">
+          {t(
+            'social.profile.history_error',
+            'Impossible de charger l’historique — recharge la page pour réessayer.',
+          )}
+        </p>
+      </section>
     );
   }
 
+  const dateFmt = new Intl.DateTimeFormat(i18n.language, { day: 'numeric', month: 'short' });
+
   return (
-    <Card padding="lg" className="border-surface-text/5 h-full">
-      <div className="flex items-center justify-between mb-8">
-        <h3 className="text-xs font-black uppercase opacity-40 tracking-widest flex items-center gap-2">
-          <Gamepad2 className="w-4 h-4 text-blue-500" /> Historique de Jeu
-        </h3>
-        <span className="text-[10px] font-black uppercase bg-blue-500/20 text-blue-400 px-3 py-1 rounded-full">
-          10 Derniers
-        </span>
-      </div>
-
-      <div className="space-y-4 overflow-y-auto pr-2" style={{ maxHeight: '400px' }}>
-        {sessions.map((session) => (
-          <div
-            key={session.id}
-            className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 bg-surface-text/5 rounded-2xl border border-surface-text/5 hover:bg-surface-text/10 transition-colors"
-          >
-            <div className="flex items-center gap-4">
-              <div
-                className={`w-12 h-12 rounded-xl flex items-center justify-center shrink-0 ${session.was_won ? 'bg-green-500/20 text-green-500' : 'bg-red-500/20 text-red-500'}`}
+    <section aria-labelledby="profile-history">
+      {title}
+      {sessions.length === 0 ? (
+        <p className="py-6 text-sm text-surface-muted">
+          {t('social.profile.no_games', 'Aucune partie jouée récemment.')}
+        </p>
+      ) : (
+        <ul className="max-h-[400px] divide-y divide-surface-text/10 overflow-y-auto pr-1">
+          {sessions.map((session) => {
+            const turns = session.history?.length || 0;
+            return (
+              <li
+                key={session.id}
+                className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3 text-sm text-surface-text"
               >
-                {session.was_won ? <Check className="w-6 h-6" /> : <X className="w-6 h-6" />}
-              </div>
-              <div>
-                <div className="flex items-center gap-2 mb-1">
-                  <span className="text-sm font-black uppercase tracking-widest bg-surface-text/10 px-2 py-0.5 rounded text-surface-text">
-                    {session.game_mode}
-                  </span>
-                  <span className="text-xs opacity-60 font-bold">{session.media_type}</span>
-                </div>
-                <p className="font-bold text-sm">
-                  Cible : <span className="text-yellow-500 italic">{session.target_item}</span>
-                </p>
-              </div>
-            </div>
-
-            <div className="flex sm:flex-col items-center sm:items-end justify-between sm:justify-center gap-2 opacity-50 text-[10px] font-black uppercase tracking-widest">
-              <span className="flex items-center gap-1">
-                <Clock className="w-3 h-3" /> {new Date(session.created_at).toLocaleDateString()}
-              </span>
-              <span>{session.history?.length || 0} Tours</span>
-            </div>
-          </div>
-        ))}
-
-        {sessions.length === 0 && (
-          <div className="text-center py-12">
-            <Gamepad2 className="w-12 h-12 mx-auto mb-4 opacity-10" />
-            <p className="opacity-40 italic font-bold">Aucune partie jouée récemment.</p>
-          </div>
-        )}
-      </div>
-    </Card>
+                <span
+                  className={`grid h-7 w-7 shrink-0 place-items-center rounded-md ${
+                    session.was_won
+                      ? 'bg-warning-ink/15 text-warning-ink'
+                      : 'bg-shu/10 text-accent-ink'
+                  }`}
+                  aria-label={
+                    session.was_won
+                      ? t('social.profile.won', 'Gagnée')
+                      : t('social.profile.lost', 'Perdue')
+                  }
+                  role="img"
+                >
+                  {session.was_won ? <Check className="h-4 w-4" /> : <X className="h-4 w-4" />}
+                </span>
+                <span className="w-24 shrink-0 truncate font-manga text-xs font-black uppercase italic tracking-wide">
+                  {session.game_mode}
+                </span>
+                <span className="min-w-0 basis-full truncate pl-11 sm:flex-1 sm:basis-40 sm:pl-0">
+                  <span className="font-semibold">{session.target_item}</span>
+                  <span className="text-surface-muted"> · {session.media_type}</span>
+                </span>
+                <span className="flex w-full gap-4 pl-11 text-xs tabular-nums text-surface-muted sm:w-auto sm:pl-0">
+                  <span>{t('social.profile.turns', '{{count}} tours', { count: turns })}</span>
+                  <time dateTime={session.created_at} className="sm:w-16 sm:text-right">
+                    {dateFmt.format(new Date(session.created_at))}
+                  </time>
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
   );
 };

@@ -6,6 +6,7 @@ import { UserPlus, ArrowLeft, User, Mail, Lock } from 'lucide-react';
 import { AnimatedPage } from '../../components/ui/AnimatedPage';
 import { authErrorMessage } from '../../utils/authErrors';
 import { LAB_CTA } from '../labs/components/shared/LabKit';
+import { BrandLogo } from '../../components/ui/BrandLogo';
 
 const RegisterPage: React.FC = () => {
   const { t } = useTranslation();
@@ -68,13 +69,7 @@ const RegisterPage: React.FC = () => {
           </span>
 
           <div className="relative z-10 flex flex-col items-center w-full max-w-sm">
-            <img
-              src="/static/img/logo/white_logo.png"
-              alt="Animetix"
-              className="w-40 xl:w-48 invert select-none"
-              loading="lazy"
-              decoding="async"
-            />
+            <BrandLogo alt="Animetix" className="w-40 xl:w-48 select-none" loading="lazy" />
             <span className="font-manga text-surface-text text-4xl tracking-tighter mt-6">
               ANIME<span className="text-accent-ink">TIX</span>
             </span>

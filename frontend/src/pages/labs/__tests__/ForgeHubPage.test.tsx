@@ -98,10 +98,13 @@ describe('ForgeHubPage', () => {
     }
   });
 
-  it('offers the cognition hub among the experimental relics', () => {
+  it('offers the two other hubs among the experimental relics', () => {
+    // Le tiroir ne lie plus que ce hub : Research et Insight n'ont pas
+    // d'autre porte au clic que celle-ci (et le plan du site du footer).
     renderPage();
     fireEvent.click(screen.getByLabelText('forge_hub.categories.experimental.title'));
     expect(document.querySelector('a[href="/lab/cognition-hub/"]')).toBeInTheDocument();
+    expect(document.querySelector('a[href="/lab/"]')).toBeInTheDocument();
   });
 
   it('marque Indisponible le seul lab que la disponibilité dit faux', async () => {

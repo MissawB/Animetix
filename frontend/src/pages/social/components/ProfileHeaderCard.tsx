@@ -1,13 +1,22 @@
 import React from 'react';
-import { Shield, Zap, Sparkles, Camera, Loader2, Pencil, Check, X } from 'lucide-react';
+import { Shield, Sparkles, Camera, Loader2, Pencil, Check, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Avatar } from '../../../components/ui/Avatar';
+
+/** Miroir de `Profile.level` côté backend (models/social.py) : un niveau
+ *  tous les 500 XP. Sert uniquement à dire combien il reste avant le suivant. */
+const XP_PER_LEVEL = 500;
 
 interface ProfileHeaderCardProps {
   username: string | undefined;
   avatar?: string | null;
   rank?: string;
+  rankedPoints?: number;
   level?: number;
+  levelTitle?: string;
+  /** 0-100, part du niveau courant déjà accomplie. */
+  levelProgress?: number;
+  xp?: number;
   customUsernameColor?: string | null;
   unlockedBadges?: string[];
   isOwnProfile?: boolean;
@@ -22,7 +31,11 @@ export const ProfileHeaderCard: React.FC<ProfileHeaderCardProps> = ({
   username,
   avatar,
   rank,
+  rankedPoints,
   level,
+  levelTitle,
+  levelProgress,
+  xp = 0,
   customUsernameColor,
   unlockedBadges,
   isOwnProfile,
@@ -30,10 +43,18 @@ export const ProfileHeaderCard: React.FC<ProfileHeaderCardProps> = ({
   onAvatarSelected,
   onUsernameSubmit,
 }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [isEditingUsername, setIsEditingUsername] = React.useState(false);
   const [draftUsername, setDraftUsername] = React.useState(username ?? '');
   const [isSavingUsername, setIsSavingUsername] = React.useState(false);
+
+  // La barre d'XP est le seul mouvement de la page : elle se remplit une fois,
+  // à l'arrivée, de 0 jusqu'à la valeur réelle.
+  const [barMounted, setBarMounted] = React.useState(false);
+  React.useEffect(() => {
+    const id = window.requestAnimationFrame(() => setBarMounted(true));
+    return () => window.cancelAnimationFrame(id);
+  }, []);
 
   const openUsernameEditor = () => {
     setDraftUsername(username ?? '');
@@ -64,6 +85,9 @@ export const ProfileHeaderCard: React.FC<ProfileHeaderCardProps> = ({
   };
 
   const canEditUsername = Boolean(isOwnProfile && onUsernameSubmit);
+  const progress = Math.max(0, Math.min(100, Math.round(levelProgress ?? 0)));
+  const xpToNext = XP_PER_LEVEL - (xp % XP_PER_LEVEL);
+  const fmt = (n: number) => n.toLocaleString(i18n.language);
 
   const avatarNode = (
     <Avatar
@@ -93,7 +117,7 @@ export const ProfileHeaderCard: React.FC<ProfileHeaderCardProps> = ({
         録
       </span>
 
-      <div className="relative z-10 flex flex-col items-center gap-8 md:flex-row">
+      <div className="relative z-10 flex flex-col items-center gap-8 md:flex-row md:items-start">
         {/* Avatar — avec upload en overlay sur son propre profil */}
         {isOwnProfile && onAvatarSelected ? (
           <label className="group/av relative shrink-0 cursor-pointer rounded-[2rem]">
@@ -126,13 +150,14 @@ export const ProfileHeaderCard: React.FC<ProfileHeaderCardProps> = ({
           <div className="shrink-0">{avatarNode}</div>
         )}
 
-        <div className="text-center md:text-left">
+        <div className="w-full min-w-0 text-center md:text-left">
           <p className="mb-2 text-[10px] font-black uppercase tracking-[0.3em] text-surface-muted">
             {t('social.profile.eyebrow', 'Dossier · 探索者')}
           </p>
+
           {isEditingUsername ? (
             <form
-              className="mb-4 flex flex-wrap items-center justify-center gap-2 md:justify-start"
+              className="mb-3 flex flex-wrap items-center justify-center gap-2 md:justify-start"
               onSubmit={(e) => {
                 e.preventDefault();
                 void submitUsername();
@@ -182,9 +207,9 @@ export const ProfileHeaderCard: React.FC<ProfileHeaderCardProps> = ({
               </button>
             </form>
           ) : (
-            <div className="mb-4 flex flex-wrap items-center justify-center gap-3 md:justify-start">
+            <div className="mb-3 flex flex-wrap items-center justify-center gap-3 md:justify-start">
               <h1
-                className="font-manga text-5xl font-black uppercase italic tracking-tighter text-surface-text drop-shadow-sm animate-in fade-in duration-300"
+                className="font-manga break-words text-4xl font-black uppercase italic tracking-tighter text-surface-text drop-shadow-sm sm:text-5xl"
                 style={{ color: customUsernameColor || undefined }}
               >
                 {username}
@@ -202,19 +227,69 @@ export const ProfileHeaderCard: React.FC<ProfileHeaderCardProps> = ({
               )}
             </div>
           )}
-          <div className="flex flex-wrap justify-center gap-3 md:justify-start">
-            <span className="inline-flex items-center gap-1.5 rounded-lg border border-shu/25 bg-shu/10 px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-accent-ink">
-              <Shield className="h-3 w-3" />
-              {t('social.profile.rank', { rank: rank || 'Explorateur' })}
-            </span>
-            <span className="inline-flex items-center gap-1.5 rounded-lg border border-warning-ink/25 bg-[#FDB913]/10 px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-warning-ink">
-              <Zap className="h-3 w-3 fill-current" />
-              {t('social.profile.level', { level })}
+
+          {/* Palier narratif + niveau : la ligne que l'on lit après le nom */}
+          <p className="mb-5 text-base font-semibold text-surface-text">
+            {levelTitle && <span>{levelTitle}</span>}
+            {levelTitle && typeof level === 'number' && (
+              <span className="text-surface-muted"> · </span>
+            )}
+            {typeof level === 'number' && (
+              <span className="text-surface-muted">
+                {t('social.profile.level_line', 'niveau {{level}}', { level })}
+              </span>
+            )}
+          </p>
+
+          {/* Progression vers le niveau suivant — le fil narratif d'un profil */}
+          <div className="mx-auto mb-5 max-w-md md:mx-0">
+            <div
+              role="progressbar"
+              aria-label={t(
+                'social.profile.xp_progress_label',
+                'Progression vers le niveau suivant',
+              )}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={progress}
+              className="h-1.5 w-full overflow-hidden rounded-full bg-surface-text/10"
+            >
+              <div
+                className="h-full rounded-full bg-warning-ink transition-[width] duration-1000 ease-out motion-reduce:transition-none"
+                style={{ width: `${barMounted ? progress : 0}%` }}
+              />
+            </div>
+            <p className="mt-2 text-xs text-surface-muted">
+              <span className="font-semibold text-surface-text">{fmt(xp)} XP</span>
+              {typeof level === 'number' && (
+                <>
+                  <span> · </span>
+                  {t('social.profile.xp_to_next', '{{xp}} XP avant le niveau {{next}}', {
+                    xp: fmt(xpToNext),
+                    next: level + 1,
+                  })}
+                </>
+              )}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-3 md:justify-start">
+            <span className="inline-flex items-center gap-1.5 rounded-lg border border-shu/25 bg-shu/10 px-3 py-1.5 text-xs font-bold text-accent-ink">
+              <Shield className="h-3.5 w-3.5" />
+              {rank || t('social.profile.rank_default', 'Explorateur')}
+              {typeof rankedPoints === 'number' && (
+                <span className="font-medium opacity-80">
+                  {' · '}
+                  {t('social.profile.ranked_points', '{{points}} pts', {
+                    points: fmt(rankedPoints),
+                  })}
+                </span>
+              )}
             </span>
             {unlockedBadges?.includes('Sponsor Or') && (
               <span className="inline-flex items-center gap-1.5 rounded-lg border-none bg-gradient-to-r from-[#FDB913] to-[#E8442B] px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-on-accent shadow-lg">
-                <Sparkles className="h-3 w-3 animate-spin" style={{ animationDuration: '3s' }} />
-                SPONSOR OR
+                <Sparkles className="h-3 w-3" />
+                Sponsor Or
               </span>
             )}
           </div>

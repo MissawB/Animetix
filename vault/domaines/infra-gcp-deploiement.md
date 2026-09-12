@@ -97,10 +97,12 @@ ensuite : Cloud Build avec `_BUILD_TARGET=web` et l'image taguée par le SHA du 
 candidate` → test de fumée sur `/healthz/` (30 tentatives espacées de 10 s) → `update-traffic
 --to-latest`. Le brain a son propre bouton (`-f deploy_brain=true`) et son propre job.
 
-**Nuance importante : un `push` sur `main` déploie quand même quelque chose.**
-[`deploy_to_hf.yml`](../../.github/workflows/deploy_to_hf.yml) se déclenche sur `push: branches:
+**Depuis le 2026-09-11, plus rien ne part sur `push`.**
+[`deploy_to_hf.yml`](../../.github/workflows/deploy_to_hf.yml) se déclenchait sur `push: branches:
 [main]` filtré par chemins (`backend/**`, `frontend/**`, `requirements*.txt`, `deploy/**`) et
-pousse un miroir du code sur des Spaces Hugging Face.
+poussait un miroir du code sur des Spaces Hugging Face. Ce déclencheur a été retiré le même jour
+que celui de `ci.yml` : le miroir est maintenant `workflow_dispatch` seul, à lancer après un
+déploiement prod réussi. Le paragraphe qui suit décrit l'époque où il partait encore sur `push`.
 
 Vérifié — et le relevé est plus intéressant que prévu.
 `gh run list --workflow=deploy_to_hf.yml --limit 20 --json conclusion,createdAt` rend **20 runs :

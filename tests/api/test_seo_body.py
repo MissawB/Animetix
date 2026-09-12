@@ -168,12 +168,17 @@ def test_une_page_declaree_rend_le_texte_que_la_page_affiche(client, spa_shell):
     # le rendu échappe en `&#x27;`. Comparer la forme brute ferait échouer le test
     # sur l'échappement — c'est-à-dire sur la seule chose qui va bien.
     for cle in (
-        "legal.about.mission.title",
-        "legal.about.mission.body",
-        "legal.about.tech.body",
+        "legal.about.title",
+        "legal.about.verbs.play.body",
+        "legal.about.money.body",
+        "legal.about.data.body",
         "legal.about.author.body",
     ):
-        assert escape(translate(cle, "fr")) in document, cle
+        texte = translate(cle, "fr")
+        # Une clé absente rend `""`, et `"" in document` est toujours vrai : sans
+        # cette garde le test resterait vert sur une page servie vide.
+        assert texte, cle
+        assert escape(texte) in document, cle
 
 
 @pytest.mark.django_db

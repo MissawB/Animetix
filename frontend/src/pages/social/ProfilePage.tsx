@@ -1,6 +1,5 @@
 import React from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
-import { Brain } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useProfile } from '../../features/social/hooks/useProfile';
@@ -98,14 +97,19 @@ const ProfilePage: React.FC = () => {
         <span className="explore-stamp absolute right-6 top-6 -rotate-2 z-10" aria-hidden>
           印
         </span>
-        <div className="max-w-5xl mx-auto px-6 py-16 animate-in fade-in slide-in-from-bottom-4 duration-500">
-          <section className="overflow-hidden rounded-2xl border border-surface-text/10 bg-surface-card shadow-2xl">
-            {/* Profile Header */}
+        <div className="max-w-5xl mx-auto px-6 py-16">
+          {/* Une seule feuille : le dossier. Les rubriques se suivent séparées
+              par un filet, elles ne s'empilent pas en cartes. */}
+          <article className="overflow-hidden rounded-2xl border border-surface-text/10 bg-surface-card shadow-2xl">
             <ProfileHeaderCard
               username={username}
               avatar={profile.avatar}
               rank={profile.rank}
+              rankedPoints={profile.ranked_points}
               level={profile.level}
+              levelTitle={profile.level_title}
+              levelProgress={profile.level_xp_progress}
+              xp={profile.xp}
               customUsernameColor={profile.custom_username_color}
               unlockedBadges={profile.unlocked_badges}
               isOwnProfile={isOwnProfile}
@@ -114,46 +118,51 @@ const ProfilePage: React.FC = () => {
               onUsernameSubmit={handleUsernameSubmit}
             />
 
-            {/* Main Profile Body */}
-            <div className="border-t border-surface-text/10 p-6 text-surface-text md:p-10">
-              {/* Stats Grid */}
-              <ProfileStatsSection
-                xp={profile.xp}
-                achievementsCount={profile.achievements_count}
-                collectionCount={profile.collection_count}
-              />
-
-              {/* Achievements and Fusions */}
-              <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-                <ProfileAchievementsCard recentAchievements={profile.recent_achievements} />
-                <ProfileFusionsCard topFusions={profile.top_fusions} />
+            <div className="divide-y divide-surface-text/10 border-t border-surface-text/10 text-surface-text">
+              <div className="px-8 py-10 md:px-12">
+                <ProfileStatsSection
+                  totalWins={profile.total_wins}
+                  totalGames={profile.total_games}
+                  currentStreak={profile.current_streak}
+                  maxStreak={profile.max_streak}
+                />
               </div>
 
-              {/* Game History Panel */}
-              <div className="mt-10">
-                <GameHistoryPanel />
+              <div className="grid grid-cols-1 gap-x-12 gap-y-10 px-8 py-10 md:px-12 lg:grid-cols-2">
+                <ProfileAchievementsCard
+                  recentAchievements={profile.recent_achievements}
+                  achievementsCount={profile.achievements_count}
+                />
+                <ProfileFusionsCard
+                  topFusions={profile.top_fusions}
+                  collectionCount={profile.collection_count}
+                />
               </div>
 
-              {/* Tracker Synchronization (Own Profile only) */}
-              {isOwnProfile && <TrackerSyncPanel connections={connections} />}
+              {/* L'API d'historique ne connaît que le visiteur : ce panneau
+                  n'a de sens que sur son propre dossier, comme les trackers. */}
+              {isOwnProfile && (
+                <div className="px-8 py-10 md:px-12">
+                  <GameHistoryPanel />
+                </div>
+              )}
 
-              {/* Footer Navigation Buttons */}
-              <div className="mt-12 flex flex-col justify-center gap-4 sm:flex-row">
+              {isOwnProfile && (
+                <div className="px-8 py-10 md:px-12">
+                  <TrackerSyncPanel connections={connections} />
+                </div>
+              )}
+
+              <div className="px-8 py-6 md:px-12">
                 <Link
                   to="/social/dashboard/"
-                  className="flex items-center justify-center gap-2 rounded-2xl border border-surface-text/15 bg-transparent px-10 py-4 font-manga font-black italic uppercase text-surface-muted no-underline transition-colors hover:border-warning-ink hover:text-surface-text"
+                  className="text-sm font-semibold text-surface-muted underline-offset-4 transition-colors hover:text-surface-text hover:underline"
                 >
-                  {t('social.profile.back_dashboard')}
-                </Link>
-                <Link
-                  to="/social/archetype-nexus/"
-                  className="flex items-center justify-center gap-2 rounded-2xl border-none bg-shu px-10 py-4 font-manga font-black italic uppercase text-on-accent no-underline transition-colors hover:bg-shu-bright"
-                >
-                  <Brain className="w-5 h-5" /> ARCHETYPE NEXUS
+                  {t('social.profile.back_dashboard', 'Retour au tableau de bord')}
                 </Link>
               </div>
             </div>
-          </section>
+          </article>
         </div>
       </div>
     </AnimatedPage>

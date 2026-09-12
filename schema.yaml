@@ -3596,156 +3596,6 @@ paths:
       responses:
         '200':
           description: No response body
-  /api/v1/profiles/:
-    get:
-      operationId: api_v1_profiles_list
-      description: API endpoint pour visualiser et modifier les profils utilisateurs.
-      parameters:
-      - name: page
-        required: false
-        in: query
-        description: Un numéro de page de l'ensemble des résultats.
-        schema:
-          type: integer
-      tags:
-      - api
-      security:
-      - {}
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PaginatedProfileList'
-          description: ''
-    post:
-      operationId: api_v1_profiles_create
-      description: API endpoint pour visualiser et modifier les profils utilisateurs.
-      tags:
-      - api
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/Profile'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/Profile'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/Profile'
-      responses:
-        '201':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Profile'
-          description: ''
-  /api/v1/profiles/{user__username}/:
-    get:
-      operationId: api_v1_profiles_retrieve
-      description: API endpoint pour visualiser et modifier les profils utilisateurs.
-      parameters:
-      - in: path
-        name: user__username
-        schema:
-          type: string
-          title: Nom d’utilisateur
-          description: Requis. 150 caractères maximum. Uniquement des lettres, nombres
-            et les caractères « @ », « . », « + », « - » et « _ ».
-        required: true
-      tags:
-      - api
-      security:
-      - {}
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Profile'
-          description: ''
-    put:
-      operationId: api_v1_profiles_update
-      description: API endpoint pour visualiser et modifier les profils utilisateurs.
-      parameters:
-      - in: path
-        name: user__username
-        schema:
-          type: string
-          title: Nom d’utilisateur
-          description: Requis. 150 caractères maximum. Uniquement des lettres, nombres
-            et les caractères « @ », « . », « + », « - » et « _ ».
-        required: true
-      tags:
-      - api
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/Profile'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/Profile'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/Profile'
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Profile'
-          description: ''
-    patch:
-      operationId: api_v1_profiles_partial_update
-      description: API endpoint pour visualiser et modifier les profils utilisateurs.
-      parameters:
-      - in: path
-        name: user__username
-        schema:
-          type: string
-          title: Nom d’utilisateur
-          description: Requis. 150 caractères maximum. Uniquement des lettres, nombres
-            et les caractères « @ », « . », « + », « - » et « _ ».
-        required: true
-      tags:
-      - api
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/PatchedProfile'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PatchedProfile'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/PatchedProfile'
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Profile'
-          description: ''
-    delete:
-      operationId: api_v1_profiles_destroy
-      description: API endpoint pour visualiser et modifier les profils utilisateurs.
-      parameters:
-      - in: path
-        name: user__username
-        schema:
-          type: string
-          title: Nom d’utilisateur
-          description: Requis. 150 caractères maximum. Uniquement des lettres, nombres
-            et les caractères « @ », « . », « + », « - » et « _ ».
-        required: true
-      tags:
-      - api
-      responses:
-        '204':
-          description: No response body
   /api/v1/profiles/avatar/:
     post:
       operationId: api_v1_profiles_avatar_create
@@ -3770,7 +3620,13 @@ paths:
   /api/v1/profiles/claim_donation/:
     post:
       operationId: api_v1_profiles_claim_donation_create
-      description: API endpoint pour visualiser et modifier les profils utilisateurs.
+      description: |-
+        Actions sur SON profil (`me/`, `avatar/`, `update_settings/`, portefeuille,
+        cles API). Volontairement sans liste ni detail : en ModelViewSet sous
+        IsAuthenticatedOrReadOnly, `/profiles/` livrait tous les profils (e-mail,
+        solde, cle API) a un anonyme et `/profiles/<username>/` acceptait un PATCH
+        de n'importe quel membre sur n'importe quel profil. Le profil public d'un
+        autre membre, c'est `/profile/<username>/` (ProfileDetailView).
       tags:
       - api
       requestBody:
@@ -3794,7 +3650,13 @@ paths:
   /api/v1/profiles/generate_api_key/:
     post:
       operationId: api_v1_profiles_generate_api_key_create
-      description: API endpoint pour visualiser et modifier les profils utilisateurs.
+      description: |-
+        Actions sur SON profil (`me/`, `avatar/`, `update_settings/`, portefeuille,
+        cles API). Volontairement sans liste ni detail : en ModelViewSet sous
+        IsAuthenticatedOrReadOnly, `/profiles/` livrait tous les profils (e-mail,
+        solde, cle API) a un anonyme et `/profiles/<username>/` acceptait un PATCH
+        de n'importe quel membre sur n'importe quel profil. Le profil public d'un
+        autre membre, c'est `/profile/<username>/` (ProfileDetailView).
       tags:
       - api
       requestBody:
@@ -3818,7 +3680,13 @@ paths:
   /api/v1/profiles/me/:
     get:
       operationId: api_v1_profiles_me_retrieve
-      description: API endpoint pour visualiser et modifier les profils utilisateurs.
+      description: |-
+        Actions sur SON profil (`me/`, `avatar/`, `update_settings/`, portefeuille,
+        cles API). Volontairement sans liste ni detail : en ModelViewSet sous
+        IsAuthenticatedOrReadOnly, `/profiles/` livrait tous les profils (e-mail,
+        solde, cle API) a un anonyme et `/profiles/<username>/` acceptait un PATCH
+        de n'importe quel membre sur n'importe quel profil. Le profil public d'un
+        autre membre, c'est `/profile/<username>/` (ProfileDetailView).
       tags:
       - api
       responses:
@@ -3861,7 +3729,13 @@ paths:
   /api/v1/profiles/revoke_api_key/:
     post:
       operationId: api_v1_profiles_revoke_api_key_create
-      description: API endpoint pour visualiser et modifier les profils utilisateurs.
+      description: |-
+        Actions sur SON profil (`me/`, `avatar/`, `update_settings/`, portefeuille,
+        cles API). Volontairement sans liste ni detail : en ModelViewSet sous
+        IsAuthenticatedOrReadOnly, `/profiles/` livrait tous les profils (e-mail,
+        solde, cle API) a un anonyme et `/profiles/<username>/` acceptait un PATCH
+        de n'importe quel membre sur n'importe quel profil. Le profil public d'un
+        autre membre, c'est `/profile/<username>/` (ProfileDetailView).
       tags:
       - api
       requestBody:
@@ -3885,7 +3759,13 @@ paths:
   /api/v1/profiles/update_personalization/:
     post:
       operationId: api_v1_profiles_update_personalization_create
-      description: API endpoint pour visualiser et modifier les profils utilisateurs.
+      description: |-
+        Actions sur SON profil (`me/`, `avatar/`, `update_settings/`, portefeuille,
+        cles API). Volontairement sans liste ni detail : en ModelViewSet sous
+        IsAuthenticatedOrReadOnly, `/profiles/` livrait tous les profils (e-mail,
+        solde, cle API) a un anonyme et `/profiles/<username>/` acceptait un PATCH
+        de n'importe quel membre sur n'importe quel profil. Le profil public d'un
+        autre membre, c'est `/profile/<username>/` (ProfileDetailView).
       tags:
       - api
       requestBody:
@@ -3909,7 +3789,13 @@ paths:
   /api/v1/profiles/update_settings/:
     patch:
       operationId: api_v1_profiles_update_settings_partial_update
-      description: API endpoint pour visualiser et modifier les profils utilisateurs.
+      description: |-
+        Actions sur SON profil (`me/`, `avatar/`, `update_settings/`, portefeuille,
+        cles API). Volontairement sans liste ni detail : en ModelViewSet sous
+        IsAuthenticatedOrReadOnly, `/profiles/` livrait tous les profils (e-mail,
+        solde, cle API) a un anonyme et `/profiles/<username>/` acceptait un PATCH
+        de n'importe quel membre sur n'importe quel profil. Le profil public d'un
+        autre membre, c'est `/profile/<username>/` (ProfileDetailView).
       tags:
       - api
       requestBody:
@@ -4017,7 +3903,11 @@ paths:
   /api/v1/social/notifications/:
     get:
       operationId: api_v1_social_notifications_retrieve
-      description: Liste des notifications de l'utilisateur.
+      description: |-
+        Les 50 plus recentes, telles quelles : la page surligne les non-lues
+        et propose « tout marquer lu » — c'est le POST qui marque, pas la
+        lecture. (L'ancien ``.update()`` sur le queryset tranche levait
+        TypeError : la page repondait 500 a chaque visite.)
       tags:
       - api
       responses:
@@ -5243,29 +5133,6 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/GoldDatasetEntry'
-    PaginatedProfileList:
-      type: object
-      required:
-      - count
-      - results
-      properties:
-        count:
-          type: integer
-          example: 123
-        next:
-          type: string
-          nullable: true
-          format: uri
-          example: http://api.example.org/accounts/?page=4
-        previous:
-          type: string
-          nullable: true
-          format: uri
-          example: http://api.example.org/accounts/?page=2
-        results:
-          type: array
-          items:
-            $ref: '#/components/schemas/Profile'
     PaginatedSupportTicketList:
       type: object
       required:
@@ -5517,6 +5384,16 @@ components:
           maximum: 9223372036854775807
           minimum: -9223372036854775808
           format: int64
+        level:
+          type: integer
+          readOnly: true
+        level_title:
+          type: string
+          readOnly: true
+        level_xp_progress:
+          type: number
+          format: double
+          readOnly: true
         current_streak:
           type: integer
           maximum: 9223372036854775807
@@ -5630,6 +5507,16 @@ components:
           maximum: 9223372036854775807
           minimum: -9223372036854775808
           format: int64
+        level:
+          type: integer
+          readOnly: true
+        level_title:
+          type: string
+          readOnly: true
+        level_xp_progress:
+          type: number
+          format: double
+          readOnly: true
         current_streak:
           type: integer
           maximum: 9223372036854775807
@@ -5690,6 +5577,9 @@ components:
       - avatar
       - has_api_key
       - id
+      - level
+      - level_title
+      - level_xp_progress
       - rank
       - user
     StatusEnum:

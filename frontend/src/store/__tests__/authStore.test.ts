@@ -13,6 +13,7 @@ vi.mock('../../utils/firebase', () => ({
 vi.mock('firebase/auth', () => ({
   signInWithEmailAndPassword: vi.fn(),
   createUserWithEmailAndPassword: vi.fn(),
+  sendPasswordResetEmail: vi.fn(),
   signOut: vi.fn(),
   onAuthStateChanged: vi.fn(),
   signInWithPopup: vi.fn(),
@@ -462,5 +463,18 @@ describe('useAuthStore', () => {
 
     expect(addToast).not.toHaveBeenCalled();
     expect(mockOnAuthStateChanged).toHaveBeenCalledTimes(1);
+  });
+
+  it('resetPassword: the mail comes back to our own login page, not to Firebase', async () => {
+    // Sans `url`, le lien du mail continue sur la page generique de Firebase
+    // apres le succes ; avec, il revient a la connexion de l'app.
+    const useAuthStore = await freshStore();
+    const send = vi.mocked(firebaseAuth.sendPasswordResetEmail).mockResolvedValue(undefined);
+
+    await useAuthStore.getState().resetPassword('kenji@animetix.com');
+
+    expect(send).toHaveBeenCalledWith(fakeAuth, 'kenji@animetix.com', {
+      url: `${window.location.origin}/auth/login/`,
+    });
   });
 });

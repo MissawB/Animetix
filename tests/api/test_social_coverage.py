@@ -492,6 +492,81 @@ def test_profile_detail_returns_achievements_and_fusions(other_user):
     assert len(resp.data["recent_fusions"]) == 1
 
 
+def test_profile_detail_exposes_level_progress(auth_client, user):
+    """Le header du profil affiche le niveau, son titre et la progression vers
+    le suivant : ces proprietes du modele doivent sortir dans le JSON."""
+    user.profile.xp = 1250  # niveau 3, a mi-chemin du 4 (500 XP par niveau)
+    user.profile.save()
+    resp = auth_client.get(reverse("api_profile_detail", args=["alice"]))
+    assert resp.status_code == 200
+    assert resp.data["level"] == 3
+    assert resp.data["level_title"] == user.profile.level_title
+    assert resp.data["level_xp_progress"] == 50.0
+
+
+PRIVATE_PROFILE_FIELDS = {
+    "wallet_balance",
+    "tier",
+    "has_api_key",
+    "personalization_settings",
+    "last_win_date",
+}
+
+
+def test_profile_detail_is_public_shape_only(api_client, other_user):
+    """Le profil public de bob ne doit livrer ni son e-mail, ni son solde, ni
+    l'existence d'une cle API, ni ses reglages — a un anonyme comme a tout
+    autre membre. Ces champs ne sortent que par /auth/me/ et /profiles/me/."""
+    other_user.email = "bob@example.com"
+    other_user.save()
+    other_user.profile.wallet_balance = 1234
+    other_user.profile.save()
+    resp = api_client.get(reverse("api_profile_detail", args=["bob"]))
+    assert resp.status_code == 200
+    assert resp.data["username"] == "bob"
+    assert "bob@example.com" not in str(resp.data)
+    assert not PRIVATE_PROFILE_FIELDS & set(resp.data)
+    # Ce que la page profil lit doit rester la.
+    for key in (
+        "xp",
+        "level",
+        "level_title",
+        "level_xp_progress",
+        "rank",
+        "ranked_points",
+        "total_wins",
+        "total_games",
+        "current_streak",
+        "max_streak",
+        "unlocked_badges",
+        "custom_username_color",
+        "avatar",
+    ):
+        assert key in resp.data, key
+
+
+def test_profiles_collection_is_not_browsable(api_client, auth_client, other_user):
+    """`/api/v1/profiles/` listait tous les profils (e-mail, solde...) a
+    quiconque, et `/api/v1/profiles/<username>/` etait modifiable par tout
+    membre connecte. Seules les actions (`me/`, `avatar/`...) ont une raison
+    d'exister."""
+    assert api_client.get("/api/v1/profiles/").status_code in (403, 404, 405)
+    assert api_client.get("/api/v1/profiles/bob/").status_code in (403, 404, 405)
+    before = other_user.profile.wallet_balance
+    resp = auth_client.patch(
+        "/api/v1/profiles/bob/", {"wallet_balance": 999999}, format="json"
+    )
+    assert resp.status_code in (403, 404, 405)
+    other_user.profile.refresh_from_db()
+    assert other_user.profile.wallet_balance == before
+
+
+def test_profiles_me_still_serves_private_fields(auth_client, user):
+    resp = auth_client.get("/api/v1/profiles/me/")
+    assert resp.status_code == 200
+    assert "wallet_balance" in resp.data
+
+
 def test_profile_detail_not_found(auth_client):
     resp = auth_client.get(reverse("api_profile_detail", args=["ghost"]))
     assert resp.status_code == 404
@@ -513,25 +588,45 @@ def test_my_collection(auth_client, user, other_user):
 # ==========================================================================
 # NotificationListView (GET marks read + POST)
 # ==========================================================================
-def test_notification_list_known_bug(user):
-    """NotificationListView.get calls ``.update()`` on a sliced queryset
-    (``[:50]``) which Django forbids -> TypeError/500. BUG: the endpoint is
-    broken whenever it is hit. We assert the real, current behaviour.
-    """
+def test_notification_list_returns_latest_without_marking_read(auth_client, user):
+    """Regression : ``.update()`` sur un queryset tranche (``[:50]``) levait
+    TypeError -> 500 a chaque visite de la page. Le GET liste, il ne marque
+    pas lu : la page surligne les non-lues et propose « tout marquer lu »."""
     Notification.objects.create(user=user, title="Hi", message="m", is_read=False)
-    client = APIClient(raise_request_exception=False)
-    client.force_authenticate(user=user)
-    resp = client.get(reverse("api_notifications"))
-    assert resp.status_code == 500
+    resp = auth_client.get(reverse("api_notifications"))
+    assert resp.status_code == 200
+    assert [n["title"] for n in resp.data] == ["Hi"]
+    assert resp.data[0]["is_read"] is False
+    assert Notification.objects.get(user=user).is_read is False
 
 
-def test_notification_post_known_bug(user):
-    """Same sliced-queryset ``.update()`` bug on the POST handler."""
-    Notification.objects.create(user=user, title="Hi", message="m", is_read=False)
-    client = APIClient(raise_request_exception=False)
-    client.force_authenticate(user=user)
-    resp = client.post(reverse("api_notifications"), {}, format="json")
-    assert resp.status_code == 500
+def test_notification_list_caps_at_fifty_most_recent(auth_client, user):
+    for i in range(60):
+        Notification.objects.create(user=user, title=f"n{i}", message="m")
+    resp = auth_client.get(reverse("api_notifications"))
+    assert resp.status_code == 200
+    assert len(resp.data) == 50
+    assert resp.data[0]["title"] == "n59"
+
+
+def test_notification_list_only_own(auth_client, user, other_user):
+    Notification.objects.create(user=other_user, title="theirs", message="m")
+    resp = auth_client.get(reverse("api_notifications"))
+    assert resp.status_code == 200
+    assert resp.data == []
+
+
+def test_notification_post_marks_all_read(auth_client, user, other_user):
+    Notification.objects.create(user=user, title="a", message="m", is_read=False)
+    Notification.objects.create(user=user, title="b", message="m", is_read=False)
+    theirs = Notification.objects.create(
+        user=other_user, title="c", message="m", is_read=False
+    )
+    resp = auth_client.post(reverse("api_notifications"), {}, format="json")
+    assert resp.status_code == 200
+    assert not Notification.objects.filter(user=user, is_read=False).exists()
+    theirs.refresh_from_db()
+    assert theirs.is_read is False
 
 
 # ==========================================================================

@@ -37,17 +37,17 @@ describe('TrackerSyncPanel', () => {
   });
 });
 
-describe('TrackerSyncPanel tiles', () => {
+describe('TrackerSyncPanel rows', () => {
   // Régression 5795f0b3 : `bg-white dark:bg-white/5` traduit en `bg-surface-text`,
-  // soit la couleur DU TEXTE en fond — texte invisible en mode clair.
-  it('paints the tracker tiles on the surface background, never on the ink colour', () => {
+  // soit la couleur DU TEXTE en fond — texte invisible en mode clair. Les
+  // lignes de trackers n'ont plus de fond propre : elles vivent sur la feuille.
+  it('never paints a tracker row on the ink colour', () => {
     wrap(<TrackerSyncPanel connections={[]} />);
 
     for (const name of ['MyAnimeList', 'AniList']) {
-      const tile = screen.getByText(name).closest('.rounded-2xl');
-      expect(tile).not.toBeNull();
-      expect(tile).toHaveClass('bg-surface-bg');
-      expect(tile).not.toHaveClass('bg-surface-text');
+      const row = screen.getByText(name).closest('li');
+      expect(row).not.toBeNull();
+      expect(row).not.toHaveClass('bg-surface-text');
     }
   });
 });

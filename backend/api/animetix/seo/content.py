@@ -78,41 +78,90 @@ PAGE_CONTENT: dict[str, list[Recipe]] = {
         },
     ],
     "/about/": [
-        {"paragraphs": ["legal.about.intro"]},
+        {"paragraphs": ["legal.about.title", "legal.about.intro"]},
         {
-            "heading": "legal.about.mission.title",
-            "paragraphs": ["legal.about.mission.body"],
-        },
-        {"heading": "legal.about.tech.title", "paragraphs": ["legal.about.tech.body"]},
-        {
-            "heading": "legal.about.author.title",
-            "paragraphs": ["legal.about.author.body"],
-        },
-    ],
-    "/contact/": [
-        {"paragraphs": ["legal.contact.intro", "legal.contact.response"]},
-    ],
-    "/privacy/": [
-        {"paragraphs": ["legal.privacy.intro"]},
-        {
-            "heading": "legal.privacy.s_data.title",
-            "paragraphs": ["legal.privacy.s_data.p1", "legal.privacy.s_data.p2"],
-        },
-        {
-            "heading": "legal.privacy.s_ads.title",
-            "paragraphs": [
-                "legal.privacy.s_ads.p1",
-                "legal.privacy.s_ads.p2",
-                "legal.privacy.s_ads.p3",
+            "heading": "legal.about.verbs.heading",
+            "items": [
+                ["legal.about.verbs.play.title", "legal.about.verbs.play.body"],
+                ["legal.about.verbs.read.title", "legal.about.verbs.read.body"],
+                ["legal.about.verbs.create.title", "legal.about.verbs.create.body"],
+                ["legal.about.verbs.together.title", "legal.about.verbs.together.body"],
             ],
         },
         {
-            "heading": "legal.privacy.s_third.title",
-            "paragraphs": ["legal.privacy.s_third.p1"],
+            "heading": "legal.about.money.heading",
+            "paragraphs": ["legal.about.money.body"],
         },
         {
-            "heading": "legal.privacy.s_rights.title",
-            "paragraphs": ["legal.privacy.s_rights.p1", "legal.privacy.s_rights.p2"],
+            "heading": "legal.about.data.heading",
+            "paragraphs": ["legal.about.data.body"],
+        },
+        {
+            "heading": "legal.about.author.heading",
+            "paragraphs": ["legal.about.author.body", "legal.about.author.body2"],
+        },
+    ],
+    "/contact/": [
+        {"paragraphs": ["legal.contact.title", "legal.contact.response"]},
+        {
+            "heading": "legal.contact.routes.heading",
+            "items": [
+                ["legal.contact.routes.bug.what", "legal.contact.routes.bug.support"],
+                ["legal.contact.routes.data.what", "legal.contact.routes.data.where"],
+                ["legal.contact.routes.press.what", "legal.contact.routes.press.where"],
+            ],
+        },
+        {
+            "heading": "legal.contact.useful.heading",
+            "paragraphs": ["legal.contact.useful.body"],
+        },
+    ],
+    "/privacy/": [
+        {"paragraphs": ["legal.privacy.title", "legal.privacy.intro"]},
+        {
+            "heading": "legal.privacy.register.caption",
+            "items": [
+                [
+                    "legal.privacy.register.rows.email.what",
+                    "legal.privacy.register.rows.email.why",
+                ],
+                [
+                    "legal.privacy.register.rows.profile.what",
+                    "legal.privacy.register.rows.profile.why",
+                ],
+                [
+                    "legal.privacy.register.rows.berrix.what",
+                    "legal.privacy.register.rows.berrix.why",
+                ],
+                [
+                    "legal.privacy.register.rows.creations.what",
+                    "legal.privacy.register.rows.creations.why",
+                ],
+                [
+                    "legal.privacy.register.rows.ip.what",
+                    "legal.privacy.register.rows.ip.why",
+                ],
+                [
+                    "legal.privacy.register.rows.crashes.what",
+                    "legal.privacy.register.rows.crashes.why",
+                ],
+                [
+                    "legal.privacy.register.rows.ads.what",
+                    "legal.privacy.register.rows.ads.why",
+                ],
+            ],
+        },
+        {
+            "heading": "legal.privacy.ads.heading",
+            "paragraphs": ["legal.privacy.ads.p1"],
+        },
+        {
+            "heading": "legal.privacy.hosting.heading",
+            "paragraphs": ["legal.privacy.hosting.p1", "legal.privacy.hosting.p2"],
+        },
+        {
+            "heading": "legal.privacy.rights.heading",
+            "paragraphs": ["legal.privacy.rights.p1"],
         },
     ],
     "/games/hub/": [

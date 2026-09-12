@@ -86,7 +86,7 @@ def test_chaque_page_declaree_est_une_route_publique():
 
 
 def test_une_cle_imbriquee_est_resolue():
-    assert translate("legal.about.mission.title", "fr")
+    assert translate("legal.about.money.heading", "fr")
 
 
 def test_une_cle_absente_rend_une_chaine_vide_sans_lever():

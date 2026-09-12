@@ -475,7 +475,31 @@
       "other_provider": "This address is already linked to another sign-in method. Use the one you created the account with.",
       "user_disabled": "This account is disabled. Contact us to reactivate it.",
       "operation_not_allowed": "This sign-in method isn't enabled right now.",
-      "unknown": "Sign-in failed. Try again in a moment."
+      "unknown": "Sign-in failed. Try again in a moment.",
+      "dead_action_link": "This link no longer works: it has been used or has expired. Request a new one."
+    },
+    "action": {
+      "brand_reset": "Fresh start. Pick a password you use nowhere else.",
+      "brand_default": "Your adventure picks up where you left it.",
+      "dead_title": "This link no longer works",
+      "dead_hint": "It has already been used, or more than an hour has passed since the email was sent. A new link replaces this one.",
+      "dead_cta": "Get a new link",
+      "dead_how": "On the sign-in page, enter your email and choose “Forgot password?”.",
+      "reset_title": "New password",
+      "reset_for": "for",
+      "new_password": "New password",
+      "confirm_password": "Confirmation",
+      "rule_length": "{{n}} characters or more",
+      "rule_not_email": "different from your email address",
+      "show_password": "Show password",
+      "hide_password": "Hide password",
+      "mismatch": "The two entries don’t match.",
+      "submit": "Save the new password",
+      "done_title": "Password saved",
+      "done_hint": "Your other sessions have been signed out. Sign in with the new password.",
+      "done_cta": "Sign in",
+      "verified_title": "Email address confirmed",
+      "recovered_title": "Email address restored"
     }
   },
   "billing": {
@@ -2498,58 +2522,170 @@
   "labs.offline_manga.system_init": "Initializing system...",
   "legal": {
     "about": {
+      "eyebrow": "About",
+      "title": "An interactive anime magazine, run by one person.",
+      "intro": "Animetix brings together games, a manga reader and creative workshops around a single catalogue of anime and manga. Part of it plays without an account; the rest needs an account and Berrix, credits you earn by playing.",
+      "colophon": {
+        "heading": "Site sheet",
+        "since": "Since",
+        "since_value": "November 2025",
+        "by": "Run by",
+        "by_value": "an AI-engineering student, alone",
+        "price": "Price",
+        "price_value": "€0",
+        "credits": "Credits",
+        "credits_value": "Berrix, earned by playing, never sold",
+        "data": "Data",
+        "languages": "Languages",
+        "languages_value": "French, English",
+        "contact": "Contact",
+        "contact_value": "write to the author"
+      },
+      "verbs": {
+        "heading": "What you can do here",
+        "play": {
+          "title": "Play",
+          "body": "Twelve games in the hub: guess a character in twenty questions, recognise an opening, find a title behind emojis, challenge someone to a duel. The logic games play without an account."
+        },
+        "read": {
+          "title": "Read",
+          "body": "A manga reader with its own library, and chapters you keep on your device to read offline."
+        },
+        "create": {
+          "title": "Create",
+          "body": "Workshops that produce images, sounds, voices and text from the catalogue. They run on GPUs: you need an account and Berrix."
+        },
+        "together": {
+          "title": "Together",
+          "body": "Friends, a world leaderboard, duels and a challenge renewed every day."
+        }
+      },
+      "money": {
+        "heading": "How it is paid for",
+        "body": "Nothing is for sale: no subscription, no shop, and Berrix cannot be bought. The site shows ads; the author pays the rest, servers and GPU alike. Games without AI cost almost nothing to run, which is why they stay open to everyone."
+      },
+      "data": {
+        "heading": "Where the data comes from",
+        "body": "The catalogue is built from the public data of MyAnimeList (through Jikan) and AniList: entries, characters, studios, ratings. The AI models reason over that catalogue.",
+        "links_lead": "What the platform publishes about itself:",
+        "open_data": "the datasets",
+        "transparency": "the models in use and their measured biases",
+        "links_and": ", and ",
+        "privacy": "what it keeps about you"
+      },
       "author": {
-        "body": "Animetix is an independent project designed and developed by an anime and AI-engineering enthusiast. It evolves continuously, with new game modes and new Labs added regularly.",
-        "title": "The author"
-      },
-      "intro": "Animetix (Anime Archetype Engine) is an interactive platform where AI meets anime culture: games, creative labs, and knowledge exploration.",
-      "mission": {
-        "body": "Animetix explores the world of anime and manga through artificial intelligence: guessing a character in 20 questions, solving narrative riddles, generating visual and audio creations. The goal is to make discovering anime culture both playful and intelligent.",
-        "title": "Our mission"
-      },
-      "tech": {
-        "body": "The platform combines an AI reasoning engine, a graph knowledge base (Neo4j), semantic vector search, and generative models (image, voice, text). Logic games stay free; GPU/AI features use credits called Berrix, earned by playing — no purchase required.",
-        "title": "The technology"
-      },
-      "title": "About Animetix"
+        "heading": "Who makes it",
+        "body": "Animetix is designed, built and hosted by one person: an AI-engineering student, mostly interested in research, who keeps trying to learn more about artificial intelligence. This site is how they do it. It leans heavily on research and on the use of AI, to demystify it by making it interesting, through the other passion that runs their life: anime and manga.",
+        "contact_lead": "A bug, a question, an idea:",
+        "contact_link": "write on the contact page",
+        "body2": "They have a past in web development, but it is not their trade: a large part of the site is “vibe-coded”, written with AI assistants. The project started in November 2025 and changes every week: games and workshops arrive, others are removed when they do not keep their promise."
+      }
     },
     "contact": {
-      "badge": "Contact",
-      "cta": "Send an email",
-      "email_label": "Email address",
-      "intro": "A question, a bug, a request about your personal data, or a partnership? Write to us — we answer every message.",
-      "privacy_note": "Your messages are handled in accordance with our",
-      "response": "Typical response time: within 48 hours.",
-      "title": "Contact us"
+      "title": "A question, a bug, an idea: write.",
+      "response": "Answered by hand, usually within 48 hours.",
+      "routes": {
+        "heading": "Depending on what you have to say",
+        "bug": {
+          "what": "A bug or a question about a game",
+          "support": "the Support page",
+          "rest": " if you have an account, otherwise email"
+        },
+        "data": {
+          "what": "Your personal data",
+          "where": "email, with the account’s username"
+        },
+        "press": {
+          "what": "Press, partnership, rights",
+          "where": "email"
+        }
+      },
+      "useful": {
+        "heading": "For a useful answer",
+        "body": "Say which page you were on, what you did and what you expected. A screenshot is worth ten lines."
+      },
+      "privacy_note": "Your messages are kept as long as it takes to answer; the rest is in",
+      "privacy_link": "the privacy policy"
     },
     "privacy": {
-      "badge": "Privacy",
-      "intro": "This policy explains what personal data Animetix collects, why, and how we protect it — including our use of advertising cookies.",
-      "s_ads": {
-        "p1": "This site displays ads served by Google AdSense. Google and its partners use cookies to serve ads based on your visits to this site and other websites.",
-        "p2": "Advertising cookies (notably the DoubleClick cookie) let Google and its partners personalize ads. You can opt out of personalized advertising via Google Ads Settings (adssettings.google.com), or decline third-party cookies at www.aboutads.info/choices.",
-        "p3": "In the European Economic Area, a consent banner records your choice before any non-essential advertising cookie is set. You can change or withdraw this consent at any time from the site settings.",
-        "title": "Cookies and advertising (Google AdSense)"
+      "title": "What the site keeps about you, and why.",
+      "intro": "This page says which data Animetix keeps, what it is for, how long it stays and who can see it. It serves as the privacy policy under the GDPR.",
+      "updated": "Updated on 11 September 2026.",
+      "register": {
+        "caption": "Register of the data kept: data, purpose, retention, who sees it",
+        "col_what": "Data",
+        "col_why": "Why",
+        "col_kept": "Kept",
+        "col_who": "Who sees it",
+        "rows": {
+          "email": {
+            "what": "Email address and sign-in identifier",
+            "why": "Create your account and sign you back in (Google or Firebase).",
+            "kept": "As long as the account exists",
+            "who": "You, and Firebase for sign-in"
+          },
+          "profile": {
+            "what": "Username, level, scores",
+            "why": "Leaderboard, daily challenge, public profile.",
+            "kept": "As long as the account exists",
+            "who": "Everyone"
+          },
+          "berrix": {
+            "what": "Berrix balance and games played",
+            "why": "Run the games and the AI workshops.",
+            "kept": "As long as the account exists",
+            "who": "You"
+          },
+          "creations": {
+            "what": "Lab creations (images, sounds, text)",
+            "why": "Give them back to you when you return.",
+            "kept": "As long as the account exists",
+            "who": "You; everyone if you publish them"
+          },
+          "ip": {
+            "what": "IP address and device type",
+            "why": "Security and rate limiting.",
+            "kept": "30 days, in the server logs",
+            "who": "The site’s author"
+          },
+          "crashes": {
+            "what": "Crash reports",
+            "why": "Fix bugs (Sentry).",
+            "kept": "90 days",
+            "who": "The site’s author, Sentry"
+          },
+          "ads": {
+            "what": "Advertising cookies",
+            "why": "Show ads, only with your consent.",
+            "kept": "Durations set by Google",
+            "who": "Google and its partners"
+          }
+        }
       },
-      "s_contact": {
-        "title": "Contact us"
+      "ads": {
+        "heading": "Ads and consent",
+        "p1": "The site shows Google AdSense ads. In the European Economic Area and the United Kingdom, no advertising cookie is set before you answer the consent banner: by default, everything is refused.",
+        "p2_lead": "You can change your mind at any time: “Manage my consent”, in the site settings, reopens the banner. For personalised advertising at Google, go through",
+        "google_settings": "Google’s ads settings",
+        "p2_mid": "; for other ad networks’ cookies, through"
       },
-      "s_data": {
-        "p1": "When you create an account, we process your email address and an authentication identifier (via Google Identity / Firebase). As you browse, we store your game preferences, match history, Berrix balance, and the content you generate in the Labs.",
-        "p2": "Technical data (IP address, device type, pages visited) is recorded for security, rate limiting, and audience measurement.",
-        "title": "Data we collect"
+      "hosting": {
+        "heading": "Where the data lives",
+        "p1": "The site runs on Google Cloud; its database is hosted by Neon in Frankfurt, in the European Union. Sign-in goes through Firebase (Google), crash reports through Sentry.",
+        "p2": "The AI models run on the site’s own servers: your games and creations are never sent to an outside AI provider. Nothing is sold to anyone."
       },
-      "s_rights": {
-        "p1": "Under the GDPR, you have the right to access, rectify, erase, restrict, port, and object to the processing of your personal data. You can exercise these rights, or withdraw your consent, by contacting us at the address below.",
-        "p2": "We keep your data for as long as your account is active, then for the applicable legal retention period. You can request account deletion at any time.",
-        "title": "Your rights (GDPR)"
+      "rights": {
+        "heading": "Your rights",
+        "p1": "You can ask for access to your data, its correction, its erasure, its portability, or object to a processing. The account and everything attached to it are deleted on request.",
+        "contact_lead": "To do so, write on",
+        "contact_link": "the contact page",
+        "contact_end": " or to the address below. If the answer does not satisfy you, you can complain to",
+        "cnil": "the CNIL (French data protection authority)"
       },
-      "s_third": {
-        "p1": "We rely on processors that handle certain data on our behalf: Google AdSense (advertising), Google/Firebase (authentication), and AI inference providers for the Labs features. Each applies its own privacy policy. We do not sell your personal data.",
-        "title": "Third-party services"
-      },
-      "title": "Privacy Policy",
-      "updated": "Last updated: July 2026"
+      "contact": {
+        "heading": "Contact",
+        "lead": "Data controller: the site’s author,"
+      }
     }
   },
   "library": {
@@ -2716,7 +2852,7 @@
     "lang": "Language",
     "leaderboard": "Leaderboard",
     "level_abbrev": "Lvl {{level}}",
-    "library": "My Library",
+    "library": "My library",
     "main": "Principal",
     "menu": "MENU",
     "my_profile": "My profile",
@@ -2738,7 +2874,12 @@
     "toggle_sidebar": "Open menu",
     "transparency": "transparency",
     "xp_amount": "{{xp}} XP",
-    "xp_to_next": "{{xp}} XP → LVL {{level}}"
+    "xp_to_next": "{{xp}} XP → LVL {{level}}",
+    "play": "Play",
+    "read": "Read",
+    "together": "Together",
+    "create": "Create",
+    "labs_short": "Labs"
   },
   "navbar": {
     "forge": "THE FORGE",
@@ -3058,7 +3199,46 @@
       "username_new": "New username",
       "username_save": "Save username",
       "username_cancel": "Cancel",
-      "username_updated": "Username updated!"
+      "username_updated": "Username updated!",
+      "level_line": "level {{level}}",
+      "xp_progress_label": "Progress to the next level",
+      "xp_to_next": "{{xp}} XP to level {{next}}",
+      "rank_default": "Explorer",
+      "ranked_points": "{{points}} pts",
+      "record": "Record",
+      "wins": "wins",
+      "games": "games played",
+      "win_rate": "win rate",
+      "streak": "current streak / best",
+      "recent_achievements": "Recent achievements",
+      "no_achievements": "No achievements yet — every game you win can unlock one.",
+      "view_all_achievements": "See all achievements",
+      "favorite_fusions": "Favourite fusions",
+      "empty_collection": "No fusions yet — Creative Fusion makes one from two works.",
+      "go_collection": "See the collection",
+      "game_history": "Game history",
+      "only_you": "visible only to you",
+      "history_error": "Could not load the history — reload the page to try again.",
+      "no_games": "No games played recently.",
+      "won": "Won",
+      "lost": "Lost",
+      "turns": "{{count}} turns",
+      "tracker_sync": "Tracker sync",
+      "linked_works": "{{count}} linked works",
+      "mal_hint": "keeps your MAL list up to date as you read.",
+      "anilist_hint": "keeps your AniList list up to date automatically."
+    },
+    "notifications": {
+      "title": "Notifications",
+      "all_read": "All caught up",
+      "unread_one": "1 unread",
+      "unread_other": "{{count}} unread",
+      "mark_all_read": "Mark all as read",
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "empty_title": "Nothing new",
+      "empty_hint": "Unlocked achievements, incoming duels and community replies will land here.",
+      "empty_cta": "Start a game"
     }
   },
   "social.dashboard.clubs_desc": "Active communities.",
@@ -3260,16 +3440,16 @@
       "description": "Guess titles, explore a graph of thousands of anime and manga, and put open AI models to the test. No account needed to start playing."
     },
     "/about/": {
-      "title": "About the project and the engine — Animetix",
-      "description": "The mission behind the project, the stack that runs it — Neo4j graph, vector search, generative models — and the single person building all of it."
+      "title": "About Animetix — an interactive anime magazine",
+      "description": "What you can do here, how it is paid for, where the data comes from and who makes it: one person’s project since 2025, nothing for sale."
     },
     "/contact/": {
-      "title": "Contact us and report a bug — Animetix",
-      "description": "A bug, a question about your personal data, a partnership idea? The form lands straight in our inbox, and every message gets an answer."
+      "title": "Contact and bug reports — Animetix",
+      "description": "A bug, a question about your data, a partnership idea? The author’s address, and the Support page for accounts. Every message gets an answer, by hand."
     },
     "/privacy/": {
       "title": "Privacy and personal data — Animetix",
-      "description": "What the site collects, why it collects it, how long it is kept, and how to have your account and everything attached to it deleted."
+      "description": "The register of what Animetix keeps about you: which data, why, for how long, who sees it — and how to refuse ads or have your account deleted."
     },
     "/pricing/": {
       "title": "Berrix Wallet, your AI energy — Animetix",
@@ -3280,8 +3460,8 @@
       "description": "Refill your AI quota, switch on a 24-hour boost, or help pay for the servers on Ko-fi and Patreon. Nothing is paywalled; donors earn a badge."
     },
     "/support/": {
-      "title": "Open a support ticket — Animetix",
-      "description": "Describe the problem, send the ticket, follow its status through to resolution. Everything you have open stays visible on the support dashboard."
+      "title": "Your support requests — Animetix",
+      "description": "Write a request, find your exchanges and the team’s reply, written by hand and free. Accounts only; otherwise, use the contact page."
     },
     "/explore/": {
       "title": "Explore the catalogue — Animetix",
@@ -3382,6 +3562,53 @@
     "/developer/": {
       "title": "Developer portal and REST API — Animetix",
       "description": "Wire the catalogue, the graph and the models into your own apps: API key, quotas and usage all fit on a single developer dashboard."
+    }
+  },
+  "support": {
+    "status": {
+      "open": "open",
+      "resolved": "resolved",
+      "closed": "closed"
+    },
+    "title": "Your requests",
+    "intro": "Answered by hand, free, usually within 48 hours.",
+    "write": "Write a request",
+    "anonymous": {
+      "lead": "Requests are tied to an account.",
+      "login": "Sign in",
+      "mid": ", or write directly to",
+      "contact": "the contact page"
+    },
+    "list": {
+      "heading": "List of requests",
+      "loading": "Loading requests…",
+      "error": "The requests could not be loaded. Reload the page; if it persists, write to",
+      "error_link": "the contact page",
+      "empty": "No request yet. A bug, a question about a game: write, we answer by hand."
+    },
+    "form": {
+      "heading": "New request",
+      "subject": "Subject",
+      "subject_hint": "In one line",
+      "message": "Your message",
+      "message_hint": "The page you were on, what you did, what you expected.",
+      "error": "Sending failed. Try again, or write to the address on",
+      "error_link": "the contact page",
+      "sending": "Sending…",
+      "send": "Send the request",
+      "cancel": "Cancel"
+    },
+    "detail": {
+      "sent_on": "Sent on {{date}}",
+      "reply": "Reply from the team",
+      "no_reply": "No reply yet: it will appear here.",
+      "pick": "Pick a request, or write one."
+    },
+    "rate": {
+      "question": "Did this reply help?",
+      "yes": "Yes",
+      "no": "No",
+      "thanks": "Thanks, noted."
     }
   }
 }

@@ -22,6 +22,7 @@ import { usePersonalizationStore } from '../store/personalizationStore';
 import { useNotificationStore } from '../store/notificationStore';
 import { PersonalizationPanel } from './shared/PersonalizationPanel';
 import { Avatar } from './ui/Avatar';
+import { BrandLogo } from './ui/BrandLogo';
 import { QueueBadge } from '../features/manga-reader/offline/QueueBadge';
 import { useDownloadQueueRunner } from '../features/manga-reader/offline/useDownloadQueue';
 
@@ -62,7 +63,7 @@ const Navbar: React.FC = () => {
           <Menu className="h-5 w-5" />
         </button>
         <Link to="/" className="group flex items-center gap-2.5 no-underline">
-          <img src="/static/img/logo/white_logo.png" alt="" className="h-7" />
+          <BrandLogo className="h-7" />
           <span className="font-manga hidden text-lg font-black uppercase italic tracking-tighter text-surface-text sm:block">
             ANIME<span className="text-accent-ink">TIX</span>
           </span>
@@ -90,7 +91,7 @@ const Navbar: React.FC = () => {
 
             {/* Notifications */}
             <Link
-              to="/notifications"
+              to="/notifications/"
               className="relative grid h-10 w-10 place-items-center rounded-xl text-surface-muted transition-colors hover:bg-surface-text/[0.06] hover:text-surface-text"
               aria-label={t('nav.notifications', 'Notifications')}
             >
@@ -196,7 +197,7 @@ const Navbar: React.FC = () => {
                       {t('nav.perso_settings', 'Personnalisation avancée')}
                     </button>
 
-                    <Link to="/support" onClick={closeMenu} className={menuItem} role="menuitem">
+                    <Link to="/support/" onClick={closeMenu} className={menuItem} role="menuitem">
                       <HelpCircle className="h-4 w-4" /> {t('nav.support', 'Support technique')}
                     </Link>
 

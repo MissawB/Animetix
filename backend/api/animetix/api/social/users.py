@@ -12,7 +12,7 @@ from ...models import (
 from ...serializers import (
     AchievementSerializer,
     CreativeFusionSerializer,
-    ProfileSerializer,
+    PublicProfileSerializer,
     SocialUserSerializer,
 )
 
@@ -55,7 +55,7 @@ class ProfileDetailView(APIView):
         except User.DoesNotExist:
             return Response({"error": "User not found"}, status=404)
 
-        serializer = ProfileSerializer(profile, context={"request": request})
+        serializer = PublicProfileSerializer(profile, context={"request": request})
         # On ajoute les succès et les fusions récentes
         data = serializer.data
         data["achievements_count"] = user.userachievement_set.count()
