@@ -101,6 +101,13 @@ PAGE_CONTENT: dict[str, list[Recipe]] = {
             "paragraphs": ["legal.about.author.body", "legal.about.author.body2"],
         },
     ],
+    "/pricing/": [
+        {"paragraphs": ["billing.berrix.title", "billing.berrix.intro"]},
+        {
+            "heading": "billing.berrix.costs.heading",
+            "paragraphs": ["billing.berrix.costs.lede"],
+        },
+    ],
     "/contact/": [
         {"paragraphs": ["legal.contact.title", "legal.contact.response"]},
         {
@@ -179,6 +186,7 @@ PAGE_CONTENT: dict[str, list[Recipe]] = {
                     "emoji",
                     "codemanga",
                     "undercover",
+                    "sketchix",
                     "paradox",
                     "forge",
                 )
@@ -269,11 +277,12 @@ PAGE_CONTENT: dict[str, list[Recipe]] = {
         },
     ],
     "/search/": [
+        {"paragraphs": ["search.hub.title", "search.hub.intro"]},
         {
-            "paragraphs": [
-                "search.hub.footer_rag",
-                "search.hub.footer_graph",
-                "search.hub.footer_temporal",
+            "items": [
+                ["search.hub.mode_title", "search.hub.title_empty"],
+                ["search.hub.mode_image", "search.hub.image_lede"],
+                ["search.hub.mode_question", "search.hub.question_empty"],
             ]
         },
     ],
@@ -284,6 +293,33 @@ PAGE_CONTENT: dict[str, list[Recipe]] = {
             "paragraphs": ["dev.portal.extended_limit_desc"],
         },
         {"paragraphs": ["dev.portal.key_warning"]},
+    ],
+    "/guide/archetypes/": [
+        {"paragraphs": ["guide.games.title", "guide.games.intro"]},
+        {
+            "items": [
+                ["guide.games.akinetix.lede"],
+                ["guide.games.expert.lede"],
+                ["guide.games.daily.lede"],
+                ["guide.games.paradox.lede"],
+                ["guide.games.duel.lede"],
+                ["guide.games.versus.lede"],
+                ["guide.games.forge.lede"],
+                ["guide.games.vision.lede"],
+                ["guide.games.blindtest.lede"],
+                ["guide.games.codemanga.lede"],
+                ["guide.games.undercover.lede"],
+                ["guide.games.emoji.lede"],
+            ]
+        },
+        {
+            "heading": "guide.games.unwired.heading",
+            "paragraphs": [
+                "guide.games.unwired.rl",
+                "guide.games.unwired.z3",
+                "guide.games.unwired.index",
+            ],
+        },
     ],
     "/social/open-data/": [
         {

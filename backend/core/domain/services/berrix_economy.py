@@ -86,6 +86,7 @@ FEATURE_COMPUTE_USD: dict[str, float] = {
     "cinematic_3d": 0.15,
     # GPU-backed games (inference per round)
     "vision_clip": 0.002,  # single CLIP forward pass
+    "sketchix_score": 0.002,  # single CCIP forward pass (drawing embedding)
     "paradox": 0.003,  # one LLM reasoning + scenario generation
     "vs_battle": 0.004,  # battle reasoning generation
     "akinetix_rl": 0.004,  # RL agent rollout
@@ -133,6 +134,7 @@ FEATURE_BX_COSTS: dict[str, int] = {
     "cinematic_3d": 500,
     # GPU-backed games — floors: vision 6, paradox 8, vs_battle/akinetix_rl 11
     "vision_clip": 6,
+    "sketchix_score": 6,
     "paradox": 8,
     "vs_battle": 12,
     "akinetix_rl": 12,

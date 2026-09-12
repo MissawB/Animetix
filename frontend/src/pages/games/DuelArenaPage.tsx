@@ -5,6 +5,7 @@ import { AnimatedPage } from '../../components/ui/AnimatedPage';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { Sword, User, Zap, Trophy, Timer, XCircle, Users, Radio } from 'lucide-react';
+import { wsSubprotocols } from '../../utils/wsAuth';
 // Shapes pushed over the duel WebSocket (snake_case, distinct from the generic
 // turn-based DuelGameState in src/types).
 interface DuelGameState {
@@ -38,7 +39,11 @@ const DuelArenaPage: React.FC = () => {
     const initSocket = async () => {
       const protocol = window.location.protocol === 'https:' ? 'wss' : 'ws';
       const wsUrl = `${protocol}://${window.location.host}/ws/duel/${roomCode}/`;
-      const ws = new WebSocket(wsUrl);
+      // Le serveur ferme un duel anonyme : le jeton Firebase part en
+      // sous-protocole (jamais dans l'URL).
+      const protocols = await wsSubprotocols();
+      if (!isMounted) return;
+      const ws = protocols ? new WebSocket(wsUrl, protocols) : new WebSocket(wsUrl);
 
       ws.onmessage = (event) => {
         const data = JSON.parse(event.data);

@@ -1,13 +1,12 @@
 import { Route } from 'react-router-dom';
 import { lazy } from 'react';
 
-const PowerStationPage = lazy(() => import('../../../pages/billing/PowerStationPage'));
-const PricingPage = lazy(() => import('../../../pages/billing/PricingPage'));
+// Une seule page pour les Berrix ; /sponsors/ a été retiré (410 côté serveur).
+const BerrixPage = lazy(() => import('../../../pages/billing/BerrixPage'));
 
 export const BillingRoutes = () => (
   <>
-    <Route path="/pricing/" element={<PowerStationPage />} />
-    <Route path="/sponsors/" element={<PricingPage />} />
-    <Route path="/power-station/" element={<PowerStationPage />} />
+    <Route path="/pricing/" element={<BerrixPage />} />
+    <Route path="/power-station/" element={<BerrixPage />} />
   </>
 );

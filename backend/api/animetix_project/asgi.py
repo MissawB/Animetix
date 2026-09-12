@@ -17,6 +17,7 @@ os.environ.setdefault("DJANGO_SETTINGS_MODULE", "animetix_project.settings")
 django_asgi_app = get_asgi_application()
 
 import animetix.routing  # noqa: E402
+from animetix.ws_auth import FirebaseTokenAuthMiddleware  # noqa: E402
 
 # Python 3.12+ Compatibility: Handle event loop policy on Windows
 if sys.platform == "win32":
@@ -32,8 +33,12 @@ if sys.platform == "win32":
 application = ProtocolTypeRouter(
     {
         "http": django_asgi_app,
+        # Session d'abord (AuthMiddlewareStack), puis le jeton Firebase du
+        # sous-protocole « bearer » : l'app n'ouvre jamais de session Django.
         "websocket": AuthMiddlewareStack(
-            URLRouter(animetix.routing.websocket_urlpatterns)
+            FirebaseTokenAuthMiddleware(
+                URLRouter(animetix.routing.websocket_urlpatterns)
+            )
         ),
     }
 )

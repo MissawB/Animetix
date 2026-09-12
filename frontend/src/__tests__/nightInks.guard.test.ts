@@ -200,7 +200,6 @@ const FROZEN: Record<string, number> = {
   'pages/media/components/DetailHero.tsx': 3,
   'pages/search/components/ExpertNexusPanel.tsx': 1,
   'pages/search/CounterfactualSimulatorPage.tsx': 1,
-  'pages/search/UniversalSearchHubPage.tsx': 3,
   'pages/social/AchievementsPage.tsx': 1,
   'pages/social/AIDebateArenaPage.tsx': 1,
   'pages/social/AIFeedbackHistoryPage.tsx': 3,
@@ -215,9 +214,6 @@ const FROZEN: Record<string, number> = {
   'pages/social/LeaderboardPage.tsx': 5,
   'pages/social/NeuroMemoryPage.tsx': 4,
   'pages/social/OfflineSyncPage.tsx': 1,
-  'pages/social/SocialDashboard.tsx': 1,
-  'pages/social/SocialHubPage.tsx': 1,
-  'pages/utils/ArchetypeGuidePage.tsx': 1,
   'pages/utils/CustomConfigPage.tsx': 3,
   'pages/utils/DailyChallengePage.tsx': 1,
 };

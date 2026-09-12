@@ -295,6 +295,13 @@ class CoreServicesContainer(containers.DeclarativeContainer):
         vector_store=persistence.vector_store,
     )
 
+    # Sketchix : LECTURE seule sur le vector store (get_vector, search_by_vector).
+    sketchix_scoring_service = providers.Singleton(
+        LazyClass("core.domain.services.sketchix_scoring", "SketchixScoringService"),
+        inference_engine=inference.inference_engine,
+        vector_store=persistence.vector_store,
+    )
+
     # `SpatialComputingService` appelle `estimate_depth` puis `generate_3d_scene`
     # sur son `inference_engine`. On lui passait `vision_service`
     # (`AdvancedVisionService`), qui n'a ni l'une ni l'autre, ni de

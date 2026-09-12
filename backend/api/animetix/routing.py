@@ -6,6 +6,7 @@ from .consumers import (
     DuelConsumer,
     NotificationConsumer,
     QuizWhoConsumer,
+    SketchixConsumer,
     SpeechToSpeechLiveConsumer,
     UndercoverConsumer,
 )
@@ -13,6 +14,7 @@ from .consumers import (
 websocket_urlpatterns = [
     re_path(r"ws/undercover/(?P<room_code>\w+)/$", UndercoverConsumer.as_asgi()),
     re_path(r"ws/codemanga/(?P<room_code>\w+)/$", CodeMangaConsumer.as_asgi()),
+    re_path(r"ws/sketchix/(?P<room_code>\w+)/$", SketchixConsumer.as_asgi()),
     re_path(r"ws/quizwho/(?P<room_code>\w+)/$", QuizWhoConsumer.as_asgi()),
     re_path(r"ws/notifications/$", NotificationConsumer.as_asgi()),
     re_path(r"ws/duel/(?P<lobby_id>\w+)/$", DuelConsumer.as_asgi()),

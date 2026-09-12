@@ -97,7 +97,6 @@ const FROZEN_HEX: Record<string, number> = {
   'pages/admin/UserManagementPage.tsx': 1,
   'pages/auth/LoginPage.tsx': 2,
   'pages/auth/RegisterPage.tsx': 2,
-  'pages/billing/PricingPage.tsx': 6,
   'pages/companion/CompanionChatPage.tsx': 1,
   'pages/explore/SeichijunreiMapPage.tsx': 1,
   'pages/explore/tachidesk/components/MangaDetailDrawer.tsx': 3,
@@ -118,7 +117,6 @@ const FROZEN_HEX: Record<string, number> = {
   'pages/social/ClubDiscoveryPage.tsx': 1,
   'pages/social/ClubEventPage.tsx': 2,
   'pages/social/CollectionPage.tsx': 1,
-  'pages/social/FriendsPage.tsx': 1,
 };
 
 // ---------------------------------------------------------------------------
@@ -193,16 +191,13 @@ const FROZEN_ALPHA: Record<string, number> = {
   'pages/labs/components/S2STranscriptConsole.tsx': 1,
   'pages/labs/components/SeiyuuResultCard.tsx': 1,
   'pages/search/ExpertNexusPage.tsx': 1,
-  'pages/search/UniversalSearchHubPage.tsx': 3,
   'pages/search/components/ExpertNexusPanel.tsx': 2,
   'pages/social/AIFeedbackHistoryPage.tsx': 1,
   'pages/social/ClubDashboard.tsx': 1,
   'pages/social/ClubDiscoveryPage.tsx': 1,
   'pages/social/CollectionPage.tsx': 1,
   'pages/social/CommunityFeedPage.tsx': 1,
-  'pages/social/FriendsPage.tsx': 2,
   'pages/social/LeaderboardPage.tsx': 1,
-  'pages/social/SocialHubPage.tsx': 1,
   'pages/utils/CustomConfigPage.tsx': 2,
 };
 

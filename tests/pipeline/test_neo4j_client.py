@@ -185,6 +185,54 @@ def test_sync_media_director_used_when_no_author():
     assert author_calls[0].kwargs["author_name"] == "Miyazaki"
 
 
+# --- sync_media_to_graph : les champs REELS des catalogues ----------------
+
+
+def test_sync_media_reads_genres_tags_and_image_from_the_real_catalogs():
+    """Les catalogues n'ont AUCUN `micro_tags` (0 fiche sur 7 223, mesure le
+    2026-09-12 sur data/processed) : les themes vivent dans `genres` et `tags`,
+    la couverture dans `image`. Le sync ne lisait que `micro_tags` et
+    `image_url` -- meme sur une base vivante, Louvain n'aurait relie les
+    oeuvres que par studio et nomme chaque communaute « Communaute N », faute
+    du moindre attribut `theme:`."""
+    sess = FakeSession()
+    mgr = make_manager(sess)
+    item = {
+        "id": 101922,
+        "title": "Kimetsu no Yaiba",
+        "genres": ["Action", "Fantasy"],
+        "tags": ["Demons", "Swordplay", "Action"],
+        "micro_tags": [],
+        "image": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/bx101922.jpg",
+        "studios": ["ufotable", "ufotable"],
+    }
+    mgr.sync_media_to_graph(item, "Anime")
+
+    tx = sess.executed_writes[0]
+    assert tx.run.call_args_list[0].kwargs["image_url"] == item["image"]
+    themes = [
+        c.kwargs["tag_name"] for c in tx.run.call_args_list if "HAS_THEME" in c.args[0]
+    ]
+    # Genres d'abord (vocabulaire controle, base des noms de communautes), puis
+    # tags, dedoublonnes : « Action » n'est ecrit qu'une fois.
+    assert themes == ["Action", "Fantasy", "Demons", "Swordplay"]
+    studios = [
+        c.kwargs["studio_name"]
+        for c in tx.run.call_args_list
+        if "PRODUCED_BY" in c.args[0]
+    ]
+    assert studios == ["ufotable"]
+
+
+def test_sync_media_explicit_image_url_wins_over_image():
+    sess = FakeSession()
+    mgr = make_manager(sess)
+    mgr.sync_media_to_graph(
+        {"id": 1, "title": "X", "image": "a.jpg", "image_url": "b.jpg"}, "Anime"
+    )
+    assert sess.executed_writes[0].run.call_args_list[0].kwargs["image_url"] == "b.jpg"
+
+
 # --- sync_character_to_graph (_sync_character_tx) ------------------------
 
 

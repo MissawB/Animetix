@@ -102,3 +102,20 @@ class PgVectorStoreAdapter(VectorStorePort):
             logger.warning(f"Cache write failed for '{cache_key}': {e}")
 
         return count
+
+    def get_vector(self, collection_name: str, item_id: str) -> Optional[List[float]]:
+        try:
+            collection = vector_manager.get_collection(collection_name)
+            data = collection.get(ids=[item_id], include=["embeddings"])
+        except Exception as e:
+            logger.exception(
+                f"Vector read failed for '{collection_name}' / '{item_id}': {e}"
+            )
+            raise InfrastructureError(
+                f"La lecture du vecteur « {item_id} » dans « {collection_name} » "
+                f"a échoué : {e}."
+            ) from e
+        embeddings = (data or {}).get("embeddings") or []
+        if not embeddings:
+            return None
+        return list(embeddings[0])

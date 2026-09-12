@@ -398,10 +398,8 @@
     },
     "registerFailed": "Erreur lors de l'inscription.",
     "settings": {
-      "account_status": "Statut du Compte",
       "ai_feedback_history": "Historique des Feedbacks IA",
       "become_sponsor": "Devenir Sponsor →",
-      "boost_active_desc": "Votre boost est actif. Vous profitez d'une expérience sans publicité.",
       "color_aria": "Couleur {{name}}",
       "color_desc": "Personnalisez l'affichage de votre pseudo sur votre profil public.",
       "color_update_error": "Erreur lors de la mise à jour de la couleur.",
@@ -413,14 +411,12 @@
         "sakura_pink": "Rose Sakura",
         "sponsor_gold": "Sponsor Or"
       },
-      "current_status": "Votre Statut Actuel",
       "custom_color": "Couleur Personnalisée",
       "custom_color_aria": "Couleur personnalisée",
       "dev_access": "Accès Développeur (API)",
       "dev_desc": "Gérez vos clés API et accédez à la documentation technique.",
       "dev_terminal": "TERMINAL DÉVELOPPEUR",
       "email_label": "Email",
-      "go_sponsors": "ACCÉDER À L'ESPACE SPONSORS",
       "hex_aria": "Code hexadécimal de la couleur",
       "hex_code": "Code Hex",
       "locked_desc": "Soutenez Animetix dans l'Espace Sponsors pour débloquer le badge exclusif et la couleur de pseudo personnalisée !",
@@ -435,14 +431,15 @@
       "reset": "Réinitialiser",
       "save": "Enregistrer",
       "saving": "Enregistrement...",
-      "standard_desc": "Votre compte est actuellement en mode standard. Pour supprimer les publicités et multiplier votre quota IA par 5, visitez l'Espace Sponsors.",
-      "status_boosted": "Boosté (Sponsorisé)",
-      "status_standard": "Standard (Financé par Pubs)",
       "title_part1": "GESTION DU",
       "title_part2": "COMPTE",
       "username_color": "Couleur du Pseudo",
       "username_label": "Nom d'utilisateur",
-      "view_stats": "Voir mes statistiques"
+      "view_stats": "Voir mes statistiques",
+      "berrix_title": "Vos Berrix",
+      "berrix_balance": "Solde",
+      "berrix_desc": "Les Berrix ne s’achètent pas : un crédit par jour, un peu à chaque présence. Le carnet et les prix sont sur la page Berrix.",
+      "go_berrix": "VOIR MES BERRIX"
     },
     "usage": {
       "api_calls_per_day": "Appels API par Jour",
@@ -503,63 +500,85 @@
     }
   },
   "billing": {
-    "power_station": {
-      "active_desc": "Lancez une recharge d'énergie pour créditer votre portefeuille.",
-      "berrix_system": "Système Berrix",
-      "dont_close_console": "Ne fermez pas la console",
-      "energy_injected": "Énergie injectée : +{{earned}} Bx !",
-      "passive_desc": "Mine des Berrix en arrière-plan pendant que vous naviguez ou jouez.",
-      "recharge_error": "Erreur lors de la recharge.",
-      "start_recharge": "Lancer la recharge",
-      "subtitle": "Gérez vos jetons Berrix (Bx) et suivez vos gains.",
-      "transmission_active": "TRANSMISSION ACTIVE"
-    },
-    "pricing": {
-      "already_donor": "Déjà donateur ?",
-      "boost_active": "BOOST ACTIF",
-      "boost_cta": "ACTIVER LE BOOST",
-      "boost_desc": "Débloquez toutes les fonctionnalités premium : quota IA boosté (x5), création illimitée de clubs de fans et accès au visualiseur de graphe.",
-      "boost_error": "Erreur lors de l'activation du boost.",
-      "boost_feature_1": "Quota IA augmenté (x5)",
-      "boost_feature_2": "Visualiseur de Graphe complet",
-      "boost_feature_3": "Suppression totale des bannières pubs",
-      "boost_success": "Statut Boosté activé avec succès pour 24H !",
-      "boost_title": "Boost Cyber-Nexus",
-      "boosted_desc": "Profitez d'un accès illimité aux clubs et d'un quota x5.",
-      "claim_cta": "Valider mon don & débloquer",
-      "claim_desc": "Récupérez et appliquez instantanément vos cosmétiques en simulant la validation ci-contre.",
-      "cosmetics_unlocked": "COSMÉTIQUES DÉBLOQUÉS !",
-      "current_status": "Votre Statut Actuel",
-      "dev_api_cta": "GÉRER MA CLÉ API",
-      "dev_api_desc": "Pour intégrer le moteur RAG d'Animetix à vos projets. Aucun abonnement requis.",
-      "dev_api_title": "Accès API Développeur",
-      "donation_desc_1": "Aidez-nous à payer les serveurs et les APIs de modèles d'IA ! En guise de remerciement, vous débloquerez un badge exclusif ",
-      "donation_desc_2": " sur votre profil public ainsi que la possibilité de ",
-      "donation_desc_highlight": "personnaliser la couleur de votre pseudo",
-      "donation_error": "Erreur lors de la validation du don.",
-      "donation_success": "Merci pour votre soutien ! Badge Sponsor Or et couleur de pseudo débloqués.",
-      "donation_title": "Financement Participatif (Dons)",
-      "free": "GRATUIT",
-      "kofi_cta": "☕ Soutenir sur Ko-fi",
-      "option_01": "Option 01",
-      "option_02": "Option 02",
-      "patreon_cta": "🎁 Devenir Patron (Patreon)",
-      "recommended": "RECOMMANDÉ",
-      "refill_cta": "RECHARGER MON QUOTA",
-      "refill_desc": "Réinitialisez immédiatement votre compteur de requêtes IA pour la journée. Idéal si vous êtes bloqué au milieu d'une session d'exploration intense.",
-      "refill_error": "Erreur lors de la recharge de quota.",
-      "refill_feature_1": "Remise à zéro instantanée",
-      "refill_feature_2": "Recharge en un clic",
-      "refill_success": "Votre quota quotidien a été rechargé !",
-      "refill_title": "Recharge Quota",
-      "standard_desc": "Quota standard actif. Activez le boost ci-dessous pour passer au niveau supérieur.",
-      "status_boosted": "Statut Boosté",
-      "status_standard": "Statut Standard",
-      "subtitle": "Soutenez le moteur IA et accédez au niveau supérieur",
-      "support_badge": "Soutenir Animetix",
-      "title_part1": "Centre de",
-      "title_part2": "Sponsoring & Boost",
-      "verifying": "Vérification..."
+    "berrix": {
+      "earn": {
+        "daily_done": "+{{n}} Bx, crédités.",
+        "daily_taken": "Déjà pris : {{when}}",
+        "daily_error": "Le crédit n’a pas pu être pris. Réessayez.",
+        "heading": "Comment on en gagne",
+        "daily": "Le crédit du jour",
+        "daily_value": "{{n}} Bx, une fois par {{h}} h",
+        "daily_cta": "Prendre mon crédit",
+        "login": "Connectez-vous pour le prendre",
+        "presence": "La présence",
+        "presence_value": "{{n}} Bx toutes les {{m}} minutes passées sur le site",
+        "presence_on": "Activée",
+        "presence_off": "Désactivée",
+        "presence_next": "prochain crédit dans {{t}}"
+      },
+      "costs": {
+        "vision_clip": "Vision Quest, une analyse",
+        "paradox": "Le Paradoxe, une partie",
+        "vs_battle": "Versus Battle, un combat",
+        "sketchix_score": "Sketchix, une note",
+        "animinator": "Animinator, une partie",
+        "companion": "Compagnon, un message",
+        "agentic_rag": "Recherche IA, une question",
+        "knowledge_graph": "Graphe, une exploration",
+        "manga_clean": "Manga, nettoyage d’une page",
+        "manga_translate": "Manga, traduction d’une page",
+        "manga_voice": "Manga, lecture à voix haute",
+        "vn_script": "Forge, un scénario",
+        "creative_fusion": "Forge, une fusion",
+        "voice_clone": "Voix clonée",
+        "speech_to_speech": "Parole vers parole",
+        "voice_ingest": "Voix, ingestion",
+        "soundscape": "Paysage sonore",
+        "multiverse_synth": "Multivers, une synthèse",
+        "depth_estimation": "Profondeur d’une image",
+        "image_to_3d": "Image vers 3D",
+        "cinematic_3d": "Reconstruction cinématique",
+        "style_transfer": "Transfert de style",
+        "tree_of_thoughts": "Arbre de pensées",
+        "ai_debate": "Débat IA",
+        "cove_oracle": "Oracle de la Crique",
+        "neural_diagnostics": "Diagnostics neuronaux",
+        "counterfactual": "Simulateur contrefactuel",
+        "family_games": "Les jeux à IA",
+        "family_assist": "Compagnon, recherche, graphe",
+        "family_manga": "Lecteur de manga",
+        "family_forge": "Forge et voix",
+        "family_labs": "Labs de création et 3D",
+        "single": "{{n}} Bx",
+        "range": "{{min}} à {{max}} Bx",
+        "heading": "Ce que ça coûte",
+        "lede": "Les jeux de logique et le lecteur ne coûtent rien. Chaque appel à l’IA débite le compte du prix ci-dessous, une fois le résultat rendu — une panne n’est jamais facturée.",
+        "loading": "Lecture des prix…",
+        "error": "Les prix n’ont pas pu être lus. Rechargez la page."
+      },
+      "title": "Les Berrix ne s’achètent pas.",
+      "intro": "Ce sont les crédits qui paient le GPU quand vous appelez l’IA du site. On les gagne en jouant et en étant là ; ils ne coûtent rien et ne valent rien ailleurs.",
+      "balance": "Votre solde :",
+      "ledger": {
+        "heading": "Le carnet",
+        "login": "Connectez-vous",
+        "login_end": "pour voir votre carnet.",
+        "type_daily": "Crédit du jour",
+        "type_presence": "Présence",
+        "type_active": "Recharge (ancien mécanisme)",
+        "type_ai": "Usage de l’IA",
+        "type_refund": "Remboursement",
+        "filter_all": "Tout",
+        "filter_credit": "Crédits",
+        "filter_debit": "Débits",
+        "loading": "Lecture du carnet…",
+        "error": "Le carnet n’a pas pu être lu. Rechargez la page.",
+        "empty": "Aucune ligne pour l’instant.",
+        "caption": "Vos transactions Berrix",
+        "page": "page {{page}} sur {{total}}",
+        "prev": "Précédent",
+        "next": "Suivant"
+      }
     }
   },
   "common": {
@@ -1107,6 +1126,136 @@
         }
       }
     },
+    "sketchix": {
+      "canvas": {
+        "clear": "Effacer",
+        "eraser": "Gomme",
+        "label": "Zone de dessin",
+        "medium": "Trait moyen",
+        "pen": "Crayon",
+        "thick": "Trait épais",
+        "thin": "Trait fin",
+        "tools": "Outils",
+        "undo": "Annuler"
+      },
+      "entry": {
+        "badge": "Sketchix · Dessine, l’IA juge",
+        "beta_note": "Bêta : la note de l'IA est en cours de calibration, elle peut surprendre.",
+        "code_aria": "Code du salon",
+        "code_placeholder": "CODE…",
+        "create_button": "Créer le salon",
+        "create_hint": "Génère un salon avec ces réglages et partage le code : tout le monde dessine le même sujet.",
+        "create_title": "Créer une partie",
+        "hardcore_label": "Hardcore",
+        "hardcore_off": "Désactivé",
+        "hardcore_off_sub": "L'image est montrée telle quelle",
+        "hardcore_on": "Activé",
+        "hardcore_on_sub": "l'image est déformée, l'original est révélé aux résultats",
+        "how_guest_hint": "En mode IA, connecte-toi pour être noté ; en mode gratuit, tout le monde est classé par les votes.",
+        "how_pencil": "chacun le redessine le plus fidèlement possible sur son propre canvas.",
+        "how_pencil_bold": "Le crayon",
+        "how_subject": "— personnage, case de manga ou affiche — apparaît pour tout le monde en même temps, avec le même chrono (30 à 120 s).",
+        "how_subject_bold": "Le sujet",
+        "how_to_title": "Comment jouer",
+        "how_verdict": ": en mode IA, l’IA compare chaque dessin à l’original et le note ; en mode gratuit, les joueurs votent pour le meilleur dessin. Classement de la manche, cumul sur plusieurs manches.",
+        "how_verdict_bold": "Le verdict",
+        "join_button": "Rejoindre",
+        "join_hint": "Saisis le code du salon partagé — ses réglages sont ceux de l’hôte.",
+        "join_title": "Rejoindre une partie",
+        "mode_ai": "IA",
+        "mode_ai_sub": "6 Bx par dessin, connexion requise pour être noté",
+        "mode_free": "Gratuit",
+        "mode_free_sub": "0 Bx, vote entre joueurs",
+        "mode_label": "Mode",
+        "style_character": "Personnage",
+        "style_character_sub": "Un personnage du catalogue",
+        "style_label": "Style",
+        "style_manga": "Mangaka",
+        "style_manga_sub": "Une case de manga, avec un indice",
+        "style_poster": "Affiche",
+        "style_poster_sub": "Une jaquette d'anime",
+        "subtitle": "Un personnage, un chrono, un crayon : l’IA note la ressemblance",
+        "uncalibrated": "La note IA n'est pas encore calibrée pour ce style — mode gratuit disponible."
+      },
+      "errors": {
+        "balance": "Solde Bx insuffisant : dessin non noté.",
+        "closed": "Manche déjà close : dessin non noté.",
+        "duplicate": "Dessin déjà noté.",
+        "no_ai": "Pas de note IA pour ce salon.",
+        "quota": "Quota IA atteint : dessin non noté.",
+        "unavailable": "L'IA est indisponible, dessin non noté."
+      },
+      "filters": {
+        "blur": "Flou",
+        "edges": "Contours",
+        "hue_shift": "Teinte décalée",
+        "invert": "Négatif",
+        "pixelate": "Pixelisé",
+        "posterize": "Postérisé",
+        "swirl": "Vrille",
+        "tiles": "Puzzle"
+      },
+      "lobby": {
+        "difficulty": "Difficulté",
+        "guest": "Invité",
+        "guest_hint": "Ton dessin sera exposé mais pas noté — connecte-toi pour être classé.",
+        "hardcore": "Hardcore",
+        "hardcore_off": "Désactivé",
+        "hardcore_on": "Activé",
+        "host": "Hôte",
+        "member": "Connecté",
+        "mode": "Mode",
+        "mode_ai": "IA",
+        "mode_free": "Gratuit",
+        "name": "Ton pseudo",
+        "ok": "OK",
+        "players": "Joueurs",
+        "rounds": "Manches",
+        "seconds": "Durée",
+        "settings": "Réglages (hôte)",
+        "start": "Lancer la manche",
+        "style": "Style",
+        "style_character": "Personnage",
+        "style_manga": "Mangaka",
+        "style_poster": "Affiche",
+        "you": "Toi"
+      },
+      "reference": {
+        "hint": "Indice",
+        "round": "Manche {{i}} / {{n}}"
+      },
+      "results": {
+        "cumul": "Cumul",
+        "drawing_of": "Dessin de {{name}}",
+        "failed": "Non noté",
+        "filtered_alt": "Image filtrée",
+        "filters": "Filtres",
+        "guest": "Invité",
+        "lobby": "Retour au salon",
+        "next": "Manche suivante",
+        "no_drawing": "Pas de dessin",
+        "original": "Original",
+        "original_alt": "Image d'origine",
+        "recognized": "Reconnu par l’IA — rang {{rank}}",
+        "title": "Verdict de l’IA — {{title}}",
+        "title_free": "Verdict des joueurs — {{title}}",
+        "votes": "{{count}} vote(s)"
+      },
+      "room": {
+        "collecting": "Les dessins arrivent…",
+        "connecting": "Connexion au salon…",
+        "hardcore_hint": "Hardcore : l'image est déformée, devine ce qu'elle cache.",
+        "judging": "L’IA regarde les dessins…",
+        "players": "joueur(s)",
+        "sending": "Envoi du dessin…"
+      },
+      "vote": {
+        "count": "{{n}}/{{m}} ont voté",
+        "mine": "Ton dessin",
+        "title": "Vote pour le meilleur dessin",
+        "yours": "Ton vote"
+      }
+    },
     "codemanga": {
       "categories": {
         "actors": "Acteurs",
@@ -1440,6 +1589,10 @@
           "desc": "Deux équipes, deux espions : décryptez les cartes anime/manga de votre équipe.",
           "difficulty": "Social"
         },
+        "sketchix": {
+          "desc": "Redessine le personnage avant la fin du chrono : l’IA note la ressemblance, entre amis.",
+          "difficulty": "Social · Bêta"
+        },
         "daily": {
           "desc": "Un défi unique chaque jour. Testez vos connaissances et gardez votre série active !",
           "difficulty": "Variable"
@@ -1458,7 +1611,7 @@
           "title": "La Forge"
         },
         "paradox": {
-          "desc": "Résolvez des énigmes temporelles où les chronologies d'anime s'entremêlent.",
+          "desc": "Trois œuvres, un intrus. L'IA rédige l'énigme ; vous désignez celle qui n'a pas ce que les deux autres partagent, puis vous lisez la preuve.",
           "difficulty": "Casse-tête",
           "title": "Le Paradoxe"
         },
@@ -1476,21 +1629,27 @@
         }
       },
       "tagline": "Défiez les algorithmes et gagnez des points de rang dans le multivers d'Animetix.",
-      "view_leaderboard": "VOIR LE LEADERBOARD"
+      "view_leaderboard": "VOIR LE LEADERBOARD",
+      "how_it_works": "Comment marchent les jeux ?"
     },
     "paradox": {
       "auth_required": "CONNEXION REQUISE",
       "eliminate": "ÉLIMINER L'ANOMALIE",
       "insufficient_berrix": "BERRIX INSUFFISANTS",
+      "intruder_was": "L'intrus était",
       "loading": "Ouverture d'une faille temporelle...",
       "login": "Se connecter",
+      "lost_desc": "Ce n'était pas l'anomalie. Elle se cachait ailleurs.",
+      "lost_title": "ANOMALIE INTACTE",
+      "reasoning_label": "Raisonnement",
       "recharge_berrix": "Recharger des Berrix",
       "replay": "REJOUER",
       "reset_flux": "RÉINITIALISER LE FLUX",
+      "scenario_label": "Le paradoxe",
       "select_item": "Sélectionner {{title}}",
       "solved_desc": "Vous avez démasqué l'intrus avec une précision chirurgicale.",
       "solved_title": "ANOMALIE RÉSOLUE !",
-      "subtitle": "Démasquez l'anomalie sémantique",
+      "subtitle": "Trois œuvres, un intrus : désignez-le",
       "unstable_title": "PARADOXE INSTABLE"
     },
     "qui_est_ce": {
@@ -2844,7 +3003,6 @@
     "exploration": "Exploration",
     "explore": "Explorer",
     "forge": "Creative Labs",
-    "friends": "Amis",
     "games": "Jeux",
     "grimoire": "Grimoire",
     "home": "Accueil",
@@ -2934,7 +3092,49 @@
     "error_index_missing": "Cet index n'a pas encore été construit : la recherche n'a pas eu lieu (et ne vous a rien coûté).",
     "error_bad_request": "Requête invalide : cette image ou cette cible n'a pas pu être traitée.",
     "error_failed": "La recherche a échoué. Réessayez plus tard.",
-    "error_network": "Serveur injoignable. Vérifiez votre connexion."
+    "error_network": "Serveur injoignable. Vérifiez votre connexion.",
+    "hub": {
+      "mode_title": "Par titre",
+      "mode_image": "Par image",
+      "mode_question": "Par question",
+      "filter_all": "Tout",
+      "filter_anime": "Anime",
+      "filter_manga": "Manga",
+      "filter_seiyuu": "Seiyuu",
+      "type_seiyuu": "seiyuu",
+      "rating": "note {{n}}",
+      "title": "Cherchez un anime, un manga, une voix.",
+      "intro": "Par titre, c’est gratuit et sans compte. Par image ou par question, il faut un compte et quelques Berrix.",
+      "modes_label": "Manière de chercher",
+      "input_label": "Rechercher",
+      "title_placeholder": "Un titre, un nom…",
+      "question_placeholder": "Une question sur une œuvre, un arc, une relation…",
+      "asking": "Réponse en cours…",
+      "ask": "Demander",
+      "search": "Chercher",
+      "readout": "{{count}} résultats, {{ms}} ms",
+      "title_empty": "Tapez un titre, même approximatif, en japonais, en anglais ou en français.",
+      "searching": "Recherche…",
+      "error": "La recherche a échoué. Réessayez.",
+      "none": "Rien pour « {{q}} ». Essayez le titre original ou anglais.",
+      "image_login": "Connectez-vous",
+      "image_login_end": ": la recherche par image demande un compte et coûte quelques Berrix.",
+      "image_lede": "Une jaquette pour retrouver une œuvre, un portrait pour retrouver un personnage. L’image est comparée aux index du site, puis oubliée.",
+      "image_target": "Ce que montre l’image",
+      "target_work": "une jaquette",
+      "target_character": "un personnage",
+      "image_searching": "Comparaison…",
+      "image_pick": "Choisir une image",
+      "image_input": "Image à comparer",
+      "image_clear": "Retirer",
+      "image_none": "Rien ne ressemble assez à cette image.",
+      "question_login": "Connectez-vous",
+      "question_login_end": ": poser une question au modèle demande un compte et coûte quelques Berrix.",
+      "question_empty": "Le modèle cherche dans ce qu’il sait et sur le web, puis répond en citant ses sources. Une question, une réponse, quelques Berrix.",
+      "readout_one": "1 résultat, {{ms}} ms"
+    },
+    "error_auth": "Connectez-vous : la recherche par image demande un compte et des Berrix.",
+    "error_berrix": "Pas assez de Berrix pour cette recherche."
   },
   "search.expert.auth_error": "Ce mode utilise l'IA (GPU) et coûte des Berrix. Connecte-toi pour lancer une analyse.",
   "search.expert.auth_required": "Connexion requise",
@@ -3044,14 +3244,6 @@
       "title_collection": "COLLECTION",
       "title_my": "MA"
     },
-    "dashboard": {
-      "followers_title": "Mes Abonnés",
-      "following_title": "Mes Abonnements",
-      "no_followers": "Aucun abonné pour le moment.",
-      "no_following": "Vous ne suivez personne pour le moment.",
-      "title": "Espace Communauté",
-      "unfollow": "Désabonner"
-    },
     "debate": {
       "agent_anti_desc": "Agent ANTI : Apporte une contradiction argumentée.",
       "agent_judge_desc": "Agent JUGE : Synthétise et rend le verdict final.",
@@ -3121,21 +3313,6 @@
       "total_returns": "Retours Totaux",
       "vote_instruction": "Utilisez les boutons de vote lors de vos prochaines interactions !",
       "your_request": "Votre Requête / Contexte"
-    },
-    "friends": {
-      "back_to_dashboard": "Retour au Dashboard",
-      "followers": "Abonnés",
-      "followers_count": "Abonnés ({{count}})",
-      "following": "Abonnements",
-      "following_count": "Abonnements ({{count}})",
-      "level_since": "Niveau {{level}} • Depuis {{date}}",
-      "no_followers": "Pas encore d'abonnés.",
-      "no_followers_desc": "Jouez, créez des fusions et grimpez le classement pour attirer des abonnés !",
-      "no_following": "Vous ne suivez personne pour l'instant.",
-      "no_following_desc": "Explorez les profils et commencez à suivre d'autres joueurs !",
-      "subtitle": "Gerez vos abonnements et vos abonnés.",
-      "title_my": "MON",
-      "title_network": "RÉSEAU"
     },
     "leaderboard": {
       "loading": "Chargement du classement...",
@@ -3326,6 +3503,50 @@
         "error": "Le téléchargement a échoué. Réessayez dans un instant."
       },
       "adapter_lead": "Le modèle ajusté avec ces données est public aussi :"
+    },
+    "together": {
+      "places": {
+        "leaderboard": "Le classement",
+        "leaderboard_what": "les meilleurs scores, tous jeux confondus",
+        "clubs": "Les clubs",
+        "clubs_what": "une communauté autour d’un univers, à rejoindre ou à fonder",
+        "feed": "Le fil",
+        "feed_what": "les créations publiées par tout le monde",
+        "achievements": "Les hauts faits",
+        "achievements_what": "ce que vous avez débloqué",
+        "collection": "Ma collection",
+        "collection_what": "vos fusions et vos favoris",
+        "notifications": "Notifications",
+        "notifications_what": "ce qui vous concerne, daté",
+        "heading": "Où l’on se retrouve"
+      },
+      "level": "niveau {{level}}",
+      "title": "Ensemble.",
+      "intro": "Ceux que vous suivez, ceux qui vous suivent, et les endroits où l’on se retrouve.",
+      "find": {
+        "heading": "Trouver quelqu’un",
+        "login_end": "pour chercher un pseudo et suivre quelqu’un.",
+        "label": "Pseudo",
+        "placeholder": "Un pseudo…",
+        "cta": "Chercher",
+        "error": "La recherche a échoué. Réessayez.",
+        "none": "Personne à ce pseudo."
+      },
+      "login": "Connectez-vous",
+      "unfollow": "Ne plus suivre",
+      "follow": "Suivre",
+      "links": {
+        "heading": "Vos liens",
+        "login_end": "pour voir qui vous suivez et qui vous suit.",
+        "loading": "Lecture de vos liens…",
+        "error": "Vos liens n’ont pas pu être lus. Rechargez la page.",
+        "following": "Vous suivez ({{count}})",
+        "no_following": "Personne encore. Cherchez un pseudo ci-dessus, ou jouez un duel.",
+        "followers": "Vous suivent ({{count}})",
+        "no_followers": "Personne encore."
+      },
+      "follow_back": "Suivre en retour",
+      "follows_you": "vous suit"
     }
   },
   "social.dashboard.clubs_desc": "Communautés actives.",
@@ -3539,12 +3760,8 @@
       "description": "Le registre de ce qu’Animetix garde de vous : quelle donnée, pourquoi, combien de temps, qui la voit, et comment refuser la pub ou supprimer le compte."
     },
     "/pricing/": {
-      "title": "Berrix Wallet, votre énergie IA — Animetix",
-      "description": "Les fonctions d'IA tournent aux Berrix, des crédits qui se gagnent en jouant. Consultez votre solde, rechargez, relisez le journal des transactions."
-    },
-    "/sponsors/": {
-      "title": "Soutenir le projet et ses serveurs — Animetix",
-      "description": "Rechargez votre quota d'IA, activez un bonus de 24 h, ou aidez à payer les serveurs sur Ko-fi et Patreon. Rien n'est payant ; un don donne un badge."
+      "title": "Les Berrix ne s’achètent pas — Animetix",
+      "description": "Les crédits qui paient l’IA du site : comment on les gagne (un crédit par jour, la présence), ce que coûte chaque fonction, et votre carnet."
     },
     "/support/": {
       "title": "Vos demandes de support — Animetix",
@@ -3563,8 +3780,8 @@
       "description": "Une carte du monde piquée des endroits qui ont inspiré des scènes d'anime. Cliquez un point : l'œuvre, la ville et le détail du lieu s'affichent."
     },
     "/search/": {
-      "title": "Recherche universelle — Animetix",
-      "description": "Cherchez par titre ou par thème dans tout le catalogue, ou passez en mode expert pour poser une vraie question sur un univers ou un arc narratif."
+      "title": "Cherchez un anime, un manga, une voix — Animetix",
+      "description": "Par titre, gratuit et sans compte. Par image, une jaquette ou un portrait retrouve l’œuvre. Par question, le modèle répond, sources à l’appui."
     },
     "/graph/": {
       "title": "Le graphe des connexions d'une œuvre — Animetix",
@@ -3606,6 +3823,10 @@
       "title": "Code Manga : la grille à décrypter — Animetix",
       "description": "Deux espions lâchent un indice, leur équipe décode la grille sans réveiller le piège. Créez une salle, partagez le code, jouez à plusieurs."
     },
+    "/sketchix/": {
+      "title": "Sketchix : dessine, l’IA juge — Animetix",
+      "description": "Un personnage apparaît, tout le monde le redessine avant la fin du chrono ; l’IA note la ressemblance. Créez un salon, partagez le code."
+    },
     "/emoji/": {
       "title": "Emoji Decode, l'œuvre en emojis — Animetix",
       "description": "Derrière une poignée d'emojis se cache une œuvre. Choisissez le type et la difficulté : les indices vont du plus obscur au plus évident."
@@ -3643,8 +3864,8 @@
       "description": "Un résumé par publication fondatrice : l'idée d'origine d'abord, puis ce qu'elle fait concrètement une fois câblée dans le produit."
     },
     "/guide/archetypes/": {
-      "title": "Guide de l'IA neuro-symbolique — Animetix",
-      "description": "Comment Animetix lit vos goûts : ingestion des métadonnées, stockage hybride SQL, graphe et vecteurs, puis RAG. Le cycle cognitif, étape par étape."
+      "title": "Comment marchent les jeux — Animetix",
+      "description": "Le skyline de Tokyo, une tour par jeu : ce que vous faites, ce que la machine fait, sur quoi ça tourne, ce que ça coûte, et ce qui n’est pas branché."
     },
     "/developer/": {
       "title": "Portail développeur et API REST — Animetix",
@@ -3696,6 +3917,112 @@
       "yes": "Oui",
       "no": "Non",
       "thanks": "Merci, c’est noté."
+    }
+  },
+  "guide": {
+    "games": {
+      "skyline_label": "Le skyline : une tour par jeu",
+      "title": "Comment marchent les jeux.",
+      "intro": "Une tour par jeu. Survolez-en une : ce qu’elle fait s’écrit dans son reflet.",
+      "play": "Jouer",
+      "unwired": {
+        "heading": "Ce qui n’est pas encore branché",
+        "rl": "Un agent par apprentissage par renforcement pour Akinetix existe dans le code, mais il n’est relié à rien : le mode « Expert » joue avec le moteur classique.",
+        "z3": "Le solveur Z3 n’est pas installé sur le serveur : le Paradoxe se prouve par comparaison simple.",
+        "index": "La recherche sémantique sur les textes n’a pas d’index en production ; seules les images et les couvertures en ont un."
+      },
+      "links": {
+        "lead": "Pour jouer :",
+        "hub": "le hub des jeux",
+        "mid": " ; pour ce que l’IA mesure d’elle-même :",
+        "transparency": "la page Transparence"
+      },
+      "terms": {
+        "you": "Vous",
+        "machine": "La machine",
+        "runs": "Tourne sur",
+        "costs": "Coûte"
+      },
+      "common": {
+        "catalog": "le catalogue, sans IA",
+        "free": "rien",
+        "free_no_account": "rien, sans compte",
+        "berrix": "un compte et des Berrix",
+        "gpu": "le modèle du site, sur son GPU"
+      },
+      "expert": {
+        "lede": "Le même moteur qu’Akinetix. Un agent entraîné par renforcement existe dans le code pour ce mode, mais il n’est relié à rien : aujourd’hui, c’est le moteur classique qui joue.",
+        "you": "répondez, comme dans Akinetix",
+        "machine": "le moteur classique, par gain d’information",
+        "runs": "le processeur du serveur"
+      },
+      "akinetix": {
+        "lede": "Vous pensez à une œuvre ou à un personnage ; la machine pose une question à la fois et finit par le nommer. Pas de modèle de langage : à chaque tour, elle choisit parmi les attributs du catalogue la question qui réduit le plus l’incertitude sur les candidats restants — le gain d’information.",
+        "you": "répondez oui, non ou je ne sais pas",
+        "machine": "élimine des candidats et choisit la question qui tranche le mieux",
+        "runs": "le processeur du serveur, sans modèle de langage"
+      },
+      "daily": {
+        "name": "Défi du jour",
+        "lede": "Un secret commun à tous les joueurs du jour. À chaque proposition, le jeu vous dit si vous chauffez : année, studio, genres, première lettre…",
+        "you": "proposez des titres, lisez les indices",
+        "machine": "classe le catalogue par proximité au secret"
+      },
+      "paradox": {
+        "name": "Le Paradoxe",
+        "lede": "Trois œuvres, un intrus. Le modèle extrait des propriétés vrai / faux pour chacune ; une étape de logique cherche celle qui diffère des deux autres ; le modèle rédige l’explication. Quand Z3 est installé il fait la preuve ; sinon une comparaison simple, qui suffit pour trois œuvres.",
+        "you": "désignez l’intrus, puis lisez la preuve",
+        "machine": "extrait des faits, isole la différence, l’explique",
+        "runs": "le modèle du site sur son GPU, plus la logique"
+      },
+      "duel": {
+        "lede": "Deux joueurs, un titre secret, un code de salle à partager. Le premier qui le trouve gagne.",
+        "you": "invitez, puis devinez plus vite que l’autre",
+        "machine": "tient la salle et le secret",
+        "costs": "rien, avec un compte"
+      },
+      "versus": {
+        "lede": "Deux personnages face à face ; le modèle raconte l’affrontement et désigne un vainqueur. Les combats publics se lisent et s’aiment dans l’arène.",
+        "you": "choisissez deux personnages",
+        "machine": "raconte le combat"
+      },
+      "forge": {
+        "name": "La Forge",
+        "lede": "Deux univers, un visual novel. Le modèle écrit le scénario, FLUX.1-schnell dessine les images, XTTS-v2 prête les voix. Les fusions publiées vont dans le Théâtre, visible par tout le monde.",
+        "you": "choisissez deux œuvres, puis publiez ou non",
+        "machine": "écrit, dessine, fait parler",
+        "runs": "le GPU du site : langage, image et voix"
+      },
+      "vision": {
+        "lede": "Une image du catalogue, un titre à trouver. Un modèle image-texte (CLIP) mesure à quel point votre proposition colle à l’image et vous rend un score : plus il monte, plus vous approchez.",
+        "you": "proposez des titres",
+        "machine": "compare votre texte à l’image",
+        "runs": "CLIP, sur le GPU du site",
+        "costs": "des Berrix par analyse"
+      },
+      "blindtest": {
+        "lede": "Un extrait, quelques essais — six en facile, un seul en impossible — et la pochette révélée à la fin.",
+        "you": "reconnaissez l’extrait",
+        "machine": "compte les essais, révèle la réponse"
+      },
+      "codemanga": {
+        "lede": "Codenames avec des œuvres et des personnages : neuf cartes contre huit, un maître-mot par équipe. La difficulté règle jusqu’où le jeu va chercher dans le catalogue.",
+        "you": "donnez ou devinez des indices",
+        "machine": "tire les cartes et arbitre",
+        "runs": "le catalogue, en temps réel"
+      },
+      "undercover": {
+        "lede": "Un jeu de bluff en salle : chacun reçoit un mot, l’imposteur en reçoit un autre. On décrit, on écoute, on vote.",
+        "you": "décrivez, écoutez, votez",
+        "machine": "distribue les mots et tient la salle",
+        "runs": "le catalogue, en temps réel"
+      },
+      "emoji": {
+        "lede": "Les emojis d’un titre sont calculés à l’avance, hors ligne, à partir de ses mots importants, puis révélés un par un.",
+        "you": "devinez l’œuvre",
+        "machine": "révèle un emoji à la fois",
+        "runs": "le catalogue ; rien n’est généré pendant la partie"
+      }
     }
   }
 }

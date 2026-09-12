@@ -51,6 +51,23 @@ ALLOWED_RELATIONSHIPS = {
 }
 
 
+def _unique(values) -> list:
+    """Dédoublonne en gardant l'ordre ; ignore les valeurs vides et non textuelles.
+
+    Les catalogues répètent des entrées (`studios: ["ufotable", "ufotable"]`), et
+    un même thème peut être à la fois genre et tag : chaque doublon coûtait un
+    aller-retour MERGE pour rien.
+    """
+    seen: set = set()
+    out: list = []
+    for v in values:
+        if not isinstance(v, str) or not v.strip() or v in seen:
+            continue
+        seen.add(v)
+        out.append(v)
+    return out
+
+
 class Neo4jManager(GraphDatabasePort):
     def __init__(self, uri=None, user=None, password=None):
         self._driver = None
@@ -230,15 +247,32 @@ class Neo4jManager(GraphDatabasePort):
             popularity=clean_item.get("popularity"),
             title_english=clean_item.get("title_english"),
             title_native=clean_item.get("title_native"),
-            image_url=clean_item.get("image_url"),
+            # Les catalogues nomment la couverture `image` ; `image_url` n'existe
+            # que dans les fiches enrichies. Sans ce repli, la carte du monde
+            # affichait des vignettes vides pour chaque œuvre.
+            image_url=clean_item.get("image_url") or clean_item.get("image"),
         )
-        for studio_name in clean_item.get("studios", []):
+        for studio_name in _unique(clean_item.get("studios") or []):
             tx.run(
                 "MATCH (m:Media {id: $id}) MERGE (s:Studio {name: $studio_name}) MERGE (m)-[:PRODUCED_BY]->(s)",
                 id=str(clean_item["id"]),
                 studio_name=studio_name,
             )
-        for tag in clean_item.get("micro_tags", []):
+        # Thèmes = genres AniList (vocabulaire contrôlé, base des noms de
+        # communautés du partitionneur) + tags + `micro_tags`. Mesuré le
+        # 2026-09-12 sur data/processed : `micro_tags` est vide sur les 7 223
+        # fiches, `genres` et `tags` sont remplis sur presque toutes. Ne lire
+        # que `micro_tags` aurait donné un graphe sans un seul HAS_THEME, donc
+        # des communautés Louvain reliées par studio seulement et nommées
+        # « Communauté N ».
+        themes = _unique(
+            [
+                *(clean_item.get("genres") or []),
+                *(clean_item.get("tags") or []),
+                *(clean_item.get("micro_tags") or []),
+            ]
+        )
+        for tag in themes:
             tx.run(
                 "MATCH (m:Media {id: $id}) MERGE (t:MicroTag {name: $tag_name}) MERGE (m)-[:HAS_THEME]->(t)",
                 id=str(clean_item["id"]),

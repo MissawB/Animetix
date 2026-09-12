@@ -185,6 +185,7 @@ ROUTE_SCOPES = {
     "animetix.api.forge_vn.ForgeVNView": "gpu",
     "animetix.api.games.archetypist.ArchetypistStartFusionView": "gpu",
     "animetix.api.games.paradox.ParadoxGameStartView": "gpu",
+    "animetix.api.games.sketchix.SketchixScoreView": "gpu",
     "animetix.api.core.media.MediaSearchView": "gpu",
     "animetix.api.games.animinator.AniminatorAskView": "llm_turn",
     "animetix.api.companion.CompanionInteractView": "llm_turn",

@@ -6,6 +6,16 @@ import { useToastStore } from '../../store/toastStore';
 // Mock the toast store
 vi.mock('../../store/toastStore');
 
+// Le jeton Firebase du sous-protocole : anonyme par défaut, un jeton quand
+// un test le demande. L'ouverture du socket devient asynchrone (une
+// microtâche) : les tests attendent `opened()` avant de lire l'instance.
+let subprotocols: string[] | undefined;
+vi.mock('../../utils/wsAuth', () => ({ wsSubprotocols: () => Promise.resolve(subprotocols) }));
+const opened = () =>
+  act(async () => {
+    await Promise.resolve();
+  });
+
 const mockAddToast = vi.fn();
 
 // Mock WebSocket class
@@ -25,8 +35,11 @@ class MockWebSocket {
   static CLOSING = 2;
   static CLOSED = 3;
 
-  constructor(url: string) {
+  protocols: string[] | undefined;
+
+  constructor(url: string, protocols?: string[]) {
     this.url = url;
+    this.protocols = protocols;
     this.readyState = 0;
     MockWebSocket.instances.push(this);
   }
@@ -55,6 +68,7 @@ describe('useSocket', () => {
   beforeEach(() => {
     originalWebSocket = global.WebSocket;
     global.WebSocket = MockWebSocket as unknown as typeof global.WebSocket;
+    subprotocols = undefined;
     MockWebSocket.instances = [];
     (useToastStore as unknown as Mock).mockReturnValue({ addToast: mockAddToast });
     mockAddToast.mockClear();
@@ -67,7 +81,7 @@ describe('useSocket', () => {
     vi.restoreAllMocks();
   });
 
-  it('does not connect if roomCode is not provided', () => {
+  it('does not connect if roomCode is not provided', async () => {
     const { result } = renderHook(() => useSocket(undefined, 'undercover'));
     expect(result.current.connected).toBe(false);
     expect(MockWebSocket.instances.length).toBe(0);
@@ -75,6 +89,7 @@ describe('useSocket', () => {
 
   it('connects to WebSocket and initializes successfully', async () => {
     const { result } = renderHook(() => useSocket('room-1', 'undercover'));
+    await opened();
 
     expect(MockWebSocket.instances.length).toBe(1);
     const socket = MockWebSocket.instances[0];
@@ -89,12 +104,13 @@ describe('useSocket', () => {
     expect(result.current.connected).toBe(true);
     expect(result.current.reconnecting).toBe(false);
     expect(socket.send).toHaveBeenCalledWith(
-      JSON.stringify({ type: 'action', action: 'sync_state' })
+      JSON.stringify({ type: 'action', action: 'sync_state' }),
     );
   });
 
   it('receives game state updates', async () => {
     const { result } = renderHook(() => useSocket('room-1', 'undercover'));
+    await opened();
     const socket = MockWebSocket.instances[0];
 
     act(() => {
@@ -111,6 +127,7 @@ describe('useSocket', () => {
 
   it('receives chat messages', async () => {
     const { result } = renderHook(() => useSocket('room-1', 'undercover'));
+    await opened();
     const socket = MockWebSocket.instances[0];
 
     act(() => {
@@ -127,6 +144,7 @@ describe('useSocket', () => {
 
   it('sends action messages immediately when connected', async () => {
     const { result } = renderHook(() => useSocket('room-1', 'undercover'));
+    await opened();
     const socket = MockWebSocket.instances[0];
 
     act(() => {
@@ -138,12 +156,13 @@ describe('useSocket', () => {
     });
 
     expect(socket.send).toHaveBeenCalledWith(
-      JSON.stringify({ type: 'action', action: 'submit_word', word: 'apple' })
+      JSON.stringify({ type: 'action', action: 'submit_word', word: 'apple' }),
     );
   });
 
   it('queues messages when not connected and flushes them on open', async () => {
     const { result } = renderHook(() => useSocket('room-1', 'undercover'));
+    await opened();
     const socket = MockWebSocket.instances[0];
 
     act(() => {
@@ -151,7 +170,7 @@ describe('useSocket', () => {
     });
 
     expect(socket.send).not.toHaveBeenCalledWith(
-      JSON.stringify({ type: 'action', action: 'submit_word', word: 'banana' })
+      JSON.stringify({ type: 'action', action: 'submit_word', word: 'banana' }),
     );
 
     act(() => {
@@ -159,12 +178,13 @@ describe('useSocket', () => {
     });
 
     expect(socket.send).toHaveBeenCalledWith(
-      JSON.stringify({ type: 'action', action: 'submit_word', word: 'banana' })
+      JSON.stringify({ type: 'action', action: 'submit_word', word: 'banana' }),
     );
   });
 
-  it('handles clean up and closes the connection on unmount', () => {
+  it('handles clean up and closes the connection on unmount', async () => {
     const { unmount } = renderHook(() => useSocket('room-1', 'undercover'));
+    await opened();
     const socket = MockWebSocket.instances[0];
 
     unmount();
@@ -174,6 +194,7 @@ describe('useSocket', () => {
 
   it('reconnects when connection is lost', async () => {
     const { result } = renderHook(() => useSocket('room-1', 'undercover'));
+    await opened();
     const socket = MockWebSocket.instances[0];
 
     act(() => {
@@ -189,13 +210,14 @@ describe('useSocket', () => {
     expect(result.current.reconnecting).toBe(true);
     expect(mockAddToast).toHaveBeenCalledWith(
       'Connexion perdue. Tentative de reconnexion...',
-      'info'
+      'info',
     );
 
     // Reconnection is scheduled (exponential delay: 1000 * 2^0 = 1000ms)
     act(() => {
       vi.advanceTimersByTime(1000);
     });
+    await opened();
 
     // A new WebSocket instance should be created for reconnection
     expect(MockWebSocket.instances.length).toBe(2);
@@ -207,10 +229,28 @@ describe('useSocket', () => {
 
     expect(result.current.connected).toBe(true);
     expect(result.current.reconnecting).toBe(false);
-    expect(mockAddToast).toHaveBeenCalledWith(
-      'Connexion rétablie !',
-      'success'
-    );
+    expect(mockAddToast).toHaveBeenCalledWith('Connexion rétablie !', 'success');
+  });
+
+  it('connecté : propose le sous-protocole bearer avec le jeton, hors de l’URL', async () => {
+    subprotocols = ['bearer', 'id-token'];
+    renderHook(() => useSocket('room-1', 'sketchix'));
+    await opened();
+    const socket = MockWebSocket.instances[0];
+    expect(socket.protocols).toEqual(['bearer', 'id-token']);
+    expect(socket.url).not.toContain('id-token');
+  });
+
+  it('anonyme : aucun sous-protocole', async () => {
+    renderHook(() => useSocket('room-1', 'sketchix'));
+    await opened();
+    expect(MockWebSocket.instances[0].protocols).toBeUndefined();
+  });
+
+  it('démonté avant l’arrivée du jeton : aucun socket orphelin', async () => {
+    const { unmount } = renderHook(() => useSocket('room-1', 'sketchix'));
+    unmount();
+    await opened();
+    expect(MockWebSocket.instances).toHaveLength(0);
   });
 });
-

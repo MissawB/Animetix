@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Send, Hash } from 'lucide-react';
 import { useAuthStore } from '../../../store/authStore';
 import { logger } from '../../../utils/logger';
+import { wsSubprotocols } from '../../../utils/wsAuth';
 
 interface Message {
   id: string;
@@ -47,14 +48,18 @@ const ClubChat: React.FC<ClubChatProps> = ({ clubId, clubName }) => {
     let reconnectTimeoutId: ReturnType<typeof setTimeout> | null = null;
     let isMounted = true;
 
-    const connectWebSocket = () => {
+    const connectWebSocket = async () => {
       if (!isMounted) return;
 
       const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
       const socketUrl = `${wsProtocol}//${window.location.host}/ws/club/${clubId}/`;
 
       logger.log(`Connecting to club chat WebSocket: ${socketUrl}`);
-      ws = new WebSocket(socketUrl);
+      // Le jeton Firebase part en sous-protocole (jamais dans l'URL) : c'est
+      // ainsi que le serveur reconnaît le membre.
+      const protocols = await wsSubprotocols();
+      if (!isMounted) return;
+      ws = protocols ? new WebSocket(socketUrl, protocols) : new WebSocket(socketUrl);
       socketRef.current = ws;
 
       ws.onopen = () => {
@@ -69,7 +74,7 @@ const ClubChat: React.FC<ClubChatProps> = ({ clubId, clubName }) => {
           // Only reconnect if the socket reference wasn't updated/closed intentionally
           if (socketRef.current === ws) {
             logger.log('WebSocket disconnected. Reconnecting in 3 seconds...');
-            reconnectTimeoutId = setTimeout(connectWebSocket, 3000);
+            reconnectTimeoutId = setTimeout(() => void connectWebSocket(), 3000);
           }
         }
       };
@@ -103,7 +108,7 @@ const ClubChat: React.FC<ClubChatProps> = ({ clubId, clubName }) => {
       };
     };
 
-    connectWebSocket();
+    void connectWebSocket();
 
     return () => {
       isMounted = false;

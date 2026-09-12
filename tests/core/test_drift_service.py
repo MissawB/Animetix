@@ -17,6 +17,9 @@ class _FakeVectorStore(VectorStorePort):
     def get_collection_count(self, collection_name):
         return len(self._embeddings)
 
+    def get_vector(self, collection_name, item_id):
+        return None
+
 
 class _FakeStore:
     """Store de baselines en mémoire (API load/save du store DB)."""

@@ -15,6 +15,7 @@ import {
   ShieldCheck,
   Search,
   Swords,
+  PenTool,
 } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 import { AnimatedPage } from '../../components/ui/AnimatedPage';
@@ -115,7 +116,7 @@ const GamesHubPage: React.FC = () => {
       title: t('games.hub.list.paradox.title', 'Le Paradoxe'),
       desc: t(
         'games.hub.list.paradox.desc',
-        "Résolvez des énigmes temporelles où les chronologies d'anime s'entremêlent.",
+        "Trois œuvres, un intrus. L'IA rédige l'énigme ; vous désignez celle qui n'a pas ce que les deux autres partagent, puis vous lisez la preuve.",
       ),
       icon: Ghost,
       path: '/paradox/',
@@ -142,6 +143,17 @@ const GamesHubPage: React.FC = () => {
       icon: ShieldCheck,
       path: '/undercover/',
       difficulty: t('games.hub.list.undercover.difficulty', 'Social'),
+      reward: '300 XP',
+    },
+    {
+      title: 'Sketchix',
+      desc: t(
+        'games.hub.list.sketchix.desc',
+        'Redessine le personnage avant la fin du chrono : l’IA note la ressemblance, entre amis.',
+      ),
+      icon: PenTool,
+      path: '/sketchix/',
+      difficulty: t('games.hub.list.sketchix.difficulty', 'Social · Bêta'),
       reward: '300 XP',
     },
     {
@@ -264,6 +276,16 @@ const GamesHubPage: React.FC = () => {
               {t('games.hub.view_leaderboard', 'VOIR LE LEADERBOARD')}
             </Button>
           </div>
+
+          {/* La page « comment marchent les jeux » n'était reliée à rien. */}
+          <p className="mt-8 text-[15px] text-surface-muted">
+            <Link
+              to="/guide/archetypes/"
+              className="text-accent-ink underline underline-offset-4 decoration-1"
+            >
+              {t('games.hub.how_it_works', 'Comment marchent les jeux ?')}
+            </Link>
+          </p>
         </div>
       </div>
     </AnimatedPage>

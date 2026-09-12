@@ -1,297 +1,259 @@
 import React from 'react';
-import {
-  Brain,
-  Network,
-  Cpu,
-  Layers,
-  Fingerprint,
-  Scale,
-  Activity,
-  Search,
-  Database,
-  CheckCircle2,
-  ArrowLeft,
-  Sparkles,
-  Gamepad2,
-} from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { AnimatedPage } from '../../components/ui/AnimatedPage';
+import { Backdrop, GROUND, SKY_W, Silhouette } from './guide/TokyoSkyline';
+import { buildTowers } from './guide/gameTowers';
+
+/**
+ * « Comment marchent les jeux » — le skyline de Tokyo, une tour par jeu.
+ *
+ * Douze silhouettes dessinées à l'encre, posées sur l'eau de la baie. Survoler,
+ * toucher ou tabuler jusqu'à une tour l'allume ; sa fiche — ce que vous faites,
+ * ce que la machine fait, sur quoi ça tourne, ce que ça coûte — apparaît dans
+ * le reflet, sous la ligne d'eau. Chaque ligne vient du code :
+ *   - Akinetix / Expert : moteur classique par gain d'information, CPU, gratuit
+ *     (`api/games/akinetix.py` ; `akinetix_rl.py` sert le MÊME moteur) ;
+ *   - le Paradoxe : LLM + logique (Z3 absent en prod → comparaison simple) ;
+ *   - la Forge : LLM + FLUX.1-schnell + XTTS-v2 ;
+ *   - Vision Quest : CLIP compare votre proposition à l'image, en Berrix ;
+ *   - Versus Battle : le modèle raconte le combat, en Berrix ;
+ *   - Blindtest, Emoji, Défi du jour, Duel, Code Manga, Undercover : le
+ *     catalogue et de la logique, sans IA (emojis calculés hors ligne).
+ * Rien n'ondule sous `prefers-reduced-motion`.
+ */
+
+const prose = 'text-[17px] leading-[1.65] text-surface-text max-w-[62ch]';
+const sectionTitle =
+  'font-manga font-black italic uppercase tracking-tight text-xl md:text-2xl text-surface-text';
+const inlineLink = 'text-accent-ink underline underline-offset-4 decoration-1';
 
 const ArchetypeGuidePage: React.FC = () => {
+  const { t } = useTranslation();
+  const [active, setActive] = React.useState('akinetix');
+  const [still] = React.useState(() =>
+    Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches),
+  );
+
+  const towers = buildTowers(t);
+
+  const current = towers.find((tw) => tw.key === active) ?? towers[1];
+  const ink = 'rgb(var(--color-text))';
+  const paper = 'rgb(var(--color-bg))';
+  const shu = 'rgb(var(--color-accent-ink))';
+  const glow = 'rgb(var(--color-warning-ink))';
+
+  const skyline = (interactive: boolean) => (
+    <svg
+      viewBox={`0 0 ${SKY_W} ${GROUND}`}
+      className="block h-auto w-full min-w-[900px]"
+      role={interactive ? 'group' : undefined}
+      aria-label={
+        interactive ? t('guide.games.skyline_label', 'Le skyline : une tour par jeu') : undefined
+      }
+      aria-hidden={interactive ? undefined : true}
+    >
+      <defs>
+        <pattern id="guide-grid" width="8" height="10" patternUnits="userSpaceOnUse">
+          <rect x="2" y="2" width="3" height="4" fill={ink} />
+        </pattern>
+        <pattern id="guide-windows" width="8" height="10" patternUnits="userSpaceOnUse">
+          <rect x="2" y="2" width="3" height="4" fill={glow} />
+        </pattern>
+      </defs>
+      <Backdrop ink={ink} paper={paper} />
+      {towers.map((tw) =>
+        interactive ? (
+          <g
+            key={tw.key}
+            role="button"
+            tabIndex={0}
+            aria-label={tw.name}
+            aria-pressed={active === tw.key}
+            className="cursor-pointer outline-none"
+            onMouseEnter={() => setActive(tw.key)}
+            onFocus={() => setActive(tw.key)}
+            onClick={() => setActive(tw.key)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                setActive(tw.key);
+              }
+            }}
+            style={{ opacity: active === tw.key ? 1 : 0.82 }}
+          >
+            <Silhouette tower={tw} lit={active === tw.key} ink={ink} paper={paper} shu={shu} />
+          </g>
+        ) : (
+          <g key={tw.key} style={{ opacity: active === tw.key ? 1 : 0.5 }}>
+            <Silhouette tower={tw} lit={active === tw.key} ink={ink} paper={paper} shu={shu} />
+          </g>
+        ),
+      )}
+      <line
+        x1="0"
+        y1={GROUND - 0.75}
+        x2={SKY_W}
+        y2={GROUND - 0.75}
+        stroke={ink}
+        strokeWidth="1.5"
+      />
+    </svg>
+  );
+
   return (
     <AnimatedPage>
-      <div className="min-h-screen bg-surface-bg text-surface-text overflow-hidden">
-        {/* Hero Section */}
-        <section className="relative pt-32 pb-24 px-6 text-center border-b border-surface-text/10">
-          <div
-            className="explore-halftone pointer-events-none absolute inset-x-0 top-0 h-72"
-            aria-hidden
-          />
-          <div className="max-w-4xl mx-auto relative z-10">
-            <Link
-              to="/explore/"
-              className="inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-surface-muted hover:text-surface-text transition-colors mb-12 no-underline group"
-            >
-              <ArrowLeft className="w-3 h-3 group-hover:-translate-x-1 transition-transform" />{' '}
-              Retour au Nexus
-            </Link>
-
-            <div className="inline-flex items-center gap-3 px-3 py-1.5 rounded-full border border-shu/25 bg-shu/10 text-accent-ink text-[10px] font-black uppercase tracking-[0.3em] mb-10">
-              <Brain className="w-4 h-4" /> Guide Scientifique du Nexus
-            </div>
-
-            <div className="mb-8 flex items-center justify-center gap-3">
-              <span className="explore-stamp -rotate-2" aria-hidden>
+      <div className="min-h-[calc(100vh-64px)] bg-surface-bg text-surface-text">
+        <div className="max-w-5xl mx-auto px-6 pt-14 md:pt-20">
+          <header className="mb-10">
+            <div className="flex items-start gap-4">
+              <span className="explore-stamp -rotate-2 mt-2 shrink-0" aria-hidden>
                 型
               </span>
+              <h1 className="font-manga font-black italic uppercase tracking-tighter text-4xl md:text-5xl lg:text-6xl leading-[0.95] max-w-[18ch] text-surface-text">
+                {t('guide.games.title', 'Comment marchent les jeux.')}
+              </h1>
             </div>
-            <h1 className="text-6xl md:text-8xl font-black italic font-manga tracking-tighter uppercase mb-8 leading-none">
-              L'INTELLIGENCE <br />
-              <span className="text-accent-ink">NEURO-SYMBOLIQUE</span>
-            </h1>
+            <p
+              className={`mt-6 ${prose} text-lg md:text-xl leading-[1.55] text-surface-muted font-medium`}
+            >
+              {t(
+                'guide.games.intro',
+                'Une tour par jeu. Survolez-en une : ce qu’elle fait s’écrit dans son reflet.',
+              )}
+            </p>
+          </header>
+        </div>
 
-            <p className="text-lg md:text-xl text-surface-muted font-bold uppercase tracking-widest leading-relaxed max-w-3xl mx-auto italic">
-              Découvrez la technologie qui permet à Animetix de comprendre vos goûts, de résoudre
-              des paradoxes et de fusionner des univers.
+        {/* Le panorama, pleine largeur : le skyline, l'eau, le reflet et la fiche. */}
+        <div className="overflow-x-auto">{skyline(true)}</div>
+
+        <div
+          className="relative overflow-hidden md:min-h-[34rem]"
+          style={{
+            background:
+              'linear-gradient(to bottom, rgb(var(--color-text) / 0.10), rgb(var(--color-text) / 0.03) 45%, transparent)',
+          }}
+        >
+          {/* Le reflet : le même skyline, renversé, estompé, qui ondule. */}
+          <div
+            aria-hidden
+            className={`pointer-events-none hidden overflow-hidden md:block ${still ? '' : 'guide-ripple'}`}
+            style={{
+              transform: 'scaleY(-1)',
+              transformOrigin: 'center',
+              opacity: 0.22,
+              filter: 'blur(1px)',
+              // Le masque vit dans le repère local, donc renversé avec lui :
+              // « vers le haut » = opaque à la ligne d'eau, effacé vers le bas.
+              maskImage: 'linear-gradient(to top, black, transparent 90%)',
+              WebkitMaskImage: 'linear-gradient(to top, black, transparent 90%)',
+            }}
+          >
+            {skyline(false)}
+          </div>
+
+          {/* La fiche du jeu, à l'endroit, posée sur l'eau. */}
+          <div className="relative md:absolute md:inset-x-0 md:top-8">
+            <div className="max-w-5xl mx-auto px-6 py-6">
+              <section
+                aria-live="polite"
+                className="max-w-[48ch] px-4 py-4 [text-shadow:0_1px_0_rgb(var(--color-bg))]"
+                style={{
+                  background:
+                    'radial-gradient(ellipse 80% 100% at 35% 50%, rgb(var(--color-bg) / 0.78), rgb(var(--color-bg) / 0.35) 55%, transparent 80%)',
+                }}
+              >
+                <div className="flex items-start gap-3">
+                  <span className="explore-stamp -rotate-2 mt-0.5 shrink-0" aria-hidden>
+                    {current.stamp}
+                  </span>
+                  <h2 className={sectionTitle}>
+                    <Link to={current.to} className="no-underline hover:text-accent-ink">
+                      {current.name}
+                    </Link>
+                  </h2>
+                </div>
+                <p className="mt-3 text-[15px] leading-[1.6] text-surface-text">{current.lede}</p>
+                <dl className="mt-4 border-t-2 border-surface-text text-[14px] leading-snug">
+                  {current.rows.map((row) => (
+                    <div
+                      key={row.term}
+                      className="flex items-baseline justify-between gap-6 border-b border-dotted border-surface-text/40 py-2"
+                    >
+                      <dt className="shrink-0 text-surface-muted">{row.term}</dt>
+                      <dd className="text-right text-surface-text">{row.detail}</dd>
+                    </div>
+                  ))}
+                </dl>
+                <p className="mt-4 text-[15px]">
+                  <Link to={current.to} className={inlineLink}>
+                    {t('guide.games.play', 'Jouer')}
+                  </Link>
+                </p>
+              </section>
+            </div>
+          </div>
+        </div>
+
+        <div className="max-w-5xl mx-auto px-6 pb-20 pt-10 md:pt-16">
+          <div className="space-y-14">
+            <section aria-labelledby="game-unwired">
+              <h2 id="game-unwired" className={sectionTitle}>
+                {t('guide.games.unwired.heading', 'Ce qui n’est pas encore branché')}
+              </h2>
+              <ul className={`mt-4 ${prose} list-disc space-y-3 pl-5`}>
+                <li>
+                  {t(
+                    'guide.games.unwired.rl',
+                    'Un agent par apprentissage par renforcement pour Akinetix existe dans le code, mais il n’est relié à rien : le mode « Expert » joue avec le moteur classique.',
+                  )}
+                </li>
+                <li>
+                  {t(
+                    'guide.games.unwired.z3',
+                    'Le solveur Z3 n’est pas installé sur le serveur : le Paradoxe se prouve par comparaison simple.',
+                  )}
+                </li>
+                <li>
+                  {t(
+                    'guide.games.unwired.index',
+                    'La recherche sémantique sur les textes n’a pas d’index en production ; seules les images et les couvertures en ont un.',
+                  )}
+                </li>
+              </ul>
+            </section>
+
+            <p className={`${prose} text-[15px] text-surface-muted`}>
+              {t('guide.games.links.lead', 'Pour jouer :')}{' '}
+              <Link to="/games/hub/" className={inlineLink}>
+                {t('guide.games.links.hub', 'le hub des jeux')}
+              </Link>
+              {t('guide.games.links.mid', ' ; pour ce que l’IA mesure d’elle-même :')}{' '}
+              <Link to="/social/transparency/" className={inlineLink}>
+                {t('guide.games.links.transparency', 'la page Transparence')}
+              </Link>
+              .
             </p>
           </div>
-        </section>
-
-        <main className="max-w-6xl mx-auto px-6 py-24 space-y-40">
-          {/* The Core Concept */}
-          <section className="grid grid-cols-1 lg:grid-cols-2 gap-20 items-center">
-            <div className="space-y-8">
-              <h2 className="text-4xl font-black italic uppercase font-manga tracking-tight flex items-center gap-4">
-                <Layers className="w-10 h-10 text-accent-ink" /> Le Cycle Cognitif
-              </h2>
-              <p className="text-lg text-surface-muted leading-relaxed font-medium italic">
-                Contrairement aux IA classiques qui se contentent de prédire le mot suivant,
-                Animetix utilise un
-                <span className="text-surface-text"> cycle cognitif en 6 phases</span>. C'est
-                l'alliance entre la force brute du Deep Learning et la rigueur de la logique
-                mathématique.
-              </p>
-              <div className="space-y-4">
-                <StepItem
-                  index="01"
-                  title="Ingestion Multimodale"
-                  desc="Scraping temps réel des métadonnées (MAL, IGDB, TV Tropes)."
-                />
-                <StepItem
-                  index="02"
-                  title="Stockage Hybride"
-                  desc="Combinaison SQL, Graphes Neo4j et Bases Vectorielles."
-                />
-                <StepItem
-                  index="03"
-                  title="RAG Augmenté"
-                  desc="Recherche sémantique via Jina-v3 et Matryoshka Embeddings."
-                />
-              </div>
-            </div>
-            <div className="relative">
-              <div className="relative rounded-2xl border border-surface-text/10 bg-surface-card p-8 sm:p-12">
-                <div className="grid grid-cols-2 gap-8">
-                  <div className="p-6 rounded-2xl bg-surface-bg border border-surface-text/10 text-center">
-                    <Cpu className="w-12 h-12 text-warning-ink mx-auto mb-4" />
-                    <h4 className="text-xs font-black uppercase tracking-widest">Neural</h4>
-                    <p className="text-[10px] text-surface-muted mt-2">Intuition & Créativité</p>
-                  </div>
-                  <div className="p-6 rounded-2xl bg-surface-bg border border-surface-text/10 text-center">
-                    <Scale className="w-12 h-12 text-info-ink mx-auto mb-4" />
-                    <h4 className="text-xs font-black uppercase tracking-widest">Symbolic</h4>
-                    <p className="text-[10px] text-surface-muted mt-2">Logique & Preuve</p>
-                  </div>
-                  <div className="col-span-2 p-8 rounded-2xl border border-shu/25 bg-shu/[0.06] text-center">
-                    <h4 className="text-xl font-black italic uppercase tracking-widest mb-2 font-manga">
-                      NEURO-SYMBOLIQUE
-                    </h4>
-                    <p className="text-xs font-bold text-surface-muted uppercase">
-                      La fusion parfaite pour l'Analyse Otaku
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </section>
-
-          {/* Logical Profiling */}
-          <section className="text-center space-y-16">
-            <div className="max-w-3xl mx-auto space-y-6">
-              <h2 className="text-5xl md:text-6xl font-black italic uppercase font-manga tracking-tighter">
-                PROFILAGE <span className="text-accent-ink">LOGIQUE</span>
-              </h2>
-              <p className="text-surface-muted font-bold uppercase tracking-widest leading-relaxed">
-                Animetix ne se contente pas de vous recommander des titres similaires. Il
-                déconstruit vos interactions pour extraire des "engrammes" cognitifs.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-left">
-              <div className="rounded-2xl border border-surface-text/10 bg-surface-card p-8 sm:p-10 hover:border-shu/40 transition-colors group">
-                <Fingerprint className="w-12 h-12 text-accent-ink mb-8 group-hover:scale-110 transition-transform" />
-                <h3 className="text-2xl font-black italic uppercase mb-4 tracking-tight font-manga">
-                  Archétype Nexus
-                </h3>
-                <p className="text-sm text-surface-muted leading-relaxed font-medium italic">
-                  Analyse de votre comportement de jeu (Akinetix, Paradox) pour définir votre
-                  "empreinte" de fan (ex: Analytique Shonen, Explorateur Seinen).
-                </p>
-              </div>
-              <div className="rounded-2xl border border-surface-text/10 bg-surface-card p-8 sm:p-10 hover:border-warning-ink/40 transition-colors group">
-                <Activity className="w-12 h-12 text-warning-ink mb-8 group-hover:scale-110 transition-transform" />
-                <h3 className="text-2xl font-black italic uppercase mb-4 tracking-tight font-manga">
-                  Drift Sémantique
-                </h3>
-                <p className="text-sm text-surface-muted leading-relaxed font-medium italic">
-                  Notre système détecte en temps réel si vos goûts évoluent ou si vous explorez de
-                  nouvelles frontières narratives (KS-Test).
-                </p>
-              </div>
-              <div className="rounded-2xl border border-surface-text/10 bg-surface-card p-8 sm:p-10 hover:border-kon/40 transition-colors group">
-                <Network className="w-12 h-12 text-info-ink mb-8 group-hover:scale-110 transition-transform" />
-                <h3 className="text-2xl font-black italic uppercase mb-4 tracking-tight font-manga">
-                  Graphe de Soi
-                </h3>
-                <p className="text-sm text-surface-muted leading-relaxed font-medium italic">
-                  Chaque préférence crée un nœud dans votre graphe personnel, relié aux studios,
-                  auteurs et thèmes que vous chérissez.
-                </p>
-              </div>
-            </div>
-          </section>
-
-          {/* Interactive Engines */}
-          <section className="rounded-2xl border border-surface-text/10 bg-surface-card p-10 sm:p-16 relative overflow-hidden">
-            <span
-              className="font-manga pointer-events-none absolute -bottom-16 -right-6 text-[13rem] font-black italic leading-none text-accent-ink/[0.05]"
-              aria-hidden
-            >
-              型
-            </span>
-
-            <h2 className="text-4xl font-black italic uppercase font-manga tracking-tight mb-16 flex items-center gap-4 relative z-10">
-              <Gamepad2 className="w-10 h-10 text-warning-ink" /> Les Moteurs d'Expérience
-            </h2>
-
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 relative z-10">
-              <div className="space-y-8">
-                <div className="flex gap-6">
-                  <div className="w-16 h-16 rounded-2xl bg-[#FDB913]/10 flex items-center justify-center text-warning-ink flex-shrink-0">
-                    <Search className="w-8 h-8" />
-                  </div>
-                  <div>
-                    <h4 className="text-xl font-black italic uppercase tracking-widest mb-2 font-manga">
-                      Akinetix (RL PPO)
-                    </h4>
-                    <p className="text-sm text-surface-muted leading-relaxed italic">
-                      Utilise l'apprentissage par renforcement pour minimiser l'entropie et deviner
-                      vos personnages en un minimum de coups.
-                    </p>
-                  </div>
-                </div>
-                <div className="flex gap-6">
-                  <div className="w-16 h-16 rounded-2xl bg-kon/10 flex items-center justify-center text-info-ink flex-shrink-0">
-                    <CheckCircle2 className="w-8 h-8" />
-                  </div>
-                  <div>
-                    <h4 className="text-xl font-black italic uppercase tracking-widest mb-2 font-manga">
-                      Paradox Quest (Z3 Solver)
-                    </h4>
-                    <p className="text-sm text-surface-muted leading-relaxed italic">
-                      Prouve mathématiquement l'existence d'un "intrus" thématique en compilant des
-                      prédicats logiques résolus par le solveur Z3 de Microsoft Research.
-                    </p>
-                  </div>
-                </div>
-                <div className="flex gap-6">
-                  <div className="w-16 h-16 rounded-2xl bg-shu/10 flex items-center justify-center text-accent-ink flex-shrink-0">
-                    <Sparkles className="w-8 h-8" />
-                  </div>
-                  <div>
-                    <h4 className="text-xl font-black italic uppercase tracking-widest mb-2 font-manga">
-                      La Forge (Stable Diffusion XL)
-                    </h4>
-                    <p className="text-sm text-surface-muted leading-relaxed italic">
-                      Génération d'images et clonage de voix (XTTS-v2) pour matérialiser vos fusions
-                      créatives les plus folles.
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="rounded-2xl p-8 sm:p-10 border border-surface-text/10 bg-surface-bg flex flex-col justify-center text-center space-y-6">
-                <h3 className="text-2xl font-black italic uppercase tracking-tighter text-accent-ink font-manga">
-                  Prêt pour l'immersion ?
-                </h3>
-                <p className="text-xs font-bold uppercase tracking-widest text-surface-muted mb-8 leading-loose">
-                  Votre voyage dans le Nexus ne fait que commencer. Chaque action alimente la boucle
-                  de feedback DPO pour rendre l'IA plus experte.
-                </p>
-                <div className="flex flex-col gap-4">
-                  <Link
-                    to="/explore/"
-                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-shu px-6 py-4 font-manga text-sm font-black uppercase italic text-on-accent no-underline transition-colors hover:bg-shu-bright focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-warning-ink"
-                  >
-                    COMMENCER L'EXPLORATION
-                  </Link>
-                  <Link
-                    to="/social/transparency/"
-                    className="inline-flex items-center justify-center rounded-xl border border-surface-text/15 px-6 py-3 text-[10px] font-black uppercase tracking-widest text-surface-muted no-underline transition-colors hover:border-warning-ink hover:text-surface-text"
-                  >
-                    CONSULTER L'AUDIT ÉTHIQUE
-                  </Link>
-                </div>
-              </div>
-            </div>
-          </section>
-        </main>
-
-        {/* Technical Footer */}
-        <footer className="py-24 border-t border-surface-text/10">
-          {/* Sans voile : `/50` composait à #4D505A, soit 2.43:1. Ces deux
-              mentions sont de l'information technique, pas du décor — elles ne
-              peuvent pas être exemptées, il faut donc qu'elles se lisent. */}
-          <div className="max-w-6xl mx-auto px-6 flex flex-col md:flex-row justify-between items-center gap-12 text-surface-muted">
-            <div className="flex items-center gap-4">
-              <Database className="w-6 h-6" />
-              <span className="text-[10px] font-black uppercase tracking-widest">
-                Neural-Symbolic Architecture v2.4
-              </span>
-            </div>
-            <div className="flex items-center gap-4">
-              <span className="rounded-full border border-surface-text/10 bg-surface-card px-4 py-2 text-[10px] font-black uppercase tracking-widest">
-                CORE: DEEPSEEK-R1 + Z3 SOLVER
-              </span>
-            </div>
-          </div>
-        </footer>
+        </div>
       </div>
+
+      <style>{`
+        .guide-grid { opacity: 0.16; }
+        .dark .guide-grid { opacity: 0.12; }
+        .guide-win { opacity: 0; }
+        .dark .guide-win { opacity: 0.22; }
+        .guide-win-lit, .dark .guide-win-lit { opacity: 0.95; }
+        @keyframes guide-ripple {
+          0% { transform: scaleY(-1) skewX(0deg); }
+          50% { transform: scaleY(-1.02) skewX(0.5deg); }
+          100% { transform: scaleY(-1) skewX(0deg); }
+        }
+        .guide-ripple { animation: guide-ripple 7s ease-in-out infinite; }
+      `}</style>
     </AnimatedPage>
   );
 };
-
-const StepItem = ({ index, title, desc }: { index: string; title: string; desc: string }) => (
-  <div className="flex items-start gap-6 group">
-    {/* Filigrane purement décoratif (1.24:1) : le numéro d'étape est déjà porté
-        par l'ordre du DOM et par le titre qui suit. `aria-hidden` l'exempte de
-        WCAG 1.4.3 au même titre que les sceaux kanji, plutôt que de l'éclaircir
-        et de détruire l'effet. */}
-    <span
-      aria-hidden="true"
-      className="text-4xl font-black italic font-manga text-surface-muted group-hover:text-accent-ink/30 transition-colors"
-    >
-      {index}
-    </span>
-    <div>
-      <h4 className="text-sm font-black italic uppercase tracking-widest mb-1 group-hover:text-surface-text transition-colors">
-        {title}
-      </h4>
-      <p className="text-xs text-surface-muted font-bold uppercase tracking-tight leading-relaxed">
-        {desc}
-      </p>
-    </div>
-  </div>
-);
 
 export default ArchetypeGuidePage;

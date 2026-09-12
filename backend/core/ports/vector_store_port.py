@@ -51,3 +51,13 @@ class VectorStorePort(ABC):
         collection vide ne peut jamais retourner de résultat.
         """
         ...
+
+    @abstractmethod
+    def get_vector(self, collection_name: str, item_id: str) -> Optional[List[float]]:
+        """Retourne l'embedding stocké sous `item_id`, ou `None` s'il n'existe pas.
+
+        Sert à comparer une image à un item DÉJÀ indexé sans le ré-encoder.
+        Une panne DOIT lever `InfrastructureError`, jamais rendre `None` : un
+        `None` déclencherait un ré-encodage GPU qui masquerait la panne.
+        """
+        ...

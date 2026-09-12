@@ -7,7 +7,6 @@ TIER_ONE = [
     "/contact/",
     "/privacy/",
     "/pricing/",
-    "/sponsors/",
     "/support/",
     "/explore/",
     "/explore/market/",

@@ -100,9 +100,6 @@ const SidebarDrawer: React.FC<SidebarDrawerProps> = ({
 
   const togetherLinks: NavDef[] = [
     { to: '/social/dashboard/', glyph: '会', label: t('nav.community', 'Communauté') },
-    ...(isAuthenticated
-      ? [{ to: '/social/friends/', glyph: '友', label: t('nav.friends', 'Amis') }]
-      : []),
   ];
 
   // Le hub Creative mène aux hubs Research et Insight : une seule porte suffit.
