@@ -1,0 +1,32 @@
+# Construit l'image de MESURE `brain:<_TAG>` (deploy/Dockerfile.brain-lease-eval)
+# -- dérivée de l'image servie, code actuel recopié. Ne touche ni `brain:latest`
+# ni `brain:otaku27b`. À lancer depuis un arbre propre (le contexte téléversé est
+# le répertoire courant) :
+#
+#   gcloud builds submit --config deploy/cloudbuild.brain-lease-eval.yaml \
+#       --substitutions=_TAG=lease-eval .
+substitutions:
+  _TAG: lease-eval
+
+options:
+  logging: CLOUD_LOGGING_ONLY
+  machineType: 'E2_HIGHCPU_8'
+  diskSizeGb: '200'
+
+timeout: 3600s
+
+steps:
+  - name: 'gcr.io/cloud-builders/docker'
+    id: 'build-brain-lease-eval'
+    args:
+      - 'build'
+      - '-t'
+      - 'europe-west9-docker.pkg.dev/animetix/animetix-repo/brain:${_TAG}'
+      - '-f'
+      - 'deploy/Dockerfile.brain-lease-eval'
+      - '.'
+  - name: 'gcr.io/cloud-builders/docker'
+    id: 'push-brain-lease-eval'
+    args:
+      - 'push'
+      - 'europe-west9-docker.pkg.dev/animetix/animetix-repo/brain:${_TAG}'

@@ -1,0 +1,44 @@
+# Image de MESURE, jetable : le code actuel (bail VRAM, spec 2026-09-12) posé
+# sur l'image brain SERVIE, pour mesurer sur un vrai L4 ce que les modèles
+# coûtent et comment le bail les fait tourner. Elle se déploie sur un service
+# au nom distinct (`animetix-brain-lease-eval`, min-instances 0), jamais sur
+# `animetix-brain`, et se supprime après la mesure -- même procédé que
+# `animetix-llm-eval` le 2026-09-09.
+#
+# POURQUOI DÉRIVER DE L'IMAGE SERVIE ET NON RECONSTRUIRE : `brain:otaku27b`
+# embarque Ollama et le 27B cuits (17,7 Go résidents, ce que le bail doit
+# partager) ; le `Dockerfile.brain` du source ne cuit plus de serveur de
+# modèles. Mais son code date du 22 août (`brain:d4b95ecc`) : sans le bail. On
+# ne recopie donc que `backend/` et la seule dépendance ajoutée depuis
+# (`imageio-ffmpeg`, `requirements-brain.txt`) -- build en minutes, poids
+# identiques.
+#
+# HF_HOME SUR LE MONTAGE GCS, et c'est la condition de la mesure : l'image de
+# base met le cache Hugging Face dans le conteneur, dont le système de
+# fichiers est EN MÉMOIRE sur Cloud Run. Télécharger le VLM 7B (16 Go) et FLUX
+# bf16 (34 Go, avant quantification nf4) là-dedans ferait sauter les 32 Gio.
+# Sur `/mnt/models` (bucket `animetix-models`, europe-west1, déjà monté par le
+# service pour XTTS et l'OCR), les poids survivent en plus aux démarrages à
+# froid -- c'est le « volume GCS sur HF_HOME » du TODO, essayé ici.
+#
+# TORCHDYNAMO_DISABLE : l'image runtime n'a pas de compilateur C (python-slim,
+# pas de build-essential) ; `generate()` de Kyutai passe par torch.compile et
+# tomberait dessus, comme sur le poste. COQUI_TOS_AGREED : XTTS demande
+# d'accepter sa licence par `input()`, impossible sous uvicorn.
+#
+# SERVES_TEXT=1 : le code actuel refuse `/generate` sans ce drapeau (posé par
+# `Dockerfile.llm` seulement) ; ici Ollama est bien dans l'image, et c'est le
+# 27B résident que le bail doit évincer et rappeler -- le mesurer est le but.
+FROM europe-west9-docker.pkg.dev/animetix/animetix-repo/brain:otaku27b
+
+USER root
+RUN /opt/venv/bin/pip install --no-cache-dir imageio-ffmpeg==0.6.0
+COPY --chown=appuser:appuser backend/ /app/backend/
+
+ENV SERVES_TEXT=1 \
+    HF_HOME=/mnt/models/huggingface \
+    TORCH_HOME=/mnt/models/torch \
+    TORCHDYNAMO_DISABLE=1 \
+    COQUI_TOS_AGREED=1
+
+USER appuser
