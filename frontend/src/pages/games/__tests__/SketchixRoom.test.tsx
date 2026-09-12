@@ -37,7 +37,7 @@ const base = {
   server_now: 1000,
   round: {
     index: 1,
-    character: { title: 'Chara', image: 'x.png', external_id: '1' },
+    subject: { kind: 'character', title: 'Chara', image: 'x.png', external_id: '1' },
     started_at: 1000,
     ends_at: 1060,
     scoring_since: null,
@@ -159,7 +159,7 @@ describe('SketchixRoom', () => {
     show('results', {
       history: [
         {
-          character: base.round.character,
+          subject: base.round.subject,
           ranking: [{ cid: 'h', name: 'Host', score: 55, status: 'scored' }],
         },
       ],
@@ -183,7 +183,7 @@ describe('SketchixRoom', () => {
     show('results', {
       history: [
         {
-          character: base.round.character,
+          subject: base.round.subject,
           ranking: [{ cid: 'h', name: 'Host', score: 55, status: 'scored' }],
         },
       ],
@@ -207,7 +207,7 @@ describe('SketchixRoom', () => {
   });
 
   it('final : pas de manche suivante', () => {
-    show('final', { history: [{ character: base.round.character, ranking: [] }] });
+    show('final', { history: [{ subject: base.round.subject, ranking: [] }] });
     expect(screen.queryByRole('button', { name: /manche suivante/i })).toBeNull();
     expect(screen.getByRole('button', { name: /retour au salon/i })).toBeInTheDocument();
   });

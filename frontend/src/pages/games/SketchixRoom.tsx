@@ -29,6 +29,9 @@ const SketchixRoom: React.FC = () => {
     difficulty: 'Normal',
     round_seconds: 60,
     rounds: 3,
+    mode: 'ai',
+    style: 'character',
+    hardcore: false,
   };
   const round = gs.round ?? null;
   const history = gs.history ?? [];
@@ -49,6 +52,7 @@ const SketchixRoom: React.FC = () => {
     myStatus: round?.submissions?.[myId]?.status,
     canvas: canvasRef,
     sendAction,
+    mode: settings.mode,
   });
 
   // Pendant `scoring`, le filet serveur peut être mort (consumer qui l'avait
@@ -106,7 +110,7 @@ const SketchixRoom: React.FC = () => {
         <div className="grid lg:grid-cols-2 gap-6">
           <div className="space-y-4">
             <SketchixReference
-              character={round.character}
+              subject={round.subject}
               roundIndex={round.index}
               rounds={settings.rounds}
             />

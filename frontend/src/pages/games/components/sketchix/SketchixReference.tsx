@@ -1,12 +1,12 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import type { SketchixCharacter } from './sketchixTypes';
+import type { SketchixSubject } from './sketchixTypes';
 
 export const SketchixReference: React.FC<{
-  character: SketchixCharacter;
+  subject: SketchixSubject;
   roundIndex: number;
   rounds: number;
-}> = ({ character, roundIndex, rounds }) => {
+}> = ({ subject, roundIndex, rounds }) => {
   const { t } = useTranslation();
   return (
     <figure className="rounded-2xl border border-surface-text/10 bg-surface-card p-4 flex flex-col gap-3">
@@ -14,12 +14,12 @@ export const SketchixReference: React.FC<{
         {t('games.sketchix.reference.round', 'Manche {{i}} / {{n}}', { i: roundIndex, n: rounds })}
       </figcaption>
       <img
-        src={character.image}
-        alt={character.title}
+        src={subject.image}
+        alt={subject.title}
         className="w-full max-w-[512px] aspect-square object-contain rounded-xl bg-surface-bg"
       />
       <p className="font-manga text-2xl font-black italic uppercase tracking-tight text-surface-text">
-        {character.title}
+        {subject.title}
       </p>
     </figure>
   );

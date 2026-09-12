@@ -20,4 +20,15 @@ describe('sketchixService', () => {
       }),
     });
   });
+
+  it('récupère la config (styles, ai_styles, modes)', async () => {
+    vi.mocked(apiClient).mockResolvedValue({
+      styles: ['character', 'manga', 'poster'],
+      ai_styles: ['character'],
+      modes: ['ai', 'free'],
+    });
+    const out = await sketchixService.config();
+    expect(out.modes).toEqual(['ai', 'free']);
+    expect(apiClient).toHaveBeenCalledWith('/api/v1/game/sketchix/config/');
+  });
 });

@@ -1,5 +1,7 @@
-export type SketchixState = 'lobby' | 'drawing' | 'scoring' | 'results' | 'final';
+export type SketchixState = 'lobby' | 'drawing' | 'scoring' | 'voting' | 'results' | 'final';
 export type SubmissionStatus = 'pending' | 'scored' | 'guest' | 'failed';
+export type SketchixMode = 'ai' | 'free';
+export type SketchixStyle = 'character' | 'manga' | 'poster';
 
 export interface SketchixPlayer {
   id: string;
@@ -16,25 +18,34 @@ export interface SketchixSubmission {
   thumbnail?: string | null;
 }
 
-export interface SketchixCharacter {
+export interface SketchixSubject {
+  kind: SketchixStyle;
   title: string;
   image: string;
   external_id: string;
+  caption?: string;
+  original_image?: string;
+  filters?: string[];
 }
 
 export interface SketchixRound {
   index: number;
-  character: SketchixCharacter;
+  subject: SketchixSubject;
   started_at: number;
   ends_at: number;
   scoring_since: number | null;
   submissions: Record<string, SketchixSubmission>;
+  voting_until: number | null;
+  votes?: Record<string, number>;
 }
 
 export interface SketchixSettings {
   difficulty: 'Easy' | 'Normal' | 'Hard';
   round_seconds: 30 | 60 | 90 | 120;
   rounds: number;
+  mode: SketchixMode;
+  style: SketchixStyle;
+  hardcore: boolean;
 }
 
 export interface SketchixRanking {
@@ -45,7 +56,7 @@ export interface SketchixRanking {
 }
 
 export interface SketchixHistoryEntry {
-  character: SketchixCharacter;
+  subject: SketchixSubject;
   ranking: SketchixRanking[];
 }
 
@@ -58,10 +69,17 @@ export interface SketchixRoomState {
   messages: { user: string; text: string }[];
   server_now: number;
   my_id: string;
+  my_vote?: string | null;
 }
 
 export interface ScoreResponse {
   score: number;
   raw: number;
   recognized_rank: number | null;
+}
+
+export interface SketchixConfig {
+  styles: SketchixStyle[];
+  ai_styles: SketchixStyle[];
+  modes: SketchixMode[];
 }

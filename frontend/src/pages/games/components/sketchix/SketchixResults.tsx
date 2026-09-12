@@ -31,7 +31,7 @@ export const SketchixResults: React.FC<Props> = ({
       <section>
         <h2 className="font-manga text-3xl font-black italic uppercase tracking-tight text-surface-text">
           {t('games.sketchix.results.title', 'Verdict de l’IA — {{title}}', {
-            title: round.character.title,
+            title: round.subject.title,
           })}
         </h2>
         <ul className="mt-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">

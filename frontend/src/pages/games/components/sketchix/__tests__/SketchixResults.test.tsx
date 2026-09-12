@@ -10,7 +10,8 @@ const round: SketchixRound = {
   started_at: 0,
   ends_at: 60,
   scoring_since: 60,
-  character: { title: 'Chara', image: 'ref.png', external_id: '1' },
+  voting_until: null,
+  subject: { kind: 'character', title: 'Chara', image: 'ref.png', external_id: '1' },
   submissions: {
     a: { status: 'scored', score: 82, recognized_rank: 3, thumbnail: 'data:image/jpeg;base64,A' },
     b: {
@@ -29,7 +30,7 @@ const players = [
 ];
 const history = [
   {
-    character: round.character,
+    subject: round.subject,
     ranking: [
       { cid: 'a', name: 'Ann', score: 82, status: 'scored' as const },
       { cid: 'b', name: 'Bob', score: null, status: 'guest' as const },

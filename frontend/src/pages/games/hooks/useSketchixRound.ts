@@ -4,7 +4,11 @@ import { sketchixService } from '../../../features/games/services/sketchixServic
 import { useAuthStore } from '../../../store/authStore';
 import { useToastStore } from '../../../store/toastStore';
 import type { SketchCanvasHandle } from '../components/sketchix/SketchCanvas';
-import type { SketchixState, SubmissionStatus } from '../components/sketchix/sketchixTypes';
+import type {
+  SketchixMode,
+  SketchixState,
+  SubmissionStatus,
+} from '../components/sketchix/sketchixTypes';
 
 interface Args {
   roomCode: string;
@@ -16,6 +20,7 @@ interface Args {
   myStatus: SubmissionStatus | undefined;
   canvas: React.RefObject<SketchCanvasHandle | null>;
   sendAction: (action: string, payload?: Record<string, unknown>) => void;
+  mode: SketchixMode;
 }
 
 /**
@@ -35,6 +40,7 @@ export function useSketchixRound({
   myStatus,
   canvas,
   sendAction,
+  mode,
 }: Args) {
   const { t } = useTranslation();
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
@@ -68,7 +74,7 @@ export function useSketchixRound({
     if (myStatus !== undefined && myStatus !== 'pending') return;
     submittedRound.current = roundIndex;
     const thumbnail = canvas.current.toThumbnailDataUrl(128);
-    if (!isAuthenticated) {
+    if (!isAuthenticated || mode === 'free') {
       sendAction('submit_guest', { thumbnail });
       return;
     }
@@ -90,7 +96,18 @@ export function useSketchixRound({
     } finally {
       setSubmitting(false);
     }
-  }, [roundIndex, myStatus, canvas, isAuthenticated, sendAction, roomCode, myId, addToast, t]);
+  }, [
+    roundIndex,
+    myStatus,
+    canvas,
+    isAuthenticated,
+    mode,
+    sendAction,
+    roomCode,
+    myId,
+    addToast,
+    t,
+  ]);
 
   useEffect(() => {
     // Le passage serveur `drawing → scoring` doit déclencher IMMÉDIATEMENT

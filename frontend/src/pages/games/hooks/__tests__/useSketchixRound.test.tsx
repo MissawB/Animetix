@@ -35,6 +35,7 @@ function setup(over: Partial<Parameters<typeof useSketchixRound>[0]> = {}) {
     myStatus: 'pending' as const,
     canvas,
     sendAction,
+    mode: 'ai' as const,
     ...over,
   };
   const hook = renderHook((p: typeof initial) => useSketchixRound(p), { initialProps: initial });
@@ -63,6 +64,17 @@ describe('useSketchixRound', () => {
     rerender({ ...initial, state: 'scoring' });
     rerender({ ...initial, state: 'results' });
     expect(score).toHaveBeenCalledTimes(1);
+  });
+
+  it('mode gratuit, connecté : submit_guest avec la vignette, jamais le service', async () => {
+    const { rerender, sendAction, initial } = setup({ mode: 'free' as const });
+    rerender({ ...initial, state: 'scoring' });
+    await waitFor(() =>
+      expect(sendAction).toHaveBeenCalledWith('submit_guest', {
+        thumbnail: 'data:image/jpeg;base64,TH',
+      }),
+    );
+    expect(score).not.toHaveBeenCalled();
   });
 
   it('invité : submit_guest avec la vignette, jamais le service', async () => {
