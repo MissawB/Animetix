@@ -105,11 +105,17 @@ class _Gpu:
     `unload_delay_s` : Ollama rend la VRAM du LLM avec ce retard (horloge factice).
     """
 
-    def __init__(self, capacity=24_000, llm_loaded=True, unload_delay_s=0.0):
+    def __init__(
+        self, capacity=24_000, llm_loaded=True, unload_delay_s=0.0, unload_ramp_s=0.0
+    ):
         self.capacity, self.used = capacity, {}
         self.clock = _Clock()
         self.sleep = MagicMock(side_effect=self.clock.sleep)
         self._unload_delay_s = unload_delay_s
+        # `unload_ramp_s` : la VRAM du LLM revient progressivement (linéaire)
+        # sur cette durée à partir du déchargement, au lieu de d'un seul coup.
+        self._unload_ramp_s = unload_ramp_s
+        self._ramp_started_at = None
         self._llm_back_at = None
         self.llm = MagicMock()
         self.llm.cost_mb = COSTS["llm"]
@@ -123,7 +129,9 @@ class _Gpu:
         )
 
     def _unload_llm(self):
-        if self._unload_delay_s:
+        if self._unload_ramp_s:
+            self._ramp_started_at = self.clock.t
+        elif self._unload_delay_s:
             self._llm_back_at = self.clock.t + self._unload_delay_s
         else:
             self.used.pop("llm", None)
@@ -132,6 +140,14 @@ class _Gpu:
         if self._llm_back_at is not None and self.clock.t >= self._llm_back_at:
             self.used.pop("llm", None)
             self._llm_back_at = None
+        if self._ramp_started_at is not None and "llm" in self.used:
+            fraction = min(
+                1.0, (self.clock.t - self._ramp_started_at) / self._unload_ramp_s
+            )
+            self.used["llm"] = int(COSTS["llm"] * (1.0 - fraction))
+            if fraction >= 1.0:
+                del self.used["llm"]
+                self._ramp_started_at = None
         return self.capacity - sum(self.used.values())
 
     def budget(self, **kw):
@@ -272,8 +288,68 @@ def test_the_lease_waits_for_vram_that_ollama_returns_late():
     b = gpu.budget(evict_wait_s=5.0)
     with b.lease("vlm"):
         gpu.load("vlm")
-    assert [e["event"] for e in b.journal].count("wait") == 2
+    waits = [e for e in b.journal if e["event"] == "wait"]
+    assert len(waits) == 1  # UNE ligne par éviction, jamais une par sondage
+    assert waits[0]["waited_s"] == 1.0 and waits[0]["freed_mb"] == COSTS["llm"]
     assert gpu.sleep.call_count == 2 and gpu.used["vlm"] == 16_000
+
+
+def test_an_eviction_that_frees_nothing_stops_after_settle_s_not_evict_wait_s():
+    """Mesuré sur le poste : un pipeline diffusers déchargé sur le CPU tient
+    ~0 Mo en VRAM ; l'évincer ne fera jamais remonter `mem_free`, et le bail
+    brûlait quand même les 30 s d'`evict_wait_s`, trois fois de suite."""
+    gpu = _Gpu(llm_loaded=False)
+    b = gpu.budget(evict_wait_s=30.0, settle_s=2.0)
+    with b.lease("vlm"):
+        gpu.load("vlm")
+    with b.lease("depth"):
+        gpu.load("depth")  # résidents : vlm (16 000), depth (100) ; libre 7 900
+    # `flux` (12 000) : le bail évince vlm, mais cette VRAM ne revient pas
+    # (le faux moteur dit « libéré » sans rendre la mémoire).
+    gpu.engine.release.side_effect = lambda cap: [cap]
+    with pytest.raises(GpuBudgetError, match="plus rien à évincer"):
+        with b.lease("flux"):
+            pass  # pragma: no cover
+    # Deux évictions (vlm, depth), chacune sondée 2 s (4 × 0,5 s), pas 30 s.
+    assert gpu.sleep.call_count == 8
+    assert gpu.clock.t == 4.0
+    waits = [e for e in b.journal if e["event"] == "wait"]
+    assert [w["waited_s"] for w in waits] == [2.0, 2.0]
+    assert [w["freed_mb"] for w in waits] == [0, 0]
+
+
+def test_vram_that_keeps_rising_is_waited_for_beyond_settle_s():
+    """Ollama rend les 17,7 Go d'un 27B par morceaux : tant que `mem_free`
+    monte, le bail attend (jusqu'au plafond `evict_wait_s`) au lieu de
+    conclure au bout de `settle_s` qu'elle ne reviendra pas."""
+    # 18 000 Mo : 300 libres à côté du LLM ; la VRAM du LLM revient linéairement
+    # sur 3 s (> settle_s), et les 16 000 du VLM ne tiennent qu'à la fin.
+    gpu = _Gpu(capacity=18_000, unload_ramp_s=3.0)
+    b = gpu.budget(evict_wait_s=30.0, settle_s=2.0)
+    with b.lease("vlm"):
+        gpu.load("vlm")
+    assert gpu.used == {"vlm": 16_000}
+    assert gpu.clock.t == 3.0 and gpu.sleep.call_count == 6
+    waits = [e for e in b.journal if e["event"] == "wait"]
+    assert len(waits) == 1
+    assert waits[0]["waited_s"] == 3.0 and waits[0]["freed_mb"] == COSTS["llm"]
+
+
+def test_exactly_one_wait_entry_per_eviction_with_its_measurements():
+    gpu = _Gpu(unload_delay_s=3.0)
+    b = gpu.budget(evict_wait_s=2.0, settle_s=2.0)
+    with b.lease("xtts"):
+        gpu.load("xtts")
+    with b.lease("vlm"):  # llm évincé (VRAM à t=3, attente plafonnée à 2), puis xtts
+        gpu.load("vlm")
+    waits = [e for e in b.journal if e["event"] == "wait"]
+    assert [w["capability"] for w in waits] == ["vlm", "vlm"]
+    assert all({"t", "free_mb", "waited_s", "freed_mb"} <= set(w) for w in waits)
+    assert waits[0]["waited_s"] == 2.0 and waits[0]["freed_mb"] == 0
+    # 2e éviction (xtts, rendu aussitôt) : encore 1 s d'attente avant que la
+    # VRAM du LLM ne revienne (t=3) ; le gain mesuré cumule les deux.
+    assert waits[1]["waited_s"] == 1.0
+    assert waits[1]["freed_mb"] == COSTS["xtts"] + COSTS["llm"]
 
 
 def test_when_the_wait_expires_the_next_oldest_resident_is_evicted():

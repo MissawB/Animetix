@@ -115,6 +115,7 @@ class GpuBudget:
         ceiling_mb: int = GPU_PLANNING_CEILING_MB,
         lock_timeout_s: float = 300.0,
         evict_wait_s: float = 30.0,
+        settle_s: float = 2.0,
         sleep: Callable[[float], None] = time.sleep,
         clock: Callable[[], float] = time.monotonic,
     ) -> None:
@@ -122,6 +123,9 @@ class GpuBudget:
         self._mem_free, self.costs = mem_free, costs
         self.ceiling_mb = min(ceiling_mb, capacity_mb)
         self.lock_timeout_s, self.evict_wait_s = lock_timeout_s, evict_wait_s
+        # Après une éviction : plafond d'attente (`evict_wait_s`) et arrêt
+        # anticipé dès que la VRAM libre n'a plus bougé depuis `settle_s`.
+        self.settle_s = settle_s
         self._sleep, self._clock = sleep, clock
         self._lock = threading.RLock()
         self._residents: OrderedDict[str, int] = OrderedDict()  # plus ancien en premier
@@ -132,18 +136,19 @@ class GpuBudget:
         """Capacités chargées, du plus ancien au plus récent."""
         return list(self._residents)
 
-    def _note(self, event: str, capability: str) -> None:
-        self.journal.append(
-            {
-                "t": time.time(),
-                "event": event,
-                "capability": capability,
-                "free_mb": self._mem_free(),
-            }
-        )
+    def _note(self, event: str, capability: str, **extra: Any) -> None:
+        entry: dict[str, Any] = {
+            "t": time.time(),
+            "event": event,
+            "capability": capability,
+            "free_mb": self._mem_free(),
+            **extra,
+        }
+        self.journal.append(entry)
         del self.journal[:-JOURNAL_SIZE]
+        detail = "".join(f" {k}={v}" for k, v in extra.items())
         logger.info(
-            "gpu_budget: %s %s free=%s", event, capability, self.journal[-1]["free_mb"]
+            "gpu_budget: %s %s free=%s%s", event, capability, entry["free_mb"], detail
         )
 
     def _need(self, capability: str) -> int:
@@ -190,6 +195,7 @@ class GpuBudget:
                 f"({self.ceiling_mb} Mo planifiables)"
             )
         while self._mem_free() < need:
+            free_before = self._mem_free()
             freed = self._evict_oldest(keep=capability)
             if freed is None:
                 raise GpuBudgetError(
@@ -198,12 +204,36 @@ class GpuBudget:
                 )
             if not freed:
                 continue  # fantôme : rien n'était en VRAM, rien à attendre
-            # La VRAM ne revient pas toujours à l'instant (Ollama décharge en
-            # arrière-plan) : on lui laisse evict_wait_s avant d'évincer plus.
-            deadline = self._clock() + self.evict_wait_s
-            while self._mem_free() < need and self._clock() < deadline:
-                self._sleep(0.5)
-                self._note("wait", capability)
+            self._settle(capability, need, free_before)
+
+    def _settle(self, capability: str, need: int, free_before: int) -> None:
+        """Attend que la VRAM d'une éviction revienne, sans attendre pour rien.
+
+        La VRAM ne revient pas toujours à l'instant (Ollama décharge en
+        arrière-plan, et rend un 27B par morceaux) : on sonde toutes les
+        0,5 s tant qu'elle monte, jusqu'au plafond `evict_wait_s`. Mais un
+        résident qui ne tenait rien en VRAM (pipeline diffusers déchargé sur
+        le CPU, mesuré sur le poste) ne fera jamais monter `mem_free` : dès que
+        la valeur n'a pas bougé depuis `settle_s`, on cesse d'attendre et on
+        évince le suivant (30 s × 3 perdues sur le poste avant cette règle).
+        UNE ligne `wait` par éviction, avec la durée et le gain mesurés.
+        """
+        start = self._clock()
+        deadline = start + self.evict_wait_s
+        last_free, last_change = self._mem_free(), start
+        while last_free < need and self._clock() < deadline:
+            if self._clock() - last_change >= self.settle_s:
+                break  # plus rien ne bouge : cette VRAM ne reviendra pas
+            self._sleep(0.5)
+            free = self._mem_free()
+            if free != last_free:
+                last_free, last_change = free, self._clock()
+        self._note(
+            "wait",
+            capability,
+            waited_s=round(self._clock() - start, 1),
+            freed_mb=last_free - free_before,
+        )
 
     @contextmanager
     def lease(self, capability: str) -> Iterator[None]:
