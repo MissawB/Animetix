@@ -101,6 +101,13 @@ PAGE_CONTENT: dict[str, list[Recipe]] = {
             "paragraphs": ["legal.about.author.body", "legal.about.author.body2"],
         },
     ],
+    "/pricing/": [
+        {"paragraphs": ["billing.berrix.title", "billing.berrix.intro"]},
+        {
+            "heading": "billing.berrix.costs.heading",
+            "paragraphs": ["billing.berrix.costs.lede"],
+        },
+    ],
     "/contact/": [
         {"paragraphs": ["legal.contact.title", "legal.contact.response"]},
         {

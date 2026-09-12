@@ -97,7 +97,6 @@ const FROZEN_HEX: Record<string, number> = {
   'pages/admin/UserManagementPage.tsx': 1,
   'pages/auth/LoginPage.tsx': 2,
   'pages/auth/RegisterPage.tsx': 2,
-  'pages/billing/PricingPage.tsx': 6,
   'pages/companion/CompanionChatPage.tsx': 1,
   'pages/explore/SeichijunreiMapPage.tsx': 1,
   'pages/explore/tachidesk/components/MangaDetailDrawer.tsx': 3,

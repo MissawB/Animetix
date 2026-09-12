@@ -48,7 +48,6 @@ STATIC_PATHS = [
     "/contact/",
     "/privacy/",
     "/pricing/",
-    "/sponsors/",
     "/support/",
     # Découverte
     "/explore/",
@@ -182,7 +181,6 @@ PRIORITIES = {
     "/about/": 0.3,
     "/contact/": 0.3,
     "/privacy/": 0.3,
-    "/sponsors/": 0.3,
     "/support/": 0.3,
 }
 
