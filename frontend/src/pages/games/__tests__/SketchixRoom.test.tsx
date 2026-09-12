@@ -241,6 +241,34 @@ describe('SketchixRoom', () => {
   it('scoring : le canvas reste visible et un état d’attente s’affiche', () => {
     show('scoring', { round: { ...base.round, scoring_since: 1060 } });
     expect(screen.getByText(/l’ia regarde/i)).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: /zone de dessin/i })).toBeInTheDocument();
+  });
+
+  it('scoring en gratuit : pas d’IA, on attend les dessins', () => {
+    show('scoring', {
+      settings: { ...base.settings, mode: 'free' },
+      round: { ...base.round, scoring_since: 1060 },
+    });
+    expect(screen.getByText(/les dessins arrivent/i)).toBeInTheDocument();
+    expect(screen.queryByText(/l’ia regarde/i)).toBeNull();
+  });
+
+  it('voting : un tick part toutes les 3 s (filet si le consumer armé est parti)', () => {
+    vi.useFakeTimers();
+    try {
+      show('voting', { round: votingRound, players: votingPlayers, my_vote: null });
+      expect(socket.sendAction).not.toHaveBeenCalledWith('tick', expect.anything());
+      act(() => {
+        vi.advanceTimersByTime(3000);
+      });
+      expect(socket.sendAction).toHaveBeenCalledWith('tick', {});
+      act(() => {
+        vi.advanceTimersByTime(3000);
+      });
+      expect(socket.sendAction.mock.calls.filter(([a]) => a === 'tick')).toHaveLength(2);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('scoring : un tick part toutes les 3 s tant que l’état dure, puis s’arrête', () => {

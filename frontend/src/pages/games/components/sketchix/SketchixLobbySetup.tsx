@@ -14,6 +14,9 @@ interface Props {
   players: SketchixPlayer[];
   settings: SketchixSettings;
   isAuthenticated: boolean;
+  /** Styles qui ont du contenu (`GET /config/`) : « Mangaka » n'y est que
+   *  si des cases ont été ingérées — sinon la manche ne partirait jamais. */
+  styles: SketchixStyle[];
   /** Styles pour lesquels la note IA est calibrée (`GET /config/`). */
   aiStyles: SketchixStyle[];
   onName(name: string): void;
@@ -30,6 +33,7 @@ export const SketchixLobbySetup: React.FC<Props> = ({
   players,
   settings,
   isAuthenticated,
+  styles: availableStyles,
   aiStyles,
   onName,
   onSettings,
@@ -42,11 +46,15 @@ export const SketchixLobbySetup: React.FC<Props> = ({
     { key: 'ai', label: t('games.sketchix.lobby.mode_ai', 'IA') },
     { key: 'free', label: t('games.sketchix.lobby.mode_free', 'Gratuit') },
   ];
-  const styles: { key: SketchixStyle; label: string }[] = [
-    { key: 'character', label: t('games.sketchix.lobby.style_character', 'Personnage') },
-    { key: 'manga', label: t('games.sketchix.lobby.style_manga', 'Mangaka') },
-    { key: 'poster', label: t('games.sketchix.lobby.style_poster', 'Affiche') },
-  ];
+  const styleLabels: Record<SketchixStyle, string> = {
+    character: t('games.sketchix.lobby.style_character', 'Personnage'),
+    manga: t('games.sketchix.lobby.style_manga', 'Mangaka'),
+    poster: t('games.sketchix.lobby.style_poster', 'Affiche'),
+  };
+  // Seuls les styles servis par la config sont proposés (ordre canonique).
+  const styles = (Object.keys(styleLabels) as SketchixStyle[])
+    .filter((key) => availableStyles.includes(key))
+    .map((key) => ({ key, label: styleLabels[key] }));
   const hardcores: { key: boolean; label: string }[] = [
     { key: false, label: t('games.sketchix.lobby.hardcore_off', 'Désactivé') },
     { key: true, label: t('games.sketchix.lobby.hardcore_on', 'Activé') },

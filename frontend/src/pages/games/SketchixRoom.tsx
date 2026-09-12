@@ -78,11 +78,12 @@ const SketchixRoom: React.FC = () => {
     navigate(location.pathname, { replace: true, state: null });
   }, [connected, isHost, initialSettings, settings, sendAction, navigate, location.pathname]);
 
-  // Pendant `scoring`, le filet serveur peut être mort (consumer qui l'avait
-  // armé parti) : un `tick` toutes les 3 s garantit que la manche se clôt
-  // même si aucune note ne revient.
+  // Pendant `scoring` et `voting`, le filet serveur peut être mort (consumer
+  // qui l'avait armé parti) : un `tick` toutes les 3 s garantit que la manche
+  // se clôt même si aucune note ne revient, et que le vote se ferme à
+  // `voting_until` même si personne ne vote plus.
   useEffect(() => {
-    if (state !== 'scoring') return undefined;
+    if (state !== 'scoring' && state !== 'voting') return undefined;
     const id = window.setInterval(() => sendAction('tick', {}), SCORING_TICK_MS);
     return () => window.clearInterval(id);
   }, [state, sendAction]);
@@ -123,6 +124,7 @@ const SketchixRoom: React.FC = () => {
           players={players}
           settings={settings}
           isAuthenticated={isAuthenticated}
+          styles={config.styles}
           aiStyles={config.ai_styles}
           onName={(name) => sendAction('set_player', { name })}
           onSettings={(s) => sendAction('set_settings', { ...settings, ...s })}
@@ -157,7 +159,10 @@ const SketchixRoom: React.FC = () => {
               <p className="font-manga text-2xl font-black italic uppercase text-surface-text animate-pulse">
                 {submitting
                   ? t('games.sketchix.room.sending', 'Envoi du dessin…')
-                  : t('games.sketchix.room.judging', 'L’IA regarde les dessins…')}
+                  : settings.mode === 'free'
+                    ? // Pas d'IA en gratuit : on attend les dessins des autres.
+                      t('games.sketchix.room.collecting', 'Les dessins arrivent…')
+                    : t('games.sketchix.room.judging', 'L’IA regarde les dessins…')}
               </p>
             )}
           </div>

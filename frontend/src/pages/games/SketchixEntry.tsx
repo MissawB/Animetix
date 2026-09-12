@@ -96,6 +96,10 @@ const SketchixEntry: React.FC = () => {
   // Le serveur peut répondre APRÈS un clic sur un style : le mode envoyé est
   // dérivé, pas seulement posé au clic, pour ne jamais créer un salon « IA »
   // sur un style que la note refuse (spec §5).
+  // La config arrive après le premier rendu : un style choisi entre-temps
+  // et que le serveur ne sert pas retombe sur « Personnage » (toujours
+  // servi). Idiome « adjusting state when a prop changes », pas un effet.
+  if (!config.styles.includes(style)) setStyle('character');
   const aiCalibrated = config.ai_styles.includes(style);
   const effectiveMode: SketchixMode = aiCalibrated ? mode : 'free';
 
@@ -131,7 +135,10 @@ const SketchixEntry: React.FC = () => {
       sub: t('games.sketchix.entry.mode_free_sub', '0 Bx, vote entre joueurs'),
     },
   ];
-  const styles: Option<SketchixStyle>[] = [
+  // Seuls les styles qui ont du contenu côté serveur sont proposés : sans
+  // case ingérée, « Mangaka » mènerait à un salon incapable de lancer une
+  // manche (`config.styles`, voir SketchixConfigView).
+  const allStyles: Option<SketchixStyle>[] = [
     {
       key: 'character',
       icon: UserRound,
@@ -151,6 +158,7 @@ const SketchixEntry: React.FC = () => {
       sub: t('games.sketchix.entry.style_poster_sub', "Une jaquette d'anime"),
     },
   ];
+  const styles = allStyles.filter((s) => config.styles.includes(s.key));
   const hardcores: Option<boolean>[] = [
     {
       key: false,
@@ -297,11 +305,11 @@ const SketchixEntry: React.FC = () => {
             <Eye className="w-5 h-5 text-accent-ink shrink-0 mt-0.5" />
             <p className="text-surface-text/80">
               <b className="text-surface-text">
-                {t('games.sketchix.entry.how_character_bold', 'Le personnage')}
+                {t('games.sketchix.entry.how_subject_bold', 'Le sujet')}
               </b>{' '}
               {t(
-                'games.sketchix.entry.how_character',
-                'apparaît pour tout le monde en même temps, avec un chrono (30 à 120 s).',
+                'games.sketchix.entry.how_subject',
+                '— personnage, case de manga ou affiche — apparaît pour tout le monde en même temps, avec le même chrono (30 à 120 s).',
               )}
             </p>
           </div>
@@ -320,10 +328,12 @@ const SketchixEntry: React.FC = () => {
           <div className="flex items-start gap-3">
             <KeyRound className="w-5 h-5 text-accent-ink shrink-0 mt-0.5" />
             <p className="text-surface-text/80">
-              <b className="text-surface-text">{t('games.sketchix.entry.how_ai_bold', "L'IA")}</b>{' '}
+              <b className="text-surface-text">
+                {t('games.sketchix.entry.how_verdict_bold', 'Le verdict')}
+              </b>{' '}
               {t(
-                'games.sketchix.entry.how_ai',
-                'compare chaque dessin à l’original et rend un pourcentage de ressemblance ; classement de la manche, cumul sur plusieurs manches.',
+                'games.sketchix.entry.how_verdict',
+                ': en mode IA, l’IA compare chaque dessin à l’original et le note ; en mode gratuit, les joueurs votent pour le meilleur dessin. Classement de la manche, cumul sur plusieurs manches.',
               )}
             </p>
           </div>
@@ -331,7 +341,7 @@ const SketchixEntry: React.FC = () => {
         <p className="mt-4 text-[11px] text-surface-muted italic">
           {t(
             'games.sketchix.entry.how_guest_hint',
-            'Connecte-toi pour être noté — un invité dessine et expose, mais n’est pas classé.',
+            'En mode IA, connecte-toi pour être noté ; en mode gratuit, tout le monde est classé par les votes.',
           )}
         </p>
       </div>

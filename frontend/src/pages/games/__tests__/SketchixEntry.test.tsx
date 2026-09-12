@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom';
 import React from 'react';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
@@ -102,6 +102,58 @@ describe('SketchixEntry', () => {
     expect(navigate.mock.calls[0][1]).toEqual({
       state: { settings: { mode: 'ai', style: 'character', hardcore: true } },
     });
+  });
+
+  it('seuls les styles servis par la config sont proposés : sans case ingérée, pas de « Mangaka »', async () => {
+    config.mockResolvedValue({ ...calibrated(['character']), styles: ['character', 'poster'] });
+    show();
+    await waitFor(() => expect(config).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.queryByRole('button', { name: /^Mangaka/i })).toBeNull());
+    expect(screen.getByRole('button', { name: /^Personnage/i })).toBeInTheDocument();
+    expect(poster()).toBeInTheDocument();
+  });
+
+  it('un style choisi avant la config puis non servi retombe sur « Personnage »', async () => {
+    let resolve: (c: unknown) => void = () => {};
+    config.mockReturnValue(
+      new Promise((r) => {
+        resolve = r;
+      }),
+    );
+    show();
+    fireEvent.click(screen.getByRole('button', { name: /^Mangaka/i }));
+    expect(screen.getByRole('button', { name: /^Mangaka/i })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await act(async () => {
+      resolve({ ...calibrated(['character']), styles: ['character', 'poster'] });
+    });
+    expect(screen.queryByRole('button', { name: /^Mangaka/i })).toBeNull();
+    expect(screen.getByRole('button', { name: /^Personnage/i })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    fireEvent.click(screen.getByRole('button', { name: /créer le salon/i }));
+    // Le mode « Gratuit » posé par le clic sur Mangaka reste tel quel : le
+    // salon créé porte bien le style de repli, jamais un style non servi.
+    expect(navigate.mock.calls[0][1].state.settings).toEqual(
+      expect.objectContaining({ style: 'character' }),
+    );
+  });
+
+  it('la rubrique « Comment jouer » couvre les deux modes', async () => {
+    show();
+    await waitFor(() => expect(config).toHaveBeenCalledTimes(1));
+    expect(screen.getByText('Le sujet')).toBeInTheDocument();
+    expect(screen.getByText(/personnage, case de manga ou affiche/i)).toBeInTheDocument();
+    expect(screen.getByText('Le crayon')).toBeInTheDocument();
+    expect(screen.getByText('Le verdict')).toBeInTheDocument();
+    expect(screen.getByText(/en mode gratuit, les joueurs votent/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/en mode ia, connecte-toi pour être noté ; en mode gratuit/i),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Le personnage')).toBeNull();
   });
 
   it('« Rejoindre » navigue vers le code en majuscules, sans réglages', async () => {

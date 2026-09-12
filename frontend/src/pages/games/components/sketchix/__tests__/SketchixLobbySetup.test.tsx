@@ -22,6 +22,7 @@ function show(over: Partial<React.ComponentProps<typeof SketchixLobbySetup>> = {
       players={[]}
       settings={settings}
       isAuthenticated
+      styles={['character', 'manga', 'poster']}
       aiStyles={['character']}
       onName={vi.fn()}
       onSettings={onSettings}
@@ -87,5 +88,12 @@ describe('SketchixLobbySetup — réglages v2', () => {
   it('« IA » reste disponible pour un style calibré côté serveur', () => {
     show({ settings: { ...settings, style: 'poster' }, aiStyles: ['character', 'poster'] });
     expect(screen.getByRole('button', { name: 'IA' })).toBeEnabled();
+  });
+
+  it('seuls les styles servis par la config sont proposés : sans case ingérée, pas de « Mangaka »', () => {
+    show({ styles: ['character', 'poster'] });
+    expect(screen.queryByRole('button', { name: 'Mangaka' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Personnage' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Affiche' })).toBeInTheDocument();
   });
 });
