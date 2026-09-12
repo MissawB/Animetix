@@ -9,7 +9,11 @@ from typing import TYPE_CHECKING, Dict, List  # noqa: E402
 from adapters.inference.lazy_load_mixin import LazyLoadMixin  # noqa: E402
 from core.domain.exceptions import InferenceError  # noqa: E402
 from core.utils.lazy_import import lazy_import  # noqa: E402
-from core.utils.local_models import LOCAL_DIFFUSION_MODEL_ID  # noqa: E402
+from core.utils.local_models import (  # noqa: E402
+    DIFFUSION_QUANT,
+    LOCAL_DIFFUSION_MODEL_ID,
+    LOCAL_VIDEO_DIFFUSION_MODEL,
+)
 from core.utils.model_registry import (  # noqa: E402
     resolve_trust_remote_code,
     trusted_revision,
@@ -69,6 +73,41 @@ class ImageGenMixin(LazyLoadMixin):
     def _get_variant(self):
         return "fp16" if self._get_dtype() == torch.float16 else None
 
+    def _diffusion_load_kwargs(self) -> dict:
+        """Arguments de chargement communs aux trois pipelines image.
+
+        En nf4 (`DIFFUSION_QUANT`), FLUX ne tient a cote du LLM resident sur
+        le L4 qu'avec `transformer` et `text_encoder_2` (T5-XXL) quantifies
+        en 4 bits par bitsandbytes ; le calcul reste en bf16 et le `variant`
+        fp16 n'a plus de sens sur des poids quantifies."""
+        if DIFFUSION_QUANT != "nf4":
+            return {"torch_dtype": self._get_dtype(), "variant": self._get_variant()}
+        from diffusers import PipelineQuantizationConfig  # noqa: E402
+
+        return {
+            "torch_dtype": torch.bfloat16,
+            "quantization_config": PipelineQuantizationConfig(
+                quant_backend="bitsandbytes_4bit",
+                quant_kwargs={
+                    "load_in_4bit": True,
+                    "bnb_4bit_quant_type": "nf4",
+                    "bnb_4bit_compute_dtype": torch.bfloat16,
+                },
+                components_to_quantize=["transformer", "text_encoder_2"],
+            ),
+        }
+
+    def _place_diffusion_pipe(self, pipe) -> None:
+        """Placement GPU des pipelines image : `.to("cuda")` puis offload CPU.
+
+        En nf4, bitsandbytes charge deja ses modules 4 bits sur le GPU et
+        `PipelineUtils.to()` ne sait les deplacer qu'a condition de versions
+        (accelerate >= 1.1, transformers > 4.44) -- on s'en passe : l'offload
+        CPU place chaque composant a la demande, quantifie ou non."""
+        if DIFFUSION_QUANT != "nf4":
+            pipe.to("cuda")
+        pipe.enable_model_cpu_offload()
+
     def _load_txt2img(self):
         if not torch.cuda.is_available():
             raise InferenceError("CUDA GPU is not available for local diffusion.")
@@ -81,13 +120,11 @@ class ImageGenMixin(LazyLoadMixin):
         logger.info(f"🏗️ Loading Txt2Img: {model_id}")
         self.pipe = AutoPipelineForText2Image.from_pretrained(
             model_id,
-            torch_dtype=self._get_dtype(),
-            variant=self._get_variant(),
             trust_remote_code=resolve_trust_remote_code(model_id),
             revision=trusted_revision(model_id) or "main",
+            **self._diffusion_load_kwargs(),
         )
-        self.pipe.to("cuda")
-        self.pipe.enable_model_cpu_offload()
+        self._place_diffusion_pipe(self.pipe)
         self.pipe.enable_vae_tiling()
 
     def _load_img2img(self):
@@ -102,13 +139,36 @@ class ImageGenMixin(LazyLoadMixin):
         logger.info(f"🏗️ Loading Img2Img: {model_id}")
         self._img2img_pipe = AutoPipelineForImage2Image.from_pretrained(
             model_id,
-            torch_dtype=self._get_dtype(),
-            variant=self._get_variant(),
             trust_remote_code=resolve_trust_remote_code(model_id),
             revision=trusted_revision(model_id) or "main",
+            **self._diffusion_load_kwargs(),
         )
-        self._img2img_pipe.to("cuda")
-        self._img2img_pipe.enable_model_cpu_offload()
+        self._place_diffusion_pipe(self._img2img_pipe)
+
+    def _load_video_pipe(self):
+        if not torch.cuda.is_available():
+            raise InferenceError("CUDA GPU is not available for local diffusion.")
+        self._lazy_load("_video_pipe", self._build_video_pipe, label="video")
+
+    def _build_video_pipe(self):
+        """Pipeline img2img propre a la video (SD/SDXL-Turbo, jamais FLUX).
+
+        `transform_video_to_anime` pose un processeur d'attention inter-images
+        sur `pipe.unet` : FLUX n'a pas d'UNet, la famille SD/SDXL si. Petit
+        et sans `transformer`, ce pipeline ne se quantifie pas (nf4 ne vise
+        que l'image) ; `model_id` reste l'override du modele image."""
+        from diffusers import AutoPipelineForImage2Image  # noqa: E402
+
+        logger.info(f"🏗️ Loading video Img2Img: {LOCAL_VIDEO_DIFFUSION_MODEL}")
+        self._video_pipe = AutoPipelineForImage2Image.from_pretrained(
+            LOCAL_VIDEO_DIFFUSION_MODEL,
+            torch_dtype=self._get_dtype(),
+            variant=self._get_variant(),
+            trust_remote_code=resolve_trust_remote_code(LOCAL_VIDEO_DIFFUSION_MODEL),
+            revision=trusted_revision(LOCAL_VIDEO_DIFFUSION_MODEL) or "main",
+        )
+        self._video_pipe.to("cuda")
+        self._video_pipe.enable_model_cpu_offload()
 
     def _load_inpainting(self):
         if not torch.cuda.is_available():
@@ -122,13 +182,11 @@ class ImageGenMixin(LazyLoadMixin):
         logger.info(f"🏗️ Loading Inpainting: {model_id}")
         self._inpaint_pipe = AutoPipelineForInpainting.from_pretrained(
             model_id,
-            torch_dtype=self._get_dtype(),
-            variant=self._get_variant(),
             trust_remote_code=resolve_trust_remote_code(model_id),
             revision=trusted_revision(model_id) or "main",
+            **self._diffusion_load_kwargs(),
         )
-        self._inpaint_pipe.to("cuda")
-        self._inpaint_pipe.enable_model_cpu_offload()
+        self._place_diffusion_pipe(self._inpaint_pipe)
 
     def generate_image(self, prompt: str, style: str = "") -> str:
         self._load_txt2img()
@@ -190,7 +248,9 @@ class ImageGenMixin(LazyLoadMixin):
     def transform_video_to_anime(
         self, video_data: bytes, studio_style: str = "", prompt: str = ""
     ) -> str:
-        self._load_img2img()
+        # Pipeline video dedie (SD/SDXL-Turbo) : le processeur d'attention
+        # inter-images ci-dessous a besoin d'un UNet, que FLUX n'a pas.
+        self._load_video_pipe()
         try:
             # Import local, comme les pipelines : imageio ne se charge que si
             # une vidéo arrive, pas à l'import du module.
@@ -201,9 +261,8 @@ class ImageGenMixin(LazyLoadMixin):
             pil_frames = [PILImage.fromarray(f).resize((512, 512)) for f in frames]
             input_frames = pil_frames[:8]
             attn_proc = CrossFrameAttentionProcessor(unet_chunk_size=len(input_frames))
-            self._img2img_pipe.unet.set_attn_processor(attn_proc)
-            model_id = getattr(self, "model_id", LOCAL_DIFFUSION_MODEL_ID)
-            styled_images = self._img2img_pipe(
+            self._video_pipe.unet.set_attn_processor(attn_proc)
+            styled_images = self._video_pipe(
                 prompt=[f"anime style, {studio_style}, {prompt}"] * len(input_frames),
                 image=input_frames,
                 strength=0.6,
@@ -211,7 +270,7 @@ class ImageGenMixin(LazyLoadMixin):
             ).images
             from diffusers.models.attention_processor import AttnProcessor  # noqa: E402
 
-            self._img2img_pipe.unet.set_attn_processor(AttnProcessor())
+            self._video_pipe.unet.set_attn_processor(AttnProcessor())
             with tempfile.NamedTemporaryFile(delete=False, suffix=".mp4") as tmp_out:
                 writer = imageio.get_writer(tmp_out.name, fps=fps)
                 for img in styled_images:
@@ -221,7 +280,8 @@ class ImageGenMixin(LazyLoadMixin):
                     res_base64 = base64.b64encode(f.read()).decode("utf-8")
             os.unlink(tmp_out.name)
             self._log_usage(
-                engine=f"diffusers:{model_id}:fatezero_lite", units=len(input_frames)
+                engine=f"diffusers:{LOCAL_VIDEO_DIFFUSION_MODEL}:fatezero_lite",
+                units=len(input_frames),
             )
             return f"data:video/mp4;base64,{res_base64}"
         except Exception as e:

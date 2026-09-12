@@ -318,7 +318,7 @@ def test_fatezero_video_logic(diffusers_adapter):
     with (
         patch("imageio.get_reader") as mock_reader,
         patch("imageio.get_writer"),
-        patch.object(diffusers_adapter, "_load_img2img"),
+        patch.object(diffusers_adapter, "_load_video_pipe"),
     ):
         # Setup mock reader
         mock_reader.return_value.get_meta_data.return_value = {"fps": 24}
@@ -326,12 +326,12 @@ def test_fatezero_video_logic(diffusers_adapter):
             np.zeros((512, 512, 3), dtype=np.uint8)
         ] * 2
 
-        # Mock pipe
+        # Mock pipe (la video a son propre pipeline SD/SDXL, pas l'img2img image)
         mock_pipe = MagicMock()
         mock_pipe.images = [Image.new("RGB", (512, 512))] * 2
-        diffusers_adapter._img2img_pipe = MagicMock()
-        diffusers_adapter._img2img_pipe.return_value = mock_pipe
-        diffusers_adapter._img2img_pipe.device = "cpu"
+        diffusers_adapter._video_pipe = MagicMock()
+        diffusers_adapter._video_pipe.return_value = mock_pipe
+        diffusers_adapter._video_pipe.device = "cpu"
         diffusers_adapter.model_id = "test-model"
 
         res = diffusers_adapter.transform_video_to_anime(

@@ -42,7 +42,7 @@ def test_transform_video_to_anime_raises_instead_of_returning_empty_string(
 ):
     monkeypatch.setattr(
         engine,
-        "_build_img2img",
+        "_build_video_pipe",
         lambda: (_ for _ in ()).throw(RuntimeError("pipeline load failed")),
     )
 

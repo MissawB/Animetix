@@ -39,7 +39,7 @@ def _mp4() -> bytes:
 def test_transform_video_to_anime_reads_real_video_bytes(monkeypatch, engine):
     video_bytes = _mp4()
 
-    img2img_pipe = MagicMock()
+    video_pipe = MagicMock()
 
     def _fake_call(*args, **kwargs):
         n = len(kwargs["image"])
@@ -47,15 +47,15 @@ def test_transform_video_to_anime_reads_real_video_bytes(monkeypatch, engine):
         result.images = [Image.new("RGB", (512, 512)) for _ in range(n)]
         return result
 
-    img2img_pipe.side_effect = _fake_call
+    video_pipe.side_effect = _fake_call
 
-    def _build_img2img():
-        engine._img2img_pipe = img2img_pipe
+    def _build_video_pipe():
+        engine._video_pipe = video_pipe
 
-    monkeypatch.setattr(engine, "_build_img2img", _build_img2img)
+    monkeypatch.setattr(engine, "_build_video_pipe", _build_video_pipe)
 
     result = engine.transform_video_to_anime(video_bytes, "Ufotable")
 
     assert result.startswith("data:video/mp4;base64,")
-    (call_kwargs,) = [c.kwargs for c in img2img_pipe.call_args_list]
+    (call_kwargs,) = [c.kwargs for c in video_pipe.call_args_list]
     assert len(call_kwargs["image"]) == 8
