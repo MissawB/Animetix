@@ -2014,7 +2014,9 @@
       "status": "Status",
       "text_too_long": "The text is too long.",
       "text_validation": "Please enter at least 10 characters for synthesis.",
-      "title": "Audio Lab"
+      "title": "Audio Lab",
+      "unavailable_hint": "No configured inference engine serves this lab.",
+      "unavailable_title": "Audio Lab — unavailable"
     },
     "cinematic": {
       "depth_inference": "Depth inference via SOTA MiDaS.",
@@ -2752,6 +2754,7 @@
     "title": "Hybrid Control"
   },
   "reader": {
+    "chapter": "Chapter",
     "mode_traditional": "Traditional",
     "mode_translate": "Translation",
     "mode_webtoon": "Webtoon",

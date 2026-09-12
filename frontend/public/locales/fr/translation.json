@@ -2014,7 +2014,9 @@
       "status": "Statut",
       "text_too_long": "Le texte est trop long.",
       "text_validation": "Veuillez entrer au moins 10 caractères pour la synthèse.",
-      "title": "Audio Lab"
+      "title": "Audio Lab",
+      "unavailable_hint": "Aucun moteur d'inférence configuré ne sert ce laboratoire.",
+      "unavailable_title": "Forge vocale — indisponible"
     },
     "cinematic": {
       "depth_inference": "Inférence de profondeur via MiDaS SOTA.",
@@ -2752,6 +2754,7 @@
     "title": "Contrôle Hybride"
   },
   "reader": {
+    "chapter": "Chapitre",
     "mode_traditional": "Traditionnel",
     "mode_translate": "Traduction",
     "mode_webtoon": "Webtoon",
