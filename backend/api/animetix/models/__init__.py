@@ -34,6 +34,7 @@ from .manga import (
     MangaReadingProgress,
     MangaTrackerLink,
 )
+from .sketchix import SketchixSubject
 from .social import (
     ArchetypeDriftSnapshot,
     ClubEvent,
@@ -95,4 +96,5 @@ __all__ = [
     "AdEvent",
     "WalletTransaction",
     "SiteConfiguration",
+    "SketchixSubject",
 ]

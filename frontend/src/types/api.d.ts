@@ -2035,6 +2035,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/game/sketchix/score/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["api_v1_game_sketchix_score_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/game/undercover/public-rooms/": {
         parameters: {
             query?: never;
@@ -7841,6 +7857,24 @@ export interface operations {
         };
     };
     api_v1_game_quiz_who_start_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    api_v1_game_sketchix_score_create: {
         parameters: {
             query?: never;
             header?: never;

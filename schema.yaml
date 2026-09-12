@@ -2054,6 +2054,14 @@ paths:
       responses:
         '200':
           description: No response body
+  /api/v1/game/sketchix/score/:
+    post:
+      operationId: api_v1_game_sketchix_score_create
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
   /api/v1/game/undercover/public-rooms/:
     get:
       operationId: api_v1_game_undercover_public_rooms_retrieve
