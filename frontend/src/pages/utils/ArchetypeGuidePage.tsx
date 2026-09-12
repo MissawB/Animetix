@@ -138,7 +138,7 @@ const ArchetypeGuidePage: React.FC = () => {
                 型
               </span>
               <h1 className="font-manga font-black italic uppercase tracking-tighter text-4xl md:text-5xl lg:text-6xl leading-[0.95] max-w-[18ch] text-surface-text">
-                {t('guide.games.title', 'Comment marchent les jeux, sans jargon.')}
+                {t('guide.games.title', 'Comment marchent les jeux.')}
               </h1>
             </div>
             <p
