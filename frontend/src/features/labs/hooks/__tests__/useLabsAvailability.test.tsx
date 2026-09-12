@@ -14,11 +14,17 @@ const wrapper = ({ children }: { children: React.ReactNode }) => (
 );
 
 describe('useLabsAvailability', () => {
-  it('lit /api/v1/labs/availability/ une fois', async () => {
+  it('lit /api/v1/labs/availability/ une fois, sans toast sur panne', async () => {
     vi.mocked(apiClient).mockResolvedValue({ 'voice-lab': { available: false, reason: 'x' } });
     const { result } = renderHook(() => useLabsAvailability(), { wrapper });
     await waitFor(() => expect(result.current.data).toBeDefined());
-    expect(vi.mocked(apiClient)).toHaveBeenCalledWith('/api/v1/labs/availability/');
+    // Sans skipToast, une panne du hub declenche un toast par tentative
+    // (jusqu'a 4 avec les retries React Query) : bruit pur pour un signal
+    // que la page rend deja comme "disponibilite inconnue" (M1 de la revue
+    // finale).
+    expect(vi.mocked(apiClient)).toHaveBeenCalledWith('/api/v1/labs/availability/', {
+      skipToast: true,
+    });
   });
 
   it("n'est indisponible que sur un faux explicite", () => {

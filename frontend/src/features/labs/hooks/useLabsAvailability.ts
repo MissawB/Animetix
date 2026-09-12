@@ -8,7 +8,10 @@ export type LabAvailability = Record<string, { available: boolean; reason: strin
 export function useLabsAvailability() {
   return useQuery<LabAvailability>({
     queryKey: ['labs-availability'],
-    queryFn: () => apiClient('/api/v1/labs/availability/'),
+    // skipToast : une panne du hub ne doit pas produire jusqu'a 4 toasts
+    // (retries React Query) pour un signal que la page rend deja comme
+    // "disponibilite inconnue" (M1 de la revue finale).
+    queryFn: () => apiClient('/api/v1/labs/availability/', { skipToast: true }),
     staleTime: 5 * 60 * 1000,
   });
 }
