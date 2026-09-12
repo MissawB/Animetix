@@ -39,10 +39,24 @@ const deposerUneVideo = async () => {
   return { user, fichier };
 };
 
+const URL_DISPONIBILITE = '/api/v1/labs/availability/';
+
+/** Le premier appel est désormais celui de `useLabsAvailability` (Task 10),
+ *  émis au montage — avant tout dépôt de vidéo. Les assertions de contrat
+ *  portent sur l'appel de MUTATION, pas sur l'index 0. */
+const appelMutation = () => {
+  const appel = mockedApiClient.mock.calls.find(([url]) => url !== URL_DISPONIBILITE);
+  if (!appel) throw new Error('aucun appel de mutation trouve');
+  return appel;
+};
+
 describe('CinematicReconstructionPage — contrat de la reconstruction', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockedApiClient.mockResolvedValue({ status: 'success', frames: [] });
+    mockedApiClient.mockImplementation((url: string) => {
+      if (url === URL_DISPONIBILITE) return Promise.resolve({});
+      return Promise.resolve({ status: 'success', frames: [] });
+    });
   });
 
   it('poste sur la route que Django sert reellement', async () => {
@@ -51,8 +65,8 @@ describe('CinematicReconstructionPage — contrat de la reconstruction', () => {
 
     await user.click(screen.getByRole('button', { name: /reconstru/i }));
 
-    await waitFor(() => expect(mockedApiClient).toHaveBeenCalled());
-    expect(mockedApiClient.mock.calls[0][0]).toBe('/api/v1/labs/spatial/cinematic/');
+    await waitFor(() => expect(appelMutation()).toBeDefined());
+    expect(appelMutation()[0]).toBe('/api/v1/labs/spatial/cinematic/');
   });
 
   it('envoie la video sous le nom de champ que la vue lit (`video`)', async () => {
@@ -61,9 +75,42 @@ describe('CinematicReconstructionPage — contrat de la reconstruction', () => {
 
     await user.click(screen.getByRole('button', { name: /reconstru/i }));
 
-    await waitFor(() => expect(mockedApiClient).toHaveBeenCalled());
-    const corps = mockedApiClient.mock.calls[0][1]?.body as FormData;
+    await waitFor(() => expect(appelMutation()).toBeDefined());
+    const corps = appelMutation()[1]?.body as FormData;
     expect(corps).toBeInstanceOf(FormData);
     expect(corps.get('video')).toBe(fichier);
+  });
+});
+
+describe('CinematicReconstructionPage — disponibilité du moteur', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('dit la raison et retire le formulaire quand le moteur est indisponible', async () => {
+    mockedApiClient.mockImplementation((url: string) => {
+      if (url === URL_DISPONIBILITE) {
+        return Promise.resolve({
+          cinematic: { available: false, reason: 'aucun moteur configure pour clone_voice' },
+        });
+      }
+      return Promise.reject(new Error(`appel inattendu : ${url}`));
+    });
+    renderPage();
+
+    await screen.findByText(/aucun moteur configure pour clone_voice/);
+    expect(screen.queryByRole('button', { name: /reconstru/i })).not.toBeInTheDocument();
+  });
+
+  it('garde le formulaire quand le moteur est explicitement disponible', async () => {
+    mockedApiClient.mockImplementation((url: string) => {
+      if (url === URL_DISPONIBILITE) {
+        return Promise.resolve({ cinematic: { available: true, reason: null } });
+      }
+      return Promise.reject(new Error(`appel inattendu : ${url}`));
+    });
+    renderPage();
+
+    expect(await screen.findByRole('button', { name: /reconstru/i })).toBeInTheDocument();
   });
 });

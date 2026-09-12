@@ -223,3 +223,33 @@ def test_a_chain_that_cannot_serve_a_sprite_raises_instead_of_returning_none():
 
     with pytest.raises(InferenceError):
         fb.generate_sprite("un chevalier")
+
+
+# --------------------------------------------------------------------------
+# `capable_of` : lecture STATIQUE du registre, pour `labs/availability/`.
+#
+# Contrairement aux méthodes déléguées ci-dessus, `capable_of` ne fait AUCUN
+# appel réseau ni chargement de modèle — elle ne fait que consulter
+# `CapabilityRegistry.for_method`, déjà construit à l'instanciation de la
+# chaîne. C'est ce qui permet à la vue de labo de répondre sans réveiller de
+# GPU.
+# --------------------------------------------------------------------------
+
+
+class _VoiceCapable(_Base):
+    """Ce que porte réellement un adaptateur TTS de clonage vocal."""
+
+    def clone_voice(self, text, reference_audio, language="fr"):
+        return b"wav"
+
+
+def test_capable_of_is_true_when_an_adapter_overrides_the_method():
+    fb = FallbackInferenceAdapter([_A(), _VoiceCapable()])
+
+    assert fb.capable_of("clone_voice") is True
+
+
+def test_capable_of_is_false_when_no_adapter_overrides_the_method():
+    fb = FallbackInferenceAdapter([_A(), _VoiceCapable()])
+
+    assert fb.capable_of("speech_to_speech") is False

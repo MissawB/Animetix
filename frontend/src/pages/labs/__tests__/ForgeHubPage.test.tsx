@@ -1,12 +1,16 @@
 import React from 'react';
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import ForgeHubPage from '../ForgeHubPage';
 import { creativeLabs } from '../labHubData';
+import { apiClient } from '../../../utils/apiClient';
 
 // react-i18next is mocked globally (t returns the key) in vitest setup.
+
+vi.mock('../../../utils/apiClient', () => ({ apiClient: vi.fn() }));
+const mockedApiClient = vi.mocked(apiClient);
 
 vi.mock('framer-motion', () => ({
   motion: {
@@ -38,6 +42,11 @@ const renderPage = () => {
 };
 
 describe('ForgeHubPage', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockedApiClient.mockResolvedValue({});
+  });
+
   it('renders the four category relics', () => {
     renderPage();
     expect(screen.getByLabelText('forge_hub.categories.narrative.title')).toBeInTheDocument();
@@ -96,5 +105,30 @@ describe('ForgeHubPage', () => {
     fireEvent.click(screen.getByLabelText('forge_hub.categories.experimental.title'));
     expect(document.querySelector('a[href="/lab/cognition-hub/"]')).toBeInTheDocument();
     expect(document.querySelector('a[href="/lab/"]')).toBeInTheDocument();
+  });
+
+  it('marque Indisponible le seul lab que la disponibilité dit faux', async () => {
+    mockedApiClient.mockResolvedValue({
+      'voice-lab': { available: false, reason: 'aucun moteur configure pour clone_voice' },
+    });
+    renderPage();
+
+    // voice-lab vit dans le rayon audio, comme soundscape et speech-to-speech.
+    fireEvent.click(screen.getByLabelText('forge_hub.categories.audio.title'));
+
+    // Le badge n'apparaît qu'après résolution de la requête de disponibilité :
+    // attendre le texte « Indisponible » lui-même, pas seulement la carte
+    // (déjà là au premier rendu, avant que le drapeau ne soit connu).
+    const badge = await screen.findByText('Indisponible');
+    const carteVoiceLab = screen.getByText('Voice Lab').closest('a');
+    expect(carteVoiceLab).not.toBeNull();
+    expect(carteVoiceLab).toHaveAttribute('href', '/lab/voice/');
+    expect(carteVoiceLab?.textContent).toMatch(/Indisponible/);
+    // La raison voyage en info-bulle native sur le badge, pas seulement
+    // dans le drapeau de données.
+    expect(badge).toHaveAttribute('title', 'aucun moteur configure pour clone_voice');
+
+    const carteSoundscape = screen.getByText('Soundscape Lab').closest('a');
+    expect(carteSoundscape?.textContent).not.toMatch(/Indisponible/);
   });
 });

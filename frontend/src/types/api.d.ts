@@ -2359,6 +2359,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/labs/admin/release-models/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Décharge les modèles chargés par les mixins d'inférence.
+         *
+         *     Sur un GPU de 8 Go (poste de dev) les capacités lourdes ne cohabitent pas ;
+         *     la sonde `scripts/probe/labs_e2e.py` appelle cet endpoint entre deux labs.
+         *     Utile aussi sur le L4 sous pression mémoire. Admin seulement : décharger
+         *     un modèle coûte son rechargement au prochain appel de tout le monde.
+         */
+        post: operations["api_v1_labs_admin_release_models_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/labs/audio/": {
         parameters: {
             query?: never;
@@ -2438,6 +2462,28 @@ export interface paths {
         put?: never;
         /** @description Génère un soundscape ambiant pour une vidéo. */
         post: operations["api_v1_labs_audio_soundscape_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/labs/availability/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Source unique lue par le hub et par chaque page de lab lourd pour
+         *     savoir si elle peut s'afficher en état « disponible ». Publique et
+         *     gratuite : aucun Bx prélevé, donc hors du throttle qui protège les
+         *     routes facturées.
+         */
+        get: operations["api_v1_labs_availability_retrieve"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4020,6 +4066,30 @@ export interface paths {
          *     autre membre, c'est `/profile/<username>/` (ProfileDetailView).
          */
         patch: operations["api_v1_profiles_update_settings_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/profiles/usage/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Actions sur SON profil (`me/`, `avatar/`, `update_settings/`, portefeuille,
+         *     cles API). Volontairement sans liste ni detail : en ModelViewSet sous
+         *     IsAuthenticatedOrReadOnly, `/profiles/` livrait tous les profils (e-mail,
+         *     solde, cle API) a un anonyme et `/profiles/<username>/` acceptait un PATCH
+         *     de n'importe quel membre sur n'importe quel profil. Le profil public d'un
+         *     autre membre, c'est `/profile/<username>/` (ProfileDetailView).
+         */
+        get: operations["api_v1_profiles_usage_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/search/": {
@@ -8223,6 +8293,24 @@ export interface operations {
             };
         };
     };
+    api_v1_labs_admin_release_models_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     api_v1_labs_audio_retrieve: {
         parameters: {
             query?: never;
@@ -8296,6 +8384,24 @@ export interface operations {
         };
     };
     api_v1_labs_audio_soundscape_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    api_v1_labs_availability_retrieve: {
         parameters: {
             query?: never;
             header?: never;
@@ -10180,6 +10286,25 @@ export interface operations {
                 "multipart/form-data": components["schemas"]["PatchedProfile"];
             };
         };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Profile"];
+                };
+            };
+        };
+    };
+    api_v1_profiles_usage_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             200: {
                 headers: {

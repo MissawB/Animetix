@@ -92,7 +92,13 @@ def test_studio_transform_video(studio_service, mock_engine):
     )
 
 
-def test_soundscape_generation(soundscape_service, mock_engine):
+def test_soundscape_generation(soundscape_service, mock_engine, monkeypatch):
+    # le service décode désormais la première image ; ce test ne teste que le retour
+    monkeypatch.setattr(
+        "core.domain.services.creative.soundscape.first_frame_png",
+        lambda _b: b"png",
+    )
+
     mock_engine.generate_soundscape.return_value = "audio_url"
     assert soundscape_service.generate_soundscape_for_video(b"data") == "audio_url"
 

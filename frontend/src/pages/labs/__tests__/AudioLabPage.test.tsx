@@ -1,8 +1,9 @@
 import '@testing-library/jest-dom';
 import { render, screen } from '@testing-library/react';
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 const seiyuu = {
   id: 1,
@@ -43,15 +44,35 @@ vi.mock('../../../features/labs/hooks/useQuickIngestForm', () => ({
   }),
 }));
 
-import AudioLabPage from '../AudioLabPage';
+// `useLabsAvailability` (Task 10) appelle `apiClient` — cette page ne le
+// faisait pas elle-même auparavant (tout passe par `useAudioLab`, mocké
+// ci-dessus), d'où ce mock ajouté pour ce seul appel.
+vi.mock('../../../utils/apiClient', () => ({ apiClient: vi.fn() }));
 
-describe('AudioLabPage', () => {
-  it('renders the recording panel, voice database with a seiyuu card, and the guide', () => {
-    render(
+import AudioLabPage from '../AudioLabPage';
+import { apiClient } from '../../../utils/apiClient';
+
+const mockedApiClient = vi.mocked(apiClient);
+
+const renderPage = () => {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={qc}>
       <MemoryRouter>
         <AudioLabPage />
-      </MemoryRouter>,
-    );
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+};
+
+describe('AudioLabPage', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockedApiClient.mockResolvedValue({});
+  });
+
+  it('renders the recording panel, voice database with a seiyuu card, and the guide', () => {
+    renderPage();
 
     // Recording panel — idle status
     expect(screen.getByText(/Prêt à enregistrer/i)).toBeInTheDocument();
@@ -61,5 +82,31 @@ describe('AudioLabPage', () => {
     expect(screen.getByText('Mamoru Miyano')).toBeInTheDocument();
     // Guide section
     expect(screen.getByText(/Guide de la Forge Vocale/i)).toBeInTheDocument();
+  });
+});
+
+describe('AudioLabPage — disponibilité du moteur', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('dit la raison et retire la forge vocale quand le moteur est indisponible', async () => {
+    mockedApiClient.mockResolvedValue({
+      audio: { available: false, reason: 'aucun moteur configure pour clone_voice' },
+    });
+    renderPage();
+
+    await screen.findByText(/aucun moteur configure pour clone_voice/);
+    expect(
+      screen.queryByRole('button', { name: /synth[eé]tiser|generate/i }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('garde la forge vocale quand le moteur est explicitement disponible', async () => {
+    mockedApiClient.mockResolvedValue({ audio: { available: true, reason: null } });
+    renderPage();
+
+    // Le panneau de synthèse reste : le champ de saisie de la Forge est présent.
+    expect(await screen.findByText(/Prêt à enregistrer/i)).toBeInTheDocument();
   });
 });

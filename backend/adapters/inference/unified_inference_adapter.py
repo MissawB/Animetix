@@ -3,6 +3,7 @@ import json
 import logging
 import os
 import time
+from io import BytesIO
 from typing import Any, Dict, List, Optional
 
 import httpx
@@ -17,6 +18,7 @@ from adapters.inference.components.manga_ocr_component import MangaOcrComponent
 from adapters.inference.components.rerank_component import RerankComponent
 from adapters.inference.depth_estimation import DepthEstimationMixin
 from adapters.inference.image_gen_mixin import ImageGenMixin
+from adapters.inference.lazy_load_mixin import LazyLoadMixin, _empty_cuda_cache
 from adapters.inference.reachability_health_mixin import ReachabilityHealthCheckMixin
 from adapters.inference.video_analysis import VideoAnalysisMixin
 from adapters.inference.vlm_mixin import VlmMixin
@@ -30,6 +32,7 @@ from core.ports.inference_port import InferencePort
 from core.utils.inference_config import check_unified_config
 from core.utils.local_models import LLM_OLLAMA_MODEL
 from core.utils.security import is_safe_url, safe_http_request
+from PIL import Image
 from pydantic import BaseModel
 
 logger = logging.getLogger("animetix." + __name__)
@@ -50,6 +53,30 @@ class UnifiedInferenceAdapter(
     Unified Inference Adapter supporting local Ollama and OpenAI-compatible endpoints.
     Composes specialized mixins for vision, audio, and image generation as local fallbacks.
     """
+
+    # Attributs de modeles charges DIRECTEMENT par les mixins (hors _lazy_load).
+    # Un mixin qui ajoute un modele sans passer par _lazy_load doit l'ajouter ici :
+    # cette liste est volontairement exhaustive et explicite (pas de reflection
+    # sur tous les attributs) -- elle doit grandir avec tout nouveau modele
+    # qu'un mixin assigne directement a `self`.
+    MODEL_ATTRS = (
+        "_tts_model",
+        "_audioldm_pipeline",
+        "_stt_model",
+        "_stt_processor",
+        "pipe",
+        "_img2img_pipe",
+        "_inpaint_pipe",
+        "_depth_pipeline",
+        "_vlm_model",
+        "_vlm_processor",
+        "_video_vlm",
+        "_video_processor",
+        "_clip_model",
+        "_colpali_model",
+        "_colpali_processor",
+        "_detector_pipeline",
+    )
 
     def __init__(
         self,
@@ -94,6 +121,88 @@ class UnifiedInferenceAdapter(
 
     def process_manga_page(self, image_data: bytes) -> Dict[str, Any]:
         return self._manga_ocr.process_manga_page(image_data)
+
+    _MANGA_TRANSLATION_SYSTEM = (
+        "You translate manga speech bubbles. Answer with the translation only, "
+        "no quotes, no commentary, keep the tone and the length."
+    )
+
+    def translate_manga_page(
+        self, image_data: bytes, target_lang: str = "Français"
+    ) -> Dict[str, Any]:
+        """OCR -> traduction bulle par bulle (LLM) -> réincrustation.
+
+        Même composition que `MangaFlowService.translate_manga_page` côté web,
+        portée ici pour que le serveur brain (`/vision/manga/translate`) ait
+        enfin une méthode derrière son handler.
+        """
+        ocr = self.process_manga_page(image_data)
+        layout = [b for b in ocr.get("layout", []) if b.get("text") and b.get("bbox")]
+        full_text = ocr.get("text", "")
+
+        # Pas de bulle exploitable mais du texte quand même : on traduit la page
+        # entière comme une seule bulle couvrant toute l'image (même repli que
+        # `MangaFlowService.translate_manga_page` côté web).
+        if not layout and full_text:
+            translated = self.generate(
+                f"Translate into {target_lang}: {full_text}",
+                system_prompt=self._MANGA_TRANSLATION_SYSTEM,
+            ).text.strip()
+            with Image.open(BytesIO(image_data)) as img:
+                width, height = img.size
+            bbox = [0, 0, width, height]
+            image_b64 = self.inpaint_text_bubbles(
+                image_data, [{"text": translated, "bbox": bbox}]
+            )
+            return {
+                "image_url_or_b64": image_b64,
+                "bubbles": [
+                    {"original": full_text, "translated": translated, "bbox": bbox}
+                ],
+            }
+
+        bubbles, placements = [], []
+        for bubble in layout:
+            translated = self.generate(
+                f"Translate into {target_lang}: {bubble['text']}",
+                system_prompt=self._MANGA_TRANSLATION_SYSTEM,
+            ).text.strip()
+            bubbles.append(
+                {
+                    "original": bubble["text"],
+                    "translated": translated,
+                    "bbox": bubble["bbox"],
+                }
+            )
+            placements.append({"text": translated, "bbox": bubble["bbox"]})
+        image_b64 = self.inpaint_text_bubbles(image_data, placements)
+        return {"image_url_or_b64": image_b64, "bubbles": bubbles}
+
+    def release_models(self) -> list[str]:
+        """Libere tous les modeles charges par ce moteur (via `_lazy_load` ou
+        directement par un mixin), pour permettre a la sonde locale de charger
+        la capacite suivante sur un GPU trop petit pour les faire cohabiter."""
+        freed: list[str] = (
+            list(LazyLoadMixin.release_models(self))
+            if isinstance(self, LazyLoadMixin)
+            else []
+        )
+        for attr in self.MODEL_ATTRS:
+            if getattr(self, attr, None) is not None:
+                setattr(self, attr, None)
+                freed.append(attr)
+        ocr = getattr(self, "_manga_ocr", None)
+        if ocr is not None and getattr(ocr, "_pipeline", None) is not None:
+            ocr._pipeline = None
+            freed.append("_manga_ocr._pipeline")
+        # _rerank est un LazyLoadMixin a part entiere (son CrossEncoder est
+        # charge via _lazy_load DANS le composant) : on delegue plutot que de
+        # dupliquer la mecanique de nettoyage.
+        rerank = getattr(self, "_rerank", None)
+        if isinstance(rerank, LazyLoadMixin):
+            freed.extend(f"_rerank.{attr}" for attr in rerank.release_models())
+        _empty_cuda_cache()
+        return sorted(set(freed))
 
     def _get_headers(self) -> Dict[str, str]:
         headers = {"Content-Type": "application/json"}

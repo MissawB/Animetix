@@ -294,7 +294,11 @@ class InferenceMetadata(BaseModel):
     """Metadata for an inference call, including token logprobs and usage statistics."""
 
     logprobs: Optional[List[TokenLogProb]] = None
-    usage: Optional[Dict[str, int]] = None
+    # Informatif : les consommateurs lisent prompt_tokens/completion_tokens par
+    # `.get(...)`. Ollama 0.33 (format OpenAI recent) renvoie aussi un
+    # `prompt_tokens_details` imbrique (dict) -- un typage `int` le refusait
+    # APRES la generation, perdant l'appel entier.
+    usage: Optional[Dict[str, Any]] = None
     thinking: Optional[str] = None
     diagnostics: Optional[Dict[str, Any]] = None
     degraded: bool = Field(

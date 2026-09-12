@@ -119,8 +119,6 @@ const FROZEN_HEX: Record<string, number> = {
   'pages/social/ClubEventPage.tsx': 2,
   'pages/social/CollectionPage.tsx': 1,
   'pages/social/FriendsPage.tsx': 1,
-  'pages/social/OpenDataPage.tsx': 1,
-  'pages/social/TransparencyPage.tsx': 1,
 };
 
 // ---------------------------------------------------------------------------
@@ -204,8 +202,6 @@ const FROZEN_ALPHA: Record<string, number> = {
   'pages/social/CommunityFeedPage.tsx': 1,
   'pages/social/FriendsPage.tsx': 2,
   'pages/social/LeaderboardPage.tsx': 1,
-  'pages/social/NotificationsPage.tsx': 1,
-  'pages/social/OpenDataPage.tsx': 1,
   'pages/social/SocialHubPage.tsx': 1,
   'pages/utils/CustomConfigPage.tsx': 2,
 };

@@ -2042,7 +2042,9 @@
       "status": "Status",
       "text_too_long": "The text is too long.",
       "text_validation": "Please enter at least 10 characters for synthesis.",
-      "title": "Audio Lab"
+      "title": "Audio Lab",
+      "unavailable_hint": "No configured inference engine serves this lab.",
+      "unavailable_title": "Audio Lab — unavailable"
     },
     "cinematic": {
       "depth_inference": "Depth inference via SOTA MiDaS.",
@@ -2061,6 +2063,8 @@
       "selected_file": "Selected file",
       "subtitle": "Transform your 2D sequences into volumetric temporal 3D environments.",
       "temporal_sampling": "Temporal sampling at 2 FPS.",
+      "unavailable_hint": "No configured inference engine serves this lab.",
+      "unavailable_title": "Cinematic Reconstruction — unavailable",
       "video_preview_aria": "Source video preview",
       "video_source": "Source Video",
       "video_source_aria": "Import a source video",
@@ -2301,7 +2305,9 @@
       "translate_unavailable": "Translation is unavailable right now.",
       "translated": "TRANSLATED",
       "translator_desc": "Translate page",
-      "translator_title": "Auto-Translator"
+      "translator_title": "Auto-Translator",
+      "unavailable_hint": "No configured inference engine serves this lab.",
+      "unavailable_title": "Manga Workshop — unavailable"
     },
     "manga_voice": {
       "casting_desc": "Choose a voice from the database or load your own clip.",
@@ -2334,6 +2340,8 @@
       "script_title": "Dialogue Script",
       "search_placeholder": "Search voice...",
       "subtitle": "Bring your pages to life with zero-shot AI dubbing and instant voice cloning.",
+      "unavailable_hint": "No configured inference engine serves this lab.",
+      "unavailable_title": "Manga Voice Lab — unavailable",
       "waiting_generation": "Awaiting generation"
     },
     "multiverse": {
@@ -2485,7 +2493,9 @@
       "ready_generation": "Ready for generation",
       "source_video": "Source Video",
       "subtitle": "Visual analysis-based AI AudioLDM soundscape generation.",
-      "synthesizing": "Synthesizing latent sound spectrum..."
+      "synthesizing": "Synthesizing latent sound spectrum...",
+      "unavailable_hint": "No configured inference engine serves this lab.",
+      "unavailable_title": "Soundscape — unavailable"
     },
     "spatial": {
       "analyzer_title": "3D Analyzer",
@@ -2508,6 +2518,8 @@
       "guide_title": "Spatial Guide",
       "interactive_model": "Interactive 3D Model ({{format}})",
       "no_source": "No source loaded",
+      "unavailable_hint": "No configured inference engine serves this lab.",
+      "unavailable_title": "Monocular Relief — unavailable",
       "view_gallery": "3D GALLERY — COMING SOON"
     }
   },
@@ -2754,12 +2766,14 @@
     "title": "Manga Library"
   },
   "maintenance": {
-    "default_desc": "Animetix is taking a technical break to come back stronger. Thanks for your patience!",
-    "eta": "Estimated return: {{date}}",
-    "retry": "Retry",
+    "title": "Animetix is not being published right now.",
+    "default_desc": "A technical break is under way; your games, your Berrix and your creations stay in place.",
+    "eta": "Back around {{date}}.",
+    "retry": "Try again",
+    "code_lead": "Code",
+    "code_end": ": service unavailable.",
     "staff_banner": "Maintenance mode active - only admins can see the site",
-    "title_1": "Maintenance",
-    "title_2": "in progress"
+    "notice_kind": "Notice of temporary closure"
   },
   "media.character.alignment": "Alignment",
   "media.character.analyze_graph": "Analyze in Graph",
@@ -2897,6 +2911,7 @@
     "title": "Hybrid Control"
   },
   "reader": {
+    "chapter": "Chapter",
     "mode_traditional": "Traditional",
     "mode_translate": "Translation",
     "mode_webtoon": "Webtoon",
@@ -3230,6 +3245,91 @@
       "empty_title": "Nothing new",
       "empty_hint": "Unlocked achievements, incoming duels and community replies will land here.",
       "empty_cta": "Start a game"
+    },
+    "transparency": {
+      "drift": {
+        "healthy": "stable",
+        "alert": "drift detected",
+        "error": "index empty or unreachable",
+        "unknown": "no reference point",
+        "anime": "anime",
+        "manga": "manga",
+        "character": "characters"
+      },
+      "rows": {
+        "model": "Model served",
+        "nodes": "Entries indexed for search",
+        "feedback": "Feedback on AI answers",
+        "feedback_value": "{{n}} received, {{pct}}% positive",
+        "feedback_none": "none so far",
+        "evals": "Answers evaluated",
+        "evals_value": "{{n}} over {{days}} days, {{pct}}% hallucinations detected",
+        "evals_few": "{{n}} over {{days}} days, fewer than {{min}}: no rate published",
+        "drift": "Index drift — {{name}}",
+        "last_eval": "Last evaluation",
+        "last_eval_none": "none"
+      },
+      "title": "What we measure, and what we do not measure yet.",
+      "intro": "This page says what the site knows about its AI: the model that runs, what is measured, and what is not. The numbers come from the database when you load the page; the blanks are written out in full.",
+      "model": {
+        "heading": "The model",
+        "p1": "The games and workshops that use AI run on a single model, hosted on one of the site’s GPUs: Qwen 3.8, 27 billion parameters, tuned by the author on anime and manga questions. The adapter is public:",
+        "p2": "Measured on 9 September 2026 on 77 hand-written questions: the tuned model recalls fewer facts than the base model (0.34 vs 0.47). On a test set drawn from the same data as the training, it is the reverse (0.43 vs 0.33). What it reliably gains is form: answers of 194 characters on average instead of 725, with no lists or bold.",
+        "p3": "It does not learn from your games: nothing is retrained continuously. The feedback you leave on its answers is counted below, and that is all it does for now."
+      },
+      "register": {
+        "heading": "The record",
+        "loading": "Reading…",
+        "error": "The record could not be loaded. Reload the page.",
+        "caption": "Record of the site’s AI measurements"
+      },
+      "removed": {
+        "heading": "What is no longer shown, and why",
+        "safety": "A “safety compliance” rate. It divided guardrail blocks by an unrelated number of evaluations, and was 100% by construction. It will return when actually moderated traffic is counted.",
+        "benchmarks": "A head-to-head with models of several hundred billion parameters on general leaderboards. Nothing was measured here, and the numbers attributed to our model were made up.",
+        "ethics": "A composite “ethics score”. Its parts are not measured; an average of blanks is not a score."
+      },
+      "links": {
+        "lead": "To go and see for yourself:",
+        "open_data": "the datasets",
+        "papers": "the research papers",
+        "and": ", and ",
+        "privacy": "what the site keeps about you"
+      },
+      "evolution_title": "Answer accuracy, month by month",
+      "not_enough_data": "Not enough evaluations yet to draw a curve"
+    },
+    "opendata": {
+      "facts": {
+        "rows": "Rows",
+        "format": "Format",
+        "languages": "Languages",
+        "license": "Licence",
+        "updated": "Updated",
+        "size": "Size"
+      },
+      "gold": {
+        "languages": "French",
+        "lede": "77 hand-written questions, each with the expected answer and the work it points to. It is the test set that",
+        "transparency_link": "the Transparency page",
+        "lede_end": "draws its measurements from."
+      },
+      "expert": {
+        "languages": "French, English",
+        "lede": "39,392 instruction / answer pairs about anime and manga, in French and English — with a share of general knowledge."
+      },
+      "title": "Two datasets, public, to take away.",
+      "intro": "What was used to tune the site’s AI or to measure it is public, under the Apache 2.0 licence, on Hugging Face. Here is what is inside: one real row from each dataset, then the facts.",
+      "sample_caption": "One row of the file, as is.",
+      "view_hf": "View on Hugging Face",
+      "direct": {
+        "heading": "Files for direct download",
+        "lede": "Served from the site, no account needed. The file comes as is.",
+        "preparing": "Preparing…",
+        "download": "Download",
+        "error": "The download failed. Try again in a moment."
+      },
+      "adapter_lead": "The model tuned with this data is public too:"
     }
   },
   "social.dashboard.clubs_desc": "Active communities.",
@@ -3535,12 +3635,12 @@
       "description": "Every puzzle cracked and every winning streak leaves a mark. The grimoire lines up the achievements already unlocked and the ones still waiting."
     },
     "/social/transparency/": {
-      "title": "AI transparency, the model's numbers — Animetix",
-      "description": "Your feedback trains the model through DPO. This page publishes the result: satisfaction, embedding drift, and a face-off with open source LLMs."
+      "title": "Transparency: what the site’s AI measures — Animetix",
+      "description": "The model that runs, what is measured (indexed entries, feedback, evaluations, drift) and what is not measured yet, written out in full."
     },
     "/social/open-data/": {
-      "title": "Open Data, the public datasets — Animetix",
-      "description": "The corpora built by Animetix, downloadable directly or from Hugging Face, each listed with its format, its file size and its last update."
+      "title": "Open Data: the public datasets — Animetix",
+      "description": "Two public datasets under Apache 2.0 on Hugging Face: 77 hand-written questions and 39,392 instruction-answer pairs, with one real row from each."
     },
     "/lab/": {
       "title": "Research Labs, the open AI labs — Animetix",

@@ -53,18 +53,16 @@ class MangaOcrComponent:
 
             self._ctx.log_usage(engine=f"transformers:{model_id}:ocr", units=1)
 
-            width, height = img.size
-            simulated_layout = [
-                {"box": [10, 10, width // 2, height // 4], "text": extracted_text[:50]},
-                {
-                    "box": [width // 2, height // 4, width - 10, height // 2],
-                    "text": extracted_text[50:] if len(extracted_text) > 50 else "",
-                },
-            ]
-
+            # TrOCR rend du texte, pas de mise en page. Jusqu'au 2026-09-12 le
+            # composant INVENTAIT deux boîtes aux positions arbitraires (texte
+            # coupé à 50 caractères), sous la clé `box` que personne ne lisait :
+            # les traducteurs cherchent `bbox` et tombaient donc, par accident,
+            # sur leur branche pleine page. Layout vide = même résultat, mais
+            # voulu et dit ; un vrai détecteur de bulles remplira cette liste
+            # avec `bbox`, la clé que `inpaint_text_bubbles` attend.
             return {
                 "text": extracted_text,
-                "layout": simulated_layout,
+                "layout": [],
                 "status": "success",
             }
         except Exception as e:

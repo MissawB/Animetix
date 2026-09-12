@@ -15,6 +15,7 @@ from ...containers import Container  # noqa: E402
 
 logger = get_logger("animetix." + __name__)
 
+from core.domain.exceptions import InferenceError  # noqa: E402
 from core.domain.services.berrix_economy import FEATURE_BX_COSTS  # noqa: E402
 
 from animetix.api.billing import deduct_berrix, ensure_berrix  # noqa: E402
@@ -145,6 +146,18 @@ class VoiceProfileIngestView(APIView):
                 impact=impact,
             )
             serializer = VoiceProfileSerializer(profile)
+        except InferenceError:
+            logger.exception("Ingestion vocale : source YouTube indisponible")
+            return Response(
+                {
+                    "error": "voice_source_unavailable",
+                    "message": (
+                        "La source YouTube n'a pas pu être téléchargée ; "
+                        "réessayez plus tard ou avec une autre vidéo."
+                    ),
+                },
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
         except Exception:
             logger.exception("Erreur lors de l'ingestion vocale")
             return Response(

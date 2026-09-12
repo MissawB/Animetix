@@ -103,7 +103,7 @@ The **Ghost Labs** are research playgrounds. They are exploratory by nature — 
 
 ### 🖼️ Vision, Video & 3D
 
-Panel OCR and translation, video frame analysis and style transfer, depth estimation, and volumetric reconstruction all have backend implementations, but their browser paths are **not currently functional** — see [Project Status](#%EF%B8%8F-project-status--known-limitations).
+Panel OCR and translation, video frame analysis, depth estimation and volumetric reconstruction were **measured end to end on a workstation GPU on 2026-09-12** (route → service → engine → the field the page reads) and hold up; anime style transfer (FateZero) does not fit in 8 GB and answers an honest 503 there. The full table, model substitutions and limits are in [Project Status](#%EF%B8%8F-project-status--known-limitations).
 
 ---
 
@@ -272,7 +272,23 @@ cd frontend && npm run test:e2e
 
 Animetix is a solo research project, and parts of it are ahead of others. This section is deliberately specific so that nothing above reads as a promise the code does not keep.
 
-**Labs whose request wiring was broken — repaired on 2026-09-10, not yet verified against a live GPU backend.**
+**Every lab was measured end to end on a workstation on 2026-09-12 — here is the table, copied from the measurement, not from memory.**
+
+Source: [`docs/analysis/2026-09-11-labs-local-e2e.md`](docs/analysis/2026-09-11-labs-local-e2e.md), produced by [`scripts/probe/labs_e2e.py`](scripts/probe/labs_e2e.py) — a replayable probe that hits every lab route over HTTP with real attachments (a drawn manga page, a synthetic voice, a 1-second clip), checks that the response carries the field the page reads, and measures latency, Berrix and VRAM. Workstation: RTX 4060 Laptop, 8 GB, with 8-GB substitutes (`qwen2.5:7b-instruct`, `Qwen2-VL-2B-Instruct`, `sd-turbo`). `OK` means the chain works and the screen gets its field — **it says nothing about the quality of the substitute models**, and nothing about the deployed GPU service, which was not woken.
+
+| lab | verdict on the workstation | note |
+|---|---|---|
+| Compiler, Quantum, Synaptic, Liquid NN, Strategy, Seiyuu, Latent Space | OK | CPU / committed data; Latent Space now depends on the GCS-hydrated `data/artifacts/` (removed from the repo on 2026-09-11) |
+| Tree of Thoughts, CoVe, Neural Diagnostics, Swarm | OK | text via Ollama; ToT ~76 s on a 7B |
+| Manga Lab (clean, translate), Spatial Lab (depth, 3D), Cinematic Reconstruction | OK | |
+| Voice Lab / Audio Lab (voice cloning), Speech-to-Speech, Soundscape | OK | XTTS, Kyutai STT, AudioLDM loaded in-process; 1–2 min cold |
+| Manga Voice | OK with a reserve | outside production the view returns a **simulated** result by design (the real chain is a GCP workflow); the 202 + `task_id` contract is what was measured |
+| Voice-profile ingest | UNAVAILABLE (503) | YouTube refuses the download (403) — an external source, now reported honestly instead of a 500 |
+| Video Lab (FateZero style transfer) | UNAVAILABLE (503) | CUDA out of memory: 11.9 GB needed for 8 frames at 512², 8 GB available; before this pass the view returned 200 with an empty URL **and charged** |
+
+Ten code defects were found by the measurement and fixed on the way (details in the report): a usage schema that rejected what Ollama 0.33 sends (every text call lost 88 s), a video-description mixin reading an attribute only another adapter has, style transfer billing an empty video, a soundscape "first frame" that was 10 KB of MP4 handed to PIL, lazy loaders that never reloaded after a release, a Kyutai processor fed its audio in the wrong parameter. A static `GET /api/v1/labs/availability/` now tells the Forge hub and each heavy page which labs no configured engine can serve.
+
+**The wiring repair of 2026-09-10 that preceded this measurement:**
 
 The cause was finally identified by comparing what the frontend calls against Django's **actual** URL table (a resolver dump, 388 patterns) instead of against this README. It was not the GPU, and it was not one bug:
 
@@ -284,7 +300,7 @@ The cause was finally identified by comparing what the frontend calls against Dj
 
 A guard test (`tests/api/labs/test_lab_request_paths.py`) now resolves every `/api/v1/` path the labs call against the real urlconf, so this class of drift fails CI in either direction.
 
-**This does not mean these labs now work.** What is proven is that the request leaves for the right place in the right shape; each lab still depends on GPU services, and **none of this has been exercised against a live backend**. Still unverified for the same reason: Voice Lab, Manga Voice Lab, Manga Lab (panel segmentation / OCR / translation), and Vision Quest (whose game route resolves the wrong service — untouched by this pass).
+**What remains unproven** is the deployed GPU service itself: the brain image serves other, larger models on another card, and nothing above was exercised against it. Vision Quest (whose game route resolves the wrong service) was outside this pass.
 
 **Implemented but dormant:**
 

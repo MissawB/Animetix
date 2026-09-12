@@ -2,7 +2,7 @@
 
 # frontend/src/pages/labs/components
 
-Couche **frontend** - 20 fichiers, 2146 lignes.
+Couche **frontend** - 20 fichiers, 2157 lignes.
 
 ## Fichiers
 
@@ -20,7 +20,7 @@ Couche **frontend** - 20 fichiers, 2146 lignes.
 - `frontend/src/pages/labs/components/SeiyuuProfileCard.tsx` (99 l.)
 - `frontend/src/pages/labs/components/SeiyuuResultCard.tsx` (125 l.)
 - `frontend/src/pages/labs/components/SeiyuuSearchFiltersPanel.tsx` (124 l.)
-- `frontend/src/pages/labs/components/SingularityLabCard.tsx` (109 l.)
+- `frontend/src/pages/labs/components/SingularityLabCard.tsx` (120 l.)
 - `frontend/src/pages/labs/components/SwarmSentinelPanel.tsx` (128 l.)
 - `frontend/src/pages/labs/components/ThemeCombobox.tsx` (110 l.)
 - `frontend/src/pages/labs/components/ToTGuideProtocolSection.tsx` (26 l.)

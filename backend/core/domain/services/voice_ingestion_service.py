@@ -77,80 +77,83 @@ class VoiceIngestionService:
             else:
                 url = f"ytsearch1:{url}"
 
+            # Seul le TÉLÉCHARGEMENT est un échec « YouTube » (503 côté vue :
+            # source externe, réessayez). Jusqu'au 2026-09-12 ce `try`
+            # englobait aussi le découpage et la sauvegarde en base : un disque
+            # plein était annoncé au visiteur comme un refus de YouTube.
             try:
                 with yt_dlp.YoutubeDL(ydl_opts) as ydl:
                     info = ydl.extract_info(url, download=True)
-                    if not info:
-                        raise InferenceError("Aucune information extraite de YouTube.")
-
-                    if "entries" in info:
-                        # Cas d'une recherche, prend la première entrée
-                        if not info["entries"]:
-                            raise InferenceError(
-                                "Aucun résultat trouvé sur YouTube pour cette requête."
-                            )
-                        video_info = info["entries"][0]
-                    else:
-                        video_info = info
-
-                    video_id = video_info["id"]
-                    webpage_url = video_info.get("webpage_url", youtube_url_or_query)
-                    if webpage_url.startswith("http://") or webpage_url.startswith(
-                        "https://"
-                    ):
-                        from core.utils.security import is_safe_url
-
-                        if not is_safe_url(webpage_url):
-                            webpage_url = f"https://youtube.com/watch?v={video_id}"
-
-                    wav_path = os.path.join(temp_dir, f"{video_id}.wav")
-
-                    if not os.path.exists(wav_path):
-                        raise InferenceError(
-                            f"Le fichier WAV n'a pas été généré par yt-dlp : {wav_path}"
-                        )
-
-                    # 2. Chargement et Découpage de l'audio via pydub
-                    logger.info(f"Chargement de l'audio depuis {wav_path}")
-                    sound = AudioSegment.from_file(wav_path)
-
-                    # Détection du silence initial pour caler le début de l'extrait
-                    start_trim = detect_leading_silence(sound, silence_threshold=-50.0)
-                    duration_ms = 10 * 1000  # 10 secondes
-
-                    if len(sound) - start_trim < 3000:
-                        # Si la fin est trop proche du silence détecté, on démarre du début
-                        sliced_sound = sound[:duration_ms]
-                    else:
-                        sliced_sound = sound[start_trim : start_trim + duration_ms]
-
-                    # 3. Filtrage passe-bande simple (humain : ~80Hz à ~8000Hz)
-                    logger.info("Application du filtrage passe-bande (80Hz - 8000Hz)")
-                    filtered_sound = sliced_sound.high_pass_filter(80).low_pass_filter(
-                        8000
-                    )
-
-                    # Exportation en bytes WAV
-                    out_buffer = io.BytesIO()
-                    filtered_sound.export(out_buffer, format="wav")
-                    audio_bytes = out_buffer.getvalue()
-
-                    # 4. Enregistrement ou mise à jour du profil (via le port)
-                    profile = self.voice_profile_repository.save_voice_sample(
-                        name=name,
-                        language=language,
-                        origin_detail=webpage_url,
-                        audio_bytes=audio_bytes,
-                        definition=definition,
-                        roles=roles,
-                        impact=impact,
-                    )
-
-                    logger.info(f"Profil vocal '{name}' créé/mis à jour avec succès.")
-                    return profile
-
+            except InferenceError:
+                raise
             except Exception as e:
-                logger.error(f"Échec de l'ingestion de la voix : {e}")
+                logger.error(f"Échec du téléchargement YouTube : {e}")
                 raise InferenceError(
                     f"Erreur lors de l'ingestion YouTube : {str(e)}"
                 ) from e
+
+            if not info:
+                raise InferenceError("Aucune information extraite de YouTube.")
+
+            if "entries" in info:
+                # Cas d'une recherche, prend la première entrée
+                if not info["entries"]:
+                    raise InferenceError(
+                        "Aucun résultat trouvé sur YouTube pour cette requête."
+                    )
+                video_info = info["entries"][0]
+            else:
+                video_info = info
+
+            video_id = video_info["id"]
+            webpage_url = video_info.get("webpage_url", youtube_url_or_query)
+            if webpage_url.startswith("http://") or webpage_url.startswith("https://"):
+                from core.utils.security import is_safe_url
+
+                if not is_safe_url(webpage_url):
+                    webpage_url = f"https://youtube.com/watch?v={video_id}"
+
+            wav_path = os.path.join(temp_dir, f"{video_id}.wav")
+
+            if not os.path.exists(wav_path):
+                raise InferenceError(
+                    f"Le fichier WAV n'a pas été généré par yt-dlp : {wav_path}"
+                )
+
+            # 2. Chargement et Découpage de l'audio via pydub
+            logger.info(f"Chargement de l'audio depuis {wav_path}")
+            sound = AudioSegment.from_file(wav_path)
+
+            # Détection du silence initial pour caler le début de l'extrait
+            start_trim = detect_leading_silence(sound, silence_threshold=-50.0)
+            duration_ms = 10 * 1000  # 10 secondes
+
+            if len(sound) - start_trim < 3000:
+                # Si la fin est trop proche du silence détecté, on démarre du début
+                sliced_sound = sound[:duration_ms]
+            else:
+                sliced_sound = sound[start_trim : start_trim + duration_ms]
+
+            # 3. Filtrage passe-bande simple (humain : ~80Hz à ~8000Hz)
+            logger.info("Application du filtrage passe-bande (80Hz - 8000Hz)")
+            filtered_sound = sliced_sound.high_pass_filter(80).low_pass_filter(8000)
+
+            # Exportation en bytes WAV
+            out_buffer = io.BytesIO()
+            filtered_sound.export(out_buffer, format="wav")
+            audio_bytes = out_buffer.getvalue()
+
+            # 4. Enregistrement ou mise à jour du profil (via le port). Un échec
+            # ici est le nôtre : il remonte tel quel, pas déguisé en YouTube.
+            profile = self.voice_profile_repository.save_voice_sample(
+                name=name,
+                language=language,
+                origin_detail=webpage_url,
+                audio_bytes=audio_bytes,
+                definition=definition,
+                roles=roles,
+                impact=impact,
+            )
+
+            logger.info(f"Profil vocal '{name}' créé/mis à jour avec succès.")
+            return profile

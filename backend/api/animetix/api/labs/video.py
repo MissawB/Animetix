@@ -11,6 +11,7 @@ from ...containers import Container  # noqa: E402
 
 logger = get_logger("animetix." + __name__)
 
+from core.domain.exceptions import InferenceError  # noqa: E402
 from core.domain.services.berrix_economy import FEATURE_BX_COSTS  # noqa: E402
 
 from animetix.api.billing import deduct_berrix, ensure_berrix  # noqa: E402
@@ -52,6 +53,18 @@ class VideoFateZeroLabView(APIView):
 
             result_url = self.studio_transform_service.transform_video_to_anime_sota(
                 video_bytes, studio_style
+            )
+        except InferenceError:
+            logger.exception("Style transfer engine failed in VideoFateZeroLabView")
+            return Response(
+                {
+                    "error": "style_transfer_unavailable",
+                    "message": (
+                        "Le transfert de style n'a pas pu rendre la vidéo : "
+                        "le moteur d'inférence a échoué."
+                    ),
+                },
+                status=503,
             )
         except Exception:
             logger.exception("Error in VideoFateZeroLabView")

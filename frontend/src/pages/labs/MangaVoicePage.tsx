@@ -7,6 +7,10 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { VoiceProfile } from '../../types';
 import { useToastStore } from '../../store/toastStore';
 import {
+  useLabsAvailability,
+  isLabUnavailable,
+} from '../../features/labs/hooks/useLabsAvailability';
+import {
   LabPage,
   LabHeader,
   LabPanel,
@@ -23,6 +27,8 @@ const CTA_COMPACT =
 
 const MangaVoicePage: React.FC = () => {
   const { t } = useTranslation();
+  const { data: availability } = useLabsAvailability();
+  const unavailable = isLabUnavailable(availability, 'manga-voice');
   const [loading, setLoading] = useState<boolean>(false);
   const [loadingAudio, setLoadingAudio] = useState<boolean>(false);
   const [text, setText] = useState<string>('');
@@ -251,41 +257,58 @@ const MangaVoicePage: React.FC = () => {
 
         {/* Dialog and Result Area (Right) */}
         <div className="space-y-8 lg:col-span-8">
-          <LabPanel title={t('labs.manga_voice.script_title', 'Script du Dialogue')}>
-            <textarea
-              value={text}
-              onChange={(e) => setText(e.target.value)}
-              aria-label={t('labs.manga_voice.script_title', 'Script du dialogue')}
-              placeholder={
-                refAudio
-                  ? t(
-                      'labs.manga_voice.script_placeholder',
-                      'Entrez le texte que {{character}} doit dire...',
-                      { character },
-                    )
-                  : t(
-                      'labs.manga_voice.script_placeholder_select',
-                      "Sélectionnez d'abord un doubleur dans le menu de gauche...",
-                    )
-              }
-              disabled={!refAudio}
-              className={`${LAB_INPUT} h-40 resize-none`}
-            />
-            <div className="mt-6 flex justify-end">
-              <button
-                type="button"
-                onClick={handleGenerate}
-                disabled={!text || !refAudio || loading || loadingAudio}
-                className={CTA_COMPACT}
-              >
-                {loading ? (
-                  <Wand2 className="h-5 w-5 animate-spin" aria-hidden="true" />
-                ) : (
-                  t('labs.manga_voice.generate_dubbing', 'GÉNÉRER LE DUBBING')
-                )}
-              </button>
-            </div>
-          </LabPanel>
+          {unavailable && (
+            <LabPanel title={t('labs.manga_voice.script_title', 'Script du Dialogue')}>
+              <LabEmpty
+                icon={<Mic className="h-16 w-16" aria-hidden="true" />}
+                title={t('labs.manga_voice.unavailable_title', 'Manga voice lab — indisponible')}
+                hint={
+                  availability?.['manga-voice']?.reason ??
+                  t(
+                    'labs.manga_voice.unavailable_hint',
+                    "Aucun moteur d'inférence configuré ne sert ce laboratoire.",
+                  )
+                }
+              />
+            </LabPanel>
+          )}
+          {!unavailable && (
+            <LabPanel title={t('labs.manga_voice.script_title', 'Script du Dialogue')}>
+              <textarea
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                aria-label={t('labs.manga_voice.script_title', 'Script du dialogue')}
+                placeholder={
+                  refAudio
+                    ? t(
+                        'labs.manga_voice.script_placeholder',
+                        'Entrez le texte que {{character}} doit dire...',
+                        { character },
+                      )
+                    : t(
+                        'labs.manga_voice.script_placeholder_select',
+                        "Sélectionnez d'abord un doubleur dans le menu de gauche...",
+                      )
+                }
+                disabled={!refAudio}
+                className={`${LAB_INPUT} h-40 resize-none`}
+              />
+              <div className="mt-6 flex justify-end">
+                <button
+                  type="button"
+                  onClick={handleGenerate}
+                  disabled={!text || !refAudio || loading || loadingAudio}
+                  className={CTA_COMPACT}
+                >
+                  {loading ? (
+                    <Wand2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+                  ) : (
+                    t('labs.manga_voice.generate_dubbing', 'GÉNÉRER LE DUBBING')
+                  )}
+                </button>
+              </div>
+            </LabPanel>
+          )}
 
           <AnimatePresence>
             {audioUrl && (
@@ -335,7 +358,7 @@ const MangaVoicePage: React.FC = () => {
             )}
           </AnimatePresence>
 
-          {!audioUrl && !loading && (
+          {!unavailable && !audioUrl && !loading && (
             <LabEmpty
               icon={<Mic className="h-16 w-16" aria-hidden="true" />}
               title={t('labs.manga_voice.waiting_generation', 'En attente de génération')}

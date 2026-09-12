@@ -1,10 +1,11 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Optional
 
 from animetix.models import AITokenUsage
 from core.domain.services.pricing_service import PricingService
 from core.ports.usage_port import UsagePort
 from django.db.models import Count, Sum
+from django.db.models.functions import TruncDate
 from django.utils import timezone
 
 
@@ -68,3 +69,68 @@ class DjangoUsageAdapter(UsagePort):
             return False
 
         return True
+
+    def get_usage_summary(self, user_id: int, tier: str, days: int = 7) -> dict:
+        """Le jour en cours contre les limites du palier, et un point par jour.
+
+        Une seule requête groupée par jour ; les jours sans appel sont rendus à
+        zéro pour que la courbe de la page ait toujours `days` points, du plus
+        ancien à aujourd'hui.
+        """
+        limits = self.pricing_service.get_limits(tier)
+        today = timezone.now().date()
+        premier_jour = today - timedelta(days=days - 1)
+
+        par_jour = {
+            row["jour"]: row
+            for row in (
+                AITokenUsage.objects.filter(
+                    user_id=user_id, created_at__date__gte=premier_jour
+                )
+                .annotate(jour=TruncDate("created_at"))
+                .values("jour")
+                .annotate(
+                    tokens=Sum("total_tokens"),
+                    requests=Count("id"),
+                    cost=Sum("cost_estimate"),
+                )
+            )
+        }
+
+        history = []
+        for i in range(days):
+            jour = premier_jour + timedelta(days=i)
+            row = par_jour.get(jour)
+            history.append(
+                {
+                    "date": jour.isoformat(),
+                    "tokens": int(row["tokens"] or 0) if row else 0,
+                    "requests": int(row["requests"] or 0) if row else 0,
+                }
+            )
+
+        aujourd_hui = par_jour.get(today)
+        tokens = int(aujourd_hui["tokens"] or 0) if aujourd_hui else 0
+        requests = int(aujourd_hui["requests"] or 0) if aujourd_hui else 0
+        cost = float(aujourd_hui["cost"] or 0.0) if aujourd_hui else 0.0
+
+        def pourcent(valeur: int, limite: int) -> float:
+            if limite <= 0:
+                return 100.0
+            return min(100.0, round(100.0 * valeur / limite, 2))
+
+        return {
+            "tier": tier,
+            "limits": {
+                "daily_tokens": limits["daily_tokens"],
+                "daily_requests": limits["daily_requests"],
+            },
+            "usage_today": {
+                "tokens": tokens,
+                "requests": requests,
+                "estimated_cost_usd": round(cost, 4),
+                "tokens_percent": pourcent(tokens, limits["daily_tokens"]),
+                "requests_percent": pourcent(requests, limits["daily_requests"]),
+            },
+            "history": history,
+        }

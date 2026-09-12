@@ -199,7 +199,7 @@ class ClipVisionMixin:
             from sentence_transformers import util  # noqa: E402
 
             model_name = get_config().get("CLIP_MODEL_NAME", "clip-ViT-B-32")
-            if not hasattr(self, "_clip_model"):
+            if getattr(self, "_clip_model", None) is None:
                 from sentence_transformers import SentenceTransformer  # noqa: E402
 
                 self._clip_model = SentenceTransformer(model_name)
@@ -221,7 +221,7 @@ class ClipVisionMixin:
             )
 
     def _load_clip_model(self):
-        if hasattr(self, "_clip_model"):
+        if getattr(self, "_clip_model", None) is not None:
             return
         try:
             from sentence_transformers import SentenceTransformer  # noqa: E402
@@ -314,7 +314,7 @@ class ClipVisionMixin:
 
     def _load_colpali_engine(self):
         """Chargement paresseux de ColPali."""
-        if hasattr(self, "_colpali_model"):
+        if getattr(self, "_colpali_model", None) is not None:
             return
         try:
             from colpali_engine.models import (

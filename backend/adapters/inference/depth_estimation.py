@@ -38,7 +38,7 @@ class DepthEstimationMixin:
             img = Image.open(BytesIO(image_data)).convert("RGB")
 
             model_id = "LiheYoung/depth-anything-small-hf"
-            if not hasattr(self, "_depth_pipeline"):
+            if getattr(self, "_depth_pipeline", None) is None:
                 logger.info(f"🏗️ Loading {model_id}...")
                 self._depth_pipeline = pipeline(
                     "depth-estimation",

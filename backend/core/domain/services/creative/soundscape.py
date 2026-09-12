@@ -1,5 +1,7 @@
 import logging
 
+from core.utils.video_frames import first_frame_png
+
 from ....ports.inference_port import InferencePort
 from ..prompt_manager import PromptManager
 from .video_quest import VideoQuestService
@@ -35,8 +37,8 @@ class SoundscapeGenerationService:
             video_data, ["combat", "pluie", "magie"]
         )
         description = self.inference_engine.generate_image_description(
-            video_data[: 1024 * 10]
-        )  # Premier frame
+            first_frame_png(video_data)
+        )
 
         analysis = {
             "scene": description,

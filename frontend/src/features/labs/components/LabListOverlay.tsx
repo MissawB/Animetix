@@ -20,6 +20,11 @@ export interface OverlayLab {
   url: string;
   desc: string;
   glyph?: string;
+  /** Vrai quand `/api/v1/labs/availability/` dit ce laboratoire indisponible :
+   *  l'entrée reste un lien (le formulaire du lab refuse déjà), mais porte un
+   *  badge honnête au lieu de laisser croire à un moteur prêt. */
+  unavailable?: boolean;
+  unavailableReason?: string | null;
 }
 
 interface LabListOverlayProps {
@@ -117,8 +122,16 @@ export const LabListOverlay: React.FC<LabListOverlayProps> = ({
                       </span>
                     )}
                     <div className="min-w-0 flex-1">
-                      <h3 className="font-manga text-xl font-black uppercase italic text-surface-text transition-colors group-hover:text-[color:var(--cat)]">
+                      <h3 className="flex flex-wrap items-center gap-2 font-manga text-xl font-black uppercase italic text-surface-text transition-colors group-hover:text-[color:var(--cat)]">
                         {lab.title}
+                        {lab.unavailable && (
+                          <span
+                            className="rounded-full bg-surface-text/10 px-2 py-0.5 text-[8px] font-black tracking-widest text-surface-muted"
+                            title={lab.unavailableReason ?? undefined}
+                          >
+                            Indisponible
+                          </span>
+                        )}
                       </h3>
                       <p className="mt-1.5 text-xs leading-relaxed text-surface-muted">
                         {lab.desc}

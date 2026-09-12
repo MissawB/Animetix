@@ -53,6 +53,7 @@ torch
 transformers
 trl
 imageio
+imageio-ffmpeg==0.6.0
 z3-solver
 accelerate
 

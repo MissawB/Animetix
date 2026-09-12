@@ -41,7 +41,11 @@ def test_success_path(monkeypatch):
 
     assert out["status"] == "success"
     assert out["text"] == "hello"
-    assert out["layout"] and out["layout"][0]["text"] == "hello"[:50]
+    # TrOCR rend du texte, pas de mise en page : le composant n'invente plus
+    # deux boîtes aux positions arbitraires (elles portaient de plus la clé
+    # `box` là où tout consommateur lit `bbox`). Layout vide = les traducteurs
+    # prennent leur branche pleine page, la seule honnête.
+    assert out["layout"] == []
     assert any("ocr" in e for e in rec.calls)
 
 

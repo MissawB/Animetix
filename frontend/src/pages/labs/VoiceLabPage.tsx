@@ -4,9 +4,14 @@ import { Mic, Upload, Zap, CheckCircle, AlertCircle, ChevronRight } from 'lucide
 import { WaveformVisualizer } from '../../features/labs/components/WaveformVisualizer';
 import { useVoiceCloning } from '../../features/labs/hooks/useVoiceCloning';
 import {
+  useLabsAvailability,
+  isLabUnavailable,
+} from '../../features/labs/hooks/useLabsAvailability';
+import {
   LabPage,
   LabHeader,
   LabPanel,
+  LabEmpty,
   LabGuide,
   LAB_INPUT,
   LAB_LABEL,
@@ -15,6 +20,8 @@ import {
 } from './components/shared/LabKit';
 
 const VoiceLabPage: React.FC = () => {
+  const { data: availability } = useLabsAvailability();
+  const unavailable = isLabUnavailable(availability, 'voice-lab');
   const [text, setText] = useState('');
   const [pitch, setPitch] = useState(0);
   const [audioFile, setAudioFile] = useState<File | null>(null);
@@ -148,139 +155,154 @@ const VoiceLabPage: React.FC = () => {
 
         {/* Right Side: Synthesis */}
         <section className="space-y-6">
-          <LabPanel
-            title="Réglages de synthèse"
-            corner={
-              <span className="flex items-center gap-1.5">
-                <Zap className="h-3.5 w-3.5" aria-hidden="true" /> RVC v2
-              </span>
-            }
-          >
-            <div className="space-y-6">
-              <div>
-                <label htmlFor="target-text" className={`${LAB_LABEL} mb-2 block`}>
-                  Texte cible
-                </label>
-                <textarea
-                  id="target-text"
-                  aria-label="Texte cible à synthétiser"
-                  value={text}
-                  onChange={(e) => setText(e.target.value)}
-                  placeholder="Écris le texte à synthétiser…"
-                  className={`${LAB_INPUT} h-32 resize-none`}
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-6">
+          {unavailable ? (
+            <LabPanel title="Réglages de synthèse">
+              <LabEmpty
+                icon={<Mic className="h-16 w-16" aria-hidden="true" />}
+                title="Clonage vocal — indisponible"
+                hint={
+                  availability?.['voice-lab']?.reason ??
+                  "Aucun moteur d'inférence configuré ne sert ce laboratoire."
+                }
+              />
+            </LabPanel>
+          ) : (
+            <LabPanel
+              title="Réglages de synthèse"
+              corner={
+                <span className="flex items-center gap-1.5">
+                  <Zap className="h-3.5 w-3.5" aria-hidden="true" /> RVC v2
+                </span>
+              }
+            >
+              <div className="space-y-6">
                 <div>
-                  <label htmlFor="model-select" className={`${LAB_LABEL} mb-2 block`}>
-                    Modèle
+                  <label htmlFor="target-text" className={`${LAB_LABEL} mb-2 block`}>
+                    Texte cible
                   </label>
-                  <select id="model-select" className={LAB_INPUT}>
-                    <option>RVC-v2 Default</option>
-                    <option>HuggingFace Model X</option>
-                  </select>
+                  <textarea
+                    id="target-text"
+                    aria-label="Texte cible à synthétiser"
+                    value={text}
+                    onChange={(e) => setText(e.target.value)}
+                    placeholder="Écris le texte à synthétiser…"
+                    className={`${LAB_INPUT} h-32 resize-none`}
+                  />
                 </div>
+
+                <div className="grid grid-cols-2 gap-6">
+                  <div>
+                    <label htmlFor="model-select" className={`${LAB_LABEL} mb-2 block`}>
+                      Modèle
+                    </label>
+                    <select id="model-select" className={LAB_INPUT}>
+                      <option>RVC-v2 Default</option>
+                      <option>HuggingFace Model X</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label htmlFor="index-rate" className={`${LAB_LABEL} mb-2 block`}>
+                      Taux d'index
+                    </label>
+                    <select id="index-rate" className={LAB_INPUT}>
+                      <option>0.75 (recommandé)</option>
+                      <option>0.50 (naturel)</option>
+                      <option>1.00 (précis)</option>
+                    </select>
+                  </div>
+                </div>
+
                 <div>
-                  <label htmlFor="index-rate" className={`${LAB_LABEL} mb-2 block`}>
-                    Taux d'index
-                  </label>
-                  <select id="index-rate" className={LAB_INPUT}>
-                    <option>0.75 (recommandé)</option>
-                    <option>0.50 (naturel)</option>
-                    <option>1.00 (précis)</option>
-                  </select>
+                  <div className="mb-2 flex justify-between">
+                    <label htmlFor="pitch-shift" className={LAB_LABEL}>
+                      Décalage de hauteur
+                    </label>
+                    <span className="text-xs font-black text-warning-ink">
+                      {pitch > 0 ? `+${pitch}` : pitch} demi-tons
+                    </span>
+                  </div>
+                  <input
+                    id="pitch-shift"
+                    aria-label="Décalage de hauteur (pitch)"
+                    type="range"
+                    min="-12"
+                    max="12"
+                    value={pitch}
+                    onChange={(e) => setPitch(parseInt(e.target.value))}
+                    className="h-2 w-full rounded-lg bg-surface-text/10 accent-[#FDB913]"
+                  />
+                  <div className="mt-1 flex justify-between text-[10px] font-bold text-surface-muted">
+                    <span>-12</span>
+                    <span>0</span>
+                    <span>+12</span>
+                  </div>
                 </div>
-              </div>
 
-              <div>
-                <div className="mb-2 flex justify-between">
-                  <label htmlFor="pitch-shift" className={LAB_LABEL}>
-                    Décalage de hauteur
-                  </label>
-                  <span className="text-xs font-black text-warning-ink">
-                    {pitch > 0 ? `+${pitch}` : pitch} demi-tons
-                  </span>
-                </div>
-                <input
-                  id="pitch-shift"
-                  aria-label="Décalage de hauteur (pitch)"
-                  type="range"
-                  min="-12"
-                  max="12"
-                  value={pitch}
-                  onChange={(e) => setPitch(parseInt(e.target.value))}
-                  className="h-2 w-full rounded-lg bg-surface-text/10 accent-[#FDB913]"
-                />
-                <div className="mt-1 flex justify-between text-[10px] font-bold text-surface-muted">
-                  <span>-12</span>
-                  <span>0</span>
-                  <span>+12</span>
-                </div>
+                <button
+                  onClick={handleClone}
+                  disabled={loading || !audioFile || !text}
+                  className={LAB_CTA}
+                >
+                  {loading ? (
+                    <div className="h-6 w-6 animate-spin rounded-full border-2 border-surface-text/50 border-t-transparent" />
+                  ) : (
+                    <>
+                      Synthétiser
+                      <ChevronRight className="h-5 w-5" aria-hidden="true" />
+                    </>
+                  )}
+                </button>
               </div>
-
-              <button
-                onClick={handleClone}
-                disabled={loading || !audioFile || !text}
-                className={LAB_CTA}
-              >
-                {loading ? (
-                  <div className="h-6 w-6 animate-spin rounded-full border-2 border-surface-text/50 border-t-transparent" />
-                ) : (
-                  <>
-                    Synthétiser
-                    <ChevronRight className="h-5 w-5" aria-hidden="true" />
-                  </>
-                )}
-              </button>
-            </div>
-          </LabPanel>
+            </LabPanel>
+          )}
 
           {/* Result Area */}
-          <AnimatePresence>
-            {(result || error) && (
-              <motion.div
-                initial={{ opacity: 0, scale: 0.95 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.95 }}
-                className={`rounded-2xl border p-6 ${
-                  error
-                    ? 'border-shu/30 bg-shu/[0.06]'
-                    : 'border-warning-ink/30 bg-[#FDB913]/[0.06]'
-                }`}
-              >
-                {error ? (
-                  <div className="flex items-center gap-4 text-accent-ink">
-                    <AlertCircle className="h-8 w-8" aria-hidden="true" />
-                    <div>
-                      <h3 className="font-bold">Échec de la synthèse</h3>
-                      <p className="text-sm text-surface-muted">
-                        Consulte les journaux du serveur pour le détail.
-                      </p>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-4 text-warning-ink">
-                      <CheckCircle className="h-8 w-8" aria-hidden="true" />
+          {!unavailable && (
+            <AnimatePresence>
+              {(result || error) && (
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.95 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.95 }}
+                  className={`rounded-2xl border p-6 ${
+                    error
+                      ? 'border-shu/30 bg-shu/[0.06]'
+                      : 'border-warning-ink/30 bg-[#FDB913]/[0.06]'
+                  }`}
+                >
+                  {error ? (
+                    <div className="flex items-center gap-4 text-accent-ink">
+                      <AlertCircle className="h-8 w-8" aria-hidden="true" />
                       <div>
-                        <h3 className="font-bold">Synthèse prête</h3>
-                        <p className="text-sm text-surface-muted">Écoute le résultat ci-contre</p>
+                        <h3 className="font-bold">Échec de la synthèse</h3>
+                        <p className="text-sm text-surface-muted">
+                          Consulte les journaux du serveur pour le détail.
+                        </p>
                       </div>
                     </div>
-                    <audio
-                      controls
-                      aria-label="Audio synthétisé"
-                      className="h-10"
-                      src={result?.audio_data}
-                    >
-                      <track kind="captions" />
-                    </audio>
-                  </div>
-                )}
-              </motion.div>
-            )}
-          </AnimatePresence>
+                  ) : (
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-4 text-warning-ink">
+                        <CheckCircle className="h-8 w-8" aria-hidden="true" />
+                        <div>
+                          <h3 className="font-bold">Synthèse prête</h3>
+                          <p className="text-sm text-surface-muted">Écoute le résultat ci-contre</p>
+                        </div>
+                      </div>
+                      <audio
+                        controls
+                        aria-label="Audio synthétisé"
+                        className="h-10"
+                        src={result?.audio_data}
+                      >
+                        <track kind="captions" />
+                      </audio>
+                    </div>
+                  )}
+                </motion.div>
+              )}
+            </AnimatePresence>
+          )}
         </section>
       </div>
 

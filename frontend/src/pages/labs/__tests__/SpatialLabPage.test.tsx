@@ -40,10 +40,24 @@ const deposerUneImage = async () => {
   return { user, fichier };
 };
 
+const URL_DISPONIBILITE = '/api/v1/labs/availability/';
+
+/** Le premier appel est désormais celui de `useLabsAvailability` (Task 10),
+ *  émis au montage — avant tout dépôt d'image. Les assertions de contrat
+ *  portent sur l'appel de MUTATION, pas sur l'index 0. */
+const appelMutation = () => {
+  const appel = mockedApiClient.mock.calls.find(([url]) => url !== URL_DISPONIBILITE);
+  if (!appel) throw new Error('aucun appel de mutation trouve');
+  return appel;
+};
+
 describe('SpatialLabPage — contrat de la generation 3D', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockedApiClient.mockResolvedValue({ status: 'success' });
+    mockedApiClient.mockImplementation((url: string) => {
+      if (url === URL_DISPONIBILITE) return Promise.resolve({});
+      return Promise.resolve({ status: 'success' });
+    });
   });
 
   it('poste sur la route 3D que Django sert reellement', async () => {
@@ -52,8 +66,8 @@ describe('SpatialLabPage — contrat de la generation 3D', () => {
 
     await user.click(screen.getByRole('button', { name: /mod[eè]le 3d/i }));
 
-    await waitFor(() => expect(mockedApiClient).toHaveBeenCalled());
-    expect(mockedApiClient.mock.calls[0][0]).toBe('/api/v1/labs/spatial/generate-3d/');
+    await waitFor(() => expect(appelMutation()).toBeDefined());
+    expect(appelMutation()[0]).toBe('/api/v1/labs/spatial/generate-3d/');
   });
 
   it("poste l'estimation de profondeur sur sa route dediee", async () => {
@@ -62,9 +76,9 @@ describe('SpatialLabPage — contrat de la generation 3D', () => {
 
     await user.click(screen.getByRole('button', { name: /profondeur|depth/i }));
 
-    await waitFor(() => expect(mockedApiClient).toHaveBeenCalled());
-    expect(mockedApiClient.mock.calls[0][0]).toBe('/api/v1/labs/spatial/depth/');
-    const corps = mockedApiClient.mock.calls[0][1]?.body as FormData;
+    await waitFor(() => expect(appelMutation()).toBeDefined());
+    expect(appelMutation()[0]).toBe('/api/v1/labs/spatial/depth/');
+    const corps = appelMutation()[1]?.body as FormData;
     expect(corps.get('image')).toBe(fichier);
   });
 
@@ -74,9 +88,43 @@ describe('SpatialLabPage — contrat de la generation 3D', () => {
 
     await user.click(screen.getByRole('button', { name: /mod[eè]le 3d/i }));
 
-    await waitFor(() => expect(mockedApiClient).toHaveBeenCalled());
-    const corps = mockedApiClient.mock.calls[0][1]?.body as FormData;
+    await waitFor(() => expect(appelMutation()).toBeDefined());
+    const corps = appelMutation()[1]?.body as FormData;
     expect(corps).toBeInstanceOf(FormData);
     expect(corps.get('image')).toBe(fichier);
+  });
+});
+
+describe('SpatialLabPage — disponibilité du moteur', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('dit la raison et retire les outils quand le moteur est indisponible', async () => {
+    mockedApiClient.mockImplementation((url: string) => {
+      if (url === URL_DISPONIBILITE) {
+        return Promise.resolve({
+          spatial: { available: false, reason: 'aucun moteur configure pour clone_voice' },
+        });
+      }
+      return Promise.reject(new Error(`appel inattendu : ${url}`));
+    });
+    renderPage();
+
+    await screen.findByText(/aucun moteur configure pour clone_voice/);
+    expect(screen.queryByRole('button', { name: /mod[eè]le 3d/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /profondeur|depth/i })).not.toBeInTheDocument();
+  });
+
+  it('garde ses outils quand le moteur est explicitement disponible', async () => {
+    mockedApiClient.mockImplementation((url: string) => {
+      if (url === URL_DISPONIBILITE) {
+        return Promise.resolve({ spatial: { available: true, reason: null } });
+      }
+      return Promise.reject(new Error(`appel inattendu : ${url}`));
+    });
+    renderPage();
+
+    expect(await screen.findByRole('button', { name: /mod[eè]le 3d/i })).toBeInTheDocument();
   });
 });

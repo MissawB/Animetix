@@ -5,6 +5,10 @@ import { useTranslation } from 'react-i18next';
 import { apiClient } from '../../utils/apiClient';
 import { imageDataUrl } from '../../utils/imageDataUrl';
 import {
+  useLabsAvailability,
+  isLabUnavailable,
+} from '../../features/labs/hooks/useLabsAvailability';
+import {
   LabPage,
   LabHeader,
   LabPanel,
@@ -22,6 +26,8 @@ interface LabResponse {
 
 const MangaLabPage: React.FC = () => {
   const { t } = useTranslation();
+  const { data: availability } = useLabsAvailability();
+  const unavailable = isLabUnavailable(availability, 'manga');
 
   const cleanMutation = useMutation<LabResponse, Error, File>({
     mutationFn: (file) => {
@@ -173,89 +179,105 @@ const MangaLabPage: React.FC = () => {
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
         {/* Outils */}
         <div className="lg:col-span-4">
-          <LabPanel title={t('labs.manga.ai_tools', 'Outils IA')}>
-            <div className="space-y-6">
-              <button
-                type="button"
-                onClick={() => document.getElementById('upload')?.click()}
-                className={LAB_CTA}
-              >
-                <Upload className="h-5 w-5" aria-hidden="true" />{' '}
-                {t('labs.manga.btn_import', 'IMPORTER PAGE')}
-              </button>
-              <input
-                type="file"
-                id="upload"
-                className="hidden"
-                onChange={handleFileChange}
-                aria-label={t('labs.manga.import_aria', 'Importer une page de manga')}
+          {unavailable ? (
+            <LabPanel title={t('labs.manga.ai_tools', 'Outils IA')}>
+              <LabEmpty
+                icon={<ImageIcon className="h-16 w-16" aria-hidden="true" />}
+                title={t('labs.manga.unavailable_title', 'Atelier des planches — indisponible')}
+                hint={
+                  availability?.manga?.reason ??
+                  t(
+                    'labs.manga.unavailable_hint',
+                    "Aucun moteur d'inférence configuré ne sert ce laboratoire.",
+                  )
+                }
               />
-
-              <button
-                type="button"
-                disabled={!previewUrl || loading}
-                onClick={handleClean}
-                className="flex w-full cursor-pointer items-center gap-4 rounded-xl border border-surface-text/10 bg-surface-bg p-4 text-left transition-colors hover:border-warning-ink disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                <Wand2 className="h-5 w-5 flex-none text-warning-ink" aria-hidden="true" />
-                <span>
-                  <span className="block text-sm font-bold text-surface-text">
-                    {t('labs.manga.cleaner_title', 'Bubble Cleaner')}
-                  </span>
-                  <span className="mt-0.5 block text-[10px] text-surface-muted">
-                    {t('labs.manga.cleaner_desc', 'Effacer les bulles de texte')}
-                  </span>
-                </span>
-              </button>
-              {cleanErrorMessage && (
-                <p className="text-xs text-warning-ink" role="alert">
-                  {cleanErrorMessage}
-                </p>
-              )}
-
-              <div className="space-y-4 border-t border-surface-text/10 pt-6">
-                <div className="space-y-2">
-                  <label htmlFor="target-lang" className={LAB_LABEL}>
-                    {t('labs.manga.target_language', 'Langue de Traduction')}
-                  </label>
-                  <select
-                    id="target-lang"
-                    value={targetLanguage}
-                    onChange={(e) => setTargetLanguage(e.target.value)}
-                    className={`${LAB_INPUT} cursor-pointer`}
-                  >
-                    {translatedLanguageOptions.map((opt) => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+            </LabPanel>
+          ) : (
+            <LabPanel title={t('labs.manga.ai_tools', 'Outils IA')}>
+              <div className="space-y-6">
+                <button
+                  type="button"
+                  onClick={() => document.getElementById('upload')?.click()}
+                  className={LAB_CTA}
+                >
+                  <Upload className="h-5 w-5" aria-hidden="true" />{' '}
+                  {t('labs.manga.btn_import', 'IMPORTER PAGE')}
+                </button>
+                <input
+                  type="file"
+                  id="upload"
+                  className="hidden"
+                  onChange={handleFileChange}
+                  aria-label={t('labs.manga.import_aria', 'Importer une page de manga')}
+                />
 
                 <button
                   type="button"
                   disabled={!previewUrl || loading}
-                  onClick={handleTranslate}
+                  onClick={handleClean}
                   className="flex w-full cursor-pointer items-center gap-4 rounded-xl border border-surface-text/10 bg-surface-bg p-4 text-left transition-colors hover:border-warning-ink disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  <Languages className="h-5 w-5 flex-none text-warning-ink" aria-hidden="true" />
+                  <Wand2 className="h-5 w-5 flex-none text-warning-ink" aria-hidden="true" />
                   <span>
                     <span className="block text-sm font-bold text-surface-text">
-                      {t('labs.manga.translator_title', 'Auto-Translator')}
+                      {t('labs.manga.cleaner_title', 'Bubble Cleaner')}
                     </span>
                     <span className="mt-0.5 block text-[10px] text-surface-muted">
-                      {t('labs.manga.translator_desc', 'Traduire la planche')}
+                      {t('labs.manga.cleaner_desc', 'Effacer les bulles de texte')}
                     </span>
                   </span>
                 </button>
-                {translateErrorMessage && (
+                {cleanErrorMessage && (
                   <p className="text-xs text-warning-ink" role="alert">
-                    {translateErrorMessage}
+                    {cleanErrorMessage}
                   </p>
                 )}
+
+                <div className="space-y-4 border-t border-surface-text/10 pt-6">
+                  <div className="space-y-2">
+                    <label htmlFor="target-lang" className={LAB_LABEL}>
+                      {t('labs.manga.target_language', 'Langue de Traduction')}
+                    </label>
+                    <select
+                      id="target-lang"
+                      value={targetLanguage}
+                      onChange={(e) => setTargetLanguage(e.target.value)}
+                      className={`${LAB_INPUT} cursor-pointer`}
+                    >
+                      {translatedLanguageOptions.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <button
+                    type="button"
+                    disabled={!previewUrl || loading}
+                    onClick={handleTranslate}
+                    className="flex w-full cursor-pointer items-center gap-4 rounded-xl border border-surface-text/10 bg-surface-bg p-4 text-left transition-colors hover:border-warning-ink disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <Languages className="h-5 w-5 flex-none text-warning-ink" aria-hidden="true" />
+                    <span>
+                      <span className="block text-sm font-bold text-surface-text">
+                        {t('labs.manga.translator_title', 'Auto-Translator')}
+                      </span>
+                      <span className="mt-0.5 block text-[10px] text-surface-muted">
+                        {t('labs.manga.translator_desc', 'Traduire la planche')}
+                      </span>
+                    </span>
+                  </button>
+                  {translateErrorMessage && (
+                    <p className="text-xs text-warning-ink" role="alert">
+                      {translateErrorMessage}
+                    </p>
+                  )}
+                </div>
               </div>
-            </div>
-          </LabPanel>
+            </LabPanel>
+          )}
         </div>
 
         {/* Visionneuse */}

@@ -185,20 +185,21 @@ class ImageGenMixin(LazyLoadMixin):
             return f"data:image/jpeg;base64,{base64.b64encode(buf.getvalue()).decode('utf-8')}"
         except Exception as e:
             logger.error(f"❌ Img2Anime failed: {e}")
-            return ""
+            raise InferenceError(f"Style transfer failed: {e}") from e
 
     def transform_video_to_anime(
         self, video_data: bytes, studio_style: str = "", prompt: str = ""
     ) -> str:
         self._load_img2img()
         try:
+            # Import local, comme les pipelines : imageio ne se charge que si
+            # une vidéo arrive, pas à l'import du module.
+            from core.utils.video_frames import read_video
             from PIL import Image as PILImage  # noqa: E402
 
-            reader = imageio.get_reader(BytesIO(video_data))
-            fps = reader.get_meta_data().get("fps", 24)
-            frames = [PILImage.fromarray(f).resize((512, 512)) for f in reader]
-            reader.close()
-            input_frames = frames[:8]
+            frames, fps = read_video(video_data)
+            pil_frames = [PILImage.fromarray(f).resize((512, 512)) for f in frames]
+            input_frames = pil_frames[:8]
             attn_proc = CrossFrameAttentionProcessor(unet_chunk_size=len(input_frames))
             self._img2img_pipe.unet.set_attn_processor(attn_proc)
             model_id = getattr(self, "model_id", LOCAL_DIFFUSION_MODEL_ID)
@@ -225,7 +226,7 @@ class ImageGenMixin(LazyLoadMixin):
             return f"data:video/mp4;base64,{res_base64}"
         except Exception as e:
             logger.error(f"❌ Video2Anime failed: {e}")
-            return ""
+            raise InferenceError(f"Style transfer failed: {e}") from e
 
     def inpaint_text_bubbles(self, image_data: bytes, bubbles: List[Dict]) -> str:
         from PIL import (

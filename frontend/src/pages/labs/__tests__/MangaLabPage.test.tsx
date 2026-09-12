@@ -115,3 +115,39 @@ describe('MangaLabPage — interface d’erreur', () => {
     await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
   });
 });
+
+describe('MangaLabPage — disponibilité du moteur', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("dit la raison et n'offre plus l'outil quand le moteur est indisponible", async () => {
+    mockedApiClient.mockImplementation((url: string) => {
+      if (url === '/api/v1/labs/availability/') {
+        return Promise.resolve({
+          manga: { available: false, reason: 'aucun moteur configure pour clone_voice' },
+        });
+      }
+      return Promise.reject(new Error(`appel inattendu : ${url}`));
+    });
+    renderPage();
+
+    await screen.findByText(/aucun moteur configure pour clone_voice/);
+    expect(screen.queryByRole('button', { name: /nettoyer|clean/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /traduire|translat/i })).not.toBeInTheDocument();
+  });
+
+  it('garde ses outils quand le moteur est explicitement disponible', async () => {
+    mockedApiClient.mockImplementation((url: string) => {
+      if (url === '/api/v1/labs/availability/') {
+        return Promise.resolve({ manga: { available: true, reason: null } });
+      }
+      return Promise.reject(new Error(`appel inattendu : ${url}`));
+    });
+    renderPage();
+
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: /nettoyer|clean/i })).toBeInTheDocument(),
+    );
+  });
+});

@@ -10,6 +10,7 @@ from ...serializers import (
 )
 from .profile_api_keys import ProfileApiKeysMixin
 from .profile_identity import ProfileIdentityMixin
+from .profile_usage import ProfileUsageMixin
 from .profile_wallet import ProfileWalletMixin
 
 
@@ -17,6 +18,7 @@ class ProfileViewSet(
     ProfileIdentityMixin,
     ProfileWalletMixin,
     ProfileApiKeysMixin,
+    ProfileUsageMixin,
     viewsets.GenericViewSet,
 ):
     """Actions sur SON profil (`me/`, `avatar/`, `update_settings/`, portefeuille,

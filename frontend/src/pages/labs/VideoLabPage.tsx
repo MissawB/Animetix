@@ -6,6 +6,10 @@ import { apiClient } from '../../utils/apiClient';
 import { useAuthStore } from '../../store/authStore';
 import { VideoSegment } from '../../types';
 import {
+  useLabsAvailability,
+  isLabUnavailable,
+} from '../../features/labs/hooks/useLabsAvailability';
+import {
   LabPage,
   LabHeader,
   LabPanel,
@@ -28,6 +32,8 @@ interface VideoSearchResponse {
 }
 
 const VideoLabPage: React.FC = () => {
+  const { data: availability } = useLabsAvailability();
+  const unavailable = isLabUnavailable(availability, 'video');
   const [videoFile, setVideoFile] = useState<File | null>(null);
   const [videoPreview, setVideoPreview] = useState<string | null>(null);
   const [studioStyle, setStudioStyle] = useState<string>('Ghibli');
@@ -104,63 +110,76 @@ const VideoLabPage: React.FC = () => {
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
         {/* Controls */}
         <div className="lg:col-span-4">
-          <LabPanel title="Source & style">
-            <div className="space-y-6">
-              <div className="space-y-2">
-                <span className={LAB_LABEL}>Séquence source</span>
+          {unavailable ? (
+            <LabPanel title="Source & style">
+              <LabEmpty
+                icon={<Video className="h-16 w-16" aria-hidden="true" />}
+                title="Transfert de style — indisponible"
+                hint={
+                  availability?.video?.reason ??
+                  "Aucun moteur d'inférence configuré ne sert ce laboratoire."
+                }
+              />
+            </LabPanel>
+          ) : (
+            <LabPanel title="Source & style">
+              <div className="space-y-6">
+                <div className="space-y-2">
+                  <span className={LAB_LABEL}>Séquence source</span>
+                  <button
+                    type="button"
+                    onClick={() => document.getElementById('video-upload')?.click()}
+                    className={`${LAB_BTN_GHOST} w-full justify-center`}
+                  >
+                    {videoFile ? 'Changer la vidéo' : 'Charger une vidéo'}
+                  </button>
+                  <input
+                    type="file"
+                    id="video-upload"
+                    aria-label="Charger une vidéo"
+                    className="hidden"
+                    accept="video/*"
+                    onChange={handleUpload}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <span className={LAB_LABEL}>Studio artistique</span>
+                  <div className="grid grid-cols-1 gap-2">
+                    {STYLES.map((s) => (
+                      <button
+                        key={s.id}
+                        type="button"
+                        onClick={() => setStudioStyle(s.id)}
+                        className={`cursor-pointer rounded-xl border px-4 py-3 text-left text-xs font-bold transition-colors ${
+                          studioStyle === s.id
+                            ? 'border-warning-ink bg-[#FDB913]/10 text-surface-text'
+                            : 'border-surface-text/10 bg-transparent text-surface-muted hover:border-surface-text/30 hover:text-surface-text'
+                        }`}
+                      >
+                        {s.name}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
                 <button
                   type="button"
-                  onClick={() => document.getElementById('video-upload')?.click()}
-                  className={`${LAB_BTN_GHOST} w-full justify-center`}
+                  onClick={() => mutation.mutate()}
+                  disabled={!videoFile || mutation.isPending}
+                  className={LAB_CTA}
                 >
-                  {videoFile ? 'Changer la vidéo' : 'Charger une vidéo'}
+                  {mutation.isPending ? (
+                    <Loader2 className="h-6 w-6 animate-spin" />
+                  ) : (
+                    <>
+                      <Wand2 className="h-5 w-5" aria-hidden="true" /> Générer l'anime
+                    </>
+                  )}
                 </button>
-                <input
-                  type="file"
-                  id="video-upload"
-                  aria-label="Charger une vidéo"
-                  className="hidden"
-                  accept="video/*"
-                  onChange={handleUpload}
-                />
               </div>
-
-              <div className="space-y-2">
-                <span className={LAB_LABEL}>Studio artistique</span>
-                <div className="grid grid-cols-1 gap-2">
-                  {STYLES.map((s) => (
-                    <button
-                      key={s.id}
-                      type="button"
-                      onClick={() => setStudioStyle(s.id)}
-                      className={`cursor-pointer rounded-xl border px-4 py-3 text-left text-xs font-bold transition-colors ${
-                        studioStyle === s.id
-                          ? 'border-warning-ink bg-[#FDB913]/10 text-surface-text'
-                          : 'border-surface-text/10 bg-transparent text-surface-muted hover:border-surface-text/30 hover:text-surface-text'
-                      }`}
-                    >
-                      {s.name}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => mutation.mutate()}
-                disabled={!videoFile || mutation.isPending}
-                className={LAB_CTA}
-              >
-                {mutation.isPending ? (
-                  <Loader2 className="h-6 w-6 animate-spin" />
-                ) : (
-                  <>
-                    <Wand2 className="h-5 w-5" aria-hidden="true" /> Générer l'anime
-                  </>
-                )}
-              </button>
-            </div>
-          </LabPanel>
+            </LabPanel>
+          )}
         </div>
 
         {/* Viewport */}

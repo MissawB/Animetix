@@ -47,7 +47,7 @@ class VlmMixin:
             img = Image.open(BytesIO(image_data)).convert("RGB")
             detector_id = model_id or "google/owlv2-base-patch16-ensemble"
 
-            if not hasattr(self, "_detector_pipeline"):
+            if getattr(self, "_detector_pipeline", None) is None:
                 logger.info(f"🏗️ Loading Object Detector: {detector_id}")
                 self._detector_pipeline = pipeline(
                     "zero-shot-object-detection",
@@ -108,7 +108,7 @@ class VlmMixin:
             img = Image.open(BytesIO(image_data)).convert("RGB")
             vlm_id = "HuggingFaceTB/SmolVLM-Instruct"
 
-            if not hasattr(self, "_vlm_model"):
+            if getattr(self, "_vlm_model", None) is None:
                 logger.info(f"🏗️ Loading Local VLM: {vlm_id}")
                 self._vlm_processor = AutoProcessor.from_pretrained(
                     vlm_id, revision=trusted_revision(vlm_id) or "main"

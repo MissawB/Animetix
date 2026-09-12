@@ -2,7 +2,7 @@ import logging
 import os
 from typing import Any, List, Optional
 
-from adapters.inference.lazy_load_mixin import LazyLoadMixin
+from adapters.inference.lazy_load_mixin import LazyLoadMixin, _empty_cuda_cache
 from adapters.inference.lazy_local_model_adapter import LazyLocalModelAdapter
 from core.domain.entities.ai_schemas import InferenceResponse
 from core.domain.exceptions import InferenceError
@@ -52,6 +52,19 @@ class LocalTextAdapter(LazyLoadMixin, LazyLocalModelAdapter):
         from core.utils.radix_cache import RadixCacheManager
 
         self.radix_cache = RadixCacheManager(max_nodes=16, min_prefix_len=10)
+
+    def release_models(self) -> list[str]:
+        """`model` et `tokenizer` sont chargés par `_load_model_impl`, pas par
+        `_lazy_load` : le mixin seul ne les verrait pas et ne libérerait rien.
+        Une fois remis à None, `_is_loaded()` est faux et le prochain appel
+        recharge — même contrat que les mixins de `UnifiedInferenceAdapter`."""
+        freed = list(super().release_models())
+        for attr in ("model", "tokenizer", "draft_model"):
+            if getattr(self, attr, None) is not None:
+                setattr(self, attr, None)
+                freed.append(attr)
+        _empty_cuda_cache()
+        return freed
 
     def _load_model_impl(self) -> None:
         from transformers import (

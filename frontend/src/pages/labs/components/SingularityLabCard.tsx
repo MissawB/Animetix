@@ -14,7 +14,11 @@ export const SingularityLabCard: React.FC<{
   index: number;
   featured?: boolean;
   ink?: SealInk;
-}> = ({ lab, index, featured = false, ink = 'shu' }) => {
+  /** Vrai quand `/api/v1/labs/availability/` dit ce protocole indisponible :
+   *  la carte reste un lien (le formulaire lui-même refuse déjà), mais porte
+   *  un badge honnête au lieu de laisser croire à un moteur prêt. */
+  unavailable?: boolean;
+}> = ({ lab, index, featured = false, ink = 'shu', unavailable = false }) => {
   const { t } = useTranslation();
   const inkColor = SEAL_INKS[ink];
   const operational = /oper/i.test(lab.status ?? '');
@@ -59,8 +63,15 @@ export const SingularityLabCard: React.FC<{
               {String(index + 1).padStart(2, '0')}
             </span>
           </div>
-          <span className="text-[9px] font-black uppercase tracking-widest text-surface-muted">
-            {lab.badge}
+          <span className="flex items-center gap-2">
+            <span className="text-[9px] font-black uppercase tracking-widest text-surface-muted">
+              {lab.badge}
+            </span>
+            {unavailable && (
+              <span className="rounded-full bg-surface-text/10 px-2 py-0.5 text-[8px] font-black tracking-widest text-surface-muted">
+                Indisponible
+              </span>
+            )}
           </span>
         </div>
         <h3

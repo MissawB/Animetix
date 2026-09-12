@@ -7,9 +7,14 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 
 import {
+  useLabsAvailability,
+  isLabUnavailable,
+} from '../../features/labs/hooks/useLabsAvailability';
+import {
   LabPage,
   LabHeader,
   LabPanel,
+  LabEmpty,
   LabGuide,
   LAB_CTA,
   LAB_BTN_GHOST,
@@ -39,6 +44,8 @@ interface Model3DResult {
 
 const SpatialLabPage: React.FC = () => {
   const { t } = useTranslation();
+  const { data: availability } = useLabsAvailability();
+  const unavailable = isLabUnavailable(availability, 'spatial');
   const [image, setImage] = useState<string | null>(null);
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [depthResult, setDepthResult] = useState<SpatialResult | null>(null);
@@ -110,46 +117,62 @@ const SpatialLabPage: React.FC = () => {
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-4">
         {/* Instruments */}
         <div className="space-y-8 lg:col-span-1">
-          <LabPanel title={t('labs.spatial.analyzer_title', 'Analyseur 3D')}>
-            <div className="space-y-3">
-              <button
-                type="button"
-                onClick={() => document.getElementById('spatial-upload')?.click()}
-                className={`${LAB_BTN_GHOST} w-full justify-center`}
-              >
-                <Upload className="h-3.5 w-3.5" aria-hidden="true" />{' '}
-                {t('labs.spatial.choose_image', 'CHOISIR UNE IMAGE')}
-              </button>
-              <input
-                type="file"
-                id="spatial-upload"
-                aria-label={t('labs.spatial.choose_image', 'Choisir une image')}
-                className="hidden"
-                accept="image/*"
-                onChange={handleUpload}
+          {unavailable ? (
+            <LabPanel title={t('labs.spatial.analyzer_title', 'Analyseur 3D')}>
+              <LabEmpty
+                icon={<Cuboid className="h-16 w-16" aria-hidden="true" />}
+                title={t('labs.spatial.unavailable_title', 'Relief monoculaire — indisponible')}
+                hint={
+                  availability?.spatial?.reason ??
+                  t(
+                    'labs.spatial.unavailable_hint',
+                    "Aucun moteur d'inférence configuré ne sert ce laboratoire.",
+                  )
+                }
               />
+            </LabPanel>
+          ) : (
+            <LabPanel title={t('labs.spatial.analyzer_title', 'Analyseur 3D')}>
+              <div className="space-y-3">
+                <button
+                  type="button"
+                  onClick={() => document.getElementById('spatial-upload')?.click()}
+                  className={`${LAB_BTN_GHOST} w-full justify-center`}
+                >
+                  <Upload className="h-3.5 w-3.5" aria-hidden="true" />{' '}
+                  {t('labs.spatial.choose_image', 'CHOISIR UNE IMAGE')}
+                </button>
+                <input
+                  type="file"
+                  id="spatial-upload"
+                  aria-label={t('labs.spatial.choose_image', 'Choisir une image')}
+                  className="hidden"
+                  accept="image/*"
+                  onChange={handleUpload}
+                />
 
-              <button
-                type="button"
-                onClick={() => depthMutation.mutate()}
-                disabled={!image || isLoading}
-                className={LAB_CTA}
-              >
-                <Wand2 className="h-5 w-5" aria-hidden="true" />{' '}
-                {t('labs.spatial.est_depth', 'EST. PROFONDEUR')}
-              </button>
+                <button
+                  type="button"
+                  onClick={() => depthMutation.mutate()}
+                  disabled={!image || isLoading}
+                  className={LAB_CTA}
+                >
+                  <Wand2 className="h-5 w-5" aria-hidden="true" />{' '}
+                  {t('labs.spatial.est_depth', 'EST. PROFONDEUR')}
+                </button>
 
-              <button
-                type="button"
-                onClick={() => model3dMutation.mutate()}
-                disabled={!image || isLoading}
-                className={`${LAB_CTA} bg-transparent text-warning-ink hover:bg-[#FDB913]/10 border border-solid border-warning-ink/40`}
-              >
-                <Cuboid className="h-5 w-5" aria-hidden="true" />{' '}
-                {t('labs.spatial.generate_3d_btn', 'GÉNÉRER MODÈLE 3D')}
-              </button>
-            </div>
-          </LabPanel>
+                <button
+                  type="button"
+                  onClick={() => model3dMutation.mutate()}
+                  disabled={!image || isLoading}
+                  className={`${LAB_CTA} bg-transparent text-warning-ink hover:bg-[#FDB913]/10 border border-solid border-warning-ink/40`}
+                >
+                  <Cuboid className="h-5 w-5" aria-hidden="true" />{' '}
+                  {t('labs.spatial.generate_3d_btn', 'GÉNÉRER MODÈLE 3D')}
+                </button>
+              </div>
+            </LabPanel>
+          )}
 
           <LabPanel title="Notes de terrain">
             <p className="text-sm leading-relaxed text-surface-muted">

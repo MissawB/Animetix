@@ -2,11 +2,12 @@
 
 # frontend/src/features/labs/hooks
 
-Couche **frontend** - 4 fichiers, 131 lignes.
+Couche **frontend** - 5 fichiers, 154 lignes.
 
 ## Fichiers
 
 - `frontend/src/features/labs/hooks/useAudioLab.ts` (42 l.)
+- `frontend/src/features/labs/hooks/useLabsAvailability.ts` (23 l.)
 - `frontend/src/features/labs/hooks/useNeuralDiagnostics.ts` (15 l.)
 - `frontend/src/features/labs/hooks/useQuickIngestForm.ts` (58 l.)
 - `frontend/src/features/labs/hooks/useVoiceCloning.ts` (16 l.)
@@ -15,6 +16,7 @@ Couche **frontend** - 4 fichiers, 131 lignes.
 
 - [[frontend-src-features-labs-services]]
 - [[frontend-src-types]]
+- [[frontend-src-utils]]
 
 ## Utilise par
 

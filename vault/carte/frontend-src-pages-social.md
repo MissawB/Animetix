@@ -2,7 +2,7 @@
 
 # frontend/src/pages/social
 
-Couche **frontend** - 20 fichiers, 5272 lignes.
+Couche **frontend** - 19 fichiers, 5396 lignes.
 
 ## Fichiers
 
@@ -18,14 +18,13 @@ Couche **frontend** - 20 fichiers, 5272 lignes.
 - `frontend/src/pages/social/FriendsPage.tsx` (194 l.)
 - `frontend/src/pages/social/LeaderboardPage.tsx` (336 l.)
 - `frontend/src/pages/social/NeuroMemoryPage.tsx` (357 l.)
-- `frontend/src/pages/social/NotificationsPage.tsx` (158 l.)
+- `frontend/src/pages/social/NotificationsPage.tsx` (239 l.)
 - `frontend/src/pages/social/OfflineSyncPage.tsx` (394 l.)
-- `frontend/src/pages/social/OpenDataPage.tsx` (291 l.)
-- `frontend/src/pages/social/ProfilePage.tsx` (151 l.)
+- `frontend/src/pages/social/OpenDataPage.tsx` (294 l.)
+- `frontend/src/pages/social/ProfilePage.tsx` (172 l.)
 - `frontend/src/pages/social/SocialDashboard.tsx` (209 l.)
 - `frontend/src/pages/social/SocialHubPage.tsx` (279 l.)
-- `frontend/src/pages/social/TransparencyPage.tsx` (202 l.)
-- `frontend/src/pages/social/transparencyData.ts` (57 l.)
+- `frontend/src/pages/social/TransparencyPage.tsx` (278 l.)
 
 ## Depend de
 
@@ -45,4 +44,3 @@ Couche **frontend** - 20 fichiers, 5272 lignes.
 ## Utilise par
 
 - [[frontend-src-features-social-routes]]
-- [[frontend-src-pages-social-components]]

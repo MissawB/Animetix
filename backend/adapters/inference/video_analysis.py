@@ -32,7 +32,7 @@ class VideoAnalysisMixin:
 
     def _load_video_vlm(self):
         """Chargement paresseux de Qwen3-VL pour le RAG temporel."""
-        if hasattr(self, "_video_vlm"):
+        if getattr(self, "_video_vlm", None) is not None:
             return
         try:
             import torch as _torch  # noqa: E402
@@ -48,7 +48,7 @@ class VideoAnalysisMixin:
             model_id = LOCAL_VIDEO_VLM_MODEL
 
             quantization_config = None
-            if self.use_4bit:
+            if getattr(self, "use_4bit", False):
                 quantization_config = BitsAndBytesConfig(
                     load_in_4bit=True,
                     bnb_4bit_compute_dtype=_torch.float16,
@@ -151,8 +151,9 @@ class VideoAnalysisMixin:
                 # Assuming this mixin is used in an adapter that also has ClipVisionMixin
                 if hasattr(self, "_load_clip_model"):
                     self._load_clip_model()
-                    if hasattr(self, "_clip_model"):
-                        embedding = self._clip_model.encode(output_text).tolist()
+                    clip_model = getattr(self, "_clip_model", None)
+                    if clip_model is not None:
+                        embedding = clip_model.encode(output_text).tolist()
             except Exception as e:
                 logger.warning(f"Could not generate embedding for video summary: {e}")
 

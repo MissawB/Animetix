@@ -2,13 +2,13 @@
 
 # frontend/src/components/layout
 
-Couche **frontend** - 5 fichiers, 669 lignes.
+Couche **frontend** - 5 fichiers, 662 lignes.
 
 ## Fichiers
 
-- `frontend/src/components/layout/Footer.tsx` (168 l.)
+- `frontend/src/components/layout/Footer.tsx` (171 l.)
 - `frontend/src/components/layout/SettingsDrawer.tsx` (161 l.)
-- `frontend/src/components/layout/SidebarDrawer.tsx` (275 l.)
+- `frontend/src/components/layout/SidebarDrawer.tsx` (265 l.)
 - `frontend/src/components/layout/SidebarOverlay.tsx` (27 l.)
 - `frontend/src/components/layout/useThemeSync.ts` (38 l.)
 

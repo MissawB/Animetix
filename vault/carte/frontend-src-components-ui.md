@@ -2,13 +2,14 @@
 
 # frontend/src/components/ui
 
-Couche **frontend** - 13 fichiers, 797 lignes.
+Couche **frontend** - 14 fichiers, 837 lignes.
 
 ## Fichiers
 
 - `frontend/src/components/ui/AnimatedPage.tsx` (25 l.)
 - `frontend/src/components/ui/Avatar.tsx` (50 l.)
 - `frontend/src/components/ui/Badge.tsx` (28 l.)
+- `frontend/src/components/ui/BrandLogo.tsx` (40 l.)
 - `frontend/src/components/ui/Button.tsx` (47 l.)
 - `frontend/src/components/ui/Card.tsx` (71 l.)
 - `frontend/src/components/ui/ErrorBoundary.tsx` (76 l.)
@@ -32,12 +33,12 @@ Couche **frontend** - 13 fichiers, 797 lignes.
 - [[frontend-src-components-labs]]
 - [[frontend-src-components-layout]]
 - [[frontend-src-components-video]]
+- [[frontend-src-features-home-components]]
 - [[frontend-src-features-labs-components]]
 - [[frontend-src-features-media-categories]]
 - [[frontend-src-features-media-library]]
 - [[frontend-src-features-media-sources]]
 - [[frontend-src-features-media-trackers]]
-- [[frontend-src-features-social-components]]
 - [[frontend-src-pages-admin]]
 - [[frontend-src-pages-admin-components]]
 - [[frontend-src-pages-auth]]

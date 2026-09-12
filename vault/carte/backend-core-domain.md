@@ -20,6 +20,7 @@ Couche **backend** - 3 fichiers, 108 lignes.
 - [[backend-adapters-inference-components]]
 - [[backend-adapters-persistence]]
 - [[backend-api-animetix-api-games]]
+- [[backend-api-animetix-api-labs]]
 - [[backend-api-animetix-consumers]]
 - [[backend-core-domain-services]]
 - [[backend-core-domain-services-creative]]

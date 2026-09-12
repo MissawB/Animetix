@@ -62,7 +62,7 @@ class AudioMixin(LazyLoadMixin):
             raise InferenceError(
                 "CUDA GPU is not available. Local audio models loading is disabled."
             )
-        self._lazy_load("_tts_model", self._build_xtts, label="XTTS")
+        self._lazy_load("_tts_model", self._build_xtts, label="XTTS", on_error="raise")
 
     def _build_xtts(self):
         from TTS.api import TTS  # noqa: E402
@@ -91,7 +91,12 @@ class AudioMixin(LazyLoadMixin):
             raise InferenceError(
                 "CUDA GPU is not available. Local audio models loading is disabled."
             )
-        self._lazy_load("_audioldm_pipeline", self._build_audioldm, label="AudioLDM")
+        self._lazy_load(
+            "_audioldm_pipeline",
+            self._build_audioldm,
+            label="AudioLDM",
+            on_error="raise",
+        )
 
     def _build_audioldm(self):
         from diffusers import AudioLDMPipeline  # noqa: E402
@@ -146,8 +151,11 @@ class AudioMixin(LazyLoadMixin):
         samples = np.array(audio.get_array_of_samples()).astype(np.float32)
         samples /= float(1 << (8 * audio.sample_width - 1))
 
+        # `KyutaiSpeechToTextProcessor.__call__` a pour signature
+        # (images=None, text=None, videos=None, audio=None, **kwargs) : en
+        # positionnel, `samples` atterrit dans `images` et est ignore.
         inputs = self._stt_processor(
-            samples, sampling_rate=24000, return_tensors="pt"
+            audio=samples, sampling_rate=24000, return_tensors="pt"
         ).to("cuda")
         with torch.no_grad():
             tokens = self._stt_model.generate(**inputs)

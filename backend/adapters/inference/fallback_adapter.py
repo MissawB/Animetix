@@ -476,6 +476,15 @@ class FallbackInferenceAdapter(
             )
         return default_for(method_name)
 
+    def release_models(self) -> dict[str, list[str]]:
+        """Libere les modeles de chaque adaptateur qui sait le faire."""
+        freed: dict[str, list[str]] = {}
+        for adapter in self.adapters:
+            release = getattr(adapter, "release_models", None)
+            if callable(release):
+                freed[type(adapter).__name__] = release()
+        return freed
+
     def health_check(self) -> dict:
         self._refresh_health_if_stale()
         is_online = any(s.get("status") == "online" for s in self._cached_statuses)
@@ -483,6 +492,13 @@ class FallbackInferenceAdapter(
             "status": "online" if is_online else "offline",
             "adapters": list(self._cached_statuses),
         }
+
+    def capable_of(self, method_name: str) -> bool:
+        """Lecture STATIQUE du registre : un moteur configuré porte-t-il
+        `method_name` ? Aucun appel réseau, aucun modèle chargé — c'est ce qui
+        permet à `labs/availability/` de répondre sans réveiller de GPU.
+        """
+        return bool(self._capabilities.for_method(method_name))
 
     def set_primary_adapter(self, index: int) -> bool:
         """Change dynamiquement l'adaptateur prioritaire."""
