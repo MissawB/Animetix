@@ -2,13 +2,13 @@
 
 # frontend/src/utils
 
-Couche **frontend** - 11 fichiers, 671 lignes.
+Couche **frontend** - 11 fichiers, 683 lignes.
 
 ## Fichiers
 
 - `frontend/src/utils/SoundManager.ts` (130 l.)
 - `frontend/src/utils/apiClient.ts` (138 l.)
-- `frontend/src/utils/authErrors.ts` (111 l.)
+- `frontend/src/utils/authErrors.ts` (123 l.)
 - `frontend/src/utils/firebase.ts` (49 l.)
 - `frontend/src/utils/imageDataUrl.ts` (47 l.)
 - `frontend/src/utils/lazyImageRescue.ts` (66 l.)

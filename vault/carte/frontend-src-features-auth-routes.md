@@ -2,11 +2,11 @@
 
 # frontend/src/features/auth/routes
 
-Couche **frontend** - 1 fichiers, 16 lignes.
+Couche **frontend** - 1 fichiers, 20 lignes.
 
 ## Fichiers
 
-- `frontend/src/features/auth/routes/AuthRoutes.tsx` (16 l.)
+- `frontend/src/features/auth/routes/AuthRoutes.tsx` (20 l.)
 
 ## Depend de
 

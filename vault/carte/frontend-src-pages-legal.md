@@ -2,13 +2,13 @@
 
 # frontend/src/pages/legal
 
-Couche **frontend** - 3 fichiers, 303 lignes.
+Couche **frontend** - 3 fichiers, 692 lignes.
 
 ## Fichiers
 
-- `frontend/src/pages/legal/AboutPage.tsx` (91 l.)
-- `frontend/src/pages/legal/ContactPage.tsx` (77 l.)
-- `frontend/src/pages/legal/PrivacyPolicyPage.tsx` (135 l.)
+- `frontend/src/pages/legal/AboutPage.tsx` (276 l.)
+- `frontend/src/pages/legal/ContactPage.tsx` (129 l.)
+- `frontend/src/pages/legal/PrivacyPolicyPage.tsx` (287 l.)
 
 ## Depend de
 

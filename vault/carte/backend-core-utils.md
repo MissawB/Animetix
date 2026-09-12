@@ -2,7 +2,7 @@
 
 # backend/core/utils
 
-Couche **backend** - 11 fichiers, 1391 lignes.
+Couche **backend** - 11 fichiers, 1407 lignes.
 
 ## Fichiers
 
@@ -16,7 +16,7 @@ Couche **backend** - 11 fichiers, 1391 lignes.
 - `backend/core/utils/radix_cache.py` (75 l.)
 - `backend/core/utils/scrubbing.py` (75 l.)
 - `backend/core/utils/security.py` (434 l.)
-- `backend/core/utils/video_frames.py` (42 l.)
+- `backend/core/utils/video_frames.py` (58 l.)
 
 ## Depend de
 
