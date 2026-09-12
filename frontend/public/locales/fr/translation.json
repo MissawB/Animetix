@@ -2035,6 +2035,8 @@
       "selected_file": "Fichier sélectionné",
       "subtitle": "Transformez vos séquences 2D en environnements 3D volumétriques temporels.",
       "temporal_sampling": "Échantillonnage temporel à 2 FPS.",
+      "unavailable_hint": "Aucun moteur d'inférence configuré ne sert ce laboratoire.",
+      "unavailable_title": "Cinematic Reconstruction — indisponible",
       "video_preview_aria": "Aperçu de la vidéo source",
       "video_source": "Source Vidéo",
       "video_source_aria": "Importer une vidéo source",
@@ -2275,7 +2277,9 @@
       "translate_unavailable": "La traduction est indisponible pour le moment.",
       "translated": "TRADUIT",
       "translator_desc": "Traduire la planche",
-      "translator_title": "Auto-Translator"
+      "translator_title": "Auto-Translator",
+      "unavailable_hint": "Aucun moteur d'inférence configuré ne sert ce laboratoire.",
+      "unavailable_title": "Atelier des planches — indisponible"
     },
     "manga_voice": {
       "casting_desc": "Choisissez une voix de la BDD ou chargez votre propre extrait.",
@@ -2308,6 +2312,8 @@
       "script_title": "Script du Dialogue",
       "search_placeholder": "Rechercher une voix...",
       "subtitle": "Donnez vie à vos planches avec le doublage IA zero-shot et le clonage vocal instantané.",
+      "unavailable_hint": "Aucun moteur d'inférence configuré ne sert ce laboratoire.",
+      "unavailable_title": "Manga voice lab — indisponible",
       "waiting_generation": "En attente de génération"
     },
     "multiverse": {
@@ -2459,7 +2465,9 @@
       "ready_generation": "Prêt pour la génération",
       "source_video": "Vidéo Source",
       "subtitle": "Génération d'ambiances sonores par IA AudioLDM basées sur l'analyse visuelle.",
-      "synthesizing": "Synthèse du spectre sonore latent..."
+      "synthesizing": "Synthèse du spectre sonore latent...",
+      "unavailable_hint": "Aucun moteur d'inférence configuré ne sert ce laboratoire.",
+      "unavailable_title": "Paysage sonore — indisponible"
     },
     "spatial": {
       "analyzer_title": "Analyseur 3D",
@@ -2482,6 +2490,8 @@
       "guide_title": "Guide Spatial",
       "interactive_model": "Modèle 3D Interactif ({{format}})",
       "no_source": "Aucune source chargée",
+      "unavailable_hint": "Aucun moteur d'inférence configuré ne sert ce laboratoire.",
+      "unavailable_title": "Relief monoculaire — indisponible",
       "view_gallery": "GALERIE 3D — BIENTÔT"
     }
   },

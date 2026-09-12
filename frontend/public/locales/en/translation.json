@@ -2035,6 +2035,8 @@
       "selected_file": "Selected file",
       "subtitle": "Transform your 2D sequences into volumetric temporal 3D environments.",
       "temporal_sampling": "Temporal sampling at 2 FPS.",
+      "unavailable_hint": "No configured inference engine serves this lab.",
+      "unavailable_title": "Cinematic Reconstruction — unavailable",
       "video_preview_aria": "Source video preview",
       "video_source": "Source Video",
       "video_source_aria": "Import a source video",
@@ -2275,7 +2277,9 @@
       "translate_unavailable": "Translation is unavailable right now.",
       "translated": "TRANSLATED",
       "translator_desc": "Translate page",
-      "translator_title": "Auto-Translator"
+      "translator_title": "Auto-Translator",
+      "unavailable_hint": "No configured inference engine serves this lab.",
+      "unavailable_title": "Manga Workshop — unavailable"
     },
     "manga_voice": {
       "casting_desc": "Choose a voice from the database or load your own clip.",
@@ -2308,6 +2312,8 @@
       "script_title": "Dialogue Script",
       "search_placeholder": "Search voice...",
       "subtitle": "Bring your pages to life with zero-shot AI dubbing and instant voice cloning.",
+      "unavailable_hint": "No configured inference engine serves this lab.",
+      "unavailable_title": "Manga Voice Lab — unavailable",
       "waiting_generation": "Awaiting generation"
     },
     "multiverse": {
@@ -2459,7 +2465,9 @@
       "ready_generation": "Ready for generation",
       "source_video": "Source Video",
       "subtitle": "Visual analysis-based AI AudioLDM soundscape generation.",
-      "synthesizing": "Synthesizing latent sound spectrum..."
+      "synthesizing": "Synthesizing latent sound spectrum...",
+      "unavailable_hint": "No configured inference engine serves this lab.",
+      "unavailable_title": "Soundscape — unavailable"
     },
     "spatial": {
       "analyzer_title": "3D Analyzer",
@@ -2482,6 +2490,8 @@
       "guide_title": "Spatial Guide",
       "interactive_model": "Interactive 3D Model ({{format}})",
       "no_source": "No source loaded",
+      "unavailable_hint": "No configured inference engine serves this lab.",
+      "unavailable_title": "Monocular Relief — unavailable",
       "view_gallery": "3D GALLERY — COMING SOON"
     }
   },
