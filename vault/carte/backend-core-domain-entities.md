@@ -2,13 +2,13 @@
 
 # backend/core/domain/entities
 
-Couche **backend** - 7 fichiers, 710 lignes.
+Couche **backend** - 7 fichiers, 714 lignes.
 
 ## Fichiers
 
 - `backend/core/domain/entities/__init__.py` (1 l.)
 - `backend/core/domain/entities/achievement.py` (27 l.)
-- `backend/core/domain/entities/ai_schemas.py` (359 l.)
+- `backend/core/domain/entities/ai_schemas.py` (363 l.)
 - `backend/core/domain/entities/akinetix.py` (52 l.)
 - `backend/core/domain/entities/exceptions.py` (131 l.)
 - `backend/core/domain/entities/personalization.py` (96 l.)

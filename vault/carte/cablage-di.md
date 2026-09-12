@@ -229,10 +229,12 @@
 | `backend/api/animetix/api/games/vs_battle.py` | `infrastructure.usage_port` |
 | `backend/api/animetix/api/games/world_boss.py` | `core.world_boss_quiz_service` |
 | `backend/api/animetix/api/graph.py` | `core.graph_healer_service` |
+| `backend/api/animetix/api/labs/admin_tools.py` | `inference.inference_engine` |
 | `backend/api/animetix/api/labs/audio.py` | `core.native_speech_llm_service` |
 | `backend/api/animetix/api/labs/audio.py` | `core.soundscape_service` |
 | `backend/api/animetix/api/labs/audio.py` | `core.voice_cloning_service` |
 | `backend/api/animetix/api/labs/audio.py` | `core.voice_ingestion_service` |
+| `backend/api/animetix/api/labs/availability.py` | `inference.inference_engine` |
 | `backend/api/animetix/api/labs/manga.py` | `core.manga_flow_service` |
 | `backend/api/animetix/api/labs/manga.py` | `inference.inference_engine` |
 | `backend/api/animetix/api/labs/singularity.py` | `agentic.llm_service` |

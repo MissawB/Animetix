@@ -2,10 +2,11 @@
 
 # backend/core/utils
 
-Couche **backend** - 9 fichiers, 1215 lignes.
+Couche **backend** - 11 fichiers, 1391 lignes.
 
 ## Fichiers
 
+- `backend/core/utils/cloud_run_identity.py` (108 l.)
 - `backend/core/utils/gemini_models.py` (15 l.)
 - `backend/core/utils/inference_config.py` (97 l.)
 - `backend/core/utils/json_utils.py` (97 l.)
@@ -14,7 +15,8 @@ Couche **backend** - 9 fichiers, 1215 lignes.
 - `backend/core/utils/model_registry.py` (306 l.)
 - `backend/core/utils/radix_cache.py` (75 l.)
 - `backend/core/utils/scrubbing.py` (75 l.)
-- `backend/core/utils/security.py` (408 l.)
+- `backend/core/utils/security.py` (434 l.)
+- `backend/core/utils/video_frames.py` (42 l.)
 
 ## Depend de
 

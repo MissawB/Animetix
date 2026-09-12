@@ -2,12 +2,12 @@
 
 # frontend/src/features/labs/components
 
-Couche **frontend** - 5 fichiers, 363 lignes.
+Couche **frontend** - 5 fichiers, 376 lignes.
 
 ## Fichiers
 
 - `frontend/src/features/labs/components/EntropyBarChart.tsx` (47 l.)
-- `frontend/src/features/labs/components/LabListOverlay.tsx` (144 l.)
+- `frontend/src/features/labs/components/LabListOverlay.tsx` (157 l.)
 - `frontend/src/features/labs/components/LogitLensHeatmap.tsx` (61 l.)
 - `frontend/src/features/labs/components/RelicItem.tsx` (62 l.)
 - `frontend/src/features/labs/components/WaveformVisualizer.tsx` (49 l.)

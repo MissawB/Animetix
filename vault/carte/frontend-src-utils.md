@@ -39,6 +39,7 @@ Couche **frontend** - 11 fichiers, 671 lignes.
 - [[frontend-src-features-games-world_boss]]
 - [[frontend-src-features-graph-services]]
 - [[frontend-src-features-home-components]]
+- [[frontend-src-features-labs-hooks]]
 - [[frontend-src-features-labs-services]]
 - [[frontend-src-features-manga-reader-components]]
 - [[frontend-src-features-manga-reader-offline]]

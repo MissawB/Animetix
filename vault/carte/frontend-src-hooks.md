@@ -2,10 +2,11 @@
 
 # frontend/src/hooks
 
-Couche **frontend** - 7 fichiers, 905 lignes.
+Couche **frontend** - 8 fichiers, 931 lignes.
 
 ## Fichiers
 
+- `frontend/src/hooks/useDocumentTitle.ts` (26 l.)
 - `frontend/src/hooks/useFeatureFlag.ts` (28 l.)
 - `frontend/src/hooks/useForge.ts` (129 l.)
 - `frontend/src/hooks/useSSE.ts` (142 l.)
@@ -28,6 +29,7 @@ Couche **frontend** - 7 fichiers, 905 lignes.
 - [[frontend-src-pages-auth]]
 - [[frontend-src-pages-games]]
 - [[frontend-src-pages-labs]]
+- [[frontend-src-pages-media]]
 - [[frontend-src-pages-media-components]]
 - [[frontend-src-pages-search-components]]
 - [[frontend-src-pages-social]]

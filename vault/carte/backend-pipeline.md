@@ -2,14 +2,14 @@
 
 # backend/pipeline
 
-Couche **backend** - 16 fichiers, 3665 lignes.
+Couche **backend** - 16 fichiers, 3666 lignes.
 
 ## Fichiers
 
 - `backend/pipeline/__init__.py` (1 l.)
 - `backend/pipeline/advanced_scrapers.py` (423 l.)
 - `backend/pipeline/backfill_scores.py` (181 l.)
-- `backend/pipeline/data_intelligence.py` (103 l.)
+- `backend/pipeline/data_intelligence.py` (104 l.)
 - `backend/pipeline/enrich_db_scraper.py` (320 l.)
 - `backend/pipeline/enrich_graph_ai.py` (212 l.)
 - `backend/pipeline/expert_enrichment.py` (116 l.)

@@ -2,7 +2,7 @@
 
 # frontend/src/pages/explore/tachidesk/components
 
-Couche **frontend** - 10 fichiers, 1481 lignes.
+Couche **frontend** - 11 fichiers, 1552 lignes.
 
 ## Fichiers
 
@@ -15,7 +15,8 @@ Couche **frontend** - 10 fichiers, 1481 lignes.
 - `frontend/src/pages/explore/tachidesk/components/MangaDetailDrawer.tsx` (194 l.)
 - `frontend/src/pages/explore/tachidesk/components/MangaDetailModal.tsx` (461 l.)
 - `frontend/src/pages/explore/tachidesk/components/MangaGrid.tsx` (80 l.)
-- `frontend/src/pages/explore/tachidesk/components/SuwayomiWakeNotice.tsx` (66 l.)
+- `frontend/src/pages/explore/tachidesk/components/SuwayomiWakeNotice.tsx` (60 l.)
+- `frontend/src/pages/explore/tachidesk/components/SuwayomiWakePanel.tsx` (77 l.)
 
 ## Depend de
 

@@ -2,7 +2,7 @@
 
 # backend/api/animetix/api/social
 
-Couche **backend** - 11 fichiers, 1007 lignes.
+Couche **backend** - 11 fichiers, 1053 lignes.
 
 ## Fichiers
 
@@ -12,7 +12,7 @@ Couche **backend** - 11 fichiers, 1007 lignes.
 - `backend/api/animetix/api/social/engagement.py` (152 l.)
 - `backend/api/animetix/api/social/helpers.py` (16 l.)
 - `backend/api/animetix/api/social/profile_api_keys.py` (36 l.)
-- `backend/api/animetix/api/social/profile_identity.py` (176 l.)
+- `backend/api/animetix/api/social/profile_identity.py` (222 l.)
 - `backend/api/animetix/api/social/profile_wallet.py` (100 l.)
 - `backend/api/animetix/api/social/profiles.py` (27 l.)
 - `backend/api/animetix/api/social/support.py` (105 l.)
