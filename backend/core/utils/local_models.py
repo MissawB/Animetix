@@ -66,6 +66,10 @@ GPU_COSTS_MB: dict[str, int] = {
     "Qwen/Qwen2-VL-2B-Instruct": 4_500,
     "Qwen/Qwen3-VL-8B-Instruct": 17_000,
     "Qwen/Qwen3-VL-30B-A3B-Instruct": 60_000,
+    # VLM image (chargés en dur par vlm_mixin) : description + détecteur
+    # partagent la clé `vlm`, le bail réserve leur somme.
+    "HuggingFaceTB/SmolVLM-Instruct": 5_000,
+    "google/owlv2-base-patch16-ensemble": 700,
     # diffusion
     "black-forest-labs/FLUX.1-schnell": 34_000,
     "black-forest-labs/FLUX.1-schnell@nf4": 12_000,

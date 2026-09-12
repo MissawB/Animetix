@@ -16,6 +16,11 @@ pipeline = lazy_import("transformers.pipeline")
 
 logger = logging.getLogger("animetix.inference.vlm_mixin")
 
+# Ids chargés en dur ici, aussi clés de GPU_COSTS_MB pour le bail VRAM
+# (capacité `vlm` = description d'image + détecteur).
+SMOLVLM_MODEL_ID = "HuggingFaceTB/SmolVLM-Instruct"
+OWLV2_MODEL_ID = "google/owlv2-base-patch16-ensemble"
+
 
 class VlmMixin:
     """Provides local VLM description and object detection capabilities."""
@@ -45,7 +50,7 @@ class VlmMixin:
             from transformers import pipeline  # noqa: E402
 
             img = Image.open(BytesIO(image_data)).convert("RGB")
-            detector_id = model_id or "google/owlv2-base-patch16-ensemble"
+            detector_id = model_id or OWLV2_MODEL_ID
 
             if getattr(self, "_detector_pipeline", None) is None:
                 logger.info(f"🏗️ Loading Object Detector: {detector_id}")
@@ -106,7 +111,7 @@ class VlmMixin:
             )
 
             img = Image.open(BytesIO(image_data)).convert("RGB")
-            vlm_id = "HuggingFaceTB/SmolVLM-Instruct"
+            vlm_id = SMOLVLM_MODEL_ID
 
             if getattr(self, "_vlm_model", None) is None:
                 logger.info(f"🏗️ Loading Local VLM: {vlm_id}")

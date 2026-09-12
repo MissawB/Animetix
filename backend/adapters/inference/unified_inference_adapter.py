@@ -34,7 +34,7 @@ from adapters.inference.image_gen_mixin import ImageGenMixin
 from adapters.inference.lazy_load_mixin import LazyLoadMixin, _empty_cuda_cache
 from adapters.inference.reachability_health_mixin import ReachabilityHealthCheckMixin
 from adapters.inference.video_analysis import VideoAnalysisMixin
-from adapters.inference.vlm_mixin import VlmMixin
+from adapters.inference.vlm_mixin import OWLV2_MODEL_ID, SMOLVLM_MODEL_ID, VlmMixin
 from core.config import get_config
 from core.domain.entities.ai_schemas import (
     InferenceMetadata,
@@ -50,7 +50,6 @@ from core.utils.local_models import (
     LOCAL_DIFFUSION_MODEL_ID,
     LOCAL_VIDEO_DIFFUSION_MODEL,
     LOCAL_VIDEO_VLM_MODEL,
-    LOCAL_VLM_MODEL,
     RERANKER_MODEL,
     gpu_cost_mb,
 )
@@ -84,13 +83,10 @@ class UnifiedInferenceAdapter(
     # sur tous les attributs). `ocr` et `rerank` vivent dans des composants
     # (`_manga_ocr._pipeline`, `_rerank`) et sont traites a part par `release`.
     MODEL_ATTRS_BY_CAPABILITY: dict[str, tuple[str, ...]] = {
-        "vlm": (
-            "_vlm_model",
-            "_vlm_processor",
-            "_video_vlm",
-            "_video_processor",
-            "_detector_pipeline",
-        ),
+        # VLM image (SmolVLM, vlm_mixin) + détecteur ; le VLM vidéo
+        # (video_analysis) est un autre modèle, donc une autre clé.
+        "vlm": ("_vlm_model", "_vlm_processor", "_detector_pipeline"),
+        "video_vlm": ("_video_vlm", "_video_processor"),
         "flux": ("pipe", "_img2img_pipe", "_inpaint_pipe"),
         "sdxl_turbo": ("_video_pipe",),
         "xtts": ("_tts_model",),
@@ -195,15 +191,12 @@ class UnifiedInferenceAdapter(
         devine pas un coût."""
         return {
             "llm": gpu_cost_mb(self.model_name),
-            # Une seule clé pour le VLM image (LOCAL_VLM_MODEL), le VLM vidéo
-            # (LOCAL_VIDEO_VLM_MODEL, video_analysis.py) et le détecteur : on
-            # réserve pour le plus lourd des deux VLM. Note : à ce jour
-            # `generate_image_description` charge SmolVLM en dur (plus léger
-            # que LOCAL_VLM_MODEL) ; la réservation est donc prudente, jamais
-            # insuffisante.
-            "vlm": max(
-                gpu_cost_mb(LOCAL_VLM_MODEL), gpu_cost_mb(LOCAL_VIDEO_VLM_MODEL)
-            ),
+            # `vlm` : description d'image (SmolVLM) et détecteur (OwlV2), tous
+            # deux chargés en dur par vlm_mixin et résidents sous la même clé :
+            # on réserve leur somme. (LOCAL_VLM_MODEL n'est lu que par
+            # qwen3_vl_adapter, pas par ce moteur.)
+            "vlm": gpu_cost_mb(SMOLVLM_MODEL_ID) + gpu_cost_mb(OWLV2_MODEL_ID),
+            "video_vlm": gpu_cost_mb(LOCAL_VIDEO_VLM_MODEL),
             # image_gen_mixin lit `self.model_id` s'il existe, sinon le défaut.
             "flux": gpu_cost_mb(
                 getattr(self, "model_id", LOCAL_DIFFUSION_MODEL_ID),

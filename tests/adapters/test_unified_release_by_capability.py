@@ -16,6 +16,7 @@ from adapters.inference.unified_inference_adapter import UnifiedInferenceAdapter
 CAPABILITY_KEYS = {
     "llm",
     "vlm",
+    "video_vlm",
     "flux",
     "sdxl_turbo",
     "xtts",
@@ -41,6 +42,27 @@ def test_release_frees_only_the_capability_asked(monkeypatch):
     e._vlm_model, e._tts_model = MagicMock(), MagicMock()
     assert e.release("vlm") == ["_vlm_model"]
     assert e._vlm_model is None and e._tts_model is not None
+
+
+def test_image_vlm_and_video_vlm_are_two_capabilities(monkeypatch):
+    """SmolVLM (image) et le VLM vidéo ne se chargent pas ensemble : évincer
+    l'un ne doit pas coûter le rechargement de l'autre."""
+    e = _engine(monkeypatch)
+    e._vlm_model, e._video_vlm = MagicMock(), MagicMock()
+    assert e.release("vlm") == ["_vlm_model"]
+    assert e._video_vlm is not None
+    e._vlm_model = MagicMock()
+    assert e.release("video_vlm") == ["_video_vlm"]
+    assert e._vlm_model is not None
+
+
+def test_the_image_vlm_key_reserves_smolvlm_plus_the_detector(monkeypatch):
+    from adapters.inference.vlm_mixin import OWLV2_MODEL_ID, SMOLVLM_MODEL_ID
+    from core.utils.local_models import LOCAL_VIDEO_VLM_MODEL, gpu_cost_mb
+
+    costs = _engine(monkeypatch)._capability_costs()
+    assert costs["vlm"] == gpu_cost_mb(SMOLVLM_MODEL_ID) + gpu_cost_mb(OWLV2_MODEL_ID)
+    assert costs["video_vlm"] == gpu_cost_mb(LOCAL_VIDEO_VLM_MODEL)
 
 
 def test_release_of_an_unloaded_capability_frees_nothing(monkeypatch):

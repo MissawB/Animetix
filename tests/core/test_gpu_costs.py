@@ -11,7 +11,12 @@ PETITS = (
     "kyutai/stt-1b-en_fr-trfs",
     "microsoft/trocr-base-handwritten",
     "LiheYoung/depth-anything-small-hf",
+    "google/owlv2-base-patch16-ensemble",  # détecteur, chargé en dur par vlm_mixin
 )
+
+# SmolVLM (chargé en dur par vlm_mixin pour la description d'image) : 5 000 Mo,
+# trop pour cohabiter avec le 27B (17 700 + 5 000 > 22 000) — c'est un gros.
+SMOLVLM = "HuggingFaceTB/SmolVLM-Instruct"
 
 # CLIP et ColPali : ids lus dans clip_vision.py. Reranker : constante
 # RERANKER_MODEL de local_models.py, déjà câblée dans rerank_component.py.
@@ -29,6 +34,7 @@ def test_every_default_model_has_a_cost():
         lm.LOCAL_VIDEO_VLM_MODEL,
         lm.LOCAL_DIFFUSION_MODEL_ID,
         lm.LOCAL_VIDEO_DIFFUSION_MODEL,
+        SMOLVLM,
         *PETITS,
         *AUTRES,
     ):
@@ -52,7 +58,7 @@ def test_the_resident_llm_plus_any_small_model_fits_under_the_ceiling():
 
 
 def test_the_big_models_fit_alone_under_the_ceiling():
-    for gros in ("Qwen/Qwen2.5-VL-7B-Instruct", "stabilityai/sdxl-turbo"):
+    for gros in ("Qwen/Qwen2.5-VL-7B-Instruct", "stabilityai/sdxl-turbo", SMOLVLM):
         assert lm.gpu_cost_mb(gros) <= lm.GPU_PLANNING_CEILING_MB
     assert (
         lm.gpu_cost_mb("black-forest-labs/FLUX.1-schnell", quant="nf4")
