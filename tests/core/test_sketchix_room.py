@@ -318,6 +318,21 @@ def test_free_mode_goes_to_voting_when_all_submitted():
     assert room["round"]["voting_until"] == 101.0 + sr.VOTING_SECONDS
 
 
+def test_entering_voting_never_finishes_in_the_same_tick_even_with_stale_votes():
+    """Un `votes` déjà rempli (valeurs périmées, ex. manche précédente) ne
+    doit jamais faire s'effondrer scoring → voting → results en un seul
+    appel : une manche qui ENTRE en vote reçoit toujours sa fenêtre entière."""
+    room = _free_room(state="scoring")
+    subs = {c: {"status": "guest"} for c in room["players"]}
+    votes = {c: "h" for c in room["players"]}  # tout le monde a déjà voté
+    assert sr.advance_clock(room, subs, now=101.0, votes=votes)
+    assert room["state"] == "voting"
+    assert room["round"]["voting_until"] == 101.0 + sr.VOTING_SECONDS
+    # Second appel, toujours dans la fenêtre : ces votes la clôturent bien.
+    assert sr.advance_clock(room, subs, now=105.0, votes=votes)
+    assert room["state"] == "results"
+
+
 def test_free_mode_skips_voting_when_alone():
     room = _free_room(players=("h",))
     assert sr.advance_clock(room, {"h": {"status": "guest"}}, now=101.0)

@@ -190,6 +190,12 @@ def advance_clock(
     rnd = room.get("round")
     if not rnd:
         return False
+    # Une manche qui ENTRE en `voting` dans cet appel doit recevoir sa fenêtre
+    # complète : sans cette garde, un `votes` déjà rempli (valeurs périmées ou
+    # étrangères à cette manche, ex. manche précédente) ferait s'effondrer
+    # scoring → voting → results en un seul appel, et la phase de vote ne
+    # serait jamais vue par personne.
+    entered_state = room["state"]
     changed = False
     if room["state"] == "drawing" and now >= rnd["ends_at"]:
         room["state"] = "scoring"
@@ -206,7 +212,7 @@ def advance_clock(
         ):
             _close_scoring(room, submissions, now)
             changed = True
-    if room["state"] == "voting":
+    if entered_state == "voting" and room["state"] == "voting":
         votes = votes or {}
         until = rnd.get("voting_until") or now
         if _everyone_voted(room, votes) or now >= until:
