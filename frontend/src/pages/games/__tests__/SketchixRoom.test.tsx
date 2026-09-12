@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom';
 import React from 'react';
-import { render, screen, fireEvent, act, cleanup } from '@testing-library/react';
+import { render, screen, fireEvent, act, cleanup, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
@@ -25,9 +25,21 @@ const roundHook = vi.fn((_args: unknown) => ({
 vi.mock('../hooks/useSketchixRound', () => ({
   useSketchixRound: (args: unknown) => roundHook(args),
 }));
+let authed = true;
 vi.mock('../../../store/authStore', () => ({
   useAuthStore: (sel: (s: { isAuthenticated: boolean }) => unknown) =>
-    sel({ isAuthenticated: true }),
+    sel({ isAuthenticated: authed }),
+}));
+// Le jeton Firebase que la Room envoie au salon (`claim`) pour lier son cid
+// à son compte : l'app n'a pas de session Django, le WebSocket ne connaît
+// l'utilisateur que par ce jeton.
+const getIdToken = vi.fn(() => Promise.resolve('firebase-token'));
+vi.mock('../../../utils/firebase', () => ({
+  auth: {
+    get currentUser() {
+      return authed ? { getIdToken } : null;
+    },
+  },
 }));
 vi.mock('../../../features/games/services/sketchixService', () => ({
   sketchixService: {
@@ -73,15 +85,18 @@ function show(
   locationState?: Record<string, unknown>,
 ) {
   socket.gameState = { ...base, state, ...extra };
-  const tree = (
+  // Un nouvel élément à chaque rendu : React saute le rendu d'un élément
+  // strictement identique (même référence), et le hook `useSocket` mocké
+  // ne serait pas relu.
+  const tree = () => (
     <MemoryRouter initialEntries={[{ pathname: '/sketchix/room/ABCDE/', state: locationState }]}>
       <Routes>
         <Route path="/sketchix/room/:roomCode/" element={<SketchixRoom />} />
       </Routes>
     </MemoryRouter>
   );
-  const { rerender } = render(tree);
-  return () => rerender(tree);
+  const { rerender } = render(tree());
+  return () => rerender(tree());
 }
 
 const entrySettings = { mode: 'free', style: 'poster', hardcore: true };
@@ -405,5 +420,32 @@ describe('SketchixRoom', () => {
     show('final', { history: [{ subject: base.round.subject, ranking: [] }] });
     expect(screen.queryByRole('button', { name: /manche suivante/i })).toBeNull();
     expect(screen.getByRole('button', { name: /retour au salon/i })).toBeInTheDocument();
+  });
+
+  it('connecté : envoie `claim` avec le jeton Firebase dès la connexion, et à chaque reconnexion', async () => {
+    authed = true;
+    const rerender = show('lobby', { round: null });
+    await waitFor(() =>
+      expect(socket.sendAction).toHaveBeenCalledWith('claim', { token: 'firebase-token' }),
+    );
+    expect(getIdToken).toHaveBeenCalled();
+    // Reconnexion : `connected` repasse par false puis true → nouveau claim.
+    socket.connected = false;
+    rerender();
+    socket.connected = true;
+    rerender();
+    await waitFor(() =>
+      expect(socket.sendAction.mock.calls.filter(([a]) => a === 'claim')).toHaveLength(2),
+    );
+  });
+
+  it('invité : aucun `claim` ne part', async () => {
+    authed = false;
+    show('lobby', { round: null });
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(socket.sendAction.mock.calls.some(([a]) => a === 'claim')).toBe(false);
+    authed = true;
   });
 });

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Radio, KeyRound, Flame } from 'lucide-react';
 import useSocket from '../../hooks/useSocket';
 import { useAuthStore } from '../../store/authStore';
+import { auth } from '../../utils/firebase';
 import { SketchCanvas, type SketchCanvasHandle } from './components/sketchix/SketchCanvas';
 import { SketchixLobbySetup } from './components/sketchix/SketchixLobbySetup';
 import { SketchixReference } from './components/sketchix/SketchixReference';
@@ -77,6 +78,30 @@ const SketchixRoom: React.FC = () => {
     sendAction('set_settings', { ...settings, ...initialSettings });
     navigate(location.pathname, { replace: true, state: null });
   }, [connected, isHost, initialSettings, settings, sendAction, navigate, location.pathname]);
+
+  // Lien cid ↔ compte. L'app s'authentifie par jeton Firebase sur chaque
+  // requête et n'ouvre jamais de session Django : le WebSocket ne sait pas qui
+  // nous sommes. On lui envoie le jeton dans une trame `claim` (pas dans
+  // l'URL) à chaque connexion — donc aussi après une reconnexion, où le
+  // serveur peut avoir recréé notre slot anonyme. `auth` est null quand
+  // Firebase n'est pas configuré (CI/e2e) : rien ne part, on reste invité.
+  useEffect(() => {
+    if (!connected || !isAuthenticated) return;
+    const firebaseUser = auth?.currentUser;
+    if (!firebaseUser) return;
+    let cancelled = false;
+    firebaseUser
+      .getIdToken()
+      .then((token) => {
+        if (!cancelled && token) sendAction('claim', { token });
+      })
+      .catch(() => {
+        /* sans jeton on reste invité : le serveur ne notera pas ce slot */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [connected, isAuthenticated, sendAction]);
 
   // Pendant `scoring` et `voting`, le filet serveur peut être mort (consumer
   // qui l'avait armé parti) : un `tick` toutes les 3 s garantit que la manche

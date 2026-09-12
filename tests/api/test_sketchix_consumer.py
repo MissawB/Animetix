@@ -1025,3 +1025,52 @@ async def test_fetch_bytes_refuses_bodies_over_five_megabytes(mocker):
     ok = b"x" * sx.FETCH_MAX_BYTES
     mocker.patch.object(sx, "safe_http_request", return_value=_response(200, ok))
     assert sx.fetch_bytes("https://img/x.jpg") == ok
+
+
+# --------------------------------------------------------------------------- #
+# claim : lier cid ↔ utilisateur par un jeton Firebase. L'app s'authentifie par
+# jeton Bearer et n'ouvre jamais de session Django : scope["user"] est anonyme
+# pour tout le monde côté WebSocket, la note IA serait refusée (403) à tous.
+# --------------------------------------------------------------------------- #
+async def test_claim_binds_user_id_from_a_valid_token(store, clock, mocker):
+    store[sr.room_key("ABC")] = _room()
+    assert store[sr.room_key("ABC")]["players"]["cid-g"]["user_id"] is None
+    verify = mocker.patch.object(sx, "verify_firebase_token", return_value=42)
+    g = _consumer(cid="cid-g", channel="chan-g")
+    await g.receive(json.dumps({"action": "claim", "token": "tok"}))
+    verify.assert_called_once_with("tok")
+    assert store[sr.room_key("ABC")]["players"]["cid-g"]["user_id"] == 42
+
+
+async def test_claim_with_invalid_token_leaves_slot_anonymous(store, clock, mocker):
+    store[sr.room_key("ABC")] = _room()
+    mocker.patch.object(sx, "verify_firebase_token", return_value=None)
+    g = _consumer(cid="cid-g", channel="chan-g")
+    await g.receive(json.dumps({"action": "claim", "token": "bad"}))
+    assert store[sr.room_key("ABC")]["players"]["cid-g"]["user_id"] is None
+
+
+async def test_claim_without_token_never_verifies(store, clock, mocker):
+    store[sr.room_key("ABC")] = _room()
+    verify = mocker.patch.object(sx, "verify_firebase_token")
+    await _consumer(cid="cid-g", channel="chan-g").receive(
+        json.dumps({"action": "claim"})
+    )
+    verify.assert_not_called()
+
+
+def test_verify_firebase_token_uses_the_drf_authenticator(mocker):
+    user = MagicMock(id=7)
+    auth = mocker.patch.object(sx, "GoogleIdentityAuthentication")
+    auth.return_value.authenticate.return_value = (user, {"sub": "x"})
+    assert sx.verify_firebase_token("tok") == 7
+    req = auth.return_value.authenticate.call_args.args[0]
+    assert req.META == {"HTTP_AUTHORIZATION": "Bearer tok"}
+
+
+def test_verify_firebase_token_swallows_authentication_failed(mocker):
+    from rest_framework.exceptions import AuthenticationFailed
+
+    auth = mocker.patch.object(sx, "GoogleIdentityAuthentication")
+    auth.return_value.authenticate.side_effect = AuthenticationFailed("nope")
+    assert sx.verify_firebase_token("tok") is None

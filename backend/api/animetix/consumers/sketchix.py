@@ -20,7 +20,9 @@ from core.domain.services.sketchix_filters import apply_hardcore, to_data_url
 from core.domain.services.sketchix_scoring import is_calibrated
 from core.utils.security import safe_http_request
 from django.core.files.storage import default_storage
+from rest_framework.exceptions import AuthenticationFailed
 
+from ..auth import GoogleIdentityAuthentication
 from ..containers import get_container
 from ..models import SketchixSubject
 from .base import BaseConsumer, state_adapter
@@ -60,6 +62,26 @@ def read_storage(name: str) -> bytes:
     prod) : on lit par `image_ref`, jamais par l'URL signée."""
     with default_storage.open(name, "rb") as f:
         return f.read()
+
+
+def verify_firebase_token(token: str) -> Optional[int]:
+    """Identifiant de l'utilisateur derrière un jeton Firebase, ou None.
+
+    L'app s'authentifie par jeton Bearer sur chaque requête et n'ouvre JAMAIS
+    de session Django : côté WebSocket, `scope["user"]` est anonyme pour tout
+    le monde, et la vue de score refuserait (403) chaque joueur connecté. Le
+    client envoie donc son jeton dans une trame `claim` (jamais dans l'URL,
+    qui finit dans les journaux d'accès) et le consumer réutilise le
+    vérificateur DRF — même recette que le consumer speech-to-speech."""
+
+    class _Req:
+        META = {"HTTP_AUTHORIZATION": f"Bearer {token}"}
+
+    try:
+        result = GoogleIdentityAuthentication().authenticate(_Req())
+    except AuthenticationFailed:
+        return None
+    return result[0].id if result else None
 
 
 class SketchixConsumer(BaseConsumer):
@@ -205,6 +227,15 @@ class SketchixConsumer(BaseConsumer):
 
         if action == "set_player":
             me["name"] = (data.get("name") or me["name"])[:20]
+        elif action == "claim":
+            # Lien cid ↔ utilisateur par jeton Firebase (voir
+            # `verify_firebase_token`) : c'est ce que la vue de score compare
+            # à `request.user.id`. Un jeton invalide ne change rien.
+            token = data.get("token")
+            if isinstance(token, str) and token:
+                user_id = await sync_to_async(verify_firebase_token)(token)
+                if user_id is not None:
+                    me["user_id"] = user_id
         elif action == "set_settings" and is_host and room["state"] == "lobby":
             room["settings"] = self._coerce_mode(
                 sr.normalize_settings(data, room["settings"])
