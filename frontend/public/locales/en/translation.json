@@ -3099,6 +3099,7 @@
       "filter_seiyuu": "Seiyuu",
       "type_seiyuu": "seiyuu",
       "rating": "score {{n}}",
+      "readout": "{{count}} results, {{ms}} ms",
       "title": "Find an anime, a manga, a voice.",
       "intro": "By title, it is free and needs no account. By image or by question, you need an account and a few Berrix.",
       "modes_label": "How to search",
@@ -3125,7 +3126,8 @@
       "image_none": "Nothing looks close enough to this image.",
       "question_login": "Sign in",
       "question_login_end": ": asking the model needs an account and costs a few Berrix.",
-      "question_empty": "The model searches what it knows and the web, then answers citing its sources. One question, one answer, a few Berrix."
+      "question_empty": "The model searches what it knows and the web, then answers citing its sources. One question, one answer, a few Berrix.",
+      "readout_one": "1 result, {{ms}} ms"
     },
     "error_auth": "Sign in: searching by image needs an account and Berrix.",
     "error_berrix": "Not enough Berrix for this search."

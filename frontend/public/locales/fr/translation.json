@@ -3108,6 +3108,7 @@
       "asking": "Réponse en cours…",
       "ask": "Demander",
       "search": "Chercher",
+      "readout": "{{count}} résultats, {{ms}} ms",
       "title_empty": "Tapez un titre, même approximatif, en japonais, en anglais ou en français.",
       "searching": "Recherche…",
       "error": "La recherche a échoué. Réessayez.",
@@ -3125,7 +3126,8 @@
       "image_none": "Rien ne ressemble assez à cette image.",
       "question_login": "Connectez-vous",
       "question_login_end": ": poser une question au modèle demande un compte et coûte quelques Berrix.",
-      "question_empty": "Le modèle cherche dans ce qu’il sait et sur le web, puis répond en citant ses sources. Une question, une réponse, quelques Berrix."
+      "question_empty": "Le modèle cherche dans ce qu’il sait et sur le web, puis répond en citant ses sources. Une question, une réponse, quelques Berrix.",
+      "readout_one": "1 résultat, {{ms}} ms"
     },
     "error_auth": "Connectez-vous : la recherche par image demande un compte et des Berrix.",
     "error_berrix": "Pas assez de Berrix pour cette recherche."

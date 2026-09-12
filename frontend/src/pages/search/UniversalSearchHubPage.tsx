@@ -35,7 +35,7 @@ const primaryButton =
 const quietButton =
   'inline-flex items-center justify-center rounded-[2px] border-2 border-surface-text px-4 py-2 font-manga text-sm font-black uppercase italic text-surface-text hover:bg-surface-text hover:text-surface-bg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-ink';
 const field =
-  'w-full rounded-[2px] border-2 border-surface-text/30 bg-surface-card px-4 py-3 text-[17px] text-surface-text placeholder:text-surface-muted focus:border-surface-text focus:outline-none';
+  'w-full border-0 border-b-[3px] border-surface-text bg-transparent px-1 py-3 text-xl text-surface-text placeholder:text-surface-muted focus:border-accent-ink focus:outline-none';
 
 const readMode = (raw: string | null): Mode => {
   if (raw === 'image' || raw === 'visual') return 'image';
@@ -60,14 +60,20 @@ const UniversalSearchHubPage: React.FC = () => {
     return () => clearTimeout(id);
   }, [query]);
 
-  const titleSearch = useQuery<SearchItem[] | { results: SearchItem[] }>({
-    queryKey: ['title-search', debouncedQuery],
-    queryFn: () => apiClient(`/api/v1/search/?q=${encodeURIComponent(debouncedQuery)}`),
+  const titleSearch = useQuery<{ items: SearchItem[]; ms: number }>({
+    queryKey: ['title-search-timed', debouncedQuery],
+    queryFn: async () => {
+      const started = performance.now();
+      const data = (await apiClient(`/api/v1/search/?q=${encodeURIComponent(debouncedQuery)}`)) as
+        SearchItem[] | { results: SearchItem[] };
+      return {
+        items: Array.isArray(data) ? data : (data?.results ?? []),
+        ms: Math.round(performance.now() - started),
+      };
+    },
     enabled: mode === 'title' && debouncedQuery.length > 0,
   });
-  const titleResults = Array.isArray(titleSearch.data)
-    ? titleSearch.data
-    : (titleSearch.data?.results ?? []);
+  const titleResults = Array.isArray(titleSearch.data?.items) ? titleSearch.data.items : [];
   const filteredTitleResults =
     filter === 'all'
       ? titleResults
@@ -166,7 +172,7 @@ const UniversalSearchHubPage: React.FC = () => {
         <div className="max-w-5xl mx-auto px-6 py-14 md:py-20">
           <header className="mb-10">
             <div className="flex items-start gap-4">
-              <span className="explore-stamp -rotate-2 mt-2 shrink-0" aria-hidden>
+              <span className="explore-stamp search-sign-stamp -rotate-2 mt-2 shrink-0" aria-hidden>
                 探
               </span>
               <h1 className="font-manga font-black italic uppercase tracking-tighter text-4xl md:text-5xl lg:text-6xl leading-[0.95] max-w-[18ch] text-surface-text">
@@ -206,7 +212,10 @@ const UniversalSearchHubPage: React.FC = () => {
           </p>
 
           {mode !== 'image' && (
-            <form onSubmit={submit} className="mt-5 flex max-w-3xl flex-col gap-3 sm:flex-row">
+            <form
+              onSubmit={submit}
+              className="search-sign mt-5 flex max-w-3xl flex-col gap-3 sm:flex-row sm:items-end"
+            >
               <input
                 type="search"
                 aria-label={t('search.hub.input_label', 'Rechercher')}
@@ -240,7 +249,15 @@ const UniversalSearchHubPage: React.FC = () => {
             {mode === 'title' && (
               <>
                 {debouncedQuery && (
-                  <p className="mb-6 flex flex-wrap gap-x-5 gap-y-2 text-[15px]">
+                  <p className="mb-6 flex flex-wrap items-baseline gap-x-5 gap-y-2 text-[15px]">
+                    {Array.isArray(titleSearch.data?.items) && (
+                      <span className="search-readout mr-2 text-[13px] tracking-[0.12em] tabular-nums text-surface-muted">
+                        {t('search.hub.readout', '{{count}} résultats, {{ms}} ms', {
+                          count: titleSearch.data.items.length,
+                          ms: titleSearch.data.ms,
+                        })}
+                      </span>
+                    )}
                     {filters.map((f) => (
                       <button
                         key={f.key}
@@ -434,6 +451,27 @@ const UniversalSearchHubPage: React.FC = () => {
           </div>
         </div>
       </div>
+      <style>{`
+        /* L'enseigne : le jour un trait d'encre, la nuit un néon shu. Sélecteur
+           .dark seulement — l'attribut data-bs-theme est réservé à la garde des
+           fonds sombres. */
+        /* La croix bleue du navigateur n'est pas de la maison. */
+        .search-sign input[type='search']::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
+        .dark .search-sign input:focus {
+          box-shadow: 0 3px 0 rgb(var(--color-accent-ink)), 0 8px 22px rgb(var(--color-accent-ink) / 0.45);
+        }
+        .dark .search-sign button[type='submit'] {
+          box-shadow: 0 0 18px rgb(var(--color-accent-ink) / 0.55);
+        }
+        .dark .search-sign-stamp {
+          text-shadow: 0 0 8px rgb(var(--color-accent-ink) / 0.9);
+          box-shadow: 0 0 12px rgb(var(--color-accent-ink) / 0.55);
+        }
+        .dark .search-readout {
+          color: rgb(var(--color-accent-ink));
+          text-shadow: 0 0 6px rgb(var(--color-accent-ink) / 0.6);
+        }
+      `}</style>
     </AnimatedPage>
   );
 };
