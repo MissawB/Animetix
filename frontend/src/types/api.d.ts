@@ -4030,6 +4030,30 @@ export interface paths {
         patch: operations["api_v1_profiles_update_settings_partial_update"];
         trace?: never;
     };
+    "/api/v1/profiles/usage/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Actions sur SON profil (`me/`, `avatar/`, `update_settings/`, portefeuille,
+         *     cles API). Volontairement sans liste ni detail : en ModelViewSet sous
+         *     IsAuthenticatedOrReadOnly, `/profiles/` livrait tous les profils (e-mail,
+         *     solde, cle API) a un anonyme et `/profiles/<username>/` acceptait un PATCH
+         *     de n'importe quel membre sur n'importe quel profil. Le profil public d'un
+         *     autre membre, c'est `/profile/<username>/` (ProfileDetailView).
+         */
+        get: operations["api_v1_profiles_usage_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/search/": {
         parameters: {
             query?: never;
@@ -10188,6 +10212,25 @@ export interface operations {
                 "multipart/form-data": components["schemas"]["PatchedProfile"];
             };
         };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Profile"];
+                };
+            };
+        };
+    };
+    api_v1_profiles_usage_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             200: {
                 headers: {

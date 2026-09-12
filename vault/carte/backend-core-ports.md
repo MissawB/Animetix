@@ -2,7 +2,7 @@
 
 # backend/core/ports
 
-Couche **backend** - 33 fichiers, 1778 lignes.
+Couche **backend** - 33 fichiers, 1793 lignes.
 
 ## Fichiers
 
@@ -34,7 +34,7 @@ Couche **backend** - 33 fichiers, 1778 lignes.
 - `backend/core/ports/sync_port.py` (14 l.)
 - `backend/core/ports/tracker_port.py` (23 l.)
 - `backend/core/ports/tracker_repository_port.py` (47 l.)
-- `backend/core/ports/usage_port.py` (28 l.)
+- `backend/core/ports/usage_port.py` (43 l.)
 - `backend/core/ports/user_context_port.py` (21 l.)
 - `backend/core/ports/vector_store_port.py` (53 l.)
 - `backend/core/ports/voice_profile_port.py` (24 l.)
@@ -54,6 +54,7 @@ Couche **backend** - 33 fichiers, 1778 lignes.
 - [[backend-api-animetix-api]]
 - [[backend-api-animetix-api-core]]
 - [[backend-api-animetix-api-games]]
+- [[backend-api-animetix-api-social]]
 - [[backend-api-animetix-tasks]]
 - [[backend-core]]
 - [[backend-core-domain-services]]

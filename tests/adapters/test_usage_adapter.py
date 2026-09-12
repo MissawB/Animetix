@@ -79,3 +79,36 @@ def test_check_quota_different_tiers():
 
     assert adapter.check_quota(user.id, "free") is False
     assert adapter.check_quota(user.id, "premium") is True
+
+
+@pytest.mark.django_db
+def test_usage_summary_is_per_user_per_day_with_the_tier_limits():
+    """Ce que la page « Consommation IA » lit : le jour en cours, l'historique
+    par jour (zéros compris) et les limites du palier — pour CE membre seul."""
+    import datetime as dt
+
+    user = User.objects.create_user(username="summary_user")
+    other = User.objects.create_user(username="summary_other")
+    adapter = DjangoUsageAdapter()
+    adapter.log_usage(engine="e", input_tokens=600, output_tokens=400, user_id=user.id)
+    adapter.log_usage(
+        engine="e", input_tokens=1500, output_tokens=1500, user_id=user.id
+    )
+    adapter.log_usage(engine="e", input_tokens=50, output_tokens=50, user_id=other.id)
+    adapter.log_usage(engine="e", input_tokens=250, output_tokens=250, user_id=user.id)
+    hier = AITokenUsage.objects.filter(user=user).latest("pk")
+    AITokenUsage.objects.filter(pk=hier.pk).update(
+        created_at=timezone.now() - dt.timedelta(days=1)
+    )
+
+    summary = adapter.get_usage_summary(user.id, tier="free", days=3)
+
+    assert summary["tier"] == "free"
+    assert summary["limits"] == {"daily_tokens": 50000, "daily_requests": 30}
+    assert summary["usage_today"]["tokens"] == 4000
+    assert summary["usage_today"]["requests"] == 2
+    assert summary["usage_today"]["tokens_percent"] == 8.0
+    assert summary["usage_today"]["requests_percent"] == 6.67  # arrondi au centième
+    assert [p["tokens"] for p in summary["history"]] == [0, 500, 4000]
+    assert [p["requests"] for p in summary["history"]] == [0, 1, 2]
+    assert summary["history"][-1]["date"] == timezone.now().date().isoformat()

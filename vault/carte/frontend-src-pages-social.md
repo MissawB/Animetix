@@ -2,7 +2,7 @@
 
 # frontend/src/pages/social
 
-Couche **frontend** - 20 fichiers, 5374 lignes.
+Couche **frontend** - 19 fichiers, 5393 lignes.
 
 ## Fichiers
 
@@ -24,8 +24,7 @@ Couche **frontend** - 20 fichiers, 5374 lignes.
 - `frontend/src/pages/social/ProfilePage.tsx` (172 l.)
 - `frontend/src/pages/social/SocialDashboard.tsx` (209 l.)
 - `frontend/src/pages/social/SocialHubPage.tsx` (279 l.)
-- `frontend/src/pages/social/TransparencyPage.tsx` (202 l.)
-- `frontend/src/pages/social/transparencyData.ts` (57 l.)
+- `frontend/src/pages/social/TransparencyPage.tsx` (278 l.)
 
 ## Depend de
 
@@ -45,4 +44,3 @@ Couche **frontend** - 20 fichiers, 5374 lignes.
 ## Utilise par
 
 - [[frontend-src-features-social-routes]]
-- [[frontend-src-pages-social-components]]

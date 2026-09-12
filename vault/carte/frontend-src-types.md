@@ -2,11 +2,11 @@
 
 # frontend/src/types
 
-Couche **frontend** - 9 fichiers, 735 lignes.
+Couche **frontend** - 9 fichiers, 743 lignes.
 
 ## Fichiers
 
-- `frontend/src/types/admin.ts` (135 l.)
+- `frontend/src/types/admin.ts` (143 l.)
 - `frontend/src/types/common.ts` (44 l.)
 - `frontend/src/types/games.ts` (209 l.)
 - `frontend/src/types/graph.ts` (23 l.)

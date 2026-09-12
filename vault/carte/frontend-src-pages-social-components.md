@@ -2,22 +2,17 @@
 
 # frontend/src/pages/social/components
 
-Couche **frontend** - 12 fichiers, 1196 lignes.
+Couche **frontend** - 7 fichiers, 898 lignes.
 
 ## Fichiers
 
-- `frontend/src/pages/social/components/DriftAuditCard.tsx` (57 l.)
-- `frontend/src/pages/social/components/EthicsCommitmentsCard.tsx` (54 l.)
-- `frontend/src/pages/social/components/ModelComparisonCard.tsx` (97 l.)
 - `frontend/src/pages/social/components/ProfileAchievementsCard.tsx` (55 l.)
 - `frontend/src/pages/social/components/ProfileFusionsCard.tsx` (66 l.)
 - `frontend/src/pages/social/components/ProfileHeaderCard.tsx` (300 l.)
 - `frontend/src/pages/social/components/ProfileSectionTitle.tsx` (42 l.)
 - `frontend/src/pages/social/components/ProfileStatsSection.tsx` (64 l.)
-- `frontend/src/pages/social/components/SecurityAuditSection.tsx` (74 l.)
 - `frontend/src/pages/social/components/TrackerSyncPanel.tsx` (285 l.)
-- `frontend/src/pages/social/components/TransparencyEvolutionChart.tsx` (83 l.)
-- `frontend/src/pages/social/components/TransparencyKpiCard.tsx` (19 l.)
+- `frontend/src/pages/social/components/TransparencyEvolutionChart.tsx` (86 l.)
 
 ## Depend de
 
@@ -27,7 +22,6 @@ Couche **frontend** - 12 fichiers, 1196 lignes.
 - [[frontend-src-features-social-types]]
 - [[frontend-src-hooks]]
 - [[frontend-src-pages-labs-components-shared]]
-- [[frontend-src-pages-social]]
 
 ## Utilise par
 

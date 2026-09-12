@@ -261,6 +261,7 @@
 | `backend/api/animetix/api/multiverse.py` | `core.multiverse_service` |
 | `backend/api/animetix/api/observability.py` | `core.archetype_drift_service` |
 | `backend/api/animetix/api/observability.py` | `core.guardrail_service` |
+| `backend/api/animetix/api/social/profile_usage.py` | `infrastructure.usage_port` |
 | `backend/api/animetix/api/streams.py` | `agentic.agentic_rag` |
 | `backend/api/animetix/api/streams.py` | `core.animinator_service` |
 | `backend/api/animetix/api/streams.py` | `core.catalog_service` |

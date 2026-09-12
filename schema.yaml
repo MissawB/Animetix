@@ -3816,6 +3816,25 @@ paths:
               schema:
                 $ref: '#/components/schemas/Profile'
           description: ''
+  /api/v1/profiles/usage/:
+    get:
+      operationId: api_v1_profiles_usage_retrieve
+      description: |-
+        Actions sur SON profil (`me/`, `avatar/`, `update_settings/`, portefeuille,
+        cles API). Volontairement sans liste ni detail : en ModelViewSet sous
+        IsAuthenticatedOrReadOnly, `/profiles/` livrait tous les profils (e-mail,
+        solde, cle API) a un anonyme et `/profiles/<username>/` acceptait un PATCH
+        de n'importe quel membre sur n'importe quel profil. Le profil public d'un
+        autre membre, c'est `/profile/<username>/` (ProfileDetailView).
+      tags:
+      - api
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+          description: ''
   /api/v1/search/:
     get:
       operationId: api_v1_search_retrieve
