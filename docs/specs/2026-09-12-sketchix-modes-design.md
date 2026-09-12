@@ -222,8 +222,91 @@ l'original révélé.
 
 ## 9. Résultats de calibration (poster, manga)
 
-_À remplir par la tâche de calibration du plan (proxies), puis par la mesure
-humaine._
+### Affiche — mesure proxy (2026-09-12)
+
+Mesurée avec `scripts/sketchix_calibrate.py --style poster` (encodeur CLIP
+anime, `_load_open_clip(ANIME_CLIP_MODEL_ID)`, CPU), même protocole que la
+calibration `character` v1 : canvas blanc, gribouillis, 5 « autres sujets »,
+2 « même sujet », et — au lieu de croquis à la main, toujours indisponibles —
+les 3 cartes de contours proxy générées depuis la référence par le helper v1
+(`make_proxy_sketches.py`, copié tel quel dans
+`.superpowers/sdd/2026-09-12-sketchix-modes/calib/`, non commité).
+
+Jeu (*One Piece*, mal_id 21, anime très connu, jaquette MAL comme référence ;
+5 autres animes très connus pour des « faux plausibles ») :
+
+- Référence : One Piece — https://cdn.myanimelist.net/images/anime/1244/138851l.jpg
+- Même anime, image 1 : https://cdn.myanimelist.net/images/anime/1430/120065l.jpg
+- Même anime, image 2 : https://cdn.myanimelist.net/images/anime/1583/119223l.jpg
+- Autre anime 1 : Naruto — https://cdn.myanimelist.net/images/anime/1141/142503l.jpg
+- Autre anime 2 : Death Note — https://cdn.myanimelist.net/images/anime/1079/138100l.jpg
+- Autre anime 3 : Shingeki no Kyojin — https://cdn.myanimelist.net/images/anime/10/47347l.jpg
+- Autre anime 4 : Fullmetal Alchemist: Brotherhood — https://cdn.myanimelist.net/images/anime/1208/94745l.jpg
+- Autre anime 5 : Bleach — https://cdn.myanimelist.net/images/anime/1541/147774l.jpg
+
+Note méthodologique : `GET /v4/anime/21/pictures` (Jikan) a renvoyé 504
+pendant la mesure (même panne que documentée en v1) ; les 2 visuels « même
+anime » viennent donc de la page publique
+`myanimelist.net/anime/21/One_Piece/pictures` (mêmes URLs `cdn.myanimelist.net`,
+service non affecté). Aucune image commitée : fichiers locaux sous
+`.superpowers/sdd/2026-09-12-sketchix-modes/calib/` (gitignoré), URLs
+ci-dessus pour reproduire.
+
+| Paire (↔ référence, poster) | cosinus CLIP |
+| --- | --- |
+| canvas blanc | 0.9845 |
+| gribouillis | 0.9834 |
+| autre anime 1 (Naruto) | 0.9865 |
+| autre anime 2 (Death Note) | 0.9824 |
+| autre anime 3 (Shingeki no Kyojin) | 0.9889 |
+| autre anime 4 (Fullmetal Alchemist: Brotherhood) | 0.9854 |
+| autre anime 5 (Bleach) | 0.9886 |
+| même anime, image 1 | 0.9861 |
+| même anime, image 2 | 0.9835 |
+| croquis proxy 1 (contours complets) | 0.9822 |
+| croquis proxy 2 (contours allégés) | 0.9824 |
+| croquis proxy 3 (grossier) | 0.9828 |
+
+FLOOR suggéré (médiane gribouillis + autres) : **0.9860**
+CEIL suggéré (médiane même anime) : **0.9848**
+Écart CEIL − FLOOR : **−0.0012** — sous le seuil d'arrêt de 0,15, et négatif :
+la médiane « même anime » est en dessous de la médiane des faux.
+
+**Décision : `BOUNDS["poster"]` reste `None`.** Pas seulement un écart trop
+étroit : un contrôle direct des embeddings (canvas blanc 512×512 tout blanc
+vs jaquette One Piece vs jaquette Naruto, vecteurs normés à 1) montre que
+`cos(blanc, Naruto) = 0.9837`, `cos(One Piece, Naruto) = 0.9865` — un canvas
+vide et une jaquette d'anime totalement différente sont presque aussi
+« proches » l'une de l'autre qu'une paire d'affiches réellement liées. Ce
+n'est pas un bug de câblage (le script de calibration appelle exactement le
+même `_load_open_clip(...).encode_image` que le service, prétraitement et
+normalisation inclus) : ce modèle CLIP (`anime-style-tag-clip`) encode un
+« style d'illustration anime » générique, pas l'identité d'une œuvre — toutes
+les images de ce jeu (y compris un canvas blanc) vivent dans le même coin
+resserré de l'espace, et son signal ne sépare pas un dessin ressemblant d'un
+gribouillis pour ce style. Recalibrer avec un autre encodeur (ou une mesure
+différente, ex. distance dans `unified_clip_space` après recherche plutôt que
+cosinus brut) reste à discuter avant d'ouvrir la note IA pour `poster` — la
+vue continue de refuser ce style en 409 tant que `BOUNDS["poster"] is None`.
+
+**Suivi** : cette mesure utilise des jaquettes et des proxies de contours, pas
+un vrai croquis de joueur ni un export de canvas réel — comme pour
+`character` en v1, la calibration humaine sur de vrais dessins (et,
+éventuellement, un changement d'encodeur) reste la tâche de suivi avant mise
+en production complète du style affiche.
+
+### Manga — non mesuré (2026-09-12)
+
+**Non calibré : `BOUNDS["manga"]` reste `None`.** Aucune case réelle de
+MangaZero n'est disponible localement pour cette tâche (pas de pages
+ingérées sur ce poste) et la consigne du plan est explicite : ne pas
+substituer une jaquette de manga (noir et blanc ou non) à une vraie case —
+la calibration mesurerait alors la couverture, pas la case, et produirait des
+bornes qui ont l'air justes sans l'être. L'IA reste refusée pour ce style
+(409 avant tout coût) ; le mode gratuit (vote) reste ouvert, il ne dépend
+d'aucune calibration. Calibrer `manga` reste une tâche future, dès qu'une
+case réelle (ingérée via `animetix-build-sketchix-subjects`) est disponible
+pour servir de référence.
 
 ## 10. Tests
 

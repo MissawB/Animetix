@@ -59,9 +59,19 @@ TARGETS: Dict[str, Target] = {
 # considérer ces bornes comme validées pour de vrais dessins avant une
 # mesure sur de vrais exports de canvas (voir « Suivi » dans la spec).
 #
-# `poster` et `manga` : pas encore mesurés (`--style poster|manga`), donc
-# `None`. Les renseigner ici, avec la date et le tableau dans la spec v2
-# section 9, est l'unique geste qui ouvre la note IA pour ce style.
+# `poster` : MESURÉ le 2026-09-12 (spec v2, section 9, jaquettes One Piece —
+# proxies, pas de vrais croquis) mais reste `None` : écart CEIL - FLOOR =
+# -0.0012, très sous le seuil d'arrêt de 0.15. Le CLIP anime
+# (`anime-style-tag-clip`) encode un style d'illustration générique, pas
+# l'identité d'une œuvre — un canvas blanc et une jaquette d'un autre anime
+# sont presque aussi « proches » l'une de l'autre qu'une vraie paire liée.
+# Recalibrer avec un autre encodeur reste à discuter.
+#
+# `manga` : non mesuré — aucune case réelle de MangaZero disponible sur ce
+# poste, et une jaquette ne doit pas se substituer à une case (mesurerait la
+# couverture, pas la case). Reste `None` tant qu'une case réelle n'est pas
+# ingérée. Renseigner un style ici, avec la date et le tableau dans la spec
+# v2 section 9, est l'unique geste qui ouvre la note IA pour ce style.
 _CHARACTER_BOUNDS: Tuple[float, float] = (0.55, 0.86)
 BOUNDS: Dict[str, Optional[Tuple[float, float]]] = {
     "character": _CHARACTER_BOUNDS,
