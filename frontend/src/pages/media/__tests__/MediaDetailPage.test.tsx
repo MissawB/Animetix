@@ -195,7 +195,7 @@ it('shows the characters section when characters exist', () => {
   expect(screen.getByText(/personnages/i)).toBeInTheDocument();
   expect(screen.getByRole('link', { name: /tanjirou kamado/i })).toHaveAttribute(
     'href',
-    '/media/Character/126071/',
+    '/character/126071/',
   );
 });
 
@@ -347,4 +347,46 @@ it('hides the expand button when every character is already shown', () => {
   } as unknown as ReturnType<typeof useMediaCharacters>);
   renderPage();
   expect(screen.queryByRole('button', { name: /voir les .*personnages/i })).toBeNull();
+});
+
+// Une personne n'est pas une œuvre : les vieux liens `/media/Character/:id/`
+// (cartes, cache persisté, partages) et `/media/Actor/:id/` renvoient vers la
+// fiche de personne, sans charger l'œuvre qu'ils ne sont pas.
+describe('MediaDetailPage — personnes', () => {
+  const renderWithPersonRoutes = (mediaType: string, itemId: string) =>
+    render(
+      <QueryClientProvider
+        client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+      >
+        <MemoryRouter initialEntries={[`/media/${mediaType}/${itemId}/`]}>
+          <Routes>
+            <Route path="/media/:mediaType/:itemId/" element={<MediaDetailPage />} />
+            <Route path="/character/:id/" element={<div>fiche personnage</div>} />
+            <Route path="/staff/:id/" element={<div>fiche acteur</div>} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+  it('renvoie /media/Character/:id/ vers /character/:id/ sans charger de fiche d’œuvre', () => {
+    mockedUseMediaDetail.mockReturnValue({
+      data: undefined,
+      isLoading: false,
+      isError: false,
+    } as unknown as ReturnType<typeof useMediaDetail>);
+    renderWithPersonRoutes('Character', '422');
+    expect(screen.getByText('fiche personnage')).toBeInTheDocument();
+    // le hook est appelé sans type : sa requête reste désactivée
+    expect(mockedUseMediaDetail).toHaveBeenCalledWith(undefined, '422');
+  });
+
+  it('renvoie /media/Actor/:id/ vers /staff/:id/', () => {
+    mockedUseMediaDetail.mockReturnValue({
+      data: undefined,
+      isLoading: false,
+      isError: false,
+    } as unknown as ReturnType<typeof useMediaDetail>);
+    renderWithPersonRoutes('Actor', '18897');
+    expect(screen.getByText('fiche acteur')).toBeInTheDocument();
+  });
 });

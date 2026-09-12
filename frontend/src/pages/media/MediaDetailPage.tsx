@@ -1,5 +1,5 @@
 import React from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, Navigate } from 'react-router-dom';
 import { Search, Star } from 'lucide-react';
 import { useMediaDetail } from '../../features/media/hooks/useMediaDetail';
 import { useMediaCharacters } from '../../features/media/hooks/useMediaCharacters';
@@ -217,14 +217,20 @@ const CharactersSection: React.FC<{ mediaType?: string; itemId?: string }> = ({
   );
 };
 
+// Une personne n'est pas une œuvre : `/media/Character/422/` et
+// `/media/Actor/18897/` (vieux liens, résultats déjà en cache) renvoient vers
+// la fiche de personne, sans charger l'œuvre qu'ils ne sont pas.
+const PERSON_ROUTES: Record<string, string> = { Character: '/character/', Actor: '/staff/' };
+
 const MediaDetailPage: React.FC = () => {
   const { t } = useTranslation();
   const { mediaType, itemId } = useParams<{ mediaType: string; itemId: string }>();
+  const personRoute = mediaType ? PERSON_ROUTES[mediaType] : undefined;
   const {
     data: item,
     isLoading,
     isError,
-  } = useMediaDetail(mediaType || 'Anime', itemId || '') as {
+  } = useMediaDetail(personRoute ? undefined : mediaType || 'Anime', itemId || '') as {
     data: MediaDetail | undefined;
     isLoading: boolean;
     isError: boolean;
@@ -237,6 +243,10 @@ const MediaDetailPage: React.FC = () => {
   // permet de savoir s'il doit retenir la derniere oeuvre connue ou
   // l'abandonner au profit d'un titre « introuvable ».
   const notFound = !isLoading && (isError || !item);
+
+  if (personRoute && itemId) {
+    return <Navigate to={`${personRoute}${itemId}/`} replace />;
+  }
 
   let content: React.ReactNode;
   if (isLoading) {

@@ -26,6 +26,7 @@ from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from animetix.api.billing import deduct_berrix
+from animetix.people import person_details
 
 from ...containers import Container
 from ...serializers import MediaItemSerializer
@@ -293,7 +294,9 @@ class MediaDetailView(APIView):
             # si déjà présent en base. Aucune traduction à la volée (l'appel Gemini
             # rendait la première ouverture de chaque fiche lente et peu fiable).
             serializer = MediaItemSerializer(item_obj)
-            return Response(serializer.data)
+            # Un personnage reçoit ses œuvres (`appears_in`), un acteur ses
+            # titres TMDB (`known_for`) ; une œuvre, rien de plus.
+            return Response({**serializer.data, **person_details(item_obj)})
         except MediaItem.DoesNotExist:
             logger.debug(
                 f"MediaItem {item_id} ({media_type}) not found in SQL, falling back to Catalog."

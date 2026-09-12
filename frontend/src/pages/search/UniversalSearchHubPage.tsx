@@ -26,6 +26,13 @@ import ExpertNexusPanel from './components/ExpertNexusPanel';
  */
 
 type Mode = 'title' | 'image' | 'question';
+
+// Une personne a sa fiche ; une œuvre a la sienne.
+const resultPath = (item: SearchItem): string => {
+  if (item.type === 'Character') return `/character/${item.id}/`;
+  if (item.type === 'Actor') return `/staff/${item.id}/`;
+  return `/media/${item.type}/${item.id}/`;
+};
 type Target = 'work' | 'character';
 
 const prose = 'text-[17px] leading-[1.65] text-surface-text max-w-[62ch]';
@@ -52,7 +59,7 @@ const UniversalSearchHubPage: React.FC = () => {
   const [mode, setMode] = useState<Mode>(readMode(searchParams.get('mode')));
   const [query, setQuery] = useState(initialQuery);
   const [debouncedQuery, setDebouncedQuery] = useState(initialQuery);
-  const [filter, setFilter] = useState<'all' | 'Anime' | 'Manga' | 'Actor'>('all');
+  const [filter, setFilter] = useState<'all' | 'Anime' | 'Manga' | 'Character' | 'Actor'>('all');
 
   // Une requête par pause de frappe, pas par caractère.
   useEffect(() => {
@@ -124,14 +131,15 @@ const UniversalSearchHubPage: React.FC = () => {
     { key: 'all', label: t('search.hub.filter_all', 'Tout') },
     { key: 'Anime', label: t('search.hub.filter_anime', 'Anime') },
     { key: 'Manga', label: t('search.hub.filter_manga', 'Manga') },
-    { key: 'Actor', label: t('search.hub.filter_seiyuu', 'Seiyuu') },
+    { key: 'Character', label: t('search.hub.filter_character', 'Personnages') },
+    { key: 'Actor', label: t('search.hub.filter_actor', 'Acteurs') },
   ];
 
   const shelf = (items: SearchItem[]) => (
     <ul className="grid grid-cols-2 gap-x-5 gap-y-8 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
       {items.map((item, i) => (
         <li key={`${item.type}-${item.id ?? i}`}>
-          <Link to={`/media/${item.type}/${item.id}/`} className="group block no-underline">
+          <Link to={resultPath(item)} className="group block no-underline">
             <span className="block aspect-[2/3] overflow-hidden border border-surface-text/20 bg-surface-card">
               {item.image_url ? (
                 <img
@@ -143,7 +151,7 @@ const UniversalSearchHubPage: React.FC = () => {
                 />
               ) : (
                 <span className="flex h-full w-full items-center justify-center text-4xl text-surface-text/20">
-                  {item.type === 'Actor' ? '声' : '本'}
+                  {item.type === 'Character' ? '人' : item.type === 'Actor' ? '俳' : '本'}
                 </span>
               )}
             </span>
@@ -151,7 +159,14 @@ const UniversalSearchHubPage: React.FC = () => {
               {item.title || item.name}
             </span>
             <span className="mt-0.5 block text-[13px] text-surface-muted tabular-nums">
-              {[item.type === 'Actor' ? t('search.hub.type_seiyuu', 'seiyuu') : null, item.year]
+              {[
+                item.type === 'Character'
+                  ? t('search.hub.type_character', 'personnage')
+                  : item.type === 'Actor'
+                    ? t('search.hub.type_actor', 'acteur')
+                    : null,
+                item.year,
+              ]
                 .filter(Boolean)
                 .join(', ')}
               {item.rating != null && (
@@ -176,7 +191,7 @@ const UniversalSearchHubPage: React.FC = () => {
                 探
               </span>
               <h1 className="font-manga font-black italic uppercase tracking-tighter text-4xl md:text-5xl lg:text-6xl leading-[0.95] max-w-[18ch] text-surface-text">
-                {t('search.hub.title', 'Cherchez un anime, un manga, une voix.')}
+                {t('search.hub.title', 'Cherchez un anime, un manga, un personnage.')}
               </h1>
             </div>
             <p

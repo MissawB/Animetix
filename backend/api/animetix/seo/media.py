@@ -27,6 +27,15 @@ CHAPTER_PATH_RE = re.compile(
 )
 CHAPTER_LABELS = {"fr": "Chapitre", "en": "Chapter"}
 
+# Les fiches de personnes ont leur propre route (`/character/422/`,
+# `/staff/18897/`) ; `/media/Character/422/` reste servi mais son canonical
+# pointe vers elle, comme un alias. Les deux chemins partagent le cache.
+PERSON_PATH_RE = re.compile(
+    r"^/(?P<route>character|staff)/(?P<external_id>[^/]{1,64})/$"
+)
+PERSON_ROUTES = {"character": "Character", "staff": "Actor"}
+PERSON_PATHS = {"Character": "/character/{id}/", "Actor": "/staff/{id}/"}
+
 SCHEMA_TYPES = {"Anime": "TVSeries", "Movie": "Movie", "Manga": "Book"}
 OG_TYPES = {"Anime": "video.tv_show", "Movie": "video.movie", "Manga": "book"}
 
@@ -63,12 +72,38 @@ def _descriptions(item, lang):
 # Libellés des sections d'une fiche. Deux langues, pas de composition : un
 # `<h2>` fabriqué depuis un nom de champ se lirait comme du texte de machine.
 SECTION_LABELS = {
-    "fr": {"synopsis": "Synopsis", "facts": "Fiche technique", "genres": "Genres"},
-    "en": {"synopsis": "Synopsis", "facts": "Details", "genres": "Genres"},
+    "fr": {
+        "synopsis": "Synopsis",
+        "facts": "Fiche technique",
+        "genres": "Genres",
+        "portrait": "Portrait",
+        "appears_in": "Apparaît dans",
+        "known_for": "Connu pour",
+    },
+    "en": {
+        "synopsis": "Synopsis",
+        "facts": "Details",
+        "genres": "Genres",
+        "portrait": "Portrait",
+        "appears_in": "Appears in",
+        "known_for": "Known for",
+    },
 }
 MEDIA_TYPE_LABELS = {
-    "fr": {"Anime": "Série animée", "Movie": "Film", "Manga": "Manga"},
-    "en": {"Anime": "TV series", "Movie": "Film", "Manga": "Manga"},
+    "fr": {
+        "Anime": "Série animée",
+        "Movie": "Film",
+        "Manga": "Manga",
+        "Character": "Personnage",
+        "Actor": "Acteur",
+    },
+    "en": {
+        "Anime": "TV series",
+        "Movie": "Film",
+        "Manga": "Manga",
+        "Character": "Character",
+        "Actor": "Actor",
+    },
 }
 YEAR_LABELS = {"fr": "Année de sortie", "en": "Release year"}
 TYPE_LABELS = {"fr": "Type", "en": "Type"}
@@ -96,6 +131,9 @@ def _sections(item, lang: str) -> list:
     labels = SECTION_LABELS.get(lang, SECTION_LABELS["fr"])
     sections = []
 
+    if item.media_type in PERSON_PATHS:
+        return _person_sections(item, labels, lang)
+
     synopsis = _full_synopsis(item, lang)
     if synopsis:
         sections.append({"heading": labels["synopsis"], "paragraphs": [synopsis]})
@@ -119,7 +157,74 @@ def _sections(item, lang: str) -> list:
     return sections
 
 
+def _person_sections(item, labels: dict, lang: str) -> list:
+    """Une personne : son portrait, puis ce que la base sait d'elle — les
+    œuvres d'un personnage, les titres TMDB d'un acteur. Rien d'autre n'est
+    affiché, donc rien d'autre n'est pré-rendu."""
+    from animetix.people import appears_in, known_for
+
+    sections = []
+    portrait = _full_synopsis(item, lang)
+    if portrait:
+        sections.append({"heading": labels["portrait"], "paragraphs": [portrait]})
+    if item.media_type == "Character":
+        works = [w["title"] for w in appears_in(item)]
+        if works:
+            sections.append({"heading": labels["appears_in"], "items": works})
+    else:
+        titles = known_for(item)
+        if titles:
+            sections.append({"heading": labels["known_for"], "items": titles})
+    return sections
+
+
+def _person_jsonld(item, title, canonical, lang):
+    """Un acteur est une personne réelle : `Person`. Un personnage n'est ni
+    une personne ni une œuvre — schema.org n'a pas de type pour lui, donc
+    seul le fil d'Ariane est émis plutôt qu'un `CreativeWork` faux."""
+    blocks = []
+    if item.media_type == "Actor":
+        person = {
+            "@context": "https://schema.org",
+            "@type": "Person",
+            "name": title,
+            "url": canonical,
+        }
+        if item.image_url:
+            person["image"] = item.image_url
+        blocks.append(person)
+    blocks.append(_breadcrumb(item, title, canonical, lang))
+    return blocks
+
+
+def _breadcrumb(item, title, canonical, lang):
+    type_label = MEDIA_TYPE_LABELS.get(lang, MEDIA_TYPE_LABELS["fr"]).get(
+        item.media_type, item.media_type
+    )
+    return {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+            {
+                "@type": "ListItem",
+                "position": 1,
+                "name": "Animetix",
+                "item": absolute_url(f"/{lang}/"),
+            },
+            {
+                "@type": "ListItem",
+                "position": 2,
+                "name": type_label,
+                "item": absolute_url(f"/{lang}/explore/"),
+            },
+            {"@type": "ListItem", "position": 3, "name": title, "item": canonical},
+        ],
+    }
+
+
 def _jsonld(item, title, description, canonical, lang):
+    if item.media_type in PERSON_PATHS:
+        return _person_jsonld(item, title, canonical, lang)
     schema_type = SCHEMA_TYPES.get(item.media_type, "CreativeWork")
     work = {
         "@context": "https://schema.org",
@@ -137,26 +242,7 @@ def _jsonld(item, title, description, canonical, lang):
     if genres:
         work["genre"] = genres
     # Pas d'aggregateRating : aucun compteur d'avis n'existe dans le modèle.
-    breadcrumb = {
-        "@context": "https://schema.org",
-        "@type": "BreadcrumbList",
-        "itemListElement": [
-            {
-                "@type": "ListItem",
-                "position": 1,
-                "name": "Animetix",
-                "item": absolute_url(f"/{lang}/"),
-            },
-            {
-                "@type": "ListItem",
-                "position": 2,
-                "name": item.media_type,
-                "item": absolute_url(f"/{lang}/explore/"),
-            },
-            {"@type": "ListItem", "position": 3, "name": title, "item": canonical},
-        ],
-    }
-    return [work, breadcrumb]
+    return [work, _breadcrumb(item, title, canonical, lang)]
 
 
 def _build(media_type: str, external_id: str, lang: str):
@@ -183,7 +269,9 @@ def _build(media_type: str, external_id: str, lang: str):
 
     title = _titles(item, lang)
     description = _descriptions(item, lang)
-    path = f"/media/{media_type}/{external_id}/"
+    path = PERSON_PATHS.get(media_type, "/media/{type}/{id}/").format(
+        type=media_type, id=external_id
+    )
     canonical = absolute_url(f"/{lang}{path}")
     alternates = {
         "fr": absolute_url(f"/fr{path}"),
@@ -280,10 +368,13 @@ def resolve_media(canonical_path: str, lang: str):
     chapter = CHAPTER_PATH_RE.match(canonical_path)
     if chapter:
         return _resolve_chapter(chapter, lang)
-    match = MEDIA_PATH_RE.match(canonical_path)
+    person = PERSON_PATH_RE.match(canonical_path)
+    match = person or MEDIA_PATH_RE.match(canonical_path)
     if not match:
         return None
-    media_type = match.group("media_type")
+    media_type = (
+        PERSON_ROUTES[person.group("route")] if person else match.group("media_type")
+    )
     external_id = match.group("external_id")
     key = f"seo:media:{lang}:{media_type}:{external_id}"
     cached = cache.get(key)

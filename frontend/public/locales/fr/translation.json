@@ -2930,21 +2930,6 @@
     "staff_banner": "Mode maintenance actif — seuls les admins voient le site",
     "notice_kind": "Avis de fermeture temporaire"
   },
-  "media.character.alignment": "Alignement",
-  "media.character.analyze_graph": "Analyser dans le Graphe",
-  "media.character.archetype": "Archétype",
-  "media.character.back_nexus": "RETOURNER AU NEXUS",
-  "media.character.back_nexus_link": "Retour au Nexus",
-  "media.character.badge_characters": "PERSONNAGES",
-  "media.character.cognitive_profile": "Profil Cognitif",
-  "media.character.computing_relations": "Calcul des relations en cours...",
-  "media.character.fallback_type": "Personnage Nexus",
-  "media.character.major_appearances": "Apparitions majeures",
-  "media.character.no_description": "Les archives du Nexus n'ont pas encore indexé la biographie complète de ce sujet.",
-  "media.character.not_found": "Personnage introuvable",
-  "media.character.not_found_desc": "Il semble s'être perdu dans l'espace latent...",
-  "media.character.popularity": "Popularité",
-  "media.character.seiyuu_title": "Voix Originale (Seiyuu)",
   "media.detail.add": "AJOUTER",
   "media.detail.analysis_running": "Analyse en cours...",
   "media.detail.author": "Auteur",
@@ -2967,23 +2952,6 @@
   "media.reader.next_chapter": "Chapitre Suivant",
   "media.reader.prev_chapter": "Chapitre Précédent",
   "media.reader.unavailable_offline": "Chapitre indisponible hors-ligne",
-  "media.staff.back_nexus": "RETOURNER AU NEXUS",
-  "media.staff.back_nexus_link": "Retour au Nexus",
-  "media.staff.badge_creative": "CRÉATIF",
-  "media.staff.biography": "Biographie",
-  "media.staff.biography_loading": "Biographie en cours de synchronisation avec les serveurs de production.",
-  "media.staff.birthday": "Anniversaire",
-  "media.staff.consensus_desc": "Les données de cet artiste sont validées par le protocole de consensus sémantique.",
-  "media.staff.fallback_role": "Professionnel de l'industrie",
-  "media.staff.full_filmography": "Filmographie Complète",
-  "media.staff.indexing_filmography": "Indexation de la filmographie...",
-  "media.staff.nexus_certified": "Source Certifiée Nexus",
-  "media.staff.nexus_influence": "Influence Nexus",
-  "media.staff.not_found": "Artiste introuvable",
-  "media.staff.not_found_desc": "Cette fiche semble avoir été purgée du Graphe.",
-  "media.staff.notable_works": "Œuvres Notables",
-  "media.staff.origin": "Origine",
-  "media.staff.role_credit": "Crédit",
   "nav": {
     "about": "À propos",
     "account": "Compte",
@@ -3100,10 +3068,8 @@
       "filter_all": "Tout",
       "filter_anime": "Anime",
       "filter_manga": "Manga",
-      "filter_seiyuu": "Seiyuu",
-      "type_seiyuu": "seiyuu",
       "rating": "note {{n}}",
-      "title": "Cherchez un anime, un manga, une voix.",
+      "title": "Cherchez un anime, un manga, un personnage.",
       "intro": "Par titre, c’est gratuit et sans compte. Par image ou par question, il faut un compte et quelques Berrix.",
       "modes_label": "Manière de chercher",
       "input_label": "Rechercher",
@@ -3131,7 +3097,11 @@
       "question_login": "Connectez-vous",
       "question_login_end": ": poser une question au modèle demande un compte et coûte quelques Berrix.",
       "question_empty": "Le modèle cherche dans ce qu’il sait et sur le web, puis répond en citant ses sources. Une question, une réponse, quelques Berrix.",
-      "readout_one": "1 résultat, {{ms}} ms"
+      "readout_one": "1 résultat, {{ms}} ms",
+      "filter_character": "Personnages",
+      "filter_actor": "Acteurs",
+      "type_character": "personnage",
+      "type_actor": "acteur"
     },
     "error_auth": "Connectez-vous : la recherche par image demande un compte et des Berrix.",
     "error_berrix": "Pas assez de Berrix pour cette recherche."
@@ -3780,7 +3750,7 @@
       "description": "Une carte du monde piquée des endroits qui ont inspiré des scènes d'anime. Cliquez un point : l'œuvre, la ville et le détail du lieu s'affichent."
     },
     "/search/": {
-      "title": "Cherchez un anime, un manga, une voix — Animetix",
+      "title": "Cherchez un anime, un manga, un personnage — Animetix",
       "description": "Par titre, gratuit et sans compte. Par image, une jaquette ou un portrait retrouve l’œuvre. Par question, le modèle répond, sources à l’appui."
     },
     "/graph/": {
@@ -4024,5 +3994,27 @@
         "runs": "le catalogue ; rien n’est généré pendant la partie"
       }
     }
-  }
+  },
+  "media.person.character_not_found": "Personnage introuvable",
+  "media.person.character_not_found_desc": "Aucune fiche ne porte cet identifiant. Le lien est peut-être périmé.",
+  "media.person.back": "Explorer",
+  "media.person.favourites": "{{n}} favoris sur AniList",
+  "media.person.portrait": "Portrait",
+  "media.person.no_portrait": "La base ne porte aucune biographie pour ce personnage.",
+  "media.person.appears_in": "Apparaît dans",
+  "media.person.no_work": "La base ne rattache ce personnage à aucune œuvre du catalogue.",
+  "media.person.type_anime": "anime",
+  "media.person.type_manga": "manga",
+  "media.person.type_movie": "film",
+  "media.person.same_universe": "Du même univers",
+  "media.person.all_characters": "Tous les personnages de {{title}}",
+  "media.person.actor_not_found": "Acteur introuvable",
+  "media.person.actor_not_found_desc": "Aucune fiche ne porte cet identifiant. Le lien est peut-être périmé.",
+  "media.person.no_biography": "La base ne porte aucune biographie pour cet acteur.",
+  "media.person.known_for": "Connu pour",
+  "media.person.no_known_for": "Aucun titre n’est rattaché à cet acteur.",
+  "media.person.known_for_note": "Titres tels que TMDB les donne : ces films ne sont pas dans le catalogue.",
+  "media.person.stamp_character": "PERSONNAGE",
+  "media.person.stamp_actor": "ACTEUR",
+  "media.person.from": "dans"
 }

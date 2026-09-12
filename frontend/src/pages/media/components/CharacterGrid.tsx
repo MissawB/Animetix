@@ -7,7 +7,7 @@ export const CharacterGrid: React.FC<{ characters: MediaCharacter[] }> = ({ char
     {characters.map((c) => (
       <Link
         key={c.id}
-        to={`/media/Character/${c.id}/`}
+        to={`/character/${c.id}/`}
         className="group block no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-warning-ink"
       >
         <div className="mb-2 aspect-[3/4] overflow-hidden rounded-[4px] bg-surface-text/5 ring-1 ring-surface-text/10 transition-all group-hover:-translate-y-1 group-hover:ring-warning-ink/60">

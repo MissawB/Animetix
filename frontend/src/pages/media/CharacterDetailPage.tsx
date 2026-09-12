@@ -1,65 +1,62 @@
 import React from 'react';
 import { useParams, Link } from 'react-router-dom';
-import {
-  User,
-  Play,
-  Fingerprint,
-  Network,
-  ArrowLeft,
-  Sparkles,
-  Info,
-  TrendingUp,
-} from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { apiClient } from '../../utils/apiClient';
 import { MediaMeta } from '../../seo/MediaMeta';
 import type { MediaDetail } from '../../types';
-import { Card } from '../../components/ui/Card';
-import { Button } from '../../components/ui/Button';
-import { Badge } from '../../components/ui/Badge';
 import { AnimatedPage } from '../../components/ui/AnimatedPage';
 import { CardSkeleton } from '../../components/ui/Skeleton';
-import { useTranslation } from 'react-i18next';
+import { useMediaCharacters } from '../../features/media/hooks/useMediaCharacters';
+import { PersonHero } from './components/PersonHero';
+import { SectionHeader } from './components/SectionHeader';
+import { CharacterGrid } from './components/CharacterGrid';
 
-import { Appearance, Seiyuu } from '../../types';
+/**
+ * Fiche d'un personnage. Ce que la base porte, et rien d'autre : le nom, le
+ * portrait, la biographie AniList (en anglais, servie telle quelle comme le
+ * synopsis des œuvres), les favoris, et les œuvres résolues depuis
+ * `metadata.origin` (`appears_in`, côté serveur). « Du même univers » est la
+ * grille de personnages de la première de ces œuvres, l'endpoint qu'affiche
+ * déjà la fiche d'œuvre. Les anciens « Archétype », « Alignement », « Calcul
+ * des relations en cours » étaient des valeurs codées en dur.
+ */
+
+const SAME_UNIVERSE = 12;
 
 const CharacterDetailPage: React.FC = () => {
   const { t } = useTranslation();
   const { characterId } = useParams<{ characterId: string }>();
 
-  // In a real scenario, this would call a dedicated endpoint like /api/v1/media/Character/:id/
-  // For now, we use the media detail endpoint which handles the generic MediaItem model
   const {
     data: character,
     isLoading,
     isError,
-  } = useQuery({
+  } = useQuery<MediaDetail>({
     queryKey: ['character-detail', characterId],
     queryFn: () => apiClient(`/api/v1/media/Character/${characterId}/`),
   });
 
-  // Echec DEFINITIF (chargement termine, toujours pas de fiche) par opposition
-  // au chargement transitoire d'une navigation fiche -> fiche. C'est cette
-  // distinction qui permet a `MediaMeta` de savoir s'il retient la derniere
-  // fiche connue ou l'abandonne au profit d'un titre « introuvable ».
-  const notFound = !isLoading && (isError || !character);
+  const works = character?.appears_in ?? [];
+  const first = works[0];
+  const { data: neighbours } = useMediaCharacters(first?.media_type, first?.id, SAME_UNIVERSE + 1);
+  const sameUniverse = (neighbours?.characters ?? [])
+    .filter((c) => String(c.id) !== String(characterId))
+    .slice(0, SAME_UNIVERSE);
 
-  // `MediaMeta` est hisse au-dessus des trois branches (chargement, erreur,
-  // succes) et non place dans la branche succes : le laisser dans une branche
-  // le demonterait a chaque refetch, et React retirerait alors les balises
-  // posees pour la fiche precedente sans que rien ne les remplace. Meme motif
-  // que `MediaDetailPage`.
-  //
-  // On reutilise `MediaMeta` tel quel plutot que d'ecrire un composant dedie :
-  // cette page charge `/api/v1/media/Character/:id/` et rend `.title`,
-  // `.image`, `.description` — exactement la forme `MediaDetail`.
-  const meta = <MediaMeta item={character as MediaDetail | undefined} notFound={notFound} />;
+  // Echec DEFINITIF (chargement termine, toujours pas de fiche), par
+  // opposition au chargement transitoire d'une navigation fiche -> fiche :
+  // c'est ce que `MediaMeta` lit pour retenir ou lacher la derniere fiche.
+  const notFound = !isLoading && (isError || !character);
+  // Hisse au-dessus des trois branches (voir `MediaDetailPage`) : place dans
+  // une branche, il serait demonte a chaque refetch.
+  const meta = <MediaMeta item={character} notFound={notFound} />;
 
   if (isLoading)
     return (
       <>
         {meta}
-        <div className="max-w-7xl mx-auto px-6 py-16">
+        <div className="mx-auto max-w-7xl px-6 py-16">
           <CardSkeleton />
         </div>
       </>
@@ -69,16 +66,22 @@ const CharacterDetailPage: React.FC = () => {
     return (
       <>
         {meta}
-        <div className="max-w-7xl mx-auto px-6 py-32 text-center">
-          <h2 className="text-4xl font-black italic manga-font text-red-500 mb-6 uppercase">
-            {t('media.character.not_found', 'Personnage introuvable')}
+        <div className="mx-auto max-w-7xl px-6 py-32 text-center">
+          <h2 className="mb-6 font-manga text-4xl font-black uppercase italic text-accent-ink">
+            {t('media.person.character_not_found', 'Personnage introuvable')}
           </h2>
-          <p className="text-surface-muted font-bold uppercase tracking-widest mb-12">
-            {t('media.character.not_found_desc', "Il semble s'être perdu dans l'espace latent...")}
+          <p className="mx-auto mb-12 max-w-[50ch] text-[17px] leading-[1.65] text-surface-text">
+            {t(
+              'media.person.character_not_found_desc',
+              'Aucune fiche ne porte cet identifiant. Le lien est peut-être périmé.',
+            )}
           </p>
-          <Button as={Link} to="/explore/" variant="outline">
-            {t('media.character.back_nexus', 'RETOURNER AU NEXUS')}
-          </Button>
+          <Link
+            to="/explore/"
+            className="inline-flex items-center justify-center rounded-[2px] bg-shu px-5 py-2.5 font-manga text-sm font-black uppercase italic text-on-accent no-underline hover:bg-shu-bright"
+          >
+            {t('media.person.back', 'Explorer')}
+          </Link>
         </div>
       </>
     );
@@ -87,221 +90,107 @@ const CharacterDetailPage: React.FC = () => {
     <>
       {meta}
       <AnimatedPage>
-        {/* Background Decor */}
-        <div className="absolute inset-0 top-0 h-[600px] overflow-hidden pointer-events-none opacity-20">
-          <img
-            src={character.image}
-            className="w-full h-full object-cover blur-3xl scale-110"
-            alt=""
-            loading="lazy"
-            decoding="async"
-          />
-          <div className="absolute inset-0 bg-gradient-to-b from-transparent via-navy-950 to-navy-950" />
-        </div>
+        <PersonHero
+          kind="character"
+          name={character.title}
+          nativeName={character.title_native}
+          image={character.image}
+          origin={
+            first ? { title: first.title, to: `/media/${first.media_type}/${first.id}/` } : null
+          }
+          facts={
+            character.popularity != null && character.popularity > 0 ? (
+              <span>
+                {t('media.person.favourites', '{{n}} favoris sur AniList', {
+                  n: character.popularity.toLocaleString('fr-FR'),
+                })}
+              </span>
+            ) : undefined
+          }
+        />
 
-        <div className="max-w-7xl mx-auto px-6 py-16 relative z-10">
-          <Link
-            to="/explore/"
-            className="inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-surface-muted hover:text-surface-text transition-colors mb-12 no-underline group"
-          >
-            <ArrowLeft className="w-3 h-3 group-hover:-translate-x-1 transition-transform" />{' '}
-            {t('media.character.back_nexus_link', 'Retour au Nexus')}
-          </Link>
-
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-16">
-            {/* Image & Key Attributes */}
-            <div className="lg:col-span-4 space-y-8">
-              <div className="relative group">
-                <div className="absolute -inset-2 bg-gradient-to-br from-anime-accent to-purple-600 rounded-3xl blur opacity-20 group-hover:opacity-40 transition-opacity"></div>
-                <Card
-                  padding="none"
-                  className="relative overflow-hidden rounded-2xl shadow-2xl border-surface-text/10"
-                >
-                  <img
-                    src={character.image}
-                    className="w-full aspect-[3/4] object-cover"
-                    alt={character.title}
-                    loading="lazy"
-                    decoding="async"
-                  />
-                </Card>
-                <Badge
-                  variant="primary"
-                  className="absolute top-6 left-6 shadow-xl bg-anime-accent font-black italic uppercase tracking-tighter"
-                >
-                  {t('media.character.badge_characters', 'PERSONNAGES')}
-                </Badge>
-              </div>
-
-              <div className="space-y-4">
-                <div className="p-6 bg-navy-900/50 rounded-2xl border border-surface-text/5 space-y-4">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-black opacity-30 uppercase">
-                      {t('media.character.archetype', 'Archétype')}
-                    </span>
-                    <span className="font-bold italic text-sm text-anime-accent">
-                      {character.metadata?.archetype || 'Analytique'}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-black opacity-30 uppercase">
-                      {t('media.character.alignment', 'Alignement')}
-                    </span>
-                    <span className="font-bold italic text-sm text-blue-400">
-                      {character.metadata?.alignment || 'Neutre Bon'}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-black opacity-30 uppercase">
-                      {t('media.character.popularity', 'Popularité')}
-                    </span>
-                    <span className="font-bold italic text-sm flex items-center gap-1">
-                      <TrendingUp className="w-3 h-3" /> #{character.popularity || '??'}
-                    </span>
-                  </div>
-                </div>
-
-                <Button
-                  variant="outline"
-                  fullWidth
-                  className="py-4 border-surface-text/5 bg-surface-text/5 text-[10px] font-black uppercase tracking-widest hover:bg-surface-text/10"
-                >
-                  <Network className="w-3 h-3 mr-2" />{' '}
-                  {t('media.character.analyze_graph', 'Analyser dans le Graphe')}
-                </Button>
-              </div>
-            </div>
-
-            {/* Profile Content */}
-            <div className="lg:col-span-8 space-y-12">
-              <header>
-                <div className="flex flex-wrap gap-2 mb-6">
-                  {character.metadata?.traits?.map((t: string) => (
-                    <Badge
-                      key={t}
-                      variant="neutral"
-                      className="bg-surface-text/5 border-surface-text/10 text-[9px] uppercase tracking-widest font-black italic"
-                    >
-                      {t}
-                    </Badge>
-                  )) || (
-                    <Badge
-                      variant="neutral"
-                      className="bg-surface-text/5 border-surface-text/10 text-[9px] uppercase tracking-widest font-black italic"
-                    >
-                      {t('media.character.fallback_type', 'Personnage Nexus')}
-                    </Badge>
-                  )}
-                </div>
-                <h1 className="text-7xl font-black italic manga-font tracking-tighter uppercase mb-2 leading-none text-glow">
-                  {character.title}
-                </h1>
-                {character.title_native && (
-                  <p className="text-xl font-bold opacity-30 uppercase tracking-[0.2em] mb-4">
-                    {character.title_native}
-                  </p>
+        <div className="relative z-10 mx-auto max-w-7xl space-y-12 px-4 pb-24 pt-10 sm:px-6">
+          <section>
+            <SectionHeader title={t('media.person.portrait', 'Portrait')} />
+            <p className="max-w-3xl text-[17px] leading-[1.65] text-surface-text">
+              {character.description ||
+                t(
+                  'media.person.no_portrait',
+                  'La base ne porte aucune biographie pour ce personnage.',
                 )}
-              </header>
+            </p>
+          </section>
 
-              {/* Bio Section */}
-              <section>
-                <h3 className="text-xs font-black uppercase opacity-40 mb-6 tracking-widest flex items-center gap-2">
-                  <Info className="w-4 h-4 text-blue-400" />{' '}
-                  {t('media.character.cognitive_profile', 'Profil Cognitif')}
-                </h3>
-                <Card padding="lg" className="bg-surface-text/5 border-surface-text/5 shadow-inner">
-                  <p className="text-sm leading-relaxed opacity-80 font-medium italic">
-                    {character.description ||
-                      t(
-                        'media.character.no_description',
-                        "Les archives du Nexus n'ont pas encore indexé la biographie complète de ce sujet.",
-                      )}
-                  </p>
-                </Card>
-              </section>
-
-              {/* Linked Media / Appearances */}
-              <section>
-                <h3 className="text-xs font-black uppercase opacity-40 mb-8 tracking-widest flex items-center gap-2">
-                  <Play className="w-4 h-4 text-emerald-400" />{' '}
-                  {t('media.character.major_appearances', 'Apparitions majeures')}
-                </h3>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                  {character.metadata?.appearances?.map((app: Appearance) => (
+          <section>
+            <SectionHeader title={t('media.person.appears_in', 'Apparaît dans')} />
+            {works.length === 0 ? (
+              <p className="max-w-3xl text-[17px] leading-[1.65] text-surface-muted">
+                {t(
+                  'media.person.no_work',
+                  'La base ne rattache ce personnage à aucune œuvre du catalogue.',
+                )}
+              </p>
+            ) : (
+              <ul className="grid grid-cols-2 gap-x-5 gap-y-8 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+                {works.map((w) => (
+                  <li key={`${w.media_type}-${w.id}`}>
                     <Link
-                      key={app.id}
-                      to={`/media/Anime/${app.id}/`}
-                      className="no-underline group"
+                      to={`/media/${w.media_type}/${w.id}/`}
+                      className="group block no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-warning-ink"
                     >
-                      <Card className="p-4 border-surface-text/5 group-hover:border-anime-accent/30 transition-all flex items-center gap-4">
-                        <div className="w-16 h-16 rounded-xl overflow-hidden flex-shrink-0">
+                      <span className="block aspect-[2/3] overflow-hidden rounded-[4px] bg-surface-text/5 ring-1 ring-surface-text/10 transition-all group-hover:-translate-y-1 group-hover:ring-warning-ink/60">
+                        {w.image ? (
                           <img
-                            src={
-                              app.image ||
-                              'https://images.unsplash.com/photo-1614850523296-d8c1af93d400?auto=format&fit=crop&q=80&w=200'
-                            }
-                            className="w-full h-full object-cover"
+                            src={w.image}
                             alt=""
                             loading="lazy"
                             decoding="async"
+                            className="h-full w-full object-cover"
                           />
-                        </div>
-                        <div>
-                          <p className="text-[10px] font-black opacity-30 uppercase mb-1">Anime</p>
-                          <p className="font-black italic text-sm group-hover:text-anime-accent transition-colors">
-                            {app.title}
-                          </p>
-                        </div>
-                      </Card>
-                    </Link>
-                  )) || (
-                    <div className="col-span-2 p-12 border-2 border-dashed border-surface-text/5 rounded-3xl flex flex-col items-center justify-center text-center">
-                      <Fingerprint className="w-12 h-12 opacity-10 mb-4" />
-                      <p className="text-xs font-bold uppercase opacity-20 tracking-widest">
-                        {t(
-                          'media.character.computing_relations',
-                          'Calcul des relations en cours...',
+                        ) : (
+                          <span className="flex h-full w-full items-center justify-center text-4xl text-surface-text/20">
+                            本
+                          </span>
                         )}
-                      </p>
-                    </div>
-                  )}
-                </div>
-              </section>
+                      </span>
+                      <span className="mt-2 block text-[15px] font-semibold leading-snug text-surface-text line-clamp-2 group-hover:text-accent-ink">
+                        {w.title}
+                      </span>
+                      <span className="mt-0.5 block text-[13px] text-surface-muted">
+                        {[
+                          w.media_type === 'Anime'
+                            ? t('media.person.type_anime', 'anime')
+                            : w.media_type === 'Manga'
+                              ? t('media.person.type_manga', 'manga')
+                              : t('media.person.type_movie', 'film'),
+                          w.year,
+                        ]
+                          .filter(Boolean)
+                          .join(', ')}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
 
-              {/* Voice Actors (Seiyuu) */}
-              {character.metadata?.seiyuu && (
-                <section>
-                  <h3 className="text-xs font-black uppercase opacity-40 mb-8 tracking-widest flex items-center gap-2">
-                    <Sparkles className="w-4 h-4 text-yellow-400" />{' '}
-                    {t('media.character.seiyuu_title', 'Voix Originale (Seiyuu)')}
-                  </h3>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                    {character.metadata.seiyuu.map((actor: Seiyuu) => (
-                      <Link
-                        key={actor.id}
-                        to={`/staff/${actor.id}/`}
-                        className="no-underline group"
-                      >
-                        <Card className="p-4 border-surface-text/5 group-hover:border-yellow-500/30 transition-all flex items-center gap-4">
-                          <div className="w-16 h-16 rounded-xl overflow-hidden flex-shrink-0 bg-yellow-500/10 flex items-center justify-center">
-                            <User className="w-8 h-8 opacity-20" />
-                          </div>
-                          <div>
-                            <p className="text-[10px] font-black opacity-30 uppercase mb-1">
-                              Seiyuu
-                            </p>
-                            <p className="font-black italic text-sm group-hover:text-yellow-400 transition-colors">
-                              {actor.name}
-                            </p>
-                          </div>
-                        </Card>
-                      </Link>
-                    ))}
-                  </div>
-                </section>
-              )}
-            </div>
-          </div>
+          {first && sameUniverse.length > 0 && (
+            <section>
+              <SectionHeader title={t('media.person.same_universe', 'Du même univers')} />
+              <CharacterGrid characters={sameUniverse} />
+              <p className="mt-6 text-[15px] text-surface-muted">
+                <Link
+                  to={`/media/${first.media_type}/${first.id}/`}
+                  className="text-accent-ink underline decoration-1 underline-offset-4"
+                >
+                  {t('media.person.all_characters', 'Tous les personnages de {{title}}', {
+                    title: first.title,
+                  })}
+                </Link>
+              </p>
+            </section>
+          )}
         </div>
       </AnimatedPage>
     </>

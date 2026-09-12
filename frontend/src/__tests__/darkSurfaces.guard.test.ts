@@ -249,11 +249,9 @@ const EXCEPTIONS: Record<string, string> = {
   // cette entrée, le fichier serait-il encore signalé ? » — donc ne les
   // voyait pas. Le nouveau test ci-dessous (deuxième `it`) pose cette
   // question et les aurait fait échouer ; elles sont retirées plutôt que
-  // gardées mortes. Seule `StaffDetailPage.tsx` reste : sans elle,
-  // `bg-navy-900` (opaque, sans suffixe) franchit toujours le seuil et le
-  // fichier est bien re-signalé — c'est la seule entrée porteuse.
-  'pages/media/StaffDetailPage.tsx':
-    "ligne 106 : bg-navy-900 (opaque, avatar de repli) ne contient qu'une icône Users, aucun texte — rien à déclarer ici. La ligne 119 (bg-navy-900/50, ex-déclarée) ne matche plus DARK_BG du tout depuis le seuil d'opacité : composité rgb(129 129 136) sur le papier du matin, la déclaration cassait text-surface-text (4.73->3.42) sans réparer text-surface-muted (1.62->1.28, déjà cassé) — voir le commentaire de DARK_BG.",
+  // gardées mortes. La dernière entrée porteuse, `StaffDetailPage.tsx`
+  // (`bg-navy-900` opaque sous un avatar de repli), est partie avec la
+  // refonte de la fiche d'acteur le 2026-09-12 : la liste est vide.
 };
 
 /* LIMITE CONNUE, ASSUMÉE. Ce balayage raisonne au FICHIER, pas au conteneur :
