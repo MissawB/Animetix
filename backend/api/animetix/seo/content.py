@@ -277,11 +277,12 @@ PAGE_CONTENT: dict[str, list[Recipe]] = {
         },
     ],
     "/search/": [
+        {"paragraphs": ["search.hub.title", "search.hub.intro"]},
         {
-            "paragraphs": [
-                "search.hub.footer_rag",
-                "search.hub.footer_graph",
-                "search.hub.footer_temporal",
+            "items": [
+                ["search.hub.mode_title", "search.hub.title_empty"],
+                ["search.hub.mode_image", "search.hub.image_lede"],
+                ["search.hub.mode_question", "search.hub.question_empty"],
             ]
         },
     ],

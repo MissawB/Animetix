@@ -192,7 +192,6 @@ const FROZEN_ALPHA: Record<string, number> = {
   'pages/labs/components/S2STranscriptConsole.tsx': 1,
   'pages/labs/components/SeiyuuResultCard.tsx': 1,
   'pages/search/ExpertNexusPage.tsx': 1,
-  'pages/search/UniversalSearchHubPage.tsx': 3,
   'pages/search/components/ExpertNexusPanel.tsx': 2,
   'pages/social/AIFeedbackHistoryPage.tsx': 1,
   'pages/social/ClubDashboard.tsx': 1,
