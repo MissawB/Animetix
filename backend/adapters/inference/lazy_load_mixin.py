@@ -1,12 +1,13 @@
 import logging
 from typing import Any, Callable, Literal
 
+from adapters.inference.gpu_budget import GpuLeaseMixin
 from core.domain.exceptions import InferenceError
 
 logger = logging.getLogger("animetix.inference.lazy_load")
 
 
-class LazyLoadMixin:
+class LazyLoadMixin(GpuLeaseMixin):
     """Idempotent best-effort lazy-load helper for adapters/mixins that load
     several sub-models on demand (each into its own attribute).
 

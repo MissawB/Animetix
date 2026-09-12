@@ -5,6 +5,7 @@ import logging  # noqa: E402
 from typing import TYPE_CHECKING, Any, Dict, List, Optional, Union  # noqa: E402
 
 import httpx  # noqa: E402
+from adapters.inference.gpu_budget import GpuLeaseMixin  # noqa: E402
 from core.config import get_config  # noqa: E402
 from core.domain.exceptions import InferenceError  # noqa: E402
 from core.utils.lazy_import import lazy_import  # noqa: E402
@@ -115,7 +116,7 @@ class _SentenceTransformerModel:
         return self._model.encode(text).tolist()
 
 
-class ClipVisionMixin:
+class ClipVisionMixin(GpuLeaseMixin):
     """Provides CLIP-based similarity, classification, reranking, and ColPali late interaction."""
 
     if TYPE_CHECKING:
@@ -205,13 +206,17 @@ class ClipVisionMixin:
             from sentence_transformers import util  # noqa: E402
 
             model_name = get_config().get("CLIP_MODEL_NAME", DEFAULT_CLIP_MODEL_NAME)
-            if getattr(self, "_clip_model", None) is None:
-                from sentence_transformers import SentenceTransformer  # noqa: E402
+            # Bail VRAM `clip` : chargement et encodage sous le même bail.
+            with self.gpu_budget.lease("clip"):
+                if getattr(self, "_clip_model", None) is None:
+                    from sentence_transformers import (  # noqa: E402
+                        SentenceTransformer,
+                    )
 
-                self._clip_model = SentenceTransformer(model_name)
+                    self._clip_model = SentenceTransformer(model_name)
 
-            query_emb = self._clip_model.encode(query, convert_to_tensor=True)
-            item_emb = self._clip_model.encode(item_id, convert_to_tensor=True)
+                query_emb = self._clip_model.encode(query, convert_to_tensor=True)
+                item_emb = self._clip_model.encode(item_id, convert_to_tensor=True)
 
             similarity = util.cos_sim(query_emb, item_emb).item()
 
@@ -288,7 +293,6 @@ class ClipVisionMixin:
         """Reranking visuel via CLIP (Sync)."""
         from sentence_transformers import util  # noqa: E402
 
-        self._load_clip_model()
         images = self._fetch_images_sync(image_urls)
 
         valid_images = [img for img in images if img is not None]
@@ -298,8 +302,13 @@ class ClipVisionMixin:
         if not valid_images:
             return []
 
-        query_emb = self._clip_model.encode(query, convert_to_tensor=True)
-        img_embs = self._clip_model.encode(valid_images, convert_to_tensor=True)
+        # Bail VRAM `clip` : chargement et encodage sous le même bail, pris
+        # APRÈS les téléchargements (jusqu'à 10 s par image, sans GPU) pour
+        # ne pas faire attendre les autres capacités pendant le réseau.
+        with self.gpu_budget.lease("clip"):
+            self._load_clip_model()
+            query_emb = self._clip_model.encode(query, convert_to_tensor=True)
+            img_embs = self._clip_model.encode(valid_images, convert_to_tensor=True)
 
         scores = util.cos_sim(query_emb, img_embs)[0]
 
@@ -351,14 +360,16 @@ class ClipVisionMixin:
 
             from PIL import Image  # noqa: E402
 
-            self._load_colpali_engine()
             img = Image.open(BytesIO(image_data)).convert("RGB")
 
-            with torch.no_grad():
-                batch = self._colpali_processor.process_images([img]).to(
-                    self._colpali_model.device
-                )
-                embeddings = self._colpali_model(**batch)
+            # Bail VRAM `colpali` : chargement et passe avant sous le même bail.
+            with self.gpu_budget.lease("colpali"):
+                self._load_colpali_engine()
+                with torch.no_grad():
+                    batch = self._colpali_processor.process_images([img]).to(
+                        self._colpali_model.device
+                    )
+                    embeddings = self._colpali_model(**batch)
 
             if torch.cuda.is_available():
                 torch.cuda.empty_cache()

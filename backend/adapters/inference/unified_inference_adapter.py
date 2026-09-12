@@ -130,9 +130,23 @@ class UnifiedInferenceAdapter(
         self._last_completion: str = ""
         self._last_logprobs: List[TokenLogProb] = []
 
+        # Le bail VRAM du L4 en temps partagé (gpu_budget.py) : réel sous CUDA,
+        # no-op strict sinon. Contrat : tout appel Ollama des méthodes texte
+        # synchrones (`generate`, `generate_structured`, `stream_generate`) passe
+        # sous `with self.gpu_budget.lease("llm")`, tentatives et itération
+        # comprises ; les mixins enveloppent chacun leur capacité (clé par
+        # clé : MODEL_ATTRS_BY_CAPABILITY), et les composants ci-dessous
+        # reçoivent ce même bail par leur contexte. Reste hors bail :
+        # `astream_generate` (voir sa docstring) et ce qui ne parle pas au GPU
+        # (`calculate_uncertainty`, `get_diagnostics` lisent un cache).
+        # Construit AVANT les composants : ils gardent l'objet, pas un renvoi.
+        self.gpu_budget = self._build_gpu_budget()
+
         # Composed capability components (replacing MangaOcr/Rerank mixins).
         _component_ctx = InferenceComponentContext(
-            log_usage=self._log_usage, generate=self.generate
+            log_usage=self._log_usage,
+            generate=self.generate,
+            gpu_budget=self.gpu_budget,
         )
         self._rerank = RerankComponent(_component_ctx)
         self._manga_ocr = MangaOcrComponent(_component_ctx)
@@ -140,15 +154,6 @@ class UnifiedInferenceAdapter(
         config_error = check_unified_config(self.api_base)
         if config_error:
             raise ConfigurationError(config_error)
-
-        # Le bail VRAM du L4 en temps partagé (gpu_budget.py) : réel sous CUDA,
-        # no-op strict sinon. Contrat : tout appel Ollama des méthodes texte
-        # synchrones (`generate`, `generate_structured`, `stream_generate`) passe
-        # sous `with self.gpu_budget.lease("llm")`, tentatives et itération
-        # comprises ; les mixins enveloppent chacun leur capacité. Reste hors
-        # bail : `astream_generate` (voir sa docstring) et ce qui ne parle pas
-        # au GPU (`calculate_uncertainty`, `get_diagnostics` lisent un cache).
-        self.gpu_budget: GpuBudget | NoopGpuBudget = self._build_gpu_budget()
 
         logger.info(
             f"Initialized UnifiedInferenceAdapter for {self.model_name} at {self.api_base}"

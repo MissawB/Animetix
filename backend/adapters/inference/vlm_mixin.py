@@ -3,6 +3,7 @@
 import logging  # noqa: E402
 from typing import TYPE_CHECKING, Dict, List, Optional  # noqa: E402
 
+from adapters.inference.gpu_budget import GpuLeaseMixin  # noqa: E402
 from core.domain.exceptions import InferenceError  # noqa: E402
 from core.utils.lazy_import import lazy_import  # noqa: E402
 from core.utils.model_registry import (  # noqa: E402
@@ -22,7 +23,7 @@ SMOLVLM_MODEL_ID = "HuggingFaceTB/SmolVLM-Instruct"
 OWLV2_MODEL_ID = "google/owlv2-base-patch16-ensemble"
 
 
-class VlmMixin:
+class VlmMixin(GpuLeaseMixin):
     """Provides local VLM description and object detection capabilities."""
 
     if TYPE_CHECKING:
@@ -52,17 +53,19 @@ class VlmMixin:
             img = Image.open(BytesIO(image_data)).convert("RGB")
             detector_id = model_id or OWLV2_MODEL_ID
 
-            if getattr(self, "_detector_pipeline", None) is None:
-                logger.info(f"🏗️ Loading Object Detector: {detector_id}")
-                self._detector_pipeline = pipeline(
-                    "zero-shot-object-detection",
-                    model=detector_id,
-                    device=0 if torch.cuda.is_available() else -1,
-                )
+            # Bail VRAM `vlm` : chargement et passe avant sous le même bail.
+            with self.gpu_budget.lease("vlm"):
+                if getattr(self, "_detector_pipeline", None) is None:
+                    logger.info(f"🏗️ Loading Object Detector: {detector_id}")
+                    self._detector_pipeline = pipeline(
+                        "zero-shot-object-detection",
+                        model=detector_id,
+                        device=0 if torch.cuda.is_available() else -1,
+                    )
 
-            results = self._detector_pipeline(
-                img, candidate_labels=candidate_queries, threshold=0.05
-            )
+                results = self._detector_pipeline(
+                    img, candidate_labels=candidate_queries, threshold=0.05
+                )
             self._log_usage(engine=f"transformers:{detector_id}", units=1)
 
             return [
@@ -113,38 +116,45 @@ class VlmMixin:
             img = Image.open(BytesIO(image_data)).convert("RGB")
             vlm_id = SMOLVLM_MODEL_ID
 
-            if getattr(self, "_vlm_model", None) is None:
-                logger.info(f"🏗️ Loading Local VLM: {vlm_id}")
-                self._vlm_processor = AutoProcessor.from_pretrained(
-                    vlm_id, revision=trusted_revision(vlm_id) or "main"
+            # Bail VRAM `vlm` : chargement et génération sous le même bail.
+            with self.gpu_budget.lease("vlm"):
+                if getattr(self, "_vlm_model", None) is None:
+                    logger.info(f"🏗️ Loading Local VLM: {vlm_id}")
+                    self._vlm_processor = AutoProcessor.from_pretrained(
+                        vlm_id, revision=trusted_revision(vlm_id) or "main"
+                    )
+                    self._vlm_model = AutoModelForVision2Seq.from_pretrained(
+                        vlm_id,
+                        revision=trusted_revision(vlm_id) or "main",
+                        trust_remote_code=resolve_trust_remote_code(vlm_id),
+                        torch_dtype=(
+                            torch.bfloat16
+                            if torch.cuda.is_available()
+                            else torch.float32
+                        ),
+                    ).to("cuda" if torch.cuda.is_available() else "cpu")
+
+                messages = [
+                    {
+                        "role": "user",
+                        "content": [
+                            {"type": "image"},
+                            {"type": "text", "text": prompt},
+                        ],
+                    }
+                ]
+
+                text = self._vlm_processor.apply_chat_template(
+                    messages, add_generation_prompt=True
                 )
-                self._vlm_model = AutoModelForVision2Seq.from_pretrained(
-                    vlm_id,
-                    revision=trusted_revision(vlm_id) or "main",
-                    trust_remote_code=resolve_trust_remote_code(vlm_id),
-                    torch_dtype=(
-                        torch.bfloat16 if torch.cuda.is_available() else torch.float32
-                    ),
-                ).to("cuda" if torch.cuda.is_available() else "cpu")
+                inputs = self._vlm_processor(
+                    text=text, images=[img], return_tensors="pt"
+                ).to(self._vlm_model.device)
 
-            messages = [
-                {
-                    "role": "user",
-                    "content": [{"type": "image"}, {"type": "text", "text": prompt}],
-                }
-            ]
-
-            text = self._vlm_processor.apply_chat_template(
-                messages, add_generation_prompt=True
-            )
-            inputs = self._vlm_processor(
-                text=text, images=[img], return_tensors="pt"
-            ).to(self._vlm_model.device)
-
-            generated_ids = self._vlm_model.generate(**inputs, max_new_tokens=512)
-            res = self._vlm_processor.batch_decode(
-                generated_ids, skip_special_tokens=True
-            )[0]
+                generated_ids = self._vlm_model.generate(**inputs, max_new_tokens=512)
+                res = self._vlm_processor.batch_decode(
+                    generated_ids, skip_special_tokens=True
+                )[0]
 
             if "Assistant:" in res:
                 res = res.split("Assistant:")[-1].strip()

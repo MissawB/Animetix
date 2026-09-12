@@ -189,31 +189,33 @@ class ImageGenMixin(LazyLoadMixin):
         self._place_diffusion_pipe(self._inpaint_pipe)
 
     def generate_image(self, prompt: str, style: str = "") -> str:
-        self._load_txt2img()
-        try:
-            model_id = getattr(self, "model_id", LOCAL_DIFFUSION_MODEL_ID)
-            num_steps = (
-                4
-                if "schnell" in model_id.lower()
-                else 1 if "turbo" in model_id.lower() else 30
-            )
-            guidance_scale = (
-                0.0
-                if "schnell" in model_id.lower() or "turbo" in model_id.lower()
-                else 7.5
-            )
-            image = self.pipe(
-                prompt=f"{prompt}, {style}",
-                num_inference_steps=num_steps,
-                guidance_scale=guidance_scale,
-            ).images[0]
-            self._log_usage(engine=f"diffusers:{model_id}:txt2img", units=1)
-            buffered = BytesIO()
-            image.save(buffered, format="JPEG", quality=85)
-            return f"data:image/jpeg;base64,{base64.b64encode(buffered.getvalue()).decode('utf-8')}"
-        except Exception as e:
-            logger.error(f"❌ Image Gen failed: {e}")
-            raise InferenceError(f"Image generation failed: {e}") from e
+        # Bail VRAM `flux` : chargement et inférence sous le même bail.
+        with self.gpu_budget.lease("flux"):
+            self._load_txt2img()
+            try:
+                model_id = getattr(self, "model_id", LOCAL_DIFFUSION_MODEL_ID)
+                num_steps = (
+                    4
+                    if "schnell" in model_id.lower()
+                    else 1 if "turbo" in model_id.lower() else 30
+                )
+                guidance_scale = (
+                    0.0
+                    if "schnell" in model_id.lower() or "turbo" in model_id.lower()
+                    else 7.5
+                )
+                image = self.pipe(
+                    prompt=f"{prompt}, {style}",
+                    num_inference_steps=num_steps,
+                    guidance_scale=guidance_scale,
+                ).images[0]
+                self._log_usage(engine=f"diffusers:{model_id}:txt2img", units=1)
+                buffered = BytesIO()
+                image.save(buffered, format="JPEG", quality=85)
+                return f"data:image/jpeg;base64,{base64.b64encode(buffered.getvalue()).decode('utf-8')}"
+            except Exception as e:
+                logger.error(f"❌ Image Gen failed: {e}")
+                raise InferenceError(f"Image generation failed: {e}") from e
 
     def generate_sprite(self, prompt: str, style: str = "") -> str:
         """Génère un sprite de personnage sur fond blanc pour un détourage facile."""
@@ -227,66 +229,79 @@ class ImageGenMixin(LazyLoadMixin):
     def transform_image_to_anime(
         self, image_data: bytes, studio_style: str = "", prompt: str = ""
     ) -> str:
-        self._load_img2img()
-        try:
-            model_id = getattr(self, "model_id", LOCAL_DIFFUSION_MODEL_ID)
-            pil_img = Image.open(BytesIO(image_data)).convert("RGB").resize((512, 512))
-            res = self._img2img_pipe(
-                prompt=f"anime style, {studio_style}, {prompt}",
-                image=pil_img,
-                strength=0.5,
-                num_inference_steps=2 if "turbo" in model_id.lower() else 20,
-            ).images[0]
-            self._log_usage(engine=f"diffusers:{model_id}:img2img", units=1)
-            buf = BytesIO()
-            res.save(buf, format="JPEG")
-            return f"data:image/jpeg;base64,{base64.b64encode(buf.getvalue()).decode('utf-8')}"
-        except Exception as e:
-            logger.error(f"❌ Img2Anime failed: {e}")
-            raise InferenceError(f"Style transfer failed: {e}") from e
+        # Bail VRAM `flux` : chargement et inférence sous le même bail.
+        with self.gpu_budget.lease("flux"):
+            self._load_img2img()
+            try:
+                model_id = getattr(self, "model_id", LOCAL_DIFFUSION_MODEL_ID)
+                pil_img = (
+                    Image.open(BytesIO(image_data)).convert("RGB").resize((512, 512))
+                )
+                res = self._img2img_pipe(
+                    prompt=f"anime style, {studio_style}, {prompt}",
+                    image=pil_img,
+                    strength=0.5,
+                    num_inference_steps=2 if "turbo" in model_id.lower() else 20,
+                ).images[0]
+                self._log_usage(engine=f"diffusers:{model_id}:img2img", units=1)
+                buf = BytesIO()
+                res.save(buf, format="JPEG")
+                return f"data:image/jpeg;base64,{base64.b64encode(buf.getvalue()).decode('utf-8')}"
+            except Exception as e:
+                logger.error(f"❌ Img2Anime failed: {e}")
+                raise InferenceError(f"Style transfer failed: {e}") from e
 
     def transform_video_to_anime(
         self, video_data: bytes, studio_style: str = "", prompt: str = ""
     ) -> str:
         # Pipeline video dedie (SD/SDXL-Turbo) : le processeur d'attention
         # inter-images ci-dessous a besoin d'un UNet, que FLUX n'a pas.
-        self._load_video_pipe()
-        try:
-            # Import local, comme les pipelines : imageio ne se charge que si
-            # une vidéo arrive, pas à l'import du module.
-            from core.utils.video_frames import read_video
-            from PIL import Image as PILImage  # noqa: E402
+        # Bail VRAM `sdxl_turbo` : chargement et inférence sous le même bail.
+        with self.gpu_budget.lease("sdxl_turbo"):
+            self._load_video_pipe()
+            try:
+                # Import local, comme les pipelines : imageio ne se charge que
+                # si une vidéo arrive, pas à l'import du module.
+                from core.utils.video_frames import read_video
+                from PIL import Image as PILImage  # noqa: E402
 
-            frames, fps = read_video(video_data)
-            pil_frames = [PILImage.fromarray(f).resize((512, 512)) for f in frames]
-            input_frames = pil_frames[:8]
-            attn_proc = CrossFrameAttentionProcessor(unet_chunk_size=len(input_frames))
-            self._video_pipe.unet.set_attn_processor(attn_proc)
-            styled_images = self._video_pipe(
-                prompt=[f"anime style, {studio_style}, {prompt}"] * len(input_frames),
-                image=input_frames,
-                strength=0.6,
-                num_inference_steps=20,
-            ).images
-            from diffusers.models.attention_processor import AttnProcessor  # noqa: E402
+                frames, fps = read_video(video_data)
+                pil_frames = [PILImage.fromarray(f).resize((512, 512)) for f in frames]
+                input_frames = pil_frames[:8]
+                attn_proc = CrossFrameAttentionProcessor(
+                    unet_chunk_size=len(input_frames)
+                )
+                self._video_pipe.unet.set_attn_processor(attn_proc)
+                styled_images = self._video_pipe(
+                    prompt=[f"anime style, {studio_style}, {prompt}"]
+                    * len(input_frames),
+                    image=input_frames,
+                    strength=0.6,
+                    num_inference_steps=20,
+                ).images
+                from diffusers.models.attention_processor import (  # noqa: E402
+                    AttnProcessor,
+                )
 
-            self._video_pipe.unet.set_attn_processor(AttnProcessor())
-            with tempfile.NamedTemporaryFile(delete=False, suffix=".mp4") as tmp_out:
-                writer = imageio.get_writer(tmp_out.name, fps=fps)
-                for img in styled_images:
-                    writer.append_data(np.array(img))
-                writer.close()
-                with open(tmp_out.name, "rb") as f:
-                    res_base64 = base64.b64encode(f.read()).decode("utf-8")
-            os.unlink(tmp_out.name)
-            self._log_usage(
-                engine=f"diffusers:{LOCAL_VIDEO_DIFFUSION_MODEL}:fatezero_lite",
-                units=len(input_frames),
-            )
-            return f"data:video/mp4;base64,{res_base64}"
-        except Exception as e:
-            logger.error(f"❌ Video2Anime failed: {e}")
-            raise InferenceError(f"Style transfer failed: {e}") from e
+                self._video_pipe.unet.set_attn_processor(AttnProcessor())
+                with tempfile.NamedTemporaryFile(
+                    delete=False, suffix=".mp4"
+                ) as tmp_out:
+                    writer = imageio.get_writer(tmp_out.name, fps=fps)
+                    for img in styled_images:
+                        writer.append_data(np.array(img))
+                    writer.close()
+                    with open(tmp_out.name, "rb") as f:
+                        res_base64 = base64.b64encode(f.read()).decode("utf-8")
+                os.unlink(tmp_out.name)
+                self._log_usage(
+                    engine=f"diffusers:{LOCAL_VIDEO_DIFFUSION_MODEL}:fatezero_lite",
+                    units=len(input_frames),
+                )
+                return f"data:video/mp4;base64,{res_base64}"
+            except Exception as e:
+                logger.error(f"❌ Video2Anime failed: {e}")
+                raise InferenceError(f"Style transfer failed: {e}") from e
 
     def inpaint_text_bubbles(self, image_data: bytes, bubbles: List[Dict]) -> str:
         from PIL import (
@@ -298,33 +313,36 @@ class ImageGenMixin(LazyLoadMixin):
         try:
             init_image = PILImage.open(BytesIO(image_data)).convert("RGB")
             w, h = init_image.size
-            try:
-                self._load_inpainting()
-            except Exception as e:
-                logger.warning(
-                    f"Could not load inpainting model, falling back to basic replacement: {e}"
-                )
-            if hasattr(self, "_inpaint_pipe") and self._inpaint_pipe:
-                mask = PILImage.new("L", (w, h), 0)
-                d = PILImageDraw.Draw(mask)
-                for b in bubbles:
-                    bbox = b.get("bbox")
-                    if bbox:
-                        d.rectangle(bbox, fill=255)
-                model_id = getattr(self, "model_id", LOCAL_DIFFUSION_MODEL_ID)
-                inpainted = self._inpaint_pipe(
-                    prompt="clean manga bubble, no text, white background",
-                    image=init_image,
-                    mask_image=mask,
-                    num_inference_steps=4 if "turbo" in model_id.lower() else 25,
-                ).images[0]
-            else:
-                inpainted = init_image.copy()
-                d = PILImageDraw.Draw(inpainted)
-                for b in bubbles:
-                    bbox = b.get("bbox")
-                    if bbox:
-                        d.rectangle(bbox, fill="white")
+            # Bail VRAM `flux` : chargement et inférence sous le même bail ;
+            # la pose du texte, plus bas, est du PIL et n'a pas besoin du GPU.
+            with self.gpu_budget.lease("flux"):
+                try:
+                    self._load_inpainting()
+                except Exception as e:
+                    logger.warning(
+                        f"Could not load inpainting model, falling back to basic replacement: {e}"
+                    )
+                if hasattr(self, "_inpaint_pipe") and self._inpaint_pipe:
+                    mask = PILImage.new("L", (w, h), 0)
+                    d = PILImageDraw.Draw(mask)
+                    for b in bubbles:
+                        bbox = b.get("bbox")
+                        if bbox:
+                            d.rectangle(bbox, fill=255)
+                    model_id = getattr(self, "model_id", LOCAL_DIFFUSION_MODEL_ID)
+                    inpainted = self._inpaint_pipe(
+                        prompt="clean manga bubble, no text, white background",
+                        image=init_image,
+                        mask_image=mask,
+                        num_inference_steps=4 if "turbo" in model_id.lower() else 25,
+                    ).images[0]
+                else:
+                    inpainted = init_image.copy()
+                    d = PILImageDraw.Draw(inpainted)
+                    for b in bubbles:
+                        bbox = b.get("bbox")
+                        if bbox:
+                            d.rectangle(bbox, fill="white")
             d_final = PILImageDraw.Draw(inpainted)
             try:
                 font = PILImageFont.truetype("arial.ttf", 20)

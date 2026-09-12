@@ -3,6 +3,7 @@
 import logging  # noqa: E402
 from typing import TYPE_CHECKING, Any, Dict, List  # noqa: E402
 
+from adapters.inference.gpu_budget import GpuLeaseMixin  # noqa: E402
 from core.domain.exceptions import InferenceError  # noqa: E402
 from core.utils.lazy_import import lazy_import  # noqa: E402
 from core.utils.model_registry import (  # noqa: E402
@@ -16,7 +17,7 @@ transformers = lazy_import("transformers")
 logger = logging.getLogger("animetix.inference.video_analysis")
 
 
-class VideoAnalysisMixin:
+class VideoAnalysisMixin(GpuLeaseMixin):
     """Provides video temporal analysis, action localization, and description."""
 
     if TYPE_CHECKING:
@@ -111,37 +112,41 @@ class VideoAnalysisMixin:
     def get_video_temporal_embeddings(self, video_data: bytes) -> List[Dict[str, Any]]:
         """Analyse temporelle profonde via Qwen3-VL."""
         try:
-            self._load_video_vlm()
-            frames = self._sample_video_frames(video_data, max_frames=8)
-            if not frames:
-                return []
+            # Bail VRAM `video_vlm` : chargement et génération sous le même
+            # bail, refermé avant celui de CLIP plus bas (jamais emboîtés :
+            # le GPU n'a pas à tenir les deux modèles pour un seul appel).
+            with self.gpu_budget.lease("video_vlm"):
+                self._load_video_vlm()
+                frames = self._sample_video_frames(video_data, max_frames=8)
+                if not frames:
+                    return []
 
-            messages = [
-                {
-                    "role": "user",
-                    "content": [
-                        {"type": "video", "video": frames, "fps": 1.0},
-                        {
-                            "type": "text",
-                            "text": "Describe the main actions and key moments in this video segment with timestamps.",
-                        },
-                    ],
-                }
-            ]
+                messages = [
+                    {
+                        "role": "user",
+                        "content": [
+                            {"type": "video", "video": frames, "fps": 1.0},
+                            {
+                                "type": "text",
+                                "text": "Describe the main actions and key moments in this video segment with timestamps.",
+                            },
+                        ],
+                    }
+                ]
 
-            text = self._video_processor.apply_chat_template(
-                messages, tokenize=False, add_generation_prompt=True
-            )
-            inputs = self._video_processor(
-                text=[text], videos=[frames], padding=True, return_tensors="pt"
-            ).to(self._video_vlm.device)
+                text = self._video_processor.apply_chat_template(
+                    messages, tokenize=False, add_generation_prompt=True
+                )
+                inputs = self._video_processor(
+                    text=[text], videos=[frames], padding=True, return_tensors="pt"
+                ).to(self._video_vlm.device)
 
-            generated_ids = self._video_vlm.generate(**inputs, max_new_tokens=256)
-            output_text = self._video_processor.batch_decode(
-                generated_ids,
-                skip_special_tokens=True,
-                clean_up_tokenization_spaces=False,
-            )[0]
+                generated_ids = self._video_vlm.generate(**inputs, max_new_tokens=256)
+                output_text = self._video_processor.batch_decode(
+                    generated_ids,
+                    skip_special_tokens=True,
+                    clean_up_tokenization_spaces=False,
+                )[0]
 
             self._log_usage(engine="transformers:Qwen3-VL-8B:temporal", units=1)
 
@@ -150,10 +155,11 @@ class VideoAnalysisMixin:
             try:
                 # Assuming this mixin is used in an adapter that also has ClipVisionMixin
                 if hasattr(self, "_load_clip_model"):
-                    self._load_clip_model()
-                    clip_model = getattr(self, "_clip_model", None)
-                    if clip_model is not None:
-                        embedding = clip_model.encode(output_text).tolist()
+                    with self.gpu_budget.lease("clip"):
+                        self._load_clip_model()
+                        clip_model = getattr(self, "_clip_model", None)
+                        if clip_model is not None:
+                            embedding = clip_model.encode(output_text).tolist()
             except Exception as e:
                 logger.warning(f"Could not generate embedding for video summary: {e}")
 
@@ -176,21 +182,88 @@ class VideoAnalysisMixin:
     ) -> List[Dict[str, Any]]:
         """Localise des actions spécifiques dans une vidéo via raisonnement par fenêtre glissante."""
         try:
-            self._load_video_vlm()
             import orjson  # noqa: E402
 
-            frames = self._sample_video_frames(video_data, max_frames=8)
-            if not frames:
-                return []
+            # Bail VRAM `video_vlm` : un seul bail pour le chargement et
+            # toutes les requêtes (le relâcher entre deux laisserait un
+            # autre modèle s'intercaler et forcerait un rechargement).
+            with self.gpu_budget.lease("video_vlm"):
+                self._load_video_vlm()
+                frames = self._sample_video_frames(video_data, max_frames=8)
+                if not frames:
+                    return []
 
-            all_found_actions = []
+                all_found_actions = []
 
-            for query in action_queries:
-                prompt = (
-                    f"Analyze this video and find the exact timestamps where the action '{query}' occurs. "
-                    "Return ONLY a JSON list of objects with 'start' (seconds), 'end' (seconds), and 'confidence' (0-1). "
-                    "Example: [{'start': 1.5, 'end': 3.2, 'confidence': 0.85}]. If not found, return []."
-                )
+                for query in action_queries:
+                    prompt = (
+                        f"Analyze this video and find the exact timestamps where the action '{query}' occurs. "
+                        "Return ONLY a JSON list of objects with 'start' (seconds), 'end' (seconds), and 'confidence' (0-1). "
+                        "Example: [{'start': 1.5, 'end': 3.2, 'confidence': 0.85}]. If not found, return []."
+                    )
+
+                    messages = [
+                        {
+                            "role": "user",
+                            "content": [
+                                {"type": "video", "video": frames, "fps": 1.0},
+                                {"type": "text", "text": prompt},
+                            ],
+                        }
+                    ]
+
+                    text = self._video_processor.apply_chat_template(
+                        messages, tokenize=False, add_generation_prompt=True
+                    )
+                    inputs = self._video_processor(
+                        text=[text],
+                        videos=[frames],
+                        padding=True,
+                        return_tensors="pt",
+                    ).to(self._video_vlm.device)
+
+                    generated_ids = self._video_vlm.generate(
+                        **inputs, max_new_tokens=128
+                    )
+                    response = self._video_processor.batch_decode(
+                        generated_ids,
+                        skip_special_tokens=True,
+                        clean_up_tokenization_spaces=False,
+                    )[0]
+
+                    self._log_usage(engine="transformers:Qwen3-VL-8B:localize", units=1)
+
+                    try:
+                        if "[" in response and "]" in response:
+                            json_str = response[
+                                response.find("[") : response.rfind("]") + 1
+                            ]
+                            localizations = orjson.loads(json_str)
+                            for loc in localizations:
+                                loc["action"] = query
+                                all_found_actions.append(loc)
+                    except Exception as e:
+                        logger.warning(
+                            f"Failed to parse VLM localization for '{query}': {e}"
+                        )
+
+            return all_found_actions
+
+        except Exception as e:
+            logger.error(f"❌ Action localization failed: {e}")
+            raise InferenceError(f"Video action localization failed: {str(e)}") from e
+
+    def generate_video_description(
+        self, video_data: bytes, prompt: str = "Décris cette vidéo d'anime."
+    ) -> str:
+        """Utilise Qwen3-VL pour décrire une vidéo."""
+        try:
+            # Bail VRAM `video_vlm` : chargement et génération sous le même bail.
+            with self.gpu_budget.lease("video_vlm"):
+                self._load_video_vlm()
+                frames = self._sample_video_frames(video_data, max_frames=8)
+                if not frames:
+                    return "Aucune frame extraite."
 
                 messages = [
                     {
@@ -209,68 +282,12 @@ class VideoAnalysisMixin:
                     text=[text], videos=[frames], padding=True, return_tensors="pt"
                 ).to(self._video_vlm.device)
 
-                generated_ids = self._video_vlm.generate(**inputs, max_new_tokens=128)
-                response = self._video_processor.batch_decode(
+                generated_ids = self._video_vlm.generate(**inputs, max_new_tokens=512)
+                output_text = self._video_processor.batch_decode(
                     generated_ids,
                     skip_special_tokens=True,
                     clean_up_tokenization_spaces=False,
                 )[0]
-
-                self._log_usage(engine="transformers:Qwen3-VL-8B:localize", units=1)
-
-                try:
-                    if "[" in response and "]" in response:
-                        json_str = response[
-                            response.find("[") : response.rfind("]") + 1
-                        ]
-                        localizations = orjson.loads(json_str)
-                        for loc in localizations:
-                            loc["action"] = query
-                            all_found_actions.append(loc)
-                except Exception as e:
-                    logger.warning(
-                        f"Failed to parse VLM localization for '{query}': {e}"
-                    )
-
-            return all_found_actions
-
-        except Exception as e:
-            logger.error(f"❌ Action localization failed: {e}")
-            raise InferenceError(f"Video action localization failed: {str(e)}") from e
-
-    def generate_video_description(
-        self, video_data: bytes, prompt: str = "Décris cette vidéo d'anime."
-    ) -> str:
-        """Utilise Qwen3-VL pour décrire une vidéo."""
-        try:
-            self._load_video_vlm()
-            frames = self._sample_video_frames(video_data, max_frames=8)
-            if not frames:
-                return "Aucune frame extraite."
-
-            messages = [
-                {
-                    "role": "user",
-                    "content": [
-                        {"type": "video", "video": frames, "fps": 1.0},
-                        {"type": "text", "text": prompt},
-                    ],
-                }
-            ]
-
-            text = self._video_processor.apply_chat_template(
-                messages, tokenize=False, add_generation_prompt=True
-            )
-            inputs = self._video_processor(
-                text=[text], videos=[frames], padding=True, return_tensors="pt"
-            ).to(self._video_vlm.device)
-
-            generated_ids = self._video_vlm.generate(**inputs, max_new_tokens=512)
-            output_text = self._video_processor.batch_decode(
-                generated_ids,
-                skip_special_tokens=True,
-                clean_up_tokenization_spaces=False,
-            )[0]
 
             self._log_usage(
                 engine="transformers:Qwen3-VL-8B:video_description", units=1

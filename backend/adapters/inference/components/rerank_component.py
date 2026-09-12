@@ -81,16 +81,19 @@ class RerankComponent(LazyLoadMixin):
                 )
 
         try:
-            # on_error="raise" normalizes a broken load to InferenceError, which
-            # this except turns into the prompt/zeros fallback chain.
-            self._lazy_load(
-                "_cross_encoder",
-                self._load_cross_encoder,
-                label="CrossEncoder",
-                on_error="raise",
-            )
-            pairs = [[query, doc] for doc in documents]
-            scores = self._cross_encoder.predict(pairs)
+            # Bail VRAM `rerank` : chargement et prédiction sous le même bail
+            # (le repli par prompt, plus bas, prend le sien dans `generate`).
+            with self._ctx.gpu_budget.lease("rerank"):
+                # on_error="raise" normalizes a broken load to InferenceError,
+                # which this except turns into the prompt/zeros fallback chain.
+                self._lazy_load(
+                    "_cross_encoder",
+                    self._load_cross_encoder,
+                    label="CrossEncoder",
+                    on_error="raise",
+                )
+                pairs = [[query, doc] for doc in documents]
+                scores = self._cross_encoder.predict(pairs)
             self._ctx.log_usage(engine="local:rerank", units=len(documents))
             return [float(score) for score in scores]
         except Exception as e:

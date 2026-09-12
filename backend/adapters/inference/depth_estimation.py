@@ -4,6 +4,7 @@ import logging  # noqa: E402
 import struct  # noqa: E402
 from typing import TYPE_CHECKING, Any, Dict  # noqa: E402
 
+from adapters.inference.gpu_budget import GpuLeaseMixin  # noqa: E402
 from core.domain.exceptions import InferenceError  # noqa: E402
 from core.utils.lazy_import import lazy_import  # noqa: E402
 
@@ -17,7 +18,7 @@ logger = logging.getLogger("animetix.inference.depth")
 DEPTH_MODEL_ID = "LiheYoung/depth-anything-small-hf"
 
 
-class DepthEstimationMixin:
+class DepthEstimationMixin(GpuLeaseMixin):
     """Provides depth estimation and 3D point cloud generation."""
 
     if TYPE_CHECKING:
@@ -41,15 +42,17 @@ class DepthEstimationMixin:
             img = Image.open(BytesIO(image_data)).convert("RGB")
 
             model_id = DEPTH_MODEL_ID
-            if getattr(self, "_depth_pipeline", None) is None:
-                logger.info(f"🏗️ Loading {model_id}...")
-                self._depth_pipeline = pipeline(
-                    "depth-estimation",
-                    model=model_id,
-                    device=0 if torch.cuda.is_available() else -1,
-                )
+            # Bail VRAM `depth` : chargement et passe avant sous le même bail.
+            with self.gpu_budget.lease("depth"):
+                if getattr(self, "_depth_pipeline", None) is None:
+                    logger.info(f"🏗️ Loading {model_id}...")
+                    self._depth_pipeline = pipeline(
+                        "depth-estimation",
+                        model=model_id,
+                        device=0 if torch.cuda.is_available() else -1,
+                    )
 
-            result = self._depth_pipeline(img)
+                result = self._depth_pipeline(img)
             depth_img = result["depth"]
 
             self._log_usage(engine=f"transformers:{model_id}", units=1)

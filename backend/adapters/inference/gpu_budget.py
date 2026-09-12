@@ -236,3 +236,25 @@ class NoopGpuBudget:
     @contextmanager
     def lease(self, capability: str) -> Iterator[None]:
         yield
+
+
+class GpuLeaseMixin:
+    """`self.gpu_budget` pour tout mixin de capacité, quel que soit l'hôte.
+
+    `UnifiedInferenceAdapter` pose le vrai bail à la construction. Un hôte qui
+    compose un mixin sans passer par lui (`DiffusersAdapter`,
+    `AudioTransformersAdapter`, `VisionTransformersAdapter`) trouve ici un
+    `NoopGpuBudget` créé à la première lecture et propre à l'instance — jamais
+    un attribut de classe : son journal est mutable et serait partagé.
+    """
+
+    @property
+    def gpu_budget(self) -> GpuBudget | NoopGpuBudget:
+        budget = self.__dict__.get("_gpu_budget")
+        if budget is None:
+            budget = self.__dict__["_gpu_budget"] = NoopGpuBudget()
+        return budget
+
+    @gpu_budget.setter
+    def gpu_budget(self, value: GpuBudget | NoopGpuBudget) -> None:
+        self.__dict__["_gpu_budget"] = value

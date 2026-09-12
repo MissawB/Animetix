@@ -191,63 +191,71 @@ class AudioMixin(LazyLoadMixin):
         self, text: str, reference_audio: bytes, language: str = "fr"
     ) -> bytes:
         """Utilise XTTS v2 pour le clonage de voix zero-shot."""
-        self._load_xtts()
-        if not self._tts_model:
-            raise InferenceError("XTTS model not loaded.")
-        try:
-            with tempfile.NamedTemporaryFile(delete=False, suffix=".wav") as tmp_ref:
-                tmp_ref.write(reference_audio)
-                tmp_ref_path = tmp_ref.name
-            with tempfile.NamedTemporaryFile(delete=False, suffix=".wav") as tmp_out:
-                tmp_out_path = tmp_out.name
+        # Bail VRAM `xtts` : chargement et synthèse sous le même bail.
+        with self.gpu_budget.lease("xtts"):
+            self._load_xtts()
+            if not self._tts_model:
+                raise InferenceError("XTTS model not loaded.")
+            try:
+                with tempfile.NamedTemporaryFile(
+                    delete=False, suffix=".wav"
+                ) as tmp_ref:
+                    tmp_ref.write(reference_audio)
+                    tmp_ref_path = tmp_ref.name
+                with tempfile.NamedTemporaryFile(
+                    delete=False, suffix=".wav"
+                ) as tmp_out:
+                    tmp_out_path = tmp_out.name
 
-            self._tts_model.tts_to_file(
-                text=text,
-                speaker_wav=tmp_ref_path,
-                language=language,
-                file_path=tmp_out_path,
-            )
+                self._tts_model.tts_to_file(
+                    text=text,
+                    speaker_wav=tmp_ref_path,
+                    language=language,
+                    file_path=tmp_out_path,
+                )
 
-            with open(tmp_out_path, "rb") as f:
-                audio_data = f.read()
+                with open(tmp_out_path, "rb") as f:
+                    audio_data = f.read()
 
-            os.unlink(tmp_ref_path)
-            os.unlink(tmp_out_path)
+                os.unlink(tmp_ref_path)
+                os.unlink(tmp_out_path)
 
-            self._log_usage(engine="transformers:xtts_v2", units=1)
-            return audio_data
-        except Exception as e:
-            logger.error(f"❌ Voice Cloning failed: {e}")
-            raise InferenceError(f"Voice cloning failed: {str(e)}") from e
+                self._log_usage(engine="transformers:xtts_v2", units=1)
+                return audio_data
+            except Exception as e:
+                logger.error(f"❌ Voice Cloning failed: {e}")
+                raise InferenceError(f"Voice cloning failed: {str(e)}") from e
 
     def generate_soundscape(
         self, video_metadata: Dict[str, Any], prompt: Optional[str] = None
     ) -> str:
         """Génère une ambiance sonore via AudioLDM."""
-        self._load_audioldm()
-        if not self._audioldm_pipeline:
-            raise InferenceError("AudioLDM pipeline not loaded.")
-        try:
-            import scipy.io.wavfile as wavfile  # noqa: E402
+        # Bail VRAM `audioldm` : chargement et génération sous le même bail.
+        with self.gpu_budget.lease("audioldm"):
+            self._load_audioldm()
+            if not self._audioldm_pipeline:
+                raise InferenceError("AudioLDM pipeline not loaded.")
+            try:
+                import scipy.io.wavfile as wavfile  # noqa: E402
 
-            actions = video_metadata.get("actions", [])
-            scene = video_metadata.get("scene", "generic environment")
-            base_prompt = f"Soundscape for {scene}, featuring {', '.join(actions) if actions else 'ambient sounds'}."
-            final_prompt = f"{prompt}. {base_prompt}" if prompt else base_prompt
+                actions = video_metadata.get("actions", [])
+                scene = video_metadata.get("scene", "generic environment")
+                base_prompt = f"Soundscape for {scene}, featuring {', '.join(actions) if actions else 'ambient sounds'}."
+                final_prompt = f"{prompt}. {base_prompt}" if prompt else base_prompt
 
-            audio_output = self._audioldm_pipeline(
-                final_prompt, num_inference_steps=10, audio_length_in_s=5.0
-            )
-            waveform = audio_output.audios[0]
+                audio_output = self._audioldm_pipeline(
+                    final_prompt, num_inference_steps=10, audio_length_in_s=5.0
+                )
+                waveform = audio_output.audios[0]
 
-            buffer = io.BytesIO()
-            wavfile.write(buffer, 16000, waveform)
+                buffer = io.BytesIO()
+                wavfile.write(buffer, 16000, waveform)
 
-            self._log_usage(engine="transformers:audioldm", units=1)
-            return f"data:audio/wav;base64,{base64.b64encode(buffer.getvalue()).decode('utf-8')}"
-        except Exception as e:
-            logger.error(f"❌ Soundscape generation failed: {e}")
-            raise InferenceError(f"Soundscape generation failed: {str(e)}") from e
+                self._log_usage(engine="transformers:audioldm", units=1)
+                return f"data:audio/wav;base64,{base64.b64encode(buffer.getvalue()).decode('utf-8')}"
+            except Exception as e:
+                logger.error(f"❌ Soundscape generation failed: {e}")
+                raise InferenceError(f"Soundscape generation failed: {str(e)}") from e
 
     def speech_to_speech(self, audio_input: bytes, system_prompt: str = "") -> bytes:
         """End-to-End Voice via the Kyutai STT -> LLM -> XTTS cascade.
@@ -264,9 +272,14 @@ class AudioMixin(LazyLoadMixin):
         if not audio_input:
             raise InferenceError("Audio input is empty")
 
-        self._load_stt()
         try:
-            transcript = self._transcribe(audio_input)
+            # Trois baux à la suite, jamais emboîtés : `stt` (chargement +
+            # transcription), puis `llm` (pris par `generate` lui-même), puis
+            # `xtts` (chargement + synthèse dans `_synthesize`). Le GPU n'a
+            # donc jamais à tenir deux modèles de la cascade en même temps.
+            with self.gpu_budget.lease("stt"):
+                self._load_stt()
+                transcript = self._transcribe(audio_input)
             try:
                 reply = self.generate(
                     prompt=transcript,
@@ -276,7 +289,8 @@ class AudioMixin(LazyLoadMixin):
                 raise InferenceError(
                     "S2S requires an LLM-capable host (no generate available)."
                 ) from e
-            audio_bytes = self._synthesize(reply)
+            with self.gpu_budget.lease("xtts"):
+                audio_bytes = self._synthesize(reply)
             self._log_usage(engine="kyutai_stt+xtts", units=1)
             return audio_bytes
         except InferenceError:
