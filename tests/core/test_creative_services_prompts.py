@@ -52,8 +52,14 @@ def test_manga_flow_uses_prompt_manager(
 
 
 def test_soundscape_uses_prompt_manager(
-    mock_engine, mock_video_service, mock_prompt_manager
+    mock_engine, mock_video_service, mock_prompt_manager, monkeypatch
 ):
+    # le service décode désormais la première image ; ce test ne teste que le prompt
+    monkeypatch.setattr(
+        "core.domain.services.creative.soundscape.first_frame_png",
+        lambda _b: b"png",
+    )
+
     service = SoundscapeGenerationService(
         inference_engine=mock_engine,
         video_service=mock_video_service,
