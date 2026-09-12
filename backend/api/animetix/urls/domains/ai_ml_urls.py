@@ -116,6 +116,11 @@ urlpatterns = [
         name="api_labs_admin_release_models",
     ),
     path(
+        "labs/admin/gpu-budget/",
+        api_views.GpuBudgetView.as_view(),
+        name="api_labs_admin_gpu_budget",
+    ),
+    path(
         "labs/availability/",
         api_views.LabsAvailabilityView.as_view(),
         name="api_labs_availability",

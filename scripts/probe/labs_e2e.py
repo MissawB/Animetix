@@ -6,9 +6,14 @@ que la réponse porte le champ que la PAGE lit, et écrit un rapport daté.
 
 Verdicts : OK | UNAVAILABLE (503 avec message : honnête) | BROKEN | SKIPPED.
 
+La VRAM est orchestrée par le bail du moteur (`GpuBudget`) : la sonde ne
+décharge plus rien entre deux lignes par défaut, et joint au rapport le journal
+du bail lu sur `labs/admin/gpu-budget/`. `--release` rétablit l'appel à
+`release-models/` après chaque ligne C, pour comparer.
+
 Usage :
   python -m scripts.probe.labs_e2e --dry-run
-  python -m scripts.probe.labs_e2e --base http://localhost:8000 [--group C] [--only manga-clean] [--no-release]
+  python -m scripts.probe.labs_e2e --base http://localhost:8000 [--group C] [--only manga-clean] [--release]
 """
 
 from __future__ import annotations
@@ -446,30 +451,29 @@ def _release(base: str, s) -> None:
         print(f"release-models: HTTP {r.status_code}")
 
 
-def _unload_ollama(model: str) -> None:
-    import requests
-
+def _gpu_budget(base: str, s) -> dict | None:
+    """Lit le journal du bail VRAM. Best-effort comme `_release` : toute erreur
+    (endpoint absent, serveur tombé, corps illisible) rend `None` et le rapport
+    le dit, sans faire perdre les résultats."""
     try:
-        requests.post(
-            "http://localhost:11434/api/generate",
-            json={"model": model, "keep_alive": 0},
-            timeout=30,
-        )
-    except Exception:
-        pass
+        r = s.get(f"{base}/api/v1/labs/admin/gpu-budget/", timeout=30)
+        if not r.ok:
+            print(f"gpu-budget: HTTP {r.status_code}")
+            return None
+        return r.json()
+    except Exception as e:
+        print(f"gpu-budget: {e}")
+        return None
 
 
-def run(
-    base, s, probes, fixtures, release: bool = True, ollama_model: str = ""
-) -> list[Result]:
+def run(base, s, probes, fixtures, release: bool = False) -> list[Result]:
+    """Lance les lignes dans l'ordre. `release` (défaut désactivé) rappelle
+    `release-models/` après chaque ligne C : le bail du moteur évince lui-même
+    ce qui ne tient pas, la sonde n'a plus à décharger entre deux lignes."""
     import time
 
     results = []
-    last_group = None
     for p in probes:
-        if p.group == "C" and last_group == "B" and ollama_model:
-            _unload_ollama(ollama_model)
-        last_group = p.group
         if any(not fixtures.get(n) for n in p.needs):
             results.append(
                 Result(
@@ -552,7 +556,40 @@ def run(
     return results
 
 
-def write_report(results: list[Result], env: dict, path: Path) -> None:
+def _lease_section(gpu_budget: dict | None) -> list[str]:
+    """Section « Journal du bail » : ce que le bail a chargé et évincé.
+
+    `None` = l'endpoint n'a pas répondu ; un journal vide = bail no-op (pas de
+    CUDA). Les deux cas sont écrits en clair plutôt qu'en tableau vide."""
+    import datetime
+
+    if gpu_budget is None:
+        return ["", "Journal du bail : indisponible (endpoint absent ou erreur)"]
+    journal = gpu_budget.get("journal") or []
+    if not journal:
+        return ["", "Journal du bail : vide (bail no-op, pas de CUDA)"]
+    lines = [
+        "",
+        "## Journal du bail",
+        "",
+        "| heure | événement | capacité | VRAM libre (Mo) |",
+        "|---|---|---|---|",
+    ]
+    for entry in journal:
+        heure = datetime.datetime.fromtimestamp(entry["t"]).strftime("%H:%M:%S")
+        free = entry.get("free_mb")
+        lines.append(
+            f"| {heure} | {entry.get('event', '-')} | {entry.get('capability', '-')} | "
+            f"{free if free is not None else '-'} |"
+        )
+    residents = gpu_budget.get("residents") or []
+    lines += ["", f"Résidents à la fin : {', '.join(residents) if residents else '-'}"]
+    return lines
+
+
+def write_report(
+    results: list[Result], env: dict, path: Path, gpu_budget: dict | None = None
+) -> None:
     import datetime
 
     lines = (
@@ -581,6 +618,7 @@ def write_report(results: list[Result], env: dict, path: Path) -> None:
             f"| {r.lab} | {r.group} | {r.verdict} | {r.status or '-'} | {r.latency_s} | "
             f"{r.bx_delta if r.bx_delta is not None else '-'} | {r.vram_peak_mb or '-'} | {r.detail} |"
         )
+    lines += _lease_section(gpu_budget)
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
@@ -675,11 +713,12 @@ def main(argv: list[str] | None = None) -> int:
 
     Mode live (défaut) : prépare un utilisateur de sonde par ORM (clé API
     développeur `ax_pro_<profile_id>_<secret>`, tier pro, solde remis à
-    100 000 Bx, `is_staff` pour `release-models/`), lance les lignes de
-    `PROBES` retenues (`--group {A,B,C}`, `--only <lab>` répétable) contre
-    `--base` (défaut `http://localhost:8000`), décharge Ollama entre les
-    groupes B et C puis les modèles HF après chaque ligne C (désactivable
-    via `--no-release`), et écrit un rapport markdown dans `--report`
+    100 000 Bx, `is_staff` pour les routes `labs/admin/`), lance les lignes
+    de `PROBES` retenues (`--group {A,B,C}`, `--only <lab>` répétable) contre
+    `--base` (défaut `http://localhost:8000`) en laissant le bail VRAM du
+    moteur charger et évincer (`--release` rappelle `release-models/` après
+    chaque ligne C, pour comparer), lit le journal du bail sur
+    `labs/admin/gpu-budget/` et écrit un rapport markdown dans `--report`
     (défaut `docs/analysis/<date>-labs-local-e2e.md`). `--user`/`--secret`
     contrôlent l'identité et la clé de la sonde ; sans `--secret`, un secret
     est généré et affiché (`secret genere : <value>`) pour pouvoir relancer.
@@ -705,9 +744,10 @@ def main(argv: list[str] | None = None) -> int:
         help="Ne lancer que ce(s) lab(s) (répétable)",
     )
     parser.add_argument(
-        "--no-release",
+        "--release",
         action="store_true",
-        help="Ne pas décharger les modèles entre les rows C",
+        help="Décharger les modèles HF après chaque ligne C (défaut : le bail "
+        "VRAM du moteur orchestre seul)",
     )
     parser.add_argument("--user", default="probe", help="Nom d'utilisateur de la sonde")
     parser.add_argument(
@@ -741,7 +781,6 @@ def main(argv: list[str] | None = None) -> int:
         return 1 if blocking else 0
 
     import datetime
-    import os
     import secrets
 
     import django
@@ -774,15 +813,8 @@ def main(argv: list[str] | None = None) -> int:
     session = requests.Session()
     session.headers["X-API-Key"] = raw_key
 
-    llm_model = os.environ.get("LLM_MODEL_NAME", "")
-    results = run(
-        args.base,
-        session,
-        probes,
-        fixtures,
-        release=not args.no_release,
-        ollama_model=llm_model,
-    )
+    results = run(args.base, session, probes, fixtures, release=args.release)
+    gpu_budget = _gpu_budget(args.base, session)
 
     report_path = (
         Path(args.report)
@@ -791,7 +823,7 @@ def main(argv: list[str] | None = None) -> int:
         / f"{datetime.date.today().isoformat()}-labs-local-e2e.md"
     )
     report_path.parent.mkdir(parents=True, exist_ok=True)
-    write_report(results, _collect_env(), report_path)
+    write_report(results, _collect_env(), report_path, gpu_budget=gpu_budget)
     print(f"rapport ecrit : {report_path}")
 
     return 1 if any(r.verdict == "BROKEN" for r in results) else 0
