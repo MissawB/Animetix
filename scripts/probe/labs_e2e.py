@@ -654,6 +654,15 @@ def _setup_django_outside_pytest() -> None:
     os.environ.setdefault("DJANGO_SETTINGS_MODULE", "animetix_project.settings")
 
 
+def select_probes(
+    probes: list[Probe], groups: list[str], only: list[str]
+) -> list[Probe]:
+    """Filtre cumulatif : les groupes demandés (tous si aucun), puis les labs
+    nommés (tous si aucun). `--group A --group B` lance A ET B."""
+    kept = [p for p in probes if not groups or p.group in groups]
+    return [p for p in kept if not only or p.lab in only]
+
+
 def main(argv: list[str] | None = None) -> int:
     """CLI de la sonde des labos.
 
@@ -683,7 +692,11 @@ def main(argv: list[str] | None = None) -> int:
         "--base", default="http://localhost:8000", help="URL du serveur local"
     )
     parser.add_argument(
-        "--group", choices=("A", "B", "C"), help="Ne lancer qu'un groupe"
+        "--group",
+        action="append",
+        default=[],
+        choices=("A", "B", "C"),
+        help="Ne lancer que ce(s) groupe(s) (répétable : --group A --group B)",
     )
     parser.add_argument(
         "--only",
@@ -750,11 +763,7 @@ def main(argv: list[str] | None = None) -> int:
 
     fixtures = ensure_fixtures(FIXTURES_DIR)
 
-    probes = PROBES
-    if args.group:
-        probes = [p for p in probes if p.group == args.group]
-    if args.only:
-        probes = [p for p in probes if p.lab in args.only]
+    probes = select_probes(PROBES, groups=args.group, only=args.only)
 
     secret = args.secret
     if secret is None:

@@ -2,7 +2,7 @@
 
 # backend/core/domain/services
 
-Couche **backend** - 94 fichiers, 15567 lignes.
+Couche **backend** - 94 fichiers, 15570 lignes.
 
 ## Fichiers
 
@@ -98,7 +98,7 @@ Couche **backend** - 94 fichiers, 15567 lignes.
 - `backend/core/domain/services/vision_quest_service.py` (46 l.)
 - `backend/core/domain/services/visual_index.py` (219 l.)
 - `backend/core/domain/services/voice_cloning_service.py` (20 l.)
-- `backend/core/domain/services/voice_ingestion_service.py` (156 l.)
+- `backend/core/domain/services/voice_ingestion_service.py` (159 l.)
 - `backend/core/domain/services/xai_service.py` (280 l.)
 
 ## Depend de

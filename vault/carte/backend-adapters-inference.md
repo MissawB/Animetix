@@ -2,7 +2,7 @@
 
 # backend/adapters/inference
 
-Couche **backend** - 39 fichiers, 8118 lignes.
+Couche **backend** - 39 fichiers, 8133 lignes.
 
 ## Fichiers
 
@@ -28,12 +28,12 @@ Couche **backend** - 39 fichiers, 8118 lignes.
 - `backend/adapters/inference/google_genai_adapter.py` (486 l.)
 - `backend/adapters/inference/google_genai_video.py` (135 l.)
 - `backend/adapters/inference/google_genai_vision.py` (305 l.)
-- `backend/adapters/inference/image_gen_mixin.py` (289 l.)
+- `backend/adapters/inference/image_gen_mixin.py` (291 l.)
 - `backend/adapters/inference/lazy_load_mixin.py` (71 l.)
 - `backend/adapters/inference/lazy_local_model_adapter.py` (44 l.)
 - `backend/adapters/inference/local_guardrail_adapter.py` (77 l.)
 - `backend/adapters/inference/local_rerank_adapter.py` (68 l.)
-- `backend/adapters/inference/local_text_adapter.py` (229 l.)
+- `backend/adapters/inference/local_text_adapter.py` (242 l.)
 - `backend/adapters/inference/manga_ocr.py` (88 l.)
 - `backend/adapters/inference/manga_ocr_adapter.py` (102 l.)
 - `backend/adapters/inference/moondream_adapter.py` (123 l.)

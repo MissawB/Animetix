@@ -2,13 +2,13 @@
 
 # backend/api/animetix/seo
 
-Couche **backend** - 8 fichiers, 1206 lignes.
+Couche **backend** - 8 fichiers, 1208 lignes.
 
 ## Fichiers
 
 - `backend/api/animetix/seo/__init__.py` (29 l.)
 - `backend/api/animetix/seo/body.py` (148 l.)
-- `backend/api/animetix/seo/content.py` (408 l.)
+- `backend/api/animetix/seo/content.py` (410 l.)
 - `backend/api/animetix/seo/media.py` (296 l.)
 - `backend/api/animetix/seo/metadata.py` (44 l.)
 - `backend/api/animetix/seo/render.py` (92 l.)

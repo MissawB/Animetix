@@ -11,6 +11,18 @@ def test_every_probe_route_resolves():
         resolve(f"/api/v1/{probe.route}")  # lève Resolver404 sinon
 
 
+def test_group_and_only_filters_are_cumulative():
+    """`--group A --group B` doit lancer A ET B : le premier jet ne gardait que
+    le dernier `--group` (mesuré : A+B demandés, B seul lancé)."""
+    from scripts.probe.labs_e2e import select_probes
+
+    ab = select_probes(PROBES, groups=["A", "B"], only=[])
+    assert {p.group for p in ab} == {"A", "B"}
+    assert select_probes(PROBES, groups=[], only=[]) == PROBES
+    seul = select_probes(PROBES, groups=["C"], only=["s2s"])
+    assert [p.lab for p in seul] == ["s2s"]
+
+
 def test_the_table_covers_the_three_groups():
     groups = {p.group for p in PROBES}
     assert groups == {"A", "B", "C"}
