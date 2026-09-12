@@ -317,3 +317,135 @@ def test_noop_budget_never_touches_anything():
     with b.lease("vlm"):
         pass
     assert b.residents() == [] and b.journal == []
+
+
+# --- Le bail du processus et son registre d'hôtes ----------------------------
+#
+# Mesuré le 2026-09-12 : FateZero tourne sur le `DiffusersAdapter` du conteneur
+# web, pas sur Unified ; avec un no-op privé par hôte, il chargeait son pipeline
+# hors bail, à côté du 7B résident, et faisait OOM. D'où UN bail par processus.
+
+
+@pytest.fixture(autouse=True)
+def _fresh_process_budget():
+    from adapters.inference.gpu_budget import reset_process_budget
+
+    reset_process_budget()
+    yield
+    reset_process_budget()
+
+
+def _cuda(monkeypatch, free_mb=6_000, total_mb=8_000):
+    monkeypatch.setattr("torch.cuda.is_available", lambda: True)
+    monkeypatch.setattr(
+        "torch.cuda.mem_get_info", lambda: (free_mb * 2**20, total_mb * 2**20)
+    )
+
+
+def test_process_budget_is_built_once_per_process(monkeypatch):
+    from adapters.inference.gpu_budget import HostRegistry, process_budget
+
+    _cuda(monkeypatch)
+    a = process_budget(model_name="qwen2.5:7b-instruct")
+    b = process_budget(model_name="qwen2.5:7b-instruct")
+    assert a is b
+    assert isinstance(a, GpuBudget)
+    assert isinstance(a.engine, HostRegistry)
+    assert a.capacity_mb == 8_000 and a._mem_free() == 6_000
+    assert a.llm is not None and a.llm.model_name == "qwen2.5:7b-instruct"
+
+
+def test_reset_process_budget_hands_out_a_new_one(monkeypatch):
+    from adapters.inference.gpu_budget import process_budget, reset_process_budget
+
+    _cuda(monkeypatch)
+    a = process_budget(model_name="qwen2.5:7b-instruct")
+    reset_process_budget()
+    assert process_budget(model_name="qwen2.5:7b-instruct") is not a
+
+
+def test_process_budget_without_cuda_is_a_noop(monkeypatch):
+    from adapters.inference.gpu_budget import process_budget
+
+    monkeypatch.setattr("torch.cuda.is_available", lambda: False)
+    assert isinstance(process_budget(model_name="qwen2.5:7b-instruct"), NoopGpuBudget)
+
+
+def test_process_budget_never_talks_to_ollama_when_built(monkeypatch):
+    """Seul `lease()` interroge /api/ps : construire le bail au démarrage du
+    processus ne doit pas réveiller (ni attendre) Ollama."""
+    from adapters.inference import gpu_budget as module
+
+    _cuda(monkeypatch)
+    request = MagicMock(side_effect=AssertionError("appel réseau à la construction"))
+    monkeypatch.setattr(module, "safe_http_request", request)
+    module.process_budget(model_name="qwen2.5:7b-instruct")
+    request.assert_not_called()
+
+
+class _Host:
+    """Un hôte minimal : `release(cap)` rend les attributs libérés."""
+
+    def __init__(self, freed):
+        self.freed = freed
+        self.calls = []
+
+    def release(self, capability):
+        self.calls.append(capability)
+        return list(self.freed)
+
+
+class DiffusersHost(_Host):
+    pass
+
+
+class VisionHost(_Host):
+    pass
+
+
+def test_registry_releases_on_every_live_host_and_names_who_freed_what():
+    from adapters.inference.gpu_budget import HostRegistry
+
+    reg = HostRegistry()
+    d, v = DiffusersHost(["_video_pipe"]), VisionHost([])
+    reg.register(d)
+    reg.register(v)
+    reg.register(d)  # idempotent : pas de double éviction
+    assert reg.release("sdxl_turbo") == ["DiffusersHost._video_pipe"]
+    assert d.calls == ["sdxl_turbo"] and v.calls == ["sdxl_turbo"]
+
+
+def test_registry_forgets_a_collected_host():
+    import gc
+
+    from adapters.inference.gpu_budget import HostRegistry
+
+    reg = HostRegistry()
+    keep = DiffusersHost(["pipe"])
+    reg.register(keep)
+    reg.register(VisionHost(["_depth_pipeline"]))  # jeté aussitôt
+    gc.collect()
+    assert reg.release("flux") == ["DiffusersHost.pipe"]
+
+
+def test_capability_costs_has_the_thirteen_keys_and_reads_the_table():
+    from adapters.inference.gpu_budget import capability_costs
+
+    costs = capability_costs("qwen2.5:7b-instruct")
+    assert set(costs) == {
+        "llm",
+        "vlm",
+        "video_vlm",
+        "flux",
+        "sdxl_turbo",
+        "xtts",
+        "audioldm",
+        "stt",
+        "ocr",
+        "depth",
+        "clip",
+        "colpali",
+        "rerank",
+    }
+    assert costs["llm"] == 5_000
+    assert all(v > 0 for v in costs.values())

@@ -4,19 +4,36 @@ Voir docs/specs/2026-09-12-gpu-lease-design.md. Une seule règle : un modèle ne
 se charge que si la table des coûts dit qu'il tient ; sinon le bail évince,
 du plus ancien au plus récent, mixins puis LLM, et attend que la VRAM soit là.
 Une capacité tenue par un bail en cours n'est jamais évincée.
+
+Le bail existe UNE fois par processus (`process_budget`) et tous les hôtes qui
+composent un mixin de capacité le partagent, par `GpuLeaseMixin.gpu_budget` :
+mesuré le 2026-09-12, FateZero tourne sur le `DiffusersAdapter` du conteneur
+web, pas sur Unified, et un no-op privé par hôte le laissait charger hors bail,
+à côté du 7B résident, jusqu'à l'OOM.
 """
 
 from __future__ import annotations
 
 import logging
+import os
 import threading
 import time
+import weakref
 from collections import OrderedDict
 from contextlib import contextmanager
 from typing import Any, Callable, Iterator, Protocol
 
 from core.domain.exceptions import InferenceError
-from core.utils.local_models import GPU_PLANNING_CEILING_MB, gpu_cost_mb
+from core.utils.local_models import (
+    DIFFUSION_QUANT,
+    GPU_PLANNING_CEILING_MB,
+    LLM_OLLAMA_MODEL,
+    LOCAL_DIFFUSION_MODEL_ID,
+    LOCAL_VIDEO_DIFFUSION_MODEL,
+    LOCAL_VIDEO_VLM_MODEL,
+    RERANKER_MODEL,
+    gpu_cost_mb,
+)
 from core.utils.security import safe_http_request
 
 logger = logging.getLogger("animetix.inference.gpu_budget")
@@ -238,23 +255,227 @@ class NoopGpuBudget:
         yield
 
 
-class GpuLeaseMixin:
-    """`self.gpu_budget` pour tout mixin de capacité, quel que soit l'hôte.
+class HostRegistry:
+    """Le moteur du bail de processus : tous les hôtes qui tiennent un modèle.
 
-    `UnifiedInferenceAdapter` pose le vrai bail à la construction. Un hôte qui
-    compose un mixin sans passer par lui (`DiffusersAdapter`,
-    `AudioTransformersAdapter`, `VisionTransformersAdapter`) trouve ici un
-    `NoopGpuBudget` créé à la première lecture et propre à l'instance — jamais
-    un attribut de classe : son journal est mutable et serait partagé.
+    Références faibles, dans l'ordre d'inscription : un adaptateur jeté sort
+    de la liste d'éviction tout seul. `register` est idempotent et bon marché
+    (l'accesseur `gpu_budget` l'appelle à chaque lecture).
     """
+
+    def __init__(self) -> None:
+        self._hosts: weakref.WeakValueDictionary[int, GpuLeaseMixin] = (
+            weakref.WeakValueDictionary()
+        )
+
+    def register(self, host: GpuLeaseMixin) -> None:
+        self._hosts[id(host)] = host
+
+    def hosts(self) -> list[GpuLeaseMixin]:
+        """Les hôtes encore vivants, du plus ancien inscrit au plus récent."""
+        return list(self._hosts.values())
+
+    def release(self, capability: str) -> list[str]:
+        """Rend la VRAM d'une capacité chez chaque hôte vivant. Chaque nom est
+        préfixé de la classe de l'hôte (`DiffusersAdapter._video_pipe`) pour
+        que le journal et `release-models/` disent qui a libéré quoi."""
+        freed: list[str] = []
+        for host in self.hosts():
+            prefix = type(host).__name__
+            freed.extend(f"{prefix}.{name}" for name in host.release(capability))
+        return freed
+
+
+def capability_costs(
+    model_name: str | None = None, diffusion_model_id: str | None = None
+) -> dict[str, int]:
+    """Coût VRAM de chaque clé de capacité, lu dans GPU_COSTS_MB avec l'id que
+    le chargeur correspondant utilise vraiment (mêmes constantes). Lève
+    KeyError si un id n'a pas de ligne : la table se corrige, on ne devine pas
+    un coût."""
+    # Imports paresseux : ces modules importent `GpuLeaseMixin` d'ici.
+    from adapters.inference.audio_mixin import (
+        AUDIOLDM_MODEL_ID,
+        STT_MODEL_ID,
+        XTTS_MODEL_ID,
+    )
+    from adapters.inference.clip_vision import COLPALI_MODEL_ID, DEFAULT_CLIP_MODEL_NAME
+    from adapters.inference.components.manga_ocr_component import MANGA_OCR_MODEL_ID
+    from adapters.inference.depth_estimation import DEPTH_MODEL_ID
+    from adapters.inference.vlm_mixin import OWLV2_MODEL_ID, SMOLVLM_MODEL_ID
+    from core.config import get_config
+
+    return {
+        "llm": gpu_cost_mb(model_name or LLM_OLLAMA_MODEL),
+        # `vlm` : description d'image (SmolVLM) et détecteur (OwlV2), tous
+        # deux chargés en dur par vlm_mixin et résidents sous la même clé :
+        # on réserve leur somme. (LOCAL_VLM_MODEL n'est lu que par
+        # qwen3_vl_adapter, pas par ce moteur.)
+        "vlm": gpu_cost_mb(SMOLVLM_MODEL_ID) + gpu_cost_mb(OWLV2_MODEL_ID),
+        "video_vlm": gpu_cost_mb(LOCAL_VIDEO_VLM_MODEL),
+        # image_gen_mixin lit `self.model_id` s'il existe, sinon le défaut.
+        "flux": gpu_cost_mb(
+            diffusion_model_id or LOCAL_DIFFUSION_MODEL_ID, quant=DIFFUSION_QUANT
+        ),
+        "sdxl_turbo": gpu_cost_mb(LOCAL_VIDEO_DIFFUSION_MODEL),
+        "xtts": gpu_cost_mb(XTTS_MODEL_ID),
+        "audioldm": gpu_cost_mb(AUDIOLDM_MODEL_ID),
+        "stt": gpu_cost_mb(STT_MODEL_ID),
+        "ocr": gpu_cost_mb(MANGA_OCR_MODEL_ID),
+        "depth": gpu_cost_mb(DEPTH_MODEL_ID),
+        "clip": gpu_cost_mb(
+            get_config().get("CLIP_MODEL_NAME", DEFAULT_CLIP_MODEL_NAME)
+        ),
+        "colpali": gpu_cost_mb(COLPALI_MODEL_ID),
+        "rerank": gpu_cost_mb(RERANKER_MODEL),
+    }
+
+
+_process_budget: GpuBudget | NoopGpuBudget | None = None
+_process_lock = threading.Lock()
+
+
+def _build_process_budget(
+    api_base: str | None, model_name: str | None
+) -> GpuBudget | NoopGpuBudget:
+    """Construit le bail depuis la VRAM réelle et GPU_COSTS_MB. Ne lève
+    jamais : un moteur sans bail vaut mieux qu'un moteur qui ne démarre pas.
+    Sans CUDA, silence : c'est le cas nominal des tests et du web CPU."""
+    try:
+        # Import paresseux : les tests patchent `torch.cuda` avant de
+        # construire le moteur, et le web n'a pas besoin de torch ici.
+        import torch  # noqa: E402
+
+        if not torch.cuda.is_available():
+            return NoopGpuBudget()
+        _, total_bytes = torch.cuda.mem_get_info()
+    except Exception as e:
+        logger.warning("gpu_budget: CUDA insondable, bail désactivé (%s)", e)
+        return NoopGpuBudget()
+    model = model_name or LLM_OLLAMA_MODEL
+    base = api_base or os.getenv("LLM_API_BASE") or "http://localhost:11434/v1"
+    try:
+        costs = capability_costs(model)
+        llm = LlmResident(base, model)
+    except KeyError as e:
+        # Sous CUDA, un modèle sans ligne dans GPU_COSTS_MB laisse le GPU
+        # sans bail : c'est une erreur de table à corriger, pas un détail.
+        logger.error("gpu_budget: bail absent, coût VRAM inconnu : %s", e)
+        return NoopGpuBudget()
+    except Exception as e:
+        logger.warning("gpu_budget: bail désactivé (%s)", e)
+        return NoopGpuBudget()
+    return GpuBudget(
+        capacity_mb=total_bytes // 2**20,
+        llm=llm,
+        engine=HostRegistry(),
+        mem_free=lambda: torch.cuda.mem_get_info()[0] // 2**20,
+        costs=costs,
+    )
+
+
+def process_budget(
+    *, api_base: str | None = None, model_name: str | None = None
+) -> GpuBudget | NoopGpuBudget:
+    """LE bail du processus, construit une fois (le premier appelant fixe
+    l'adresse d'Ollama et le modèle ; les défauts sont ceux de l'env). Ne
+    touche jamais Ollama à la construction : seul `lease()` le fait."""
+    global _process_budget
+    budget = _process_budget
+    if budget is not None:
+        return budget
+    with _process_lock:
+        if _process_budget is None:
+            _process_budget = _build_process_budget(api_base, model_name)
+        return _process_budget
+
+
+def reset_process_budget() -> None:
+    """Pour les tests : le prochain `process_budget()` reconstruit."""
+    global _process_budget
+    with _process_lock:
+        _process_budget = None
+
+
+def _empty_cuda_cache() -> None:
+    import gc
+
+    gc.collect()
+    try:
+        import torch
+
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+    except Exception:  # torch absent ou sans CUDA : rien a liberer
+        pass
+
+
+class GpuLeaseMixin:
+    """`self.gpu_budget` et `release(clé)` pour tout hôte d'un mixin de capacité.
+
+    Le bail est celui du processus (`process_budget`), quel que soit l'hôte :
+    `UnifiedInferenceAdapter` comme `DiffusersAdapter`, `AudioTransformersAdapter`
+    ou `VisionTransformersAdapter`. Chaque lecture inscrit l'hôte dans le
+    registre du bail, pour qu'une éviction sache le trouver. Le setter reste
+    (tests, remplacement explicite) et est propre à l'instance.
+    """
+
+    # Attributs de modeles charges par les mixins, groupes par clé de capacité
+    # du bail VRAM : `release(clé)` remet a None ceux de la clé. Un mixin qui
+    # ajoute un modele doit l'ajouter ici, sous sa capacité : cette table est
+    # volontairement exhaustive et explicite (pas de reflection sur tous les
+    # attributs). `ocr` et `rerank` vivent dans des composants de Unified
+    # (`_manga_ocr._pipeline`, `_rerank`) et y sont traites a part.
+    MODEL_ATTRS_BY_CAPABILITY: dict[str, tuple[str, ...]] = {
+        # VLM image (SmolVLM, vlm_mixin) + détecteur ; le VLM vidéo
+        # (video_analysis) est un autre modèle, donc une autre clé.
+        "vlm": ("_vlm_model", "_vlm_processor", "_detector_pipeline"),
+        "video_vlm": ("_video_vlm", "_video_processor"),
+        "flux": ("pipe", "_img2img_pipe", "_inpaint_pipe"),
+        "sdxl_turbo": ("_video_pipe",),
+        "xtts": ("_tts_model",),
+        "audioldm": ("_audioldm_pipeline",),
+        "stt": ("_stt_model", "_stt_processor"),
+        "depth": ("_depth_pipeline",),
+        "clip": ("_clip_model",),
+        "colpali": ("_colpali_model", "_colpali_processor"),
+    }
+    MODEL_ATTRS: tuple[str, ...] = tuple(
+        attr for attrs in MODEL_ATTRS_BY_CAPABILITY.values() for attr in attrs
+    )
 
     @property
     def gpu_budget(self) -> GpuBudget | NoopGpuBudget:
         budget = self.__dict__.get("_gpu_budget")
         if budget is None:
-            budget = self.__dict__["_gpu_budget"] = NoopGpuBudget()
+            budget = process_budget()
+            self._register_with(budget)
         return budget
 
     @gpu_budget.setter
     def gpu_budget(self, value: GpuBudget | NoopGpuBudget) -> None:
         self.__dict__["_gpu_budget"] = value
+
+    def _register_with(self, budget: GpuBudget | NoopGpuBudget) -> None:
+        """S'inscrit comme hôte du bail (no-op sans bail réel)."""
+        if isinstance(budget, GpuBudget) and isinstance(budget.engine, HostRegistry):
+            budget.engine.register(self)
+
+    def _drop_capability(self, capability: str) -> list[str]:
+        """Remet a None les modeles d'UNE capacite, sans vider le cache CUDA
+        (l'appelant le fait une fois). Rend les attributs vraiment liberes."""
+        freed: list[str] = []
+        for attr in self.MODEL_ATTRS_BY_CAPABILITY.get(capability, ()):
+            if getattr(self, attr, None) is not None:
+                setattr(self, attr, None)
+                freed.append(attr)
+        return freed
+
+    def release(self, capability: str) -> list[str]:
+        """Rend la VRAM d'une capacite (ce que le bail appelle pour evincer un
+        resident). Une cle inconnue ne libere rien et ne leve pas : le bail
+        n'evince que ce qu'il a vu se charger."""
+        freed = self._drop_capability(capability)
+        if freed:
+            _empty_cuda_cache()
+        return freed

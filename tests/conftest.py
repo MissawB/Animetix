@@ -204,6 +204,30 @@ def _cleanup_module_pollution():
 
 
 @pytest.fixture(autouse=True)
+def _fresh_gpu_process_budget():
+    """Le bail VRAM est UN cache de module par processus
+    (``adapters.inference.gpu_budget.process_budget``) : le premier adaptateur
+    construit fixe le modèle et le coût pour tous les suivants. Sur un poste
+    avec CUDA, un test qui construit ``UnifiedInferenceAdapter()`` avec le
+    modèle de l'env (27B, 17 700 Mo) laisserait alors un bail qui refuse
+    ``lease("llm")`` à tous les tests d'après, dont ceux qui, avec un nom de
+    modèle factice, comptaient sur un no-op (mesuré le 2026-09-12 sur
+    ``tests/adapters/test_unified_inference_adapter.py``, 14 échecs en suite,
+    0 seul). Remise à zéro avant et après chaque test, SANS importer le module
+    (un import ici le ferait purger par ``_cleanup_module_pollution`` et
+    dupliquerait ``GpuLeaseMixin``)."""
+
+    def _reset():
+        module = sys.modules.get("adapters.inference.gpu_budget")
+        if module is not None:
+            module.reset_process_budget()
+
+    _reset()
+    yield
+    _reset()
+
+
+@pytest.fixture(autouse=True)
 def _clear_throttle_cache():
     """Clear the Django cache before each test.
 

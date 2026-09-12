@@ -1,8 +1,12 @@
 import logging
 from typing import Any, Callable, Literal
 
-from adapters.inference.gpu_budget import GpuLeaseMixin
+# `_empty_cuda_cache` vit dans gpu_budget.py (le `release` générique du mixin
+# en a besoin sans cycle d'import) ; il reste importable d'ici.
+from adapters.inference.gpu_budget import GpuLeaseMixin, _empty_cuda_cache
 from core.domain.exceptions import InferenceError
+
+__all__ = ["LazyLoadMixin", "_empty_cuda_cache"]
 
 logger = logging.getLogger("animetix.inference.lazy_load")
 
@@ -57,16 +61,3 @@ class LazyLoadMixin(GpuLeaseMixin):
                 freed.append(attr)
         _empty_cuda_cache()
         return freed
-
-
-def _empty_cuda_cache() -> None:
-    import gc
-
-    gc.collect()
-    try:
-        import torch
-
-        if torch.cuda.is_available():
-            torch.cuda.empty_cache()
-    except Exception:  # torch absent ou sans CUDA : rien a liberer
-        pass

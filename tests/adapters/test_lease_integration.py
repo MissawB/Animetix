@@ -132,6 +132,16 @@ def _no_real_sleep():
         yield
 
 
+@pytest.fixture(autouse=True)
+def _fresh_process_budget():
+    """Le bail est un cache de module : chaque test repart d'un processus vierge."""
+    from adapters.inference.gpu_budget import reset_process_budget
+
+    reset_process_budget()
+    yield
+    reset_process_budget()
+
+
 @pytest.fixture
 def engine() -> tuple[UnifiedInferenceAdapter, list[str]]:
     # Un modèle qui a sa ligne dans GPU_COSTS_MB : sur un poste avec CUDA, le
@@ -604,22 +614,69 @@ def test_unified_hands_its_own_budget_to_its_components():
     assert e._manga_ocr._ctx.gpu_budget is e.gpu_budget
 
 
-def test_a_mixin_host_without_unified_gets_a_private_noop_budget():
+def test_every_mixin_host_shares_the_process_budget():
     """`DiffusersAdapter` et `VisionTransformersAdapter` composent les mixins
     sans passer par `UnifiedInferenceAdapter` : leurs `with
-    self.gpu_budget.lease(...)` doivent trouver un no-op propre à l'instance,
-    et le vrai bail doit pouvoir le remplacer."""
+    self.gpu_budget.lease(...)` doivent trouver LE bail du processus (mesuré
+    le 2026-09-12 : avec un no-op privé, FateZero chargeait son pipeline hors
+    bail à côté du 7B résident, et faisait OOM). Le setter reste, pour les
+    tests et les remplacements explicites."""
     from adapters.inference.diffusers_adapter import DiffusersAdapter
-    from adapters.inference.gpu_budget import NoopGpuBudget
+    from adapters.inference.gpu_budget import process_budget
     from adapters.inference.vision_transformers_adapter import (
         VisionTransformersAdapter,
     )
 
     d1, d2, v = DiffusersAdapter(), DiffusersAdapter(), VisionTransformersAdapter()
-    assert isinstance(d1.gpu_budget, NoopGpuBudget)
-    assert isinstance(v.gpu_budget, NoopGpuBudget)
-    assert d1.gpu_budget is d1.gpu_budget  # stable sur l'instance
-    assert d1.gpu_budget is not d2.gpu_budget
+    assert d1.gpu_budget is process_budget()
+    assert d1.gpu_budget is d2.gpu_budget is v.gpu_budget
     fake = FakeBudget([])
     d1.gpu_budget = fake  # type: ignore[assignment]
     assert d1.gpu_budget is fake
+    assert d2.gpu_budget is process_budget()  # l'override est propre à d1
+
+
+def _diffusers_host():
+    """Construit comme dans test_adapter_health_check.py : sans __init__, donc
+    sans risque de charger un modèle."""
+    from adapters.inference.diffusers_adapter import DiffusersAdapter
+
+    d = object.__new__(DiffusersAdapter)
+    d.model_id = "black-forest-labs/FLUX.1-schnell"
+    d.pipe = d._img2img_pipe = d._inpaint_pipe = d._video_pipe = None
+    return d
+
+
+def test_diffusers_and_unified_share_one_real_budget_under_cuda(monkeypatch):
+    """Sur le poste, le web est le processus GPU : le Diffusers du conteneur
+    et Unified doivent tenir le MÊME bail, et le bail doit savoir évincer le
+    pipeline vidéo là où il vit (chez Diffusers), en disant qui l'a rendu."""
+    from adapters.inference.gpu_budget import GpuBudget, HostRegistry
+
+    monkeypatch.setattr("torch.cuda.is_available", lambda: True)
+    monkeypatch.setattr(
+        "torch.cuda.mem_get_info", lambda: (6_000 * 2**20, 8_000 * 2**20)
+    )
+    d = _diffusers_host()
+    e = UnifiedInferenceAdapter(
+        api_base="http://llm:8000/v1", model_name="qwen2.5:7b-instruct"
+    )
+    budget = e.gpu_budget
+    assert isinstance(budget, GpuBudget)
+    assert d.gpu_budget is budget
+    assert isinstance(budget.engine, HostRegistry)
+
+    d._video_pipe = MagicMock()
+    assert budget.engine.release("sdxl_turbo") == ["DiffusersAdapter._video_pipe"]
+    assert d._video_pipe is None
+    assert budget.engine.release("sdxl_turbo") == []  # plus rien nulle part
+
+
+def test_a_mixin_host_releases_its_own_capability_attributes():
+    """`release(clé)` est générique : un hôte hors Unified rend ses modèles
+    par la même table `MODEL_ATTRS_BY_CAPABILITY`."""
+    d = _diffusers_host()
+    d.pipe, d._video_pipe = MagicMock(), MagicMock()
+    assert d.release("flux") == ["pipe"]
+    assert d.pipe is None and d._video_pipe is not None
+    assert d.release("inconnue") == []

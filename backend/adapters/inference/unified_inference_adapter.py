@@ -7,35 +7,28 @@ from io import BytesIO
 from typing import Any, Dict, List, Optional
 
 import httpx
-from adapters.inference.audio_mixin import (
-    AUDIOLDM_MODEL_ID,
-    STT_MODEL_ID,
-    XTTS_MODEL_ID,
-    AudioMixin,
-)
+from adapters.inference.audio_mixin import AudioMixin
 
 # Focused Mixin imports
 from adapters.inference.ccip_vision import CcipVisionMixin
-from adapters.inference.clip_vision import (
-    COLPALI_MODEL_ID,
-    DEFAULT_CLIP_MODEL_NAME,
-    ClipVisionMixin,
-)
+from adapters.inference.clip_vision import ClipVisionMixin
 from adapters.inference.components.context import InferenceComponentContext
 from adapters.inference.components.json_extraction import extract_json_object
-from adapters.inference.components.manga_ocr_component import (
-    MANGA_OCR_MODEL_ID,
-    MangaOcrComponent,
-)
+from adapters.inference.components.manga_ocr_component import MangaOcrComponent
 from adapters.inference.components.rerank_component import RerankComponent
-from adapters.inference.depth_estimation import DEPTH_MODEL_ID, DepthEstimationMixin
-from adapters.inference.gpu_budget import GpuBudget, LlmResident, NoopGpuBudget
+from adapters.inference.depth_estimation import DepthEstimationMixin
+from adapters.inference.gpu_budget import (
+    GpuBudget,
+    GpuLeaseMixin,
+    NoopGpuBudget,
+    capability_costs,
+    process_budget,
+)
 from adapters.inference.image_gen_mixin import ImageGenMixin
 from adapters.inference.lazy_load_mixin import LazyLoadMixin, _empty_cuda_cache
 from adapters.inference.reachability_health_mixin import ReachabilityHealthCheckMixin
 from adapters.inference.video_analysis import VideoAnalysisMixin
-from adapters.inference.vlm_mixin import OWLV2_MODEL_ID, SMOLVLM_MODEL_ID, VlmMixin
-from core.config import get_config
+from adapters.inference.vlm_mixin import VlmMixin
 from core.domain.entities.ai_schemas import (
     InferenceMetadata,
     InferenceResponse,
@@ -44,15 +37,7 @@ from core.domain.entities.ai_schemas import (
 from core.domain.exceptions import ConfigurationError, InferenceError
 from core.ports.inference_port import InferencePort
 from core.utils.inference_config import check_unified_config
-from core.utils.local_models import (
-    DIFFUSION_QUANT,
-    LLM_OLLAMA_MODEL,
-    LOCAL_DIFFUSION_MODEL_ID,
-    LOCAL_VIDEO_DIFFUSION_MODEL,
-    LOCAL_VIDEO_VLM_MODEL,
-    RERANKER_MODEL,
-    gpu_cost_mb,
-)
+from core.utils.local_models import LLM_OLLAMA_MODEL
 from core.utils.security import is_safe_url, safe_http_request
 from PIL import Image
 from pydantic import BaseModel
@@ -76,33 +61,15 @@ class UnifiedInferenceAdapter(
     Composes specialized mixins for vision, audio, and image generation as local fallbacks.
     """
 
-    # Attributs de modeles charges par les mixins, groupes par clé de capacité
-    # du bail VRAM (gpu_budget.py) : `release(clé)` remet a None ceux de la clé.
-    # Un mixin qui ajoute un modele doit l'ajouter ici, sous sa capacité :
-    # cette table est volontairement exhaustive et explicite (pas de reflection
-    # sur tous les attributs). `ocr` et `rerank` vivent dans des composants
-    # (`_manga_ocr._pipeline`, `_rerank`) et sont traites a part par `release`.
-    MODEL_ATTRS_BY_CAPABILITY: dict[str, tuple[str, ...]] = {
-        # VLM image (SmolVLM, vlm_mixin) + détecteur ; le VLM vidéo
-        # (video_analysis) est un autre modèle, donc une autre clé.
-        "vlm": ("_vlm_model", "_vlm_processor", "_detector_pipeline"),
-        "video_vlm": ("_video_vlm", "_video_processor"),
-        "flux": ("pipe", "_img2img_pipe", "_inpaint_pipe"),
-        "sdxl_turbo": ("_video_pipe",),
-        "xtts": ("_tts_model",),
-        "audioldm": ("_audioldm_pipeline",),
-        "stt": ("_stt_model", "_stt_processor"),
-        "depth": ("_depth_pipeline",),
-        "clip": ("_clip_model",),
-        "colpali": ("_colpali_model", "_colpali_processor"),
-    }
-    MODEL_ATTRS: tuple[str, ...] = tuple(
-        attr for attrs in MODEL_ATTRS_BY_CAPABILITY.values() for attr in attrs
-    )
+    # La table des attributs par capacité (`MODEL_ATTRS_BY_CAPABILITY`,
+    # `MODEL_ATTRS`) et le `release(clé)` générique vivent sur `GpuLeaseMixin`
+    # (gpu_budget.py) : tout hôte d'un mixin les partage. Ici ne restent que
+    # les clés portées par des composants (`ocr`, `rerank`).
+    #
     # Toutes les clés que `release` sait libérer (`llm` n'en fait pas partie :
     # Ollama se décharge par LlmResident.unload, pas par le moteur).
     RELEASABLE_CAPABILITIES: tuple[str, ...] = (
-        *MODEL_ATTRS_BY_CAPABILITY,
+        *GpuLeaseMixin.MODEL_ATTRS_BY_CAPABILITY,
         "ocr",
         "rerank",
     )
@@ -160,69 +127,18 @@ class UnifiedInferenceAdapter(
         )
 
     def _build_gpu_budget(self) -> GpuBudget | NoopGpuBudget:
-        """Construit le bail depuis la VRAM réelle et GPU_COSTS_MB. Ne lève
-        jamais : un moteur sans bail vaut mieux qu'un moteur qui ne démarre pas.
-        Sans CUDA, silence : c'est le cas nominal des tests et du web."""
-        try:
-            # Import paresseux : les tests patchent `torch.cuda` avant de
-            # construire le moteur, et le web n'a pas besoin de torch ici.
-            import torch  # noqa: E402
-
-            if not torch.cuda.is_available():
-                return NoopGpuBudget()
-            _, total_bytes = torch.cuda.mem_get_info()
-        except Exception as e:
-            logger.warning("gpu_budget: CUDA insondable, bail désactivé (%s)", e)
-            return NoopGpuBudget()
-        try:
-            costs = self._capability_costs()
-            llm = LlmResident(self.api_base, self.model_name)
-        except KeyError as e:
-            # Sous CUDA, un modèle sans ligne dans GPU_COSTS_MB laisse le GPU
-            # sans bail : c'est une erreur de table à corriger, pas un détail.
-            logger.error("gpu_budget: bail absent, coût VRAM inconnu : %s", e)
-            return NoopGpuBudget()
-        except Exception as e:
-            logger.warning("gpu_budget: bail désactivé (%s)", e)
-            return NoopGpuBudget()
-        return GpuBudget(
-            capacity_mb=total_bytes // 2**20,
-            llm=llm,
-            engine=self,
-            mem_free=lambda: torch.cuda.mem_get_info()[0] // 2**20,
-            costs=costs,
-        )
+        """LE bail du processus (gpu_budget.process_budget), partagé avec tout
+        hôte d'un mixin ; ce moteur s'y inscrit pour que l'éviction sache
+        trouver ses modèles. Ne lève jamais (un moteur sans bail vaut mieux
+        qu'un moteur qui ne démarre pas) ; sans CUDA, no-op strict."""
+        budget = process_budget(api_base=self.api_base, model_name=self.model_name)
+        self._register_with(budget)
+        return budget
 
     def _capability_costs(self) -> dict[str, int]:
-        """Coût VRAM de chaque clé de capacité, lu dans GPU_COSTS_MB avec l'id
-        que le chargeur correspondant utilise vraiment (mêmes constantes).
-        Lève KeyError si un id n'a pas de ligne : la table se corrige, on ne
-        devine pas un coût."""
-        return {
-            "llm": gpu_cost_mb(self.model_name),
-            # `vlm` : description d'image (SmolVLM) et détecteur (OwlV2), tous
-            # deux chargés en dur par vlm_mixin et résidents sous la même clé :
-            # on réserve leur somme. (LOCAL_VLM_MODEL n'est lu que par
-            # qwen3_vl_adapter, pas par ce moteur.)
-            "vlm": gpu_cost_mb(SMOLVLM_MODEL_ID) + gpu_cost_mb(OWLV2_MODEL_ID),
-            "video_vlm": gpu_cost_mb(LOCAL_VIDEO_VLM_MODEL),
-            # image_gen_mixin lit `self.model_id` s'il existe, sinon le défaut.
-            "flux": gpu_cost_mb(
-                getattr(self, "model_id", LOCAL_DIFFUSION_MODEL_ID),
-                quant=DIFFUSION_QUANT,
-            ),
-            "sdxl_turbo": gpu_cost_mb(LOCAL_VIDEO_DIFFUSION_MODEL),
-            "xtts": gpu_cost_mb(XTTS_MODEL_ID),
-            "audioldm": gpu_cost_mb(AUDIOLDM_MODEL_ID),
-            "stt": gpu_cost_mb(STT_MODEL_ID),
-            "ocr": gpu_cost_mb(MANGA_OCR_MODEL_ID),
-            "depth": gpu_cost_mb(DEPTH_MODEL_ID),
-            "clip": gpu_cost_mb(
-                get_config().get("CLIP_MODEL_NAME", DEFAULT_CLIP_MODEL_NAME)
-            ),
-            "colpali": gpu_cost_mb(COLPALI_MODEL_ID),
-            "rerank": gpu_cost_mb(RERANKER_MODEL),
-        }
+        """Alias fin de `gpu_budget.capability_costs` avec les ids de ce moteur
+        (image_gen_mixin lit `self.model_id` s'il existe, sinon le défaut)."""
+        return capability_costs(self.model_name, getattr(self, "model_id", None))
 
     def rerank_documents(self, query: str, documents: List[str]) -> List[float]:
         return self._rerank.rerank_documents(query, documents)
@@ -287,13 +203,10 @@ class UnifiedInferenceAdapter(
         return {"image_url_or_b64": image_b64, "bubbles": bubbles}
 
     def _drop_capability(self, capability: str) -> list[str]:
-        """Remet a None les modeles d'UNE capacite, sans vider le cache CUDA
-        (l'appelant le fait une fois). Rend les attributs vraiment liberes."""
-        freed: list[str] = []
-        for attr in self.MODEL_ATTRS_BY_CAPABILITY.get(capability, ()):
-            if getattr(self, attr, None) is not None:
-                setattr(self, attr, None)
-                freed.append(attr)
+        """Le chemin générique du mixin (table `MODEL_ATTRS_BY_CAPABILITY`),
+        plus les deux clés portées par des composants. Sans vider le cache
+        CUDA : `release` (hérité) et `release_models` le font une fois."""
+        freed = super()._drop_capability(capability)
         if capability == "ocr":
             ocr = getattr(self, "_manga_ocr", None)
             if ocr is not None and getattr(ocr, "_pipeline", None) is not None:
@@ -306,14 +219,6 @@ class UnifiedInferenceAdapter(
             rerank = getattr(self, "_rerank", None)
             if isinstance(rerank, LazyLoadMixin):
                 freed.extend(f"_rerank.{attr}" for attr in rerank.release_models())
-        return freed
-
-    def release(self, capability: str) -> list[str]:
-        """Rend la VRAM d'une capacite (ce que le bail appelle pour evincer un
-        resident). Une cle inconnue ne libere rien et ne leve pas : le bail
-        n'evince que ce qu'il a vu se charger."""
-        freed = self._drop_capability(capability)
-        _empty_cuda_cache()
         return freed
 
     def release_models(self) -> list[str]:

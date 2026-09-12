@@ -10,8 +10,23 @@ liste triée. Le bail lui-même se construit dans `__init__` depuis `torch.cuda`
 import logging
 from unittest.mock import MagicMock
 
-from adapters.inference.gpu_budget import GpuBudget, NoopGpuBudget
+import pytest
+from adapters.inference.gpu_budget import (
+    GpuBudget,
+    GpuLeaseMixin,
+    NoopGpuBudget,
+    reset_process_budget,
+)
 from adapters.inference.unified_inference_adapter import UnifiedInferenceAdapter
+
+
+@pytest.fixture(autouse=True)
+def _fresh_process_budget():
+    """Le bail est un cache de module : chaque test repart d'un processus vierge."""
+    reset_process_budget()
+    yield
+    reset_process_budget()
+
 
 CAPABILITY_KEYS = {
     "llm",
@@ -105,6 +120,42 @@ def test_release_models_still_frees_everything(monkeypatch):
         ["_manga_ocr._pipeline", "_tts_model", "_video_pipe", "_vlm_model"]
     )
     assert e.release_models() == []  # idempotent
+
+
+def test_release_models_goes_through_the_generic_mixin_path(monkeypatch):
+    """La table des attributs et sa lecture vivent sur `GpuLeaseMixin` (tout
+    hôte les partage) : Unified ne garde que ses cas `ocr` et `rerank`.
+    `release_models()` doit donc passer par le chemin générique pour chaque
+    clé, avec les mêmes attentes qu'avant."""
+    e = _engine(monkeypatch)
+    seen: list[str] = []
+    generic = GpuLeaseMixin._drop_capability
+
+    def _spy(self, capability):
+        seen.append(capability)
+        return generic(self, capability)
+
+    monkeypatch.setattr(GpuLeaseMixin, "_drop_capability", _spy)
+    e._vlm_model, e._video_pipe = MagicMock(), MagicMock()
+    e._manga_ocr._pipeline = MagicMock()
+    assert e.release_models() == ["_manga_ocr._pipeline", "_video_pipe", "_vlm_model"]
+    assert set(seen) >= set(GpuLeaseMixin.MODEL_ATTRS_BY_CAPABILITY)
+    # La table n'est plus redéfinie sur Unified : une seule source pour tous.
+    assert "MODEL_ATTRS_BY_CAPABILITY" not in vars(UnifiedInferenceAdapter)
+
+
+def test_unified_registers_itself_in_the_process_budget(monkeypatch):
+    """Le bail du processus évince via son registre d'hôtes : Unified doit
+    s'y inscrire à la construction, sinon ses modèles sont invisibles."""
+    monkeypatch.setattr("torch.cuda.is_available", lambda: True)
+    monkeypatch.setattr(
+        "torch.cuda.mem_get_info", lambda: (6_000 * 2**20, 8_000 * 2**20)
+    )
+    e = _engine(monkeypatch)
+    e._tts_model = MagicMock()
+    assert isinstance(e.gpu_budget, GpuBudget)
+    assert e.gpu_budget.engine.release("xtts") == ["UnifiedInferenceAdapter._tts_model"]
+    assert e._tts_model is None
 
 
 def test_without_cuda_the_budget_is_a_noop(monkeypatch):
