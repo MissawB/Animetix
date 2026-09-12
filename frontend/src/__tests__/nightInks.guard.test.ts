@@ -217,7 +217,6 @@ const FROZEN: Record<string, number> = {
   'pages/social/OfflineSyncPage.tsx': 1,
   'pages/social/SocialDashboard.tsx': 1,
   'pages/social/SocialHubPage.tsx': 1,
-  'pages/utils/ArchetypeGuidePage.tsx': 1,
   'pages/utils/CustomConfigPage.tsx': 3,
   'pages/utils/DailyChallengePage.tsx': 1,
 };
