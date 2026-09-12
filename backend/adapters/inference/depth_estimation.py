@@ -34,16 +34,17 @@ class DepthEstimationMixin(GpuLeaseMixin):
 
     def estimate_depth(self, image_data: bytes) -> bytes:
         """Estime la profondeur d'une image en utilisant Depth-Anything."""
-        try:
-            from io import BytesIO  # noqa: E402
+        # Bail VRAM `depth` : chargement et passe avant sous le même bail ; le
+        # `with` enveloppe le `try` pour qu'un refus du bail remonte tel quel.
+        with self.gpu_budget.lease("depth"):
+            try:
+                from io import BytesIO  # noqa: E402
 
-            from PIL import Image  # noqa: E402
+                from PIL import Image  # noqa: E402
 
-            img = Image.open(BytesIO(image_data)).convert("RGB")
+                img = Image.open(BytesIO(image_data)).convert("RGB")
 
-            model_id = DEPTH_MODEL_ID
-            # Bail VRAM `depth` : chargement et passe avant sous le même bail.
-            with self.gpu_budget.lease("depth"):
+                model_id = DEPTH_MODEL_ID
                 if getattr(self, "_depth_pipeline", None) is None:
                     logger.info(f"🏗️ Loading {model_id}...")
                     self._depth_pipeline = pipeline(
@@ -53,16 +54,16 @@ class DepthEstimationMixin(GpuLeaseMixin):
                     )
 
                 result = self._depth_pipeline(img)
-            depth_img = result["depth"]
+                depth_img = result["depth"]
 
-            self._log_usage(engine=f"transformers:{model_id}", units=1)
+                self._log_usage(engine=f"transformers:{model_id}", units=1)
 
-            buf = BytesIO()
-            depth_img.save(buf, format="PNG")
-            return buf.getvalue()
-        except Exception as e:
-            logger.error(f"❌ Depth estimation failed: {e}")
-            raise InferenceError(f"Depth estimation failed: {str(e)}") from e
+                buf = BytesIO()
+                depth_img.save(buf, format="PNG")
+                return buf.getvalue()
+            except Exception as e:
+                logger.error(f"❌ Depth estimation failed: {e}")
+                raise InferenceError(f"Depth estimation failed: {str(e)}") from e
 
     def generate_3d_scene(
         self, image_data: bytes, depth_map: bytes, mode: str = "point_cloud"

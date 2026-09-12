@@ -23,6 +23,7 @@ from unittest.mock import MagicMock, patch
 
 import httpx
 import pytest
+from adapters.inference.gpu_budget import GpuBudgetError
 from adapters.inference.unified_inference_adapter import UnifiedInferenceAdapter
 from PIL import Image
 from pydantic import BaseModel
@@ -492,6 +493,39 @@ def test_each_capability_loads_and_runs_under_its_lease(
     call()
     assert_wrapped(events, capability)
     assert e.gpu_budget.calls == [capability]  # type: ignore[union-attr]
+
+
+class RefusingBudget(FakeBudget):
+    """Un bail qui refuse à l'entrée (coût trop grand, verrou dépassé...)."""
+
+    @contextmanager
+    def lease(self, capability: str) -> Iterator[None]:
+        self.calls.append(capability)
+        raise GpuBudgetError(f"{capability} : refus")
+        yield  # pragma: no cover - jamais atteint, mais rend la fonction générateur
+
+
+def _arrange_get_video_temporal_embeddings(e, events, monkeypatch):
+    return _arrange_video_vlm(e, events, monkeypatch, "get_video_temporal_embeddings")
+
+
+@pytest.mark.parametrize(
+    ("method", "capability"),
+    CAPABILITY_TABLE + [("get_video_temporal_embeddings", "video_vlm")],
+)
+def test_a_lease_refusal_surfaces_as_gpu_budget_error(
+    cap_engine, monkeypatch, method: str, capability: str
+):
+    """Un refus du bail est un 503 « GPU occupé » (`handle_brain_errors` ne le
+    reconnaît que sous son type) : il doit traverser les `except Exception` des
+    mixins tel quel — ni ré-enveloppé en `InferenceError` (500), ni avalé en
+    faux résultat (200 avec un zéro, un « status: error », un repli)."""
+    e, events = cap_engine
+    _install_fake_budget(e, RefusingBudget(events))
+    call = globals()[f"_arrange_{method}"](e, events, monkeypatch)
+    with pytest.raises(GpuBudgetError):
+        call()
+    assert "model" not in events, events  # refusé = rien n'a tourné
 
 
 def test_video_temporal_embeddings_lease_the_vlm_then_clip_in_sequence(

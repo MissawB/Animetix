@@ -3,7 +3,7 @@
 import logging  # noqa: E402
 from typing import TYPE_CHECKING, Any, Dict, List  # noqa: E402
 
-from adapters.inference.gpu_budget import GpuLeaseMixin  # noqa: E402
+from adapters.inference.gpu_budget import GpuBudgetError, GpuLeaseMixin  # noqa: E402
 from core.domain.exceptions import InferenceError  # noqa: E402
 from core.utils.lazy_import import lazy_import  # noqa: E402
 from core.utils.model_registry import (  # noqa: E402
@@ -111,11 +111,12 @@ class VideoAnalysisMixin(GpuLeaseMixin):
 
     def get_video_temporal_embeddings(self, video_data: bytes) -> List[Dict[str, Any]]:
         """Analyse temporelle profonde via Qwen3-VL."""
-        try:
-            # Bail VRAM `video_vlm` : chargement et génération sous le même
-            # bail, refermé avant celui de CLIP plus bas (jamais emboîtés :
-            # le GPU n'a pas à tenir les deux modèles pour un seul appel).
-            with self.gpu_budget.lease("video_vlm"):
+        # Bail VRAM `video_vlm` : chargement et génération sous le même bail,
+        # refermé avant celui de CLIP plus bas (jamais emboîtés : le GPU n'a
+        # pas à tenir les deux modèles pour un seul appel). Le `with` enveloppe
+        # le `try` : un refus du bail remonte tel quel (503), pas en 500.
+        with self.gpu_budget.lease("video_vlm"):
+            try:
                 self._load_video_vlm()
                 frames = self._sample_video_frames(video_data, max_frames=8)
                 if not frames:
@@ -147,47 +148,49 @@ class VideoAnalysisMixin(GpuLeaseMixin):
                     skip_special_tokens=True,
                     clean_up_tokenization_spaces=False,
                 )[0]
-
-            self._log_usage(engine="transformers:Qwen3-VL-8B:temporal", units=1)
-
-            # --- Extract Text Embedding for RAG ---
-            embedding = []
-            try:
-                # Assuming this mixin is used in an adapter that also has ClipVisionMixin
-                if hasattr(self, "_load_clip_model"):
-                    with self.gpu_budget.lease("clip"):
-                        self._load_clip_model()
-                        clip_model = getattr(self, "_clip_model", None)
-                        if clip_model is not None:
-                            embedding = clip_model.encode(output_text).tolist()
             except Exception as e:
-                logger.warning(f"Could not generate embedding for video summary: {e}")
+                logger.error(f"❌ Video temporal analysis failed: {e}")
+                raise InferenceError(f"Video reasoning failed: {str(e)}") from e
 
-            return [
-                {
-                    "start": 0,
-                    "end": -1,
-                    "summary": output_text,
-                    "confidence": 0.9,
-                    "embedding": embedding,
-                }
-            ]
+        self._log_usage(engine="transformers:Qwen3-VL-8B:temporal", units=1)
 
+        # --- Extract Text Embedding for RAG ---
+        embedding = []
+        try:
+            # Assuming this mixin is used in an adapter that also has ClipVisionMixin
+            if hasattr(self, "_load_clip_model"):
+                with self.gpu_budget.lease("clip"):
+                    self._load_clip_model()
+                    clip_model = getattr(self, "_clip_model", None)
+                    if clip_model is not None:
+                        embedding = clip_model.encode(output_text).tolist()
+        except GpuBudgetError:
+            raise  # un GPU qui ne peut pas servir n'est pas un embedding vide
         except Exception as e:
-            logger.error(f"❌ Video temporal analysis failed: {e}")
-            raise InferenceError(f"Video reasoning failed: {str(e)}") from e
+            logger.warning(f"Could not generate embedding for video summary: {e}")
+
+        return [
+            {
+                "start": 0,
+                "end": -1,
+                "summary": output_text,
+                "confidence": 0.9,
+                "embedding": embedding,
+            }
+        ]
 
     def localize_video_actions(
         self, video_data: bytes, action_queries: List[str]
     ) -> List[Dict[str, Any]]:
         """Localise des actions spécifiques dans une vidéo via raisonnement par fenêtre glissante."""
-        try:
-            import orjson  # noqa: E402
+        # Bail VRAM `video_vlm` : un seul bail pour le chargement et toutes
+        # les requêtes (le relâcher entre deux laisserait un autre modèle
+        # s'intercaler et forcerait un rechargement). Le `with` enveloppe le
+        # `try` : un refus du bail remonte tel quel (503), pas en 500.
+        with self.gpu_budget.lease("video_vlm"):
+            try:
+                import orjson  # noqa: E402
 
-            # Bail VRAM `video_vlm` : un seul bail pour le chargement et
-            # toutes les requêtes (le relâcher entre deux laisserait un
-            # autre modèle s'intercaler et forcerait un rechargement).
-            with self.gpu_budget.lease("video_vlm"):
                 self._load_video_vlm()
                 frames = self._sample_video_frames(video_data, max_frames=8)
                 if not frames:
@@ -247,19 +250,23 @@ class VideoAnalysisMixin(GpuLeaseMixin):
                             f"Failed to parse VLM localization for '{query}': {e}"
                         )
 
-            return all_found_actions
+                return all_found_actions
 
-        except Exception as e:
-            logger.error(f"❌ Action localization failed: {e}")
-            raise InferenceError(f"Video action localization failed: {str(e)}") from e
+            except Exception as e:
+                logger.error(f"❌ Action localization failed: {e}")
+                raise InferenceError(
+                    f"Video action localization failed: {str(e)}"
+                ) from e
 
     def generate_video_description(
         self, video_data: bytes, prompt: str = "Décris cette vidéo d'anime."
     ) -> str:
         """Utilise Qwen3-VL pour décrire une vidéo."""
-        try:
-            # Bail VRAM `video_vlm` : chargement et génération sous le même bail.
-            with self.gpu_budget.lease("video_vlm"):
+        # Bail VRAM `video_vlm` : chargement et génération sous le même bail.
+        # Le `with` enveloppe le `try`, et un refus du bail n'est jamais
+        # dégradé en texte d'erreur : c'est un 503, pas une description.
+        with self.gpu_budget.lease("video_vlm"):
+            try:
                 self._load_video_vlm()
                 frames = self._sample_video_frames(video_data, max_frames=8)
                 if not frames:
@@ -289,11 +296,13 @@ class VideoAnalysisMixin(GpuLeaseMixin):
                     clean_up_tokenization_spaces=False,
                 )[0]
 
-            self._log_usage(
-                engine="transformers:Qwen3-VL-8B:video_description", units=1
-            )
+                self._log_usage(
+                    engine="transformers:Qwen3-VL-8B:video_description", units=1
+                )
 
-            return output_text
-        except Exception as e:
-            logger.error(f"❌ Video description failed: {e}")
-            return f"Erreur Video-LLaVA: {e}"
+                return output_text
+            except GpuBudgetError:
+                raise
+            except Exception as e:
+                logger.error(f"❌ Video description failed: {e}")
+                return f"Erreur Video-LLaVA: {e}"

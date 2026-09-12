@@ -5,7 +5,7 @@ import logging  # noqa: E402
 from typing import TYPE_CHECKING, Any, Dict, List, Optional, Union  # noqa: E402
 
 import httpx  # noqa: E402
-from adapters.inference.gpu_budget import GpuLeaseMixin  # noqa: E402
+from adapters.inference.gpu_budget import GpuBudgetError, GpuLeaseMixin  # noqa: E402
 from core.config import get_config  # noqa: E402
 from core.domain.exceptions import InferenceError  # noqa: E402
 from core.utils.lazy_import import lazy_import  # noqa: E402
@@ -202,12 +202,16 @@ class ClipVisionMixin(GpuLeaseMixin):
     def calculate_visual_similarity(
         self, query: str, item_id: str, media_type: str
     ) -> float:
-        try:
-            from sentence_transformers import util  # noqa: E402
+        # Bail VRAM `clip` : chargement et encodage sous le même bail. Le
+        # `with` enveloppe le `try`, et un refus du bail n'est jamais dégradé
+        # en score de repli : c'est un 503, pas une similarité.
+        with self.gpu_budget.lease("clip"):
+            try:
+                from sentence_transformers import util  # noqa: E402
 
-            model_name = get_config().get("CLIP_MODEL_NAME", DEFAULT_CLIP_MODEL_NAME)
-            # Bail VRAM `clip` : chargement et encodage sous le même bail.
-            with self.gpu_budget.lease("clip"):
+                model_name = get_config().get(
+                    "CLIP_MODEL_NAME", DEFAULT_CLIP_MODEL_NAME
+                )
                 if getattr(self, "_clip_model", None) is None:
                     from sentence_transformers import (  # noqa: E402
                         SentenceTransformer,
@@ -218,18 +222,21 @@ class ClipVisionMixin(GpuLeaseMixin):
                 query_emb = self._clip_model.encode(query, convert_to_tensor=True)
                 item_emb = self._clip_model.encode(item_id, convert_to_tensor=True)
 
-            similarity = util.cos_sim(query_emb, item_emb).item()
+                similarity = util.cos_sim(query_emb, item_emb).item()
 
-            self._log_usage(engine=f"transformers:{model_name}:similarity", units=1)
+                self._log_usage(engine=f"transformers:{model_name}:similarity", units=1)
 
-            return float(similarity)
-        except Exception as e:
-            logger.error(f"❌ Visual similarity calculation failed: {e}")
-            return (
-                1.0
-                if query.lower() in item_id.lower() or item_id.lower() in query.lower()
-                else 0.5
-            )
+                return float(similarity)
+            except GpuBudgetError:
+                raise
+            except Exception as e:
+                logger.error(f"❌ Visual similarity calculation failed: {e}")
+                return (
+                    1.0
+                    if query.lower() in item_id.lower()
+                    or item_id.lower() in query.lower()
+                    else 0.5
+                )
 
     def _load_clip_model(self):
         if getattr(self, "_clip_model", None) is not None:
@@ -355,15 +362,16 @@ class ClipVisionMixin(GpuLeaseMixin):
 
     def get_multimodal_late_interaction(self, image_data: bytes) -> List[List[float]]:
         """Implémentation réelle ColPali late interaction."""
-        try:
-            from io import BytesIO  # noqa: E402
+        # Bail VRAM `colpali` : chargement et passe avant sous le même bail ;
+        # le `with` enveloppe le `try` pour qu'un refus du bail remonte tel quel.
+        with self.gpu_budget.lease("colpali"):
+            try:
+                from io import BytesIO  # noqa: E402
 
-            from PIL import Image  # noqa: E402
+                from PIL import Image  # noqa: E402
 
-            img = Image.open(BytesIO(image_data)).convert("RGB")
+                img = Image.open(BytesIO(image_data)).convert("RGB")
 
-            # Bail VRAM `colpali` : chargement et passe avant sous le même bail.
-            with self.gpu_budget.lease("colpali"):
                 self._load_colpali_engine()
                 with torch.no_grad():
                     batch = self._colpali_processor.process_images([img]).to(
@@ -371,12 +379,12 @@ class ClipVisionMixin(GpuLeaseMixin):
                     )
                     embeddings = self._colpali_model(**batch)
 
-            if torch.cuda.is_available():
-                torch.cuda.empty_cache()
+                if torch.cuda.is_available():
+                    torch.cuda.empty_cache()
 
-            self._log_usage(engine="transformers:colpali:late_interaction", units=1)
+                self._log_usage(engine="transformers:colpali:late_interaction", units=1)
 
-            return embeddings.cpu().tolist()
-        except Exception as e:
-            logger.error(f"❌ ColPali inference failed: {e}")
-            raise InferenceError(f"ColPali inference failed: {str(e)}") from e
+                return embeddings.cpu().tolist()
+            except Exception as e:
+                logger.error(f"❌ ColPali inference failed: {e}")
+                raise InferenceError(f"ColPali inference failed: {str(e)}") from e

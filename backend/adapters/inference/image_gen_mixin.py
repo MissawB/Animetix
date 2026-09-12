@@ -310,12 +310,12 @@ class ImageGenMixin(LazyLoadMixin):
             ImageFont as PILImageFont,
         )
 
-        try:
-            init_image = PILImage.open(BytesIO(image_data)).convert("RGB")
-            w, h = init_image.size
-            # Bail VRAM `flux` : chargement et inférence sous le même bail ;
-            # la pose du texte, plus bas, est du PIL et n'a pas besoin du GPU.
-            with self.gpu_budget.lease("flux"):
+        # Bail VRAM `flux` : chargement et inférence sous le même bail ; le
+        # `with` enveloppe le `try` pour qu'un refus du bail remonte tel quel.
+        with self.gpu_budget.lease("flux"):
+            try:
+                init_image = PILImage.open(BytesIO(image_data)).convert("RGB")
+                w, h = init_image.size
                 try:
                     self._load_inpainting()
                 except Exception as e:
@@ -343,27 +343,27 @@ class ImageGenMixin(LazyLoadMixin):
                         bbox = b.get("bbox")
                         if bbox:
                             d.rectangle(bbox, fill="white")
-            d_final = PILImageDraw.Draw(inpainted)
-            try:
-                font = PILImageFont.truetype("arial.ttf", 20)
-            except Exception:
-                font = PILImageFont.load_default()
-            for b in bubbles:
-                bbox, text = b.get("bbox"), b.get("text")
-                if bbox and text:
-                    x1, y1, x2, y2 = bbox
-                    t_bbox = d_final.textbbox((0, 0), text, font=font)
-                    t_w, t_h = t_bbox[2] - t_bbox[0], t_bbox[3] - t_bbox[1]
-                    d_final.text(
-                        ((x1 + x2) / 2 - t_w / 2, (y1 + y2) / 2 - t_h / 2),
-                        text,
-                        fill="black",
-                        font=font,
-                    )
-            buf = BytesIO()
-            inpainted.save(buf, format="JPEG", quality=85)
-            self._log_usage(engine="vision:inpaint", units=1)
-            return f"data:image/jpeg;base64,{base64.b64encode(buf.getvalue()).decode('utf-8')}"
-        except Exception as e:
-            logger.error(f"❌ Inpaint failed: {e}")
-            raise InferenceError(f"Inpainting failed: {e}") from e
+                d_final = PILImageDraw.Draw(inpainted)
+                try:
+                    font = PILImageFont.truetype("arial.ttf", 20)
+                except Exception:
+                    font = PILImageFont.load_default()
+                for b in bubbles:
+                    bbox, text = b.get("bbox"), b.get("text")
+                    if bbox and text:
+                        x1, y1, x2, y2 = bbox
+                        t_bbox = d_final.textbbox((0, 0), text, font=font)
+                        t_w, t_h = t_bbox[2] - t_bbox[0], t_bbox[3] - t_bbox[1]
+                        d_final.text(
+                            ((x1 + x2) / 2 - t_w / 2, (y1 + y2) / 2 - t_h / 2),
+                            text,
+                            fill="black",
+                            font=font,
+                        )
+                buf = BytesIO()
+                inpainted.save(buf, format="JPEG", quality=85)
+                self._log_usage(engine="vision:inpaint", units=1)
+                return f"data:image/jpeg;base64,{base64.b64encode(buf.getvalue()).decode('utf-8')}"
+            except Exception as e:
+                logger.error(f"❌ Inpaint failed: {e}")
+                raise InferenceError(f"Inpainting failed: {e}") from e

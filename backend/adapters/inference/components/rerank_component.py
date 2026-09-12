@@ -5,6 +5,7 @@ import re
 from typing import Any, List
 
 from adapters.inference.components.context import InferenceComponentContext
+from adapters.inference.gpu_budget import GpuBudgetError
 from adapters.inference.lazy_load_mixin import LazyLoadMixin
 from core.utils.lazy_import import lazy_import
 from core.utils.local_models import RERANKER_MODEL
@@ -81,8 +82,11 @@ class RerankComponent(LazyLoadMixin):
                 )
 
         try:
-            # Bail VRAM `rerank` : chargement et prédiction sous le même bail
-            # (le repli par prompt, plus bas, prend le sien dans `generate`).
+            # Bail VRAM `rerank` : chargement et prédiction sous le même bail.
+            # Le `with` reste DANS le `try` pour que le repli par prompt, plus
+            # bas, prenne son bail `llm` dans `generate` après la sortie de
+            # celui-ci (jamais emboîtés) ; un refus du bail, lui, traverse
+            # l'`except` ci-dessous tel quel : c'est un 503, pas des zéros.
             with self._ctx.gpu_budget.lease("rerank"):
                 # on_error="raise" normalizes a broken load to InferenceError,
                 # which this except turns into the prompt/zeros fallback chain.
@@ -96,6 +100,8 @@ class RerankComponent(LazyLoadMixin):
                 scores = self._cross_encoder.predict(pairs)
             self._ctx.log_usage(engine="local:rerank", units=len(documents))
             return [float(score) for score in scores]
+        except GpuBudgetError:
+            raise
         except Exception as e:
             logger.error(f"❌ Local reranker failed: {e}")
             if self._ctx.generate is not None:
