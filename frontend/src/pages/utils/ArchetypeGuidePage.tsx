@@ -241,10 +241,10 @@ const ArchetypeGuidePage: React.FC = () => {
 
       <style>{`
         .guide-grid { opacity: 0.16; }
-        .dark .guide-grid, [data-bs-theme="dark"] .guide-grid { opacity: 0.12; }
+        .dark .guide-grid { opacity: 0.12; }
         .guide-win { opacity: 0; }
-        .dark .guide-win, [data-bs-theme="dark"] .guide-win { opacity: 0.22; }
-        .guide-win-lit, .dark .guide-win-lit, [data-bs-theme="dark"] .guide-win-lit { opacity: 0.95; }
+        .dark .guide-win { opacity: 0.22; }
+        .guide-win-lit, .dark .guide-win-lit { opacity: 0.95; }
         @keyframes guide-ripple {
           0% { transform: scaleY(-1) skewX(0deg); }
           50% { transform: scaleY(-1.02) skewX(0.5deg); }
