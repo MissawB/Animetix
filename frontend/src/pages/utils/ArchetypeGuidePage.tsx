@@ -2,137 +2,105 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { AnimatedPage } from '../../components/ui/AnimatedPage';
+import { GROUND, SKY_W, Silhouette } from './guide/TokyoSkyline';
+import { buildTowers } from './guide/gameTowers';
 
 /**
- * « Comment marchent les jeux » — la page 遊び方 du site : une fiche par jeu
- * qui fait appel à l'IA, avec ce que vous faites, ce que la machine fait, sur
- * quoi ça tourne et ce que ça coûte.
+ * « Comment marchent les jeux » — le skyline de Tokyo, une tour par jeu.
  *
- * L'ancienne page (« L'intelligence neuro-symbolique ») décrivait un système
- * qui n'existe pas : « Akinetix (RL PPO) » alors que le mode RL sert le moteur
- * classique (`api/games/akinetix_rl.py`), « Z3 Solver » alors que z3 n'est
- * dans aucune dépendance (le solveur retombe sur une comparaison simple),
- * « Stable Diffusion XL » pour FLUX.1-schnell, « CORE: DEEPSEEK-R1 » pour
- * otaku-qwen3.8:27b, « Graphes Neo4j » pour une instance disparue. Ici chaque
- * ligne vient du code, et ce qui n'est pas branché est dit tel quel.
+ * Douze silhouettes dessinées à l'encre, posées sur l'eau de la baie. Survoler,
+ * toucher ou tabuler jusqu'à une tour l'allume ; sa fiche — ce que vous faites,
+ * ce que la machine fait, sur quoi ça tourne, ce que ça coûte — apparaît dans
+ * le reflet, sous la ligne d'eau. Chaque ligne vient du code :
+ *   - Akinetix / Expert : moteur classique par gain d'information, CPU, gratuit
+ *     (`api/games/akinetix.py` ; `akinetix_rl.py` sert le MÊME moteur) ;
+ *   - le Paradoxe : LLM + logique (Z3 absent en prod → comparaison simple) ;
+ *   - la Forge : LLM + FLUX.1-schnell + XTTS-v2 ;
+ *   - Vision Quest : CLIP compare votre proposition à l'image, en Berrix ;
+ *   - Versus Battle : le modèle raconte le combat, en Berrix ;
+ *   - Blindtest, Emoji, Défi du jour, Duel, Code Manga, Undercover : le
+ *     catalogue et de la logique, sans IA (emojis calculés hors ligne).
+ * Rien n'ondule sous `prefers-reduced-motion`.
  */
 
+const prose = 'text-[17px] leading-[1.65] text-surface-text max-w-[62ch]';
 const sectionTitle =
   'font-manga font-black italic uppercase tracking-tight text-xl md:text-2xl text-surface-text';
-const prose = 'text-[17px] leading-[1.65] text-surface-text max-w-[62ch]';
 const inlineLink = 'text-accent-ink underline underline-offset-4 decoration-1';
-
-interface Sheet {
-  key: 'akinetix' | 'paradox' | 'forge';
-  stamp: string;
-  name: string;
-  to: string;
-  lede: string;
-  rows: { term: string; detail: string }[];
-}
 
 const ArchetypeGuidePage: React.FC = () => {
   const { t } = useTranslation();
+  const [active, setActive] = React.useState('akinetix');
+  const [still] = React.useState(() =>
+    Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches),
+  );
 
-  const terms = {
-    you: t('guide.games.terms.you', 'Vous'),
-    machine: t('guide.games.terms.machine', 'La machine'),
-    runs: t('guide.games.terms.runs', 'Tourne sur'),
-    costs: t('guide.games.terms.costs', 'Coûte'),
-  };
+  const towers = buildTowers(t);
 
-  const sheets: Sheet[] = [
-    {
-      key: 'akinetix',
-      stamp: '問',
-      name: 'Akinetix',
-      to: '/akinetix/',
-      lede: t(
-        'guide.games.akinetix.lede',
-        'Vous pensez à une œuvre ou à un personnage ; la machine pose une question à la fois et finit par le nommer. Il n’y a pas de modèle de langage là-dedans : à chaque tour, elle choisit, parmi les attributs du catalogue, la question qui réduit le plus l’incertitude sur les candidats restants — le gain d’information. Le mode Expert sert le même moteur.',
-      ),
-      rows: [
-        {
-          term: terms.you,
-          detail: t('guide.games.akinetix.you', 'répondez oui, non ou je ne sais pas'),
-        },
-        {
-          term: terms.machine,
-          detail: t(
-            'guide.games.akinetix.machine',
-            'élimine des candidats et choisit la question qui tranche le mieux',
-          ),
-        },
-        {
-          term: terms.runs,
-          detail: t(
-            'guide.games.akinetix.runs',
-            'le processeur du serveur, sans modèle de langage',
-          ),
-        },
-        { term: terms.costs, detail: t('guide.games.akinetix.costs', 'rien, sans compte') },
-      ],
-    },
-    {
-      key: 'paradox',
-      stamp: '証',
-      name: t('guide.games.paradox.name', 'Le Paradoxe'),
-      to: '/paradox/',
-      lede: t(
-        'guide.games.paradox.lede',
-        'Trois œuvres, un intrus à trouver. Le modèle de langage extrait d’abord des propriétés vrai / faux pour chacune ; une étape de logique cherche celle qui diffère des deux autres sur une propriété ; le modèle rédige ensuite l’explication. Quand le solveur formel Z3 est installé, c’est lui qui fait la preuve ; sinon une comparaison simple, qui suffit pour trois œuvres.',
-      ),
-      rows: [
-        {
-          term: terms.you,
-          detail: t('guide.games.paradox.you', 'désignez l’intrus, puis lisez la preuve'),
-        },
-        {
-          term: terms.machine,
-          detail: t(
-            'guide.games.paradox.machine',
-            'extrait des faits, isole la différence, l’explique',
-          ),
-        },
-        {
-          term: terms.runs,
-          detail: t('guide.games.paradox.runs', 'le modèle du site sur son GPU, plus la logique'),
-        },
-        { term: terms.costs, detail: t('guide.games.paradox.costs', 'un compte et des Berrix') },
-      ],
-    },
-    {
-      key: 'forge',
-      stamp: '鍛',
-      name: t('guide.games.forge.name', 'La Forge'),
-      to: '/forge/',
-      lede: t(
-        'guide.games.forge.lede',
-        'Vous choisissez deux univers ; la Forge en tire un visual novel. Le modèle de langage écrit le scénario, FLUX.1-schnell dessine les images, XTTS-v2 prête les voix. Les fusions que vous publiez vont dans le Théâtre, visible par tout le monde.',
-      ),
-      rows: [
-        {
-          term: terms.you,
-          detail: t('guide.games.forge.you', 'choisissez deux œuvres, puis publiez ou non'),
-        },
-        {
-          term: terms.machine,
-          detail: t('guide.games.forge.machine', 'écrit, dessine, fait parler'),
-        },
-        {
-          term: terms.runs,
-          detail: t('guide.games.forge.runs', 'le GPU du site : langage, image et voix'),
-        },
-        { term: terms.costs, detail: t('guide.games.forge.costs', 'un compte et des Berrix') },
-      ],
-    },
-  ];
+  const current = towers.find((tw) => tw.key === active) ?? towers[1];
+  const ink = 'rgb(var(--color-text))';
+  const paper = 'rgb(var(--color-bg))';
+  const glow = 'rgb(var(--color-warning-ink))';
+
+  const skyline = (interactive: boolean) => (
+    <svg
+      viewBox={`0 0 ${SKY_W} ${GROUND}`}
+      className="block h-auto w-full min-w-[900px]"
+      role={interactive ? 'group' : undefined}
+      aria-label={
+        interactive ? t('guide.games.skyline_label', 'Le skyline : une tour par jeu') : undefined
+      }
+      aria-hidden={interactive ? undefined : true}
+    >
+      <defs>
+        <pattern id="guide-windows" width="8" height="10" patternUnits="userSpaceOnUse">
+          <rect x="2" y="2" width="3" height="4" fill={glow} />
+        </pattern>
+      </defs>
+      {towers.map((tw) =>
+        interactive ? (
+          <g
+            key={tw.key}
+            role="button"
+            tabIndex={0}
+            aria-label={tw.name}
+            aria-pressed={active === tw.key}
+            className="cursor-pointer outline-none"
+            onMouseEnter={() => setActive(tw.key)}
+            onFocus={() => setActive(tw.key)}
+            onClick={() => setActive(tw.key)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                setActive(tw.key);
+              }
+            }}
+            style={{ opacity: active === tw.key ? 1 : 0.82 }}
+          >
+            <Silhouette tower={tw} lit={active === tw.key} ink={ink} paper={paper} glow={glow} />
+          </g>
+        ) : (
+          <g key={tw.key} style={{ opacity: active === tw.key ? 1 : 0.5 }}>
+            <Silhouette tower={tw} lit={active === tw.key} ink={ink} paper={paper} glow={glow} />
+          </g>
+        ),
+      )}
+      <line
+        x1="0"
+        y1={GROUND - 0.75}
+        x2={SKY_W}
+        y2={GROUND - 0.75}
+        stroke={ink}
+        strokeWidth="1.5"
+      />
+    </svg>
+  );
 
   return (
     <AnimatedPage>
       <div className="min-h-[calc(100vh-64px)] bg-surface-bg text-surface-text">
-        <div className="max-w-5xl mx-auto px-6 py-14 md:py-20">
-          <header className="mb-14">
+        <div className="max-w-5xl mx-auto px-6 pt-14 md:pt-20">
+          <header className="mb-10">
             <div className="flex items-start gap-4">
               <span className="explore-stamp -rotate-2 mt-2 shrink-0" aria-hidden>
                 型
@@ -146,51 +114,81 @@ const ArchetypeGuidePage: React.FC = () => {
             >
               {t(
                 'guide.games.intro',
-                'Trois jeux font appel à l’IA du site. Voici ce qu’ils font vraiment, ce que ça coûte, et ce qui n’est pas encore branché.',
+                'Une tour par jeu. Survolez-en une : ce qu’elle fait s’écrit dans son reflet.',
               )}
             </p>
           </header>
+        </div>
 
-          <div className="space-y-16">
-            {sheets.map((sheet) => (
-              <section key={sheet.key} aria-labelledby={`game-${sheet.key}`}>
+        {/* Le panorama, pleine largeur : le skyline, l'eau, le reflet et la fiche. */}
+        <div className="overflow-x-auto">{skyline(true)}</div>
+
+        <div
+          className="relative overflow-hidden md:min-h-[34rem]"
+          style={{
+            background:
+              'linear-gradient(to bottom, rgb(var(--color-text) / 0.10), rgb(var(--color-text) / 0.03) 45%, transparent)',
+          }}
+        >
+          {/* Le reflet : le même skyline, renversé, estompé, qui ondule. */}
+          <div
+            aria-hidden
+            className={`pointer-events-none hidden overflow-hidden md:block ${still ? '' : 'guide-ripple'}`}
+            style={{
+              transform: 'scaleY(-1)',
+              transformOrigin: 'center',
+              opacity: 0.3,
+              filter: 'blur(1px)',
+              // Le masque vit dans le repère local, donc renversé avec lui :
+              // « vers le haut » = opaque à la ligne d'eau, effacé vers le bas.
+              maskImage: 'linear-gradient(to top, black, transparent 90%)',
+              WebkitMaskImage: 'linear-gradient(to top, black, transparent 90%)',
+            }}
+          >
+            {skyline(false)}
+          </div>
+
+          {/* La fiche du jeu, à l'endroit, posée sur l'eau. */}
+          <div className="relative md:absolute md:inset-x-0 md:top-8">
+            <div className="max-w-5xl mx-auto px-6 py-6">
+              <section
+                aria-live="polite"
+                className="max-w-[46ch] border-2 border-surface-text bg-surface-card/95 px-6 py-5 shadow-2xl backdrop-blur-[2px]"
+              >
                 <div className="flex items-start gap-3">
-                  <span className="explore-stamp -rotate-2 mt-1 shrink-0" aria-hidden>
-                    {sheet.stamp}
+                  <span className="explore-stamp -rotate-2 mt-0.5 shrink-0" aria-hidden>
+                    {current.stamp}
                   </span>
-                  <h2 id={`game-${sheet.key}`} className={sectionTitle}>
-                    <Link to={sheet.to} className="no-underline hover:text-accent-ink">
-                      {sheet.name}
+                  <h2 className={sectionTitle}>
+                    <Link to={current.to} className="no-underline hover:text-accent-ink">
+                      {current.name}
                     </Link>
                   </h2>
                 </div>
-                <p className={`mt-4 ${prose}`}>{sheet.lede}</p>
-                <dl className="mt-5 max-w-3xl border-t-2 border-surface-text text-[15px] leading-snug">
-                  {sheet.rows.map((row) => (
+                <p className="mt-3 text-[15px] leading-[1.6] text-surface-text">{current.lede}</p>
+                <dl className="mt-4 border-t-2 border-surface-text text-[14px] leading-snug">
+                  {current.rows.map((row) => (
                     <div
                       key={row.term}
-                      className="flex items-baseline justify-between gap-6 border-b border-dotted border-surface-text/40 py-2.5"
+                      className="flex items-baseline justify-between gap-6 border-b border-dotted border-surface-text/40 py-2"
                     >
                       <dt className="shrink-0 text-surface-muted">{row.term}</dt>
                       <dd className="text-right text-surface-text">{row.detail}</dd>
                     </div>
                   ))}
                 </dl>
+                <p className="mt-4 text-[15px]">
+                  <Link to={current.to} className={inlineLink}>
+                    {t('guide.games.play', 'Jouer')}
+                  </Link>
+                </p>
               </section>
-            ))}
+            </div>
+          </div>
+        </div>
 
-            <section aria-labelledby="game-others">
-              <h2 id="game-others" className={sectionTitle}>
-                {t('guide.games.others.heading', 'Les autres jeux')}
-              </h2>
-              <p className={`mt-4 ${prose}`}>
-                {t(
-                  'guide.games.others.body',
-                  'Blindtest, emojis, duels, défi du jour, Code Manga, Undercover : de la logique et le catalogue, sans IA. Ils sont gratuits, et la plupart se jouent sans compte.',
-                )}
-              </p>
-            </section>
-
+        <div className="max-w-5xl mx-auto px-6 pb-20 pt-10 md:pt-16">
+          <div className="space-y-14">
             <section aria-labelledby="game-unwired">
               <h2 id="game-unwired" className={sectionTitle}>
                 {t('guide.games.unwired.heading', 'Ce qui n’est pas encore branché')}
@@ -231,6 +229,15 @@ const ArchetypeGuidePage: React.FC = () => {
           </div>
         </div>
       </div>
+
+      <style>{`
+        @keyframes guide-ripple {
+          0% { transform: scaleY(-1) skewX(0deg); }
+          50% { transform: scaleY(-1.02) skewX(0.5deg); }
+          100% { transform: scaleY(-1) skewX(0deg); }
+        }
+        .guide-ripple { animation: guide-ripple 7s ease-in-out infinite; }
+      `}</style>
     </AnimatedPage>
   );
 };

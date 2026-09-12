@@ -288,15 +288,21 @@ PAGE_CONTENT: dict[str, list[Recipe]] = {
     ],
     "/guide/archetypes/": [
         {"paragraphs": ["guide.games.title", "guide.games.intro"]},
-        {"paragraphs": ["guide.games.akinetix.lede"]},
         {
-            "heading": "guide.games.paradox.name",
-            "paragraphs": ["guide.games.paradox.lede"],
-        },
-        {"heading": "guide.games.forge.name", "paragraphs": ["guide.games.forge.lede"]},
-        {
-            "heading": "guide.games.others.heading",
-            "paragraphs": ["guide.games.others.body"],
+            "items": [
+                ["guide.games.akinetix.lede"],
+                ["guide.games.expert.lede"],
+                ["guide.games.daily.lede"],
+                ["guide.games.paradox.lede"],
+                ["guide.games.duel.lede"],
+                ["guide.games.versus.lede"],
+                ["guide.games.forge.lede"],
+                ["guide.games.vision.lede"],
+                ["guide.games.blindtest.lede"],
+                ["guide.games.codemanga.lede"],
+                ["guide.games.undercover.lede"],
+                ["guide.games.emoji.lede"],
+            ]
         },
         {
             "heading": "guide.games.unwired.heading",

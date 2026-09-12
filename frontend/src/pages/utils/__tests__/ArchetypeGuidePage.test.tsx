@@ -1,18 +1,17 @@
 import React from 'react';
 import { describe, it, expect } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import fs from 'node:fs';
 import path from 'node:path';
 import ArchetypeGuidePage from '../ArchetypeGuidePage';
 
 /**
- * La page décrivait un système qui n'existe pas : « Akinetix (RL PPO) » (le
- * mode RL sert le moteur classique), « Z3 Solver » (z3 n'est dans aucune
- * dépendance), « Stable Diffusion XL » (FLUX.1-schnell), « CORE: DEEPSEEK-R1 »
- * (otaku-qwen3.8:27b), « Graphes Neo4j » (l'instance n'existe plus). Ces tests
- * tiennent la version honnête : trois fiches, les vrais noms, et ce qui n'est
- * pas branché dit en toutes lettres.
+ * Le skyline de Tokyo : une tour par jeu, sa fiche dans le reflet. L'ancienne
+ * page décrivait un système qui n'existe pas (« RL PPO », « Z3 Solver »,
+ * « Stable Diffusion XL », « DeepSeek-R1 », « Neo4j ») ; ces tests tiennent la
+ * version honnête et l'interaction : douze tours, une fiche par défaut, une
+ * fiche qui change au clavier et au clic.
  */
 
 const renderPage = () =>
@@ -23,16 +22,37 @@ const renderPage = () =>
   );
 
 describe('ArchetypeGuidePage', () => {
-  it('présente les trois jeux à IA en fiches, avec ce qu’ils font vraiment', () => {
+  it('dessine douze tours, chacune un bouton nommé comme son jeu', () => {
     renderPage();
-    expect(screen.getByRole('heading', { name: /akinetix/i })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: /paradoxe/i })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: /forge/i })).toBeInTheDocument();
+    const towers = screen.getAllByRole('button');
+    expect(towers).toHaveLength(12);
+    const names = towers.map((b) => b.getAttribute('aria-label'));
+    expect(names).toEqual(
+      expect.arrayContaining(['Akinetix', 'Le Paradoxe', 'La Forge', 'Vision Quest', 'Code Manga']),
+    );
+  });
 
-    const text = document.body.textContent ?? '';
-    expect(text).toMatch(/gain d’information/i);
-    expect(text).toMatch(/FLUX\.1-schnell/);
-    expect(text).toMatch(/XTTS-v2/);
+  it('ouvre sur la fiche Akinetix, avec ce que le moteur fait vraiment', () => {
+    renderPage();
+    expect(screen.getByRole('heading', { level: 2, name: 'Akinetix' })).toBeInTheDocument();
+    expect(document.body.textContent).toMatch(/gain d’information/i);
+    expect(screen.getByRole('link', { name: /jouer/i })).toHaveAttribute('href', '/akinetix/');
+  });
+
+  it('change de fiche quand on sélectionne une autre tour, au clic comme au clavier', () => {
+    renderPage();
+    fireEvent.click(screen.getByRole('button', { name: 'La Forge' }));
+    expect(screen.getByRole('heading', { level: 2, name: 'La Forge' })).toBeInTheDocument();
+    expect(document.body.textContent).toMatch(/FLUX\.1-schnell/);
+    expect(document.body.textContent).toMatch(/XTTS-v2/);
+    expect(screen.getByRole('link', { name: /jouer/i })).toHaveAttribute('href', '/forge/');
+
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Le Paradoxe' }), { key: 'Enter' });
+    expect(screen.getByRole('heading', { level: 2, name: 'Le Paradoxe' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Le Paradoxe' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
   });
 
   it('ne reprend aucune des affirmations fausses de l’ancienne page', () => {
@@ -51,31 +71,22 @@ describe('ArchetypeGuidePage', () => {
     }
   });
 
-  it('dit ce qui n’est pas branché : l’agent RL, Z3, l’index sémantique', () => {
+  it('dit ce qui n’est pas branché et mène au hub et à Transparence', () => {
     renderPage();
     const text = document.body.textContent ?? '';
     expect(text).toMatch(/relié à rien/i);
     expect(text).toMatch(/Z3/);
-    expect(text).toMatch(/index/i);
-  });
-
-  it('mène aux trois jeux, au hub et à Transparence', () => {
-    renderPage();
     const hrefs = screen.getAllByRole('link').map((a) => a.getAttribute('href'));
-    expect(hrefs).toEqual(
-      expect.arrayContaining([
-        '/akinetix/',
-        '/paradox/',
-        '/forge/',
-        '/games/hub/',
-        '/social/transparency/',
-      ]),
-    );
+    expect(hrefs).toEqual(expect.arrayContaining(['/games/hub/', '/social/transparency/']));
   });
 });
 
 describe('ArchetypeGuidePage translations', () => {
-  const source = fs.readFileSync(path.resolve(__dirname, '../ArchetypeGuidePage.tsx'), 'utf-8');
+  const files = [
+    path.resolve(__dirname, '../ArchetypeGuidePage.tsx'),
+    path.resolve(__dirname, '../guide/gameTowers.ts'),
+  ];
+  const source = files.map((f) => fs.readFileSync(f, 'utf-8')).join('\n');
   const used = [...source.matchAll(/'guide\.games\.([a-zA-Z_0-9.]+)'/g)].map((m) => m[1]);
   const locales = path.resolve(__dirname, '../../../../public/locales');
 
@@ -89,7 +100,7 @@ describe('ArchetypeGuidePage translations', () => {
       );
 
   it('appelle au moins une clé (sinon le test ne mesure rien)', () => {
-    expect(used.length).toBeGreaterThan(20);
+    expect(used.length).toBeGreaterThan(40);
   });
 
   it.each(['fr', 'en'])('%s : toutes les clés appelées sont traduites', (lang) => {

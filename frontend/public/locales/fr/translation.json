@@ -3653,7 +3653,7 @@
     },
     "/guide/archetypes/": {
       "title": "Comment marchent les jeux — Animetix",
-      "description": "Akinetix, le Paradoxe, la Forge : ce que vous faites, ce que la machine fait, sur quoi ça tourne et ce que ça coûte — et ce qui n’est pas encore branché."
+      "description": "Le skyline de Tokyo, une tour par jeu : ce que vous faites, ce que la machine fait, sur quoi ça tourne, ce que ça coûte, et ce qui n’est pas branché."
     },
     "/developer/": {
       "title": "Portail développeur et API REST — Animetix",
@@ -3709,41 +3709,10 @@
   },
   "guide": {
     "games": {
-      "terms": {
-        "you": "Vous",
-        "machine": "La machine",
-        "runs": "Tourne sur",
-        "costs": "Coûte"
-      },
-      "akinetix": {
-        "lede": "Vous pensez à une œuvre ou à un personnage ; la machine pose une question à la fois et finit par le nommer. Il n’y a pas de modèle de langage là-dedans : à chaque tour, elle choisit, parmi les attributs du catalogue, la question qui réduit le plus l’incertitude sur les candidats restants — le gain d’information. Le mode Expert sert le même moteur.",
-        "you": "répondez oui, non ou je ne sais pas",
-        "machine": "élimine des candidats et choisit la question qui tranche le mieux",
-        "runs": "le processeur du serveur, sans modèle de langage",
-        "costs": "rien, sans compte"
-      },
-      "paradox": {
-        "name": "Le Paradoxe",
-        "lede": "Trois œuvres, un intrus à trouver. Le modèle de langage extrait d’abord des propriétés vrai / faux pour chacune ; une étape de logique cherche celle qui diffère des deux autres sur une propriété ; le modèle rédige ensuite l’explication. Quand le solveur formel Z3 est installé, c’est lui qui fait la preuve ; sinon une comparaison simple, qui suffit pour trois œuvres.",
-        "you": "désignez l’intrus, puis lisez la preuve",
-        "machine": "extrait des faits, isole la différence, l’explique",
-        "runs": "le modèle du site sur son GPU, plus la logique",
-        "costs": "un compte et des Berrix"
-      },
-      "forge": {
-        "name": "La Forge",
-        "lede": "Vous choisissez deux univers ; la Forge en tire un visual novel. Le modèle de langage écrit le scénario, FLUX.1-schnell dessine les images, XTTS-v2 prête les voix. Les fusions que vous publiez vont dans le Théâtre, visible par tout le monde.",
-        "you": "choisissez deux œuvres, puis publiez ou non",
-        "machine": "écrit, dessine, fait parler",
-        "runs": "le GPU du site : langage, image et voix",
-        "costs": "un compte et des Berrix"
-      },
+      "skyline_label": "Le skyline : une tour par jeu",
       "title": "Comment marchent les jeux.",
-      "intro": "Trois jeux font appel à l’IA du site. Voici ce qu’ils font vraiment, ce que ça coûte, et ce qui n’est pas encore branché.",
-      "others": {
-        "heading": "Les autres jeux",
-        "body": "Blindtest, emojis, duels, défi du jour, Code Manga, Undercover : de la logique et le catalogue, sans IA. Ils sont gratuits, et la plupart se jouent sans compte."
-      },
+      "intro": "Une tour par jeu. Survolez-en une : ce qu’elle fait s’écrit dans son reflet.",
+      "play": "Jouer",
       "unwired": {
         "heading": "Ce qui n’est pas encore branché",
         "rl": "Un agent par apprentissage par renforcement pour Akinetix existe dans le code, mais il n’est relié à rien : le mode « Expert » joue avec le moteur classique.",
@@ -3755,6 +3724,92 @@
         "hub": "le hub des jeux",
         "mid": " ; pour ce que l’IA mesure d’elle-même :",
         "transparency": "la page Transparence"
+      },
+      "terms": {
+        "you": "Vous",
+        "machine": "La machine",
+        "runs": "Tourne sur",
+        "costs": "Coûte"
+      },
+      "common": {
+        "catalog": "le catalogue, sans IA",
+        "free": "rien",
+        "free_no_account": "rien, sans compte",
+        "berrix": "un compte et des Berrix",
+        "gpu": "le modèle du site, sur son GPU"
+      },
+      "expert": {
+        "lede": "Le même moteur qu’Akinetix. Un agent entraîné par renforcement existe dans le code pour ce mode, mais il n’est relié à rien : aujourd’hui, c’est le moteur classique qui joue.",
+        "you": "répondez, comme dans Akinetix",
+        "machine": "le moteur classique, par gain d’information",
+        "runs": "le processeur du serveur"
+      },
+      "akinetix": {
+        "lede": "Vous pensez à une œuvre ou à un personnage ; la machine pose une question à la fois et finit par le nommer. Pas de modèle de langage : à chaque tour, elle choisit parmi les attributs du catalogue la question qui réduit le plus l’incertitude sur les candidats restants — le gain d’information.",
+        "you": "répondez oui, non ou je ne sais pas",
+        "machine": "élimine des candidats et choisit la question qui tranche le mieux",
+        "runs": "le processeur du serveur, sans modèle de langage"
+      },
+      "daily": {
+        "name": "Défi du jour",
+        "lede": "Un secret commun à tous les joueurs du jour. À chaque proposition, le jeu vous dit si vous chauffez : année, studio, genres, première lettre…",
+        "you": "proposez des titres, lisez les indices",
+        "machine": "classe le catalogue par proximité au secret"
+      },
+      "paradox": {
+        "name": "Le Paradoxe",
+        "lede": "Trois œuvres, un intrus. Le modèle extrait des propriétés vrai / faux pour chacune ; une étape de logique cherche celle qui diffère des deux autres ; le modèle rédige l’explication. Quand Z3 est installé il fait la preuve ; sinon une comparaison simple, qui suffit pour trois œuvres.",
+        "you": "désignez l’intrus, puis lisez la preuve",
+        "machine": "extrait des faits, isole la différence, l’explique",
+        "runs": "le modèle du site sur son GPU, plus la logique"
+      },
+      "duel": {
+        "lede": "Deux joueurs, un titre secret, un code de salle à partager. Le premier qui le trouve gagne.",
+        "you": "invitez, puis devinez plus vite que l’autre",
+        "machine": "tient la salle et le secret",
+        "costs": "rien, avec un compte"
+      },
+      "versus": {
+        "lede": "Deux personnages face à face ; le modèle raconte l’affrontement et désigne un vainqueur. Les combats publics se lisent et s’aiment dans l’arène.",
+        "you": "choisissez deux personnages",
+        "machine": "raconte le combat"
+      },
+      "forge": {
+        "name": "La Forge",
+        "lede": "Deux univers, un visual novel. Le modèle écrit le scénario, FLUX.1-schnell dessine les images, XTTS-v2 prête les voix. Les fusions publiées vont dans le Théâtre, visible par tout le monde.",
+        "you": "choisissez deux œuvres, puis publiez ou non",
+        "machine": "écrit, dessine, fait parler",
+        "runs": "le GPU du site : langage, image et voix"
+      },
+      "vision": {
+        "lede": "Une image du catalogue, un titre à trouver. Un modèle image-texte (CLIP) mesure à quel point votre proposition colle à l’image et vous rend un score : plus il monte, plus vous approchez.",
+        "you": "proposez des titres",
+        "machine": "compare votre texte à l’image",
+        "runs": "CLIP, sur le GPU du site",
+        "costs": "des Berrix par analyse"
+      },
+      "blindtest": {
+        "lede": "Un extrait, quelques essais — six en facile, un seul en impossible — et la pochette révélée à la fin.",
+        "you": "reconnaissez l’extrait",
+        "machine": "compte les essais, révèle la réponse"
+      },
+      "codemanga": {
+        "lede": "Codenames avec des œuvres et des personnages : neuf cartes contre huit, un maître-mot par équipe. La difficulté règle jusqu’où le jeu va chercher dans le catalogue.",
+        "you": "donnez ou devinez des indices",
+        "machine": "tire les cartes et arbitre",
+        "runs": "le catalogue, en temps réel"
+      },
+      "undercover": {
+        "lede": "Un jeu de bluff en salle : chacun reçoit un mot, l’imposteur en reçoit un autre. On décrit, on écoute, on vote.",
+        "you": "décrivez, écoutez, votez",
+        "machine": "distribue les mots et tient la salle",
+        "runs": "le catalogue, en temps réel"
+      },
+      "emoji": {
+        "lede": "Les emojis d’un titre sont calculés à l’avance, hors ligne, à partir de ses mots importants, puis révélés un par un.",
+        "you": "devinez l’œuvre",
+        "machine": "révèle un emoji à la fois",
+        "runs": "le catalogue ; rien n’est généré pendant la partie"
       }
     }
   }

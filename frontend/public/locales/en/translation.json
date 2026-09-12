@@ -3653,7 +3653,7 @@
     },
     "/guide/archetypes/": {
       "title": "How the games work — Animetix",
-      "description": "Akinetix, the Paradox, the Forge: what you do, what the machine does, what it runs on and what it costs — and what is not wired up yet."
+      "description": "The Tokyo skyline, one tower per game: what you do, what the machine does, what it runs on and what it costs — and what is not wired up yet."
     },
     "/developer/": {
       "title": "Developer portal and REST API — Animetix",
@@ -3715,35 +3715,90 @@
         "runs": "Runs on",
         "costs": "Costs"
       },
+      "common": {
+        "catalog": "the catalogue, no AI",
+        "free": "nothing",
+        "free_no_account": "nothing, no account needed",
+        "berrix": "an account and Berrix",
+        "gpu": "the site’s model, on its GPU"
+      },
+      "expert": {
+        "lede": "The same engine as Akinetix. A reinforcement-learning agent exists in the code for this mode, but it is connected to nothing: today, the classic engine plays.",
+        "you": "answer, as in Akinetix",
+        "machine": "the classic engine, by information gain",
+        "runs": "the server’s CPU"
+      },
       "akinetix": {
-        "lede": "You think of a work or a character; the machine asks one question at a time and ends up naming it. There is no language model in there: at each turn it picks, among the catalogue’s attributes, the question that most reduces the uncertainty over the remaining candidates — the information gain. Expert mode runs the same engine.",
+        "lede": "You think of a work or a character; the machine asks one question at a time and ends up naming it. No language model: at each turn it picks, among the catalogue’s attributes, the question that most reduces the uncertainty over the remaining candidates — the information gain.",
         "you": "answer yes, no or I don’t know",
         "machine": "rules out candidates and picks the question that splits them best",
-        "runs": "the server’s CPU, no language model",
-        "costs": "nothing, no account needed"
+        "runs": "the server’s CPU, no language model"
+      },
+      "daily": {
+        "name": "Daily challenge",
+        "lede": "One secret shared by every player of the day. At each guess, the game tells you whether you are getting warmer: year, studio, genres, first letter…",
+        "you": "guess titles, read the hints",
+        "machine": "ranks the catalogue by closeness to the secret"
       },
       "paradox": {
         "name": "The Paradox",
-        "lede": "Three works, one odd one out. The language model first extracts true / false properties for each; a logic step looks for the one that differs from the other two on a property; the model then writes the explanation. When the Z3 formal solver is installed, it does the proof; otherwise a simple comparison, which is enough for three works.",
+        "lede": "Three works, one odd one out. The model extracts true / false properties for each; a logic step looks for the one that differs from the other two; the model writes the explanation. When Z3 is installed it does the proof; otherwise a simple comparison, which is enough for three works.",
         "you": "point at the odd one out, then read the proof",
         "machine": "extracts facts, isolates the difference, explains it",
-        "runs": "the site’s model on its GPU, plus the logic",
-        "costs": "an account and Berrix"
+        "runs": "the site’s model on its GPU, plus the logic"
+      },
+      "duel": {
+        "lede": "Two players, one secret title, a room code to share. The first to find it wins.",
+        "you": "invite, then guess faster than the other",
+        "machine": "keeps the room and the secret",
+        "costs": "nothing, with an account"
+      },
+      "versus": {
+        "lede": "Two characters face to face; the model narrates the fight and names a winner. Public fights can be read and liked in the arena.",
+        "you": "pick two characters",
+        "machine": "narrates the fight"
       },
       "forge": {
         "name": "The Forge",
-        "lede": "You pick two universes; the Forge turns them into a visual novel. The language model writes the script, FLUX.1-schnell draws the images, XTTS-v2 lends the voices. The fusions you publish go to the Theater, visible to everyone.",
+        "lede": "Two universes, one visual novel. The model writes the script, FLUX.1-schnell draws the images, XTTS-v2 lends the voices. Published fusions go to the Theater, visible to everyone.",
         "you": "pick two works, then publish or not",
         "machine": "writes, draws, gives voice",
-        "runs": "the site’s GPU: language, image and voice",
-        "costs": "an account and Berrix"
+        "runs": "the site’s GPU: language, image and voice"
       },
+      "vision": {
+        "lede": "An image from the catalogue, a title to find. An image-text model (CLIP) measures how well your guess matches the image and returns a score: the higher, the closer.",
+        "you": "propose titles",
+        "machine": "compares your text to the image",
+        "runs": "CLIP, on the site’s GPU",
+        "costs": "Berrix per analysis"
+      },
+      "blindtest": {
+        "lede": "An excerpt, a few tries — six on easy, a single one on impossible — and the cover revealed at the end.",
+        "you": "recognise the excerpt",
+        "machine": "counts the tries, reveals the answer"
+      },
+      "codemanga": {
+        "lede": "Codenames with works and characters: nine cards against eight, one spymaster per team. Difficulty sets how deep the game digs into the catalogue.",
+        "you": "give or guess clues",
+        "machine": "draws the cards and referees",
+        "runs": "the catalogue, in real time"
+      },
+      "undercover": {
+        "lede": "A bluffing game in a room: everyone gets a word, the impostor gets another. You describe, you listen, you vote.",
+        "you": "describe, listen, vote",
+        "machine": "hands out the words and keeps the room",
+        "runs": "the catalogue, in real time"
+      },
+      "emoji": {
+        "lede": "A title’s emojis are computed in advance, offline, from its important words, then revealed one by one.",
+        "you": "guess the work",
+        "machine": "reveals one emoji at a time",
+        "runs": "the catalogue; nothing is generated during the game"
+      },
+      "skyline_label": "The skyline: one tower per game",
       "title": "How the games work.",
-      "intro": "Three games use the site’s AI. Here is what they really do, what it costs, and what is not wired up yet.",
-      "others": {
-        "heading": "The other games",
-        "body": "Blindtest, emojis, duels, daily challenge, Code Manga, Undercover: logic and the catalogue, no AI. They are free, and most play without an account."
-      },
+      "intro": "One tower per game. Hover one: what it does is written in its reflection.",
+      "play": "Play",
       "unwired": {
         "heading": "What is not wired up yet",
         "rl": "A reinforcement-learning agent for Akinetix exists in the code, but it is connected to nothing: “Expert” mode plays with the classic engine.",
