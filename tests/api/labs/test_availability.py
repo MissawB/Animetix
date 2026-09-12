@@ -13,6 +13,7 @@ from unittest.mock import MagicMock
 import pytest
 from animetix.api.labs.availability import LAB_REQUIREMENTS
 from animetix.containers import get_container
+from core.ports.inference_port import InferencePort
 from django.core.cache import cache
 from django.urls import reverse
 from rest_framework.test import APIClient
@@ -49,6 +50,17 @@ def test_every_heavy_hub_entry_declares_its_capabilities():
         set(LAB_REQUIREMENTS) <= ids
     ), f"labs declares absents du hub : {sorted(set(LAB_REQUIREMENTS) - ids)}"
     assert set(LAB_REQUIREMENTS) == HEAVY_HUB_IDS
+
+
+def test_every_required_capability_is_a_real_inference_port_method():
+    """Une coquille dans un nom de capacité (`LAB_REQUIREMENTS`) rendrait ce
+    lab silencieusement « Indisponible » pour tout le monde, pour toujours
+    (M2 de la revue finale) : `capable_of` ne trouverait jamais le moteur."""
+    for lab, capabilities in LAB_REQUIREMENTS.items():
+        for name in capabilities:
+            assert hasattr(
+                InferencePort, name
+            ), f"{lab} declare la capacite '{name}', absente de InferencePort"
 
 
 @pytest.fixture
