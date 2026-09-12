@@ -295,6 +295,25 @@ def health():
     return {"status": "online", "engine": "vision", "role": "vision"}
 
 
+@app.get("/gpu-budget", dependencies=[Depends(verify_api_key)])
+@handle_brain_errors
+def gpu_budget():
+    """Résidents et journal du bail VRAM du moteur (même forme que
+    `GET labs/admin/gpu-budget/` côté web).
+
+    Pourquoi une route et pas les logs : le bail journalise ses `load` /
+    `evict` / `unload_llm` en INFO, que le processus brain ne remonte pas à
+    Cloud Logging (seuls ses refus, en WARNING, y arrivent -- mesuré le
+    2026-09-12 : deux lignes sur une passe de douze appels). C'est ici que se
+    lisent les coûts réels par modèle (`free_mb` avant/après chaque `load`).
+    """
+    budget = getattr(brain_engine, "gpu_budget", None)
+    return {
+        "residents": list(budget.residents()) if budget is not None else [],
+        "journal": list(getattr(budget, "journal", [])) if budget is not None else [],
+    }
+
+
 @app.post("/generate", dependencies=[Depends(verify_api_key)])
 @handle_brain_errors
 def generate(req: GenerateRequest):

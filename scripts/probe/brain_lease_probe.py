@@ -294,6 +294,34 @@ def health(base: str, headers: dict[str, str]) -> dict[str, Any]:
         return {"status": None, "body": str(exc)}
 
 
+def read_journal_from_service(
+    base: str, headers: dict[str, str]
+) -> list[dict[str, Any]]:
+    """`GET /gpu-budget` du brain : le journal complet du bail (résidents,
+    load/evict/unload avec `free_mb`), là où Cloud Logging n'a que les refus."""
+    try:
+        r = requests.get(base + "/gpu-budget", headers=headers, timeout=120)
+        if r.status_code != 200:
+            return [{"error": f"HTTP {r.status_code}"}]
+        body = r.json()
+    except Exception as exc:  # pragma: no cover - réseau
+        return [{"error": str(exc)}]
+    rows = [
+        {
+            "t": datetime.utcfromtimestamp(e.get("t", 0)).strftime("%H:%M:%S"),
+            "line": " ".join(f"{k}={v}" for k, v in e.items() if k != "t"),
+        }
+        for e in body.get("journal", [])
+    ]
+    rows.append(
+        {
+            "t": "",
+            "line": "résidents à la fin : " + ", ".join(body.get("residents", [])),
+        }
+    )
+    return rows
+
+
 def read_journal(service: str, region: str, since: datetime) -> list[dict[str, Any]]:
     """Lignes `gpu_budget:` du service dans Cloud Logging, du plus ancien au plus récent."""
     flt = (
@@ -462,7 +490,10 @@ def main(argv: list[str] | None = None) -> int:
             headers = _headers(api_key, token)
     h1 = health(base, headers)
     print(f"/health après : {h1['status']}")
-    journal = read_journal(args.service, args.region, since) if args.service else []
+    journal = read_journal_from_service(base, headers)
+    if args.service:
+        journal += [{"t": "", "line": "--- Cloud Logging (refus, WARNING) ---"}]
+        journal += read_journal(args.service, args.region, since)
     env = {
         "service": args.service or "-",
         "region": args.region,

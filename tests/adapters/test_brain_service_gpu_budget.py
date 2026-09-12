@@ -52,3 +52,27 @@ def test_any_other_failure_is_still_a_500(client, monkeypatch):
     monkeypatch.setattr(brain_service.brain_engine, "estimate_depth", _boom)
     r = client.post("/vision/depth", json={"image": "AA=="})
     assert r.status_code == 500
+
+
+class _FakeBudget:
+    journal = [{"t": 1.0, "event": "load", "capability": "vlm", "free_mb": 7028}]
+
+    def residents(self):
+        return ["llm", "vlm"]
+
+
+def test_the_brain_exposes_its_lease_residents_and_journal(client, monkeypatch):
+    """Les logs du brain ne portent pas les INFO du bail : la route est le seul
+    endroit où lire les coûts réels par modèle sur le L4."""
+    monkeypatch.setattr(brain_service.brain_engine, "gpu_budget", _FakeBudget())
+    r = client.get("/gpu-budget")
+    assert r.status_code == 200
+    assert r.json() == {
+        "residents": ["llm", "vlm"],
+        "journal": [{"t": 1.0, "event": "load", "capability": "vlm", "free_mb": 7028}],
+    }
+
+
+def test_the_lease_route_needs_the_api_key():
+    r = TestClient(brain_service.app).get("/gpu-budget")
+    assert r.status_code in (401, 403)
