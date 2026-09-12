@@ -95,6 +95,15 @@ class LLMService:
             # with engines/mocks that return a raw string.
             raw_text = getattr(response, "text", response)
             text: str = raw_text if isinstance(raw_text, str) else str(raw_text)
+            # Un échec doux (`InferenceResponse.failure`, is_error=True) porte
+            # son motif dans `text`. Le renvoyer comme une génération réussie
+            # faisait publier la panne à tout appelant qui fait confiance à la
+            # chaîne : le 2026-09-12, les 16 résumés de la carte du monde en
+            # prod étaient « Échec critique : Tous les moteurs LLM ont échoué…
+            # API key not valid… », détail de l'erreur compris. Un échec est une
+            # exception, comme une réponse vide l'est déjà.
+            if getattr(response, "is_error", False):
+                raise InferenceError(text or "Engine reported a failure")
             if not text:
                 raise InferenceError("Engine returned empty response")
 
