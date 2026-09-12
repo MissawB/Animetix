@@ -2,7 +2,7 @@
 
 # backend/core/utils
 
-Couche **backend** - 11 fichiers, 1407 lignes.
+Couche **backend** - 11 fichiers, 1462 lignes.
 
 ## Fichiers
 
@@ -11,7 +11,7 @@ Couche **backend** - 11 fichiers, 1407 lignes.
 - `backend/core/utils/inference_config.py` (97 l.)
 - `backend/core/utils/json_utils.py` (97 l.)
 - `backend/core/utils/lazy_import.py` (100 l.)
-- `backend/core/utils/local_models.py` (42 l.)
+- `backend/core/utils/local_models.py` (97 l.)
 - `backend/core/utils/model_registry.py` (306 l.)
 - `backend/core/utils/radix_cache.py` (75 l.)
 - `backend/core/utils/scrubbing.py` (75 l.)

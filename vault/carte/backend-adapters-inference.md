@@ -2,7 +2,7 @@
 
 # backend/adapters/inference
 
-Couche **backend** - 39 fichiers, 8133 lignes.
+Couche **backend** - 40 fichiers, 8356 lignes.
 
 ## Fichiers
 
@@ -28,6 +28,7 @@ Couche **backend** - 39 fichiers, 8133 lignes.
 - `backend/adapters/inference/google_genai_adapter.py` (486 l.)
 - `backend/adapters/inference/google_genai_video.py` (135 l.)
 - `backend/adapters/inference/google_genai_vision.py` (305 l.)
+- `backend/adapters/inference/gpu_budget.py` (223 l.)
 - `backend/adapters/inference/image_gen_mixin.py` (291 l.)
 - `backend/adapters/inference/lazy_load_mixin.py` (71 l.)
 - `backend/adapters/inference/lazy_local_model_adapter.py` (44 l.)

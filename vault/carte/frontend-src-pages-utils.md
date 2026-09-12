@@ -2,7 +2,7 @@
 
 # frontend/src/pages/utils
 
-Couche **frontend** - 7 fichiers, 922 lignes.
+Couche **frontend** - 7 fichiers, 1050 lignes.
 
 ## Fichiers
 
@@ -10,7 +10,7 @@ Couche **frontend** - 7 fichiers, 922 lignes.
 - `frontend/src/pages/utils/CustomConfigPage.tsx` (172 l.)
 - `frontend/src/pages/utils/DailyChallengePage.tsx` (223 l.)
 - `frontend/src/pages/utils/ForbiddenPage.tsx` (46 l.)
-- `frontend/src/pages/utils/MaintenancePage.tsx` (92 l.)
+- `frontend/src/pages/utils/MaintenancePage.tsx` (220 l.)
 - `frontend/src/pages/utils/NotFoundPage.tsx` (46 l.)
 - `frontend/src/pages/utils/ServerErrorPage.tsx` (46 l.)
 
