@@ -11,8 +11,40 @@ from typing import Any, Dict, Optional  # noqa: E402
 
 from core.ports.gold_dataset_port import GoldDatasetPort  # noqa: E402
 from core.ports.inference_port import InferencePort  # noqa: E402
+from pydantic import BaseModel, Field  # noqa: E402
 
 logger = logging.getLogger("animetix.evolving.synthesizer")
+
+
+class UniverseSynthesisError(RuntimeError):
+    """Le modèle n'a pas rendu d'univers : rien à conserver, rien à facturer."""
+
+
+class UniverseFaction(BaseModel):
+    name: str
+    description: str
+
+
+class UniverseCharacter(BaseModel):
+    name: str
+    role: str
+    power_level: int = Field(default=5000, ge=0, le=10000)
+
+
+class UniverseEpisode(BaseModel):
+    number: int
+    title: str
+    summary: str
+
+
+class UniverseSchema(BaseModel):
+    """Ce que le modèle doit rendre — et ce que la page affiche, sans ajout."""
+
+    description: str
+    cosmology: str
+    factions: list[UniverseFaction] = Field(min_length=1)
+    characters: list[UniverseCharacter] = Field(min_length=2)
+    episodes: list[UniverseEpisode] = Field(min_length=1)
 
 
 class AutonomousDomainSynthesizer:
@@ -113,70 +145,54 @@ class AutonomousDomainSynthesizer:
     def synthesize_multiverse(
         self, universe_name: str, primary_genre: str
     ) -> Dict[str, Any]:
+        """Génère un univers d'anime inédit — description, cosmologie, factions,
+        personnages, épisodes — par sortie structurée du modèle de langage.
+
+        Jusqu'au 2026-09-12, cette méthode rendait un gabarit fixe (« Shinji of
+        <nom> », « Rei Zero », « Les Disciples du Vide ») et ne demandait au
+        modèle qu'un résumé d'épisode ; le lab Multiverse facturait 100 Bx pour
+        cela. Il n'y a plus de repli : sans moteur, ou si le modèle ne rend pas
+        un univers valide, `UniverseSynthesisError` remonte et l'appelant ne
+        débite rien.
         """
-        Génère de manière autonome une cosmologie, des factions et des personnages
-        pour un univers d'anime fictif et inédit.
-        """
+        if not self.inference_engine:
+            raise UniverseSynthesisError("Aucun moteur d'inférence n'est configuré.")
+
         logger.info(
             f"🌌 Synthesizing new multiverse: '{universe_name}' [{primary_genre}]..."
         )
+        prompt = (
+            f"Invente un univers d'anime inédit intitulé « {universe_name} », "
+            f"de genre {primary_genre}. Écris en français, dans un style de fiche "
+            "d'encyclopédie, sans citer d'œuvre existante ni de personnage connu. "
+            "Donne : une description (3 à 5 phrases), une cosmologie (les lois du "
+            "monde, 3 à 5 phrases), 2 à 4 factions (nom, description), 3 à 6 "
+            "personnages (nom, rôle en une phrase, power_level entre 1 et 10000) "
+            "et 2 à 3 épisodes (numéro, titre, résumé de 2 à 3 phrases)."
+        )
+        try:
+            result = self.inference_engine.generate_structured(
+                prompt,
+                UniverseSchema,
+                system_prompt=(
+                    "Tu es un scénariste d'anime. Tu réponds uniquement par un "
+                    "objet JSON valide conforme au schéma demandé."
+                ),
+            )
+        except Exception as exc:
+            raise UniverseSynthesisError(
+                f"Le modèle n'a pas rendu d'univers valide : {exc}"
+            ) from exc
 
-        universe_data: Dict[str, Any] = {
-            "name": universe_name,
-            "genre": primary_genre,
-            "description": f"Un univers révolutionnaire de type {primary_genre} se déroulant dans les confins de la galaxie de {universe_name}.",
-            "cosmology": "Régie par des lois physiques instables où l'énergie spirituelle remplace l'entropie.",
-            "factions": [
-                {
-                    "name": f"L'Alliance de {universe_name}",
-                    "description": "Gardiens de la paix cosmique et de l'équilibre dimensionnel.",
-                },
-                {
-                    "name": "Les Disciples du Vide",
-                    "description": "Faction extrémiste cherchant à effondrer les dimensions de l'univers.",
-                },
-            ],
-            "characters": [
-                {
-                    "name": f"Shinji of {universe_name}",
-                    "role": "Protagoniste principal, capable de plier la gravité par sa pure volonté.",
-                    "power_level": 9500,
-                },
-                {
-                    "name": "Rei Zero",
-                    "role": "Mystérieuse prêtresse gardienne du noyau énergétique de la faction ennemie.",
-                    "power_level": 8900,
-                },
-            ],
-            "episodes": [
-                {
-                    "number": 1,
-                    "title": "L'Éveil du Vide",
-                    "summary": "Shinji découvre un artéfact de gravité ancienne qui change sa vie à jamais.",
-                },
-                {
-                    "number": 2,
-                    "title": "La Première Frontière",
-                    "summary": "L'Alliance de l'univers livre bataille contre l'incursion de Rei Zero.",
-                },
-            ],
-        }
-
-        if self.inference_engine:
-            try:
-                enriched_summary = self.inference_engine.generate(
-                    prompt=f"Écris une description ultra-détaillée de 3 lignes pour le premier épisode de l'anime de science-fiction '{universe_name}':",
-                    max_tokens=150,
-                )
-                if enriched_summary:
-                    universe_data["episodes"][0]["summary"] = enriched_summary
-            except Exception as e:
-                logger.warning(
-                    f"⚠️ Inference engine enrichment failed, using high-fidelity fallback. Error: {e}"
-                )
-
+        universe = (
+            result.model_dump()
+            if hasattr(result, "model_dump")
+            else UniverseSchema.model_validate(result).model_dump()
+        )
+        universe["name"] = universe_name
+        universe["genre"] = primary_genre
         logger.info(f"✅ Multiverse '{universe_name}' successfully synthesized.")
-        return universe_data
+        return universe
 
     def persist_universe_to_graph(self, universe: Dict[str, Any]) -> bool:
         """

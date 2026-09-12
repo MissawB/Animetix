@@ -186,7 +186,6 @@ const FROZEN: Record<string, number> = {
   'pages/labs/multiverse-catalog/components/CatalogControls.tsx': 2,
   'pages/labs/multiverse-catalog/components/GenreSidebar.tsx': 2,
   'pages/labs/multiverse-catalog/components/ResultsPagination.tsx': 1,
-  'pages/labs/MultiverseStudioPage.tsx': 1,
   'pages/labs/NeuralDiagnosticsPage.tsx': 3,
   'pages/labs/QuantumLabPage.tsx': 2,
   'pages/labs/SoundscapeLabPage.tsx': 1,

@@ -81,11 +81,31 @@ def matrix_row_norm(x):
 def test_autonomous_domain_synthesizer():
     from core.domain.services.domain_synthesizer import (  # noqa: E402
         AutonomousDomainSynthesizer,
+        UniverseSchema,  # noqa: E402
     )
 
-    # Mocks du moteur d'inférence LLM
+    # Le moteur rend un univers structuré (plus de gabarit « Shinji / Rei Zero »).
     mock_inference = MagicMock()
-    mock_inference.generate.return_value = "Shinji active le réacteur antigravité."
+    mock_inference.generate_structured.return_value = UniverseSchema.model_validate(
+        {
+            "description": "Une station en orbite basse.",
+            "cosmology": "La gravité y est un impôt.",
+            "factions": [{"name": "Le Conseil", "description": "Perçoit l'impôt."}],
+            "characters": [
+                {
+                    "name": "Aki",
+                    "role": "Contrebandière de gravité.",
+                    "power_level": 4000,
+                },
+                {"name": "Ren", "role": "Percepteur repenti.", "power_level": 3000},
+            ],
+            "episodes": [
+                {"number": 1, "title": "Apesanteur", "summary": "Aki fraude."}
+            ],
+        }
+    )
+    # L'évaluation, elle, lit `generate` (note textuelle) — inchangé.
+    mock_inference.generate.return_value = "0.9"
 
     # Mock Neo4j
     mock_neo4j = MagicMock()
@@ -107,13 +127,9 @@ def test_autonomous_domain_synthesizer():
 
     assert universe["name"] == "NeonGenesisX"
     assert universe["genre"] == "Sci-Fi"
-    assert len(universe["characters"]) > 0
-    assert len(universe["episodes"]) > 0
-
-    # L'enrichissement par LLM a fonctionné
-    assert (
-        universe["episodes"][0]["summary"] == "Shinji active le réacteur antigravité."
-    )
+    assert [c["name"] for c in universe["characters"]] == ["Aki", "Ren"]
+    assert universe["episodes"][0]["title"] == "Apesanteur"
+    mock_inference.generate_structured.assert_called_once()
 
     # 2. Test d'évaluation de cohérence (Cas digne d'intérêt : Sci-Fi populaire)
     evaluation = synthesizer.evaluate_coherence_and_interest(universe)

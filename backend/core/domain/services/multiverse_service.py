@@ -1,26 +1,65 @@
+"""Ce que le lab Multiverse a conservé : les univers synthétiques, en base.
+
+Jusqu'au 2026-09-12 ce service interrogeait Neo4j (`MATCH (m:Media
+{is_synthetic: true})…`) ; aucune instance n'existe en production, donc la
+galerie et le catalogue servaient toujours vide. Il lit maintenant
+`SyntheticUniverse` (Postgres) et rend les enregistrements dans la forme que
+`MultiversePresenter` attendait déjà — le présentateur et la page catalogue
+n'ont pas bougé.
+"""
+
 from typing import Any, Dict, List, Optional, Tuple
 
-from ...ports.graph_persistence_port import GraphPersistencePort
+
+def universe_record(u) -> Dict[str, Any]:
+    """Un univers comme « media » : la forme lue par le présentateur et le PDF."""
+    return {
+        "id": u.id,
+        "name": u.name,
+        "description": u.description,
+        "cosmology": u.cosmology,
+        "factions": u.factions or [],
+        "episodes": u.episodes or [],
+        "created_at": u.created_at.isoformat() if u.created_at else None,
+        "creator_name": u.creator.username if u.creator_id and u.creator else None,
+    }
+
+
+def serialize_universe(u) -> Dict[str, Any]:
+    """La réponse de synthèse : l'univers entier, tel qu'il est conservé."""
+    return {
+        **universe_record(u),
+        "genre": u.genre,
+        "characters": u.characters or [],
+        "is_public": u.is_public,
+    }
 
 
 class MultiverseService:
-    """
-    Domain service for handling synthetic universes queries and operations in the Neo4j graph database.
-    """
-
-    def __init__(self, neo4j_manager: GraphPersistencePort):
+    # `neo4j_manager` est accepté pour ne pas casser un câblage qui le
+    # passerait encore ; il n'est plus lu.
+    def __init__(self, neo4j_manager: Optional[Any] = None):
         self.neo4j_manager = neo4j_manager
 
+    @staticmethod
+    def _public():
+        from animetix.models import SyntheticUniverse  # noqa: E402
+
+        return SyntheticUniverse.objects.filter(is_public=True).select_related(
+            "creator"
+        )
+
     def get_gallery_raw_data(self) -> List[Dict[str, Any]]:
-        """
-        Retrieves all synthetic universes and their associated genres and characters.
-        """
-        query = """
-        MATCH (m:Media {is_synthetic: true})-[:BELONGS_TO]->(g:Genre)
-        OPTIONAL MATCH (c:Character)-[:APPEARS_IN]->(m)
-        RETURN m, g, collect(c) as characters
-        """
-        return self.neo4j_manager.execute_query(query)
+        """Un enregistrement par univers : `m` (l'univers), `g` (son genre),
+        `characters` (ses personnages)."""
+        return [
+            {
+                "m": universe_record(u),
+                "g": {"name": u.genre},
+                "characters": list(u.characters or []),
+            }
+            for u in self._public()
+        ]
 
     def get_catalog_raw_data(
         self,
@@ -30,114 +69,71 @@ class MultiverseService:
         page: int = 1,
         page_size: int = 12,
     ) -> Tuple[List[Dict[str, Any]], int, List[Dict[str, Any]]]:
-        """
-        Fetches filterable, paginated, and sorted catalog data for synthetic universes.
-        Returns:
-            Tuple of (universes_records, total_count, available_genres_records)
-        """
-        skip = (page - 1) * page_size
+        """Catalogue filtrable, paginé, trié. Rend (enregistrements, total, genres)."""
+        from django.db.models import Q
 
-        # Build dynamic Cypher query
-        where_clauses = ["m.is_synthetic = true"]
-        params: Dict[str, Any] = {"skip": skip, "limit": page_size}
-
+        qs = self._public()
         if search:
-            where_clauses.append(
-                "(toLower(m.name) CONTAINS toLower($search) "
-                "OR toLower(m.description) CONTAINS toLower($search) "
-                "OR toLower(m.cosmology) CONTAINS toLower($search))"
+            qs = qs.filter(
+                Q(name__icontains=search)
+                | Q(description__icontains=search)
+                | Q(cosmology__icontains=search)
             )
-            params["search"] = search
-
         if genre_filter:
-            where_clauses.append("toLower(g.name) = toLower($genre_filter)")
-            params["genre_filter"] = genre_filter
+            qs = qs.filter(genre__iexact=genre_filter)
 
-        where_str = " AND ".join(where_clauses)
+        total = qs.count()
+        universes = list(qs)
+        if sort_by == "name":
+            universes.sort(key=lambda u: u.name.lower())
+        elif sort_by == "characters":
+            universes.sort(key=lambda u: len(u.characters or []), reverse=True)
+        # « newest » : l'ordre par défaut du modèle (created_at décroissant).
 
-        # Sort mapping
-        sort_map = {
-            "newest": "m.created_at DESC",
-            "name": "m.name ASC",
-            "characters": "char_count DESC",
-        }
-        order_clause = sort_map.get(sort_by, "m.created_at DESC")
+        skip = (page - 1) * page_size
+        page_items = universes[skip : skip + page_size]
+        results = [
+            {
+                "media": universe_record(u),
+                "genre": {"name": u.genre},
+                "characters": list(u.characters or []),
+                "char_count": len(u.characters or []),
+            }
+            for u in page_items
+        ]
 
-        # Count query
-        count_query = f"""
-        MATCH (m:Media)-[:BELONGS_TO]->(g:Genre)
-        WHERE {where_str}
-        RETURN count(DISTINCT m) as total
-        """
-        count_result = self.neo4j_manager.execute_query(count_query, params)
-        total = count_result[0].get("total", 0) if count_result else 0
-
-        # Main data query
-        data_query = f"""
-        MATCH (m:Media)-[:BELONGS_TO]->(g:Genre)
-        WHERE {where_str}
-        OPTIONAL MATCH (c:Character)-[:APPEARS_IN]->(m)
-        WITH m, g, collect(DISTINCT c) as characters, count(DISTINCT c) as char_count
-        ORDER BY {order_clause}
-        SKIP $skip LIMIT $limit
-        RETURN m as media, g as genre, characters, char_count
-        """
-        results = self.neo4j_manager.execute_query(data_query, params)
-
-        # Available genres query (for filter sidebar)
-        genre_query = """
-        MATCH (m:Media {is_synthetic: true})-[:BELONGS_TO]->(g:Genre)
-        RETURN g.name as name, count(m) as count
-        ORDER BY count DESC
-        """
-        genre_results = self.neo4j_manager.execute_query(genre_query) or []
-
+        genre_counts: Dict[str, int] = {}
+        for genre in self._public().values_list("genre", flat=True):
+            genre_counts[genre] = genre_counts.get(genre, 0) + 1
+        genre_results = [
+            {"name": name, "count": count}
+            for name, count in sorted(genre_counts.items(), key=lambda kv: -kv[1])
+        ]
         return results, total, genre_results
 
     def get_universe_pdf_raw_data(self, universe_name: str) -> Optional[Dict[str, Any]]:
-        """
-        Fetches universe, characters, and relations raw data for a specific universe.
-        Returns None if the universe is not found.
-        """
-        # 1. Fetch universe details
-        query_universe = """
-        MATCH (m:Media {name: $name, is_synthetic: true})
-        OPTIONAL MATCH (m)-[:BELONGS_TO]->(g:Genre)
-        RETURN m as media, g as genre
-        """
-        res_universe = self.neo4j_manager.execute_query(
-            query_universe, {"name": universe_name}
-        )
-        if not res_universe:
+        """L'univers nommé, pour la fiche PDF ; None s'il n'existe pas."""
+        u = self._public().filter(name=universe_name).first()
+        if u is None:
             return None
-
-        media = res_universe[0].get("media", {})
-        genre = res_universe[0].get("genre", {})
-
-        # 2. Fetch characters
-        query_characters = """
-        MATCH (m:Media {name: $name, is_synthetic: true})
-        OPTIONAL MATCH (c:Character)-[:APPEARS_IN]->(m)
-        RETURN c as character
-        """
-        res_characters = self.neo4j_manager.execute_query(
-            query_characters, {"name": universe_name}
-        )
-        characters = [r.get("character") for r in res_characters if r.get("character")]
-
-        # 3. Fetch relations from Neo4j (Concepts clés)
-        query_relations = """
-        MATCH (m:Media {name: $name, is_synthetic: true})-[r]-(n)
-        RETURN type(r) as rel_type, labels(n) as labels, properties(n) as properties, startNode(r) = m as is_outgoing
-        """
-        res_relations = self.neo4j_manager.execute_query(
-            query_relations, {"name": universe_name}
-        )
-        relations = [r for r in res_relations if r.get("properties")]
-
+        # Les « relations » venaient des arêtes Neo4j ; les factions jouent ce
+        # rôle dans la fiche : ce sont les entités liées à l'univers.
+        relations = [
+            {
+                "rel_type": "FACTION",
+                "labels": ["Faction"],
+                "properties": {
+                    "name": f.get("name", ""),
+                    "description": f.get("description", ""),
+                },
+                "is_outgoing": True,
+            }
+            for f in (u.factions or [])
+            if isinstance(f, dict) and f.get("name")
+        ]
         return {
-            "media": media,
-            "genre": genre,
-            "characters": characters,
+            "media": universe_record(u),
+            "genre": {"name": u.genre},
+            "characters": list(u.characters or []),
             "relations": relations,
         }

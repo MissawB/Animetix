@@ -85,8 +85,8 @@ export const labs: LabEntry[] = [
   {
     id: 'multiverse',
     glyph: '多元',
-    title: 'Multiverse Genesis',
-    desc: 'Génération autonome de segments de lore auto-cohérents (ADMS).',
+    title: 'Le multivers',
+    desc: 'Un genre, un nom : le modèle écrit un univers — cosmologie, factions, personnages — et le conserve.',
     icon: Globe,
     url: '/lab/multiverse/',
     bg: 'from-amber-500/20 to-transparent',

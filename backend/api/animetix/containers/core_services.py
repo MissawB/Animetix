@@ -43,9 +43,9 @@ class CoreServicesContainer(containers.DeclarativeContainer):
         inference_engine=inference.inference_engine,
     )
 
+    # Lit `SyntheticUniverse` en base depuis le 2026-09-12 : plus de Neo4j.
     multiverse_service = providers.Factory(
         LazyClass("core.domain.services.multiverse_service", "MultiverseService"),
-        neo4j_manager=persistence.graph_persistence_port,
     )
 
     graph_builder = providers.Singleton(

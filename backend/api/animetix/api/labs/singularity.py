@@ -11,10 +11,15 @@ from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from ...containers import Container  # noqa: E402
+from ...models import SyntheticUniverse  # noqa: E402
 
 logger = get_logger("animetix." + __name__)
 
 from core.domain.services.berrix_economy import FEATURE_BX_COSTS  # noqa: E402
+from core.domain.services.domain_synthesizer import (  # noqa: E402
+    UniverseSynthesisError,
+)
+from core.domain.services.multiverse_service import serialize_universe  # noqa: E402
 
 from animetix.api.billing import deduct_berrix, ensure_berrix  # noqa: E402
 
@@ -314,41 +319,50 @@ class SingularityLabDataView(APIView):
                 return Response({"error": "Internal server error"}, status=500)
 
         elif action == "synthesize":
-            deduct_berrix(
-                request.user,
-                FEATURE_BX_COSTS["multiverse_synth"],
-                "Singularity: Synthèse Multivers",
-            )
-            universe_name = request.data.get("universe_name", "Unnamed Universe")
-            genre = request.data.get("genre", "Cyberpunk")
+            # Solde vérifié AVANT le travail, débit APRÈS le résultat conservé :
+            # une panne du modèle ne coûte rien (même ordre que Debate Arena).
+            cout = FEATURE_BX_COSTS["multiverse_synth"]
+            ensure_berrix(request.user, cout)
+            universe_name = str(request.data.get("universe_name") or "").strip()[:120]
+            genre = str(request.data.get("genre") or "").strip()[:50]
+            if not universe_name or not genre:
+                return Response(
+                    {"error": "universe_name and genre are required"}, status=400
+                )
 
             try:
-                synthesizer = self.autonomous_domain_synthesizer
-                universe_data = synthesizer.synthesize_multiverse(
-                    universe_name=universe_name, primary_genre=genre
+                universe_data = (
+                    self.autonomous_domain_synthesizer.synthesize_multiverse(
+                        universe_name=universe_name, primary_genre=genre
+                    )
                 )
-
-                # CRITICAL: Persist for HITL validation
-                persisted = synthesizer.persist_universe_to_graph(universe_data)
-
-                evaluation = synthesizer.evaluate_coherence_and_interest(universe_data)
-
+            except UniverseSynthesisError as exc:
+                logger.warning("Multiverse synthesis unavailable: %s", exc)
                 return Response(
                     {
-                        "status": "success",
-                        "universe": universe_data,
-                        "evaluation": evaluation,
-                        "persisted": persisted,
-                        "message": (
-                            f"Univers '{universe_name}' synthétisé et stagé pour validation."
-                            if persisted
-                            else f"Univers '{universe_name}' synthétisé mais rejeté par les filtres de cohérence."
-                        ),
-                    }
+                        "error": "Le modèle n'a pas rendu d'univers. Rien n'a été débité."
+                    },
+                    status=503,
                 )
-            except Exception:
-                logger.exception("Error in singularity synthesize action")
-                return Response({"error": "Internal server error"}, status=500)
+
+            universe = SyntheticUniverse.objects.create(
+                name=universe_data["name"],
+                genre=universe_data["genre"],
+                description=universe_data["description"],
+                cosmology=universe_data["cosmology"],
+                factions=universe_data.get("factions", []),
+                characters=universe_data.get("characters", []),
+                episodes=universe_data.get("episodes", []),
+                creator=request.user,
+            )
+            deduct_berrix(request.user, cout, "Multiverse : synthèse d'un univers")
+            return Response(
+                {
+                    "status": "success",
+                    "universe": serialize_universe(universe),
+                    "persisted": True,
+                }
+            )
 
         return Response({"error": "Action inconnue"}, status=400)
 
