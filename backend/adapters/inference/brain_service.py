@@ -55,6 +55,7 @@ from adapters.inference.brain_schemas import (  # noqa: E402
     VideoRequest,
     VideoTransformRequest,
 )
+from adapters.inference.gpu_budget import GpuBudgetError  # noqa: E402
 from adapters.inference.unified_inference_adapter import (  # noqa: E402
     UnifiedInferenceAdapter,
 )
@@ -220,6 +221,16 @@ def handle_brain_errors(func):
             return func(*args, **kwargs)
         except HTTPException:
             raise
+        except GpuBudgetError as exc:
+            # Le GPU ne peut pas servir cette capacité MAINTENANT (bail refusé :
+            # trop gros pour le L4, ou attente dépassée) : ce n'est pas une
+            # panne interne, le client doit pouvoir réessayer ou basculer.
+            # Avant `Exception` -- GpuBudgetError hérite d'InferenceError.
+            logger.warning("gpu_budget: %s refusé : %s", func.__name__, exc)
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail={"error": "gpu_budget", "message": str(exc)},
+            ) from exc
         except Exception as exc:
             logger.exception(
                 "Error in brain service endpoint %s: %s", func.__name__, exc

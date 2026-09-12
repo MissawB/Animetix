@@ -21,6 +21,12 @@ torch = lazy_import("torch")
 
 logger = logging.getLogger("animetix.inference.clip_vision")
 
+# Ids chargés ici, aussi clés de GPU_COSTS_MB pour le bail VRAM (`clip`,
+# `colpali`). Le CLIP servi se lit dans la config (`CLIP_MODEL_NAME`), avec
+# ce défaut.
+DEFAULT_CLIP_MODEL_NAME = "clip-ViT-B-32"
+COLPALI_MODEL_ID = "vidore/colpali-v1.2"
+
 _MODEL_CACHE: dict = {}
 
 
@@ -136,7 +142,7 @@ class ClipVisionMixin:
 
         from PIL import Image  # noqa: E402
 
-        name = model_id or get_config().get("CLIP_MODEL_NAME", "clip-ViT-B-32")
+        name = model_id or get_config().get("CLIP_MODEL_NAME", DEFAULT_CLIP_MODEL_NAME)
         try:
             img = Image.open(BytesIO(image_data)).convert("RGB")
             model = _load_open_clip(name)
@@ -176,7 +182,7 @@ class ClipVisionMixin:
 
             img_emb = torch.tensor(self.get_image_embedding(image_data, model_id))
             model_name = model_id or get_config().get(
-                "CLIP_MODEL_NAME", "clip-ViT-B-32"
+                "CLIP_MODEL_NAME", DEFAULT_CLIP_MODEL_NAME
             )
             model = _load_open_clip(model_name)
             text_embs = torch.tensor(
@@ -198,7 +204,7 @@ class ClipVisionMixin:
         try:
             from sentence_transformers import util  # noqa: E402
 
-            model_name = get_config().get("CLIP_MODEL_NAME", "clip-ViT-B-32")
+            model_name = get_config().get("CLIP_MODEL_NAME", DEFAULT_CLIP_MODEL_NAME)
             if getattr(self, "_clip_model", None) is None:
                 from sentence_transformers import SentenceTransformer  # noqa: E402
 
@@ -228,7 +234,7 @@ class ClipVisionMixin:
 
             logger.info("🏗️ Loading CLIP for reranking...")
             self._clip_model = SentenceTransformer(
-                get_config().get("CLIP_MODEL_NAME", "clip-ViT-B-32")
+                get_config().get("CLIP_MODEL_NAME", DEFAULT_CLIP_MODEL_NAME)
             )
         except Exception as e:
             logger.error(f"❌ Failed to load CLIP: {e}")
@@ -323,7 +329,7 @@ class ClipVisionMixin:
             )
 
             logger.info("🏗️ Loading ColPali for Late Interaction...")
-            model_id = "vidore/colpali-v1.2"
+            model_id = COLPALI_MODEL_ID
 
             self._colpali_model = ColPali.from_pretrained(
                 model_id,

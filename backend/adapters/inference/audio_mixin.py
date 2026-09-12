@@ -19,7 +19,11 @@ np = lazy_import("numpy")
 
 logger = logging.getLogger("animetix.inference.audio_mixin")
 
+# Ids des modèles chargés ici : ce sont aussi les clés de GPU_COSTS_MB que le
+# bail VRAM lit (UnifiedInferenceAdapter._capability_costs).
 STT_MODEL_ID = "kyutai/stt-1b-en_fr-trfs"
+XTTS_MODEL_ID = "tts_models/multilingual/multi-dataset/xtts_v2"
+AUDIOLDM_MODEL_ID = "cvssp/audioldm-s-full-v2"
 DEFAULT_XTTS_SPEAKER = "Ana Florence"
 DEFAULT_S2S_SYSTEM = "Tu es un assistant vocal francophone. Réponds brièvement."
 
@@ -76,9 +80,8 @@ class AudioMixin(LazyLoadMixin):
             )
             self._tts_model = TTS(model_path=local_model_path)
         else:
-            model_name = "tts_models/multilingual/multi-dataset/xtts_v2"
-            logger.info(f"🎙️ Loading XTTS Model from Hugging Face: {model_name}")
-            self._tts_model = TTS(model_name)
+            logger.info(f"🎙️ Loading XTTS Model from Hugging Face: {XTTS_MODEL_ID}")
+            self._tts_model = TTS(XTTS_MODEL_ID)
 
         if torch.cuda.is_available():
             self._tts_model.to("cuda")
@@ -102,7 +105,7 @@ class AudioMixin(LazyLoadMixin):
         from diffusers import AudioLDMPipeline  # noqa: E402
 
         logger.info("🎧 Loading AudioLDM for Soundscapes...")
-        model_id = "cvssp/audioldm-s-full-v2"
+        model_id = AUDIOLDM_MODEL_ID
         revision = get_verified_revision(model_id)
         self._audioldm_pipeline = AudioLDMPipeline.from_pretrained(
             model_id,

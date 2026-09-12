@@ -11,6 +11,9 @@ transformers = lazy_import("transformers")
 
 logger = logging.getLogger("animetix.inference.manga_ocr_component")
 
+# Clé de GPU_COSTS_MB lue par le bail VRAM (capacité `ocr`).
+MANGA_OCR_MODEL_ID = "microsoft/trocr-base-handwritten"
+
 
 class MangaOcrComponent:
     """Manga page OCR / text extraction, composable.
@@ -29,7 +32,7 @@ class MangaOcrComponent:
 
             img = Image.open(BytesIO(image_data)).convert("RGB")
 
-            model_id = "microsoft/trocr-base-handwritten"
+            model_id = MANGA_OCR_MODEL_ID
             if self._pipeline is None:
                 logger.info(
                     "🏗️ Loading Manga OCR (fallback to generic OCR if specialized unavailable)..."

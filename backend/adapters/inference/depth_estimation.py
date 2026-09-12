@@ -13,6 +13,9 @@ pipeline = transformers.pipeline
 
 logger = logging.getLogger("animetix.inference.depth")
 
+# Clé de GPU_COSTS_MB lue par le bail VRAM (capacité `depth`).
+DEPTH_MODEL_ID = "LiheYoung/depth-anything-small-hf"
+
 
 class DepthEstimationMixin:
     """Provides depth estimation and 3D point cloud generation."""
@@ -37,7 +40,7 @@ class DepthEstimationMixin:
 
             img = Image.open(BytesIO(image_data)).convert("RGB")
 
-            model_id = "LiheYoung/depth-anything-small-hf"
+            model_id = DEPTH_MODEL_ID
             if getattr(self, "_depth_pipeline", None) is None:
                 logger.info(f"🏗️ Loading {model_id}...")
                 self._depth_pipeline = pipeline(
