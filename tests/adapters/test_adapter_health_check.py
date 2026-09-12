@@ -34,12 +34,25 @@ def test_diffusers_health_check_readiness_and_fields():
     a.pipe = None
     a._img2img_pipe = None
     a._inpaint_pipe = None
+    a._video_pipe = None
     a.model_id = "black-forest-labs/FLUX.1-schnell"
     hc = a.health_check()
     assert hc["engine"] == "diffusers"
     assert hc["status"] == "offline"
     assert hc["model"] == "black-forest-labs/FLUX.1-schnell"
     a._img2img_pipe = object()
+    assert a.health_check()["status"] == "online"
+
+
+def test_diffusers_counts_the_video_pipeline_as_ready():
+    """`transform_video_to_anime` charge `_video_pipe` (SD/SDXL-Turbo), plus
+    `_img2img_pipe` : un pipeline video resident sur le GPU doit compter dans
+    la disponibilite, et l'attribut exister des la construction."""
+    a = DiffusersAdapter()
+    assert a._video_pipe is None
+    assert a.health_check()["status"] == "offline"
+
+    a._video_pipe = object()
     assert a.health_check()["status"] == "online"
 
 

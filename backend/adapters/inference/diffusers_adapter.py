@@ -21,7 +21,11 @@ class DiffusersAdapter(ImageGenMixin, LazyLocalModelAdapter):
     ENGINE_NAME = "diffusers"
 
     def _is_ready(self) -> bool:
-        return bool(self.pipe or self._img2img_pipe or self._inpaint_pipe)
+        # `_video_pipe` (SD/SDXL-Turbo, transform_video_to_anime) compte comme
+        # les trois pipelines image : un pipeline resident = adaptateur en ligne.
+        return bool(
+            self.pipe or self._img2img_pipe or self._inpaint_pipe or self._video_pipe
+        )
 
     def __init__(
         self,
@@ -35,6 +39,7 @@ class DiffusersAdapter(ImageGenMixin, LazyLocalModelAdapter):
         self.pipe = None
         self._img2img_pipe = None
         self._inpaint_pipe = None
+        self._video_pipe = None
 
     def generate(
         self,
