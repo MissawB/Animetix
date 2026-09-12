@@ -1,30 +1,56 @@
-"""Sketchix — noter un dessin par CCIP.
+"""Sketchix — noter un dessin par style.
 
 Le pourcentage est une transformation affine bornée du cosinus entre
-l'embedding CCIP du dessin et celui de l'image de référence du personnage.
-FLOOR et CEIL viennent de `scripts/sketchix_calibrate.py` (voir la spec,
-section 4.3) : un « faux » médian rend 0, une autre image du MÊME personnage
-rend 100. Entre les deux, linéaire. Ces deux nombres sont mesurés, jamais
-devinés — un pourcentage qui a l'air juste sans l'être est exactement la
-panne que ce projet refuse.
+l'embedding du dessin et celui de l'image de référence du sujet. Chaque style
+(`character`, `poster`, `manga`) a sa cible — encodeur, collection du vector
+store, media_type — et SES bornes : celles de CCIP ne valent rien pour CLIP.
+Les bornes viennent de `scripts/sketchix_calibrate.py --style …` (voir la
+spec v2, section 5, et la v1, section 4.3) : un « faux » médian rend 0, une
+autre image du MÊME sujet rend 100. Entre les deux, linéaire. Ces nombres
+sont mesurés, jamais devinés — un style sans mesure est `None`, refusé par
+la vue avant tout coût, et refusé ici par `score_drawing` si elle y arrive.
 """
 
 import logging
 import math
 from dataclasses import dataclass
-from typing import Callable, List, Optional, Sequence
+from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
 from core.domain.exceptions import InferenceError
+from core.utils.model_registry import ANIME_CLIP_MODEL_ID
 from core.utils.security import safe_http_request
 
 from .visual_index import vector_key
 
-# Valeurs MESURÉES le 2026-09-11 par `scripts/sketchix_calibrate.py` sur un
-# jeu One Piece (Luffy référence, 2 images alternatives, 5 autres personnages
-# principaux) — voir la spec, section 4.3, pour le tableau complet et les
-# URLs. Écart CEIL - FLOOR = 0.31, largement au-dessus du seuil d'arrêt de 0.15.
+
+@dataclass(frozen=True)
+class Target:
+    """Où vit la référence d'un style et avec quoi on l'encode.
+
+    `collection is None` : pas de vector store pour ce style (la planche manga
+    est ingérée hors index) — la référence vient toujours des octets et le
+    rang de reconnaissance n'existe pas."""
+
+    encoder: str  # "ccip" | "clip"
+    collection: Optional[str]
+    media_type: Optional[str]
+
+
+TARGETS: Dict[str, Target] = {
+    "character": Target("ccip", "character_ccip_space", "Character"),
+    "poster": Target("clip", "unified_clip_space", "Anime"),
+    "manga": Target("clip", None, None),
+}
+
+# Bornes (FLOOR, CEIL) par style ; `None` = non calibré.
 #
-# Rejouée le 2026-09-12 (« Mesure 2 », spec section 4.3) sur des croquis
+# `character` : valeurs MESURÉES le 2026-09-11 par `scripts/sketchix_calibrate.py`
+# sur un jeu One Piece (Luffy référence, 2 images alternatives, 5 autres
+# personnages principaux) — voir la spec v1, section 4.3, pour le tableau
+# complet et les URLs. Écart CEIL - FLOOR = 0.31, largement au-dessus du seuil
+# d'arrêt de 0.15.
+#
+# Rejouée le 2026-09-12 (« Mesure 2 », spec v1 section 4.3) sur des croquis
 # PROXY (cartes de contours générées depuis la référence, pas des dessins à
 # la main). Le proxy le plus fidèle (contours complets) note SOUS le
 # gribouillis aléatoire — la règle de relèvement de FLOOR ne s'est donc pas
@@ -32,8 +58,29 @@ from .visual_index import vector_key
 # un vrai croquis de joueur pourrait aussi tomber sous FLOOR. Ne pas
 # considérer ces bornes comme validées pour de vrais dessins avant une
 # mesure sur de vrais exports de canvas (voir « Suivi » dans la spec).
-FLOOR = 0.55
-CEIL = 0.86
+#
+# `poster` et `manga` : pas encore mesurés (`--style poster|manga`), donc
+# `None`. Les renseigner ici, avec la date et le tableau dans la spec v2
+# section 9, est l'unique geste qui ouvre la note IA pour ce style.
+_CHARACTER_BOUNDS: Tuple[float, float] = (0.55, 0.86)
+BOUNDS: Dict[str, Optional[Tuple[float, float]]] = {
+    "character": _CHARACTER_BOUNDS,
+    "poster": None,
+    "manga": None,
+}
+
+# Alias v1 : la calibration CCIP reste lisible sous ses noms historiques
+# (script, tests, spec section 4.3).
+FLOOR, CEIL = _CHARACTER_BOUNDS
+
+
+def is_calibrated(style: str) -> bool:
+    return BOUNDS.get(style) is not None
+
+
+def calibrated_styles() -> List[str]:
+    """Lu à chaque appel (pas figé à l'import) : la table est la vérité."""
+    return [s for s in TARGETS if is_calibrated(s)]
 
 
 def cosine(a: Sequence[float], b: Sequence[float]) -> float:
@@ -70,11 +117,10 @@ class ScoreResult:
 
 
 class SketchixScoringService:
-    """Une passe CCIP par dessin. La référence est lue dans le vector store
-    (0 GPU) et n'est ré-encodée que si le personnage n'y est pas."""
-
-    COLLECTION = "character_ccip_space"
-    MEDIA_TYPE = "Character"
+    """Une passe d'encodeur par dessin. Quand le style a une collection, la
+    référence est lue dans le vector store (0 GPU) et n'est ré-encodée que si
+    le sujet n'y est pas ; sans collection elle est encodée depuis les octets
+    fournis (ou téléchargés)."""
 
     def __init__(
         self, inference_engine, vector_store, fetch: Callable = safe_http_request
@@ -83,6 +129,13 @@ class SketchixScoringService:
         self.vector_store = vector_store
         self._fetch = fetch
 
+    @staticmethod
+    def _target(style: str) -> Target:
+        try:
+            return TARGETS[style]
+        except KeyError:
+            raise ValueError(f"Style Sketchix inconnu : {style!r}") from None
+
     def _checked(self, vector: List[float], what: str) -> List[float]:
         if not vector:
             raise InferenceError(
@@ -90,35 +143,65 @@ class SketchixScoringService:
             )
         return list(vector)
 
-    def reference_vector(self, external_id: str, image_url: str) -> List[float]:
-        key = vector_key(self.MEDIA_TYPE, external_id)
-        stored = self.vector_store.get_vector(self.COLLECTION, key)
-        if stored:
-            return list(stored)
-        response = self._fetch("GET", image_url, timeout=15)
-        return self._checked(
-            self.inference_engine.get_character_embedding(response.content),
-            f"CCIP (référence {key})",
-        )
+    def _encode(self, style: str, data: bytes, what: str) -> List[float]:
+        """Route sur l'encodeur du style : CCIP pour les personnages, le CLIP
+        anime de la recherche visuelle pour les jaquettes et les planches."""
+        target = self._target(style)
+        if target.encoder == "ccip":
+            vec = self.inference_engine.get_character_embedding(data)
+        else:
+            vec = self.inference_engine.get_image_embedding(
+                data, model_id=ANIME_CLIP_MODEL_ID
+            )
+        return self._checked(vec, f"{target.encoder.upper()} ({what})")
+
+    def reference_vector(
+        self,
+        style: str,
+        external_id: str,
+        image_url: Optional[str] = None,
+        image_bytes: Optional[bytes] = None,
+    ) -> List[float]:
+        target = self._target(style)
+        if target.collection:
+            key = vector_key(target.media_type or "", external_id)
+            stored = self.vector_store.get_vector(target.collection, key)
+            if stored:
+                return list(stored)
+        if image_bytes is None:
+            if not image_url:
+                raise ValueError(
+                    f"Référence {style}:{external_id} : ni octets ni URL fournis"
+                )
+            image_bytes = self._fetch("GET", image_url, timeout=15).content
+        return self._encode(style, image_bytes, f"référence {style}:{external_id}")
 
     def score_drawing(
-        self, png: bytes, reference_vec: List[float], external_id: str
+        self, style: str, png: bytes, reference_vec: List[float], external_id: str
     ) -> ScoreResult:
-        drawing = self._checked(
-            self.inference_engine.get_character_embedding(png), "CCIP (dessin)"
-        )
+        target = self._target(style)
+        bounds = BOUNDS.get(style)
+        if bounds is None:
+            # La vue refuse ce style en 409 bien avant : arriver ici est un
+            # bug de câblage, pas une situation à rattraper par un score.
+            raise ValueError(f"Style Sketchix non calibré : {style!r}")
+        floor, ceil = bounds
+        drawing = self._encode(style, png, "dessin")
         raw = cosine(drawing, reference_vec)
-        target = vector_key(self.MEDIA_TYPE, external_id)
         rank: Optional[int] = None
-        try:
-            top = self.vector_store.search_by_vector(
-                self.COLLECTION, drawing, limit=TOP_K
-            )
-            ids = [row.get("id") for row in top]
-            if target in ids:
-                rank = ids.index(target) + 1
-        except Exception as e:  # le rang est un bonus : sa panne ne coûte pas la note
-            logger.warning(f"Sketchix : recherche de voisins impossible ({e})")
+        if target.collection:
+            key = vector_key(target.media_type or "", external_id)
+            try:
+                top = self.vector_store.search_by_vector(
+                    target.collection, drawing, limit=TOP_K
+                )
+                ids = [row.get("id") for row in top]
+                if key in ids:
+                    rank = ids.index(key) + 1
+            except (
+                Exception
+            ) as e:  # le rang est un bonus : sa panne ne coûte pas la note
+                logger.warning(f"Sketchix : recherche de voisins impossible ({e})")
         return ScoreResult(
-            score=percent_from_cosine(raw), raw=raw, recognized_rank=rank
+            score=percent_from_cosine(raw, floor, ceil), raw=raw, recognized_rank=rank
         )

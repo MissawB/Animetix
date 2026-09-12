@@ -200,7 +200,15 @@ def test_success_scores_charges_once_and_writes_status(
         and s.was_won is True
         and s.history == [{"score": 73, "raw": 0.61, "recognized_rank": 2}]
     )
-    scoring.reference_vector.assert_called_once_with("42", "https://img/x.png")
+    scoring.reference_vector.assert_called_once_with(
+        "character", "42", image_url="https://img/x.png"
+    )
+    scoring.score_drawing.assert_called_once()
+    assert scoring.score_drawing.call_args.args[0] == "character"
+    quota_ok.log_usage.assert_called_once_with(
+        engine="ccip:sketchix", units=1, user_id=user.id
+    )
+    assert s.media_type == "Character"
     frozen_now.get_channel_layer.return_value.group_send.assert_awaited_once_with(
         sr.group_name("ABC"), {"type": "refresh_state"}
     )
@@ -348,7 +356,186 @@ def test_reference_vector_is_cached_in_round(
     assert (
         cache.get(sr.room_key("ABC"))["round"].get("reference_vec") is None
     )  # jamais dans le salon
-    assert cache.get("sketchix_ref_42") == [1.0, 0.0]
+    assert cache.get("sketchix_ref_character_42") == [1.0, 0.0]
     cache.set(sr.status_key("ABC", 1, "cid-1"), None)
     _post(client)
     scoring.reference_vector.assert_called_once()
+
+
+# --- v2 : mode et style sont contrôlés AVANT tout coût
+
+
+def _set_settings(room, **over):
+    room["settings"] = {**room["settings"], **over}
+
+
+@pytest.mark.django_db
+def test_uncalibrated_style_is_409_before_inference_and_costs_nothing(
+    player, scoring, quota_ok, room, frozen_now
+):
+    client, user = player
+    _set_settings(room, style="poster")
+    _bind(room, user)
+    res = _post(client)
+    assert res.status_code == 409
+    assert res.json()["error"] == "Style non calibré pour la note IA."
+    scoring.reference_vector.assert_not_called()
+    scoring.score_drawing.assert_not_called()
+    quota_ok.check_quota.assert_not_called()
+    assert Profile.objects.get(user=user).wallet_balance == 100
+    assert WalletTransaction.objects.filter(user=user).count() == 0
+    assert cache.get(sr.status_key("ABC", 1, "cid-1")) is None
+
+
+@pytest.mark.django_db
+def test_manga_style_is_409_while_uncalibrated(
+    player, scoring, quota_ok, room, frozen_now
+):
+    client, user = player
+    _set_settings(room, style="manga")
+    _bind(room, user)
+    assert _post(client).status_code == 409
+    scoring.score_drawing.assert_not_called()
+
+
+@pytest.mark.django_db
+def test_free_mode_is_409_before_inference_and_costs_nothing(
+    player, scoring, quota_ok, room, frozen_now
+):
+    client, user = player
+    _set_settings(room, mode="free")
+    _bind(room, user)
+    res = _post(client)
+    assert res.status_code == 409
+    assert res.json()["error"] == "Mode gratuit : pas de note IA."
+    scoring.score_drawing.assert_not_called()
+    quota_ok.check_quota.assert_not_called()
+    assert Profile.objects.get(user=user).wallet_balance == 100
+
+
+@pytest.mark.django_db
+def test_mode_and_style_are_checked_after_the_cid_and_before_the_window(
+    player, scoring, quota_ok, room, frozen_now
+):
+    """Le 403 `cid` garde la priorité ; le 409 de style vient AVANT la
+    fenêtre de soumission (un salon en `results` avec un style non calibré
+    répond d'abord sur le style)."""
+    client, user = player
+    _set_settings(room, style="poster")
+    room["players"]["cid-1"]["user_id"] = user.id + 1
+    cache.set(sr.room_key("ABC"), room, sr.ROOM_TTL)
+    assert _post(client).status_code == 403
+    room["state"] = "results"
+    _bind(room, user)
+    res = _post(client)
+    assert res.status_code == 409
+    assert res.json()["error"] == "Style non calibré pour la note IA."
+
+
+@pytest.mark.django_db
+def test_room_without_settings_scores_as_character_in_ai_mode(
+    player, scoring, quota_ok, room, frozen_now
+):
+    """Un salon v1 encore en cache (sans `settings`) reste notable."""
+    client, user = player
+    room.pop("settings", None)
+    _bind(room, user)
+    assert _post(client).status_code == 200
+    scoring.reference_vector.assert_called_once_with(
+        "character", "42", image_url="https://img/x.png"
+    )
+
+
+@pytest.mark.django_db
+def test_hardcore_reference_is_the_original_never_the_data_url(
+    player, scoring, quota_ok, room, frozen_now
+):
+    _set_settings(room, hardcore=True)
+    room["round"]["subject"] = {
+        "title": "Chara",
+        "image": "data:image/png;base64,AAAA",
+        "original_image": "https://orig",
+        "external_id": "42",
+    }
+    client, user = player
+    _bind(room, user)
+    assert _post(client).status_code == 200
+    scoring.reference_vector.assert_called_once_with(
+        "character", "42", image_url="https://orig"
+    )
+
+
+@pytest.mark.django_db
+def test_manga_subject_with_image_ref_reads_the_storage_bytes(
+    player, scoring, quota_ok, room, frozen_now, mocker, monkeypatch
+):
+    """La planche manga n'a pas d'URL publique : le sujet porte `image_ref`
+    (nom du fichier storage) et la référence est encodée depuis les octets."""
+    from core.domain.services import sketchix_scoring
+
+    monkeypatch.setitem(sketchix_scoring.BOUNDS, "manga", (0.1, 0.9))
+    _set_settings(room, style="manga")
+    room["round"]["subject"] = {
+        "title": "Planche",
+        "image": "/media/sketchix/p.jpg",
+        "image_ref": "sketchix/p.jpg",
+        "external_id": "7",
+    }
+    client, user = player
+    _bind(room, user)
+    read = mocker.patch.object(frozen_now, "read_storage", return_value=b"panel")
+    res = _post(client)
+    assert res.status_code == 200
+    read.assert_called_once_with("sketchix/p.jpg")
+    scoring.reference_vector.assert_called_once_with("manga", "7", image_bytes=b"panel")
+    assert scoring.score_drawing.call_args.args[0] == "manga"
+    assert cache.get("sketchix_ref_manga_7") == [1.0, 0.0]
+    quota_ok.log_usage.assert_called_once_with(
+        engine="clip:sketchix", units=1, user_id=user.id
+    )
+    s = GameplaySession.objects.get(user=user, game_mode="sketchix")
+    assert s.media_type == "MangaPanel"
+
+
+@pytest.mark.django_db
+def test_poster_subject_once_calibrated_scores_with_anime_media_type(
+    player, scoring, quota_ok, room, frozen_now, monkeypatch
+):
+    from core.domain.services import sketchix_scoring
+
+    monkeypatch.setitem(sketchix_scoring.BOUNDS, "poster", (0.1, 0.9))
+    _set_settings(room, style="poster")
+    room["round"]["subject"] = {
+        "title": "Anime X",
+        "image": "https://img/poster.jpg",
+        "external_id": "42",
+    }
+    client, user = player
+    _bind(room, user)
+    assert _post(client).status_code == 200
+    scoring.reference_vector.assert_called_once_with(
+        "poster", "42", image_url="https://img/poster.jpg"
+    )
+    assert cache.get("sketchix_ref_poster_42") == [1.0, 0.0]
+    assert (
+        GameplaySession.objects.get(user=user, game_mode="sketchix").media_type
+        == "Anime"
+    )
+
+
+@pytest.mark.django_db
+def test_reference_cache_is_keyed_by_style(
+    player, scoring, quota_ok, room, frozen_now, monkeypatch
+):
+    """Un vecteur CCIP mis en cache pour `character:42` ne doit jamais servir
+    de référence CLIP à `poster:42`."""
+    from core.domain.services import sketchix_scoring
+
+    monkeypatch.setitem(sketchix_scoring.BOUNDS, "poster", (0.1, 0.9))
+    cache.set("sketchix_ref_character_42", [9.0, 9.0], 60)
+    _set_settings(room, style="poster")
+    client, user = player
+    _bind(room, user)
+    assert _post(client).status_code == 200
+    scoring.reference_vector.assert_called_once()
+    assert scoring.score_drawing.call_args.args[2] == [1.0, 0.0]

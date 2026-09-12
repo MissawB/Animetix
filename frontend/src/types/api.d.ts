@@ -2035,6 +2035,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/game/sketchix/config/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Ce que la page d'avant-partie doit savoir avant de créer un salon :
+         *     les styles, les modes, et lesquels des styles ont des bornes mesurées
+         *     (`ai_styles`) — les autres sont grisés pour la note IA avec la même
+         *     phrase que le 409 de la vue de score. Aucun GPU, aucun Bx : anonyme.
+         */
+        get: operations["api_v1_game_sketchix_config_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/game/sketchix/score/": {
         parameters: {
             query?: never;
@@ -7857,6 +7879,24 @@ export interface operations {
         };
     };
     api_v1_game_quiz_who_start_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    api_v1_game_sketchix_config_retrieve: {
         parameters: {
             query?: never;
             header?: never;

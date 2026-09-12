@@ -1,10 +1,12 @@
-"""Sketchix — noter un dessin.
+"""Sketchix — noter un dessin, et exposer la configuration des salons.
 
-Contrôles avant tout appel GPU, inférence, puis débit UNIQUEMENT si la note
-est produite (divergence assumée avec Vision Quest : un échec du brain en
-pleine manche ne doit pas coûter de Bx). La vue n'écrit JAMAIS le document
-salon : elle pose la note dans la clé de statut du joueur et demande au
-salon de se rediffuser (`refresh_state`)."""
+Contrôles avant tout appel GPU (dont le mode et le style du salon : un style
+non calibré ou le mode gratuit sont refusés en 409 avant même la fenêtre, le
+quota et le solde), inférence, puis débit UNIQUEMENT si la note est produite
+(divergence assumée avec Vision Quest : un échec du brain en pleine manche ne
+doit pas coûter de Bx). La vue n'écrit JAMAIS le document salon : elle pose
+la note dans la clé de statut du joueur et demande au salon de se rediffuser
+(`refresh_state`)."""
 
 import base64
 import io
@@ -15,9 +17,15 @@ from asgiref.sync import async_to_sync
 from channels.layers import get_channel_layer
 from core.domain.services import sketchix_room as sr
 from core.domain.services.berrix_economy import FEATURE_BX_COSTS
+from core.domain.services.sketchix_scoring import (
+    TARGETS,
+    calibrated_styles,
+    is_calibrated,
+)
 from core.ports.usage_port import UsagePort
 from dependency_injector.wiring import Provide, inject
 from django.core.cache import cache
+from django.core.files.storage import default_storage
 from PIL import Image
 from rest_framework import permissions, status
 from rest_framework.response import Response
@@ -28,12 +36,13 @@ from animetix.api.throttles import scoped_on_top_of_defaults
 
 from ...containers import Container
 from ...models import GameplaySession, Profile
+from .base import CpuGameAPIView
 
 logger = get_logger("animetix." + __name__)
 
 # `api/games/__init__.py` fait `from .sketchix import *` : sans `__all__`, `now`
 # et les constantes fuiraient dans le namespace `api_views`.
-__all__ = ["SketchixScoreView"]
+__all__ = ["SketchixConfigView", "SketchixScoreView"]
 
 MAX_IMAGE_BYTES = 300_000
 MAX_SIDE = 512
@@ -42,6 +51,13 @@ REF_CACHE_TTL = 3600
 
 def now() -> float:
     return time.time()
+
+
+def read_storage(name: str) -> bytes:
+    """Octets d'un fichier du storage (planche manga : `subject["image_ref"]`).
+    Le consumer n'expose pas `default_storage` au sujet ; c'est la vue qui lit."""
+    with default_storage.open(name, "rb") as f:
+        return f.read()
 
 
 def decode_drawing(image_field) -> bytes:
@@ -96,6 +112,23 @@ class SketchixScoreView(APIView):
             return Response(
                 {"error": "Ce joueur n'est pas toi."}, status=status.HTTP_403_FORBIDDEN
             )
+        # Mode et style AVANT la fenêtre, l'image, le quota et le solde : un
+        # salon en mode gratuit ou sur un style sans bornes mesurées n'a
+        # aucune note IA à produire, donc aucun coût à engager. Un salon v1
+        # encore en cache (sans `settings`) vaut `character` en mode `ai`.
+        settings_ = room.get("settings") or {}
+        style = settings_.get("style", "character")
+        if settings_.get("mode", "ai") != "ai":
+            return Response(
+                {"error": "Mode gratuit : pas de note IA."},
+                status=status.HTTP_409_CONFLICT,
+            )
+        if not is_calibrated(style):
+            return Response(
+                {"error": "Style non calibré pour la note IA."},
+                status=status.HTTP_409_CONFLICT,
+            )
+        target = TARGETS[style]
         t = now()
         if not sr.accepts_submission(room, t):
             return Response(
@@ -150,15 +183,33 @@ class SketchixScoreView(APIView):
             sr.ROOM_TTL,
         )
         subject = rnd["subject"]
-        ref_key = f"sketchix_ref_{subject['external_id']}"
+        # Clé par style : un vecteur CCIP de `character:42` ne doit jamais
+        # servir de référence CLIP à `poster:42`.
+        ref_key = f"sketchix_ref_{style}_{subject['external_id']}"
         try:
             reference = cache.get(ref_key)
             if not reference:
-                reference = scoring.reference_vector(
-                    subject["external_id"], subject["image"]
-                )
+                if subject.get("image_ref"):
+                    # Planche manga : pas d'URL publique, le sujet porte le
+                    # nom du fichier storage (Tâche 6).
+                    reference = scoring.reference_vector(
+                        style,
+                        subject["external_id"],
+                        image_bytes=read_storage(subject["image_ref"]),
+                    )
+                else:
+                    # Hardcore : `image` est la data-URL filtrée montrée au
+                    # joueur, `original_image` l'URL de l'original — la
+                    # référence est TOUJOURS l'original, jamais la data-URL.
+                    reference = scoring.reference_vector(
+                        style,
+                        subject["external_id"],
+                        image_url=subject.get("original_image") or subject["image"],
+                    )
                 cache.set(ref_key, reference, REF_CACHE_TTL)
-            result = scoring.score_drawing(png, reference, subject["external_id"])
+            result = scoring.score_drawing(
+                style, png, reference, subject["external_id"]
+            )
         except Exception as e:
             logger.warning(f"Sketchix : notation impossible ({e})")
             self._mark_failed(skey)
@@ -186,7 +237,9 @@ class SketchixScoreView(APIView):
 
         try:
             deduct_berrix(
-                request.user, cost, f"Sketchix — note CCIP ({subject['title']})"
+                request.user,
+                cost,
+                f"Sketchix — note {target.encoder.upper()} ({subject['title']})",
             )
         except PaymentRequired:
             # Le solde s'est vidé entre le contrôle ci-dessus et le débit
@@ -207,7 +260,7 @@ class SketchixScoreView(APIView):
         cache.set(skey, {"status": "scored", **payload}, sr.ROOM_TTL)
         try:
             usage_port.log_usage(
-                engine="ccip:sketchix", units=1, user_id=request.user.id
+                engine=f"{target.encoder}:sketchix", units=1, user_id=request.user.id
             )
         except Exception as e:
             logger.warning(f"Sketchix : journalisation impossible ({e})")
@@ -215,7 +268,7 @@ class SketchixScoreView(APIView):
             GameplaySession.objects.create(
                 user=request.user,
                 game_mode="sketchix",
-                media_type="Character",
+                media_type=target.media_type or "MangaPanel",
                 target_item=subject["title"],
                 history=[payload],
                 was_won=result.score >= 50,
@@ -247,3 +300,19 @@ class SketchixScoreView(APIView):
             Exception
         ) as e:  # la note est posée ; la diffusion suivra au prochain tick
             logger.warning(f"Sketchix : refresh_state non envoyé ({e})")
+
+
+class SketchixConfigView(CpuGameAPIView):
+    """Ce que la page d'avant-partie doit savoir avant de créer un salon :
+    les styles, les modes, et lesquels des styles ont des bornes mesurées
+    (`ai_styles`) — les autres sont grisés pour la note IA avec la même
+    phrase que le 409 de la vue de score. Aucun GPU, aucun Bx : anonyme."""
+
+    def get(self, request):
+        return Response(
+            {
+                "styles": list(sr.STYLES),
+                "ai_styles": calibrated_styles(),
+                "modes": list(sr.MODES),
+            }
+        )

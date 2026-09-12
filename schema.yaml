@@ -2054,6 +2054,21 @@ paths:
       responses:
         '200':
           description: No response body
+  /api/v1/game/sketchix/config/:
+    get:
+      operationId: api_v1_game_sketchix_config_retrieve
+      description: |-
+        Ce que la page d'avant-partie doit savoir avant de créer un salon :
+        les styles, les modes, et lesquels des styles ont des bornes mesurées
+        (`ai_styles`) — les autres sont grisés pour la note IA avec la même
+        phrase que le 409 de la vue de score. Aucun GPU, aucun Bx : anonyme.
+      tags:
+      - api
+      security:
+      - {}
+      responses:
+        '200':
+          description: No response body
   /api/v1/game/sketchix/score/:
     post:
       operationId: api_v1_game_sketchix_score_create

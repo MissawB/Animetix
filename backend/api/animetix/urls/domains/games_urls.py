@@ -178,6 +178,11 @@ urlpatterns = [
         name="api_sketchix_score",
     ),
     path(
+        "game/sketchix/config/",
+        api_views.SketchixConfigView.as_view(),
+        name="api_sketchix_config",
+    ),
+    path(
         "game/blindtest/state/",
         api_views.BlindtestGameStateView.as_view(),
         name="api_blindtest_state",

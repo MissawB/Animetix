@@ -1,18 +1,26 @@
 # scripts/sketchix_calibrate.py
-"""Mesure les cosinus CCIP qui calibrent le pourcentage de Sketchix.
+"""Mesure les cosinus qui calibrent le pourcentage de Sketchix, par style.
 
 Usage (depuis la racine du dépôt, venv du projet) :
 
-  python scripts/sketchix_calibrate.py --reference ref.png \
+  python scripts/sketchix_calibrate.py [--style character|poster|manga] \
+      --reference ref.png \
       --same alt1.png alt2.png --others a.png b.png c.png d.png e.png \
       [--sketches s1.png s2.png s3.png]
+
+`--style` (défaut `character`) choisit l'encodeur de la cible (`TARGETS` du
+service) : CCIP pour les personnages, le CLIP anime de la recherche visuelle
+(`ANIME_CLIP_MODEL_ID`) pour les jaquettes et les planches. Même protocole
+pour les trois : blanc, gribouillis, 5 autres sujets, 2 « même sujet »,
+croquis proxy.
 
 Chaque argument est un chemin local OU une URL http(s). Le script fabrique
 lui-même le canvas blanc 512x512 et un gribouillis aléatoire (graine fixe).
 
-Sortie : un tableau markdown (à coller dans la spec, section 4.3) et les
-bornes suggérées : FLOOR = médiane(gribouillis + autres), CEIL = médiane(same).
-Ne modifie aucun fichier : la décision reste humaine.
+Sortie : un tableau markdown (à coller dans la spec v2, section 9 ; v1
+section 4.3 pour `character`) et les bornes suggérées : FLOOR =
+médiane(gribouillis + autres), CEIL = médiane(same). Ne modifie aucun fichier :
+la décision reste humaine — reporter les bornes dans `BOUNDS[style]`.
 """
 
 import argparse
@@ -21,13 +29,13 @@ import os
 import random
 import statistics
 import sys
-from typing import List
+from typing import Callable, List
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "backend"))
 
 import httpx  # noqa: E402
-from adapters.inference.ccip_vision import _ccip_extract_feature  # noqa: E402
-from core.domain.services.sketchix_scoring import cosine  # noqa: E402
+from core.domain.services.sketchix_scoring import TARGETS, cosine  # noqa: E402
+from core.utils.model_registry import ANIME_CLIP_MODEL_ID  # noqa: E402
 from PIL import Image, ImageDraw  # noqa: E402
 
 SIZE = 512
@@ -58,18 +66,30 @@ def scribble(seed: int = 7) -> Image.Image:
     return img
 
 
-def feat(img: Image.Image) -> List[float]:
-    return _ccip_extract_feature(img)
+def encoder_for(style: str) -> Callable[[Image.Image], List[float]]:
+    """Le même encodeur que le service pour ce style, chargé à la demande
+    (les imports tirent torch et téléchargent les poids)."""
+    target = TARGETS[style]
+    if target.encoder == "ccip":
+        from adapters.inference.ccip_vision import _ccip_extract_feature
+
+        return _ccip_extract_feature
+    from adapters.inference.clip_vision import _load_open_clip
+
+    model = _load_open_clip(ANIME_CLIP_MODEL_ID)
+    return model.encode_image
 
 
 def main() -> int:
     p = argparse.ArgumentParser()
+    p.add_argument("--style", choices=sorted(TARGETS), default="character")
     p.add_argument("--reference", required=True)
     p.add_argument("--same", nargs="*", default=[])
     p.add_argument("--others", nargs="*", default=[])
     p.add_argument("--sketches", nargs="*", default=[])
     a = p.parse_args()
 
+    feat = encoder_for(a.style)
     ref = feat(load(a.reference))
     rows = [
         ("canvas blanc", cosine(feat(blank()), ref)),
@@ -78,17 +98,19 @@ def main() -> int:
     fakes = [rows[1][1]]
     for i, src in enumerate(a.others, 1):
         c = cosine(feat(load(src)), ref)
-        rows.append((f"autre personnage {i}", c))
+        rows.append((f"autre sujet {i}", c))
         fakes.append(c)
     sames = []
     for i, src in enumerate(a.same, 1):
         c = cosine(feat(load(src)), ref)
-        rows.append((f"même personnage, image {i}", c))
+        rows.append((f"même sujet, image {i}", c))
         sames.append(c)
     for i, src in enumerate(a.sketches, 1):
         rows.append((f"croquis main {i}", cosine(feat(load(src)), ref)))
 
-    print("| Paire (↔ référence) | cosinus |")
+    encoder = TARGETS[a.style].encoder.upper()
+    print(f"Style `{a.style}` — encodeur {encoder}\n")
+    print(f"| Paire (↔ référence, {a.style}) | cosinus {encoder} |")
     print("| --- | --- |")
     for name, c in rows:
         print(f"| {name} | {c:.4f} |")
@@ -96,7 +118,7 @@ def main() -> int:
     print(f"\nFLOOR suggéré (médiane gribouillis + autres) : {floor:.4f}")
     if sames:
         ceil = statistics.median(sames)
-        print(f"CEIL suggéré (médiane même personnage) : {ceil:.4f}")
+        print(f"CEIL suggéré (médiane même sujet) : {ceil:.4f}")
         print(f"Écart CEIL − FLOOR : {ceil - floor:.4f}")
     else:
         print("CEIL : aucune image --same fournie, non mesurable.")
