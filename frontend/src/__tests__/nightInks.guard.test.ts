@@ -138,8 +138,6 @@ const FROZEN: Record<string, number> = {
   'pages/explore/tachidesk/components/MangaGrid.tsx': 1,
   'pages/explore/tachidesk/filters/FilterControl.tsx': 5,
   'pages/explore/tachidesk/filters/SourceFiltersModal.tsx': 2,
-  'pages/games/AkinetixLobbyPage.tsx': 4,
-  'pages/games/AkinetixPage.tsx': 6,
   'pages/games/AkinetixRLPage.tsx': 4,
   'pages/games/AniminatorPage.tsx': 2,
   'pages/games/BlindtestLobbyPage.tsx': 4,

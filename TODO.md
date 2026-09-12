@@ -60,7 +60,7 @@ Méthode : les 125 pages passées au crible (jargon « Nexus / Protocole », cou
 
 **Deuxième cercle — même kit, moins exposées**
 
-- [ ] **Akinetix `/akinetix/`** (`games/AkinetixPage.tsx`) — le jeu le plus joué, 11 hex en dur, 14 étiquettes capitales.
+- [x] **Akinetix `/akinetix/` et `/akinetix/play/`** _(fait le 2026-09-12)_ — le lobby (mode, univers, difficulté : une vraie séquence, numérotée) et la partie refaits dans la grammaire de la famille : la question sur une carte à double filet, deux sceaux ronds はい OUI / いいえ NON (le seul geste de la page), trois nuances en mots, le registre « Ce que vous avez répondu » avec ○ × ~, la jauge « L'IA se rapproche » en huit segments (progression réelle du moteur : entropie réduite + probabilité du meilleur candidat). Partis : 12 `#FDB913`, « Journal d'Analyse », « Anomalie Détectée », « Réinitialiser le Noyau », la cible qui tournait en fond, `DifficultySelector` (ses classes portaient les hex). Clés `games.akinetix.*` régénérées (44, `rl.*` conservé pour Akinetix Expert), tests lobby + partie, gardes colorDebt / nightInks purgées.
 - [x] **Neuro-Memory `/social/neuro-memory/`** _(fondue dans « Votre aura » le 2026-09-12, 410)_ — « Cognitive Privacy Protocol », « Trust center », confiance « 0,95 » et barre « 75 % » fixes.
 - [ ] **Clubs** (`social/ClubDiscoveryPage.tsx`), **Fil communautaire** (`social/CommunityFeedPage.tsx`, « Nexus Communautaire »), **Expert Nexus** `/search/expert-nexus/`.
 - [ ] **Labs à jargon lourd** — Multiverse Studio (9 « Nexus »), Neural Diagnostics (12 jargons), Liquid Neural Networks (9) : à traiter par le `LabKit` lui-même (`labs/components/shared/LabKit.tsx`, le `LabHeader` « Hub de … » est la source commune) plutôt qu'une page à la fois.
