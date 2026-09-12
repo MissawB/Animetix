@@ -17,6 +17,7 @@ from animetix_project.logging_config import get_logger
 from asgiref.sync import sync_to_async
 from core.domain.services import sketchix_room as sr
 from core.domain.services.sketchix_filters import apply_hardcore, to_data_url
+from core.domain.services.sketchix_scoring import is_calibrated
 from core.utils.security import safe_http_request
 from django.core.files.storage import default_storage
 
@@ -27,6 +28,11 @@ from .base import BaseConsumer, state_adapter
 logger = get_logger("animetix." + __name__)
 
 HARDCORE_FALLBACK_TEXT = "Hardcore indisponible pour ce sujet, manche normale."
+EMPTY_POOL_TEXT = "Aucun sujet disponible pour ce style."
+# Une image de catalogue pèse quelques centaines de Ko ; au-delà de 5 Mo ce
+# n'est pas une image de référence mais une réponse à ne pas charger en RAM
+# (PIL ouvrirait n'importe quoi de gros).
+FETCH_MAX_BYTES = 5_000_000
 
 
 def now() -> float:  # indirection : les tests figent l'horloge
@@ -35,8 +41,18 @@ def now() -> float:  # indirection : les tests figent l'horloge
 
 def fetch_bytes(url: str) -> bytes:
     """Octets d'une image du catalogue (URL publique). Indirection : les tests
-    la remplacent, et `safe_http_request` refuse les hôtes internes."""
-    return safe_http_request("GET", url, timeout=15).content
+    la remplacent, et `safe_http_request` refuse les hôtes internes. Un statut
+    non-2xx (page 404 en HTML) ou un corps trop lourd lèvent : l'appelant
+    (`_harden`) retombe alors sur une manche normale."""
+    response = safe_http_request("GET", url, timeout=15)
+    response.raise_for_status()
+    declared = response.headers.get("Content-Length")
+    if declared and declared.isdigit() and int(declared) > FETCH_MAX_BYTES:
+        raise ValueError(f"image trop lourde ({declared} octets)")
+    content = response.content
+    if len(content) > FETCH_MAX_BYTES:
+        raise ValueError(f"image trop lourde ({len(content)} octets)")
+    return content
 
 
 def read_storage(name: str) -> bytes:
@@ -63,16 +79,16 @@ class SketchixConsumer(BaseConsumer):
         if not rnd:
             return {}
         cids = list(room["players"])
-        idx = rnd["index"]
+        epoch, idx = sr.epoch_of(room), rnd["index"]
         statuses = await asyncio.gather(
             *(
-                state_adapter.get_state(sr.status_key(self.room_code, idx, c))
+                state_adapter.get_state(sr.status_key(self.room_code, epoch, idx, c))
                 for c in cids
             )
         )
         thumbs = await asyncio.gather(
             *(
-                state_adapter.get_state(sr.thumb_key(self.room_code, idx, c))
+                state_adapter.get_state(sr.thumb_key(self.room_code, epoch, idx, c))
                 for c in cids
             )
         )
@@ -98,10 +114,10 @@ class SketchixConsumer(BaseConsumer):
         if not rnd:
             return {}
         cids = list(room["players"])
-        idx = rnd["index"]
+        epoch, idx = sr.epoch_of(room), rnd["index"]
         voted = await asyncio.gather(
             *(
-                state_adapter.get_state(sr.vote_key(self.room_code, idx, c))
+                state_adapter.get_state(sr.vote_key(self.room_code, epoch, idx, c))
                 for c in cids
             )
         )
@@ -190,7 +206,9 @@ class SketchixConsumer(BaseConsumer):
         if action == "set_player":
             me["name"] = (data.get("name") or me["name"])[:20]
         elif action == "set_settings" and is_host and room["state"] == "lobby":
-            room["settings"] = sr.normalize_settings(data, room["settings"])
+            room["settings"] = self._coerce_mode(
+                sr.normalize_settings(data, room["settings"])
+            )
         elif (
             action == "start_round"
             and is_host
@@ -201,7 +219,9 @@ class SketchixConsumer(BaseConsumer):
             await self.store_thumbnail(room, data, t)
         elif action == "submit_guest":
             if await self.store_thumbnail(room, data, t):
-                key = sr.status_key(self.room_code, room["round"]["index"], self.cid)
+                key = sr.status_key(
+                    self.room_code, sr.epoch_of(room), room["round"]["index"], self.cid
+                )
                 if not await state_adapter.get_state(key):
                     await state_adapter.set_state(
                         key,
@@ -229,7 +249,12 @@ class SketchixConsumer(BaseConsumer):
                 and self.cid not in votes
             ):
                 await state_adapter.set_state(
-                    sr.vote_key(self.room_code, room["round"]["index"], self.cid),
+                    sr.vote_key(
+                        self.room_code,
+                        sr.epoch_of(room),
+                        room["round"]["index"],
+                        self.cid,
+                    ),
                     target,
                     timeout=sr.ROOM_TTL,
                 )
@@ -241,9 +266,9 @@ class SketchixConsumer(BaseConsumer):
                 room["messages"].append({"user": me["name"], "text": text})
                 room["messages"] = room["messages"][-100:]
         elif action == "back_to_lobby" and is_host:
-            room.update({"state": "lobby", "round": None, "history": []})
-            for p in room["players"].values():
-                p["total_score"] = 0
+            # L'époque avance : les clés statut/vignette/vote de la partie
+            # qui s'achève ne sont plus jamais relues par la suivante.
+            sr.back_to_lobby(room)
         elif action in ("tick", "sync_state"):
             pass
         else:
@@ -264,28 +289,48 @@ class SketchixConsumer(BaseConsumer):
             or len(thumb) > sr.THUMBNAIL_MAX_BYTES
         ):
             return False
-        idx = room["round"]["index"]
+        epoch, idx = sr.epoch_of(room), room["round"]["index"]
         # Un dessin déjà noté est figé : sa vignette ne se remplace plus.
         existing = await state_adapter.get_state(
-            sr.status_key(self.room_code, idx, self.cid)
+            sr.status_key(self.room_code, epoch, idx, self.cid)
         )
         if existing and existing.get("status") == "scored":
             return False
         await state_adapter.set_state(
-            sr.thumb_key(self.room_code, idx, self.cid),
+            sr.thumb_key(self.room_code, epoch, idx, self.cid),
             thumb,
             timeout=sr.ROOM_TTL,
         )
         return True
 
+    @staticmethod
+    def _coerce_mode(settings: Dict[str, Any]) -> Dict[str, Any]:
+        """Couplage côté serveur (spec §5) : « IA » sur un style sans bornes
+        mesurées n'existe pas — la vue de score refuserait chaque dessin en
+        409. Le front grise déjà le bouton ; ici on ferme la porte à un
+        client qui l'ignorerait."""
+        if settings.get("mode") == "ai" and not is_calibrated(
+            settings.get("style", "character")
+        ):
+            return {**settings, "mode": "free"}
+        return settings
+
     # ── manche ─────────────────────────────────────────────────────────────
     async def start_round(self, room, t):
+        # Le mode est recontrôlé au départ de chaque manche : la table des
+        # bornes peut avoir changé depuis le lobby, et un salon v1 en cache
+        # n'est jamais passé par `set_settings`.
+        room["settings"] = self._coerce_mode(room["settings"])
         settings = room["settings"]
         played = {h["subject"]["title"] for h in room["history"]}
         subject = await sync_to_async(self._pick_subject)(
             settings.get("style", "character"), settings["difficulty"], played
         )
         if not subject:
+            # Pool vide (style manga jamais ingéré, catalogue muet) : le salon
+            # reste où il est, mais il le SAIT — un bouton qui ne fait rien
+            # sans un mot est un bug aux yeux de l'hôte.
+            self._system_message(room, EMPTY_POOL_TEXT)
             return
         index = (room["round"]["index"] + 1) if room["round"] else 1
         if settings.get("hardcore"):
@@ -297,10 +342,7 @@ class SketchixConsumer(BaseConsumer):
             if "filters" not in subject:
                 # Original illisible : la manche part sans hardcore, et le
                 # salon le sait — jamais une manche vide.
-                room["messages"].append(
-                    {"user": "système", "text": HARDCORE_FALLBACK_TEXT}
-                )
-                room["messages"] = room["messages"][-100:]
+                self._system_message(room, HARDCORE_FALLBACK_TEXT)
         # Le chrono part quand le sujet est PRÊT : le `t` reçu par `receive`
         # précède le tirage et le durcissement (téléchargement jusqu'à 15 s +
         # PIL), et une manche datée d'avant serait déjà entamée.
@@ -308,6 +350,11 @@ class SketchixConsumer(BaseConsumer):
         room["round"] = sr.new_round(index, subject, t, settings["round_seconds"])
         room["state"] = "drawing"
         self._arm_wake(room["round"]["ends_at"])
+
+    @staticmethod
+    def _system_message(room, text: str) -> None:
+        room["messages"].append({"user": "système", "text": text})
+        room["messages"] = room["messages"][-100:]
 
     def _pick_subject(
         self, style: str, difficulty: str, played: Set[str]

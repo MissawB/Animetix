@@ -270,15 +270,159 @@ async def test_start_round_manga_draws_from_subject_pool(
     assert "Character" not in [c.args[0] for c in catalog.load_data.call_args_list]
 
 
-async def test_start_round_manga_with_empty_pool_stays_put(
+async def test_start_round_manga_with_empty_pool_stays_put_and_says_so(
     store, clock, catalog, manga_pool
 ):
+    """Pool vide : pas de manche, et le salon reçoit un message système —
+    un bouton « Lancer » muet serait pris pour un bug."""
     manga_pool.return_value = []
     room = _room()
     room["settings"]["style"] = "manga"
     store[sr.room_key("ABC")] = room
     await _consumer().receive(json.dumps({"action": "start_round"}))
-    assert store[sr.room_key("ABC")]["state"] == "lobby"
+    room = store[sr.room_key("ABC")]
+    assert room["state"] == "lobby" and room["round"] is None
+    assert room["messages"] == [{"user": "système", "text": sx.EMPTY_POOL_TEXT}]
+    sx.SketchixConsumer._wake_at.assert_not_called()
+
+
+async def test_empty_pool_message_is_capped_at_100(store, clock, catalog, manga_pool):
+    manga_pool.return_value = []
+    room = _room()
+    room["settings"]["style"] = "manga"
+    room["messages"] = [{"user": "x", "text": str(i)} for i in range(100)]
+    store[sr.room_key("ABC")] = room
+    await _consumer().receive(json.dumps({"action": "start_round"}))
+    msgs = store[sr.room_key("ABC")]["messages"]
+    assert len(msgs) == 100 and msgs[-1]["text"] == sx.EMPTY_POOL_TEXT
+
+
+# ── couplage mode/style côté serveur (spec §5) ────────────────────────────
+
+
+async def test_set_settings_forces_free_mode_on_an_uncalibrated_style(store, clock):
+    """Le front grise « IA » sur un style non calibré ; un client qui passe
+    outre est ramené en gratuit par le serveur, sans quoi chaque dessin
+    finirait en 409 à la vue de score."""
+    store[sr.room_key("ABC")] = _room()
+    await _consumer().receive(
+        json.dumps({"action": "set_settings", "mode": "ai", "style": "poster"})
+    )
+    s = store[sr.room_key("ABC")]["settings"]
+    assert s["style"] == "poster" and s["mode"] == "free"
+    # Retour sur un style calibré : le mode IA redevient acceptable.
+    await _consumer().receive(
+        json.dumps({"action": "set_settings", "mode": "ai", "style": "character"})
+    )
+    s = store[sr.room_key("ABC")]["settings"]
+    assert s["style"] == "character" and s["mode"] == "ai"
+
+
+async def test_set_settings_keeps_ai_when_style_is_calibrated(store, clock, mocker):
+    from core.domain.services import sketchix_scoring
+
+    mocker.patch.dict(sketchix_scoring.BOUNDS, {"poster": (0.2, 0.7)})
+    store[sr.room_key("ABC")] = _room()
+    await _consumer().receive(
+        json.dumps({"action": "set_settings", "mode": "ai", "style": "poster"})
+    )
+    assert store[sr.room_key("ABC")]["settings"]["mode"] == "ai"
+
+
+async def test_start_round_forces_free_mode_on_an_uncalibrated_style(
+    store, clock, catalog
+):
+    """Un salon dont les réglages n'ont jamais traversé `set_settings` (cache
+    v1, table des bornes changée) est recontrôlé au départ de la manche."""
+    room = _room()
+    room["settings"].update({"mode": "ai", "style": "poster"})
+    store[sr.room_key("ABC")] = room
+    await _consumer().receive(json.dumps({"action": "start_round"}))
+    room = store[sr.room_key("ABC")]
+    assert room["state"] == "drawing"
+    assert room["settings"]["mode"] == "free"
+    assert room["round"]["subject"]["kind"] == "poster"
+
+
+# ── rejouer dans le même salon : les clés sont scopées par partie ──────────
+
+
+def _terminal(status="guest"):
+    return {"status": status, "score": None, "raw": None, "recognized_rank": None}
+
+
+async def test_replay_after_back_to_lobby_starts_from_a_clean_slate(
+    store, clock, catalog
+):
+    """Partie 1 : manche 1 jouée par tous (statuts + vignettes + votes en
+    cache, TTL 3600 s). `back_to_lobby` puis `start_round` : la manche 1 de
+    la partie 2 ne doit relire AUCUNE de ces clés — sinon elle se clôt à
+    l'instant, refuse les vignettes et personne ne peut voter."""
+    room = _room(state="final")
+    room["settings"].update({"mode": "free", "rounds": 1})
+    room["round"] = sr.new_round(
+        1,
+        {"kind": "character", "title": "T", "image": "i", "external_id": "1"},
+        900.0,
+        60,
+    )
+    room["history"] = [{"subject": room["round"]["subject"], "ranking": []}]
+    store[sr.room_key("ABC")] = room
+    for cid in ("cid-host", "cid-g"):
+        store[sr.status_key("ABC", 0, 1, cid)] = _terminal()
+        store[sr.thumb_key("ABC", 0, 1, cid)] = "data:image/jpeg;base64,OLD"
+    store[sr.vote_key("ABC", 0, 1, "cid-host")] = "cid-g"
+    store[sr.vote_key("ABC", 0, 1, "cid-g")] = "cid-host"
+
+    h = _consumer()
+    await h.receive(json.dumps({"action": "back_to_lobby"}))
+    assert store[sr.room_key("ABC")]["epoch"] == 1
+    await h.receive(json.dumps({"action": "start_round"}))
+    room = store[sr.room_key("ABC")]
+    assert room["state"] == "drawing" and room["round"]["index"] == 1
+
+    subs = await h.load_submissions(room)
+    assert {c: s["status"] for c, s in subs.items()} == {
+        "cid-host": "pending",
+        "cid-g": "pending",
+    }
+    assert all(s["thumbnail"] is None for s in subs.values())
+    assert await h.load_votes(room) == {}
+
+    # Une vignette de la nouvelle partie est acceptée et vit dans sa propre clé.
+    clock["t"] = room["round"]["ends_at"] - 1
+    await h.receive(
+        json.dumps({"action": "thumbnail", "thumbnail": "data:image/jpeg;base64,NEW"})
+    )
+    assert store[sr.thumb_key("ABC", 1, 1, "cid-host")] == "data:image/jpeg;base64,NEW"
+    assert store[sr.thumb_key("ABC", 0, 1, "cid-host")] == "data:image/jpeg;base64,OLD"
+    # Et la manche n'a pas été close par les statuts terminaux de la partie 1.
+    assert store[sr.room_key("ABC")]["state"] == "drawing"
+
+
+async def test_replay_submit_guest_and_vote_use_the_new_epoch(store, clock, catalog):
+    room = _room(state="drawing")
+    room["epoch"] = 3
+    room["settings"]["mode"] = "free"
+    room["round"] = sr.new_round(
+        1,
+        {"kind": "character", "title": "T", "image": "i", "external_id": "1"},
+        940.0,
+        60,
+    )
+    store[sr.room_key("ABC")] = room
+    clock["t"] = 1001.0
+    await _consumer(cid="cid-g", channel="chan-g").receive(
+        json.dumps({"action": "submit_guest", "thumbnail": "data:image/jpeg;base64,A"})
+    )
+    assert store[sr.status_key("ABC", 3, 1, "cid-g")]["status"] == "guest"
+    assert sr.status_key("ABC", 0, 1, "cid-g") not in store
+    room = store[sr.room_key("ABC")]
+    room["state"], room["round"]["voting_until"] = "voting", 1100.0
+    store[sr.room_key("ABC")] = room
+    await _consumer().receive(json.dumps({"action": "vote", "cid": "cid-g"}))
+    assert store[sr.vote_key("ABC", 3, 1, "cid-host")] == "cid-g"
+    assert sr.vote_key("ABC", 0, 1, "cid-host") not in store
 
 
 async def test_hardcore_filters_the_subject_image(store, clock, catalog, mocker):
@@ -436,14 +580,14 @@ async def test_submit_guest_writes_status_key_without_score(store, clock):
             }
         )
     )
-    status = store[sr.status_key("ABC", 1, "cid-g")]
+    status = store[sr.status_key("ABC", 0, 1, "cid-g")]
     assert status == {
         "status": "guest",
         "score": None,
         "raw": None,
         "recognized_rank": None,
     }
-    assert store[sr.thumb_key("ABC", 1, "cid-g")] == "data:image/jpeg;base64,AAAA"
+    assert store[sr.thumb_key("ABC", 0, 1, "cid-g")] == "data:image/jpeg;base64,AAAA"
 
 
 async def test_submit_guest_rejected_too_early_or_too_big(store, clock):
@@ -455,11 +599,11 @@ async def test_submit_guest_rejected_too_early_or_too_big(store, clock):
     g = _consumer(cid="cid-g", channel="chan-g")
     valid = "data:image/jpeg;base64,AAAA"
     await g.receive(json.dumps({"action": "submit_guest", "thumbnail": valid}))
-    assert sr.status_key("ABC", 1, "cid-g") not in store
+    assert sr.status_key("ABC", 0, 1, "cid-g") not in store
     clock["t"] = 1061.0
     too_big = "data:image/jpeg;base64," + "A" * sr.THUMBNAIL_MAX_BYTES
     await g.receive(json.dumps({"action": "submit_guest", "thumbnail": too_big}))
-    assert sr.thumb_key("ABC", 1, "cid-g") not in store
+    assert sr.thumb_key("ABC", 0, 1, "cid-g") not in store
 
 
 async def test_thumbnail_must_be_a_jpeg_data_url(store, clock):
@@ -474,11 +618,11 @@ async def test_thumbnail_must_be_a_jpeg_data_url(store, clock):
     g = _consumer(cid="cid-g", channel="chan-g")
     for bad in ("https://evil/x.jpg", "data:image/svg+xml;base64,AAAA", "x", ""):
         await g.receive(json.dumps({"action": "thumbnail", "thumbnail": bad}))
-        assert sr.thumb_key("ABC", 1, "cid-g") not in store, bad
+        assert sr.thumb_key("ABC", 0, 1, "cid-g") not in store, bad
     await g.receive(
         json.dumps({"action": "thumbnail", "thumbnail": "data:image/jpeg;base64,AAAA"})
     )
-    assert store[sr.thumb_key("ABC", 1, "cid-g")] == "data:image/jpeg;base64,AAAA"
+    assert store[sr.thumb_key("ABC", 0, 1, "cid-g")] == "data:image/jpeg;base64,AAAA"
 
 
 async def test_thumbnail_after_scored_is_refused(store, clock):
@@ -490,21 +634,21 @@ async def test_thumbnail_after_scored_is_refused(store, clock):
     )
     room["round"]["scoring_since"] = 1000.0
     store[sr.room_key("ABC")] = room
-    store[sr.thumb_key("ABC", 1, "cid-host")] = "data:image/jpeg;base64,ORIG"
+    store[sr.thumb_key("ABC", 0, 1, "cid-host")] = "data:image/jpeg;base64,ORIG"
     scored = {"status": "scored", "score": 80, "raw": 0.7, "recognized_rank": 1}
-    store[sr.status_key("ABC", 1, "cid-host")] = dict(scored)
+    store[sr.status_key("ABC", 0, 1, "cid-host")] = dict(scored)
     h = _consumer()
     await h.receive(
         json.dumps({"action": "thumbnail", "thumbnail": "data:image/jpeg;base64,NEW"})
     )
-    assert store[sr.thumb_key("ABC", 1, "cid-host")] == "data:image/jpeg;base64,ORIG"
+    assert store[sr.thumb_key("ABC", 0, 1, "cid-host")] == "data:image/jpeg;base64,ORIG"
     await h.receive(
         json.dumps(
             {"action": "submit_guest", "thumbnail": "data:image/jpeg;base64,NEW"}
         )
     )
-    assert store[sr.thumb_key("ABC", 1, "cid-host")] == "data:image/jpeg;base64,ORIG"
-    assert store[sr.status_key("ABC", 1, "cid-host")] == scored
+    assert store[sr.thumb_key("ABC", 0, 1, "cid-host")] == "data:image/jpeg;base64,ORIG"
+    assert store[sr.status_key("ABC", 0, 1, "cid-host")] == scored
 
 
 async def test_tick_moves_to_scoring_then_results_when_all_terminal(store, clock):
@@ -513,13 +657,13 @@ async def test_tick_moves_to_scoring_then_results_when_all_terminal(store, clock
         1, {"title": "T", "image": "i", "external_id": "1"}, 940.0, 60
     )
     store[sr.room_key("ABC")] = room
-    store[sr.status_key("ABC", 1, "cid-host")] = {
+    store[sr.status_key("ABC", 0, 1, "cid-host")] = {
         "status": "scored",
         "score": 80,
         "raw": 0.7,
         "recognized_rank": 1,
     }
-    store[sr.status_key("ABC", 1, "cid-g")] = {
+    store[sr.status_key("ABC", 0, 1, "cid-g")] = {
         "status": "guest",
         "score": None,
         "raw": None,
@@ -586,16 +730,16 @@ async def test_vote_accepted_once_per_player_and_round(store, clock):
     clock["t"] = 1010.0
     h = _consumer()
     await h.receive(json.dumps({"action": "vote", "cid": "cid-g"}))
-    assert store[sr.vote_key("ABC", 1, "cid-host")] == "cid-g"
+    assert store[sr.vote_key("ABC", 0, 1, "cid-host")] == "cid-g"
     await h.receive(json.dumps({"action": "vote", "cid": "cid-g2"}))
-    assert store[sr.vote_key("ABC", 1, "cid-host")] == "cid-g"
-    assert _vote_keys(store) == {sr.vote_key("ABC", 1, "cid-host"): "cid-g"}
+    assert store[sr.vote_key("ABC", 0, 1, "cid-host")] == "cid-g"
+    assert _vote_keys(store) == {sr.vote_key("ABC", 0, 1, "cid-host"): "cid-g"}
     vote_writes = [
         c.args[0]
         for c in sx.state_adapter.set_state.await_args_list
         if c.args[0].startswith("sketchix_vote_")
     ]
-    assert vote_writes == [sr.vote_key("ABC", 1, "cid-host")]
+    assert vote_writes == [sr.vote_key("ABC", 0, 1, "cid-host")]
     room = store[sr.room_key("ABC")]
     assert room["state"] == "voting"  # deux votants manquent encore
 
@@ -646,7 +790,7 @@ async def test_vote_before_voting_does_not_leak_into_the_next_phase(store, clock
 
 async def test_tick_closes_voting_at_the_deadline_with_partial_votes(store, clock):
     store[sr.room_key("ABC")] = _voting_room(voting_until=1030.0)
-    store[sr.vote_key("ABC", 1, "cid-host")] = "cid-g"
+    store[sr.vote_key("ABC", 0, 1, "cid-host")] = "cid-g"
     clock["t"] = 1030.0
     await _consumer().receive(json.dumps({"action": "tick"}))
     room = store[sr.room_key("ABC")]
@@ -657,7 +801,7 @@ async def test_tick_closes_voting_at_the_deadline_with_partial_votes(store, cloc
 
 async def test_broadcast_includes_my_vote_and_vote_counts(store, clock):
     store[sr.room_key("ABC")] = _voting_room()
-    store[sr.vote_key("ABC", 1, "cid-host")] = "cid-g"
+    store[sr.vote_key("ABC", 0, 1, "cid-host")] = "cid-g"
     clock["t"] = 1010.0
     c = _consumer()
     await c.broadcast_state()
@@ -690,7 +834,7 @@ async def test_wake_at_closes_voting_when_everyone_voted(store, mocker):
         ("cid-g", "cid-host"),
         ("cid-g2", "cid-g"),
     ):
-        store[sr.vote_key("ABC", 1, voter)] = voted
+        store[sr.vote_key("ABC", 0, 1, voter)] = voted
     c = _consumer()
     armed = []
     mocker.patch.object(c, "_arm_wake", side_effect=armed.append)
@@ -702,8 +846,8 @@ async def test_wake_at_closes_voting_when_everyone_voted(store, mocker):
 async def test_disconnect_of_last_missing_voter_closes_the_vote(store, clock):
     """Le votant manquant qui s'en va ne retient plus le vote."""
     store[sr.room_key("ABC")] = _voting_room(voting_until=1030.0)
-    store[sr.vote_key("ABC", 1, "cid-host")] = "cid-g"
-    store[sr.vote_key("ABC", 1, "cid-g")] = "cid-host"
+    store[sr.vote_key("ABC", 0, 1, "cid-host")] = "cid-g"
+    store[sr.vote_key("ABC", 0, 1, "cid-g")] = "cid-host"
     clock["t"] = 1010.0
     await _consumer(cid="cid-g2", channel="chan-g2").disconnect(1000)
     room = store[sr.room_key("ABC")]
@@ -783,7 +927,7 @@ async def test_disconnect_of_last_pending_player_finishes_the_round(store, clock
     )
     room["round"]["scoring_since"] = 1000.0
     store[sr.room_key("ABC")] = room
-    store[sr.status_key("ABC", 1, "cid-host")] = {
+    store[sr.status_key("ABC", 0, 1, "cid-host")] = {
         "status": "scored",
         "score": 80,
         "raw": 0.7,
@@ -811,14 +955,14 @@ async def test_wake_at_rearms_on_the_next_future_deadline(store, mocker):
     )
     room["round"]["scoring_since"] = 1000.0
     store[sr.room_key("ABC")] = room
-    store[sr.status_key("ABC", 1, "cid-host")] = {
+    store[sr.status_key("ABC", 0, 1, "cid-host")] = {
         "status": "pending",
         "inflight_since": 1001.0,
         "score": None,
         "raw": None,
         "recognized_rank": None,
     }
-    store[sr.status_key("ABC", 1, "cid-g")] = {"status": "guest", "score": None}
+    store[sr.status_key("ABC", 0, 1, "cid-g")] = {"status": "guest", "score": None}
     c = _consumer()
     armed = []
     mocker.patch.object(c, "_arm_wake", side_effect=armed.append)
@@ -829,3 +973,55 @@ async def test_wake_at_rearms_on_the_next_future_deadline(store, mocker):
     await c._wake_at(now["t"])
     assert store[sr.room_key("ABC")]["state"] == "results"
     assert armed == [1000.0 + sr.SCORING_HARD_CAP_SECONDS]  # rien de plus
+
+
+# ── fetch_bytes : statut et taille contrôlés ───────────────────────────────
+
+
+def _response(status=200, content=b"", headers=None):
+    res = MagicMock()
+    res.status_code = status
+    res.content = content
+    res.headers = headers or {}
+    if status >= 400:
+        res.raise_for_status.side_effect = RuntimeError(f"HTTP {status}")
+    return res
+
+
+async def test_fetch_bytes_returns_the_body_on_200(mocker):
+    req = mocker.patch.object(
+        sx, "safe_http_request", return_value=_response(200, b"JPG")
+    )
+    assert sx.fetch_bytes("https://img/x.jpg") == b"JPG"
+    req.assert_called_once_with("GET", "https://img/x.jpg", timeout=15)
+
+
+async def test_fetch_bytes_raises_on_http_error(mocker):
+    """Une page 404 en HTML n'est pas une image : on lève, `_harden` retombe
+    sur une manche normale au lieu de tenter PIL sur du HTML."""
+    mocker.patch.object(
+        sx, "safe_http_request", return_value=_response(404, b"<html>nope</html>")
+    )
+    with pytest.raises(RuntimeError):
+        sx.fetch_bytes("https://img/x.jpg")
+
+
+async def test_fetch_bytes_refuses_bodies_over_five_megabytes(mocker):
+    big = b"x" * (sx.FETCH_MAX_BYTES + 1)
+    mocker.patch.object(sx, "safe_http_request", return_value=_response(200, big))
+    with pytest.raises(ValueError):
+        sx.fetch_bytes("https://img/x.jpg")
+    # Content-Length annoncé trop grand : refusé avant même de lire le corps.
+    mocker.patch.object(
+        sx,
+        "safe_http_request",
+        return_value=_response(
+            200, b"", {"Content-Length": str(sx.FETCH_MAX_BYTES + 1)}
+        ),
+    )
+    with pytest.raises(ValueError):
+        sx.fetch_bytes("https://img/x.jpg")
+    # Exactement à la borne : accepté.
+    ok = b"x" * sx.FETCH_MAX_BYTES
+    mocker.patch.object(sx, "safe_http_request", return_value=_response(200, ok))
+    assert sx.fetch_bytes("https://img/x.jpg") == ok

@@ -71,11 +71,36 @@ def test_normalize_settings_invalid_value_falls_to_default():
 
 
 def test_key_builders_format_and_uppercase():
-    """Key builders should produce exact formats with uppercase codes."""
+    """Key builders should produce exact formats with uppercase codes. Les
+    clés par joueur portent l'époque (numéro de partie) AVANT l'index de
+    manche : deux parties dans le même salon ne partagent aucune clé."""
     assert sr.room_key("abc") == "sketchix_room_ABC"
     assert sr.group_name("abc") == "sketchix_ABC"
-    assert sr.status_key("abc", 2, "cid-x") == "sketchix_status_ABC_2_cid-x"
-    assert sr.thumb_key("abc", 2, "cid-x") == "sketchix_thumb_ABC_2_cid-x"
+    assert sr.status_key("abc", 0, 2, "cid-x") == "sketchix_status_ABC_0_2_cid-x"
+    assert sr.thumb_key("abc", 0, 2, "cid-x") == "sketchix_thumb_ABC_0_2_cid-x"
+    assert sr.status_key("abc", 1, 2, "cid-x") != sr.status_key("abc", 0, 2, "cid-x")
+
+
+def test_fresh_room_starts_at_epoch_zero_and_back_to_lobby_bumps_it():
+    room = sr.fresh_room()
+    assert room["epoch"] == 0 and sr.epoch_of(room) == 0
+    room["players"] = {"h": {"name": "H", "total_score": 40}}
+    room["state"], room["history"] = "final", [{"subject": {}, "ranking": []}]
+    room["round"] = sr.new_round(3, _subject(), 0.0, 60)
+    sr.back_to_lobby(room)
+    assert room["epoch"] == 1
+    assert room["state"] == "lobby" and room["round"] is None
+    assert room["history"] == [] and room["players"]["h"]["total_score"] == 0
+    sr.back_to_lobby(room)
+    assert room["epoch"] == 2
+
+
+def test_epoch_of_a_v1_room_without_the_field_is_zero():
+    room = sr.fresh_room()
+    del room["epoch"]
+    assert sr.epoch_of(room) == 0
+    sr.back_to_lobby(room)
+    assert room["epoch"] == 1
 
 
 def test_new_round_sets_server_clock():
@@ -288,7 +313,36 @@ def test_normalize_settings_mode_style_hardcore():
 
 
 def test_vote_key_format():
-    assert sr.vote_key("abc", 2, "cid-v") == "sketchix_vote_ABC_2_cid-v"
+    assert sr.vote_key("abc", 0, 2, "cid-v") == "sketchix_vote_ABC_0_2_cid-v"
+    assert sr.vote_key("abc", 1, 2, "cid-v") == "sketchix_vote_ABC_1_2_cid-v"
+
+
+def test_history_keeps_the_original_url_never_the_hardcore_data_url():
+    """Cinq manches hardcore × une data-URL JPEG de dizaines de Ko, rediffusées
+    à chaque état : l'historique ne garde que l'URL d'origine."""
+    room = _room(state="scoring", ends_at=100.0)
+    room["round"]["scoring_since"] = 100.0
+    room["round"]["subject"] = {
+        **_subject(),
+        "image": "data:image/jpeg;base64,FILTERED",
+        "original_image": "https://orig/x.png",
+        "filters": ["blur"],
+    }
+    subs = {"h": {"status": "scored", "score": 70}, "g": {"status": "guest"}}
+    assert sr.advance_clock(room, subs, now=101.0)
+    kept = room["history"][0]["subject"]
+    assert kept["image"] == "https://orig/x.png"
+    assert "data:" not in str(kept)
+    assert kept["title"] == "T" and kept["filters"] == ["blur"]
+    # La manche courante, elle, garde bien la data-URL (révélation aux résultats).
+    assert room["round"]["subject"]["image"].startswith("data:")
+
+
+def test_history_keeps_the_plain_image_when_not_hardcore():
+    room = _room(state="scoring", ends_at=100.0)
+    room["round"]["scoring_since"] = 100.0
+    sr.advance_clock(room, {"h": {"status": "guest"}, "g": {"status": "guest"}}, 101.0)
+    assert room["history"][0]["subject"] == _subject()
 
 
 def test_new_round_carries_subject_and_voting_until():

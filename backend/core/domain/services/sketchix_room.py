@@ -44,16 +44,21 @@ def group_name(code: str) -> str:
     return f"sketchix_{code.upper()}"
 
 
-def status_key(code: str, index: int, cid: str) -> str:
-    return f"sketchix_status_{code.upper()}_{index}_{cid}"
+# Les clés par joueur portent l'ÉPOQUE du salon (numéro de partie) en plus
+# de l'index de manche : `back_to_lobby` remet `round` à zéro, et sans elle la
+# manche 1 de la partie suivante relirait les statuts, vignettes et votes de
+# la manche 1 précédente (TTL 3600 s) — manche close à l'instant, « déjà
+# noté » partout, vote impossible.
+def status_key(code: str, epoch: int, index: int, cid: str) -> str:
+    return f"sketchix_status_{code.upper()}_{epoch}_{index}_{cid}"
 
 
-def thumb_key(code: str, index: int, cid: str) -> str:
-    return f"sketchix_thumb_{code.upper()}_{index}_{cid}"
+def thumb_key(code: str, epoch: int, index: int, cid: str) -> str:
+    return f"sketchix_thumb_{code.upper()}_{epoch}_{index}_{cid}"
 
 
-def vote_key(code: str, index: int, voter_cid: str) -> str:
-    return f"sketchix_vote_{code.upper()}_{index}_{voter_cid}"
+def vote_key(code: str, epoch: int, index: int, voter_cid: str) -> str:
+    return f"sketchix_vote_{code.upper()}_{epoch}_{index}_{voter_cid}"
 
 
 def fresh_room() -> Dict[str, Any]:
@@ -65,7 +70,23 @@ def fresh_room() -> Dict[str, Any]:
         "round": None,
         "history": [],
         "messages": [],
+        "epoch": 0,
     }
+
+
+def epoch_of(room: Dict[str, Any]) -> int:
+    """Un salon v1 encore en cache n'a pas d'`epoch` : il vaut 0."""
+    return int(room.get("epoch", 0))
+
+
+def back_to_lobby(room: Dict[str, Any]) -> None:
+    """Nouvelle partie dans le même salon : l'époque avance pour que les clés
+    par joueur de la partie précédente ne soient plus jamais relues."""
+    room.update(
+        {"state": "lobby", "round": None, "history": [], "epoch": epoch_of(room) + 1}
+    )
+    for p in room["players"].values():
+        p["total_score"] = 0
 
 
 def normalize_settings(raw: Dict[str, Any], current: Dict[str, Any]) -> Dict[str, Any]:
@@ -281,7 +302,15 @@ def finish_round(
                 }
             )
         ranking.sort(key=lambda r: (r["score"] is None, -(r["score"] or 0)))
-    room["history"].append({"subject": rnd["subject"], "ranking": ranking})
+    # L'historique garde un sujet LÉGER : en hardcore, `image` est une data-URL
+    # JPEG (dizaines de Ko) qui, empilée sur 5 manches et rediffusée à chaque
+    # état, gonflerait le document salon — on garde l'URL d'origine, jamais la
+    # data-URL. Le front n'y lit que `ranking` et `subject.title`.
+    subject = rnd["subject"]
+    light_subject = {k: v for k, v in subject.items() if k != "image"} | {
+        "image": subject.get("original_image") or subject["image"]
+    }
+    room["history"].append({"subject": light_subject, "ranking": ranking})
     room["state"] = "final" if rnd["index"] >= room["settings"]["rounds"] else "results"
 
 

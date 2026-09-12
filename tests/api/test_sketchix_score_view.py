@@ -129,7 +129,9 @@ def test_already_scored_is_409(player, scoring, quota_ok, room, frozen_now):
     client, user = player
     _bind(room, user)
     cache.set(
-        sr.status_key("ABC", 1, "cid-1"), {"status": "scored", "score": 1}, sr.ROOM_TTL
+        sr.status_key("ABC", 0, 1, "cid-1"),
+        {"status": "scored", "score": 1},
+        sr.ROOM_TTL,
     )
     assert _post(client).status_code == 409
     scoring.score_drawing.assert_not_called()
@@ -188,7 +190,7 @@ def test_success_scores_charges_once_and_writes_status(
     }
     assert Profile.objects.get(user=user).wallet_balance == 94
     assert WalletTransaction.objects.filter(user=user).count() == 1
-    assert cache.get(sr.status_key("ABC", 1, "cid-1")) == {
+    assert cache.get(sr.status_key("ABC", 0, 1, "cid-1")) == {
         "status": "scored",
         "score": 73,
         "raw": 0.61,
@@ -223,7 +225,7 @@ def test_inference_failure_is_503_marks_failed_and_costs_nothing(
     scoring.score_drawing.side_effect = InferenceError("brain down")
     assert _post(client).status_code == 503
     assert Profile.objects.get(user=user).wallet_balance == 100
-    assert cache.get(sr.status_key("ABC", 1, "cid-1"))["status"] == "failed"
+    assert cache.get(sr.status_key("ABC", 0, 1, "cid-1"))["status"] == "failed"
 
 
 @pytest.mark.django_db
@@ -237,7 +239,7 @@ def test_slot_is_marked_in_flight_before_inference(
     seen = {}
 
     def _capture(*_a, **_k):
-        seen["status"] = cache.get(sr.status_key("ABC", 1, "cid-1"))
+        seen["status"] = cache.get(sr.status_key("ABC", 0, 1, "cid-1"))
         return ScoreResult(score=73, raw=0.61, recognized_rank=2)
 
     scoring.score_drawing.side_effect = _capture
@@ -245,7 +247,7 @@ def test_slot_is_marked_in_flight_before_inference(
     assert seen["status"]["status"] == "pending"
     assert seen["status"]["inflight_since"] == 70.0
     assert sr.is_in_flight(seen["status"])
-    assert cache.get(sr.status_key("ABC", 1, "cid-1"))["status"] == "scored"
+    assert cache.get(sr.status_key("ABC", 0, 1, "cid-1"))["status"] == "scored"
 
 
 @pytest.mark.django_db
@@ -269,7 +271,7 @@ def test_round_closed_during_inference_is_409_and_costs_nothing(
     assert res.json()["error"] == "Manche terminée, aucun Bx prélevé."
     assert Profile.objects.get(user=user).wallet_balance == 100
     assert WalletTransaction.objects.filter(user=user).count() == 0
-    assert cache.get(sr.status_key("ABC", 1, "cid-1"))["status"] == "failed"
+    assert cache.get(sr.status_key("ABC", 0, 1, "cid-1"))["status"] == "failed"
     assert not GameplaySession.objects.filter(user=user).exists()
     frozen_now.get_channel_layer.return_value.group_send.assert_awaited_once_with(
         sr.group_name("ABC"), {"type": "refresh_state"}
@@ -294,7 +296,7 @@ def test_next_round_started_during_inference_is_409_and_costs_nothing(
     scoring.score_drawing.side_effect = _next_round
     assert _post(client).status_code == 409
     assert Profile.objects.get(user=user).wallet_balance == 100
-    assert cache.get(sr.status_key("ABC", 1, "cid-1"))["status"] == "failed"
+    assert cache.get(sr.status_key("ABC", 0, 1, "cid-1"))["status"] == "failed"
 
 
 @pytest.mark.django_db
@@ -319,7 +321,7 @@ def test_gameplay_session_failure_still_returns_200_and_charges_once(
     }
     assert Profile.objects.get(user=user).wallet_balance == 94
     assert WalletTransaction.objects.filter(user=user).count() == 1
-    assert cache.get(sr.status_key("ABC", 1, "cid-1"))["status"] == "scored"
+    assert cache.get(sr.status_key("ABC", 0, 1, "cid-1"))["status"] == "scored"
 
 
 @pytest.mark.django_db
@@ -337,7 +339,7 @@ def test_payment_required_mid_request_is_402_marks_failed_and_costs_nothing(
     mocker.patch.object(view_module, "deduct_berrix", side_effect=PaymentRequired())
     res = _post(client)
     assert res.status_code == 402
-    assert cache.get(sr.status_key("ABC", 1, "cid-1")) == {
+    assert cache.get(sr.status_key("ABC", 0, 1, "cid-1")) == {
         "status": "failed",
         "score": None,
         "raw": None,
@@ -357,7 +359,7 @@ def test_reference_vector_is_cached_in_round(
         cache.get(sr.room_key("ABC"))["round"].get("reference_vec") is None
     )  # jamais dans le salon
     assert cache.get("sketchix_ref_character_42") == [1.0, 0.0]
-    cache.set(sr.status_key("ABC", 1, "cid-1"), None)
+    cache.set(sr.status_key("ABC", 0, 1, "cid-1"), None)
     _post(client)
     scoring.reference_vector.assert_called_once()
 
@@ -384,7 +386,7 @@ def test_uncalibrated_style_is_409_before_inference_and_costs_nothing(
     quota_ok.check_quota.assert_not_called()
     assert Profile.objects.get(user=user).wallet_balance == 100
     assert WalletTransaction.objects.filter(user=user).count() == 0
-    assert cache.get(sr.status_key("ABC", 1, "cid-1")) is None
+    assert cache.get(sr.status_key("ABC", 0, 1, "cid-1")) is None
 
 
 @pytest.mark.django_db

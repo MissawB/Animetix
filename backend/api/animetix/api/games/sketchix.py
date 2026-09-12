@@ -35,7 +35,7 @@ from animetix.api.billing import PaymentRequired, deduct_berrix
 from animetix.api.throttles import scoped_on_top_of_defaults
 
 from ...containers import Container
-from ...models import GameplaySession, Profile
+from ...models import GameplaySession, Profile, SketchixSubject
 from .base import CpuGameAPIView
 
 logger = get_logger("animetix." + __name__)
@@ -136,7 +136,9 @@ class SketchixScoreView(APIView):
                 status=status.HTTP_409_CONFLICT,
             )
         rnd = room["round"]
-        skey = sr.status_key(code, rnd["index"], cid)
+        # L'époque (numéro de partie dans ce salon) fait partie de la clé : une
+        # note de la partie précédente ne doit jamais valoir « déjà noté ».
+        skey = sr.status_key(code, sr.epoch_of(room), rnd["index"], cid)
         existing = cache.get(skey)
         if existing and existing.get("status") == "scored":
             return Response(
@@ -222,10 +224,12 @@ class SketchixScoreView(APIView):
         # Le brain a répondu : la manche est-elle encore ouverte ? Plafond dur
         # atteint, manche suivante lancée, retour au salon — dans tous ces cas
         # la note n'aurait nulle part où compter : on ne prélève rien.
+        epoch = sr.epoch_of(room)
         room = cache.get(sr.room_key(code))
         if not (
             room
             and room["state"] in ("drawing", "scoring")
+            and sr.epoch_of(room) == epoch
             and (room.get("round") or {}).get("index") == rnd["index"]
         ):
             self._mark_failed(skey)
@@ -309,10 +313,20 @@ class SketchixConfigView(CpuGameAPIView):
     phrase que le 409 de la vue de score. Aucun GPU, aucun Bx : anonyme."""
 
     def get(self, request):
+        # Seuls les styles qui ont du CONTENU sont proposés : `character` et
+        # `poster` viennent du catalogue, toujours là ; `manga` n'existe que
+        # si l'ingestion MangaZero a peuplé `SketchixSubject` — sinon le
+        # bouton « Mangaka » mènerait à un salon qui ne peut lancer aucune
+        # manche. `ai_styles` reste un sous-ensemble de `styles`.
+        styles = [
+            s
+            for s in sr.STYLES
+            if s != "manga" or SketchixSubject.objects.filter(kind="manga").exists()
+        ]
         return Response(
             {
-                "styles": list(sr.STYLES),
-                "ai_styles": calibrated_styles(),
+                "styles": styles,
+                "ai_styles": [s for s in calibrated_styles() if s in styles],
                 "modes": list(sr.MODES),
             }
         )
