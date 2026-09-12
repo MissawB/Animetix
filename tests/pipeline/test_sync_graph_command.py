@@ -86,3 +86,53 @@ def test_a_total_of_zero_node_is_an_error_not_a_success():
     ):
         with pytest.raises(CommandError, match="aucun noeud"):
             call_command("sync_graph")
+
+
+# --- La carte du monde se regenere la ou le graphe change ---------------------
+#
+# Decision du 2026-09-12 : plus de regeneration planifiee (elle reveillait le
+# brain L4 pour reproduire la meme carte). Le graphe ne change qu'ici, donc la
+# carte se refait ici, apres un sync reussi -- et seulement apres un succes.
+
+
+@pytest.mark.django_db
+def test_a_successful_sync_regenerates_the_world_map_afterwards():
+    manager = MagicMock()
+    manager.driver = object()
+    order = []
+
+    def fake_sync(media_type, *a, **k):
+        order.append(f"sync:{media_type}")
+        return 3
+
+    def fake_call(name, *a, **k):
+        order.append(name)
+
+    with (
+        patch("pipeline.neo4j_client.neo4j_manager", manager),
+        patch("pipeline.neo4j_sync.run_sync_type_to_graph", side_effect=fake_sync),
+        patch(
+            "animetix.management.commands.sync_graph.call_command",
+            side_effect=fake_call,
+        ),
+    ):
+        call_command("sync_graph")
+
+    assert order[-1] == "generate_world_map"
+    assert order[:-1] == [f"sync:{t}" for t in ("Anime", "Manga", "Character", "Game")]
+
+
+@pytest.mark.django_db
+def test_a_failed_sync_does_not_touch_the_world_map():
+    manager = MagicMock()
+    manager.driver = object()
+
+    with (
+        patch("pipeline.neo4j_client.neo4j_manager", manager),
+        patch("pipeline.neo4j_sync.run_sync_type_to_graph", return_value=0),
+        patch("animetix.management.commands.sync_graph.call_command") as call,
+    ):
+        with pytest.raises(CommandError):
+            call_command("sync_graph")
+
+    call.assert_not_called()

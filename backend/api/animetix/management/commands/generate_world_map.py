@@ -2,8 +2,9 @@
 
 The partitioning chains one LLM call per community, which is far too slow to run
 inside an HTTP request (prod served a 503 after 43s, so the cache never filled
-and the endpoint answered "generating" forever). Generation therefore lives here
-and is driven by the MLOps job; ``GraphWorldMapView`` only ever reads the cache.
+and the endpoint answered "generating" forever). Generation therefore lives here,
+run by ``sync_graph`` once the graph changed; ``GraphWorldMapView`` only ever reads
+the cache.
 """
 
 import logging
@@ -15,9 +16,12 @@ from animetix.api.graph import WORLD_MAP_CACHE_KEY
 
 logger = logging.getLogger("animetix.graph.world_map")
 
-# The map is a shared artifact: keep the previous one servable well past the
-# daily refresh, so one failed run never empties the page.
-CACHE_TTL_SECONDS = 7 * 24 * 3600
+# La carte ne se régénère qu'après un `sync_graph` (manuel, rare) depuis le
+# 2026-09-12 : plus aucune régénération planifiée. Un TTL — c'était 7 jours,
+# calé sur un rafraîchissement quotidien — la ferait expirer entre deux
+# synchros et `/graph/map/` rendrait 202 « generating » pour toujours. Elle ne
+# périme donc pas ; seule une nouvelle génération la remplace.
+CACHE_TTL_SECONDS = None
 
 
 class Command(BaseCommand):

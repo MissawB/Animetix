@@ -11,7 +11,7 @@ The view is now read-only: it serves the cache, and never generates. Generation
 belongs to the ``generate_world_map`` management command (run by the MLOps job).
 """
 
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 import pytest
 from animetix.containers import container
@@ -143,3 +143,16 @@ def test_generate_world_map_still_runs_when_the_brain_stays_asleep(partitioner, 
     # Les resumes retombent sur leur forme deterministe : la carte sort quand meme.
     partitioner.run_partitioning.assert_called_once()
     assert cache.get(CACHE_KEY) == COMMUNITIES
+
+
+@pytest.mark.django_db
+def test_the_cached_map_never_expires_now_that_it_is_regenerated_on_demand(
+    partitioner, brain
+):
+    """Le TTL de 7 jours supposait une regeneration planifiee. Sans elle, la
+    carte expirerait entre deux sync_graph et /graph/map/ rendrait 202
+    « generating » pour toujours."""
+    with patch("animetix.management.commands.generate_world_map.cache") as c:
+        call_command("generate_world_map")
+
+    assert c.set.call_args.kwargs.get("timeout", "absent") is None
