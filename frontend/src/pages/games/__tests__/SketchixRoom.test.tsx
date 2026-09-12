@@ -12,6 +12,11 @@ const socket = {
   reconnecting: false,
 };
 vi.mock('../../../hooks/useSocket', () => ({ default: () => socket }));
+const navigate = vi.fn();
+vi.mock('react-router-dom', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('react-router-dom')>()),
+  useNavigate: () => navigate,
+}));
 const roundHook = vi.fn((_args: unknown) => ({
   locked: false,
   submitting: false,
@@ -85,6 +90,7 @@ describe('SketchixRoom', () => {
   beforeEach(() => {
     socket.sendAction.mockReset();
     roundHook.mockClear();
+    navigate.mockReset();
   });
 
   it('lobby : réglages et code du salon', () => {
@@ -120,9 +126,16 @@ describe('SketchixRoom', () => {
     expect(calls()).toHaveLength(1);
   });
 
-  it('lobby : sans réglages dans la navigation, rien ne part', () => {
+  it('lobby : après l’envoi, l’état de navigation est effacé (un F5 ne renvoie rien)', () => {
+    show('lobby', { round: null }, { settings: entrySettings });
+    expect(navigate).toHaveBeenCalledTimes(1);
+    expect(navigate).toHaveBeenCalledWith('/sketchix/room/ABCDE/', { replace: true, state: null });
+  });
+
+  it('lobby : sans réglages dans la navigation, rien ne part et rien ne navigue', () => {
     show('lobby', { round: null });
     expect(socket.sendAction).not.toHaveBeenCalledWith('set_settings', expect.anything());
+    expect(navigate).not.toHaveBeenCalled();
   });
 
   it('lobby : un non-hôte n’envoie jamais les réglages de la navigation', () => {
@@ -135,6 +148,7 @@ describe('SketchixRoom', () => {
       { settings: entrySettings },
     );
     expect(socket.sendAction).not.toHaveBeenCalledWith('set_settings', expect.anything());
+    expect(navigate).not.toHaveBeenCalled();
   });
 
   it('lobby : « IA » est grisé quand le style du salon n’est pas calibré', async () => {

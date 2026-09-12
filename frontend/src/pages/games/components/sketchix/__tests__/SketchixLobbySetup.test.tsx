@@ -50,13 +50,25 @@ describe('SketchixLobbySetup — réglages v2', () => {
   });
 
   it('l’hôte envoie un réglage partiel', () => {
-    const { onSettings } = show();
+    const { onSettings } = show({ aiStyles: ['character', 'manga', 'poster'] });
     fireEvent.click(screen.getByRole('button', { name: 'Gratuit' }));
     expect(onSettings).toHaveBeenCalledWith({ mode: 'free' });
     fireEvent.click(screen.getByRole('button', { name: 'Mangaka' }));
     expect(onSettings).toHaveBeenCalledWith({ style: 'manga' });
     fireEvent.click(screen.getByRole('button', { name: 'Activé' }));
     expect(onSettings).toHaveBeenCalledWith({ hardcore: true });
+  });
+
+  it('un style non calibré choisi en mode IA bascule aussi le mode en gratuit', () => {
+    const { onSettings } = show();
+    fireEvent.click(screen.getByRole('button', { name: 'Affiche' }));
+    expect(onSettings).toHaveBeenCalledWith({ style: 'poster', mode: 'free' });
+  });
+
+  it('un style non calibré choisi en mode gratuit ne touche pas au mode', () => {
+    const { onSettings } = show({ settings: { ...settings, mode: 'free' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Affiche' }));
+    expect(onSettings).toHaveBeenCalledWith({ style: 'poster' });
   });
 
   it('un non-hôte voit les réglages désactivés', () => {

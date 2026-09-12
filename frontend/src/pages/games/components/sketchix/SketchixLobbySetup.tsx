@@ -155,7 +155,14 @@ export const SketchixLobbySetup: React.FC<Props> = ({
               disabled={!isHost}
               className={chip(settings.style === key)}
               aria-pressed={settings.style === key}
-              onClick={() => onSettings({ style: key })}
+              // Même règle que la page d'avant-partie : un style non calibré
+              // ramène le mode IA en gratuit dans le même envoi.
+              onClick={() =>
+                onSettings({
+                  style: key,
+                  ...(settings.mode === 'ai' && !aiStyles.includes(key) ? { mode: 'free' } : {}),
+                })
+              }
             >
               {label}
             </button>

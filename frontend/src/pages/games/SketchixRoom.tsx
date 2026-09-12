@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef } from 'react';
-import { useLocation, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Radio, KeyRound, Flame } from 'lucide-react';
 import useSocket from '../../hooks/useSocket';
@@ -31,9 +31,11 @@ const SketchixRoom: React.FC = () => {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const canvasRef = useRef<SketchCanvasHandle>(null);
   const config = useSketchixConfig();
+  const navigate = useNavigate();
+  const location = useLocation();
   // Réglages choisis sur la page d'avant-partie (« Créer le salon ») ;
   // absents quand on rejoint par code : le salon a déjà les siens.
-  const initialSettings = (useLocation().state as { settings?: Partial<SketchixSettings> } | null)
+  const initialSettings = (location.state as { settings?: Partial<SketchixSettings> } | null)
     ?.settings;
   const sentRef = useRef(false);
 
@@ -65,13 +67,15 @@ const SketchixRoom: React.FC = () => {
 
   // L'hôte pousse une seule fois les réglages de la page d'avant-partie,
   // dès qu'il se sait hôte. Le ref survit aux rerenders (settings qui change
-  // parce que le serveur les renvoie) : un second envoi écraserait un réglage
-  // modifié entre-temps dans le lobby.
+  // parce que le serveur les renvoie) ; l'état de navigation est ensuite
+  // effacé, sinon un F5 dans le lobby le renverrait et écraserait ce que
+  // l'hôte a changé entre-temps.
   useEffect(() => {
     if (!connected || !isHost || !initialSettings || sentRef.current) return;
     sentRef.current = true;
     sendAction('set_settings', { ...settings, ...initialSettings });
-  }, [connected, isHost, initialSettings, settings, sendAction]);
+    navigate(location.pathname, { replace: true, state: null });
+  }, [connected, isHost, initialSettings, settings, sendAction, navigate, location.pathname]);
 
   // Pendant `scoring`, le filet serveur peut être mort (consumer qui l'avait
   // armé parti) : un `tick` toutes les 3 s garantit que la manche se clôt
