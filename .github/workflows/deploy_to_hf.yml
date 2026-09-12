@@ -1,20 +1,13 @@
 name: Sync to Hugging Face
 
-# Keeps the Hugging Face Spaces (animetix-web + animetix-brain) as an
-# always-current, free backup mirror of the Cloud Run deployment. Triggers when
-# app code lands on main (not on doc-only pushes), plus a manual button.
+# Pushes the Hugging Face Spaces (animetix-web + animetix-brain), a free mirror
+# of the Cloud Run deployment.
+#
+# Le declencheur `push: [main]` a ete RETIRE le 2026-09-11, comme celui de
+# ci.yml : chaque poussee sur main lancait un run, et un miroir n'a de sens
+# qu'apres une livraison en prod, pas apres chaque commit. Lancer a la main
+# depuis l'onglet Actions ("Run workflow") apres un deploiement reussi.
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'backend/**'
-      - 'frontend/**'
-      - 'requirements.txt'
-      - 'requirements-web.txt'
-      - 'requirements-brain.txt'
-      - 'deploy/**'
-      - 'scripts/deploy/huggingface/**'
-      - '.github/workflows/deploy_to_hf.yml'
   workflow_dispatch:
 
 permissions:

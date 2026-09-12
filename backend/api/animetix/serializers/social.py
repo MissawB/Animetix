@@ -91,6 +91,35 @@ class ProfileSerializer(serializers.ModelSerializer):
         return request.build_absolute_uri(url) if request else url
 
 
+class PublicProfileSerializer(ProfileSerializer):
+    """Le profil tel que n'importe qui peut le voir : ce que la page profil
+    affiche, rien de plus. Ni e-mail (le `user` imbrique de ProfileSerializer
+    le porte), ni solde, ni palier d'abonnement, ni existence d'une cle API,
+    ni reglages — ces champs ne sortent que par /auth/me/ et /profiles/me/."""
+
+    username = serializers.CharField(source="user.username", read_only=True)
+
+    class Meta(ProfileSerializer.Meta):
+        fields = [
+            "id",
+            "username",
+            "xp",
+            "level",
+            "level_title",
+            "level_xp_progress",
+            "current_streak",
+            "max_streak",
+            "total_wins",
+            "total_games",
+            "ranked_points",
+            "ranked_max_points",
+            "rank",
+            "unlocked_badges",
+            "custom_username_color",
+            "avatar",
+        ]
+
+
 class NotificationSerializer(serializers.ModelSerializer):
     class Meta:
         model = Notification

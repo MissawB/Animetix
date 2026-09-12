@@ -475,7 +475,31 @@
       "other_provider": "Cette adresse est déjà liée à une autre méthode de connexion. Utilisez celle avec laquelle vous avez créé le compte.",
       "user_disabled": "Ce compte est désactivé. Contactez-nous pour le réactiver.",
       "operation_not_allowed": "Cette méthode de connexion n'est pas activée pour le moment.",
-      "unknown": "La connexion a échoué. Réessayez dans un instant."
+      "unknown": "La connexion a échoué. Réessayez dans un instant.",
+      "dead_action_link": "Ce lien ne fonctionne plus : il a déjà servi ou il a expiré. Demandez-en un nouveau."
+    },
+    "action": {
+      "brand_reset": "Nouveau départ. Choisis un mot de passe que tu n’utilises nulle part ailleurs.",
+      "brand_default": "Ton aventure reprend là où tu l’as laissée.",
+      "dead_title": "Ce lien ne fonctionne plus",
+      "dead_hint": "Il a déjà servi, ou plus d’une heure s’est écoulée depuis l’envoi du mail. Un nouveau lien remplace celui-ci.",
+      "dead_cta": "Recevoir un nouveau lien",
+      "dead_how": "Sur la page de connexion, saisissez votre e-mail puis « Mot de passe oublié ? ».",
+      "reset_title": "Nouveau mot de passe",
+      "reset_for": "pour",
+      "new_password": "Nouveau mot de passe",
+      "confirm_password": "Confirmation",
+      "rule_length": "{{n}} caractères ou plus",
+      "rule_not_email": "différent de votre adresse e-mail",
+      "show_password": "Afficher le mot de passe",
+      "hide_password": "Masquer le mot de passe",
+      "mismatch": "Les deux saisies ne sont pas identiques.",
+      "submit": "Enregistrer le nouveau mot de passe",
+      "done_title": "Mot de passe enregistré",
+      "done_hint": "Vos autres sessions ont été déconnectées. Connectez-vous avec le nouveau mot de passe.",
+      "done_cta": "Se connecter",
+      "verified_title": "Adresse e-mail confirmée",
+      "recovered_title": "Adresse e-mail rétablie"
     }
   },
   "billing": {
@@ -2490,58 +2514,170 @@
   "labs.offline_manga.system_init": "Initialisation du système...",
   "legal": {
     "about": {
+      "eyebrow": "À propos",
+      "title": "Un magazine interactif sur l’anime, tenu par une seule personne.",
+      "intro": "Animetix réunit des jeux, un lecteur de manga et des ateliers de création autour d’un même catalogue d’animes et de mangas. Une partie se joue sans compte ; le reste demande un compte et des Berrix, des crédits qu’on gagne en jouant.",
+      "colophon": {
+        "heading": "Fiche du site",
+        "since": "Depuis",
+        "since_value": "novembre 2025",
+        "by": "Tenu par",
+        "by_value": "un étudiant en ingénierie IA, seul",
+        "price": "Prix",
+        "price_value": "0 €",
+        "credits": "Crédits",
+        "credits_value": "Berrix, gagnés en jouant, jamais vendus",
+        "data": "Données",
+        "languages": "Langues",
+        "languages_value": "français, anglais",
+        "contact": "Contact",
+        "contact_value": "écrire à l’auteur"
+      },
+      "verbs": {
+        "heading": "Ce qu’on y fait",
+        "play": {
+          "title": "Jouer",
+          "body": "Douze jeux au hub : deviner un personnage en vingt questions, reconnaître un opening, retrouver un titre derrière des emojis, se défier en duel. Les jeux de logique se jouent sans compte."
+        },
+        "read": {
+          "title": "Lire",
+          "body": "Un lecteur de manga avec sa bibliothèque, et des chapitres qu’on garde sur l’appareil pour lire hors-ligne."
+        },
+        "create": {
+          "title": "Créer",
+          "body": "Des ateliers qui produisent des images, des sons, des voix et des textes à partir du catalogue. Ils tournent sur GPU : il faut un compte et des Berrix."
+        },
+        "together": {
+          "title": "Ensemble",
+          "body": "Des amis, un classement mondial, des duels et un défi renouvelé chaque jour."
+        }
+      },
+      "money": {
+        "heading": "Comment c’est payé",
+        "body": "Rien n’est à vendre : pas d’abonnement, pas de boutique, et les Berrix ne s’achètent pas. Le site affiche de la publicité ; l’auteur paie le reste, les serveurs comme le GPU. Les jeux sans IA ne coûtent presque rien à faire tourner, c’est pour cela qu’ils restent ouverts à tous."
+      },
+      "data": {
+        "heading": "D’où viennent les données",
+        "body": "Le catalogue est construit à partir des données publiques de MyAnimeList (via Jikan) et d’AniList : fiches, personnages, studios, notes. Les modèles d’IA raisonnent sur ce catalogue.",
+        "links_lead": "Ce que la plateforme publie sur elle-même :",
+        "open_data": "les jeux de données",
+        "transparency": "les modèles utilisés et leurs biais mesurés",
+        "links_and": ", et ",
+        "privacy": "ce qu’elle conserve de vous"
+      },
       "author": {
-        "body": "Animetix est un projet indépendant conçu et développé par un passionné d'anime et d'ingénierie IA. Il est en évolution continue, avec de nouveaux modes de jeu et de nouveaux Labs ajoutés régulièrement.",
-        "title": "L'auteur"
-      },
-      "intro": "Animetix (Anime Archetype Engine) est une plateforme interactive où l'IA rencontre la culture anime : jeux, laboratoires créatifs et exploration de connaissances.",
-      "mission": {
-        "body": "Animetix explore l'univers de l'animation et du manga à travers l'intelligence artificielle : deviner un personnage en 20 questions, résoudre des énigmes narratives, générer des créations visuelles et sonores. L'objectif est de rendre la découverte de la culture anime à la fois ludique et intelligente.",
-        "title": "Notre mission"
-      },
-      "tech": {
-        "body": "La plateforme combine un moteur de raisonnement par IA, une base de connaissances en graphe (Neo4j), de la recherche vectorielle sémantique et des modèles génératifs (image, voix, texte). Les jeux de logique restent gratuits ; les fonctionnalités GPU/IA utilisent des crédits appelés Berrix, que l'on gagne en jouant — aucun achat n'est nécessaire.",
-        "title": "La technologie"
-      },
-      "title": "À propos d’Animetix"
+        "heading": "Qui fait ça",
+        "body": "Animetix est conçu, développé et hébergé par une seule personne : un étudiant en ingénierie IA, surtout intéressé par la recherche, qui cherche à en apprendre toujours plus sur l’intelligence artificielle. Ce site est sa façon de le faire. Il s’appuie énormément sur la recherche et sur l’usage de l’IA, pour la démystifier en la rendant intéressante, grâce à l’autre passion qui rythme sa vie : les animés et les mangas.",
+        "contact_lead": "Un bug, une question, une idée :",
+        "contact_link": "écrivez sur la page contact",
+        "body2": "Il a un passé en développement web, mais ce n’est pas son métier : une grande part du site est « vibe-codée », écrite avec des assistants IA. Le projet a commencé en novembre 2025 et change chaque semaine : des jeux et des ateliers arrivent, d’autres sont retirés quand ils ne tiennent pas leurs promesses."
+      }
     },
     "contact": {
-      "badge": "Contact",
-      "cta": "Envoyer un e-mail",
-      "email_label": "Adresse e-mail",
-      "intro": "Une question, un bug, une demande relative à vos données personnelles ou un partenariat ? Écrivez-nous, nous répondons à chaque message.",
-      "privacy_note": "Vos échanges sont traités conformément à notre",
-      "response": "Délai de réponse habituel : sous 48 heures.",
-      "title": "Contactez-nous"
+      "title": "Une question, un bug, une idée : écrivez.",
+      "response": "Réponse à la main, en général sous 48 heures.",
+      "routes": {
+        "heading": "Selon ce que vous avez à dire",
+        "bug": {
+          "what": "Un bug ou une question sur un jeu",
+          "support": "la page Support",
+          "rest": " si vous avez un compte, sinon l’e-mail"
+        },
+        "data": {
+          "what": "Vos données personnelles",
+          "where": "l’e-mail, avec le pseudo du compte"
+        },
+        "press": {
+          "what": "Presse, partenariat, droits",
+          "where": "l’e-mail"
+        }
+      },
+      "useful": {
+        "heading": "Pour une réponse utile",
+        "body": "Dites la page où vous étiez, ce que vous avez fait et ce que vous attendiez. Une capture d’écran vaut dix lignes."
+      },
+      "privacy_note": "Vos messages sont gardés le temps d’y répondre ; le reste est dans",
+      "privacy_link": "la politique de confidentialité"
     },
     "privacy": {
-      "badge": "Confidentialité",
-      "intro": "Cette politique explique quelles données personnelles Animetix collecte, pourquoi, et comment nous les protégeons — y compris l'usage des cookies publicitaires.",
-      "s_ads": {
-        "p1": "Ce site affiche des annonces fournies par Google AdSense. Google et ses partenaires utilisent des cookies pour diffuser des annonces en fonction de vos visites sur ce site et sur d'autres sites Internet.",
-        "p2": "Les cookies publicitaires (notamment le cookie DoubleClick) permettent à Google et à ses partenaires de personnaliser les annonces. Vous pouvez désactiver la publicité personnalisée en visitant les Paramètres des annonces Google (adssettings.google.com), ou refuser les cookies tiers via www.aboutads.info/choices.",
-        "p3": "Dans l'Espace économique européen, un bandeau de consentement recueille votre choix avant tout dépôt de cookie publicitaire non essentiel. Vous pouvez modifier ou retirer ce consentement à tout moment depuis les paramètres du site.",
-        "title": "Cookies et publicité (Google AdSense)"
+      "title": "Ce que le site garde de vous, et pourquoi.",
+      "intro": "Cette page dit quelles données Animetix conserve, à quoi elles servent, combien de temps elles restent et qui peut les voir. Elle vaut politique de confidentialité au sens du RGPD.",
+      "updated": "Mise à jour le 11 septembre 2026.",
+      "register": {
+        "caption": "Registre des données conservées : donnée, pourquoi, durée, qui la voit",
+        "col_what": "Donnée",
+        "col_why": "Pourquoi",
+        "col_kept": "Gardée",
+        "col_who": "Qui la voit",
+        "rows": {
+          "email": {
+            "what": "Adresse e-mail et identifiant de connexion",
+            "why": "Créer votre compte et vous y reconnecter (Google ou Firebase).",
+            "kept": "Tant que le compte existe",
+            "who": "Vous, et Firebase pour la connexion"
+          },
+          "profile": {
+            "what": "Pseudo, niveau, scores",
+            "why": "Classement, défi du jour, profil public.",
+            "kept": "Tant que le compte existe",
+            "who": "Tout le monde"
+          },
+          "berrix": {
+            "what": "Solde de Berrix et parties jouées",
+            "why": "Faire tourner les jeux et les ateliers IA.",
+            "kept": "Tant que le compte existe",
+            "who": "Vous"
+          },
+          "creations": {
+            "what": "Créations des Labs (images, sons, textes)",
+            "why": "Vous les rendre quand vous revenez.",
+            "kept": "Tant que le compte existe",
+            "who": "Vous ; tout le monde si vous les publiez"
+          },
+          "ip": {
+            "what": "Adresse IP et type d’appareil",
+            "why": "Sécurité et limitation de débit.",
+            "kept": "30 jours, dans les journaux du serveur",
+            "who": "L’auteur du site"
+          },
+          "crashes": {
+            "what": "Rapports de plantage",
+            "why": "Corriger les bugs (Sentry).",
+            "kept": "90 jours",
+            "who": "L’auteur du site, Sentry"
+          },
+          "ads": {
+            "what": "Cookies publicitaires",
+            "why": "Afficher des annonces, seulement avec votre consentement.",
+            "kept": "Durées fixées par Google",
+            "who": "Google et ses partenaires"
+          }
+        }
       },
-      "s_contact": {
-        "title": "Nous contacter"
+      "ads": {
+        "heading": "Publicité et consentement",
+        "p1": "Le site affiche des annonces Google AdSense. Dans l’Espace économique européen et au Royaume-Uni, aucun cookie publicitaire n’est déposé avant votre réponse au bandeau de consentement : par défaut, tout est refusé.",
+        "p2_lead": "Vous pouvez changer d’avis à tout moment : « Gérer mon consentement », dans les réglages du site, rouvre le bandeau. Pour la publicité personnalisée chez Google, passez par",
+        "google_settings": "les paramètres des annonces Google",
+        "p2_mid": " ; pour les cookies des autres régies, par"
       },
-      "s_data": {
-        "p1": "Lorsque vous créez un compte, nous traitons votre adresse e-mail et un identifiant d'authentification (via Google Identity / Firebase). Pendant votre navigation, nous conservons vos préférences de jeu, votre historique de parties, votre solde de Berrix et les contenus que vous générez dans les Labs.",
-        "p2": "Des données techniques (adresse IP, type d'appareil, pages consultées) sont enregistrées pour la sécurité, la limitation de débit et la mesure d'audience.",
-        "title": "Données que nous collectons"
+      "hosting": {
+        "heading": "Où vivent les données",
+        "p1": "Le site tourne sur Google Cloud ; sa base de données est hébergée par Neon, à Francfort, dans l’Union européenne. La connexion passe par Firebase (Google), les rapports de plantage par Sentry.",
+        "p2": "Les modèles d’IA tournent sur les serveurs du site : vos parties et vos créations ne sont envoyées à aucun fournisseur d’IA extérieur. Rien n’est vendu à personne."
       },
-      "s_rights": {
-        "p1": "Conformément au RGPD, vous disposez d'un droit d'accès, de rectification, d'effacement, de limitation, de portabilité et d'opposition sur vos données personnelles. Vous pouvez exercer ces droits, ou retirer votre consentement, en nous contactant à l'adresse ci-dessous.",
-        "p2": "Nous conservons vos données aussi longtemps que votre compte est actif, puis pendant la durée légale applicable. Vous pouvez demander la suppression de votre compte à tout moment.",
-        "title": "Vos droits (RGPD)"
+      "rights": {
+        "heading": "Vos droits",
+        "p1": "Vous pouvez demander l’accès à vos données, leur correction, leur effacement, leur portabilité, ou vous opposer à un traitement. Le compte et tout ce qui y est rattaché sont supprimés sur demande.",
+        "contact_lead": "Pour cela, écrivez sur",
+        "contact_link": "la page contact",
+        "contact_end": " ou à l’adresse ci-dessous. Si la réponse ne vous convient pas, vous pouvez saisir",
+        "cnil": "la CNIL"
       },
-      "s_third": {
-        "p1": "Nous nous appuyons sur des sous-traitants qui traitent certaines données pour notre compte : Google AdSense (publicité), Google/Firebase (authentification), ainsi que des fournisseurs d'inférence IA pour les fonctionnalités des Labs. Chacun applique sa propre politique de confidentialité. Nous ne vendons pas vos données personnelles.",
-        "title": "Services tiers"
-      },
-      "title": "Politique de confidentialité",
-      "updated": "Dernière mise à jour : juillet 2026"
+      "contact": {
+        "heading": "Contact",
+        "lead": "Responsable du traitement : l’auteur du site,"
+      }
     }
   },
   "library": {
@@ -2708,7 +2844,7 @@
     "lang": "Langue",
     "leaderboard": "Classement",
     "level_abbrev": "Niv. {{level}}",
-    "library": "Ma Bibliothèque",
+    "library": "Ma bibliothèque",
     "main": "Principal",
     "menu": "MENU",
     "my_profile": "Mon profil",
@@ -2730,7 +2866,12 @@
     "toggle_sidebar": "Ouvrir le menu",
     "transparency": "transparence",
     "xp_amount": "{{xp}} XP",
-    "xp_to_next": "{{xp}} XP → NIV. {{level}}"
+    "xp_to_next": "{{xp}} XP → NIV. {{level}}",
+    "play": "Jouer",
+    "read": "Lire",
+    "together": "Ensemble",
+    "create": "Créer",
+    "labs_short": "Labs"
   },
   "navbar": {
     "forge": "LA FORGE",
@@ -3077,6 +3218,18 @@
       "linked_works": "{{count}} œuvres liées",
       "mal_hint": "met votre liste MAL à jour au fil de vos lectures.",
       "anilist_hint": "met votre liste AniList à jour automatiquement."
+    },
+    "notifications": {
+      "title": "Notifications",
+      "all_read": "Tout est lu",
+      "unread_one": "1 non lue",
+      "unread_other": "{{count}} non lues",
+      "mark_all_read": "Tout marquer comme lu",
+      "today": "Aujourd’hui",
+      "yesterday": "Hier",
+      "empty_title": "Rien de nouveau",
+      "empty_hint": "Succès débloqués, défis reçus et réponses de la communauté arriveront ici.",
+      "empty_cta": "Lancer une partie"
     }
   },
   "social.dashboard.clubs_desc": "Communautés actives.",
@@ -3278,16 +3431,16 @@
       "description": "Devinez des œuvres, explorez un graphe de milliers d'animes et de mangas, et testez des modèles d'IA ouverts. Sans compte pour commencer."
     },
     "/about/": {
-      "title": "À propos du moteur et du projet — Animetix",
-      "description": "La mission du projet, la pile qui le fait tourner — graphe Neo4j, recherche vectorielle, modèles génératifs — et la seule personne derrière tout ça."
+      "title": "À propos d’Animetix — un magazine interactif sur l’anime",
+      "description": "Ce qu’on y fait, comment c’est payé, d’où viennent les données et qui fait ça : un projet tenu par une seule personne, sans rien à vendre."
     },
     "/contact/": {
       "title": "Contact et signalement de bug — Animetix",
-      "description": "Un bug, une question sur vos données personnelles, une idée de partenariat ? Le formulaire arrive droit chez nous, et chaque message a sa réponse."
+      "description": "Un bug, une question sur vos données, une idée de partenariat ? L’adresse de l’auteur, et la page Support pour les comptes. Chaque message a sa réponse."
     },
     "/privacy/": {
       "title": "Confidentialité et données personnelles — Animetix",
-      "description": "Ce que le site collecte, pourquoi il le collecte, combien de temps il le garde, et comment demander la suppression de votre compte et de son historique."
+      "description": "Le registre de ce qu’Animetix garde de vous : quelle donnée, pourquoi, combien de temps, qui la voit, et comment refuser la pub ou supprimer le compte."
     },
     "/pricing/": {
       "title": "Berrix Wallet, votre énergie IA — Animetix",
@@ -3298,8 +3451,8 @@
       "description": "Rechargez votre quota d'IA, activez un bonus de 24 h, ou aidez à payer les serveurs sur Ko-fi et Patreon. Rien n'est payant ; un don donne un badge."
     },
     "/support/": {
-      "title": "Ouvrir un ticket de support — Animetix",
-      "description": "Décrivez le problème, envoyez le ticket, suivez son statut jusqu'à la résolution. Toutes vos demandes en cours restent visibles depuis le tableau de bord."
+      "title": "Vos demandes de support — Animetix",
+      "description": "Écrivez une demande, retrouvez vos échanges et la réponse de l’équipe, écrite à la main et gratuite. Réservé aux comptes ; sinon, la page contact."
     },
     "/explore/": {
       "title": "Explorer le catalogue — Animetix",
@@ -3404,6 +3557,53 @@
     "/developer/": {
       "title": "Portail développeur et API REST — Animetix",
       "description": "Branchez le catalogue, le graphe et les modèles sur vos propres applications : clé d'API, quotas et consommation tiennent dans un seul tableau de bord."
+    }
+  },
+  "support": {
+    "status": {
+      "open": "ouvert",
+      "resolved": "résolu",
+      "closed": "fermé"
+    },
+    "title": "Vos demandes",
+    "intro": "Réponse à la main, gratuite, en général sous 48 heures.",
+    "write": "Écrire une demande",
+    "anonymous": {
+      "lead": "Les demandes sont liées à un compte.",
+      "login": "Connectez-vous",
+      "mid": ", ou écrivez directement à",
+      "contact": "la page contact"
+    },
+    "list": {
+      "heading": "Liste des demandes",
+      "loading": "Chargement des demandes…",
+      "error": "Les demandes n’ont pas pu être chargées. Rechargez la page ; si ça persiste, écrivez à",
+      "error_link": "la page contact",
+      "empty": "Aucune demande pour l’instant. Un bug, une question sur un jeu : écrivez, on répond à la main."
+    },
+    "form": {
+      "heading": "Nouvelle demande",
+      "subject": "Sujet",
+      "subject_hint": "En une ligne",
+      "message": "Votre message",
+      "message_hint": "La page où vous étiez, ce que vous avez fait, ce que vous attendiez.",
+      "error": "L’envoi a échoué. Réessayez, ou écrivez à l’adresse de",
+      "error_link": "la page contact",
+      "sending": "Envoi…",
+      "send": "Envoyer la demande",
+      "cancel": "Annuler"
+    },
+    "detail": {
+      "sent_on": "Envoyée le {{date}}",
+      "reply": "Réponse de l’équipe",
+      "no_reply": "Pas encore de réponse : elle s’affichera ici.",
+      "pick": "Choisissez une demande, ou écrivez-en une."
+    },
+    "rate": {
+      "question": "Cette réponse vous a aidé ?",
+      "yes": "Oui",
+      "no": "Non",
+      "thanks": "Merci, c’est noté."
     }
   }
 }

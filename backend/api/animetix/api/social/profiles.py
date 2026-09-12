@@ -17,11 +17,15 @@ class ProfileViewSet(
     ProfileIdentityMixin,
     ProfileWalletMixin,
     ProfileApiKeysMixin,
-    viewsets.ModelViewSet,
+    viewsets.GenericViewSet,
 ):
-    """API endpoint pour visualiser et modifier les profils utilisateurs."""
+    """Actions sur SON profil (`me/`, `avatar/`, `update_settings/`, portefeuille,
+    cles API). Volontairement sans liste ni detail : en ModelViewSet sous
+    IsAuthenticatedOrReadOnly, `/profiles/` livrait tous les profils (e-mail,
+    solde, cle API) a un anonyme et `/profiles/<username>/` acceptait un PATCH
+    de n'importe quel membre sur n'importe quel profil. Le profil public d'un
+    autre membre, c'est `/profile/<username>/` (ProfileDetailView)."""
 
     queryset = Profile.objects.all().select_related("user")
     serializer_class = ProfileSerializer
-    permission_classes = [permissions.IsAuthenticatedOrReadOnly]
-    lookup_field = "user__username"
+    permission_classes = [permissions.IsAuthenticated]

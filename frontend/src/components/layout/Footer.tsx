@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { BrandLogo } from '../ui/BrandLogo';
 
 interface FooterLink {
   to: string;
@@ -33,6 +34,7 @@ const Footer: React.FC = () => {
         { to: '/search/', label: t('nav.search', 'Recherche') },
         { to: '/explore/', label: t('nav.explore', 'Explorer') },
         { to: '/media/manga/library/', label: t('nav.library', 'Ma Bibliothèque') },
+        { to: '/media/manga/offline/', label: t('nav.offline_manga', 'Manga Hors-ligne') },
       ],
     },
     {
@@ -50,6 +52,8 @@ const Footer: React.FC = () => {
       glyph: '会',
       links: [
         { to: '/social/dashboard/', label: t('nav.community', 'Communauté') },
+        { to: '/social/friends/', label: t('nav.friends', 'Amis') },
+        { to: '/social/sync/', label: t('nav.offline_sync', 'Sync Hors-ligne') },
         { to: '/social/nexus/', label: t('nav.nexus', 'Nexus Pro') },
         { to: '/social/transparency/', label: t('navbar.transparency', 'Transparence') },
         { to: '/social/open-data/', label: t('nav.open_data', 'Portail Open Data') },
@@ -79,8 +83,7 @@ const Footer: React.FC = () => {
           {/* Bloc marque */}
           <div className="col-span-2 lg:col-span-2 pr-4">
             <Link to="/" className="inline-flex items-center gap-2.5 no-underline group">
-              <img
-                src="/static/img/logo/white_logo.png"
+              <BrandLogo
                 alt="Animetix"
                 className="w-9 h-9 object-contain transition-transform group-hover:rotate-6"
               />

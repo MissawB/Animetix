@@ -67,6 +67,18 @@ const MESSAGES: Record<string, { key: string; fallback: string }> = {
     key: 'auth.error.weak_password',
     fallback: 'Mot de passe trop court : il en faut au moins 6 caractères.',
   },
+  // Liens d'action (reinitialisation, verification d'e-mail) : deja utilises,
+  // perimes (1 h) ou forges. Meme message, la difference n'aide personne.
+  'auth/expired-action-code': {
+    key: 'auth.error.dead_action_link',
+    fallback:
+      'Ce lien ne fonctionne plus : il a déjà servi ou il a expiré. Demandez-en un nouveau.',
+  },
+  'auth/invalid-action-code': {
+    key: 'auth.error.dead_action_link',
+    fallback:
+      'Ce lien ne fonctionne plus : il a déjà servi ou il a expiré. Demandez-en un nouveau.',
+  },
   'auth/too-many-requests': {
     key: 'auth.error.too_many_requests',
     fallback:

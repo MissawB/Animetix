@@ -207,7 +207,11 @@ export const useAuthStore = create<AuthState>((set) => {
     resetPassword: async (email: string) => {
       // Deliberately NOT wrapped in isLoading: the login form stays usable while
       // the mail goes out. Callers swallow auth/user-not-found — see LoginPage.
-      await sendPasswordResetEmail(auth, email);
+      // `url` = ou revenir apres le succes. La page d'action elle-meme
+      // (/auth/action/) se regle dans la console Firebase, pas ici.
+      await sendPasswordResetEmail(auth, email, {
+        url: `${window.location.origin}/auth/login/`,
+      });
     },
     logout: async () => {
       set({ isLoading: true });

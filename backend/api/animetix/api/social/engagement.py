@@ -121,18 +121,19 @@ class NotificationListView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def get(self, request):
+        """Les 50 plus recentes, telles quelles : la page surligne les non-lues
+        et propose « tout marquer lu » — c'est le POST qui marque, pas la
+        lecture. (L'ancien ``.update()`` sur le queryset tranche levait
+        TypeError : la page repondait 500 a chaque visite.)"""
         notifs = Notification.objects.filter(user=request.user).order_by("-created_at")[
             :50
         ]
-        # Marquer comme lues
-        notifs.update(is_read=True)
         return Response(NotificationSerializer(notifs, many=True).data)
 
     def post(self, request):
-        notifs = Notification.objects.filter(user=request.user).order_by("-created_at")[
-            :50
-        ]
-        notifs.update(is_read=True)
+        Notification.objects.filter(user=request.user, is_read=False).update(
+            is_read=True
+        )
         return Response({"status": "success"})
 
 
