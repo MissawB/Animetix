@@ -311,6 +311,44 @@ class BrainAPIAdapter(
             # faire échouer l'appel, elle doit être refaite par le modèle.
             return super().moderate_content(text, categories)
 
+    def wake_up(self, *, max_wait_s: float = 600.0) -> bool:
+        """Réveille un brain endormi et dit s'il se déclare en ligne.
+
+        `health_check` sonde en 5 s : c'est le bon délai pour ROUTER un appel
+        utilisateur, pas pour attendre un démarrage à froid. Mesuré le
+        2026-09-12 dans le job de la carte du monde : le brain dormait, son
+        premier `/health` a mis 192 s (démarrage L4 + chargement du 27B), la
+        sonde a abandonné à 5 s, le routage l'a écarté sans une ligne de log et
+        les 16 résumés sont partis vers Gemini, clé morte. Un job qui veut le
+        GPU doit l'attendre AVANT de router. Cloud Run retient la requête le
+        temps du démarrage, donc un seul GET porté par un délai à la mesure
+        suffit. Ne lève jamais : un brain qui reste endormi est un repli
+        (résumés déterministes), pas une panne du job.
+        """
+        try:
+            res = httpx.get(
+                f"{self.api_url}/health",
+                timeout=max_wait_s,
+                headers=self._get_headers(),
+            )
+        except Exception as e:
+            logger.warning(
+                "BrainAPI wake_up: aucune réponse en %.0f s (%s).", max_wait_s, e
+            )
+            return False
+        if res.status_code != 200:
+            logger.warning("BrainAPI wake_up: /health a répondu %s.", res.status_code)
+            return False
+        try:
+            status = res.json().get("status", "online")
+        except Exception:
+            status = "online"
+        if status != "online":
+            logger.warning("BrainAPI wake_up: joignable mais se déclare %s.", status)
+            return False
+        logger.info("BrainAPI wake_up: en ligne.")
+        return True
+
     def health_check(self) -> dict:
         # Single HTTP-ping reachability probe; httpx.get is resolved here so the
         # module-level patch in the tests still applies (see the mixin docstring).

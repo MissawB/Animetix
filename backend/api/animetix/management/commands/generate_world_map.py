@@ -26,7 +26,25 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         from animetix.containers import get_container
 
-        partitioner = get_container().agentic.community_partitioner()
+        container = get_container()
+        partitioner = container.agentic.community_partitioner()
+
+        # Réveiller le brain AVANT de router les résumés. Hors hôte la chaîne
+        # est [brain, gemini] et la sonde de routage abandonne à 5 s ; un L4
+        # endormi met ~3 min à répondre (192 s mesurés le 2026-09-12), donc
+        # sans cette attente chaque résumé partait vers Gemini. Un brain qui
+        # reste endormi n'arrête pas le job : les résumés prennent leur forme
+        # déterministe.
+        self.stdout.write("Waking the brain (cold start can take minutes)...")
+        if container.inference.brain_api_adapter().wake_up(max_wait_s=600):
+            self.stdout.write("Brain online: summaries will use it.")
+        else:
+            self.stdout.write(
+                self.style.WARNING(
+                    "Brain asleep or degraded: summaries fall back to their "
+                    "deterministic form."
+                )
+            )
 
         self.stdout.write("Partitioning the knowledge graph...")
         communities = partitioner.run_partitioning()

@@ -102,3 +102,44 @@ def test_generate_world_map_command_refuses_to_cache_a_non_list(partitioner):
 
     # The frontend contract is a JSON array — never cache anything else.
     assert cache.get(CACHE_KEY) is None
+
+
+# --- Le job reveille le brain avant de partitionner ------------------------
+#
+# Sans cela, `_summarize` route vers un brain endormi : sonde de sante a 5 s,
+# demarrage a 192 s, donc Gemini (cle morte) et 16 resumes en panne (2026-09-12).
+
+
+@pytest.fixture
+def brain():
+    b = MagicMock()
+    b.wake_up.return_value = True
+    container.inference.brain_api_adapter.override(providers.Object(b))
+    yield b
+    container.inference.brain_api_adapter.reset_last_overriding()
+
+
+@pytest.mark.django_db
+def test_generate_world_map_wakes_the_brain_before_partitioning(partitioner, brain):
+    order = []
+    brain.wake_up.side_effect = lambda **kw: order.append("wake") or True
+    partitioner.run_partitioning.side_effect = (
+        lambda: order.append("partition") or COMMUNITIES
+    )
+
+    call_command("generate_world_map")
+
+    assert order == ["wake", "partition"]
+    # Le delai doit couvrir un demarrage L4 + chargement du 27B (192 s mesures).
+    assert brain.wake_up.call_args.kwargs["max_wait_s"] >= 300
+
+
+@pytest.mark.django_db
+def test_generate_world_map_still_runs_when_the_brain_stays_asleep(partitioner, brain):
+    brain.wake_up.return_value = False
+
+    call_command("generate_world_map")
+
+    # Les resumes retombent sur leur forme deterministe : la carte sort quand meme.
+    partitioner.run_partitioning.assert_called_once()
+    assert cache.get(CACHE_KEY) == COMMUNITIES
