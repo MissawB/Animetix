@@ -55,7 +55,6 @@ STATIC_PATHS = [
     "/explore/seichijunrei/",
     "/explore/tachidesk/",
     "/search/",
-    "/search/expert-nexus/",
     "/search/counterfactual/",
     "/graph/",
     "/graph/map/",
@@ -163,6 +162,7 @@ EXCLUDED_PATHS = {
     "/lab/multiverse-gallery/": "redirige vers /multiverse/catalog/",
     "/social/archetype-nexus/": "alias de /social/nexus/",
     "/power-station/": "alias de /pricing/",
+    "/search/expert-nexus/": "alias de /search/",
 }
 
 PRIORITIES = {

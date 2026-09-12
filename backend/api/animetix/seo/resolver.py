@@ -24,6 +24,7 @@ ALIASES = {
     "/lab/tot/": "/lab/tree-of-thoughts/",
     "/social/archetype-nexus/": "/social/nexus/",
     "/power-station/": "/pricing/",
+    "/search/expert-nexus/": "/search/",
 }
 
 LANGUAGE_PREFIX_RE = re.compile(r"^/(fr|en)(?=/|$)")

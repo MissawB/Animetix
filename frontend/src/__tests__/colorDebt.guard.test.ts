@@ -111,9 +111,7 @@ const FROZEN_HEX: Record<string, number> = {
   'pages/labs/components/AudioLabSynthesisForm.tsx': 1,
   'pages/labs/components/SingularityLabCard.tsx': 1,
   'pages/media/components/DetailHero.tsx': 1,
-  'pages/search/ExpertNexusPage.tsx': 1,
   'pages/search/components/ExpertNexusPanel.tsx': 2,
-  'pages/social/ClubDiscoveryPage.tsx': 1,
   'pages/social/ClubEventPage.tsx': 2,
   'pages/social/CollectionPage.tsx': 1,
 };
@@ -188,13 +186,10 @@ const FROZEN_ALPHA: Record<string, number> = {
   'pages/labs/VisualNexusPage.tsx': 1,
   'pages/labs/components/S2STranscriptConsole.tsx': 1,
   'pages/labs/components/SeiyuuResultCard.tsx': 1,
-  'pages/search/ExpertNexusPage.tsx': 1,
   'pages/search/components/ExpertNexusPanel.tsx': 2,
   'pages/social/AIFeedbackHistoryPage.tsx': 1,
   'pages/social/ClubDashboard.tsx': 1,
-  'pages/social/ClubDiscoveryPage.tsx': 1,
   'pages/social/CollectionPage.tsx': 1,
-  'pages/social/CommunityFeedPage.tsx': 1,
   'pages/social/LeaderboardPage.tsx': 1,
   'pages/utils/CustomConfigPage.tsx': 2,
 };
