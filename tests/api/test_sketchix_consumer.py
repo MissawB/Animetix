@@ -1059,18 +1059,14 @@ async def test_claim_without_token_never_verifies(store, clock, mocker):
     verify.assert_not_called()
 
 
-def test_verify_firebase_token_uses_the_drf_authenticator(mocker):
-    user = MagicMock(id=7)
-    auth = mocker.patch.object(sx, "GoogleIdentityAuthentication")
-    auth.return_value.authenticate.return_value = (user, {"sub": "x"})
+def test_verify_firebase_token_returns_the_user_id(mocker):
+    verify = mocker.patch.object(
+        sx, "authenticate_firebase_token", return_value=MagicMock(id=7)
+    )
     assert sx.verify_firebase_token("tok") == 7
-    req = auth.return_value.authenticate.call_args.args[0]
-    assert req.META == {"HTTP_AUTHORIZATION": "Bearer tok"}
+    verify.assert_called_once_with("tok")
 
 
-def test_verify_firebase_token_swallows_authentication_failed(mocker):
-    from rest_framework.exceptions import AuthenticationFailed
-
-    auth = mocker.patch.object(sx, "GoogleIdentityAuthentication")
-    auth.return_value.authenticate.side_effect = AuthenticationFailed("nope")
+def test_verify_firebase_token_is_none_when_the_token_is_refused(mocker):
+    mocker.patch.object(sx, "authenticate_firebase_token", return_value=None)
     assert sx.verify_firebase_token("tok") is None

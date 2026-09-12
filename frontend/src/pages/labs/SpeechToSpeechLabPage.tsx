@@ -3,7 +3,7 @@ import { Radio } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { LabPage, LabHeader, LabPanel, LabEmpty } from './components/shared/LabKit';
 import { apiClient } from '../../utils/apiClient';
-import { auth } from '../../utils/firebase';
+import { wsSubprotocols } from '../../utils/wsAuth';
 import { useAuthStore } from '../../store/authStore';
 import { VoiceProfile } from '../../types';
 import { logger } from '../../utils/logger';
@@ -130,16 +130,11 @@ const SpeechToSpeechLabPage: React.FC = () => {
 
     // Le token Firebase voyage via Sec-WebSocket-Protocol (["bearer", token]),
     // PAS dans l'URL : un token en query string finirait dans les logs d'accès.
-    // Le middleware WS lit aussi la session côté serveur si présente.
-    let token: string | undefined;
-    try {
-      token = await auth.currentUser?.getIdToken();
-    } catch (err) {
-      logger.log('Failed to get Firebase ID token for S2S WS', err);
-    }
+    // Même helper que les autres sockets (`wsSubprotocols`).
+    const protocols = await wsSubprotocols();
 
     logger.log(`Connecting to Gemini Live WebSocket: ${wsUrl}`);
-    const socket = token ? new WebSocket(wsUrl, ['bearer', token]) : new WebSocket(wsUrl);
+    const socket = protocols ? new WebSocket(wsUrl, protocols) : new WebSocket(wsUrl);
     socketRef.current = socket;
 
     socket.onopen = () => {

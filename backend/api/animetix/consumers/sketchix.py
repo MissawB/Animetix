@@ -20,11 +20,10 @@ from core.domain.services.sketchix_filters import apply_hardcore, to_data_url
 from core.domain.services.sketchix_scoring import is_calibrated
 from core.utils.security import safe_http_request
 from django.core.files.storage import default_storage
-from rest_framework.exceptions import AuthenticationFailed
 
-from ..auth import GoogleIdentityAuthentication
 from ..containers import get_container
 from ..models import SketchixSubject
+from ..ws_auth import authenticate_firebase_token
 from .base import BaseConsumer, state_adapter
 
 logger = get_logger("animetix." + __name__)
@@ -67,21 +66,12 @@ def read_storage(name: str) -> bytes:
 def verify_firebase_token(token: str) -> Optional[int]:
     """Identifiant de l'utilisateur derrière un jeton Firebase, ou None.
 
-    L'app s'authentifie par jeton Bearer sur chaque requête et n'ouvre JAMAIS
-    de session Django : côté WebSocket, `scope["user"]` est anonyme pour tout
-    le monde, et la vue de score refuserait (403) chaque joueur connecté. Le
-    client envoie donc son jeton dans une trame `claim` (jamais dans l'URL,
-    qui finit dans les journaux d'accès) et le consumer réutilise le
-    vérificateur DRF — même recette que le consumer speech-to-speech."""
-
-    class _Req:
-        META = {"HTTP_AUTHORIZATION": f"Bearer {token}"}
-
-    try:
-        result = GoogleIdentityAuthentication().authenticate(_Req())
-    except AuthenticationFailed:
-        return None
-    return result[0].id if result else None
+    Le middleware `ws_auth` pose déjà `scope["user"]` quand le client a
+    proposé le sous-protocole « bearer » à la connexion ; l'action `claim`
+    reste pour un client qui se connecte (ou se reconnecte) sans lui, ou dont
+    le jeton a été renouvelé. Même vérificateur dans les deux cas."""
+    user = authenticate_firebase_token(token)
+    return user.id if user is not None else None
 
 
 class SketchixConsumer(BaseConsumer):

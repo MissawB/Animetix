@@ -5,6 +5,11 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import ClubChat from '../ClubChat';
 import { useAuthStore } from '../../../../store/authStore';
 
+// Jeton Firebase du sous-protocole (voir utils/wsAuth) : un jeton pour ce test.
+vi.mock('../../../../utils/wsAuth', () => ({
+  wsSubprotocols: () => Promise.resolve(['bearer', 'id-token']),
+}));
+
 // Mock the global WebSocket object
 class MockWebSocket {
   url: string;
@@ -16,8 +21,11 @@ class MockWebSocket {
   close = vi.fn();
   static instances: MockWebSocket[] = [];
 
-  constructor(url: string) {
+  protocols: string[] | undefined;
+
+  constructor(url: string, protocols?: string[]) {
     this.url = url;
+    this.protocols = protocols;
     MockWebSocket.instances.push(this);
     // Auto-open connection in microtask
     setTimeout(() => {
@@ -72,6 +80,9 @@ describe('ClubChat Component', () => {
 
     expect(MockWebSocket.instances.length).toBe(1);
     expect(MockWebSocket.instances[0].url).toContain('/ws/club/123/');
+    // Le jeton part en sous-protocole, jamais dans l'URL.
+    expect(MockWebSocket.instances[0].protocols).toEqual(['bearer', 'id-token']);
+    expect(MockWebSocket.instances[0].url).not.toContain('id-token');
   });
 
   it('receives message from WebSocket and displays it', async () => {
@@ -95,7 +106,7 @@ describe('ClubChat Component', () => {
       window,
       new MessageEvent('message', {
         data: JSON.stringify(otherUserMsg),
-      })
+      }),
     );
 
     // Call onmessage directly on the mock instance since MessageEvent on window might not trigger it
@@ -130,7 +141,7 @@ describe('ClubChat Component', () => {
     }
 
     expect(socketInstance.send).toHaveBeenCalledWith(
-      JSON.stringify({ message: 'Hello WebSockets!' })
+      JSON.stringify({ message: 'Hello WebSockets!' }),
     );
     expect(input).toHaveValue('');
   });

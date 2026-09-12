@@ -2,6 +2,19 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { useNotificationStore } from '../notificationStore';
 import { useToastStore } from '../toastStore';
 
+// Jeton Firebase du sous-protocole : anonyme par défaut. L'ouverture du
+// socket attend cette promesse (une microtâche) : `flush()` la laisse passer.
+let subprotocols: string[] | undefined;
+vi.mock('../../utils/wsAuth', () => ({ wsSubprotocols: () => Promise.resolve(subprotocols) }));
+const flush = async () => {
+  await Promise.resolve();
+  await Promise.resolve();
+};
+const connectNow = async () => {
+  useNotificationStore.getState().connect();
+  await flush();
+};
+
 // A controllable fake WebSocket. The store assigns onopen/onmessage/onclose/
 // onerror handlers after construction; tests fire those handlers manually to
 // drive real state transitions in the store.
@@ -14,8 +27,11 @@ class FakeWebSocket {
   onerror: ((e: unknown) => void) | null = null;
   close = vi.fn();
 
-  constructor(url: string) {
+  protocols: string[] | undefined;
+
+  constructor(url: string, protocols?: string[]) {
     this.url = url;
+    this.protocols = protocols;
     FakeWebSocket.instances.push(this);
   }
 }
@@ -40,7 +56,13 @@ describe('useNotificationStore', () => {
     vi.spyOn(console, 'log').mockImplementation(() => {});
     vi.spyOn(console, 'error').mockImplementation(() => {});
 
-    useNotificationStore.setState({ unreadCount: 0, socket: null, isConnected: false });
+    subprotocols = undefined;
+    useNotificationStore.setState({
+      unreadCount: 0,
+      socket: null,
+      connecting: false,
+      isConnected: false,
+    });
     useToastStore.setState({ toasts: [] });
   });
 
@@ -50,26 +72,26 @@ describe('useNotificationStore', () => {
     global.WebSocket = originalWebSocket;
   });
 
-  it('connect: constructs a WebSocket with the derived ws URL', () => {
-    useNotificationStore.getState().connect();
+  it('connect: constructs a WebSocket with the derived ws URL', async () => {
+    await connectNow();
 
     expect(FakeWebSocket.instances).toHaveLength(1);
     expect(FakeWebSocket.instances[0].url).toBe('ws://localhost:5173/ws/notifications/');
   });
 
-  it('connect: uses wss:// when the page is served over https', () => {
+  it('connect: uses wss:// when the page is served over https', async () => {
     Object.defineProperty(window, 'location', {
       value: { protocol: 'https:', host: 'animetix.app' },
       writable: true,
       configurable: true,
     });
 
-    useNotificationStore.getState().connect();
+    await connectNow();
     expect(FakeWebSocket.instances[0].url).toBe('wss://animetix.app/ws/notifications/');
   });
 
-  it('onopen: marks store connected and stores the socket', () => {
-    useNotificationStore.getState().connect();
+  it('onopen: marks store connected and stores the socket', async () => {
+    await connectNow();
     const ws = FakeWebSocket.instances[0];
 
     expect(useNotificationStore.getState().isConnected).toBe(false);
@@ -80,18 +102,18 @@ describe('useNotificationStore', () => {
     expect(state.socket).toBe(ws);
   });
 
-  it('connect: is idempotent when a socket already exists', () => {
-    useNotificationStore.getState().connect();
+  it('connect: is idempotent when a socket already exists', async () => {
+    await connectNow();
     FakeWebSocket.instances[0].onopen?.();
 
     // Second call should early-return (socket already set).
-    useNotificationStore.getState().connect();
+    await connectNow();
     expect(FakeWebSocket.instances).toHaveLength(1);
   });
 
-  it('onmessage: increments unread, dispatches a toast and a window event', () => {
+  it('onmessage: increments unread, dispatches a toast and a window event', async () => {
     const dispatchSpy = vi.spyOn(window, 'dispatchEvent');
-    useNotificationStore.getState().connect();
+    await connectNow();
     const ws = FakeWebSocket.instances[0];
     ws.onopen?.();
 
@@ -114,8 +136,8 @@ describe('useNotificationStore', () => {
     expect(events[0].detail).toEqual({ title: 'You were challenged' });
   });
 
-  it('onmessage: malformed JSON does not throw and leaves unread untouched', () => {
-    useNotificationStore.getState().connect();
+  it('onmessage: malformed JSON does not throw and leaves unread untouched', async () => {
+    await connectNow();
     const ws = FakeWebSocket.instances[0];
     ws.onopen?.();
 
@@ -123,7 +145,7 @@ describe('useNotificationStore', () => {
     expect(useNotificationStore.getState().unreadCount).toBe(0);
   });
 
-  it('clearUnread: zeroes the count; incrementUnread/setUnreadCount adjust it', () => {
+  it('clearUnread: zeroes the count; incrementUnread/setUnreadCount adjust it', async () => {
     const store = useNotificationStore.getState();
     store.setUnreadCount(5);
     expect(useNotificationStore.getState().unreadCount).toBe(5);
@@ -135,8 +157,8 @@ describe('useNotificationStore', () => {
     expect(useNotificationStore.getState().unreadCount).toBe(0);
   });
 
-  it('disconnect: closes the socket and resets connection state', () => {
-    useNotificationStore.getState().connect();
+  it('disconnect: closes the socket and resets connection state', async () => {
+    await connectNow();
     const ws = FakeWebSocket.instances[0];
     ws.onopen?.();
     expect(useNotificationStore.getState().isConnected).toBe(true);
@@ -149,13 +171,13 @@ describe('useNotificationStore', () => {
     expect(state.isConnected).toBe(false);
   });
 
-  it('disconnect: is a no-op when there is no socket', () => {
+  it('disconnect: is a no-op when there is no socket', async () => {
     expect(() => useNotificationStore.getState().disconnect()).not.toThrow();
     expect(useNotificationStore.getState().socket).toBeNull();
   });
 
-  it('onclose: schedules reconnect with exponential backoff and limits to 5 attempts', () => {
-    useNotificationStore.getState().connect();
+  it('onclose: schedules reconnect with exponential backoff and limits to 5 attempts', async () => {
+    await connectNow();
     const ws1 = FakeWebSocket.instances[0];
     ws1.onopen?.();
 
@@ -168,6 +190,7 @@ describe('useNotificationStore', () => {
     vi.advanceTimersByTime(999);
     expect(FakeWebSocket.instances).toHaveLength(1);
     vi.advanceTimersByTime(1);
+    await flush();
     expect(FakeWebSocket.instances).toHaveLength(2);
 
     const ws2 = FakeWebSocket.instances[1];
@@ -179,6 +202,7 @@ describe('useNotificationStore', () => {
     vi.advanceTimersByTime(1999);
     expect(FakeWebSocket.instances).toHaveLength(2);
     vi.advanceTimersByTime(1);
+    await flush();
     expect(FakeWebSocket.instances).toHaveLength(3);
 
     const ws3 = FakeWebSocket.instances[2];
@@ -194,8 +218,8 @@ describe('useNotificationStore', () => {
     expect(toasts.some((t) => t.message.includes('rétablie'))).toBe(true);
   });
 
-  it('onclose: does not reconnect on voluntary close (code 1000)', () => {
-    useNotificationStore.getState().connect();
+  it('onclose: does not reconnect on voluntary close (code 1000)', async () => {
+    await connectNow();
     const ws = FakeWebSocket.instances[0];
     ws.onopen?.();
 
@@ -207,8 +231,8 @@ describe('useNotificationStore', () => {
     expect(FakeWebSocket.instances).toHaveLength(1);
   });
 
-  it('onclose: stops trying and shows error toast after 5 failed attempts', () => {
-    useNotificationStore.getState().connect();
+  it('onclose: stops trying and shows error toast after 5 failed attempts', async () => {
+    await connectNow();
 
     // Simulate 5 failures (socket close without ever opening)
     for (let i = 0; i < 5; i++) {
@@ -218,6 +242,7 @@ describe('useNotificationStore', () => {
 
       const delay = 1000 * Math.pow(2, i);
       vi.advanceTimersByTime(delay);
+      await flush();
     }
 
     expect(FakeWebSocket.instances).toHaveLength(6);
@@ -230,8 +255,8 @@ describe('useNotificationStore', () => {
     expect(toasts.some((t) => t.message.includes('Impossible de se connecter'))).toBe(true);
   });
 
-  it('disconnect: cancels pending reconnection timers', () => {
-    useNotificationStore.getState().connect();
+  it('disconnect: cancels pending reconnection timers', async () => {
+    await connectNow();
     const ws = FakeWebSocket.instances[0];
     ws.onopen?.();
     ws.onclose?.({ code: 1006 });
@@ -244,5 +269,27 @@ describe('useNotificationStore', () => {
     vi.advanceTimersByTime(5000);
     // No new connection attempt
     expect(FakeWebSocket.instances).toHaveLength(1);
+  });
+
+  it('connect: propose le sous-protocole bearer quand un jeton existe, hors de l’URL', async () => {
+    subprotocols = ['bearer', 'id-token'];
+    await connectNow();
+    expect(FakeWebSocket.instances[0].protocols).toEqual(['bearer', 'id-token']);
+    expect(FakeWebSocket.instances[0].url).not.toContain('id-token');
+  });
+
+  it('connect: deux appels pendant l’attente du jeton n’ouvrent qu’un socket', async () => {
+    useNotificationStore.getState().connect();
+    useNotificationStore.getState().connect();
+    await flush();
+    expect(FakeWebSocket.instances).toHaveLength(1);
+  });
+
+  it('disconnect pendant l’attente du jeton : aucun socket ne s’ouvre', async () => {
+    useNotificationStore.getState().connect();
+    useNotificationStore.getState().disconnect();
+    await flush();
+    expect(FakeWebSocket.instances).toHaveLength(0);
+    expect(useNotificationStore.getState().connecting).toBe(false);
   });
 });
