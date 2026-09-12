@@ -1611,7 +1611,7 @@
           "title": "La Forge"
         },
         "paradox": {
-          "desc": "Résolvez des énigmes temporelles où les chronologies d'anime s'entremêlent.",
+          "desc": "Trois œuvres, un intrus. L'IA rédige l'énigme ; vous désignez celle qui n'a pas ce que les deux autres partagent, puis vous lisez la preuve.",
           "difficulty": "Casse-tête",
           "title": "Le Paradoxe"
         },
@@ -1649,7 +1649,7 @@
       "select_item": "Sélectionner {{title}}",
       "solved_desc": "Vous avez démasqué l'intrus avec une précision chirurgicale.",
       "solved_title": "ANOMALIE RÉSOLUE !",
-      "subtitle": "Démasquez l'anomalie sémantique",
+      "subtitle": "Trois œuvres, un intrus : désignez-le",
       "unstable_title": "PARADOXE INSTABLE"
     },
     "qui_est_ce": {

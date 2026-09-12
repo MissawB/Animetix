@@ -116,7 +116,7 @@ const GamesHubPage: React.FC = () => {
       title: t('games.hub.list.paradox.title', 'Le Paradoxe'),
       desc: t(
         'games.hub.list.paradox.desc',
-        "Résolvez des énigmes temporelles où les chronologies d'anime s'entremêlent.",
+        "Trois œuvres, un intrus. L'IA rédige l'énigme ; vous désignez celle qui n'a pas ce que les deux autres partagent, puis vous lisez la preuve.",
       ),
       icon: Ghost,
       path: '/paradox/',

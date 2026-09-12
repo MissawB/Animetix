@@ -93,7 +93,7 @@ const ParadoxGamePage: React.FC = () => {
           PARADOX <span className="text-accent-ink">INTRUDER</span>
         </h1>
         <p className="text-center text-surface-muted font-bold uppercase tracking-widest mb-12">
-          {t('games.paradox.subtitle', "Démasquez l'anomalie sémantique")}
+          {t('games.paradox.subtitle', 'Trois œuvres, un intrus : désignez-le')}
         </p>
 
         {gameState.gameOver ? (

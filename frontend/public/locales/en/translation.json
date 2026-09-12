@@ -1611,7 +1611,7 @@
           "title": "The Forge"
         },
         "paradox": {
-          "desc": "Solve temporal riddles where anime timelines intertwine.",
+          "desc": "Three works, one odd one out. The AI writes the riddle; you point at the one missing what the other two share, then read the proof.",
           "difficulty": "Puzzle",
           "title": "The Paradox"
         },
@@ -1649,7 +1649,7 @@
       "select_item": "Select {{title}}",
       "solved_desc": "You unmasked the intruder with surgical precision.",
       "solved_title": "ANOMALY RESOLVED!",
-      "subtitle": "Unmask the semantic anomaly",
+      "subtitle": "Three works, one odd one out: name it",
       "unstable_title": "UNSTABLE PARADOX"
     },
     "qui_est_ce": {
