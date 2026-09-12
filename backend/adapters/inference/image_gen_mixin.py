@@ -14,7 +14,6 @@ from core.utils.model_registry import (  # noqa: E402
     resolve_trust_remote_code,
     trusted_revision,
 )
-from core.utils.video_frames import read_video  # noqa: E402
 
 torch = lazy_import("torch")
 np = lazy_import("numpy")
@@ -193,6 +192,9 @@ class ImageGenMixin(LazyLoadMixin):
     ) -> str:
         self._load_img2img()
         try:
+            # Import local, comme les pipelines : imageio ne se charge que si
+            # une vidéo arrive, pas à l'import du module.
+            from core.utils.video_frames import read_video
             from PIL import Image as PILImage  # noqa: E402
 
             frames, fps = read_video(video_data)
