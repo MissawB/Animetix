@@ -215,7 +215,6 @@ const FROZEN: Record<string, number> = {
   'pages/social/LeaderboardPage.tsx': 5,
   'pages/social/NeuroMemoryPage.tsx': 4,
   'pages/social/OfflineSyncPage.tsx': 1,
-  'pages/social/OpenDataPage.tsx': 3,
   'pages/social/SocialDashboard.tsx': 1,
   'pages/social/SocialHubPage.tsx': 1,
   'pages/utils/ArchetypeGuidePage.tsx': 1,

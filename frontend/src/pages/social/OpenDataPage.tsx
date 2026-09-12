@@ -1,290 +1,293 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import { AnimatedPage } from '../../components/ui/AnimatedPage';
 import { labService } from '../../features/labs/services/labService';
 import { OpenDataset } from '../../types';
-import { Download, Database, Loader2, ExternalLink } from 'lucide-react';
-import { useToastStore } from '../../store/toastStore';
-import { useTranslation } from 'react-i18next';
-import { LabPage, LabHeader } from '../labs/components/shared/LabKit';
 
-/** Encre du module Open Data (la donnée) — or. */
-const DATA_INK = 'rgb(var(--color-warning-ink))';
+/**
+ * Open Data : les jeux de données publics du site, présentés par l'échantillon.
+ *
+ * Ce qui caractérise un jeu de données, c'est à quoi ressemble une ligne :
+ * chaque fiche en montre une, réelle, telle quelle (relevée sur le Hub le
+ * 2026-09-11), puis les faits — lignes, format, langues, licence, date — et
+ * le lien. Les deux jeux sont publics sous Apache 2.0 :
+ *   - otaku-gold-dataset  : 77 questions écrites à la main, le jeu de test que
+ *     cite la page Transparence ;
+ *   - otaku-expert-dataset : 39 392 paires, en français ET en anglais
+ *     (l'ancienne page disait « rédigé en français »).
+ *
+ * La liste « téléchargement direct » vient de l'API ; en prod elle est vide
+ * (les fichiers ne sont pas dans l'image), et la section n'apparaît pas.
+ */
 
-// Jeux de données publiés sur le Hub Hugging Face (consultables / téléchargeables
-// directement là-bas).
-const HF_DATASETS = [
-  {
-    name: 'Otaku Expert Dataset',
-    descriptionKey: 'social.opendata.hf_expert_desc',
-    descriptionDefault:
-      "Jeu de données d'entraînement (SFT) expert pour les modèles de raisonnement Otaku, rédigé en français.",
-    tag: 'Text Generation · FR · ~10K–100K',
-    url: 'https://huggingface.co/datasets/MissawB/otaku-expert-dataset',
-  },
-  {
-    name: 'Otaku Gold Dataset',
-    descriptionKey: 'social.opendata.hf_gold_desc',
-    descriptionDefault:
-      "Jeu de données étalon (vérité terrain) pour évaluer la précision des modèles, l'extraction d'entités et les pipelines RAG.",
-    tag: 'Question Answering · < 1K',
-    url: 'https://huggingface.co/datasets/MissawB/otaku-gold-dataset',
-  },
-];
+const ADAPTER_URL = 'https://huggingface.co/MissawB/otaku-qwen38-27b-adapter';
 
-/** Titre de section à barre d'encre or (voix données). */
-const SectionTitle: React.FC<{ children: React.ReactNode; className?: string }> = ({
-  children,
-  className = '',
-}) => (
-  <div className={`mb-6 flex items-center gap-3 ${className}`}>
-    <span className="h-4 w-1 flex-none bg-[#FDB913]" aria-hidden />
-    <h2 className="font-manga text-sm font-black uppercase italic tracking-wide text-surface-text">
-      {children}
-    </h2>
-    <span className="h-px flex-1 bg-surface-text/10" aria-hidden />
-  </div>
+const sectionTitle =
+  'font-manga font-black italic uppercase tracking-tight text-xl md:text-2xl text-surface-text';
+const prose = 'text-[17px] leading-[1.65] text-surface-text max-w-[62ch]';
+const inlineLink = 'text-accent-ink underline underline-offset-4 decoration-1';
+const quietButton =
+  'inline-flex items-center justify-center rounded-[2px] border-2 border-surface-text px-5 py-2.5 font-manga text-sm font-black uppercase italic text-surface-text hover:bg-surface-text hover:text-surface-bg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-ink disabled:cursor-not-allowed disabled:opacity-50';
+
+interface Sheet {
+  key: 'gold' | 'expert';
+  name: string;
+  url: string;
+  sample: { question: string; answer: string };
+  facts: { term: string; detail: string }[];
+}
+
+const Ledger: React.FC<{ rows: { term: string; detail: React.ReactNode }[] }> = ({ rows }) => (
+  <dl className="mt-5 max-w-3xl text-[15px] leading-snug border-t-2 border-surface-text">
+    {rows.map((row) => (
+      <div
+        key={row.term}
+        className="flex items-baseline justify-between gap-6 border-b border-dotted border-surface-text/40 py-2.5"
+      >
+        <dt className="shrink-0 text-surface-muted">{row.term}</dt>
+        <dd className="text-right text-surface-text">{row.detail}</dd>
+      </div>
+    ))}
+  </dl>
 );
 
 const OpenDataPage: React.FC = () => {
-  const [datasets, setDatasets] = useState<OpenDataset[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const { t, i18n } = useTranslation();
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
-  const addToast = useToastStore((state) => state.addToast);
-  const { t } = useTranslation();
+  const [downloadError, setDownloadError] = useState<string | null>(null);
 
-  useEffect(() => {
-    const fetchDatasets = async () => {
-      try {
-        const response = await labService.getOpenDatasets();
-        if (response.status === 'success') {
-          setDatasets(response.datasets);
-        }
-      } catch (err) {
-        console.error('Erreur lors de la récupération des datasets :', err);
-        addToast(
-          t('social.opendata.load_error', 'Impossible de charger les métadonnées des datasets.'),
-          'error',
-        );
-      } finally {
-        setIsLoading(false);
-      }
-    };
-    fetchDatasets().then();
-  }, [addToast, t]);
+  const { data: direct } = useQuery<OpenDataset[]>({
+    queryKey: ['open-datasets'],
+    queryFn: async () => {
+      const response = await labService.getOpenDatasets();
+      return response.status === 'success' ? response.datasets : [];
+    },
+  });
 
-  const handleDownload = async (dataset: OpenDataset) => {
+  const numberFmt = new Intl.NumberFormat(i18n.language);
+  const dateFmt = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'long' });
+  const formatBytes = (bytes: number): string => {
+    if (bytes < 1024) return `${bytes} o`;
+    const units = ['Ko', 'Mo', 'Go'];
+    let value = bytes / 1024;
+    let unit = 0;
+    while (value >= 1024 && unit < units.length - 1) {
+      value /= 1024;
+      unit += 1;
+    }
+    return `${numberFmt.format(Math.round(value * 10) / 10)} ${units[unit]}`;
+  };
+
+  const sheets: Sheet[] = [
+    {
+      key: 'gold',
+      name: 'Otaku Gold Dataset',
+      url: 'https://huggingface.co/datasets/MissawB/otaku-gold-dataset',
+      sample: {
+        question: 'Quel est l’animé où un jeune garçon cherche son père qui est un Hunter ?',
+        answer:
+          'Hunter x Hunter (2011). L’histoire suit Gon Freecss qui passe l’examen de Hunter pour retrouver son père Ging.',
+      },
+      facts: [
+        { term: t('social.opendata.facts.rows', 'Lignes'), detail: numberFmt.format(77) },
+        { term: t('social.opendata.facts.format', 'Format'), detail: 'JSON' },
+        {
+          term: t('social.opendata.facts.languages', 'Langues'),
+          detail: t('social.opendata.gold.languages', 'français'),
+        },
+        { term: t('social.opendata.facts.license', 'Licence'), detail: 'Apache 2.0' },
+        {
+          term: t('social.opendata.facts.updated', 'Mis à jour'),
+          detail: dateFmt.format(new Date('2026-07-02')),
+        },
+      ],
+    },
+    {
+      key: 'expert',
+      name: 'Otaku Expert Dataset',
+      url: 'https://huggingface.co/datasets/MissawB/otaku-expert-dataset',
+      sample: {
+        question: 'Which work does Shorter Wong come from?',
+        answer: 'Shorter Wong is a character from ‘BANANA FISH’.',
+      },
+      facts: [
+        { term: t('social.opendata.facts.rows', 'Lignes'), detail: numberFmt.format(39392) },
+        { term: t('social.opendata.facts.format', 'Format'), detail: 'JSON Lines' },
+        {
+          term: t('social.opendata.facts.languages', 'Langues'),
+          detail: t('social.opendata.expert.languages', 'français, anglais'),
+        },
+        { term: t('social.opendata.facts.license', 'Licence'), detail: 'Apache 2.0' },
+        {
+          term: t('social.opendata.facts.updated', 'Mis à jour'),
+          detail: dateFmt.format(new Date('2026-07-17')),
+        },
+      ],
+    },
+  ];
+
+  const sheetLede: Record<Sheet['key'], React.ReactNode> = {
+    gold: (
+      <>
+        {t(
+          'social.opendata.gold.lede',
+          '77 questions écrites à la main, chacune avec la réponse attendue et l’œuvre visée. C’est le jeu de test dont',
+        )}{' '}
+        <Link to="/social/transparency/" className={inlineLink}>
+          {t('social.opendata.gold.transparency_link', 'la page Transparence')}
+        </Link>{' '}
+        {t('social.opendata.gold.lede_end', 'tire ses mesures.')}
+      </>
+    ),
+    expert: t(
+      'social.opendata.expert.lede',
+      '39 392 paires instruction / réponse sur l’anime et le manga, en français et en anglais — avec une part de culture générale.',
+    ),
+  };
+
+  const download = async (dataset: OpenDataset) => {
     setDownloadingId(dataset.id);
-    const originalFilename =
+    setDownloadError(null);
+    const filename =
       dataset.id === 'dpo_pairs' ? 'dpo_train_validated.jsonl' : 'gameplay_sessions.jsonl';
     try {
-      addToast(
-        t('social.opendata.downloading', 'Téléchargement de {{name}} en cours...', {
-          name: dataset.name,
-        }),
-        'info',
-      );
-      await labService.downloadDataset(dataset.id, originalFilename);
-      addToast(
-        t('social.opendata.download_success', '{{name}} téléchargé avec succès !', {
-          name: dataset.name,
-        }),
-        'success',
-      );
-    } catch (err) {
-      console.error(`Erreur lors du téléchargement de ${dataset.id} :`, err);
-      addToast(
-        t('social.opendata.download_fail', 'Échec du téléchargement de {{name}}.', {
-          name: dataset.name,
-        }),
-        'error',
-      );
+      await labService.downloadDataset(dataset.id, filename);
+    } catch {
+      setDownloadError(dataset.id);
     } finally {
       setDownloadingId(null);
     }
   };
 
-  const formatBytes = (bytes: number): string => {
-    if (bytes === 0) return '0 Octet';
-    const k = 1024;
-    const sizes = ['Octets', 'Ko', 'Mo', 'Go'];
-    const i = Math.floor(Math.log(bytes) / Math.log(k));
-    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
-  };
-
-  const formatDate = (dateStr: string): string => {
-    try {
-      const d = new Date(dateStr);
-      return d.toLocaleDateString('fr-FR', {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-      });
-    } catch {
-      return dateStr;
-    }
-  };
-
-  if (isLoading) {
-    return (
-      <div className="flex min-h-screen w-full flex-col items-center justify-center gap-4 bg-surface-bg text-center">
-        <Loader2 className="h-10 w-10 animate-spin text-warning-ink" aria-hidden="true" />
-        <p className="animate-pulse text-xs font-black uppercase tracking-[0.3em] text-surface-muted">
-          {t('social.opendata.loading', 'Synchronisation avec le dépôt open-source...')}
-        </p>
-      </div>
-    );
-  }
-
   return (
-    <LabPage>
-      <LabHeader
-        glyph="開"
-        code="Registre · Open Data"
-        title="Portail"
-        accent="Open Data"
-        lede={t(
-          'social.opendata.subtitle',
-          'Nos jeux de données publics — en téléchargement direct ou sur Hugging Face.',
-        )}
-      />
-
-      {/* Téléchargement direct */}
-      <SectionTitle>{t('social.opendata.direct_download', 'Téléchargement direct')}</SectionTitle>
-
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-        {datasets.map((dataset) => (
-          <article
-            key={dataset.id}
-            className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-surface-text/10 bg-surface-card p-6 transition-all duration-300 hover:-translate-y-1 hover:border-warning-ink/60"
-          >
-            <span
-              aria-hidden
-              className="pointer-events-none absolute -bottom-5 -right-2 select-none text-[5.5rem] font-black leading-none text-surface-text/[0.045] transition-colors duration-500 group-hover:text-warning-ink/[0.08]"
+    <AnimatedPage>
+      <div className="min-h-[calc(100vh-64px)] bg-surface-bg text-surface-text">
+        <div className="max-w-5xl mx-auto px-6 py-14 md:py-20">
+          <header className="mb-14">
+            <div className="flex items-start gap-4">
+              <span className="explore-stamp -rotate-2 mt-2 shrink-0" aria-hidden>
+                開
+              </span>
+              <h1 className="font-manga font-black italic uppercase tracking-tighter text-4xl md:text-5xl lg:text-6xl leading-[0.95] max-w-[18ch] text-surface-text">
+                {t('social.opendata.title', 'Deux jeux de données, publics, à emporter.')}
+              </h1>
+            </div>
+            <p
+              className={`mt-6 ${prose} text-lg md:text-xl leading-[1.55] text-surface-muted font-medium`}
             >
-              開
-            </span>
+              {t(
+                'social.opendata.intro',
+                'Ce qui a servi à ajuster l’IA du site ou à la mesurer est public, sous licence Apache 2.0, sur Hugging Face. Voici ce qu’il y a dedans : une ligne réelle de chaque jeu, puis les faits.',
+              )}
+            </p>
+          </header>
 
-            <div className="relative space-y-4">
-              <div className="flex items-start justify-between gap-3">
-                <span
-                  className="select-none text-2xl font-bold leading-none"
-                  style={{ color: DATA_INK }}
-                  aria-hidden
-                >
-                  開
-                </span>
-                <span className="rounded bg-surface-text/5 px-2 py-0.5 text-[9px] font-black uppercase tracking-wider text-surface-muted">
-                  {t('social.opendata.format', 'Format')} {dataset.format}
-                </span>
-              </div>
+          <div className="space-y-16">
+            {sheets.map((sheet) => (
+              <section key={sheet.key} aria-labelledby={`dataset-${sheet.key}`}>
+                <h2 id={`dataset-${sheet.key}`} className={sectionTitle}>
+                  {sheet.name}
+                </h2>
+                <p className={`mt-4 ${prose}`}>{sheetLede[sheet.key]}</p>
 
-              <h4 className="font-manga text-lg font-black uppercase italic tracking-tight text-surface-text">
-                {dataset.name}
-              </h4>
-              <p className="text-xs leading-relaxed text-surface-muted">{dataset.description}</p>
+                {/* L'échantillon : une ligne réelle, question puis réponse
+                    attendue, telle quelle. */}
+                <figure className="mt-6 max-w-[62ch] border-l-[3px] border-surface-text pl-5">
+                  <blockquote className="text-[17px] leading-[1.6] text-surface-text">
+                    <p className="font-semibold">« {sheet.sample.question} »</p>
+                    <p className="mt-2 text-surface-muted">→ {sheet.sample.answer}</p>
+                  </blockquote>
+                  <figcaption className="mt-2 text-[13px] text-surface-muted">
+                    {t('social.opendata.sample_caption', 'Une ligne du fichier, telle quelle.')}
+                  </figcaption>
+                </figure>
 
-              {/* Métadonnées */}
-              <div className="grid grid-cols-2 gap-3">
-                <div className="rounded-xl border border-surface-text/10 bg-surface-bg px-4 py-3">
-                  <p className="text-[9px] font-black uppercase tracking-[0.2em] text-surface-muted">
-                    {t('social.opendata.file_size', 'Taille du fichier')}
-                  </p>
-                  <p className="mt-1 text-xs font-black uppercase text-surface-text">
-                    {formatBytes(dataset.size_bytes)}
-                  </p>
+                <Ledger rows={sheet.facts} />
+
+                <p className="mt-5 text-[15px]">
+                  <a href={sheet.url} className={inlineLink} rel="noreferrer">
+                    {t('social.opendata.view_hf', 'Voir sur Hugging Face')}
+                  </a>
+                </p>
+              </section>
+            ))}
+
+            {direct && direct.length > 0 && (
+              <section aria-labelledby="dataset-direct">
+                <h2 id="dataset-direct" className={sectionTitle}>
+                  {t('social.opendata.direct.heading', 'Fichiers en téléchargement direct')}
+                </h2>
+                <p className={`mt-4 ${prose}`}>
+                  {t(
+                    'social.opendata.direct.lede',
+                    'Servis depuis le site, sans compte. Le fichier part tel quel.',
+                  )}
+                </p>
+                <div className="mt-2 space-y-8">
+                  {direct.map((dataset) => (
+                    <article key={dataset.id}>
+                      <h3 className="mt-6 text-[17px] font-semibold">{dataset.name}</h3>
+                      <p className="mt-1 max-w-[62ch] text-[15px] text-surface-muted">
+                        {dataset.description}
+                      </p>
+                      <Ledger
+                        rows={[
+                          {
+                            term: t('social.opendata.facts.format', 'Format'),
+                            detail: dataset.format,
+                          },
+                          {
+                            term: t('social.opendata.facts.size', 'Taille'),
+                            detail: formatBytes(dataset.size_bytes),
+                          },
+                          {
+                            term: t('social.opendata.facts.updated', 'Mis à jour'),
+                            detail: dateFmt.format(new Date(dataset.updated_at)),
+                          },
+                        ]}
+                      />
+                      <div className="mt-4 flex flex-wrap items-center gap-4">
+                        <button
+                          type="button"
+                          className={quietButton}
+                          disabled={downloadingId !== null}
+                          onClick={() => download(dataset)}
+                        >
+                          {downloadingId === dataset.id
+                            ? t('social.opendata.direct.preparing', 'Préparation…')
+                            : t('social.opendata.direct.download', 'Télécharger')}
+                        </button>
+                        {downloadError === dataset.id && (
+                          <p role="alert" className="text-[15px] text-accent-ink">
+                            {t(
+                              'social.opendata.direct.error',
+                              'Le téléchargement a échoué. Réessayez dans un instant.',
+                            )}
+                          </p>
+                        )}
+                      </div>
+                    </article>
+                  ))}
                 </div>
-                <div className="rounded-xl border border-surface-text/10 bg-surface-bg px-4 py-3">
-                  <p className="text-[9px] font-black uppercase tracking-[0.2em] text-surface-muted">
-                    {t('social.opendata.last_update', 'Dernière mise à jour')}
-                  </p>
-                  <p className="mt-1 text-xs font-black uppercase text-surface-text">
-                    {formatDate(dataset.updated_at)}
-                  </p>
-                </div>
-              </div>
-            </div>
+              </section>
+            )}
 
-            <div className="relative mt-6 border-t border-surface-text/10 pt-6">
-              <button
-                onClick={() => handleDownload(dataset)}
-                disabled={downloadingId !== null}
-                className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border-none bg-[#FDB913] px-6 py-3.5 text-xs font-black uppercase tracking-widest text-on-accent transition-colors hover:bg-[#e0a60e] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F4F1E8]"
-              >
-                {downloadingId === dataset.id ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                    {t('social.opendata.preparing', 'Préparation...')}
-                  </>
-                ) : (
-                  <>
-                    <Download className="h-4 w-4" aria-hidden="true" />
-                    {t('social.opendata.download_btn', 'Télécharger le dataset')}
-                  </>
-                )}
-              </button>
-            </div>
-          </article>
-        ))}
-
-        {datasets.length === 0 && (
-          <div className="col-span-full flex flex-col items-center justify-center rounded-2xl border border-dashed border-surface-text/15 px-8 py-20 text-center">
-            <Database className="mb-4 h-12 w-12 text-surface-muted/40" aria-hidden="true" />
-            <p className="text-sm italic text-surface-muted">
-              {t('social.opendata.empty', 'Aucun dataset en téléchargement direct pour le moment.')}
+            <p className={`${prose} text-[15px] text-surface-muted`}>
+              {t(
+                'social.opendata.adapter_lead',
+                'Le modèle ajusté avec ces données est public aussi :',
+              )}{' '}
+              <a href={ADAPTER_URL} className={inlineLink} rel="noreferrer">
+                MissawB/otaku-qwen38-27b-adapter
+              </a>
+              .
             </p>
           </div>
-        )}
+        </div>
       </div>
-
-      {/* Sur Hugging Face */}
-      <SectionTitle className="mt-14">
-        {t('social.opendata.on_hf', 'Sur Hugging Face')}
-      </SectionTitle>
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-        {HF_DATASETS.map((ds) => (
-          <a
-            key={ds.url}
-            href={ds.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={t('social.opendata.aria_label', '{{name}} — voir sur Hugging Face', {
-              name: ds.name,
-            })}
-            className="group block h-full no-underline"
-          >
-            <article className="flex h-full flex-col justify-between rounded-2xl border border-surface-text/15 p-6 transition-colors duration-300 group-hover:border-warning-ink">
-              <div className="space-y-4">
-                <div className="flex items-start justify-between gap-3">
-                  <span
-                    className="select-none text-2xl font-bold leading-none opacity-70"
-                    style={{ color: DATA_INK }}
-                    aria-hidden
-                  >
-                    開
-                  </span>
-                  <span className="rounded bg-surface-text/5 px-2 py-0.5 text-[9px] font-black uppercase tracking-wider text-surface-muted">
-                    {ds.tag}
-                  </span>
-                </div>
-                <h4 className="font-manga text-lg font-black uppercase italic tracking-tight text-surface-text transition-colors group-hover:text-warning-ink">
-                  {ds.name}
-                </h4>
-                <p className="text-xs leading-relaxed text-surface-muted">
-                  {t(ds.descriptionKey, ds.descriptionDefault)}
-                </p>
-              </div>
-              <div className="mt-6 border-t border-surface-text/10 pt-6">
-                <span className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-surface-text/15 px-5 py-2.5 text-xs font-black uppercase tracking-widest text-surface-muted transition-colors group-hover:border-warning-ink group-hover:text-surface-text">
-                  <ExternalLink className="h-4 w-4" aria-hidden="true" />
-                  {t('social.opendata.view_hf', 'Voir sur Hugging Face')}
-                </span>
-              </div>
-            </article>
-          </a>
-        ))}
-      </div>
-    </LabPage>
+    </AnimatedPage>
   );
 };
 

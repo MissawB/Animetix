@@ -3292,6 +3292,38 @@
       },
       "evolution_title": "Answer accuracy, month by month",
       "not_enough_data": "Not enough evaluations yet to draw a curve"
+    },
+    "opendata": {
+      "facts": {
+        "rows": "Rows",
+        "format": "Format",
+        "languages": "Languages",
+        "license": "Licence",
+        "updated": "Updated",
+        "size": "Size"
+      },
+      "gold": {
+        "languages": "French",
+        "lede": "77 hand-written questions, each with the expected answer and the work it points to. It is the test set that",
+        "transparency_link": "the Transparency page",
+        "lede_end": "draws its measurements from."
+      },
+      "expert": {
+        "languages": "French, English",
+        "lede": "39,392 instruction / answer pairs about anime and manga, in French and English — with a share of general knowledge."
+      },
+      "title": "Two datasets, public, to take away.",
+      "intro": "What was used to tune the site’s AI or to measure it is public, under the Apache 2.0 licence, on Hugging Face. Here is what is inside: one real row from each dataset, then the facts.",
+      "sample_caption": "One row of the file, as is.",
+      "view_hf": "View on Hugging Face",
+      "direct": {
+        "heading": "Files for direct download",
+        "lede": "Served from the site, no account needed. The file comes as is.",
+        "preparing": "Preparing…",
+        "download": "Download",
+        "error": "The download failed. Try again in a moment."
+      },
+      "adapter_lead": "The model tuned with this data is public too:"
     }
   },
   "social.dashboard.clubs_desc": "Active communities.",
@@ -3597,8 +3629,8 @@
       "description": "The model that runs, what is measured (indexed entries, feedback, evaluations, drift) and what is not measured yet, written out in full."
     },
     "/social/open-data/": {
-      "title": "Open Data, the public datasets — Animetix",
-      "description": "The corpora built by Animetix, downloadable directly or from Hugging Face, each listed with its format, its file size and its last update."
+      "title": "Open Data: the public datasets — Animetix",
+      "description": "Two public datasets under Apache 2.0 on Hugging Face: 77 hand-written questions and 39,392 instruction-answer pairs, with one real row from each."
     },
     "/lab/": {
       "title": "Research Labs, the open AI labs — Animetix",

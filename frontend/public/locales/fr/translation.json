@@ -3292,6 +3292,38 @@
       },
       "evolution_title": "Précision des réponses, mois par mois",
       "not_enough_data": "Pas encore assez d’évaluations pour tracer une courbe"
+    },
+    "opendata": {
+      "facts": {
+        "rows": "Lignes",
+        "format": "Format",
+        "languages": "Langues",
+        "license": "Licence",
+        "updated": "Mis à jour",
+        "size": "Taille"
+      },
+      "gold": {
+        "languages": "français",
+        "lede": "77 questions écrites à la main, chacune avec la réponse attendue et l’œuvre visée. C’est le jeu de test dont",
+        "transparency_link": "la page Transparence",
+        "lede_end": "tire ses mesures."
+      },
+      "expert": {
+        "languages": "français, anglais",
+        "lede": "39 392 paires instruction / réponse sur l’anime et le manga, en français et en anglais — avec une part de culture générale."
+      },
+      "title": "Deux jeux de données, publics, à emporter.",
+      "intro": "Ce qui a servi à ajuster l’IA du site ou à la mesurer est public, sous licence Apache 2.0, sur Hugging Face. Voici ce qu’il y a dedans : une ligne réelle de chaque jeu, puis les faits.",
+      "sample_caption": "Une ligne du fichier, telle quelle.",
+      "view_hf": "Voir sur Hugging Face",
+      "direct": {
+        "heading": "Fichiers en téléchargement direct",
+        "lede": "Servis depuis le site, sans compte. Le fichier part tel quel.",
+        "preparing": "Préparation…",
+        "download": "Télécharger",
+        "error": "Le téléchargement a échoué. Réessayez dans un instant."
+      },
+      "adapter_lead": "Le modèle ajusté avec ces données est public aussi :"
     }
   },
   "social.dashboard.clubs_desc": "Communautés actives.",
@@ -3597,8 +3629,8 @@
       "description": "Le modèle qui tourne, ce qu’on mesure (fiches indexées, retours, évaluations, dérive) et ce qu’on ne mesure pas encore, écrit en toutes lettres."
     },
     "/social/open-data/": {
-      "title": "Open Data, les jeux de données publics — Animetix",
-      "description": "Les corpus construits par Animetix, en téléchargement direct ou depuis Hugging Face : format, taille du fichier et date de dernière mise à jour."
+      "title": "Open Data : les jeux de données publics — Animetix",
+      "description": "Deux jeux publics sous Apache 2.0 sur Hugging Face : 77 questions écrites à la main et 39 392 paires instruction-réponse, avec une ligne réelle de chacun."
     },
     "/lab/": {
       "title": "Research Labs, les laboratoires d'IA — Animetix",

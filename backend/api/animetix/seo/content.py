@@ -287,11 +287,13 @@ PAGE_CONTENT: dict[str, list[Recipe]] = {
     ],
     "/social/open-data/": [
         {
-            "paragraphs": ["social.opendata.subtitle"],
-            "items": [
-                ["social.opendata.hf_gold_desc"],
-                ["social.opendata.hf_expert_desc"],
-            ],
+            "paragraphs": [
+                "social.opendata.title",
+                "social.opendata.intro",
+                "social.opendata.gold.lede",
+                "social.opendata.expert.lede",
+                "social.opendata.adapter_lead",
+            ]
         },
     ],
     "/social/transparency/": [
