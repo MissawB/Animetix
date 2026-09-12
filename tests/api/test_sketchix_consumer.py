@@ -151,6 +151,9 @@ async def test_only_host_changes_settings(store, clock):
         "difficulty": "Normal",
         "round_seconds": 90,
         "rounds": 5,
+        "mode": "ai",
+        "style": "character",
+        "hardcore": False,
     }
 
 
@@ -162,7 +165,7 @@ async def test_start_round_draws_character_and_arms_clock(store, clock, catalog)
     assert room["state"] == "drawing"
     assert room["round"]["index"] == 1
     assert room["round"]["ends_at"] == 1000.0 + 60
-    assert set(room["round"]["character"]) == {"title", "image", "external_id"}
+    assert set(room["round"]["subject"]) == {"title", "image", "external_id"}
     sx.SketchixConsumer._wake_at.assert_called_once_with(1060.0)
 
 
@@ -170,16 +173,16 @@ async def test_start_round_excludes_already_played_titles(store, clock, catalog)
     room = _room(state="results")
     room["history"] = [
         {
-            "character": {"title": f"Chara {i}", "image": "", "external_id": str(i)},
+            "subject": {"title": f"Chara {i}", "image": "", "external_id": str(i)},
             "ranking": [],
         }
         for i in range(29)
     ]
     room["settings"]["rounds"] = 5
-    room["round"] = sr.new_round(1, room["history"][0]["character"], 0, 60)
+    room["round"] = sr.new_round(1, room["history"][0]["subject"], 0, 60)
     store[sr.room_key("ABC")] = room
     await _consumer().receive(json.dumps({"action": "start_round"}))
-    assert store[sr.room_key("ABC")]["round"]["character"]["title"] == "Chara 29"
+    assert store[sr.room_key("ABC")]["round"]["subject"]["title"] == "Chara 29"
     assert store[sr.room_key("ABC")]["round"]["index"] == 2
 
 
@@ -335,7 +338,7 @@ async def test_refresh_state_from_non_host_does_not_rebroadcast(store, clock, mo
 async def test_back_to_lobby_resets_scores_keeps_names(store, clock):
     room = _room(state="final")
     room["players"]["cid-host"]["total_score"] = 150
-    room["history"] = [{"character": {}, "ranking": []}]
+    room["history"] = [{"subject": {}, "ranking": []}]
     store[sr.room_key("ABC")] = room
     await _consumer().receive(json.dumps({"action": "back_to_lobby"}))
     room = store[sr.room_key("ABC")]

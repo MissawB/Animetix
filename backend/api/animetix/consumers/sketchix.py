@@ -221,7 +221,7 @@ class SketchixConsumer(BaseConsumer):
 
     # ── manche ─────────────────────────────────────────────────────────────
     async def start_round(self, room, t):
-        played = {h["character"]["title"] for h in room["history"]}
+        played = {h["subject"]["title"] for h in room["history"]}
         character = await sync_to_async(self._pick_character)(
             room["settings"]["difficulty"], played
         )

@@ -149,16 +149,16 @@ class SketchixScoreView(APIView):
             },
             sr.ROOM_TTL,
         )
-        character = rnd["character"]
-        ref_key = f"sketchix_ref_{character['external_id']}"
+        subject = rnd["subject"]
+        ref_key = f"sketchix_ref_{subject['external_id']}"
         try:
             reference = cache.get(ref_key)
             if not reference:
                 reference = scoring.reference_vector(
-                    character["external_id"], character["image"]
+                    subject["external_id"], subject["image"]
                 )
                 cache.set(ref_key, reference, REF_CACHE_TTL)
-            result = scoring.score_drawing(png, reference, character["external_id"])
+            result = scoring.score_drawing(png, reference, subject["external_id"])
         except Exception as e:
             logger.warning(f"Sketchix : notation impossible ({e})")
             self._mark_failed(skey)
@@ -186,7 +186,7 @@ class SketchixScoreView(APIView):
 
         try:
             deduct_berrix(
-                request.user, cost, f"Sketchix — note CCIP ({character['title']})"
+                request.user, cost, f"Sketchix — note CCIP ({subject['title']})"
             )
         except PaymentRequired:
             # Le solde s'est vidé entre le contrôle ci-dessus et le débit
@@ -216,7 +216,7 @@ class SketchixScoreView(APIView):
                 user=request.user,
                 game_mode="sketchix",
                 media_type="Character",
-                target_item=character["title"],
+                target_item=subject["title"],
                 history=[payload],
                 was_won=result.score >= 50,
             )

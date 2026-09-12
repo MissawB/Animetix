@@ -4,6 +4,10 @@ fin de manche, classement, passage en final."""
 from core.domain.services import sketchix_room as sr
 
 
+def _subject():
+    return {"kind": "character", "title": "T", "image": "i", "external_id": "1"}
+
+
 def _room(state="drawing", rounds=3, index=1, ends_at=100.0):
     room = sr.fresh_room()
     room["host"] = "h"
@@ -13,9 +17,7 @@ def _room(state="drawing", rounds=3, index=1, ends_at=100.0):
     }
     room["settings"]["rounds"] = rounds
     room["state"] = state
-    room["round"] = sr.new_round(
-        index, {"title": "T", "image": "i", "external_id": "1"}, ends_at - 60, 60
-    )
+    room["round"] = sr.new_round(index, _subject(), ends_at - 60, 60)
     return room
 
 
@@ -31,7 +33,14 @@ def test_normalize_settings_keeps_valid_and_falls_back():
     out = sr.normalize_settings(
         {"difficulty": "Hard", "round_seconds": 90, "rounds": 5}, cur
     )
-    assert out == {"difficulty": "Hard", "round_seconds": 90, "rounds": 5}
+    assert out == {
+        "difficulty": "Hard",
+        "round_seconds": 90,
+        "rounds": 5,
+        "mode": "ai",
+        "style": "character",
+        "hardcore": False,
+    }
     out = sr.normalize_settings(
         {"difficulty": "Nope", "round_seconds": 7, "rounds": 99}, cur
     )
@@ -47,7 +56,14 @@ def test_normalize_settings_partial_update_keeps_current():
 
 def test_normalize_settings_invalid_value_falls_to_default():
     """Invalid values present in raw should fall to defaults."""
-    cur = {"difficulty": "Hard", "round_seconds": 90, "rounds": 5}
+    cur = {
+        "difficulty": "Hard",
+        "round_seconds": 90,
+        "rounds": 5,
+        "mode": "ai",
+        "style": "character",
+        "hardcore": False,
+    }
     out = sr.normalize_settings(
         {"difficulty": "InvalidDiff", "round_seconds": 999, "rounds": 10}, cur
     )
@@ -63,7 +79,7 @@ def test_key_builders_format_and_uppercase():
 
 
 def test_new_round_sets_server_clock():
-    rnd = sr.new_round(2, {"title": "T", "image": "i", "external_id": "1"}, 10.0, 30)
+    rnd = sr.new_round(2, _subject(), 10.0, 30)
     assert rnd["index"] == 2 and rnd["started_at"] == 10.0 and rnd["ends_at"] == 40.0
     assert rnd["scoring_since"] is None
 
@@ -241,3 +257,133 @@ def test_public_state_hides_thumbnails_until_results():
     room["state"] = "results"
     pub = sr.public_state(room, subs, now=101.0)
     assert pub["round"]["submissions"]["h"]["thumbnail"] == "data:…"
+
+
+# ── v2 : réglages (mode/style/hardcore), sujet généralisé, phase de vote ───
+
+
+def test_settings_defaults_include_mode_style_hardcore():
+    s = sr.fresh_room()["settings"]
+    assert s["mode"] == "ai" and s["style"] == "character" and s["hardcore"] is False
+
+
+def test_normalize_settings_mode_style_hardcore():
+    cur = dict(sr.DEFAULT_SETTINGS)
+    out = sr.normalize_settings(
+        {"mode": "free", "style": "poster", "hardcore": True}, cur
+    )
+    assert (
+        out["mode"] == "free" and out["style"] == "poster" and out["hardcore"] is True
+    )
+    out = sr.normalize_settings(
+        {"mode": "cheat", "style": "photo", "hardcore": "yes"}, cur
+    )
+    assert (
+        out["mode"] == "ai" and out["style"] == "character" and out["hardcore"] is False
+    )
+    out = sr.normalize_settings(
+        {"rounds": 2}, {**cur, "mode": "free", "style": "manga", "hardcore": True}
+    )
+    assert out["mode"] == "free" and out["style"] == "manga" and out["hardcore"] is True
+
+
+def test_vote_key_format():
+    assert sr.vote_key("abc", 2, "cid-v") == "sketchix_vote_ABC_2_cid-v"
+
+
+def test_new_round_carries_subject_and_voting_until():
+    rnd = sr.new_round(1, _subject(), 10.0, 30)
+    assert rnd["subject"] == _subject() and rnd["voting_until"] is None
+
+
+def _free_room(state="scoring", players=("h", "g", "x")):
+    room = sr.fresh_room()
+    room["host"] = "h"
+    room["settings"]["mode"] = "free"
+    room["state"] = state
+    room["players"] = {
+        c: {"name": c.upper(), "channel": f"c-{c}", "user_id": None, "total_score": 0}
+        for c in players
+    }
+    room["round"] = sr.new_round(1, _subject(), 40.0, 60)
+    room["round"]["scoring_since"] = 100.0
+    return room
+
+
+def test_free_mode_goes_to_voting_when_all_submitted():
+    room = _free_room()
+    subs = {c: {"status": "guest"} for c in room["players"]}
+    assert sr.advance_clock(room, subs, now=101.0)
+    assert room["state"] == "voting"
+    assert room["round"]["voting_until"] == 101.0 + sr.VOTING_SECONDS
+
+
+def test_free_mode_skips_voting_when_alone():
+    room = _free_room(players=("h",))
+    assert sr.advance_clock(room, {"h": {"status": "guest"}}, now=101.0)
+    assert room["state"] == "results"
+    assert room["history"][0]["ranking"][0]["score"] == 0
+
+
+def test_ai_mode_never_enters_voting():
+    room = _free_room()
+    room["settings"]["mode"] = "ai"
+    subs = {c: {"status": "scored", "score": 10} for c in room["players"]}
+    sr.advance_clock(room, subs, now=101.0)
+    assert room["state"] == "results"
+
+
+def test_accepts_vote_only_during_voting_window():
+    room = _free_room(state="voting")
+    room["round"]["voting_until"] = 130.0
+    assert sr.accepts_vote(room, now=120.0)
+    assert not sr.accepts_vote(room, now=131.0)
+    room["state"] = "scoring"
+    assert not sr.accepts_vote(room, now=120.0)
+
+
+def test_voting_finishes_when_everyone_voted_and_scores_votes():
+    room = _free_room(state="voting")
+    room["round"]["voting_until"] = 130.0
+    subs = {c: {"status": "guest"} for c in room["players"]}
+    votes = {"h": "g", "g": "x", "x": "g"}
+    assert sr.advance_clock(room, subs, now=110.0, votes=votes)
+    assert room["state"] == "results"
+    ranking = room["history"][0]["ranking"]
+    assert [(r["cid"], r["score"]) for r in ranking] == [("g", 2), ("x", 1), ("h", 0)]
+    assert room["players"]["g"]["total_score"] == 2
+
+
+def test_voting_times_out():
+    room = _free_room(state="voting")
+    room["round"]["voting_until"] = 130.0
+    subs = {c: {"status": "guest"} for c in room["players"]}
+    assert not sr.advance_clock(room, subs, now=129.0, votes={"h": "g"})
+    assert sr.advance_clock(room, subs, now=130.0, votes={"h": "g"})
+    assert room["state"] == "results"
+
+
+def test_next_wake_in_voting_is_voting_until():
+    room = _free_room(state="voting")
+    room["round"]["voting_until"] = 130.0
+    assert sr.next_wake(room, now=110.0) == 130.0
+
+
+def test_public_state_reveals_thumbnails_in_voting_and_hides_original():
+    room = _free_room(state="voting")
+    room["round"]["voting_until"] = 130.0
+    room["round"]["subject"] = {
+        **_subject(),
+        "image": "data:filtered",
+        "original_image": "https://orig",
+        "filters": ["blur"],
+    }
+    subs = {"h": {"status": "guest", "thumbnail": "data:image/jpeg;base64,A"}}
+    pub = sr.public_state(room, subs, now=110.0, votes={"g": "h"})
+    assert pub["round"]["submissions"]["h"]["thumbnail"] == "data:image/jpeg;base64,A"
+    assert "original_image" not in pub["round"]["subject"]
+    assert pub["round"]["subject"]["filters"] == ["blur"]
+    assert pub["round"]["votes"] == {"h": 1}
+    room["state"] = "results"
+    pub = sr.public_state(room, subs, now=110.0, votes={"g": "h"})
+    assert pub["round"]["subject"]["original_image"] == "https://orig"

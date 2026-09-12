@@ -21,10 +21,18 @@ SCORING_HARD_CAP_SECONDS = 90
 THUMBNAIL_MAX_BYTES = 10_000
 THUMBNAIL_PREFIX = "data:image/jpeg;base64,"
 TERMINAL = frozenset({"scored", "guest", "failed"})
+MODES = ("ai", "free")
+STYLES = ("character", "manga", "poster")
+# Fenêtre de vote en mode libre : assez courte pour ne pas traîner, assez
+# longue pour qu'un petit groupe ait le temps de regarder les vignettes.
+VOTING_SECONDS = 30
 DEFAULT_SETTINGS: Dict[str, Any] = {
     "difficulty": "Normal",
     "round_seconds": 60,
     "rounds": 3,
+    "mode": "ai",
+    "style": "character",
+    "hardcore": False,
 }
 
 
@@ -42,6 +50,10 @@ def status_key(code: str, index: int, cid: str) -> str:
 
 def thumb_key(code: str, index: int, cid: str) -> str:
     return f"sketchix_thumb_{code.upper()}_{index}_{cid}"
+
+
+def vote_key(code: str, index: int, voter_cid: str) -> str:
+    return f"sketchix_vote_{code.upper()}_{index}_{voter_cid}"
 
 
 def fresh_room() -> Dict[str, Any]:
@@ -82,18 +94,31 @@ def normalize_settings(raw: Dict[str, Any], current: Dict[str, Any]) -> Dict[str
         out["rounds"] = (
             rounds if 1 <= rounds <= MAX_ROUNDS else DEFAULT_SETTINGS["rounds"]
         )
+    # mode / style / hardcore : mêmes règles — clé absente = on garde
+    # l'actuel, valeur invalide = on retombe sur le défaut.
+    if "mode" in raw:
+        out["mode"] = raw["mode"] if raw["mode"] in MODES else DEFAULT_SETTINGS["mode"]
+    if "style" in raw:
+        out["style"] = (
+            raw["style"] if raw["style"] in STYLES else DEFAULT_SETTINGS["style"]
+        )
+    if "hardcore" in raw:
+        out["hardcore"] = raw["hardcore"] is True
     return out
 
 
 def new_round(
-    index: int, character: Dict[str, Any], now: float, round_seconds: int
+    index: int, subject: Dict[str, Any], now: float, round_seconds: int
 ) -> Dict[str, Any]:
+    """`subject` généralise l'ancien `character` : un personnage, une planche
+    manga ou une jaquette selon le style choisi (Tâches 5-6)."""
     return {
         "index": index,
-        "character": character,
+        "subject": subject,
         "started_at": now,
         "ends_at": now + round_seconds,
         "scoring_since": None,
+        "voting_until": None,
     }
 
 
@@ -108,6 +133,20 @@ def accepts_submission(room: Dict[str, Any], now: float) -> bool:
     if room["state"] == "scoring":
         return True
     return room["state"] == "drawing" and now >= rnd["ends_at"] - GRACE_SECONDS
+
+
+def accepts_vote(room: Dict[str, Any], now: float) -> bool:
+    rnd = room.get("round")
+    return bool(
+        rnd
+        and room["state"] == "voting"
+        and rnd.get("voting_until") is not None
+        and now <= rnd["voting_until"]
+    )
+
+
+def _everyone_voted(room: Dict[str, Any], votes: Dict[str, str]) -> bool:
+    return all(cid in votes for cid in room["players"])
 
 
 def _all_terminal(room: Dict[str, Any], submissions: Dict[str, Any]) -> bool:
@@ -129,8 +168,23 @@ def _any_in_flight(room: Dict[str, Any], submissions: Dict[str, Any]) -> bool:
     return any(is_in_flight(submissions.get(cid)) for cid in room["players"])
 
 
-def advance_clock(
+def _close_scoring(
     room: Dict[str, Any], submissions: Dict[str, Any], now: float
+) -> None:
+    """Fin de la phase de notation : résultats en mode IA, vote en gratuit
+    (sauté si un seul joueur : rien à voter)."""
+    if room["settings"].get("mode") == "free" and len(room["players"]) > 1:
+        room["state"] = "voting"
+        room["round"]["voting_until"] = now + VOTING_SECONDS
+    else:
+        finish_round(room, submissions)
+
+
+def advance_clock(
+    room: Dict[str, Any],
+    submissions: Dict[str, Any],
+    now: float,
+    votes: Optional[Dict[str, str]] = None,
 ) -> bool:
     """Applique les transitions dues au temps. Rend True si l'état a changé."""
     rnd = room.get("round")
@@ -150,7 +204,13 @@ def advance_clock(
             )
             or now >= since + SCORING_HARD_CAP_SECONDS
         ):
-            finish_round(room, submissions)
+            _close_scoring(room, submissions, now)
+            changed = True
+    if room["state"] == "voting":
+        votes = votes or {}
+        until = rnd.get("voting_until") or now
+        if _everyone_voted(room, votes) or now >= until:
+            finish_round(room, submissions, votes)
             changed = True
     return changed
 
@@ -168,30 +228,68 @@ def next_wake(room: Dict[str, Any], now: float) -> Optional[float]:
         for when in (since + SCORING_SECONDS, since + SCORING_HARD_CAP_SECONDS):
             if when > now:
                 return float(when)
+    if room["state"] == "voting":
+        until = rnd.get("voting_until")
+        return float(until) if until and until > now else None
     return None
 
 
-def finish_round(room: Dict[str, Any], submissions: Dict[str, Any]) -> None:
+def finish_round(
+    room: Dict[str, Any],
+    submissions: Dict[str, Any],
+    votes: Optional[Dict[str, str]] = None,
+) -> None:
     rnd = room["round"]
     ranking = []
-    for cid, player in room["players"].items():
-        sub = submissions.get(cid) or {}
-        status = sub.get("status", "pending")
-        score: Optional[int] = sub.get("score") if status == "scored" else None
-        if score is not None:
+    if room["settings"].get("mode") == "free":
+        # Mode libre : pas de note IA, chaque joueur présent est classé par
+        # nombre de votes reçus — le statut de soumission est conservé tel
+        # quel (il ne représente plus une note).
+        counts: Dict[str, int] = {}
+        for voted in (votes or {}).values():
+            counts[voted] = counts.get(voted, 0) + 1
+        for cid, player in room["players"].items():
+            sub = submissions.get(cid) or {}
+            status = sub.get("status", "pending")
+            score = counts.get(cid, 0)
             player["total_score"] = player.get("total_score", 0) + score
-        ranking.append(
-            {"cid": cid, "name": player["name"], "score": score, "status": status}
-        )
-    ranking.sort(key=lambda r: (r["score"] is None, -(r["score"] or 0)))
-    room["history"].append({"character": rnd["character"], "ranking": ranking})
+            ranking.append(
+                {"cid": cid, "name": player["name"], "score": score, "status": status}
+            )
+        # Tri stable : à égalité de votes, l'ordre d'insertion (celui des
+        # joueurs du salon) est préservé.
+        ranking.sort(key=lambda r: -r["score"])
+    else:
+        for cid, player in room["players"].items():
+            sub = submissions.get(cid) or {}
+            status = sub.get("status", "pending")
+            score_opt: Optional[int] = sub.get("score") if status == "scored" else None
+            if score_opt is not None:
+                player["total_score"] = player.get("total_score", 0) + score_opt
+            ranking.append(
+                {
+                    "cid": cid,
+                    "name": player["name"],
+                    "score": score_opt,
+                    "status": status,
+                }
+            )
+        ranking.sort(key=lambda r: (r["score"] is None, -(r["score"] or 0)))
+    room["history"].append({"subject": rnd["subject"], "ranking": ranking})
     room["state"] = "final" if rnd["index"] >= room["settings"]["rounds"] else "results"
 
 
 def public_state(
-    room: Dict[str, Any], submissions: Dict[str, Any], now: float
+    room: Dict[str, Any],
+    submissions: Dict[str, Any],
+    now: float,
+    votes: Optional[Dict[str, str]] = None,
 ) -> Dict[str, Any]:
-    reveal = room["state"] in ("results", "final")
+    # Les vignettes sortent dès le vote (il faut les voir pour voter) ; le
+    # sujet original (image de référence non filtrée) reste caché jusqu'aux
+    # résultats, pour ne pas trahir la réponse pendant qu'on vote encore.
+    reveal_thumbs = room["state"] in ("voting", "results", "final")
+    reveal_original = room["state"] in ("results", "final")
     rnd = room.get("round")
     public_round = None
     if rnd:
@@ -203,10 +301,18 @@ def public_state(
                 "score": sub.get("score"),
                 "recognized_rank": sub.get("recognized_rank"),
             }
-            if reveal:
+            if reveal_thumbs:
                 entry["thumbnail"] = sub.get("thumbnail")
             subs[cid] = entry
-        public_round = {**rnd, "submissions": subs}
+        subject = dict(rnd["subject"])
+        if not reveal_original:
+            subject.pop("original_image", None)
+        public_round = {**rnd, "subject": subject, "submissions": subs}
+        if room["state"] in ("voting", "results", "final"):
+            counts: Dict[str, int] = {}
+            for voted in (votes or {}).values():
+                counts[voted] = counts.get(voted, 0) + 1
+            public_round["votes"] = counts
     return {
         "state": room["state"],
         "settings": room["settings"],
