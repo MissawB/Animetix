@@ -9,6 +9,7 @@ import { SketchixLobbySetup } from './components/sketchix/SketchixLobbySetup';
 import { SketchixReference } from './components/sketchix/SketchixReference';
 import { SketchixResults } from './components/sketchix/SketchixResults';
 import { SketchixTimer } from './components/sketchix/SketchixTimer';
+import { SketchixVote } from './components/sketchix/SketchixVote';
 import type { SketchixRoomState, SketchixSettings } from './components/sketchix/sketchixTypes';
 import { useSketchixConfig } from './hooks/useSketchixConfig';
 import { useSketchixRound } from './hooks/useSketchixRound';
@@ -164,13 +165,23 @@ const SketchixRoom: React.FC = () => {
         </div>
       )}
 
-      {/* Galerie de vote (mode gratuit) : `SketchixVote` arrive avec la
-          Task 9, ce nœud tient sa place pour que l'état soit déjà routé. */}
-      {state === 'voting' && round && <div data-testid="sketchix-vote" />}
+      {/* Galerie de vote (mode gratuit) : le canvas est démonté ici, le dessin
+          est déjà parti pendant `scoring`. */}
+      {state === 'voting' && round && (
+        <SketchixVote
+          round={round}
+          players={players}
+          myId={myId}
+          myVote={gs.my_vote ?? null}
+          serverNow={serverNow}
+          onVote={(cid) => sendAction('vote', { cid })}
+        />
+      )}
 
       {(state === 'results' || state === 'final') && round && (
         <SketchixResults
           state={state}
+          mode={settings.mode}
           round={round}
           players={players}
           history={history}

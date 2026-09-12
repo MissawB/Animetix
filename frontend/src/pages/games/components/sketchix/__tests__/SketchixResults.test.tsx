@@ -44,6 +44,7 @@ describe('SketchixResults', () => {
     render(
       <SketchixResults
         state="results"
+        mode="ai"
         round={round}
         players={players}
         history={history}
@@ -70,6 +71,7 @@ describe('SketchixResults', () => {
     render(
       <SketchixResults
         state="results"
+        mode="ai"
         round={tainted}
         players={players}
         history={history}
@@ -90,6 +92,7 @@ describe('SketchixResults', () => {
     const { rerender } = render(
       <SketchixResults
         state="results"
+        mode="ai"
         round={round}
         players={players}
         history={history}
@@ -103,6 +106,7 @@ describe('SketchixResults', () => {
     rerender(
       <SketchixResults
         state="final"
+        mode="ai"
         round={round}
         players={players}
         history={history}
@@ -120,6 +124,7 @@ describe('SketchixResults', () => {
     render(
       <SketchixResults
         state="results"
+        mode="ai"
         round={round}
         players={players}
         history={history}
@@ -129,5 +134,92 @@ describe('SketchixResults', () => {
       />,
     );
     expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('en mode gratuit, chaque tuile compte ses votes et aucun badge de rang n’apparaît', () => {
+    const voted: SketchixRound = {
+      ...round,
+      submissions: {
+        a: { status: 'guest', score: 2, recognized_rank: 3, thumbnail: 'data:image/jpeg;base64,A' },
+        b: {
+          status: 'guest',
+          score: 0,
+          recognized_rank: null,
+          thumbnail: 'data:image/jpeg;base64,B',
+        },
+      },
+    };
+    render(
+      <SketchixResults
+        state="results"
+        mode="free"
+        round={voted}
+        players={players.slice(0, 2)}
+        history={[
+          {
+            subject: round.subject,
+            ranking: [
+              { cid: 'a', name: 'Ann', score: 2, status: 'guest' },
+              { cid: 'b', name: 'Bob', score: 0, status: 'guest' },
+            ],
+          },
+        ]}
+        isHost={false}
+        onNext={vi.fn()}
+        onLobby={vi.fn()}
+      />,
+    );
+    expect(screen.getByText('2 vote(s)')).toBeInTheDocument();
+    expect(screen.getByText('0 vote(s)')).toBeInTheDocument();
+    expect(screen.queryByText(/%/)).toBeNull();
+    expect(screen.queryByText(/rang/i)).toBeNull();
+    expect(screen.queryByText(/invité/i)).toBeNull();
+  });
+
+  it('en hardcore, l’original est révélé à côté de l’image filtrée avec les filtres nommés', () => {
+    const hardcore: SketchixRound = {
+      ...round,
+      subject: {
+        ...round.subject,
+        image: 'filtered.jpg',
+        original_image: 'original.jpg',
+        filters: ['pixelate', 'invert'],
+      },
+    };
+    render(
+      <SketchixResults
+        state="results"
+        mode="ai"
+        round={hardcore}
+        players={players}
+        history={history}
+        isHost={false}
+        onNext={vi.fn()}
+        onLobby={vi.fn()}
+      />,
+    );
+    const original = screen.getByRole('img', { name: "Image d'origine" });
+    expect(original).toHaveAttribute('src', 'original.jpg');
+    expect(screen.getByRole('img', { name: /image filtrée/i })).toHaveAttribute(
+      'src',
+      'filtered.jpg',
+    );
+    expect(screen.getByText('Pixelisé + Négatif')).toBeInTheDocument();
+  });
+
+  it('sans original, aucun panneau de révélation', () => {
+    render(
+      <SketchixResults
+        state="results"
+        mode="ai"
+        round={round}
+        players={players}
+        history={history}
+        isHost={false}
+        onNext={vi.fn()}
+        onLobby={vi.fn()}
+      />,
+    );
+    expect(screen.queryByRole('img', { name: "Image d'origine" })).toBeNull();
   });
 });

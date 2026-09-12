@@ -195,10 +195,47 @@ describe('SketchixRoom', () => {
     expect(screen.queryByText(/hardcore : l.image est déformée/i)).toBeNull();
   });
 
-  it('voting : la vue de vote est montée', () => {
-    show('voting', { round: { ...base.round, voting_until: 2000 } });
-    expect(screen.getByTestId('sketchix-vote')).toBeInTheDocument();
+  const votingRound = {
+    ...base.round,
+    voting_until: 2000,
+    submissions: {
+      h: {
+        status: 'guest',
+        score: null,
+        recognized_rank: null,
+        thumbnail: 'data:image/jpeg;base64,H',
+      },
+      g: {
+        status: 'guest',
+        score: null,
+        recognized_rank: null,
+        thumbnail: 'data:image/jpeg;base64,G',
+      },
+    },
+    votes: {},
+  };
+  const votingPlayers = [
+    ...base.players,
+    { id: 'g', name: 'Gus', total_score: 0, is_host: false, is_guest: true },
+  ];
+
+  it('voting : la galerie de vote remplace le canvas', () => {
+    show('voting', { round: votingRound, players: votingPlayers, my_vote: null });
+    expect(screen.getByText(/vote pour le meilleur dessin/i)).toBeInTheDocument();
+    expect(screen.getByRole('timer')).toBeInTheDocument();
     expect(screen.queryByRole('img', { name: /zone de dessin/i })).toBeNull();
+  });
+
+  it('voting : un clic sur le dessin d’un autre envoie le vote', () => {
+    show('voting', { round: votingRound, players: votingPlayers, my_vote: null });
+    fireEvent.click(screen.getByRole('button', { name: /dessin de Gus/i }));
+    expect(socket.sendAction).toHaveBeenCalledWith('vote', { cid: 'g' });
+  });
+
+  it('voting : mon vote déjà posé désactive la galerie', () => {
+    show('voting', { round: votingRound, players: votingPlayers, my_vote: 'g' });
+    expect(screen.getByRole('button', { name: /dessin de Gus/i })).toBeDisabled();
+    expect(screen.getByText(/ton vote/i)).toBeInTheDocument();
   });
 
   it('scoring : le canvas reste visible et un état d’attente s’affiche', () => {
@@ -309,6 +346,31 @@ describe('SketchixRoom', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /retour au salon/i }));
     expect(socket.sendAction).toHaveBeenCalledWith('back_to_lobby');
+  });
+
+  it('results en gratuit : le score est un nombre de votes', () => {
+    show('results', {
+      settings: { ...base.settings, mode: 'free' },
+      history: [
+        {
+          subject: base.round.subject,
+          ranking: [{ cid: 'h', name: 'Host', score: 3, status: 'guest' }],
+        },
+      ],
+      round: {
+        ...base.round,
+        submissions: {
+          h: {
+            status: 'guest',
+            score: 3,
+            recognized_rank: null,
+            thumbnail: 'data:image/jpeg;base64,A',
+          },
+        },
+      },
+    });
+    expect(screen.getByText('3 vote(s)')).toBeInTheDocument();
+    expect(screen.queryByText(/%/)).toBeNull();
   });
 
   it('final : pas de manche suivante', () => {
