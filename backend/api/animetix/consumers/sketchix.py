@@ -1,28 +1,49 @@
-"""Sketchix : tout le monde redessine le même personnage, chrono serveur, note
-CCIP par la vue REST (`api/games/sketchix.py`).
+"""Sketchix : tout le monde redessine le même sujet (personnage, jaquette ou
+case de manga selon `settings.style`), chrono serveur, note CCIP/CLIP par la
+vue REST (`api/games/sketchix.py`) en mode IA, vote des joueurs en mode libre.
 
-Un seul écrivain pour le document salon : ce consumer. Les notes (vue REST)
-et les vignettes (ici) vivent dans des clés par joueur — voir
+Un seul écrivain pour le document salon : ce consumer. Les notes (vue REST),
+les vignettes et les votes (ici) vivent dans des clés par joueur — voir
 `core.domain.services.sketchix_room`."""
 
 import asyncio
 import json
 import random
 import time
+from typing import Any, Dict, Optional, Set
 from urllib.parse import parse_qs
 
 from animetix_project.logging_config import get_logger
 from asgiref.sync import sync_to_async
 from core.domain.services import sketchix_room as sr
+from core.domain.services.sketchix_filters import apply_hardcore, to_data_url
+from core.utils.security import safe_http_request
+from django.core.files.storage import default_storage
 
 from ..containers import get_container
+from ..models import SketchixSubject
 from .base import BaseConsumer, state_adapter
 
 logger = get_logger("animetix." + __name__)
 
+HARDCORE_FALLBACK_TEXT = "Hardcore indisponible pour ce sujet, manche normale."
+
 
 def now() -> float:  # indirection : les tests figent l'horloge
     return time.time()
+
+
+def fetch_bytes(url: str) -> bytes:
+    """Octets d'une image du catalogue (URL publique). Indirection : les tests
+    la remplacent, et `safe_http_request` refuse les hôtes internes."""
+    return safe_http_request("GET", url, timeout=15).content
+
+
+def read_storage(name: str) -> bytes:
+    """Octets d'un fichier du storage par défaut (case manga, bucket privé en
+    prod) : on lit par `image_ref`, jamais par l'URL signée."""
+    with default_storage.open(name, "rb") as f:
+        return f.read()
 
 
 class SketchixConsumer(BaseConsumer):
@@ -69,6 +90,22 @@ class SketchixConsumer(BaseConsumer):
             entry["thumbnail"] = th
             out[cid] = entry
         return out
+
+    async def load_votes(self, room) -> Dict[str, str]:
+        """`{votant: voté}` de la manche courante, joueurs présents seulement.
+        Une clé par votant (un écrivain par clé, comme les statuts)."""
+        rnd = room.get("round")
+        if not rnd:
+            return {}
+        cids = list(room["players"])
+        idx = rnd["index"]
+        voted = await asyncio.gather(
+            *(
+                state_adapter.get_state(sr.vote_key(self.room_code, idx, c))
+                for c in cids
+            )
+        )
+        return {cid: v for cid, v in zip(cids, voted, strict=True) if v}
 
     # ── cycle de vie ───────────────────────────────────────────────────────
     async def connect(self):
@@ -126,10 +163,11 @@ class SketchixConsumer(BaseConsumer):
                 return
             if room["host"] == self.cid:
                 room["host"] = next(iter(room["players"]))
-            # Un `pending` qui s'en va ne retient plus la manche : le chrono
-            # ne regarde que les joueurs présents.
+            # Un `pending` (ou un votant manquant) qui s'en va ne retient plus
+            # la manche : le chrono ne regarde que les joueurs présents.
             subs = await self.load_submissions(room)
-            sr.advance_clock(room, subs, now())
+            votes = await self.load_votes(room)
+            sr.advance_clock(room, subs, now(), votes)
             await self.save_room(room)
             await self.broadcast_state()
 
@@ -146,7 +184,8 @@ class SketchixConsumer(BaseConsumer):
 
         # Le temps d'abord : toute action peut constater qu'un chrono est tombé.
         subs = await self.load_submissions(room)
-        sr.advance_clock(room, subs, t)
+        votes = await self.load_votes(room)
+        sr.advance_clock(room, subs, t, votes)
 
         if action == "set_player":
             me["name"] = (data.get("name") or me["name"])[:20]
@@ -175,7 +214,27 @@ class SketchixConsumer(BaseConsumer):
                         timeout=sr.ROOM_TTL,
                     )
                 subs = await self.load_submissions(room)
-                sr.advance_clock(room, subs, t)
+                sr.advance_clock(room, subs, t, votes)
+        elif action == "vote":
+            # Un vote par joueur et par manche, dans SA clé : le salon n'est
+            # pas touché ici, seul `advance_clock` peut le faire basculer
+            # (dernier votant → résultats). Refusé hors fenêtre de vote, pour
+            # soi, pour un absent, ou si ce joueur a déjà voté.
+            target = data.get("cid")
+            if (
+                sr.accepts_vote(room, t)
+                and isinstance(target, str)
+                and target in room["players"]
+                and target != self.cid
+                and self.cid not in votes
+            ):
+                await state_adapter.set_state(
+                    sr.vote_key(self.room_code, room["round"]["index"], self.cid),
+                    target,
+                    timeout=sr.ROOM_TTL,
+                )
+                votes = await self.load_votes(room)
+                sr.advance_clock(room, subs, t, votes)
         elif action == "chat":
             text = (data.get("message") or "").strip()[:120]
             if text:
@@ -221,25 +280,59 @@ class SketchixConsumer(BaseConsumer):
 
     # ── manche ─────────────────────────────────────────────────────────────
     async def start_round(self, room, t):
+        settings = room["settings"]
         played = {h["subject"]["title"] for h in room["history"]}
-        character = await sync_to_async(self._pick_character)(
-            room["settings"]["difficulty"], played
+        subject = await sync_to_async(self._pick_subject)(
+            settings.get("style", "character"), settings["difficulty"], played
         )
-        if not character:
+        if not subject:
             return
         index = (room["round"]["index"] + 1) if room["round"] else 1
-        room["round"] = sr.new_round(
-            index, character, t, room["settings"]["round_seconds"]
-        )
+        if settings.get("hardcore"):
+            # Graine salon:manche : tous voient la même image, et la manche
+            # se rejoue à l'identique.
+            subject = await sync_to_async(self._harden)(
+                subject, f"{self.room_code}:{index}"
+            )
+            if "filters" not in subject:
+                # Original illisible : la manche part sans hardcore, et le
+                # salon le sait — jamais une manche vide.
+                room["messages"].append(
+                    {"user": "système", "text": HARDCORE_FALLBACK_TEXT}
+                )
+                room["messages"] = room["messages"][-100:]
+        room["round"] = sr.new_round(index, subject, t, settings["round_seconds"])
         room["state"] = "drawing"
         self._arm_wake(room["round"]["ends_at"])
 
-    def _pick_character(self, difficulty, played):
-        """Sync (catalogue) — appelé via sync_to_async."""
+    def _pick_subject(
+        self, style: str, difficulty: str, played: Set[str]
+    ) -> Optional[Dict[str, Any]]:
+        """Sync (catalogue ou base) — appelé via sync_to_async. Le sujet porte
+        son `kind` : la vue REST s'en sert pour choisir l'encodeur de la note.
+        Les titres déjà joués dans le salon sont exclus."""
         limit = sr.DIFFICULTY_LIMITS.get(difficulty, sr.DIFFICULTY_LIMITS["Normal"])
+        if style == "manga":
+            candidates = list(SketchixSubject.pool("manga", limit, played))
+            if not candidates:
+                return None
+            s = random.choice(candidates)
+            return {
+                "kind": "manga",
+                "title": s.title,
+                "external_id": s.external_id,
+                "image": s.image.url,  # URL signée par le storage (bucket privé)
+                "image_ref": s.image.name,  # pour relire les octets côté serveur
+                "caption": s.caption,
+            }
+        # character (v1) et poster partagent les règles du catalogue : un
+        # titre, une image, un id, et un rang sous la borne de difficulté.
+        table, kind = (
+            ("Anime", "poster") if style == "poster" else ("Character", "character")
+        )
         catalog = get_container().core.catalog_service()
         try:
-            items = (catalog.load_data("Character") or {}).get("db", []) or []
+            items = (catalog.load_data(table) or {}).get("db", []) or []
         except Exception:
             items = []
         pool = []
@@ -253,9 +346,39 @@ class SketchixConsumer(BaseConsumer):
             ):
                 continue
             pool.append(
-                {"title": title, "image": it["image"], "external_id": str(it["id"])}
+                {
+                    "kind": kind,
+                    "title": title,
+                    "image": it["image"],
+                    "external_id": str(it["id"]),
+                }
             )
         return random.choice(pool) if pool else None
+
+    def _harden(self, subject: Dict[str, Any], seed: str) -> Dict[str, Any]:
+        """Sync (réseau/storage + PIL) — appelé via sync_to_async. Rend le
+        sujet avec `image` = data-URL JPEG filtrée, `original_image` = l'URL
+        d'origine (masquée par `public_state` hors résultats) et `filters`.
+        Toute erreur (URL morte, image corrompue, storage absent) rend le
+        sujet INCHANGÉ : l'appelant reconnaît le repli à l'absence de
+        `filters`."""
+        try:
+            if subject.get("image_ref"):
+                raw = read_storage(subject["image_ref"])
+            else:
+                raw = fetch_bytes(subject["image"])
+            res = apply_hardcore(raw, seed)
+        except Exception as e:
+            logger.warning(
+                f"Sketchix : hardcore impossible pour {subject.get('title')!r} ({e})"
+            )
+            return subject
+        return {
+            **subject,
+            "image": to_data_url(res),
+            "original_image": subject["image"],
+            "filters": list(res.filters),
+        }
 
     def _arm_wake(self, when):
         """Programme (ou reprogramme) le filet du chrono, en gardant une
@@ -280,12 +403,14 @@ class SketchixConsumer(BaseConsumer):
                 return
             t = now()
             subs = await self.load_submissions(room)
-            if sr.advance_clock(room, subs, t):
+            votes = await self.load_votes(room)
+            if sr.advance_clock(room, subs, t, votes):
                 await self.save_room(room)
                 await self.broadcast_state()
             # Toujours en `scoring` (un slot en vol retient la manche) : le
             # prochain réveil est l'échéance suivante — 20 s puis le plafond
-            # dur — jamais un instant déjà passé.
+            # dur — jamais un instant déjà passé. En `voting`, c'est
+            # `voting_until`.
             wake = sr.next_wake(room, t)
             if wake is not None:
                 self._arm_wake(wake)
@@ -304,7 +429,8 @@ class SketchixConsumer(BaseConsumer):
             return
         if room:
             subs = await self.load_submissions(room)
-            if sr.advance_clock(room, subs, now()):
+            votes = await self.load_votes(room)
+            if sr.advance_clock(room, subs, now(), votes):
                 await self.save_room(room)
         await self.broadcast_state()
 
@@ -313,12 +439,20 @@ class SketchixConsumer(BaseConsumer):
         if not room:
             return
         subs = await self.load_submissions(room)
-        public = sr.public_state(room, subs, now())
+        votes = await self.load_votes(room)
+        # L'état public ne porte que les DÉCOMPTES de votes ; chacun ne voit
+        # que son propre bulletin (`my_vote`), jamais celui des autres.
+        public = sr.public_state(room, subs, now(), votes)
         for cid, p in room["players"].items():
             await self.channel_layer.send(
                 p["channel"],
                 {
                     "type": "send_msg",
-                    "message": {"type": "state", "room": public, "my_id": cid},
+                    "message": {
+                        "type": "state",
+                        "room": public,
+                        "my_id": cid,
+                        "my_vote": votes.get(cid),
+                    },
                 },
             )

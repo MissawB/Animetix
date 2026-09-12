@@ -4,14 +4,25 @@ Vérifie le protocole ET les règles : hôte seul sur réglages/démarrage, tira
 sans doublon, `submit_guest` ne pose jamais de score, agrégation des clés de
 statut/vignette, bascule results quand tous ont soumis, refresh_state."""
 
+import io
 import json
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from animetix.consumers import sketchix as sx
 from core.domain.services import sketchix_room as sr
+from PIL import Image
 
 pytestmark = pytest.mark.asyncio
+
+SYSTEM_FALLBACK = "Hardcore indisponible pour ce sujet, manche normale."
+
+
+def _jpeg_bytes(size=(64, 48)) -> bytes:
+    """Un vrai JPEG minuscule : `apply_hardcore` doit pouvoir l'ouvrir."""
+    buf = io.BytesIO()
+    Image.new("RGB", size, (200, 40, 90)).save(buf, format="JPEG")
+    return buf.getvalue()
 
 
 def _consumer(code="abc", cid="cid-host", channel="chan-host", user=None):
@@ -52,13 +63,38 @@ def store(mocker):
 
 @pytest.fixture
 def catalog(mocker):
-    db = [{"id": i, "title": f"Chara {i}", "image": f"img{i}.png"} for i in range(30)]
+    """Catalogue factice : `Character` et `Anime` ont chacun 30 fiches, le
+    style choisi décide de la table tirée."""
+    tables = {
+        "Character": [
+            {"id": i, "title": f"Chara {i}", "image": f"img{i}.png"} for i in range(30)
+        ],
+        "Anime": [
+            {"id": 100 + i, "title": f"Anime {i}", "image": f"poster{i}.jpg"}
+            for i in range(30)
+        ],
+    }
     cat = MagicMock()
-    cat.load_data = MagicMock(return_value={"db": db})
+    cat.load_data = MagicMock(side_effect=lambda name: {"db": tables.get(name, [])})
     container = MagicMock()
     container.core.catalog_service.return_value = cat
     mocker.patch.object(sx, "get_container", return_value=container)
     return cat
+
+
+@pytest.fixture
+def manga_pool(mocker):
+    """`SketchixSubject.pool` patché : pas de base, des sujets en mémoire."""
+    subjects = []
+    for i in range(5):
+        s = MagicMock()
+        s.title = f"Manga {i}"
+        s.external_id = str(500 + i)
+        s.caption = f"Case {i}"
+        s.image.url = f"https://storage/sketchix/manga/s{i}.jpg?sig=x"
+        s.image.name = f"sketchix/manga/s{i}.jpg"
+        subjects.append(s)
+    return mocker.patch.object(sx.SketchixSubject, "pool", return_value=subjects)
 
 
 @pytest.fixture
@@ -78,6 +114,27 @@ def _room(host="cid-host", state="lobby"):
         host: {"name": "Host", "channel": "chan-host", "user_id": 1, "total_score": 0},
         "cid-g": {"name": "G", "channel": "chan-g", "user_id": None, "total_score": 0},
     }
+    return room
+
+
+def _voting_room(voting_until=1030.0):
+    """Salon en mode libre, phase de vote ouverte, trois joueurs présents."""
+    room = _room(state="voting")
+    room["players"]["cid-g2"] = {
+        "name": "G2",
+        "channel": "chan-g2",
+        "user_id": None,
+        "total_score": 0,
+    }
+    room["settings"]["mode"] = "free"
+    room["round"] = sr.new_round(
+        1,
+        {"kind": "character", "title": "T", "image": "i", "external_id": "1"},
+        900.0,
+        60,
+    )
+    room["round"]["scoring_since"] = 965.0
+    room["round"]["voting_until"] = voting_until
     return room
 
 
@@ -165,8 +222,154 @@ async def test_start_round_draws_character_and_arms_clock(store, clock, catalog)
     assert room["state"] == "drawing"
     assert room["round"]["index"] == 1
     assert room["round"]["ends_at"] == 1000.0 + 60
-    assert set(room["round"]["subject"]) == {"title", "image", "external_id"}
+    assert set(room["round"]["subject"]) == {"kind", "title", "image", "external_id"}
+    assert room["round"]["subject"]["kind"] == "character"
+    assert room["round"]["subject"]["title"].startswith("Chara ")
     sx.SketchixConsumer._wake_at.assert_called_once_with(1060.0)
+
+
+async def test_start_round_poster_draws_from_anime_catalog(store, clock, catalog):
+    """Style `poster` : la jaquette vient du catalogue `Anime`, mêmes règles
+    (titre, image, id) et `kind == "poster"` pour que la vue note en CLIP."""
+    room = _room()
+    room["settings"]["style"] = "poster"
+    store[sr.room_key("ABC")] = room
+    await _consumer().receive(json.dumps({"action": "start_round"}))
+    subject = store[sr.room_key("ABC")]["round"]["subject"]
+    assert subject["kind"] == "poster"
+    assert subject["title"].startswith("Anime ")
+    assert subject["image"].startswith("poster")
+    assert subject["external_id"].startswith("1")
+    assert "Anime" in [c.args[0] for c in catalog.load_data.call_args_list]
+
+
+async def test_start_round_manga_draws_from_subject_pool(
+    store, clock, catalog, manga_pool
+):
+    """Style `manga` : la case vient de `SketchixSubject.pool`, avec la
+    référence storage (`image_ref`) pour la vue et la légende comme indice."""
+    room = _room(state="results")
+    room["settings"]["style"] = "manga"
+    room["settings"]["rounds"] = 3
+    room["history"] = [
+        {"subject": {"kind": "manga", "title": "Manga 9"}, "ranking": []}
+    ]
+    room["round"] = sr.new_round(1, room["history"][0]["subject"], 0, 60)
+    store[sr.room_key("ABC")] = room
+    await _consumer().receive(json.dumps({"action": "start_round"}))
+    subject = store[sr.room_key("ABC")]["round"]["subject"]
+    assert subject["kind"] == "manga"
+    assert subject["title"].startswith("Manga ")
+    assert subject["image"].startswith("https://storage/sketchix/manga/")
+    assert subject["image_ref"].startswith("sketchix/manga/")
+    assert subject["caption"].startswith("Case ")
+    assert subject["external_id"].startswith("50")
+    manga_pool.assert_called_once_with(
+        "manga", sr.DIFFICULTY_LIMITS["Normal"], {"Manga 9"}
+    )
+    assert "Character" not in [c.args[0] for c in catalog.load_data.call_args_list]
+
+
+async def test_start_round_manga_with_empty_pool_stays_put(
+    store, clock, catalog, manga_pool
+):
+    manga_pool.return_value = []
+    room = _room()
+    room["settings"]["style"] = "manga"
+    store[sr.room_key("ABC")] = room
+    await _consumer().receive(json.dumps({"action": "start_round"}))
+    assert store[sr.room_key("ABC")]["state"] == "lobby"
+
+
+async def test_hardcore_filters_the_subject_image(store, clock, catalog, mocker):
+    """Hardcore : l'image montrée est une data-URL JPEG filtrée, l'original
+    reste une URL (jamais une data-URL) et les filtres sont nommés."""
+    fetch = mocker.patch.object(sx, "fetch_bytes", return_value=_jpeg_bytes())
+    room = _room()
+    room["settings"]["hardcore"] = True
+    store[sr.room_key("ABC")] = room
+    await _consumer().receive(json.dumps({"action": "start_round"}))
+    room = store[sr.room_key("ABC")]
+    subject = room["round"]["subject"]
+    assert room["state"] == "drawing"
+    assert subject["image"].startswith("data:image/jpeg;base64,")
+    assert subject["original_image"].startswith("img")
+    assert subject["original_image"].endswith(".png")
+    assert subject["filters"] and all(isinstance(f, str) for f in subject["filters"])
+    fetch.assert_called_once_with(subject["original_image"])
+    assert room["messages"] == []
+
+
+async def test_hardcore_manga_reads_the_storage_not_the_url(
+    store, clock, catalog, manga_pool, mocker
+):
+    """Une case manga vit sur le bucket privé : on lit le storage par
+    `image_ref`, sans passer par l'URL signée."""
+    fetch = mocker.patch.object(sx, "fetch_bytes", side_effect=AssertionError)
+    read = mocker.patch.object(sx, "read_storage", return_value=_jpeg_bytes())
+    room = _room()
+    room["settings"].update({"style": "manga", "hardcore": True})
+    store[sr.room_key("ABC")] = room
+    await _consumer().receive(json.dumps({"action": "start_round"}))
+    subject = store[sr.room_key("ABC")]["round"]["subject"]
+    assert subject["image"].startswith("data:image/jpeg;base64,")
+    assert subject["original_image"].startswith("https://storage/")
+    assert subject["image_ref"].startswith("sketchix/manga/")
+    read.assert_called_once_with(subject["image_ref"])
+    fetch.assert_not_called()
+
+
+async def test_hardcore_is_reproducible_per_room_and_round(
+    store, clock, catalog, mocker
+):
+    """Même salon, même manche → mêmes filtres (graine `code:index`)."""
+    mocker.patch.object(sx, "fetch_bytes", return_value=_jpeg_bytes())
+    filters = []
+    for _ in range(2):
+        room = _room()
+        room["settings"]["hardcore"] = True
+        store[sr.room_key("ABC")] = room
+        await _consumer().receive(json.dumps({"action": "start_round"}))
+        filters.append(store[sr.room_key("ABC")]["round"]["subject"]["filters"])
+    assert filters[0] == filters[1]
+
+
+async def test_hardcore_falls_back_to_a_plain_round_when_original_unreadable(
+    store, clock, catalog, mocker
+):
+    """URL morte ou image corrompue : la manche part SANS hardcore, avec un
+    message système — jamais une manche vide, jamais de data-URL vide."""
+    mocker.patch.object(sx, "fetch_bytes", side_effect=RuntimeError("404"))
+    room = _room()
+    room["settings"]["hardcore"] = True
+    store[sr.room_key("ABC")] = room
+    await _consumer().receive(json.dumps({"action": "start_round"}))
+    room = store[sr.room_key("ABC")]
+    subject = room["round"]["subject"]
+    assert room["state"] == "drawing"
+    assert set(subject) == {"kind", "title", "image", "external_id"}
+    assert subject["image"].startswith("img")
+    assert room["messages"] == [{"user": "système", "text": SYSTEM_FALLBACK}]
+
+
+async def test_hardcore_fallback_when_bytes_are_not_an_image(
+    store, clock, catalog, mocker
+):
+    mocker.patch.object(sx, "fetch_bytes", return_value=b"<html>not found</html>")
+    room = _room()
+    room["settings"]["hardcore"] = True
+    store[sr.room_key("ABC")] = room
+    await _consumer().receive(json.dumps({"action": "start_round"}))
+    subject = store[sr.room_key("ABC")]["round"]["subject"]
+    assert "original_image" not in subject and "filters" not in subject
+    assert store[sr.room_key("ABC")]["messages"][-1]["text"] == SYSTEM_FALLBACK
+
+
+async def test_hardcore_off_never_touches_the_network(store, clock, catalog, mocker):
+    fetch = mocker.patch.object(sx, "fetch_bytes", side_effect=AssertionError)
+    store[sr.room_key("ABC")] = _room()
+    await _consumer().receive(json.dumps({"action": "start_round"}))
+    fetch.assert_not_called()
 
 
 async def test_start_round_excludes_already_played_titles(store, clock, catalog):
@@ -317,6 +520,177 @@ async def test_broadcast_sends_public_state_with_my_id(store, clock):
     msg = calls[0].args[1]["message"]
     assert msg["type"] == "state" and msg["my_id"] == "cid-host"
     assert "channel" not in json.dumps(msg["room"]["players"])
+    assert msg["my_vote"] is None
+
+
+# ── vote (mode libre) ──────────────────────────────────────────────────────
+
+
+def _vote_keys(store):
+    return {k: v for k, v in store.items() if k.startswith("sketchix_vote_")}
+
+
+async def test_vote_refused_outside_voting(store, clock):
+    room = _voting_room()
+    room["state"] = "scoring"
+    room["round"]["voting_until"] = None
+    store[sr.room_key("ABC")] = room
+    clock["t"] = 970.0
+    await _consumer().receive(json.dumps({"action": "vote", "cid": "cid-g"}))
+    assert _vote_keys(store) == {}
+    # Fenêtre fermée : même en `voting`, un vote tardif est ignoré.
+    room = _voting_room(voting_until=1030.0)
+    store[sr.room_key("ABC")] = room
+    clock["t"] = 1031.0
+    await _consumer().receive(json.dumps({"action": "vote", "cid": "cid-g"}))
+    assert _vote_keys(store) == {}
+
+
+async def test_vote_refused_for_self_and_unknown_cid(store, clock):
+    store[sr.room_key("ABC")] = _voting_room()
+    clock["t"] = 1010.0
+    h = _consumer()
+    await h.receive(json.dumps({"action": "vote", "cid": "cid-host"}))
+    await h.receive(json.dumps({"action": "vote", "cid": "cid-nobody"}))
+    await h.receive(json.dumps({"action": "vote"}))
+    assert _vote_keys(store) == {}
+    assert store[sr.room_key("ABC")]["state"] == "voting"
+
+
+async def test_vote_accepted_once_per_player_and_round(store, clock):
+    """Un vote par joueur et par manche, dans SA clé (un écrivain par clé) ;
+    le second est ignoré sans écraser le premier."""
+    store[sr.room_key("ABC")] = _voting_room()
+    clock["t"] = 1010.0
+    h = _consumer()
+    await h.receive(json.dumps({"action": "vote", "cid": "cid-g"}))
+    assert store[sr.vote_key("ABC", 1, "cid-host")] == "cid-g"
+    await h.receive(json.dumps({"action": "vote", "cid": "cid-g2"}))
+    assert store[sr.vote_key("ABC", 1, "cid-host")] == "cid-g"
+    assert _vote_keys(store) == {sr.vote_key("ABC", 1, "cid-host"): "cid-g"}
+    vote_writes = [
+        c.args[0]
+        for c in sx.state_adapter.set_state.await_args_list
+        if c.args[0].startswith("sketchix_vote_")
+    ]
+    assert vote_writes == [sr.vote_key("ABC", 1, "cid-host")]
+    room = store[sr.room_key("ABC")]
+    assert room["state"] == "voting"  # deux votants manquent encore
+
+
+async def test_vote_ends_the_round_when_everyone_voted(store, clock):
+    """Dernier vote → `results` sans attendre `voting_until` ; le score de
+    chacun est son nombre de votes reçus, cumulé dans `total_score`."""
+    store[sr.room_key("ABC")] = _voting_room()
+    clock["t"] = 1010.0
+    await _consumer().receive(json.dumps({"action": "vote", "cid": "cid-g"}))
+    await _consumer(cid="cid-g2", channel="chan-g2").receive(
+        json.dumps({"action": "vote", "cid": "cid-g"})
+    )
+    assert store[sr.room_key("ABC")]["state"] == "voting"
+    await _consumer(cid="cid-g", channel="chan-g").receive(
+        json.dumps({"action": "vote", "cid": "cid-host"})
+    )
+    room = store[sr.room_key("ABC")]
+    assert room["state"] == "results"
+    ranking = room["history"][0]["ranking"]
+    assert [(r["cid"], r["score"]) for r in ranking] == [
+        ("cid-g", 2),
+        ("cid-host", 1),
+        ("cid-g2", 0),
+    ]
+    assert room["players"]["cid-g"]["total_score"] == 2
+    assert room["players"]["cid-host"]["total_score"] == 1
+
+
+async def test_vote_before_voting_does_not_leak_into_the_next_phase(store, clock):
+    """Un vote refusé en `scoring` n'existe pas : quand la manche entre en
+    `voting`, personne n'a encore voté."""
+    room = _voting_room()
+    room["state"] = "scoring"
+    room["round"]["voting_until"] = None
+    store[sr.room_key("ABC")] = room
+    clock["t"] = 970.0
+    await _consumer().receive(json.dumps({"action": "vote", "cid": "cid-g"}))
+    clock["t"] = 965.0 + sr.SCORING_SECONDS
+    await _consumer().receive(json.dumps({"action": "tick"}))
+    room = store[sr.room_key("ABC")]
+    assert room["state"] == "voting"
+    assert (
+        room["round"]["voting_until"] == 965.0 + sr.SCORING_SECONDS + sr.VOTING_SECONDS
+    )
+    assert _vote_keys(store) == {}
+
+
+async def test_tick_closes_voting_at_the_deadline_with_partial_votes(store, clock):
+    store[sr.room_key("ABC")] = _voting_room(voting_until=1030.0)
+    store[sr.vote_key("ABC", 1, "cid-host")] = "cid-g"
+    clock["t"] = 1030.0
+    await _consumer().receive(json.dumps({"action": "tick"}))
+    room = store[sr.room_key("ABC")]
+    assert room["state"] == "results"
+    scores = {r["cid"]: r["score"] for r in room["history"][0]["ranking"]}
+    assert scores == {"cid-g": 1, "cid-host": 0, "cid-g2": 0}
+
+
+async def test_broadcast_includes_my_vote_and_vote_counts(store, clock):
+    store[sr.room_key("ABC")] = _voting_room()
+    store[sr.vote_key("ABC", 1, "cid-host")] = "cid-g"
+    clock["t"] = 1010.0
+    c = _consumer()
+    await c.broadcast_state()
+    by_channel = {
+        call.args[0]: call.args[1]["message"]
+        for call in c.channel_layer.send.await_args_list
+    }
+    assert by_channel["chan-host"]["my_vote"] == "cid-g"
+    assert by_channel["chan-g"]["my_vote"] is None
+    assert by_channel["chan-g2"]["my_vote"] is None
+    assert by_channel["chan-host"]["room"]["round"]["votes"] == {"cid-g": 1}
+
+
+async def test_connect_into_voting_room_arms_the_voting_deadline(store, clock):
+    store[sr.room_key("ABC")] = _voting_room(voting_until=1030.0)
+    clock["t"] = 1010.0
+    await _consumer(cid="cid-late", channel="chan-late").connect()
+    sx.SketchixConsumer._wake_at.assert_called_once_with(1030.0)
+
+
+async def test_wake_at_closes_voting_when_everyone_voted(store, mocker):
+    """Le filet lit aussi les votes : un salon où tous ont voté mais dont le
+    dernier consumer est parti se termine au réveil, pas au plafond."""
+    now = {"t": 1010.0}
+    mocker.patch.object(sx, "now", side_effect=lambda: now["t"])
+    mocker.patch.object(sx.asyncio, "sleep", new=AsyncMock())
+    store[sr.room_key("ABC")] = _voting_room(voting_until=1030.0)
+    for voter, voted in (
+        ("cid-host", "cid-g"),
+        ("cid-g", "cid-host"),
+        ("cid-g2", "cid-g"),
+    ):
+        store[sr.vote_key("ABC", 1, voter)] = voted
+    c = _consumer()
+    armed = []
+    mocker.patch.object(c, "_arm_wake", side_effect=armed.append)
+    await c._wake_at(1010.0)
+    assert store[sr.room_key("ABC")]["state"] == "results"
+    assert armed == []
+
+
+async def test_disconnect_of_last_missing_voter_closes_the_vote(store, clock):
+    """Le votant manquant qui s'en va ne retient plus le vote."""
+    store[sr.room_key("ABC")] = _voting_room(voting_until=1030.0)
+    store[sr.vote_key("ABC", 1, "cid-host")] = "cid-g"
+    store[sr.vote_key("ABC", 1, "cid-g")] = "cid-host"
+    clock["t"] = 1010.0
+    await _consumer(cid="cid-g2", channel="chan-g2").disconnect(1000)
+    room = store[sr.room_key("ABC")]
+    assert "cid-g2" not in room["players"]
+    assert room["state"] == "results"
+    assert {r["cid"]: r["score"] for r in room["history"][0]["ranking"]} == {
+        "cid-g": 1,
+        "cid-host": 1,
+    }
 
 
 async def test_refresh_state_event_rebroadcasts(store, clock, mocker):
