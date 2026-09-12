@@ -28,15 +28,16 @@ def _cuda_available(monkeypatch):
     monkeypatch.setattr(torch.cuda, "is_available", lambda: True)
 
 
-def _mp4_or_skip() -> bytes:
+def _mp4() -> bytes:
+    """`imageio-ffmpeg` est desormais une dependance declaree (requirements*.in) :
+    son absence doit faire echouer le test, pas le sauter en silence."""
     data = tiny_mp4()
-    if data is None:
-        pytest.skip("imageio-ffmpeg indisponible sur ce poste")
+    assert data is not None, "imageio-ffmpeg manque (voir requirements*.in)"
     return data
 
 
 def test_transform_video_to_anime_reads_real_video_bytes(monkeypatch, engine):
-    video_bytes = _mp4_or_skip()
+    video_bytes = _mp4()
 
     img2img_pipe = MagicMock()
 

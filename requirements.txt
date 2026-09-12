@@ -422,6 +422,8 @@ idna==3.18
     #   yarl
 imageio==2.37.3
     # via -r requirements.in
+imageio-ffmpeg==0.6.0
+    # via -r requirements.in
 importlib-metadata==8.7.1
     # via
     #   dbt-semantic-interfaces

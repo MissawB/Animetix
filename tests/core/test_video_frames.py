@@ -11,17 +11,16 @@ from PIL import Image
 from scripts.probe.labs_fixtures import tiny_mp4
 
 
-def _mp4_or_skip() -> bytes:
+def _mp4() -> bytes:
+    """`imageio-ffmpeg` est desormais une dependance declaree (requirements*.in) :
+    son absence doit faire echouer le test, pas le sauter en silence."""
     data = tiny_mp4()
-    if data is None:
-        import pytest
-
-        pytest.skip("imageio-ffmpeg indisponible sur ce poste")
+    assert data is not None, "imageio-ffmpeg manque (voir requirements*.in)"
     return data
 
 
 def test_first_frame_png_is_a_decodable_64x64_png():
-    video_bytes = _mp4_or_skip()
+    video_bytes = _mp4()
 
     png_bytes = first_frame_png(video_bytes)
 
@@ -31,7 +30,7 @@ def test_first_frame_png_is_a_decodable_64x64_png():
 
 
 def test_read_frames_returns_eight_frames():
-    video_bytes = _mp4_or_skip()
+    video_bytes = _mp4()
 
     frames = read_frames(video_bytes)
 
@@ -40,7 +39,7 @@ def test_read_frames_returns_eight_frames():
 
 
 def test_read_video_returns_the_real_fps():
-    video_bytes = _mp4_or_skip()
+    video_bytes = _mp4()
 
     frames, fps = read_video(video_bytes)
 

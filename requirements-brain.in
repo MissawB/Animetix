@@ -40,6 +40,7 @@ numpy
 scipy
 pillow
 imageio
+imageio-ffmpeg==0.6.0
 pydub
 
 # Visual search (Task 5b): the brain is the only host with the GPU + weights,

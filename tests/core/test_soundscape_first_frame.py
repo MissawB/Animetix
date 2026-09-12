@@ -7,22 +7,22 @@ reellement la premiere image de la video et l'encoder en PNG avant l'appel.
 import io
 from unittest.mock import MagicMock
 
-import pytest
 from core.domain.services.creative.soundscape import SoundscapeGenerationService
 from PIL import Image
 
 from scripts.probe.labs_fixtures import tiny_mp4
 
 
-def _mp4_or_skip() -> bytes:
+def _mp4() -> bytes:
+    """`imageio-ffmpeg` est desormais une dependance declaree (requirements*.in) :
+    son absence doit faire echouer le test, pas le sauter en silence."""
     data = tiny_mp4()
-    if data is None:
-        pytest.skip("imageio-ffmpeg indisponible sur ce poste")
+    assert data is not None, "imageio-ffmpeg manque (voir requirements*.in)"
     return data
 
 
 def test_generate_soundscape_describes_a_real_image_not_raw_video_bytes():
-    video_bytes = _mp4_or_skip()
+    video_bytes = _mp4()
 
     inference_engine = MagicMock()
     inference_engine.localize_video_actions.return_value = []
