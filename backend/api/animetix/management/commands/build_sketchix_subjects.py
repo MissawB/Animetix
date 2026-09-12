@@ -103,10 +103,21 @@ class Command(BaseCommand):
         }
         series_cache: Dict[str, Optional[dict]] = {}
         created = 0
+        # Les annotations sont une entrée externe : un `image_path` en `../`
+        # ne doit jamais faire lire un fichier hors de `--pages-dir`.
+        root = os.path.normpath(opts["pages_dir"]) + os.sep
         for page in pages:
             if created >= opts["limit"]:
                 break
             slug, _, filename = page["image_path"].partition("/")
+            path = os.path.normpath(os.path.join(opts["pages_dir"], slug, filename))
+            if not path.startswith(root):
+                self.stderr.write(
+                    self.style.WARNING(
+                        f"image_path hors de --pages-dir, ignoré : {page['image_path']}"
+                    )
+                )
+                continue
             if opts["series"] and slug not in opts["series"]:
                 continue
             if slug not in series_cache:
@@ -114,7 +125,6 @@ class Command(BaseCommand):
             match = series_cache[slug]
             if not match:
                 continue
-            path = os.path.join(opts["pages_dir"], slug, filename)
             if not os.path.exists(path):
                 continue
             with Image.open(path) as img:

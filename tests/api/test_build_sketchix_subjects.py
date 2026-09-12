@@ -103,6 +103,43 @@ def test_command_creates_subjects_idempotently(mangazero, catalog, settings, tmp
 
 
 @pytest.mark.django_db
+def test_image_path_outside_pages_dir_is_skipped_with_a_warning(
+    tmp_path, catalog, capsys
+):
+    """Les annotations sont une entrée externe : un `image_path` en `../` ne
+    doit jamais faire lire (ni ouvrir dans PIL) un fichier hors de
+    `--pages-dir`, même quand ce fichier existe."""
+    outside = tmp_path / "etc"
+    outside.mkdir()
+    Image.new("RGB", (1000, 1000), "white").save(outside / "x.jpg")
+    pages = tmp_path / "pages"
+    pages.mkdir()
+    ann = tmp_path / "annotations.json"
+    ann.write_text(
+        json.dumps(
+            [
+                {"image_path": "../../etc/x.jpg", "frames": [_frame((0, 0, 700, 800))]},
+                {
+                    "image_path": "one-piece/../../etc/x.jpg",
+                    "frames": [_frame((0, 0, 700, 800))],
+                },
+            ]
+        )
+    )
+    call_command(
+        "build_sketchix_subjects",
+        annotations=str(ann),
+        pages_dir=str(pages),
+        dry_run=True,
+    )
+    out = capsys.readouterr()
+    assert SketchixSubject.objects.count() == 0
+    assert "0 case(s)" in out.out
+    assert out.err.count("hors de --pages-dir") == 2
+    assert "../../etc/x.jpg" in out.err
+
+
+@pytest.mark.django_db
 def test_dry_run_writes_nothing(mangazero, catalog, capsys):
     ann, pages = mangazero
     call_command(
