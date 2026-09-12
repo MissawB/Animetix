@@ -24,6 +24,16 @@ vi.mock('../../../store/authStore', () => ({
   useAuthStore: (sel: (s: { isAuthenticated: boolean }) => unknown) =>
     sel({ isAuthenticated: true }),
 }));
+vi.mock('../../../features/games/services/sketchixService', () => ({
+  sketchixService: {
+    config: () =>
+      Promise.resolve({
+        styles: ['character', 'manga', 'poster'],
+        ai_styles: ['character'],
+        modes: ['ai', 'free'],
+      }),
+  },
+}));
 vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
 
 import SketchixRoom from '../SketchixRoom';
@@ -31,7 +41,14 @@ import SketchixRoom from '../SketchixRoom';
 const base = {
   my_id: 'h',
   players: [{ id: 'h', name: 'Host', total_score: 0, is_host: true, is_guest: false }],
-  settings: { difficulty: 'Normal', round_seconds: 60, rounds: 3 },
+  settings: {
+    difficulty: 'Normal',
+    round_seconds: 60,
+    rounds: 3,
+    mode: 'ai',
+    style: 'character',
+    hardcore: false,
+  },
   history: [],
   messages: [],
   server_now: 1000,
@@ -45,16 +62,24 @@ const base = {
   },
 };
 
-function show(state: string, extra: Record<string, unknown> = {}) {
+function show(
+  state: string,
+  extra: Record<string, unknown> = {},
+  locationState?: Record<string, unknown>,
+) {
   socket.gameState = { ...base, state, ...extra };
-  render(
-    <MemoryRouter initialEntries={['/sketchix/room/ABCDE/']}>
+  const tree = (
+    <MemoryRouter initialEntries={[{ pathname: '/sketchix/room/ABCDE/', state: locationState }]}>
       <Routes>
         <Route path="/sketchix/room/:roomCode/" element={<SketchixRoom />} />
       </Routes>
-    </MemoryRouter>,
+    </MemoryRouter>
   );
+  const { rerender } = render(tree);
+  return () => rerender(tree);
 }
+
+const entrySettings = { mode: 'free', style: 'poster', hardcore: true };
 
 describe('SketchixRoom', () => {
   beforeEach(() => {
@@ -78,7 +103,45 @@ describe('SketchixRoom', () => {
       difficulty: 'Hard',
       round_seconds: 60,
       rounds: 3,
+      mode: 'ai',
+      style: 'character',
+      hardcore: false,
     });
+  });
+
+  it('lobby : l’hôte envoie les réglages de la page d’avant-partie une seule fois', () => {
+    const rerender = show('lobby', { round: null }, { settings: entrySettings });
+    const calls = () => socket.sendAction.mock.calls.filter(([a]) => a === 'set_settings');
+    expect(calls()).toHaveLength(1);
+    expect(calls()[0][1]).toEqual({ ...base.settings, ...entrySettings });
+    rerender();
+    socket.gameState = { ...socket.gameState, settings: { ...base.settings, ...entrySettings } };
+    rerender();
+    expect(calls()).toHaveLength(1);
+  });
+
+  it('lobby : sans réglages dans la navigation, rien ne part', () => {
+    show('lobby', { round: null });
+    expect(socket.sendAction).not.toHaveBeenCalledWith('set_settings', expect.anything());
+  });
+
+  it('lobby : un non-hôte n’envoie jamais les réglages de la navigation', () => {
+    show(
+      'lobby',
+      {
+        round: null,
+        players: [{ id: 'h', name: 'Host', total_score: 0, is_host: false, is_guest: false }],
+      },
+      { settings: entrySettings },
+    );
+    expect(socket.sendAction).not.toHaveBeenCalledWith('set_settings', expect.anything());
+  });
+
+  it('lobby : « IA » est grisé quand le style du salon n’est pas calibré', async () => {
+    show('lobby', { round: null, settings: { ...base.settings, style: 'poster', mode: 'free' } });
+    expect(screen.getByRole('button', { name: 'IA' })).toBeDisabled();
+    await act(async () => {});
+    expect(screen.getByRole('button', { name: 'IA' })).toBeDisabled();
   });
 
   it("lobby : pas d'hôte, pas de bouton pour lancer la manche", () => {
@@ -94,6 +157,34 @@ describe('SketchixRoom', () => {
     expect(screen.getByAltText('Chara')).toBeInTheDocument();
     expect(screen.getByRole('timer')).toBeInTheDocument();
     expect(screen.getByRole('img', { name: /zone de dessin/i })).toBeInTheDocument();
+  });
+
+  it('drawing : l’indice du sujet est affiché sous la référence', () => {
+    show('drawing', {
+      round: { ...base.round, subject: { ...base.round.subject, caption: 'Un chat qui dort' } },
+    });
+    expect(screen.getByText(/un chat qui dort/i)).toBeInTheDocument();
+  });
+
+  it('drawing : sans caption, aucun indice', () => {
+    show('drawing');
+    expect(screen.queryByText(/indice/i)).toBeNull();
+  });
+
+  it('drawing hardcore : un bandeau prévient que l’image est déformée', () => {
+    show('drawing', { settings: { ...base.settings, hardcore: true } });
+    expect(screen.getByText(/hardcore : l.image est déformée/i)).toBeInTheDocument();
+  });
+
+  it('drawing sans hardcore : pas de bandeau', () => {
+    show('drawing');
+    expect(screen.queryByText(/hardcore : l.image est déformée/i)).toBeNull();
+  });
+
+  it('voting : la vue de vote est montée', () => {
+    show('voting', { round: { ...base.round, voting_until: 2000 } });
+    expect(screen.getByTestId('sketchix-vote')).toBeInTheDocument();
+    expect(screen.queryByRole('img', { name: /zone de dessin/i })).toBeNull();
   });
 
   it('scoring : le canvas reste visible et un état d’attente s’affiche', () => {

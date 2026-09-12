@@ -21,6 +21,14 @@ export const SketchixReference: React.FC<{
       <p className="font-manga text-2xl font-black italic uppercase tracking-tight text-surface-text">
         {subject.title}
       </p>
+      {subject.caption && (
+        <p className="text-sm text-surface-muted">
+          <span className="font-black uppercase tracking-widest text-[10px] text-accent-ink">
+            {t('games.sketchix.reference.hint', 'Indice')}
+          </span>{' '}
+          {subject.caption}
+        </p>
+      )}
     </figure>
   );
 };

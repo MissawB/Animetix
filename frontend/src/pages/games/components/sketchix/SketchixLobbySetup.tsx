@@ -1,7 +1,12 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Crown, Play, UserCheck, UserX } from 'lucide-react';
-import type { SketchixPlayer, SketchixSettings } from './sketchixTypes';
+import type {
+  SketchixMode,
+  SketchixPlayer,
+  SketchixSettings,
+  SketchixStyle,
+} from './sketchixTypes';
 
 interface Props {
   isHost: boolean;
@@ -9,6 +14,8 @@ interface Props {
   players: SketchixPlayer[];
   settings: SketchixSettings;
   isAuthenticated: boolean;
+  /** Styles pour lesquels la note IA est calibrée (`GET /config/`). */
+  aiStyles: SketchixStyle[];
   onName(name: string): void;
   onSettings(s: Partial<SketchixSettings>): void;
   onStart(): void;
@@ -23,12 +30,27 @@ export const SketchixLobbySetup: React.FC<Props> = ({
   players,
   settings,
   isAuthenticated,
+  aiStyles,
   onName,
   onSettings,
   onStart,
 }) => {
   const { t } = useTranslation();
   const [name, setName] = useState(me?.name ?? '');
+  const aiCalibrated = aiStyles.includes(settings.style);
+  const modes: { key: SketchixMode; label: string }[] = [
+    { key: 'ai', label: t('games.sketchix.lobby.mode_ai', 'IA') },
+    { key: 'free', label: t('games.sketchix.lobby.mode_free', 'Gratuit') },
+  ];
+  const styles: { key: SketchixStyle; label: string }[] = [
+    { key: 'character', label: t('games.sketchix.lobby.style_character', 'Personnage') },
+    { key: 'manga', label: t('games.sketchix.lobby.style_manga', 'Mangaka') },
+    { key: 'poster', label: t('games.sketchix.lobby.style_poster', 'Affiche') },
+  ];
+  const hardcores: { key: boolean; label: string }[] = [
+    { key: false, label: t('games.sketchix.lobby.hardcore_off', 'Désactivé') },
+    { key: true, label: t('games.sketchix.lobby.hardcore_on', 'Activé') },
+  ];
   return (
     <div className="grid md:grid-cols-2 gap-6">
       <section className="rounded-2xl border border-surface-text/10 bg-surface-card p-6 space-y-4">
@@ -93,6 +115,70 @@ export const SketchixLobbySetup: React.FC<Props> = ({
         <h3 className="text-[11px] font-black uppercase tracking-[0.25em] text-surface-muted">
           {t('games.sketchix.lobby.settings', 'Réglages (hôte)')}
         </h3>
+        <div
+          className="flex flex-wrap gap-2"
+          role="group"
+          aria-label={t('games.sketchix.lobby.mode', 'Mode')}
+        >
+          {modes.map(({ key, label }) => (
+            <button
+              key={key}
+              type="button"
+              // « IA » sur un style non calibré : le serveur refuserait la
+              // note (spec §5), on ne laisse pas l'hôte y aller.
+              disabled={!isHost || (key === 'ai' && !aiCalibrated)}
+              className={chip(settings.mode === key)}
+              aria-pressed={settings.mode === key}
+              onClick={() => onSettings({ mode: key })}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        {!aiCalibrated && (
+          <p className="text-[11px] italic text-warning-ink">
+            {t(
+              'games.sketchix.entry.uncalibrated',
+              "La note IA n'est pas encore calibrée pour ce style — mode gratuit disponible.",
+            )}
+          </p>
+        )}
+        <div
+          className="flex flex-wrap gap-2"
+          role="group"
+          aria-label={t('games.sketchix.lobby.style', 'Style')}
+        >
+          {styles.map(({ key, label }) => (
+            <button
+              key={key}
+              type="button"
+              disabled={!isHost}
+              className={chip(settings.style === key)}
+              aria-pressed={settings.style === key}
+              onClick={() => onSettings({ style: key })}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <div
+          className="flex flex-wrap gap-2"
+          role="group"
+          aria-label={t('games.sketchix.lobby.hardcore', 'Hardcore')}
+        >
+          {hardcores.map(({ key, label }) => (
+            <button
+              key={String(key)}
+              type="button"
+              disabled={!isHost}
+              className={chip(settings.hardcore === key)}
+              aria-pressed={settings.hardcore === key}
+              onClick={() => onSettings({ hardcore: key })}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
         <div
           className="flex flex-wrap gap-2"
           role="group"

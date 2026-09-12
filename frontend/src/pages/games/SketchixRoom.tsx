@@ -1,7 +1,7 @@
-import React, { useEffect, useRef } from 'react';
-import { useParams } from 'react-router-dom';
+import React, { useEffect, useMemo, useRef } from 'react';
+import { useLocation, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Radio, KeyRound } from 'lucide-react';
+import { Radio, KeyRound, Flame } from 'lucide-react';
 import useSocket from '../../hooks/useSocket';
 import { useAuthStore } from '../../store/authStore';
 import { SketchCanvas, type SketchCanvasHandle } from './components/sketchix/SketchCanvas';
@@ -10,9 +10,18 @@ import { SketchixReference } from './components/sketchix/SketchixReference';
 import { SketchixResults } from './components/sketchix/SketchixResults';
 import { SketchixTimer } from './components/sketchix/SketchixTimer';
 import type { SketchixRoomState, SketchixSettings } from './components/sketchix/sketchixTypes';
+import { useSketchixConfig } from './hooks/useSketchixConfig';
 import { useSketchixRound } from './hooks/useSketchixRound';
 
 const SCORING_TICK_MS = 3000;
+const DEFAULT_SETTINGS: SketchixSettings = {
+  difficulty: 'Normal',
+  round_seconds: 60,
+  rounds: 3,
+  mode: 'ai',
+  style: 'character',
+  hardcore: false,
+};
 
 const SketchixRoom: React.FC = () => {
   const { t } = useTranslation();
@@ -21,18 +30,17 @@ const SketchixRoom: React.FC = () => {
   const { gameState, connected, sendAction } = useSocket(roomCode, 'sketchix');
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const canvasRef = useRef<SketchCanvasHandle>(null);
+  const config = useSketchixConfig();
+  // Réglages choisis sur la page d'avant-partie (« Créer le salon ») ;
+  // absents quand on rejoint par code : le salon a déjà les siens.
+  const initialSettings = (useLocation().state as { settings?: Partial<SketchixSettings> } | null)
+    ?.settings;
+  const sentRef = useRef(false);
 
   const gs = (gameState || {}) as Partial<SketchixRoomState>;
   const state = gs.state ?? 'lobby';
   const players = gs.players ?? [];
-  const settings: SketchixSettings = gs.settings ?? {
-    difficulty: 'Normal',
-    round_seconds: 60,
-    rounds: 3,
-    mode: 'ai',
-    style: 'character',
-    hardcore: false,
-  };
+  const settings = useMemo(() => gs.settings ?? DEFAULT_SETTINGS, [gs.settings]);
   const round = gs.round ?? null;
   const history = gs.history ?? [];
   const myId = gs.my_id ?? '';
@@ -54,6 +62,16 @@ const SketchixRoom: React.FC = () => {
     sendAction,
     mode: settings.mode,
   });
+
+  // L'hôte pousse une seule fois les réglages de la page d'avant-partie,
+  // dès qu'il se sait hôte. Le ref survit aux rerenders (settings qui change
+  // parce que le serveur les renvoie) : un second envoi écraserait un réglage
+  // modifié entre-temps dans le lobby.
+  useEffect(() => {
+    if (!connected || !isHost || !initialSettings || sentRef.current) return;
+    sentRef.current = true;
+    sendAction('set_settings', { ...settings, ...initialSettings });
+  }, [connected, isHost, initialSettings, settings, sendAction]);
 
   // Pendant `scoring`, le filet serveur peut être mort (consumer qui l'avait
   // armé parti) : un `tick` toutes les 3 s garantit que la manche se clôt
@@ -100,6 +118,7 @@ const SketchixRoom: React.FC = () => {
           players={players}
           settings={settings}
           isAuthenticated={isAuthenticated}
+          aiStyles={config.ai_styles}
           onName={(name) => sendAction('set_player', { name })}
           onSettings={(s) => sendAction('set_settings', { ...settings, ...s })}
           onStart={() => sendAction('start_round')}
@@ -109,6 +128,15 @@ const SketchixRoom: React.FC = () => {
       {(state === 'drawing' || state === 'scoring') && round && (
         <div className="grid lg:grid-cols-2 gap-6">
           <div className="space-y-4">
+            {settings.hardcore && (
+              <p className="flex items-center gap-2 rounded-xl border border-warning-ink/40 bg-warning-ink/10 px-4 py-2 text-[11px] font-bold uppercase tracking-widest text-warning-ink">
+                <Flame className="w-4 h-4 shrink-0" aria-hidden />
+                {t(
+                  'games.sketchix.room.hardcore_hint',
+                  "Hardcore : l'image est déformée, devine ce qu'elle cache.",
+                )}
+              </p>
+            )}
             <SketchixReference
               subject={round.subject}
               roundIndex={round.index}
@@ -131,6 +159,10 @@ const SketchixRoom: React.FC = () => {
           <SketchCanvas ref={canvasRef} locked={locked} />
         </div>
       )}
+
+      {/* Galerie de vote (mode gratuit) : `SketchixVote` arrive avec la
+          Task 9, ce nœud tient sa place pour que l'état soit déjà routé. */}
+      {state === 'voting' && round && <div data-testid="sketchix-vote" />}
 
       {(state === 'results' || state === 'final') && round && (
         <SketchixResults
