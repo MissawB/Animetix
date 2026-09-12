@@ -491,6 +491,50 @@ def test_registry_releases_on_every_live_host_and_names_who_freed_what():
     assert d.calls == ["sdxl_turbo"] and v.calls == ["sdxl_turbo"]
 
 
+def test_registry_survives_a_registration_from_another_thread_mid_iteration():
+    """Un premier `gpu_budget` lu par un autre thread inscrit un hôte pendant
+    qu'une éviction parcourt le registre : sans verrou, « dictionary changed
+    size during iteration ». Déterministe : le verrou doit être tenu pendant
+    `hosts()`, et `register` l'attend."""
+    import threading
+
+    from adapters.inference.gpu_budget import HostRegistry
+
+    reg = HostRegistry()
+    keep = DiffusersHost(["pipe"])
+    reg.register(keep)
+    assert isinstance(reg._lock, type(threading.Lock()))
+    seen_locked: list[bool] = []
+    original_values = reg._hosts.values
+
+    def _values_while_checking_lock():
+        seen_locked.append(reg._lock.locked())
+        return original_values()
+
+    reg._hosts.values = _values_while_checking_lock  # type: ignore[method-assign]
+    hosts = reg.hosts()
+    assert hosts == [keep] and seen_locked == [True]
+
+    # Et le cas réel : 1 000 inscriptions concurrentes pendant les parcours.
+    reg._hosts.values = original_values  # type: ignore[method-assign]
+    extras = [VisionHost([]) for _ in range(1_000)]
+    errors: list[BaseException] = []
+
+    def _register_all():
+        try:
+            for host in extras:
+                reg.register(host)
+        except BaseException as e:  # pragma: no cover - ne doit pas arriver
+            errors.append(e)
+
+    t = threading.Thread(target=_register_all)
+    t.start()
+    for _ in range(1_000):
+        reg.hosts()
+    t.join()
+    assert errors == [] and keep in reg.hosts()
+
+
 def test_registry_forgets_a_collected_host():
     import gc
 

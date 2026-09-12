@@ -297,13 +297,18 @@ class HostRegistry:
         self._hosts: weakref.WeakValueDictionary[int, GpuLeaseMixin] = (
             weakref.WeakValueDictionary()
         )
+        # Un autre thread peut lire son premier `gpu_budget` (donc s'inscrire)
+        # pendant qu'une éviction parcourt le registre.
+        self._lock = threading.Lock()
 
     def register(self, host: GpuLeaseMixin) -> None:
-        self._hosts[id(host)] = host
+        with self._lock:
+            self._hosts[id(host)] = host
 
     def hosts(self) -> list[GpuLeaseMixin]:
         """Les hôtes encore vivants, du plus ancien inscrit au plus récent."""
-        return list(self._hosts.values())
+        with self._lock:
+            return list(self._hosts.values())
 
     def release(self, capability: str) -> list[str]:
         """Rend la VRAM d'une capacité chez chaque hôte vivant. Chaque nom est
