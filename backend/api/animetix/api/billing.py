@@ -1,5 +1,11 @@
 from animetix_project.logging_config import get_logger
-from core.domain.services.berrix_economy import MINING_REWARD_BX, ad_reward_bx
+from core.domain.services.berrix_economy import (
+    DAILY_GRANT_BX,
+    DAILY_GRANT_COOLDOWN_HOURS,
+    FEATURE_BX_COSTS,
+    MINING_REWARD_BX,
+    ad_reward_bx,
+)
 from core.domain.services.rewarded_ad_verifier import verify_rewarded_ad
 from django.conf import settings
 from django.core.cache import cache
@@ -13,6 +19,10 @@ from ..models import Profile, WalletTransaction
 from .throttles import BxCreditThrottle
 
 logger = get_logger(__name__)
+
+# Délai entre deux crédits de présence (`WalletMineView`). Publié par
+# `WalletCostsView` pour que la page Berrix affiche le vrai nombre.
+MINE_COOLDOWN_SECONDS = 180
 
 
 class PaymentRequired(APIException):
@@ -152,7 +162,7 @@ class WalletMineView(APIView):
         user = request.user
         cache_key = f"last_mine_{user.id}"
 
-        # Anti-spam: Vérifier le délai de 3 minutes (180 secondes)
+        # Anti-spam : délai minimal entre deux crédits (MINE_COOLDOWN_SECONDS)
         last_mine = cache.get(cache_key)
         if last_mine:
             return Response(
@@ -331,5 +341,30 @@ class WalletBalanceView(APIView):
                         else False
                     ),
                 },
+            }
+        )
+
+
+class WalletCostsView(APIView):
+    """Les nombres que la page Berrix affiche : la table des prix par fonction
+    et les constantes de gain (crédit du jour, présence).
+
+    Public : ces prix ne sont pas un secret, et la page les lit ici plutôt
+    que de les recopier — une variable d'environnement qui change un tarif
+    change la page sans redéploiement du front. La liste n'est pas filtrée
+    côté serveur : le front choisit ce qu'il montre (une clé présente dans la
+    table mais non prélevée, comme `akinetix_rl`, n'a pas à être affichée).
+    """
+
+    permission_classes = [permissions.AllowAny]
+
+    def get(self, request):
+        return Response(
+            {
+                "feature_costs": dict(FEATURE_BX_COSTS),
+                "daily_grant_bx": DAILY_GRANT_BX,
+                "daily_grant_cooldown_hours": DAILY_GRANT_COOLDOWN_HOURS,
+                "mining_reward_bx": MINING_REWARD_BX,
+                "mining_cooldown_seconds": MINE_COOLDOWN_SECONDS,
             }
         )

@@ -18,6 +18,11 @@ urlpatterns = [
         billing.WalletBalanceView.as_view(),
         name="api_wallet_balance",
     ),
+    path(
+        "billing/costs/",
+        billing.WalletCostsView.as_view(),
+        name="api_wallet_costs",
+    ),
     path("billing/webhook/", billing_alert_webhook, name="api_billing_webhook"),
     path(
         "billing/log_ad_event/",

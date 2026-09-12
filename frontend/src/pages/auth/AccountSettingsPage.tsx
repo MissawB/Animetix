@@ -154,36 +154,27 @@ const AccountSettingsPage: React.FC = () => {
               </div>
             </section>
 
-            {/* Statut & Sponsors */}
+            {/* Berrix */}
             <section className={`${PANEL} space-y-6`}>
               <h2 className={H2}>
                 <Star className="w-5 h-5 text-warning-ink" />{' '}
-                {t('auth.settings.account_status', 'Statut du Compte')}
+                {t('auth.settings.berrix_title', 'Vos Berrix')}
               </h2>
               <div className="space-y-4">
                 <div className="p-4 rounded-xl bg-surface-bg border border-surface-text/10 space-y-2">
-                  <span className={FIELD_LABEL}>
-                    {t('auth.settings.current_status', 'Votre Statut Actuel')}
-                  </span>
-                  <span className="font-bold text-lg uppercase text-warning-ink">
-                    {user.tier === 'premium'
-                      ? t('auth.settings.status_boosted', 'Boosté (Sponsorisé)')
-                      : t('auth.settings.status_standard', 'Standard (Financé par Pubs)')}
+                  <span className={FIELD_LABEL}>{t('auth.settings.berrix_balance', 'Solde')}</span>
+                  <span className="font-bold text-lg text-warning-ink tabular-nums">
+                    {(user.wallet_balance ?? 0).toLocaleString()} Bx
                   </span>
                 </div>
                 <p className="text-xs text-surface-muted leading-relaxed">
-                  {user.tier === 'premium'
-                    ? t(
-                        'auth.settings.boost_active_desc',
-                        "Votre boost est actif. Vous profitez d'une expérience sans publicité.",
-                      )
-                    : t(
-                        'auth.settings.standard_desc',
-                        "Votre compte est actuellement en mode standard. Pour supprimer les publicités et multiplier votre quota IA par 5, visitez l'Espace Sponsors.",
-                      )}
+                  {t(
+                    'auth.settings.berrix_desc',
+                    'Les Berrix ne s’achètent pas : un crédit par jour, un peu à chaque présence. Le carnet et les prix sont sur la page Berrix.',
+                  )}
                 </p>
                 <Link to="/power-station/" className={`${LAB_CTA} text-xs no-underline`}>
-                  {t('auth.settings.go_sponsors', "ACCÉDER À L'ESPACE SPONSORS")}
+                  {t('auth.settings.go_berrix', 'VOIR MES BERRIX')}
                 </Link>
               </div>
             </section>
