@@ -98,6 +98,14 @@ export const useGameModes = () => {
       icon_url: '/static/img/modes/Qui-est-ce.png',
       url: '/game/quiz-who/lobby/',
     },
+    {
+      titre: 'Sketchix',
+      description: isEn
+        ? 'Everyone redraws the same character before the timer ends: the AI scores the likeness, or your friends vote.'
+        : "Tout le monde redessine le même personnage avant la fin du chrono : l'IA note la ressemblance, ou vos amis votent.",
+      icon_url: '/static/img/modes/sketchix.png',
+      url: '/sketchix/',
+    },
   ];
 
   const modesCreative = [
