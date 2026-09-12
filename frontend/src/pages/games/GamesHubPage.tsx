@@ -276,6 +276,16 @@ const GamesHubPage: React.FC = () => {
               {t('games.hub.view_leaderboard', 'VOIR LE LEADERBOARD')}
             </Button>
           </div>
+
+          {/* La page « comment marchent les jeux » n'était reliée à rien. */}
+          <p className="mt-8 text-[15px] text-surface-muted">
+            <Link
+              to="/guide/archetypes/"
+              className="text-accent-ink underline underline-offset-4 decoration-1"
+            >
+              {t('games.hub.how_it_works', 'Comment marchent les jeux ?')}
+            </Link>
+          </p>
         </div>
       </div>
     </AnimatedPage>

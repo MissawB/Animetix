@@ -1480,7 +1480,8 @@
         }
       },
       "tagline": "Défiez les algorithmes et gagnez des points de rang dans le multivers d'Animetix.",
-      "view_leaderboard": "VOIR LE LEADERBOARD"
+      "view_leaderboard": "VOIR LE LEADERBOARD",
+      "how_it_works": "Comment marchent les jeux ?"
     },
     "paradox": {
       "auth_required": "CONNEXION REQUISE",
@@ -3651,8 +3652,8 @@
       "description": "Un résumé par publication fondatrice : l'idée d'origine d'abord, puis ce qu'elle fait concrètement une fois câblée dans le produit."
     },
     "/guide/archetypes/": {
-      "title": "Guide de l'IA neuro-symbolique — Animetix",
-      "description": "Comment Animetix lit vos goûts : ingestion des métadonnées, stockage hybride SQL, graphe et vecteurs, puis RAG. Le cycle cognitif, étape par étape."
+      "title": "Comment marchent les jeux — Animetix",
+      "description": "Akinetix, le Paradoxe, la Forge : ce que vous faites, ce que la machine fait, sur quoi ça tourne et ce que ça coûte — et ce qui n’est pas encore branché."
     },
     "/developer/": {
       "title": "Portail développeur et API REST — Animetix",
@@ -3704,6 +3705,57 @@
       "yes": "Oui",
       "no": "Non",
       "thanks": "Merci, c’est noté."
+    }
+  },
+  "guide": {
+    "games": {
+      "terms": {
+        "you": "Vous",
+        "machine": "La machine",
+        "runs": "Tourne sur",
+        "costs": "Coûte"
+      },
+      "akinetix": {
+        "lede": "Vous pensez à une œuvre ou à un personnage ; la machine pose une question à la fois et finit par le nommer. Il n’y a pas de modèle de langage là-dedans : à chaque tour, elle choisit, parmi les attributs du catalogue, la question qui réduit le plus l’incertitude sur les candidats restants — le gain d’information. Le mode Expert sert le même moteur.",
+        "you": "répondez oui, non ou je ne sais pas",
+        "machine": "élimine des candidats et choisit la question qui tranche le mieux",
+        "runs": "le processeur du serveur, sans modèle de langage",
+        "costs": "rien, sans compte"
+      },
+      "paradox": {
+        "name": "Le Paradoxe",
+        "lede": "Trois œuvres, un intrus à trouver. Le modèle de langage extrait d’abord des propriétés vrai / faux pour chacune ; une étape de logique cherche celle qui diffère des deux autres sur une propriété ; le modèle rédige ensuite l’explication. Quand le solveur formel Z3 est installé, c’est lui qui fait la preuve ; sinon une comparaison simple, qui suffit pour trois œuvres.",
+        "you": "désignez l’intrus, puis lisez la preuve",
+        "machine": "extrait des faits, isole la différence, l’explique",
+        "runs": "le modèle du site sur son GPU, plus la logique",
+        "costs": "un compte et des Berrix"
+      },
+      "forge": {
+        "name": "La Forge",
+        "lede": "Vous choisissez deux univers ; la Forge en tire un visual novel. Le modèle de langage écrit le scénario, FLUX.1-schnell dessine les images, XTTS-v2 prête les voix. Les fusions que vous publiez vont dans le Théâtre, visible par tout le monde.",
+        "you": "choisissez deux œuvres, puis publiez ou non",
+        "machine": "écrit, dessine, fait parler",
+        "runs": "le GPU du site : langage, image et voix",
+        "costs": "un compte et des Berrix"
+      },
+      "title": "Comment marchent les jeux, sans jargon.",
+      "intro": "Trois jeux font appel à l’IA du site. Voici ce qu’ils font vraiment, ce que ça coûte, et ce qui n’est pas encore branché.",
+      "others": {
+        "heading": "Les autres jeux",
+        "body": "Blindtest, emojis, duels, défi du jour, Code Manga, Undercover : de la logique et le catalogue, sans IA. Ils sont gratuits, et la plupart se jouent sans compte."
+      },
+      "unwired": {
+        "heading": "Ce qui n’est pas encore branché",
+        "rl": "Un agent par apprentissage par renforcement pour Akinetix existe dans le code, mais il n’est relié à rien : le mode « Expert » joue avec le moteur classique.",
+        "z3": "Le solveur Z3 n’est pas installé sur le serveur : le Paradoxe se prouve par comparaison simple.",
+        "index": "La recherche sémantique sur les textes n’a pas d’index en production ; seules les images et les couvertures en ont un."
+      },
+      "links": {
+        "lead": "Pour jouer :",
+        "hub": "le hub des jeux",
+        "mid": " ; pour ce que l’IA mesure d’elle-même :",
+        "transparency": "la page Transparence"
+      }
     }
   }
 }

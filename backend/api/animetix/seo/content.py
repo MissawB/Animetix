@@ -286,6 +286,27 @@ PAGE_CONTENT: dict[str, list[Recipe]] = {
         },
         {"paragraphs": ["dev.portal.key_warning"]},
     ],
+    "/guide/archetypes/": [
+        {"paragraphs": ["guide.games.title", "guide.games.intro"]},
+        {"paragraphs": ["guide.games.akinetix.lede"]},
+        {
+            "heading": "guide.games.paradox.name",
+            "paragraphs": ["guide.games.paradox.lede"],
+        },
+        {"heading": "guide.games.forge.name", "paragraphs": ["guide.games.forge.lede"]},
+        {
+            "heading": "guide.games.others.heading",
+            "paragraphs": ["guide.games.others.body"],
+        },
+        {
+            "heading": "guide.games.unwired.heading",
+            "paragraphs": [
+                "guide.games.unwired.rl",
+                "guide.games.unwired.z3",
+                "guide.games.unwired.index",
+            ],
+        },
+    ],
     "/social/open-data/": [
         {
             "paragraphs": [

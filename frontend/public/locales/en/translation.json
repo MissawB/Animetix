@@ -1480,7 +1480,8 @@
         }
       },
       "tagline": "Challenge the algorithms and earn rank points in the Animetix multiverse.",
-      "view_leaderboard": "VIEW THE LEADERBOARD"
+      "view_leaderboard": "VIEW THE LEADERBOARD",
+      "how_it_works": "How do the games work?"
     },
     "paradox": {
       "auth_required": "LOGIN REQUIRED",
@@ -3651,8 +3652,8 @@
       "description": "One summary per foundational paper: the original idea first, then what it actually does once it is wired into the product itself."
     },
     "/guide/archetypes/": {
-      "title": "Guide to neuro-symbolic AI — Animetix",
-      "description": "How Animetix reads your taste: metadata ingestion, hybrid SQL, graph and vector storage, then retrieval. The cognitive cycle, step by step."
+      "title": "How the games work — Animetix",
+      "description": "Akinetix, the Paradox, the Forge: what you do, what the machine does, what it runs on and what it costs — and what is not wired up yet."
     },
     "/developer/": {
       "title": "Developer portal and REST API — Animetix",
@@ -3704,6 +3705,57 @@
       "yes": "Yes",
       "no": "No",
       "thanks": "Thanks, noted."
+    }
+  },
+  "guide": {
+    "games": {
+      "terms": {
+        "you": "You",
+        "machine": "The machine",
+        "runs": "Runs on",
+        "costs": "Costs"
+      },
+      "akinetix": {
+        "lede": "You think of a work or a character; the machine asks one question at a time and ends up naming it. There is no language model in there: at each turn it picks, among the catalogue’s attributes, the question that most reduces the uncertainty over the remaining candidates — the information gain. Expert mode runs the same engine.",
+        "you": "answer yes, no or I don’t know",
+        "machine": "rules out candidates and picks the question that splits them best",
+        "runs": "the server’s CPU, no language model",
+        "costs": "nothing, no account needed"
+      },
+      "paradox": {
+        "name": "The Paradox",
+        "lede": "Three works, one odd one out. The language model first extracts true / false properties for each; a logic step looks for the one that differs from the other two on a property; the model then writes the explanation. When the Z3 formal solver is installed, it does the proof; otherwise a simple comparison, which is enough for three works.",
+        "you": "point at the odd one out, then read the proof",
+        "machine": "extracts facts, isolates the difference, explains it",
+        "runs": "the site’s model on its GPU, plus the logic",
+        "costs": "an account and Berrix"
+      },
+      "forge": {
+        "name": "The Forge",
+        "lede": "You pick two universes; the Forge turns them into a visual novel. The language model writes the script, FLUX.1-schnell draws the images, XTTS-v2 lends the voices. The fusions you publish go to the Theater, visible to everyone.",
+        "you": "pick two works, then publish or not",
+        "machine": "writes, draws, gives voice",
+        "runs": "the site’s GPU: language, image and voice",
+        "costs": "an account and Berrix"
+      },
+      "title": "How the games work, without jargon.",
+      "intro": "Three games use the site’s AI. Here is what they really do, what it costs, and what is not wired up yet.",
+      "others": {
+        "heading": "The other games",
+        "body": "Blindtest, emojis, duels, daily challenge, Code Manga, Undercover: logic and the catalogue, no AI. They are free, and most play without an account."
+      },
+      "unwired": {
+        "heading": "What is not wired up yet",
+        "rl": "A reinforcement-learning agent for Akinetix exists in the code, but it is connected to nothing: “Expert” mode plays with the classic engine.",
+        "z3": "The Z3 solver is not installed on the server: the Paradox is proven by simple comparison.",
+        "index": "Semantic search over text has no index in production; only images and covers have one."
+      },
+      "links": {
+        "lead": "To play:",
+        "hub": "the games hub",
+        "mid": "; for what the AI measures about itself:",
+        "transparency": "the Transparency page"
+      }
     }
   }
 }
