@@ -301,6 +301,10 @@ class SketchixConsumer(BaseConsumer):
                     {"user": "système", "text": HARDCORE_FALLBACK_TEXT}
                 )
                 room["messages"] = room["messages"][-100:]
+        # Le chrono part quand le sujet est PRÊT : le `t` reçu par `receive`
+        # précède le tirage et le durcissement (téléchargement jusqu'à 15 s +
+        # PIL), et une manche datée d'avant serait déjà entamée.
+        t = now()
         room["round"] = sr.new_round(index, subject, t, settings["round_seconds"])
         room["state"] = "drawing"
         self._arm_wake(room["round"]["ends_at"])

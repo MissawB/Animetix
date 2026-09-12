@@ -365,6 +365,28 @@ async def test_hardcore_fallback_when_bytes_are_not_an_image(
     assert store[sr.room_key("ABC")]["messages"][-1]["text"] == SYSTEM_FALLBACK
 
 
+async def test_hardcore_latency_does_not_shorten_the_drawing_window(
+    store, clock, catalog, mocker
+):
+    """Le téléchargement + PIL peuvent prendre des secondes : la manche part
+    à l'instant où le sujet est PRÊT, pas à celui où `start_round` a été
+    reçu — sinon `ends_at` serait déjà entamé."""
+
+    def slow_fetch(url):
+        clock["t"] += 10.0  # 10 s de latence de durcissement
+        return _jpeg_bytes()
+
+    mocker.patch.object(sx, "fetch_bytes", side_effect=slow_fetch)
+    room = _room()
+    room["settings"]["hardcore"] = True
+    store[sr.room_key("ABC")] = room
+    await _consumer().receive(json.dumps({"action": "start_round"}))
+    rnd = store[sr.room_key("ABC")]["round"]
+    assert rnd["started_at"] == 1010.0
+    assert rnd["ends_at"] == 1010.0 + 60
+    sx.SketchixConsumer._wake_at.assert_called_once_with(1070.0)
+
+
 async def test_hardcore_off_never_touches_the_network(store, clock, catalog, mocker):
     fetch = mocker.patch.object(sx, "fetch_bytes", side_effect=AssertionError)
     store[sr.room_key("ABC")] = _room()
