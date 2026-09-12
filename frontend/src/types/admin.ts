@@ -55,8 +55,16 @@ export interface ModelBenchmark {
 export interface TransparencyData {
   global_metrics: TransparencyMetrics;
   evolution_timeline: Array<{ date: string; accuracy: number }>;
+  // Nombre d'évaluations sur la fenêtre, seuil sous lequel aucun taux n'est
+  // publié, et largeur de la fenêtre : la page les affiche tels quels.
+  recent_evals?: number;
+  min_eval_sample?: number;
+  window_days?: number;
   sota_benchmarks: ModelBenchmark[];
-  embedding_drift: Record<string, { status: string; p_value?: number; sample_size?: number }>;
+  embedding_drift: Record<
+    string,
+    { status: string; p_value?: number; sample_size?: number; message?: string }
+  >;
   ethics_score: number | null;
   model_uptime: number | null;
   ethics_audit?: {

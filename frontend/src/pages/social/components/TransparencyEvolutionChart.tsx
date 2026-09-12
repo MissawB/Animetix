@@ -15,7 +15,7 @@ export const TransparencyEvolutionChart: React.FC<{
   const ink = useThemeInk(chartRef);
   return (
     <LabPanel
-      title={t('social.transparency.evolution_title', 'Évolution du Modèle Expert')}
+      title={t('social.transparency.evolution_title', 'Précision des réponses, mois par mois')}
       corner={
         <span className="flex items-center gap-1.5">
           <TrendingUp className="h-3.5 w-3.5" aria-hidden="true" /> Metric: Semantic Accuracy
@@ -67,7 +67,10 @@ export const TransparencyEvolutionChart: React.FC<{
           <div className="flex h-full flex-col items-center justify-center text-center text-surface-muted">
             <TrendingUp className="mb-4 h-12 w-12 opacity-40" aria-hidden="true" />
             <p className="text-xs font-black uppercase tracking-widest">
-              {t('social.transparency.not_enough_data', "Pas encore assez de données d'évaluation")}
+              {t(
+                'social.transparency.not_enough_data',
+                'Pas encore assez d’évaluations pour tracer une courbe',
+              )}
             </p>
             <p className="mt-1 text-[10px] font-bold uppercase tracking-widest text-surface-muted">
               {t(

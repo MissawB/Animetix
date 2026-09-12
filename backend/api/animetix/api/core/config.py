@@ -1,6 +1,7 @@
 """Public app config (incl. maintenance mode) and the transparency report."""
 
 from animetix_project.logging_config import get_logger
+from core.utils.local_models import LLM_OLLAMA_MODEL
 from dependency_injector.wiring import Provide, inject
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import ensure_csrf_cookie
@@ -14,9 +15,11 @@ from ...containers import Container
 
 logger = get_logger("animetix.api")
 
-# Version publiée du modèle « Champion » (libellé déclaré : aucun registre de
-# version n'est persisté en base — c'est la seule source configurable).
-AI_MODEL_VERSION = "Animetix-Champion-v2.4"
+# Le modèle publié est celui qui est SERVI : le tag Ollama que le brain charge
+# (`LLM_MODEL_NAME`, cf. `core/utils/local_models.py`). L'ancien libellé
+# « Animetix-Champion-v2.4 » était déclaré à la main et ne correspondait à rien
+# — la page de transparence l'affichait comme une version, sans registre.
+AI_MODEL_VERSION = LLM_OLLAMA_MODEL
 
 # Les taux (hallucination, conformité, fiabilité) sont calculés sur une fenêtre
 # glissante et masqués sous un seuil d'échantillon : sur trop peu d'évaluations,
@@ -226,6 +229,12 @@ class TransparencyDataView(APIView):
                     "uptime": model_reliability,
                 },
                 "model_uptime": model_reliability,
+                # Pour que le front dise « 3 réponses évaluées sur 30 jours,
+                # moins de 20 : pas de taux publié » avec les vrais nombres,
+                # au lieu de coder le seuil en dur des deux côtés.
+                "recent_evals": recent_total,
+                "min_eval_sample": MIN_EVAL_SAMPLE,
+                "window_days": TRANSPARENCY_WINDOW_DAYS,
                 "evolution_timeline": timeline,
                 "sota_benchmarks": sota_benchmarks,
                 "embedding_drift": embedding_drift,

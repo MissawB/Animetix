@@ -295,27 +295,23 @@ PAGE_CONTENT: dict[str, list[Recipe]] = {
         },
     ],
     "/social/transparency/": [
-        {"paragraphs": ["social.transparency.subtitle"]},
+        {"paragraphs": ["social.transparency.title", "social.transparency.intro"]},
         {
-            "heading": "social.transparency.vs_title_1",
+            "heading": "social.transparency.model.heading",
             "paragraphs": [
-                "social.transparency.vs_subtitle",
-                "social.transparency.vs_footnote",
+                "social.transparency.model.p1",
+                "social.transparency.model.p2",
+                "social.transparency.model.p3",
             ],
         },
         {
-            "heading": "social.transparency.ethics_title",
-            "items": [
-                ["social.transparency.ethics_1"],
-                ["social.transparency.ethics_2"],
-                ["social.transparency.ethics_3"],
+            "heading": "social.transparency.removed.heading",
+            "paragraphs": [
+                "social.transparency.removed.safety",
+                "social.transparency.removed.benchmarks",
+                "social.transparency.removed.ethics",
             ],
         },
-        {
-            "heading": "social.transparency.cta_title",
-            "paragraphs": ["social.transparency.cta_desc"],
-        },
-        {"paragraphs": ["social.transparency.audit_footnote"]},
     ],
     "/social/neuro-memory/": [
         {"paragraphs": ["social.neuro.subtitle", "social.neuro.trust_desc"]},

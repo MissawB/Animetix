@@ -3239,6 +3239,59 @@
       "empty_title": "Nothing new",
       "empty_hint": "Unlocked achievements, incoming duels and community replies will land here.",
       "empty_cta": "Start a game"
+    },
+    "transparency": {
+      "drift": {
+        "healthy": "stable",
+        "alert": "drift detected",
+        "error": "index empty or unreachable",
+        "unknown": "no reference point",
+        "anime": "anime",
+        "manga": "manga",
+        "character": "characters"
+      },
+      "rows": {
+        "model": "Model served",
+        "nodes": "Entries indexed for search",
+        "feedback": "Feedback on AI answers",
+        "feedback_value": "{{n}} received, {{pct}}% positive",
+        "feedback_none": "none so far",
+        "evals": "Answers evaluated",
+        "evals_value": "{{n}} over {{days}} days, {{pct}}% hallucinations detected",
+        "evals_few": "{{n}} over {{days}} days, fewer than {{min}}: no rate published",
+        "drift": "Index drift — {{name}}",
+        "last_eval": "Last evaluation",
+        "last_eval_none": "none"
+      },
+      "title": "What we measure, and what we do not measure yet.",
+      "intro": "This page says what the site knows about its AI: the model that runs, what is measured, and what is not. The numbers come from the database when you load the page; the blanks are written out in full.",
+      "model": {
+        "heading": "The model",
+        "p1": "The games and workshops that use AI run on a single model, hosted on one of the site’s GPUs: Qwen 3.8, 27 billion parameters, tuned by the author on anime and manga questions. The adapter is public:",
+        "p2": "Measured on 9 September 2026 on 77 hand-written questions: the tuned model recalls fewer facts than the base model (0.34 vs 0.47). On a test set drawn from the same data as the training, it is the reverse (0.43 vs 0.33). What it reliably gains is form: answers of 194 characters on average instead of 725, with no lists or bold.",
+        "p3": "It does not learn from your games: nothing is retrained continuously. The feedback you leave on its answers is counted below, and that is all it does for now."
+      },
+      "register": {
+        "heading": "The record",
+        "loading": "Reading…",
+        "error": "The record could not be loaded. Reload the page.",
+        "caption": "Record of the site’s AI measurements"
+      },
+      "removed": {
+        "heading": "What is no longer shown, and why",
+        "safety": "A “safety compliance” rate. It divided guardrail blocks by an unrelated number of evaluations, and was 100% by construction. It will return when actually moderated traffic is counted.",
+        "benchmarks": "A head-to-head with models of several hundred billion parameters on general leaderboards. Nothing was measured here, and the numbers attributed to our model were made up.",
+        "ethics": "A composite “ethics score”. Its parts are not measured; an average of blanks is not a score."
+      },
+      "links": {
+        "lead": "To go and see for yourself:",
+        "open_data": "the datasets",
+        "papers": "the research papers",
+        "and": ", and ",
+        "privacy": "what the site keeps about you"
+      },
+      "evolution_title": "Answer accuracy, month by month",
+      "not_enough_data": "Not enough evaluations yet to draw a curve"
     }
   },
   "social.dashboard.clubs_desc": "Active communities.",
@@ -3540,8 +3593,8 @@
       "description": "Every puzzle cracked and every winning streak leaves a mark. The grimoire lines up the achievements already unlocked and the ones still waiting."
     },
     "/social/transparency/": {
-      "title": "AI transparency, the model's numbers — Animetix",
-      "description": "Your feedback trains the model through DPO. This page publishes the result: satisfaction, embedding drift, and a face-off with open source LLMs."
+      "title": "Transparency: what the site’s AI measures — Animetix",
+      "description": "The model that runs, what is measured (indexed entries, feedback, evaluations, drift) and what is not measured yet, written out in full."
     },
     "/social/open-data/": {
       "title": "Open Data, the public datasets — Animetix",

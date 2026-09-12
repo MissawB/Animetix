@@ -3239,6 +3239,59 @@
       "empty_title": "Rien de nouveau",
       "empty_hint": "Succès débloqués, défis reçus et réponses de la communauté arriveront ici.",
       "empty_cta": "Lancer une partie"
+    },
+    "transparency": {
+      "drift": {
+        "healthy": "stable",
+        "alert": "dérive détectée",
+        "error": "index vide ou injoignable",
+        "unknown": "pas de point de référence",
+        "anime": "animes",
+        "manga": "mangas",
+        "character": "personnages"
+      },
+      "rows": {
+        "model": "Modèle servi",
+        "nodes": "Fiches indexées pour la recherche",
+        "feedback": "Retours sur les réponses de l’IA",
+        "feedback_value": "{{n}} reçus, {{pct}} % positifs",
+        "feedback_none": "aucun pour l’instant",
+        "evals": "Réponses évaluées",
+        "evals_value": "{{n}} sur {{days}} jours, {{pct}} % d’hallucinations détectées",
+        "evals_few": "{{n}} sur {{days}} jours, moins de {{min}} : pas de taux publié",
+        "drift": "Dérive de l’index — {{name}}",
+        "last_eval": "Dernière évaluation",
+        "last_eval_none": "aucune"
+      },
+      "title": "Ce qu’on mesure, et ce qu’on ne mesure pas encore.",
+      "intro": "Cette page dit ce que le site sait de son IA : le modèle qui tourne, ce qui est mesuré, et ce qui ne l’est pas. Les chiffres viennent de la base au moment où vous chargez la page ; les blancs sont écrits en toutes lettres.",
+      "model": {
+        "heading": "Le modèle",
+        "p1": "Les jeux et les ateliers qui font appel à l’IA tournent sur un seul modèle, hébergé sur un GPU du site : Qwen 3.8, 27 milliards de paramètres, ajusté par l’auteur sur des questions d’anime et de manga. L’adaptateur est public :",
+        "p2": "Mesuré le 9 septembre 2026 sur 77 questions écrites à la main : le modèle ajusté rappelle moins de faits que le modèle de base (0,34 contre 0,47). Sur un jeu de test tiré des mêmes données que l’entraînement, c’est l’inverse (0,43 contre 0,33). Ce qu’il gagne à coup sûr, c’est la forme : des réponses de 194 caractères en moyenne contre 725, sans listes ni gras.",
+        "p3": "Il n’apprend pas de vos parties : rien n’est réentraîné en continu. Les retours que vous laissez sur ses réponses sont comptés ci-dessous, et c’est tout ce qu’ils font pour l’instant."
+      },
+      "register": {
+        "heading": "Le relevé",
+        "loading": "Relevé en cours…",
+        "error": "Le relevé n’a pas pu être chargé. Rechargez la page.",
+        "caption": "Relevé des mesures de l’IA du site"
+      },
+      "removed": {
+        "heading": "Ce qui n’est plus affiché, et pourquoi",
+        "safety": "Un taux de « conformité sécurité ». Il divisait des blocages du garde-fou par un nombre d’évaluations sans rapport, et valait 100 % par construction. Il reviendra quand le trafic réellement modéré sera compté.",
+        "benchmarks": "Un face-à-face avec des modèles de plusieurs centaines de milliards de paramètres sur des classements généralistes. Rien n’y était mesuré ici, et les chiffres attribués à notre modèle étaient inventés.",
+        "ethics": "Un « score éthique » composite. Ses parties ne sont pas mesurées ; une moyenne de blancs n’est pas un score."
+      },
+      "links": {
+        "lead": "Pour aller voir soi-même :",
+        "open_data": "les jeux de données",
+        "papers": "les papiers de recherche",
+        "and": ", et ",
+        "privacy": "ce que le site garde de vous"
+      },
+      "evolution_title": "Précision des réponses, mois par mois",
+      "not_enough_data": "Pas encore assez d’évaluations pour tracer une courbe"
     }
   },
   "social.dashboard.clubs_desc": "Communautés actives.",
@@ -3540,8 +3593,8 @@
       "description": "Chaque énigme résolue, chaque série de victoires laisse une trace. Le grimoire aligne les hauts faits déjà débloqués et ceux qui attendent encore."
     },
     "/social/transparency/": {
-      "title": "Transparence IA, les mesures du modèle — Animetix",
-      "description": "Vos retours entraînent le modèle par DPO. Cette page publie ce que ça donne : satisfaction, dérive des vecteurs, face-à-face avec les LLM ouverts."
+      "title": "Transparence : ce que l’IA du site mesure — Animetix",
+      "description": "Le modèle qui tourne, ce qu’on mesure (fiches indexées, retours, évaluations, dérive) et ce qu’on ne mesure pas encore, écrit en toutes lettres."
     },
     "/social/open-data/": {
       "title": "Open Data, les jeux de données publics — Animetix",
