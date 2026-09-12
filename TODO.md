@@ -29,6 +29,30 @@
 
 ## 🟠 Élevés
 
+### Refonte des pages — tour du 2026-09-12 _(après la famille institutionnelle : À propos, Confidentialité, Contact, Support, Transparence, Open Data, Maintenance, Guide des jeux)_
+
+Méthode : les 125 pages passées au crible (jargon « Nexus / Protocole », couleurs en dur, polices injectées, étiquettes en capitales, kit de cartes, `LabKit`), puis pondérées par ce qui compte — entrée de la nav, page publique, contradiction avec ce que les pages refaites affirment. Grammaire à reprendre : celle des huit pages faites (tampon kanji, titre-phrase, registre à pointillés, tokens seuls, blancs écrits en toutes lettres) ; **vérifier ce que l'API renvoie en prod avant d'écrire un chiffre**, comme pour Transparence.
+
+**Premier cercle — entrées principales, ou contradictions avec ce qu'on vient d'écrire**
+
+- [ ] **Tarifs `/pricing/`** — 19 couleurs de palette en dur, 6 hex, « Boost Cyber-Nexus », « Recharge Quota », « Financement participatif (Dons) »… et **aucun paiement derrière** : pas de Stripe, tout est « GRATUIT », le « don » débloque un badge sans rien encaisser. Elle contredit frontalement « Rien n'est à vendre » d'À propos et de la Confidentialité, et elle est dans le sitemap sous l'œil d'AdSense. **La plus pressée** : la réécrire comme ce qu'elle est (Berrix, quotas, soutien), ou la retirer. Vérifier d'abord ce que `api/billing.py` fait réellement.
+- [ ] **Recherche `/search/`** (`search/UniversalSearchHubPage.tsx`) — entrée « Explorer » de la nav ; 8 « Nexus », 14 étiquettes capitales, 8 cartes, hex en dur. Page de tous les jours.
+- [ ] **Communauté `/social/dashboard/`** (`social/SocialDashboard.tsx`) — entrée « Ensemble » ; `LabKit` « Nexus Social », 12 « Nexus », cartes « Archetype Nexus », « AI Debate Arena ».
+- [ ] **Fiches personnage / artiste** (`media/CharacterDetailPage.tsx`, `media/StaffDetailPage.tsx`) — des milliers de pages publiques indexées ; « Nexus » ×4, palette en dur, pastilles « PERSONNAGES » / « CRÉATIF ». Une grammaire commune avec les fiches d'œuvres compte plus que tout ici.
+- [ ] **Nexus Pro `/social/nexus/`** (`social/ArchetypeNexusPage.tsx`, lié depuis le footer) — 13 « Nexus », `LabKit` ; elle promet un « archétype » calculé sur vos parties — à vérifier contre les données avant d'écrire quoi que ce soit.
+
+**Deuxième cercle — même kit, moins exposées**
+
+- [ ] **Akinetix `/akinetix/`** (`games/AkinetixPage.tsx`) — le jeu le plus joué, 11 hex en dur, 14 étiquettes capitales.
+- [ ] **Neuro-Memory `/social/neuro-memory/`** — « Cognitive Privacy Protocol », « Trust center », 7 jargons.
+- [ ] **Clubs** (`social/ClubDiscoveryPage.tsx`), **Fil communautaire** (`social/CommunityFeedPage.tsx`, « Nexus Communautaire »), **Expert Nexus** `/search/expert-nexus/`.
+- [ ] **Labs à jargon lourd** — Multiverse Studio (9 « Nexus »), Neural Diagnostics (12 jargons), Liquid Neural Networks (9) : à traiter par le `LabKit` lui-même (`labs/components/shared/LabKit.tsx`, le `LabHeader` « Hub de … » est la source commune) plutôt qu'une page à la fois.
+
+**Hors périmètre pour l'instant — admin et dev**
+
+- [ ] SOTA Benchmark, DSPy, Graph Debugger, MLOps, Observability, Developer Portal : les scores les plus élevés de l'audit, mais réservés au propriétaire. À noter seulement : `admin/SOTABenchmarkPage.tsx` affiche encore la liste 2024 (GPT-4o, Claude 3.5 Sonnet, Llama 3.1) que Transparence vient d'abandonner.
+
+
 - [x] **La garde d'URL du front était ROUGE sur `main` : `socialService.ts` appelle `/api/v1/profiles/usage/`, qu'aucune route ne servait — VUE CONSTRUITE le 2026-09-12** _(vu le 2026-09-12 en fusionnant la branche des labos ; l'appel vient de `890fdee0`, « changer son pseudo depuis la page profil », pas de la branche)_
   - **Le fait** : `tests/api/test_frontend_service_urls_resolve.py::test_chaque_URL_de_service_mene_quelque_part[…socialService.ts::/api/v1/profiles/usage/]` échoue — `Resolver404`. Le routeur connaît `profiles/me/`, `profiles/avatar/`, `profiles/generate_api_key/`, `profiles/refill_quota/`… mais pas `usage/`. Depuis le navigateur c'est un 404 sur la page qui l'appelle.
   - **✅ La cause, corrigée à la lecture de l'histoire** : l'appel date de `05205006` (juin), pas de `890fdee0` comme écrit plus haut ; **aucune vue `usage` n'a jamais existé**. La garde était verte parce que `ProfileViewSet` avait une route de détail : `profiles/usage/` résolvait dessus, « usage » pris pour un identifiant (404 en vrai à l'écran). `987dbe84` (« le profil public ne livre plus e-mail, solde, clé API ») a fermé le détail, et la garde a enfin dit vrai. La page `/auth/usage/`, liée depuis les réglages du compte, n'a **jamais** rien affiché.
