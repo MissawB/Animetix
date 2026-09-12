@@ -1,208 +1,347 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { UserMinus } from 'lucide-react';
-import { useSocialDashboard } from '../../features/social/hooks/useSocialDashboard';
 import { useTranslation } from 'react-i18next';
-import { CardSkeleton } from '../../components/ui/Skeleton';
-import { Friendship } from '../../types';
-import { LabPage, LabHeader, LabPanel } from '../labs/components/shared/LabKit';
+import { useMutation } from '@tanstack/react-query';
+import { AnimatedPage } from '../../components/ui/AnimatedPage';
+import { useAuthStore } from '../../store/authStore';
+import { useSocialDashboard } from '../../features/social/hooks/useSocialDashboard';
+import { socialService } from '../../features/social/services/socialService';
+import type { Friendship, User } from '../../types';
 
-/** Sceaux et encres des modules du nexus — repris des pages déjà encrées. */
-interface NexusLink {
-  title: string;
-  desc: string;
-  glyph: string;
-  ink: string;
-  to: string;
-}
+/**
+ * Ensemble — la page du groupe (会) : les gens, puis les endroits où l'on se
+ * retrouve.
+ *
+ * Elle remplace trois pages qui affichaient les mêmes abonnements / abonnés
+ * avec le même hook : `/social/dashboard/` (cinq cartes « Nexus Cognitive
+ * Suite »), `/social/hub/` (« HUB SOCIAL », public dans le sitemap alors qu'il
+ * faut un compte, avec la recherche d'un pseudo) et `/social/friends/`
+ * (« MON RÉSEAU »). Les deux dernières répondent 410. La recherche d'un pseudo
+ * vit ici ; les destinations listées sont celles qui existent vraiment.
+ */
 
-/** Carte-lien papier du nexus : même langage de sceau que le hub labs
- *  (kanji encré à la couleur du module, filigrane discret, survol en or). */
-const NexusLinkCard: React.FC<NexusLink> = ({ title, desc, glyph, ink, to }) => (
-  <Link to={to} className="group block h-full no-underline">
-    <article className="relative h-full overflow-hidden rounded-2xl border border-surface-text/10 bg-surface-card p-6 transition-all duration-300 group-hover:-translate-y-1 group-hover:border-warning-ink/60">
-      <span
-        aria-hidden
-        className="pointer-events-none absolute -bottom-5 -right-2 select-none text-[5.5rem] font-black leading-none text-surface-text/[0.045] transition-colors duration-500 group-hover:text-warning-ink/[0.08]"
-      >
-        {glyph}
-      </span>
-      <span
-        className="select-none text-2xl font-bold leading-none"
-        style={{ color: ink }}
-        aria-hidden
-      >
-        {glyph}
-      </span>
-      <h4 className="font-manga mt-6 text-lg font-black uppercase italic tracking-tight text-surface-text">
-        {title}
-      </h4>
-      <p className="mt-2 text-xs leading-relaxed text-surface-muted">{desc}</p>
-    </article>
-  </Link>
-);
+const prose = 'text-[17px] leading-[1.65] text-surface-text max-w-[62ch]';
+const sectionTitle =
+  'font-manga font-black italic uppercase tracking-tight text-xl md:text-2xl text-surface-text';
+const inlineLink = 'text-accent-ink underline underline-offset-4 decoration-1';
+const primaryButton =
+  'inline-flex items-center justify-center rounded-[2px] bg-shu px-5 py-2.5 font-manga text-sm font-black uppercase italic text-on-accent hover:bg-shu-bright focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-ink disabled:cursor-not-allowed disabled:opacity-50';
+const wordButton =
+  'text-accent-ink underline underline-offset-4 decoration-1 hover:text-surface-text disabled:cursor-not-allowed disabled:opacity-50';
+const field =
+  'w-full border-0 border-b-[3px] border-surface-text bg-transparent px-1 py-2 text-[17px] text-surface-text placeholder:text-surface-muted focus:border-accent-ink focus:outline-none';
+
+type Found = User & { is_following: boolean };
 
 const SocialDashboard: React.FC = () => {
   const { t } = useTranslation();
-  const { data, isLoading, isError, toggleFollow } = useSocialDashboard();
+  const user = useAuthStore((s) => s.user);
+  const { data, isLoading, isError, toggleFollow } = useSocialDashboard({ enabled: Boolean(user) });
 
-  if (isLoading)
-    return (
-      <div className="min-h-screen w-full bg-surface-bg pt-20">
-        <div className="mx-auto max-w-7xl space-y-12 px-4 py-12 sm:px-6">
-          <div className="grid grid-cols-1 gap-8 md:grid-cols-4">
-            <CardSkeleton />
-            <CardSkeleton />
-            <CardSkeleton />
-            <CardSkeleton />
-          </div>
-          <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
-            <CardSkeleton />
-            <CardSkeleton />
-          </div>
-        </div>
-      </div>
-    );
+  const [query, setQuery] = useState('');
+  const [found, setFound] = useState<Found[] | null>(null);
+  const search = useMutation({
+    mutationFn: (q: string) => socialService.searchUsers(q),
+    onSuccess: (results) => setFound(results),
+  });
 
-  if (isError || !data)
-    return (
-      <div className="flex min-h-screen w-full items-center justify-center bg-surface-bg text-center">
-        <p className="font-manga text-2xl font-black uppercase italic text-accent-ink">
-          {t('common.error')}
-        </p>
-      </div>
-    );
+  const follow = (id: number) => {
+    toggleFollow(id, {
+      onSuccess: () =>
+        setFound((prev) =>
+          prev
+            ? prev.map((u) => (u.id === id ? { ...u, is_following: !u.is_following } : u))
+            : prev,
+        ),
+    });
+  };
+
+  const followingIds = new Set((data?.following ?? []).map((f) => f.to_user));
+
+  const places: { to: string; name: string; what: string }[] = [
+    {
+      to: '/leaderboard/',
+      name: t('social.together.places.leaderboard', 'Le classement'),
+      what: t(
+        'social.together.places.leaderboard_what',
+        'les meilleurs scores, tous jeux confondus',
+      ),
+    },
+    {
+      to: '/clubs/',
+      name: t('social.together.places.clubs', 'Les clubs'),
+      what: t(
+        'social.together.places.clubs_what',
+        'une communauté autour d’un univers, à rejoindre ou à fonder',
+      ),
+    },
+    {
+      to: '/social/feed/',
+      name: t('social.together.places.feed', 'Le fil'),
+      what: t('social.together.places.feed_what', 'les créations publiées par tout le monde'),
+    },
+    {
+      to: '/achievements/',
+      name: t('social.together.places.achievements', 'Les hauts faits'),
+      what: t('social.together.places.achievements_what', 'ce que vous avez débloqué'),
+    },
+    {
+      to: '/social/collection/',
+      name: t('social.together.places.collection', 'Ma collection'),
+      what: t('social.together.places.collection_what', 'vos fusions et vos favoris'),
+    },
+    {
+      to: '/notifications/',
+      name: t('social.together.places.notifications', 'Notifications'),
+      what: t('social.together.places.notifications_what', 'ce qui vous concerne, daté'),
+    },
+  ];
+
+  const personRow = (f: Friendship, action?: React.ReactNode, note?: string) => (
+    <li
+      key={f.id}
+      className="flex items-baseline justify-between gap-4 border-b border-dotted border-surface-text/40 py-2.5"
+    >
+      <span className="min-w-0">
+        <Link
+          to={`/profile/${f.username}/`}
+          className="font-semibold text-surface-text no-underline hover:text-accent-ink"
+        >
+          {f.username}
+        </Link>
+        <span className="ml-2 text-surface-muted">
+          {t('social.together.level', 'niveau {{level}}', { level: f.level })}
+          {note ? `, ${note}` : ''}
+        </span>
+      </span>
+      {action}
+    </li>
+  );
 
   return (
-    <LabPage>
-      <LabHeader
-        glyph="絆"
-        code="Registre · Communauté"
-        title="Nexus"
-        accent="Social"
-        lede="Vos instruments cognitifs et le registre de vos liens — abonnements, abonnés, clubs."
-      />
+    <AnimatedPage>
+      <div className="min-h-[calc(100vh-64px)] bg-surface-bg text-surface-text">
+        <div className="max-w-5xl mx-auto px-6 py-14 md:py-20">
+          <header className="mb-12">
+            <div className="flex items-start gap-4">
+              <span className="explore-stamp -rotate-2 mt-2 shrink-0" aria-hidden>
+                会
+              </span>
+              <h1 className="font-manga font-black italic uppercase tracking-tighter text-4xl md:text-5xl lg:text-6xl leading-[0.95] max-w-[18ch] text-surface-text">
+                {t('social.together.title', 'Ensemble.')}
+              </h1>
+            </div>
+            <p
+              className={`mt-6 ${prose} text-lg md:text-xl leading-[1.55] text-surface-muted font-medium`}
+            >
+              {t(
+                'social.together.intro',
+                'Ceux que vous suivez, ceux qui vous suivent, et les endroits où l’on se retrouve.',
+              )}
+            </p>
+          </header>
 
-      {/* Nexus Cognitive Suite */}
-      <section className="mb-12">
-        <div className="mb-8 flex items-center gap-3">
-          <span className="h-4 w-1 flex-none bg-shu" aria-hidden />
-          <h3 className="font-manga text-sm font-black uppercase italic tracking-wide text-surface-text">
-            Nexus Cognitive Suite
-          </h3>
-          <span className="h-px flex-1 bg-surface-text/10" aria-hidden />
-        </div>
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
-          <NexusLinkCard
-            title="Archetype Nexus"
-            desc={t('social.dashboard.nexus_desc', 'Votre profil neuronal.')}
-            glyph="型"
-            ink="rgb(var(--color-info-ink))"
-            to="/social/archetype-nexus/"
-          />
-          <NexusLinkCard
-            title="AI Debate Arena"
-            desc={t('social.dashboard.debate_desc', 'Duels sémantiques.')}
-            glyph="論"
-            ink="rgb(var(--color-accent-ink))"
-            to="/social/debate-arena/"
-          />
-          <NexusLinkCard
-            title="Ma Collection"
-            desc={t('social.dashboard.collection_desc', 'Fusions & Favoris.')}
-            glyph="蔵"
-            ink="rgb(var(--color-warning-ink))"
-            to="/social/collection/"
-          />
-          <NexusLinkCard
-            title="Clubs"
-            desc={t('social.dashboard.clubs_desc', 'Communautés actives.')}
-            glyph="部"
-            ink="rgb(var(--color-text))"
-            to="/clubs/"
-          />
-          <NexusLinkCard
-            title="Neuro-Memory"
-            desc={t('social.dashboard.neuro_desc', 'Gérez votre empreinte.')}
-            glyph="憶"
-            ink="rgb(var(--color-warning-ink))"
-            to="/social/neuro-memory/"
-          />
-        </div>
-      </section>
+          <div className="space-y-14">
+            <section aria-labelledby="together-find">
+              <h2 id="together-find" className={sectionTitle}>
+                {t('social.together.find.heading', 'Trouver quelqu’un')}
+              </h2>
+              {!user ? (
+                <p className={`mt-4 ${prose}`}>
+                  <Link to="/auth/login/" className={inlineLink}>
+                    {t('social.together.login', 'Connectez-vous')}
+                  </Link>{' '}
+                  {t(
+                    'social.together.find.login_end',
+                    'pour chercher un pseudo et suivre quelqu’un.',
+                  )}
+                </p>
+              ) : (
+                <>
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      if (query.trim().length >= 2) search.mutate(query.trim());
+                    }}
+                    className="mt-4 flex max-w-xl flex-col gap-3 sm:flex-row sm:items-end"
+                  >
+                    <label id="together-query-label" htmlFor="together-query" className="sr-only">
+                      {t('social.together.find.label', 'Pseudo')}
+                    </label>
+                    <input
+                      id="together-query"
+                      aria-labelledby="together-query-label"
+                      type="search"
+                      value={query}
+                      onChange={(e) => setQuery(e.target.value)}
+                      placeholder={t('social.together.find.placeholder', 'Un pseudo…')}
+                      className={field}
+                    />
+                    <button type="submit" className={primaryButton} disabled={search.isPending}>
+                      {t('social.together.find.cta', 'Chercher')}
+                    </button>
+                  </form>
+                  {search.isError && (
+                    <p className={`mt-4 ${prose}`} role="alert">
+                      {t('social.together.find.error', 'La recherche a échoué. Réessayez.')}
+                    </p>
+                  )}
+                  {found && found.length === 0 && (
+                    <p className={`mt-4 ${prose} text-surface-muted`}>
+                      {t('social.together.find.none', 'Personne à ce pseudo.')}
+                    </p>
+                  )}
+                  {found && found.length > 0 && (
+                    <ul className="mt-4 max-w-3xl border-t-2 border-surface-text text-[15px] leading-snug">
+                      {found.map((u) => (
+                        <li
+                          key={u.id}
+                          className="flex items-baseline justify-between gap-4 border-b border-dotted border-surface-text/40 py-2.5"
+                        >
+                          <span>
+                            <Link
+                              to={`/profile/${u.username}/`}
+                              className="font-semibold text-surface-text no-underline hover:text-accent-ink"
+                            >
+                              {u.username}
+                            </Link>
+                            {u.level != null && (
+                              <span className="ml-2 text-surface-muted">
+                                {t('social.together.level', 'niveau {{level}}', { level: u.level })}
+                              </span>
+                            )}
+                          </span>
+                          <button type="button" className={wordButton} onClick={() => follow(u.id)}>
+                            {u.is_following
+                              ? t('social.together.unfollow', 'Ne plus suivre')
+                              : t('social.together.follow', 'Suivre')}
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </>
+              )}
+            </section>
 
-      <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
-        {/* Abonnements */}
-        <LabPanel title={t('social.dashboard.following_title')}>
-          <div className="space-y-4">
-            {data.following.map((f: Friendship) => (
-              <div
-                key={f.id}
-                className="flex items-center justify-between gap-4 rounded-2xl border border-surface-text/10 bg-surface-bg p-4 transition-colors hover:border-warning-ink/40"
-              >
-                <Link
-                  to={`/profile/${f.username}/`}
-                  className="flex min-w-0 items-center gap-4 no-underline"
-                >
-                  <span className="flex h-11 w-11 flex-none items-center justify-center rounded-full bg-[#FDB913] font-black italic text-on-accent">
-                    {f.username[0].toUpperCase()}
-                  </span>
-                  <span className="min-w-0">
-                    <span className="block truncate text-sm font-bold text-surface-text">
-                      {f.username}
-                    </span>
-                    <span className="block text-[10px] font-black uppercase tracking-widest text-surface-muted">
-                      {t('social.profile.level', { level: f.level })}
-                    </span>
-                  </span>
-                </Link>
-                <button
-                  onClick={() => toggleFollow(f.to_user)}
-                  className="inline-flex flex-none cursor-pointer items-center gap-2 rounded-full border border-surface-text/15 bg-transparent px-4 py-2 text-[10px] font-black uppercase tracking-widest text-surface-muted transition-colors hover:border-shu hover:text-accent-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-warning-ink"
-                >
-                  <UserMinus className="h-3.5 w-3.5" aria-hidden="true" />{' '}
-                  {t('social.dashboard.unfollow')}
-                </button>
-              </div>
-            ))}
-            {data.following.length === 0 && (
-              <p className="py-8 text-center text-sm italic text-surface-muted">
-                {t('social.dashboard.no_following')}
-              </p>
-            )}
+            <section aria-labelledby="together-links">
+              <h2 id="together-links" className={sectionTitle}>
+                {t('social.together.links.heading', 'Vos liens')}
+              </h2>
+              {!user ? (
+                <p className={`mt-4 ${prose}`}>
+                  <Link to="/auth/login/" className={inlineLink}>
+                    {t('social.together.login', 'Connectez-vous')}
+                  </Link>{' '}
+                  {t(
+                    'social.together.links.login_end',
+                    'pour voir qui vous suivez et qui vous suit.',
+                  )}
+                </p>
+              ) : isLoading ? (
+                <p className="mt-4 text-[15px] text-surface-muted">
+                  {t('social.together.links.loading', 'Lecture de vos liens…')}
+                </p>
+              ) : isError || !data ? (
+                <p className={`mt-4 ${prose}`}>
+                  {t(
+                    'social.together.links.error',
+                    'Vos liens n’ont pas pu être lus. Rechargez la page.',
+                  )}
+                </p>
+              ) : (
+                <div className="mt-4 grid gap-10 md:grid-cols-2">
+                  <div>
+                    <h3 className="text-[15px] font-semibold">
+                      {t('social.together.links.following', 'Vous suivez ({{count}})', {
+                        count: data.following.length,
+                      })}
+                    </h3>
+                    {data.following.length === 0 ? (
+                      <p className="mt-2 text-[15px] text-surface-muted">
+                        {t(
+                          'social.together.links.no_following',
+                          'Personne encore. Cherchez un pseudo ci-dessus, ou jouez un duel.',
+                        )}
+                      </p>
+                    ) : (
+                      <ul className="mt-2 border-t-2 border-surface-text text-[15px] leading-snug">
+                        {data.following.map((f) =>
+                          personRow(
+                            f,
+                            <button
+                              type="button"
+                              className={wordButton}
+                              onClick={() => toggleFollow(f.to_user)}
+                            >
+                              {t('social.together.unfollow', 'Ne plus suivre')}
+                            </button>,
+                          ),
+                        )}
+                      </ul>
+                    )}
+                  </div>
+                  <div>
+                    <h3 className="text-[15px] font-semibold">
+                      {t('social.together.links.followers', 'Vous suivent ({{count}})', {
+                        count: data.followers.length,
+                      })}
+                    </h3>
+                    {data.followers.length === 0 ? (
+                      <p className="mt-2 text-[15px] text-surface-muted">
+                        {t('social.together.links.no_followers', 'Personne encore.')}
+                      </p>
+                    ) : (
+                      <ul className="mt-2 border-t-2 border-surface-text text-[15px] leading-snug">
+                        {data.followers.map((f) =>
+                          personRow(
+                            f,
+                            followingIds.has(f.to_user) ? undefined : (
+                              <button
+                                type="button"
+                                className={wordButton}
+                                onClick={() => toggleFollow(f.to_user)}
+                              >
+                                {t('social.together.follow_back', 'Suivre en retour')}
+                              </button>
+                            ),
+                            t('social.together.follows_you', 'vous suit'),
+                          ),
+                        )}
+                      </ul>
+                    )}
+                  </div>
+                </div>
+              )}
+            </section>
+
+            <section aria-labelledby="together-places">
+              <h2 id="together-places" className={sectionTitle}>
+                {t('social.together.places.heading', 'Où l’on se retrouve')}
+              </h2>
+              <dl className="mt-4 max-w-3xl border-t-2 border-surface-text text-[15px] leading-snug">
+                {places.map((p) => (
+                  <div
+                    key={p.to}
+                    className="border-b border-dotted border-surface-text/40 py-2.5 sm:grid sm:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] sm:gap-x-6"
+                  >
+                    <dt className="font-semibold">
+                      <Link
+                        to={p.to}
+                        className="text-surface-text no-underline hover:text-accent-ink"
+                      >
+                        {p.name}
+                      </Link>
+                    </dt>
+                    <dd className="mt-0.5 text-surface-muted sm:mt-0">{p.what}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
           </div>
-        </LabPanel>
-
-        {/* Abonnés */}
-        <LabPanel title={t('social.dashboard.followers_title')}>
-          <div className="space-y-4">
-            {data.followers.map((f: Friendship) => (
-              <div
-                key={f.id}
-                className="flex items-center gap-4 rounded-2xl border border-surface-text/10 bg-surface-bg p-4"
-              >
-                <span className="flex h-11 w-11 flex-none items-center justify-center rounded-full bg-surface-text font-black italic text-on-accent">
-                  {f.username[0].toUpperCase()}
-                </span>
-                <span className="min-w-0">
-                  <span className="block truncate text-sm font-bold text-surface-text">
-                    {f.username}
-                  </span>
-                  <span className="block text-[10px] font-black uppercase tracking-widest text-surface-muted">
-                    {t('social.profile.level', { level: f.level })}
-                  </span>
-                </span>
-              </div>
-            ))}
-            {data.followers.length === 0 && (
-              <p className="py-8 text-center text-sm italic text-surface-muted">
-                {t('social.dashboard.no_followers')}
-              </p>
-            )}
-          </div>
-        </LabPanel>
+        </div>
       </div>
-    </LabPage>
+    </AnimatedPage>
   );
 };
 

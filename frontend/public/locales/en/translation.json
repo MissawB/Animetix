@@ -3003,7 +3003,6 @@
     "exploration": "Exploration",
     "explore": "Explore",
     "forge": "Creative Labs",
-    "friends": "Friends",
     "games": "Games",
     "grimoire": "Grimoire",
     "home": "Home",
@@ -3245,14 +3244,6 @@
       "title_collection": "COLLECTION",
       "title_my": "MY"
     },
-    "dashboard": {
-      "followers_title": "My Followers",
-      "following_title": "My Following",
-      "no_followers": "No followers yet.",
-      "no_following": "You are not following anyone yet.",
-      "title": "Community Space",
-      "unfollow": "Unfollow"
-    },
     "debate": {
       "agent_anti_desc": "ANTI Agent: Provides a reasoned contradiction.",
       "agent_judge_desc": "JUDGE Agent: Synthesizes and delivers the final verdict.",
@@ -3322,21 +3313,6 @@
       "total_returns": "Total Feedback",
       "vote_instruction": "Use the vote buttons during your next interactions!",
       "your_request": "Your Request / Context"
-    },
-    "friends": {
-      "back_to_dashboard": "Back to Dashboard",
-      "followers": "Followers",
-      "followers_count": "Followers ({{count}})",
-      "following": "Subscriptions",
-      "following_count": "Subscriptions ({{count}})",
-      "level_since": "Level {{level}} • Since {{date}}",
-      "no_followers": "No followers yet.",
-      "no_followers_desc": "Play, create fusions, and climb the leaderboard to attract followers!",
-      "no_following": "You are not following anyone yet.",
-      "no_following_desc": "Explore profiles and start following other players!",
-      "subtitle": "Manage your subscriptions and followers.",
-      "title_my": "MY",
-      "title_network": "NETWORK"
     },
     "leaderboard": {
       "loading": "Loading leaderboard...",
@@ -3527,6 +3503,50 @@
         "error": "The download failed. Try again in a moment."
       },
       "adapter_lead": "The model tuned with this data is public too:"
+    },
+    "together": {
+      "title": "Together.",
+      "intro": "The people you follow, the people who follow you, and the places where everyone meets.",
+      "login": "Sign in",
+      "level": "level {{level}}",
+      "follow": "Follow",
+      "unfollow": "Unfollow",
+      "follow_back": "Follow back",
+      "follows_you": "follows you",
+      "find": {
+        "heading": "Find someone",
+        "login_end": "to look up a username and follow someone.",
+        "label": "Username",
+        "placeholder": "A username…",
+        "cta": "Search",
+        "error": "The search failed. Try again.",
+        "none": "Nobody by that name."
+      },
+      "links": {
+        "heading": "Your links",
+        "login_end": "to see who you follow and who follows you.",
+        "loading": "Reading your links…",
+        "error": "Your links could not be read. Reload the page.",
+        "following": "You follow ({{count}})",
+        "no_following": "Nobody yet. Look up a username above, or play a duel.",
+        "followers": "Follow you ({{count}})",
+        "no_followers": "Nobody yet."
+      },
+      "places": {
+        "heading": "Where everyone meets",
+        "leaderboard": "The leaderboard",
+        "leaderboard_what": "the best scores, all games combined",
+        "clubs": "The clubs",
+        "clubs_what": "a community around one universe, to join or to found",
+        "feed": "The feed",
+        "feed_what": "the creations everyone has published",
+        "achievements": "Achievements",
+        "achievements_what": "what you have unlocked",
+        "collection": "My collection",
+        "collection_what": "your fusions and your favourites",
+        "notifications": "Notifications",
+        "notifications_what": "what concerns you, dated"
+      }
     }
   },
   "social.dashboard.clubs_desc": "Active communities.",

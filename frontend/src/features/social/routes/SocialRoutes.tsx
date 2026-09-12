@@ -14,19 +14,15 @@ const ClubDashboard = lazy(() => import('../../../pages/social/ClubDashboard'));
 const ClubEventPage = lazy(() => import('../../../pages/social/ClubEventPage'));
 const AIFeedbackHistoryPage = lazy(() => import('../../../pages/social/AIFeedbackHistoryPage'));
 const OpenDataPage = lazy(() => import('../../../pages/social/OpenDataPage'));
-const SocialHubPage = lazy(() => import('../../../pages/social/SocialHubPage'));
 const ArchetypeNexusPage = lazy(() => import('../../../pages/social/ArchetypeNexusPage'));
 const AIDebateArenaPage = lazy(() => import('../../../pages/social/AIDebateArenaPage'));
 const NeuroMemoryPage = lazy(() => import('../../../pages/social/NeuroMemoryPage'));
-const FriendsPage = lazy(() => import('../../../pages/social/FriendsPage'));
 const OfflineSyncPage = lazy(() => import('../../../pages/social/OfflineSyncPage'));
 
 export const SocialRoutes = () => (
   <>
     <Route path="/social/dashboard/" element={<SocialDashboard />} />
-    <Route path="/social/friends/" element={<FriendsPage />} />
     <Route path="/social/sync/" element={<OfflineSyncPage />} />
-    <Route path="/social/hub/" element={<SocialHubPage />} />
     <Route path="/social/feed/" element={<CommunityFeedPage />} />
     <Route path="/leaderboard/" element={<LeaderboardPage />} />
     <Route path="/profile/:username/" element={<ProfilePage />} />
@@ -45,4 +41,3 @@ export const SocialRoutes = () => (
     <Route path="/clubs/:id/events/:eventId/" element={<ClubEventPage />} />
   </>
 );
-

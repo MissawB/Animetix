@@ -3003,7 +3003,6 @@
     "exploration": "Exploration",
     "explore": "Explorer",
     "forge": "Creative Labs",
-    "friends": "Amis",
     "games": "Jeux",
     "grimoire": "Grimoire",
     "home": "Accueil",
@@ -3245,14 +3244,6 @@
       "title_collection": "COLLECTION",
       "title_my": "MA"
     },
-    "dashboard": {
-      "followers_title": "Mes Abonnés",
-      "following_title": "Mes Abonnements",
-      "no_followers": "Aucun abonné pour le moment.",
-      "no_following": "Vous ne suivez personne pour le moment.",
-      "title": "Espace Communauté",
-      "unfollow": "Désabonner"
-    },
     "debate": {
       "agent_anti_desc": "Agent ANTI : Apporte une contradiction argumentée.",
       "agent_judge_desc": "Agent JUGE : Synthétise et rend le verdict final.",
@@ -3322,21 +3313,6 @@
       "total_returns": "Retours Totaux",
       "vote_instruction": "Utilisez les boutons de vote lors de vos prochaines interactions !",
       "your_request": "Votre Requête / Contexte"
-    },
-    "friends": {
-      "back_to_dashboard": "Retour au Dashboard",
-      "followers": "Abonnés",
-      "followers_count": "Abonnés ({{count}})",
-      "following": "Abonnements",
-      "following_count": "Abonnements ({{count}})",
-      "level_since": "Niveau {{level}} • Depuis {{date}}",
-      "no_followers": "Pas encore d'abonnés.",
-      "no_followers_desc": "Jouez, créez des fusions et grimpez le classement pour attirer des abonnés !",
-      "no_following": "Vous ne suivez personne pour l'instant.",
-      "no_following_desc": "Explorez les profils et commencez à suivre d'autres joueurs !",
-      "subtitle": "Gerez vos abonnements et vos abonnés.",
-      "title_my": "MON",
-      "title_network": "RÉSEAU"
     },
     "leaderboard": {
       "loading": "Chargement du classement...",
@@ -3527,6 +3503,50 @@
         "error": "Le téléchargement a échoué. Réessayez dans un instant."
       },
       "adapter_lead": "Le modèle ajusté avec ces données est public aussi :"
+    },
+    "together": {
+      "places": {
+        "leaderboard": "Le classement",
+        "leaderboard_what": "les meilleurs scores, tous jeux confondus",
+        "clubs": "Les clubs",
+        "clubs_what": "une communauté autour d’un univers, à rejoindre ou à fonder",
+        "feed": "Le fil",
+        "feed_what": "les créations publiées par tout le monde",
+        "achievements": "Les hauts faits",
+        "achievements_what": "ce que vous avez débloqué",
+        "collection": "Ma collection",
+        "collection_what": "vos fusions et vos favoris",
+        "notifications": "Notifications",
+        "notifications_what": "ce qui vous concerne, daté",
+        "heading": "Où l’on se retrouve"
+      },
+      "level": "niveau {{level}}",
+      "title": "Ensemble.",
+      "intro": "Ceux que vous suivez, ceux qui vous suivent, et les endroits où l’on se retrouve.",
+      "find": {
+        "heading": "Trouver quelqu’un",
+        "login_end": "pour chercher un pseudo et suivre quelqu’un.",
+        "label": "Pseudo",
+        "placeholder": "Un pseudo…",
+        "cta": "Chercher",
+        "error": "La recherche a échoué. Réessayez.",
+        "none": "Personne à ce pseudo."
+      },
+      "login": "Connectez-vous",
+      "unfollow": "Ne plus suivre",
+      "follow": "Suivre",
+      "links": {
+        "heading": "Vos liens",
+        "login_end": "pour voir qui vous suivez et qui vous suit.",
+        "loading": "Lecture de vos liens…",
+        "error": "Vos liens n’ont pas pu être lus. Rechargez la page.",
+        "following": "Vous suivez ({{count}})",
+        "no_following": "Personne encore. Cherchez un pseudo ci-dessus, ou jouez un duel.",
+        "followers": "Vous suivent ({{count}})",
+        "no_followers": "Personne encore."
+      },
+      "follow_back": "Suivre en retour",
+      "follows_you": "vous suit"
     }
   },
   "social.dashboard.clubs_desc": "Communautés actives.",

@@ -52,7 +52,6 @@ const Footer: React.FC = () => {
       glyph: '会',
       links: [
         { to: '/social/dashboard/', label: t('nav.community', 'Communauté') },
-        { to: '/social/friends/', label: t('nav.friends', 'Amis') },
         { to: '/social/sync/', label: t('nav.offline_sync', 'Sync Hors-ligne') },
         { to: '/social/nexus/', label: t('nav.nexus', 'Nexus Pro') },
         { to: '/social/transparency/', label: t('navbar.transparency', 'Transparence') },

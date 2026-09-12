@@ -18,7 +18,7 @@ const LAB_HUBS = ['/lab/forge-hub/', '/lab/', '/lab/cognition-hub/'];
 
 /** Pages qui n'étaient joignables QUE par le tiroir avant son allègement :
  *  elles doivent rester dans le plan du site. */
-const FORMERLY_SIDEBAR_ONLY = ['/media/manga/offline/', '/social/sync/', '/social/friends/'];
+const FORMERLY_SIDEBAR_ONLY = ['/media/manga/offline/', '/social/sync/'];
 
 const renderSidebar = (props: Partial<React.ComponentProps<typeof SidebarDrawer>> = {}) =>
   render(
@@ -72,18 +72,6 @@ describe('sidebar drawer', () => {
     const nav = container.querySelector('nav');
     expect(nav).not.toBeNull();
     expect(nav!.querySelectorAll('a').length).toBeLessThanOrEqual(8);
-  });
-
-  it('lists Friends only when signed in', () => {
-    const anon = renderSidebar();
-    expect(anon.container.querySelector('a[href="/social/friends/"]')).toBeNull();
-    anon.unmount();
-
-    const { container } = renderSidebar({
-      isAuthenticated: true,
-      user: { id: 1, username: 'Kirito', email: '', is_authenticated: true, xp: 0 },
-    });
-    expect(container.querySelector('a[href="/social/friends/"]')).toBeInTheDocument();
   });
 
   it('shows the same level as the profile: one level per 500 XP, starting at 1', () => {
