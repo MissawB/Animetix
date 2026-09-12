@@ -2,20 +2,15 @@
 
 # frontend/src/pages/billing/components
 
-Couche **frontend** - 4 fichiers, 453 lignes.
+Couche **frontend** - 1 fichiers, 163 lignes.
 
 ## Fichiers
 
-- `frontend/src/pages/billing/components/ActiveMiningCard.tsx` (90 l.)
-- `frontend/src/pages/billing/components/HolographicWalletCard.tsx` (61 l.)
-- `frontend/src/pages/billing/components/PassiveMiningCard.tsx` (104 l.)
-- `frontend/src/pages/billing/components/TransactionLedgerTable.tsx` (198 l.)
+- `frontend/src/pages/billing/components/BerrixLedger.tsx` (163 l.)
 
 ## Depend de
 
-- [[frontend-src-components-ui]]
 - [[frontend-src-features-billing-types]]
-- [[frontend-src-types]]
 
 ## Utilise par
 

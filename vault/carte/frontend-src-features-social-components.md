@@ -2,11 +2,11 @@
 
 # frontend/src/features/social/components
 
-Couche **frontend** - 2 fichiers, 339 lignes.
+Couche **frontend** - 2 fichiers, 344 lignes.
 
 ## Fichiers
 
-- `frontend/src/features/social/components/ClubChat.tsx` (221 l.)
+- `frontend/src/features/social/components/ClubChat.tsx` (226 l.)
 - `frontend/src/features/social/components/GameHistoryPanel.tsx` (118 l.)
 
 ## Depend de

@@ -16,3 +16,4 @@ Couche **frontend** - 1 fichiers, 18 lignes.
 ## Utilise par
 
 - [[frontend-src-components]]
+- [[frontend-src-pages-search]]

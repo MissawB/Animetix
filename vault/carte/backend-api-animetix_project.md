@@ -2,12 +2,12 @@
 
 # backend/api/animetix_project
 
-Couche **backend** - 9 fichiers, 1301 lignes.
+Couche **backend** - 9 fichiers, 1306 lignes.
 
 ## Fichiers
 
 - `backend/api/animetix_project/__init__.py` (1 l.)
-- `backend/api/animetix_project/asgi.py` (39 l.)
+- `backend/api/animetix_project/asgi.py` (44 l.)
 - `backend/api/animetix_project/channels_config.py` (51 l.)
 - `backend/api/animetix_project/health.py` (16 l.)
 - `backend/api/animetix_project/logging_config.py` (31 l.)

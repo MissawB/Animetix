@@ -16,4 +16,3 @@ Couche **frontend** - 1 fichiers, 36 lignes.
 
 - [[frontend-src-features-billing-components]]
 - [[frontend-src-pages-admin]]
-- [[frontend-src-pages-billing]]

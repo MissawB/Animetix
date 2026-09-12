@@ -2,11 +2,11 @@
 
 # frontend/src/features/billing/routes
 
-Couche **frontend** - 1 fichiers, 13 lignes.
+Couche **frontend** - 1 fichiers, 12 lignes.
 
 ## Fichiers
 
-- `frontend/src/features/billing/routes/BillingRoutes.tsx` (13 l.)
+- `frontend/src/features/billing/routes/BillingRoutes.tsx` (12 l.)
 
 ## Depend de
 

@@ -2,11 +2,11 @@
 
 # frontend/src/pages/utils
 
-Couche **frontend** - 7 fichiers, 1050 lignes.
+Couche **frontend** - 7 fichiers, 1012 lignes.
 
 ## Fichiers
 
-- `frontend/src/pages/utils/ArchetypeGuidePage.tsx` (297 l.)
+- `frontend/src/pages/utils/ArchetypeGuidePage.tsx` (259 l.)
 - `frontend/src/pages/utils/CustomConfigPage.tsx` (172 l.)
 - `frontend/src/pages/utils/DailyChallengePage.tsx` (223 l.)
 - `frontend/src/pages/utils/ForbiddenPage.tsx` (46 l.)
@@ -20,6 +20,7 @@ Couche **frontend** - 7 fichiers, 1050 lignes.
 - [[frontend-src-features-games-hooks]]
 - [[frontend-src-features-games-services]]
 - [[frontend-src-features-utils-hooks]]
+- [[frontend-src-pages-utils-guide]]
 - [[frontend-src-store]]
 - [[frontend-src-types]]
 

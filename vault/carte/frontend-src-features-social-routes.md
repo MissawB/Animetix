@@ -2,11 +2,11 @@
 
 # frontend/src/features/social/routes
 
-Couche **frontend** - 1 fichiers, 48 lignes.
+Couche **frontend** - 1 fichiers, 43 lignes.
 
 ## Fichiers
 
-- `frontend/src/features/social/routes/SocialRoutes.tsx` (48 l.)
+- `frontend/src/features/social/routes/SocialRoutes.tsx` (43 l.)
 
 ## Depend de
 

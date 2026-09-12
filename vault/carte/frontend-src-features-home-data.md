@@ -2,11 +2,11 @@
 
 # frontend/src/features/home/data
 
-Couche **frontend** - 1 fichiers, 126 lignes.
+Couche **frontend** - 1 fichiers, 134 lignes.
 
 ## Fichiers
 
-- `frontend/src/features/home/data/useGameModes.ts` (126 l.)
+- `frontend/src/features/home/data/useGameModes.ts` (134 l.)
 
 ## Depend de
 

@@ -2,7 +2,7 @@
 
 # frontend/src/components
 
-Couche **frontend** - 9 fichiers, 1196 lignes.
+Couche **frontend** - 9 fichiers, 1155 lignes.
 
 ## Fichiers
 
@@ -13,7 +13,7 @@ Couche **frontend** - 9 fichiers, 1196 lignes.
 - `frontend/src/components/MaintenanceGate.tsx` (65 l.)
 - `frontend/src/components/Navbar.tsx` (290 l.)
 - `frontend/src/components/RequireStaff.tsx` (21 l.)
-- `frontend/src/components/SearchBar.tsx` (319 l.)
+- `frontend/src/components/SearchBar.tsx` (278 l.)
 - `frontend/src/components/XaiReportDisplay.tsx` (220 l.)
 
 ## Depend de
@@ -36,6 +36,7 @@ Couche **frontend** - 9 fichiers, 1196 lignes.
 - [[frontend-src-features-manga-reader-offline]]
 - [[frontend-src-features-media-routes]]
 - [[frontend-src-features-research-routes]]
+- [[frontend-src-features-search]]
 - [[frontend-src-features-search-routes]]
 - [[frontend-src-features-search-services]]
 - [[frontend-src-features-social-routes]]

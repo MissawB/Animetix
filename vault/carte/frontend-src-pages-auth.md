@@ -2,12 +2,12 @@
 
 # frontend/src/pages/auth
 
-Couche **frontend** - 5 fichiers, 1600 lignes.
+Couche **frontend** - 5 fichiers, 1591 lignes.
 
 ## Fichiers
 
 - `frontend/src/pages/auth/AIUsagePage.tsx` (304 l.)
-- `frontend/src/pages/auth/AccountSettingsPage.tsx` (405 l.)
+- `frontend/src/pages/auth/AccountSettingsPage.tsx` (396 l.)
 - `frontend/src/pages/auth/AuthActionPage.tsx` (320 l.)
 - `frontend/src/pages/auth/LoginPage.tsx` (300 l.)
 - `frontend/src/pages/auth/RegisterPage.tsx` (271 l.)

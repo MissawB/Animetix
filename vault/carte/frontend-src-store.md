@@ -2,13 +2,13 @@
 
 # frontend/src/store
 
-Couche **frontend** - 7 fichiers, 623 lignes.
+Couche **frontend** - 7 fichiers, 644 lignes.
 
 ## Fichiers
 
 - `frontend/src/store/adPreferenceStore.ts` (15 l.)
 - `frontend/src/store/authStore.ts` (226 l.)
-- `frontend/src/store/notificationStore.ts` (131 l.)
+- `frontend/src/store/notificationStore.ts` (152 l.)
 - `frontend/src/store/passiveMiningStore.ts` (42 l.)
 - `frontend/src/store/personalizationStore.ts` (97 l.)
 - `frontend/src/store/toastStore.ts` (29 l.)
@@ -48,9 +48,11 @@ Couche **frontend** - 7 fichiers, 623 lignes.
 - [[frontend-src-pages-explore-tachidesk-components]]
 - [[frontend-src-pages-explore-tachidesk-hooks]]
 - [[frontend-src-pages-games]]
+- [[frontend-src-pages-games-hooks]]
 - [[frontend-src-pages-labs]]
 - [[frontend-src-pages-media]]
 - [[frontend-src-pages-media-components]]
+- [[frontend-src-pages-search]]
 - [[frontend-src-pages-social]]
 - [[frontend-src-pages-support]]
 - [[frontend-src-pages-utils]]

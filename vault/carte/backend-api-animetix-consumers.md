@@ -2,17 +2,18 @@
 
 # backend/api/animetix/consumers
 
-Couche **backend** - 9 fichiers, 2049 lignes.
+Couche **backend** - 10 fichiers, 2594 lignes.
 
 ## Fichiers
 
-- `backend/api/animetix/consumers/__init__.py` (9 l.)
-- `backend/api/animetix/consumers/base.py` (16 l.)
+- `backend/api/animetix/consumers/__init__.py` (10 l.)
+- `backend/api/animetix/consumers/base.py` (30 l.)
 - `backend/api/animetix/consumers/club_consumer.py` (81 l.)
 - `backend/api/animetix/consumers/codemanga.py` (340 l.)
 - `backend/api/animetix/consumers/duel.py` (209 l.)
 - `backend/api/animetix/consumers/notifications.py` (30 l.)
 - `backend/api/animetix/consumers/quizwho.py` (446 l.)
+- `backend/api/animetix/consumers/sketchix.py` (530 l.)
 - `backend/api/animetix/consumers/speech_to_speech_live.py` (437 l.)
 - `backend/api/animetix/consumers/undercover.py` (481 l.)
 

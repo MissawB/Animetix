@@ -2,7 +2,7 @@
 
 # frontend/src/pages/games
 
-Couche **frontend** - 28 fichiers, 8182 lignes.
+Couche **frontend** - 30 fichiers, 8829 lignes.
 
 ## Fichiers
 
@@ -18,16 +18,18 @@ Couche **frontend** - 28 fichiers, 8182 lignes.
 - `frontend/src/pages/games/CodeMangaRoom.tsx` (366 l.)
 - `frontend/src/pages/games/CovertestLobbyPage.tsx` (355 l.)
 - `frontend/src/pages/games/CovertestPage.tsx` (289 l.)
-- `frontend/src/pages/games/DuelArenaPage.tsx` (310 l.)
+- `frontend/src/pages/games/DuelArenaPage.tsx` (315 l.)
 - `frontend/src/pages/games/DuelLobbyPage.tsx` (167 l.)
 - `frontend/src/pages/games/EmojiPage.tsx` (440 l.)
 - `frontend/src/pages/games/ForgePage.tsx` (476 l.)
 - `frontend/src/pages/games/ForgeVNPage.tsx` (162 l.)
-- `frontend/src/pages/games/GamesHubPage.tsx` (273 l.)
-- `frontend/src/pages/games/ParadoxGamePage.tsx` (164 l.)
+- `frontend/src/pages/games/GamesHubPage.tsx` (295 l.)
+- `frontend/src/pages/games/ParadoxGamePage.tsx` (205 l.)
 - `frontend/src/pages/games/QuiEstCePage.tsx` (303 l.)
 - `frontend/src/pages/games/QuizWhoDuelArenaPage.tsx` (436 l.)
 - `frontend/src/pages/games/QuizWhoDuelLobbyPage.tsx` (128 l.)
+- `frontend/src/pages/games/SketchixEntry.tsx` (352 l.)
+- `frontend/src/pages/games/SketchixRoom.tsx` (227 l.)
 - `frontend/src/pages/games/TheaterPage.tsx` (193 l.)
 - `frontend/src/pages/games/UndercoverEntry.tsx` (251 l.)
 - `frontend/src/pages/games/UndercoverRoom.tsx` (292 l.)
@@ -47,6 +49,7 @@ Couche **frontend** - 28 fichiers, 8182 lignes.
 - [[frontend-src-features-games-world_boss]]
 - [[frontend-src-hooks]]
 - [[frontend-src-pages-games-components]]
+- [[frontend-src-pages-games-components-sketchix]]
 - [[frontend-src-pages-games-hooks]]
 - [[frontend-src-store]]
 - [[frontend-src-types]]

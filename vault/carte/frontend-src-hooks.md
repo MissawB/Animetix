@@ -2,7 +2,7 @@
 
 # frontend/src/hooks
 
-Couche **frontend** - 8 fichiers, 931 lignes.
+Couche **frontend** - 8 fichiers, 958 lignes.
 
 ## Fichiers
 
@@ -10,7 +10,7 @@ Couche **frontend** - 8 fichiers, 931 lignes.
 - `frontend/src/hooks/useFeatureFlag.ts` (28 l.)
 - `frontend/src/hooks/useForge.ts` (129 l.)
 - `frontend/src/hooks/useSSE.ts` (142 l.)
-- `frontend/src/hooks/useSocket.ts` (180 l.)
+- `frontend/src/hooks/useSocket.ts` (207 l.)
 - `frontend/src/hooks/useSynapticLab.ts` (142 l.)
 - `frontend/src/hooks/useThemeInk.ts` (126 l.)
 - `frontend/src/hooks/useUndercoverRoom.ts` (158 l.)

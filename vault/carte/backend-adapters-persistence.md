@@ -2,7 +2,7 @@
 
 # backend/adapters/persistence
 
-Couche **backend** - 29 fichiers, 3583 lignes.
+Couche **backend** - 29 fichiers, 3600 lignes.
 
 ## Fichiers
 
@@ -28,7 +28,7 @@ Couche **backend** - 29 fichiers, 3583 lignes.
 - `backend/adapters/persistence/fandom_adapter.py` (107 l.)
 - `backend/adapters/persistence/feature_store_adapter.py` (43 l.)
 - `backend/adapters/persistence/neo4j_graph_adapter.py` (157 l.)
-- `backend/adapters/persistence/pg_vector_store_adapter.py` (104 l.)
+- `backend/adapters/persistence/pg_vector_store_adapter.py` (121 l.)
 - `backend/adapters/persistence/pgvector_repository_adapter.py` (532 l.)
 - `backend/adapters/persistence/pipeline_sync_adapter.py` (33 l.)
 - `backend/adapters/persistence/session_state_adapter.py` (28 l.)

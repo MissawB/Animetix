@@ -2,7 +2,7 @@
 
 # backend/core/ports
 
-Couche **backend** - 33 fichiers, 1793 lignes.
+Couche **backend** - 33 fichiers, 1803 lignes.
 
 ## Fichiers
 
@@ -36,7 +36,7 @@ Couche **backend** - 33 fichiers, 1793 lignes.
 - `backend/core/ports/tracker_repository_port.py` (47 l.)
 - `backend/core/ports/usage_port.py` (43 l.)
 - `backend/core/ports/user_context_port.py` (21 l.)
-- `backend/core/ports/vector_store_port.py` (53 l.)
+- `backend/core/ports/vector_store_port.py` (63 l.)
 - `backend/core/ports/voice_profile_port.py` (24 l.)
 - `backend/core/ports/web_search_port.py` (14 l.)
 

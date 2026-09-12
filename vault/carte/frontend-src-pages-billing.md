@@ -2,21 +2,17 @@
 
 # frontend/src/pages/billing
 
-Couche **frontend** - 2 fichiers, 570 lignes.
+Couche **frontend** - 1 fichiers, 412 lignes.
 
 ## Fichiers
 
-- `frontend/src/pages/billing/PowerStationPage.tsx` (208 l.)
-- `frontend/src/pages/billing/PricingPage.tsx` (362 l.)
+- `frontend/src/pages/billing/BerrixPage.tsx` (412 l.)
 
 ## Depend de
 
 - [[frontend-src-components-ui]]
 - [[frontend-src-features-billing-components]]
-- [[frontend-src-features-billing-rewarded]]
-- [[frontend-src-features-billing-services]]
 - [[frontend-src-features-billing-types]]
-- [[frontend-src-features-social-services]]
 - [[frontend-src-pages-billing-components]]
 - [[frontend-src-store]]
 - [[frontend-src-utils]]

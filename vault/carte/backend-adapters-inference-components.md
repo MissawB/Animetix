@@ -2,15 +2,15 @@
 
 # backend/adapters/inference/components
 
-Couche **backend** - 5 fichiers, 283 lignes.
+Couche **backend** - 5 fichiers, 315 lignes.
 
 ## Fichiers
 
 - `backend/adapters/inference/components/__init__.py` (1 l.)
-- `backend/adapters/inference/components/context.py` (13 l.)
+- `backend/adapters/inference/components/context.py` (20 l.)
 - `backend/adapters/inference/components/json_extraction.py` (84 l.)
-- `backend/adapters/inference/components/manga_ocr_component.py` (70 l.)
-- `backend/adapters/inference/components/rerank_component.py` (115 l.)
+- `backend/adapters/inference/components/manga_ocr_component.py` (86 l.)
+- `backend/adapters/inference/components/rerank_component.py` (124 l.)
 
 ## Depend de
 

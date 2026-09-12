@@ -2,13 +2,13 @@
 
 # backend/api/animetix/urls/domains
 
-Couche **backend** - 5 fichiers, 1050 lignes.
+Couche **backend** - 5 fichiers, 1070 lignes.
 
 ## Fichiers
 
-- `backend/api/animetix/urls/domains/ai_ml_urls.py` (339 l.)
-- `backend/api/animetix/urls/domains/billing_urls.py` (37 l.)
-- `backend/api/animetix/urls/domains/games_urls.py` (256 l.)
+- `backend/api/animetix/urls/domains/ai_ml_urls.py` (344 l.)
+- `backend/api/animetix/urls/domains/billing_urls.py` (42 l.)
+- `backend/api/animetix/urls/domains/games_urls.py` (266 l.)
 - `backend/api/animetix/urls/domains/manga_urls.py` (244 l.)
 - `backend/api/animetix/urls/domains/social_urls.py` (174 l.)
 

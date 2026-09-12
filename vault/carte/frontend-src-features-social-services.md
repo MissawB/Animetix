@@ -20,6 +20,5 @@ Couche **frontend** - 2 fichiers, 167 lignes.
 - [[frontend-src-features-social-components]]
 - [[frontend-src-features-social-hooks]]
 - [[frontend-src-pages-auth]]
-- [[frontend-src-pages-billing]]
 - [[frontend-src-pages-social]]
 - [[frontend-src-pages-social-components]]

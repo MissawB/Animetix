@@ -86,6 +86,7 @@
 | `core.self_evolving_compiler` | Singleton | `LazyClass('core.domain.services.self_evolving_compiler', 'SelfEvolvingCompiler')` |
 | `core.self_play_debate_service` | Singleton | `LazyClass('core.domain.services.self_play_debate_service', 'SelfPlayDebateSer...` |
 | `core.similarity_service` | Singleton | `LazyClass('core.domain.services.similarity_service', 'SimilarityService')` |
+| `core.sketchix_scoring_service` | Singleton | `LazyClass('core.domain.services.sketchix_scoring', 'SketchixScoringService')` |
 | `core.sota_benchmark_service` | Singleton | `LazyClass('core.domain.services.sota_benchmark_service', 'SOTABenchmarkService')` |
 | `core.soundscape_service` | Singleton | `LazyClass('core.domain.services.creative.soundscape', 'SoundscapeGenerationSe...` |
 | `core.source_activation_service` | Singleton | `LazyClass('core.domain.services.source_activation_service', 'SourceActivation...` |
@@ -221,6 +222,8 @@
 | `backend/api/animetix/api/games/paradox.py` | `infrastructure.usage_port` |
 | `backend/api/animetix/api/games/quiz_who.py` | `core.akinetix_service` |
 | `backend/api/animetix/api/games/quiz_who.py` | `core.catalog_service` |
+| `backend/api/animetix/api/games/sketchix.py` | `core.sketchix_scoring_service` |
+| `backend/api/animetix/api/games/sketchix.py` | `infrastructure.usage_port` |
 | `backend/api/animetix/api/games/vision.py` | `core.catalog_service` |
 | `backend/api/animetix/api/games/vision.py` | `core.guardrail_service` |
 | `backend/api/animetix/api/games/vision.py` | `core.vision_service` |

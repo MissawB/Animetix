@@ -2,7 +2,7 @@
 
 # frontend/src/features/social/hooks
 
-Couche **frontend** - 5 fichiers, 118 lignes.
+Couche **frontend** - 5 fichiers, 119 lignes.
 
 ## Fichiers
 
@@ -10,7 +10,7 @@ Couche **frontend** - 5 fichiers, 118 lignes.
 - `frontend/src/features/social/hooks/useClub.ts` (62 l.)
 - `frontend/src/features/social/hooks/useLeaderboard.ts` (9 l.)
 - `frontend/src/features/social/hooks/useProfile.ts` (10 l.)
-- `frontend/src/features/social/hooks/useSocialDashboard.ts` (25 l.)
+- `frontend/src/features/social/hooks/useSocialDashboard.ts` (26 l.)
 
 ## Depend de
 

@@ -2,7 +2,7 @@
 
 # frontend/src/pages/labs
 
-Couche **frontend** - 29 fichiers, 8505 lignes.
+Couche **frontend** - 29 fichiers, 8500 lignes.
 
 ## Fichiers
 
@@ -25,7 +25,7 @@ Couche **frontend** - 29 fichiers, 8505 lignes.
 - `frontend/src/pages/labs/SeiyuuDiscoveryPage.tsx` (252 l.)
 - `frontend/src/pages/labs/SoundscapeLabPage.tsx` (252 l.)
 - `frontend/src/pages/labs/SpatialLabPage.tsx` (344 l.)
-- `frontend/src/pages/labs/SpeechToSpeechLabPage.tsx` (347 l.)
+- `frontend/src/pages/labs/SpeechToSpeechLabPage.tsx` (342 l.)
 - `frontend/src/pages/labs/StrategyLabPage.tsx` (382 l.)
 - `frontend/src/pages/labs/SwarmLabPage.tsx` (485 l.)
 - `frontend/src/pages/labs/SynapticLabPage.tsx` (179 l.)

@@ -2,7 +2,7 @@
 
 # frontend/src/utils
 
-Couche **frontend** - 11 fichiers, 683 lignes.
+Couche **frontend** - 12 fichiers, 712 lignes.
 
 ## Fichiers
 
@@ -17,6 +17,7 @@ Couche **frontend** - 11 fichiers, 683 lignes.
 - `frontend/src/utils/observability.ts` (36 l.)
 - `frontend/src/utils/persister.ts` (23 l.)
 - `frontend/src/utils/queryClient.ts` (42 l.)
+- `frontend/src/utils/wsAuth.ts` (29 l.)
 
 ## Depend de
 
@@ -35,7 +36,6 @@ Couche **frontend** - 11 fichiers, 683 lignes.
 - [[frontend-src-features-companion-services]]
 - [[frontend-src-features-explore-services]]
 - [[frontend-src-features-games-services]]
-- [[frontend-src-features-games-stores]]
 - [[frontend-src-features-games-world_boss]]
 - [[frontend-src-features-graph-services]]
 - [[frontend-src-features-home-components]]

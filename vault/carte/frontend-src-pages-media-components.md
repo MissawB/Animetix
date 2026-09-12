@@ -2,7 +2,7 @@
 
 # frontend/src/pages/media/components
 
-Couche **frontend** - 9 fichiers, 872 lignes.
+Couche **frontend** - 10 fichiers, 1006 lignes.
 
 ## Fichiers
 
@@ -10,6 +10,7 @@ Couche **frontend** - 9 fichiers, 872 lignes.
 - `frontend/src/pages/media/components/CharacterGrid.tsx` (34 l.)
 - `frontend/src/pages/media/components/DetailHero.tsx` (184 l.)
 - `frontend/src/pages/media/components/LibraryButton.tsx` (70 l.)
+- `frontend/src/pages/media/components/PersonHero.tsx` (134 l.)
 - `frontend/src/pages/media/components/RelatedCarousel.tsx` (33 l.)
 - `frontend/src/pages/media/components/SectionHeader.tsx` (17 l.)
 - `frontend/src/pages/media/components/SeiyuuGrid.tsx` (35 l.)

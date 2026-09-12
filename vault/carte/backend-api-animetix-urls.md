@@ -2,11 +2,11 @@
 
 # backend/api/animetix/urls
 
-Couche **backend** - 3 fichiers, 56 lignes.
+Couche **backend** - 3 fichiers, 72 lignes.
 
 ## Fichiers
 
-- `backend/api/animetix/urls/__init__.py` (10 l.)
+- `backend/api/animetix/urls/__init__.py` (26 l.)
 - `backend/api/animetix/urls/api.py` (13 l.)
 - `backend/api/animetix/urls/mlops.py` (33 l.)
 

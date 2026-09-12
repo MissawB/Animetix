@@ -2,7 +2,7 @@
 
 # backend/core/domain/services
 
-Couche **backend** - 94 fichiers, 15570 lignes.
+Couche **backend** - 97 fichiers, 16320 lignes.
 
 ## Fichiers
 
@@ -18,7 +18,7 @@ Couche **backend** - 94 fichiers, 15570 lignes.
 - `backend/core/domain/services/alert_service.py` (100 l.)
 - `backend/core/domain/services/animinator_service.py` (81 l.)
 - `backend/core/domain/services/archetype_drift_service.py` (131 l.)
-- `backend/core/domain/services/berrix_economy.py` (148 l.)
+- `backend/core/domain/services/berrix_economy.py` (150 l.)
 - `backend/core/domain/services/blind_test_service.py` (126 l.)
 - `backend/core/domain/services/catalog_service.py` (227 l.)
 - `backend/core/domain/services/cfr_game_solver.py` (156 l.)
@@ -79,6 +79,9 @@ Couche **backend** - 94 fichiers, 15570 lignes.
 - `backend/core/domain/services/self_play_debate_service.py` (127 l.)
 - `backend/core/domain/services/semantic_cache_service.py` (67 l.)
 - `backend/core/domain/services/similarity_service.py` (100 l.)
+- `backend/core/domain/services/sketchix_filters.py` (163 l.)
+- `backend/core/domain/services/sketchix_room.py` (368 l.)
+- `backend/core/domain/services/sketchix_scoring.py` (217 l.)
 - `backend/core/domain/services/sota_benchmark_service.py` (98 l.)
 - `backend/core/domain/services/source_activation_service.py` (130 l.)
 - `backend/core/domain/services/source_count_service.py` (109 l.)
