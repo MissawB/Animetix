@@ -15,11 +15,11 @@ it('renders one clickable card per character linking to the character page', () 
   );
   expect(screen.getByRole('link', { name: /tanjirou kamado/i })).toHaveAttribute(
     'href',
-    '/media/Character/126071/',
+    '/character/126071/',
   );
   expect(screen.getByRole('link', { name: /nezuko kamado/i })).toHaveAttribute(
     'href',
-    '/media/Character/127518/',
+    '/character/127518/',
   );
 });
 

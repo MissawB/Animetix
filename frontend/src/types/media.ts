@@ -48,24 +48,19 @@ export interface StreamingPlatform {
   status?: string;
 }
 
-export interface Appearance {
-  id: string;
-  title: string;
-  image?: string;
-}
-
 export interface RelatedItem {
   id: string;
   title: string;
   image?: string;
 }
 
-export interface NotableWork {
+/** Une œuvre d'un personnage, résolue côté serveur depuis `metadata.origin`. */
+export interface AppearsIn {
   id: string;
+  media_type: string;
   title: string;
-  image?: string;
-  type?: string;
-  role?: string;
+  image?: string | null;
+  year?: number | null;
 }
 
 export interface MediaDetail extends MediaItem {
@@ -82,6 +77,10 @@ export interface MediaDetail extends MediaItem {
   popularity?: number;
   seiyuu?: Seiyuu[];
   streaming_platforms?: StreamingPlatform[];
+  /** Personnage seulement. */
+  appears_in?: AppearsIn[];
+  /** Acteur seulement : les titres TMDB, tels quels. */
+  known_for?: string[];
 }
 
 export interface FavoriteManga {

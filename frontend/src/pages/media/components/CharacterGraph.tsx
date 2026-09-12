@@ -228,7 +228,7 @@ export const CharacterGraph: React.FC<CharacterGraphProps> = ({ mediaType, itemI
   }, []);
 
   const onNodeClick = React.useCallback(
-    (node: NodeObject) => navigate(`/media/Character/${node.id}/`),
+    (node: NodeObject) => navigate(`/character/${node.id}/`),
     [navigate],
   );
 
