@@ -2762,12 +2762,14 @@
     "title": "Bibliothèque Manga"
   },
   "maintenance": {
-    "default_desc": "Animetix fait une pause technique pour revenir plus fort. Merci de votre patience !",
-    "eta": "Retour estimé : {{date}}",
+    "title": "Animetix ne paraît pas pour le moment.",
+    "default_desc": "Une pause technique est en cours ; vos parties, vos Berrix et vos créations restent en place.",
+    "eta": "Retour estimé : {{date}}.",
     "retry": "Réessayer",
+    "code_lead": "Code",
+    "code_end": " : service indisponible.",
     "staff_banner": "Mode maintenance actif — seuls les admins voient le site",
-    "title_1": "Maintenance",
-    "title_2": "en cours"
+    "notice_kind": "Avis de fermeture temporaire"
   },
   "media.character.alignment": "Alignement",
   "media.character.analyze_graph": "Analyser dans le Graphe",

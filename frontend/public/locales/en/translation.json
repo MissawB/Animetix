@@ -2762,12 +2762,14 @@
     "title": "Manga Library"
   },
   "maintenance": {
-    "default_desc": "Animetix is taking a technical break to come back stronger. Thanks for your patience!",
-    "eta": "Estimated return: {{date}}",
-    "retry": "Retry",
+    "title": "Animetix is not being published right now.",
+    "default_desc": "A technical break is under way; your games, your Berrix and your creations stay in place.",
+    "eta": "Back around {{date}}.",
+    "retry": "Try again",
+    "code_lead": "Code",
+    "code_end": ": service unavailable.",
     "staff_banner": "Maintenance mode active - only admins can see the site",
-    "title_1": "Maintenance",
-    "title_2": "in progress"
+    "notice_kind": "Notice of temporary closure"
   },
   "media.character.alignment": "Alignment",
   "media.character.analyze_graph": "Analyze in Graph",
