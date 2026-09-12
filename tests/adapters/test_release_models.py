@@ -91,6 +91,25 @@ def test_unified_release_frees_cross_encoder_nested_in_rerank_component(monkeypa
     assert engine._rerank._cross_encoder is None
 
 
+def test_local_text_adapter_releases_its_model_and_reloads_on_demand():
+    """La chaine locale texte (LocalText, CompactReasoning) charge `model` et
+    `tokenizer` hors de `_lazy_load` : sans surcharge, `release_models()`
+    heritait du mixin et ne liberait RIEN — si le groupe B tombait sur eux,
+    leurs poids (3B+) restaient en VRAM pendant les labos lourds."""
+    from adapters.inference.local_text_adapter import LocalTextAdapter
+
+    adapter = LocalTextAdapter(model_id="fake-id")
+    adapter.model, adapter.tokenizer = MagicMock(), MagicMock()
+    assert adapter._is_loaded()
+
+    freed = adapter.release_models()
+
+    assert freed == ["model", "tokenizer"]
+    assert adapter.model is None and adapter.tokenizer is None
+    assert not adapter._is_loaded()  # le prochain appel rechargera
+    assert adapter.release_models() == []
+
+
 def test_fallback_delegates_release_to_every_adapter_that_can():
     a = MagicMock(spec=["release_models"])
     a.release_models.return_value = ["_tts_model"]

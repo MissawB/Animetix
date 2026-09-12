@@ -27,8 +27,12 @@ class ReleaseModelsView(APIView):
 
     Sur un GPU de 8 Go (poste de dev) les capacités lourdes ne cohabitent pas ;
     la sonde `scripts/probe/labs_e2e.py` appelle cet endpoint entre deux labs.
-    Utile aussi sur le L4 sous pression mémoire. Admin seulement : décharger
-    un modèle coûte son rechargement au prochain appel de tout le monde.
+    Ne libère que la CHAÎNE LOCALE (Unified, LocalText, CompactReasoning) :
+    en prod la chaîne est `[brain_api, google_genai]`, aucun des deux ne porte
+    de modèle en processus, et l'endpoint rend `{}` — le brain distant n'a pas
+    de route de libération. Admin seulement : décharger un modèle coûte son
+    rechargement au prochain appel de tout le monde, et une requête en vol sur
+    le même moteur peut voir son modèle disparaître entre deux lignes.
     """
 
     permission_classes = [permissions.IsAdminUser]
