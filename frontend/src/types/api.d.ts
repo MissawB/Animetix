@@ -2321,6 +2321,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/labs/admin/gpu-budget/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Lit le journal du bail VRAM (`GpuBudget`) : résidents et événements.
+         *
+         *     Lecture seule, sans effet sur les modèles : c'est ce que la sonde
+         *     `scripts/probe/labs_e2e.py` joint à son rapport pour montrer ce que le bail
+         *     a chargé et évincé pendant la campagne. Sans CUDA, ou en prod (la chaîne
+         *     `[brain_api, google_genai]` ne porte aucun bail), les listes sont vides.
+         *     Admin seulement : le journal nomme les modèles servis et leurs horaires.
+         */
+        get: operations["api_v1_labs_admin_gpu_budget_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/labs/admin/release-models/": {
         parameters: {
             query?: never;
@@ -2335,8 +2360,12 @@ export interface paths {
          *
          *     Sur un GPU de 8 Go (poste de dev) les capacités lourdes ne cohabitent pas ;
          *     la sonde `scripts/probe/labs_e2e.py` appelle cet endpoint entre deux labs.
-         *     Utile aussi sur le L4 sous pression mémoire. Admin seulement : décharger
-         *     un modèle coûte son rechargement au prochain appel de tout le monde.
+         *     Ne libère que la CHAÎNE LOCALE (Unified, LocalText, CompactReasoning) :
+         *     en prod la chaîne est `[brain_api, google_genai]`, aucun des deux ne porte
+         *     de modèle en processus, et l'endpoint rend `{}` — le brain distant n'a pas
+         *     de route de libération. Admin seulement : décharger un modèle coûte son
+         *     rechargement au prochain appel de tout le monde, et une requête en vol sur
+         *     le même moteur peut voir son modèle disparaître entre deux lignes.
          */
         post: operations["api_v1_labs_admin_release_models_create"];
         delete?: never;
@@ -8202,6 +8231,24 @@ export interface operations {
         };
     };
     api_v1_graph_world_map_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    api_v1_labs_admin_gpu_budget_retrieve: {
         parameters: {
             query?: never;
             header?: never;
