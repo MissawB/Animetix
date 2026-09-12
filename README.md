@@ -302,6 +302,23 @@ A guard test (`tests/api/labs/test_lab_request_paths.py`) now resolves every `/a
 
 **What remains unproven** is the deployed GPU service itself: the brain image serves other, larger models on another card, and nothing above was exercised against it. Vision Quest (whose game route resolves the wrong service) was outside this pass.
 
+**What the L4 loads, and in what order** _(prepared on 2026-09-12, **not deployed**; design in [`docs/specs/2026-09-12-gpu-lease-design.md`](docs/specs/2026-09-12-gpu-lease-design.md), measurement in [`docs/analysis/2026-09-12-labs-gpu-lease.md`](docs/analysis/2026-09-12-labs-gpu-lease.md))_
+
+The workstation measurement above hid a second problem: the production defaults never fit the served GPU. The resident text model (`otaku-qwen3.8:27b`, Q4_K_M, ctx 4096) takes **17.7 GB of the L4's 24 GB**, and the default vision and diffusion models (`Qwen3-VL-30B-A3B` ≈ 60 GB, `Qwen3-VL-8B` ≈ 17 GB, `FLUX.1-schnell` fp16 ≈ 34 GB) could never load next to it — every lab touching a VLM or diffusion was dead in production by model choice, not by hardware. The answer is **time-sharing, inside the engine**: a VRAM lease (`backend/adapters/inference/gpu_budget.py`, one per process) wraps the loading *and* the execution of every capability, evicts the least-recently-used resident when the next model does not fit, and asks Ollama to unload the 27B only when a big model needs its room. The 27B comes back on the next text call (~2 min from the container disk). Without CUDA the lease is a strict no-op, so tests and CPU hosts are untouched.
+
+| capability | model on the L4 (chosen by the brain image's `ENV`, not by code defaults) | declared VRAM |
+|---|---|---|
+| text (resident by default) | `otaku-qwen3.8:27b` Q4_K_M, ctx 4096 | 17 700 MB |
+| video VLM | `Qwen/Qwen2.5-VL-7B-Instruct` bf16 | 16 000 MB |
+| image VLM + detector | `HuggingFaceTB/SmolVLM-Instruct` + `google/owlv2-base-patch16-ensemble` (as today) | 5 700 MB |
+| image diffusion (bubble inpaint, image→anime, generation) | `black-forest-labs/FLUX.1-schnell` quantised **nf4** at load (`DIFFUSION_QUANT=nf4`) | 12 000 MB |
+| video diffusion (FateZero) | `stabilityai/sdxl-turbo` fp16 — the only UNet family the cross-frame attention processor fits | 7 000 MB + activations |
+| XTTS, AudioLDM, Kyutai STT, TrOCR, depth, CLIP, ColPali, reranker | unchanged | 100–6 000 MB each, cohabit with the 27B |
+
+Rules: eviction is plain least-recently-used over whatever is resident, and the table is what keeps it sane — a test refuses any "27B + one small" pair above the planning ceiling of 22 000 MB (activations, fragmentation), so a small model never *needs* the 27B's room and only a **big** one (`video_vlm`, `flux`, `sdxl_turbo`) ever forces it out; one big model at a time; a capability held by a running inference is never evicted; the cost table lives in one place (`GPU_COSTS_MB`, `backend/core/utils/local_models.py`, keyed by model name) and another test checks the brain image's `ENV` against it. A model heavier than declared fails at load with a 503 naming the capability — and the table gets corrected. The price is the latency of each switch, and it is explicit: `GET /api/v1/labs/admin/gpu-budget/` (admin) shows the residents and the lease journal (load, evict, unload, wait with the VRAM actually freed).
+
+What stays manual, in this order: build the brain image (`deploy/Dockerfile.brain-otaku` now carries the model `ENV`s; `deploy/deployments.yaml` asks 8 vCPU / 32 GiB because nf4 quantisation streams the bf16 shards through RAM), deploy it, then replay `scripts/probe/labs_e2e.py` against the production web service. None of that has been done: the numbers above are declared orders of magnitude, the real ones come from the L4. Known limits: weights are not baked into the image (each cold start re-downloads ~40 GB of VLM + FLUX before quantising — a GCS volume on `HF_HOME` would remove that), the async text stream (`astream_generate`) is not leased, and the guardrail's small Ollama tag shares the 27B's lease entry.
+
 **Implemented but dormant:**
 
 * **Character image search** — the CCIP index exists but was never fully built (~35k portraits), so character lookups may return "index not built". The backfill job is resumable; the run is deferred on purpose while GPU spend is held down.
