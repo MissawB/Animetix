@@ -34,6 +34,16 @@ function show(over: Partial<React.ComponentProps<typeof SketchixLobbySetup>> = {
 }
 
 describe('SketchixLobbySetup — réglages v2', () => {
+  it("invité en mode IA : l'avertissement « pas noté » s'affiche", () => {
+    show({ isAuthenticated: false, settings: { ...settings, mode: 'ai' } });
+    expect(screen.getByText(/exposé mais pas noté/i)).toBeInTheDocument();
+  });
+
+  it("invité en mode gratuit : pas d'avertissement, tout le monde est classé par les votes", () => {
+    show({ isAuthenticated: false, settings: { ...settings, mode: 'free' } });
+    expect(screen.queryByText(/exposé mais pas noté/i)).toBeNull();
+  });
+
   it('affiche les groupes mode, style et hardcore avec l’état courant', () => {
     show();
     expect(screen.getByRole('group', { name: 'Mode' })).toBeInTheDocument();

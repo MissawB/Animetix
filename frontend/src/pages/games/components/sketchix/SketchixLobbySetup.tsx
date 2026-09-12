@@ -83,7 +83,8 @@ export const SketchixLobbySetup: React.FC<Props> = ({
             {t('games.sketchix.lobby.ok', 'OK')}
           </button>
         </form>
-        {!isAuthenticated && (
+        {/* En gratuit, invités et connectés sont classés par les votes : l'avertissement n'a de sens qu'en mode IA. */}
+        {!isAuthenticated && settings.mode === 'ai' && (
           <p className="text-[11px] italic text-warning-ink">
             {t(
               'games.sketchix.lobby.guest_hint',
