@@ -276,6 +276,16 @@ PAGE_CONTENT: dict[str, list[Recipe]] = {
             ]
         },
     ],
+    "/social/nexus/": [
+        {"paragraphs": ["social.aura.title", "social.aura.intro"]},
+        {
+            "items": [
+                ["social.aura.tally.heading", "social.aura.tally.note"],
+                ["social.aura.settings.heading", "social.aura.settings.lede"],
+                ["social.aura.signals.heading", "social.aura.signals.none"],
+            ]
+        },
+    ],
     "/search/": [
         {"paragraphs": ["search.hub.title", "search.hub.intro"]},
         {
@@ -349,27 +359,6 @@ PAGE_CONTENT: dict[str, list[Recipe]] = {
                 "social.transparency.removed.benchmarks",
                 "social.transparency.removed.ethics",
             ],
-        },
-    ],
-    "/social/neuro-memory/": [
-        {"paragraphs": ["social.neuro.subtitle", "social.neuro.trust_desc"]},
-        {
-            "heading": "social.neuro.guide_what_title",
-            "paragraphs": ["social.neuro.guide_what_desc"],
-        },
-        {
-            "heading": "social.neuro.guide_engrams_title",
-            "paragraphs": ["social.neuro.guide_engrams_desc"],
-        },
-        {
-            "heading": "social.neuro.guide_reset_title",
-            "paragraphs": ["social.neuro.guide_reset_desc"],
-        },
-        {
-            "paragraphs": [
-                "social.neuro.warning_line1",
-                "social.neuro.warning_line2",
-            ]
         },
     ],
     "/akinetix-expert/": [

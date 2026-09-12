@@ -37,6 +37,8 @@ class DjangoFeedbackAdapter(FeedbackRepositoryPort):
                 "input_context": fb.input_context,
                 "output_text": fb.output_text,
                 "is_positive": fb.is_positive,
+                "is_ignored": fb.is_ignored,
+                "weight": fb.weight,
                 "created_at": fb.created_at,
                 "feedback_type": fb.feedback_type,
             }

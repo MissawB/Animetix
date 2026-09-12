@@ -53,7 +53,7 @@ const Footer: React.FC = () => {
       links: [
         { to: '/social/dashboard/', label: t('nav.community', 'Communauté') },
         { to: '/social/sync/', label: t('nav.offline_sync', 'Sync Hors-ligne') },
-        { to: '/social/nexus/', label: t('nav.nexus', 'Nexus Pro') },
+        { to: '/social/nexus/', label: t('nav.nexus', 'Votre aura') },
         { to: '/social/transparency/', label: t('navbar.transparency', 'Transparence') },
         { to: '/social/open-data/', label: t('nav.open_data', 'Portail Open Data') },
       ],

@@ -24,8 +24,9 @@ describe('CognitionHubPage', () => {
     const { container } = renderPage();
 
     const lines = container.querySelectorAll('svg line');
-    // Sept synapses dans labHubData.cognitionLabs → sept traits.
-    expect(lines.length).toBe(7);
+    // Six synapses dans labHubData.cognitionLabs → six traits (Neuro-Memory
+    // est partie avec sa page, le 2026-09-12).
+    expect(lines.length).toBe(6);
 
     lines.forEach((line) => {
       Array.from(line.attributes).forEach((attr) => {

@@ -45,37 +45,41 @@ def test_archetype_nexus_view_unauthenticated():
 
 
 def test_archetype_nexus_view_authenticated():
+    """Votre aura rend l'archétype, le comptage par source et les signaux
+    bruts — plus de règles Z3, de statistiques constantes ni d'instantané."""
     factory = RequestFactory()
     request = factory.get("/api/v1/cognition/archetype-nexus/")
     user = MagicMock()
     user.id = 1
     user.is_authenticated = True
+    user.profile.personalization_settings = {"mode": "auto"}
     request.user = user
 
     drift_service = MagicMock()
     drift_service.calculate_drift.return_value = MagicMock(
-        archetype_id="The Sage",
-        primary_accent="blue",
-        aura_type="calm",
-        aura_intensity=0.8,
-        font_vibe="serif",
+        archetype_id="cyberpunk",
+        primary_accent="#00FFFF",
+        aura_type="electric",
+        aura_intensity=0.75,
+        font_vibe="default",
     )
-    profiler = MagicMock()
-    profiler.deduce_preference_rules.return_value = ["Likes action"]
+    drift_service.tally.return_value = {
+        "cyberpunk": {"feedback": 0, "games": 0, "fusions": 3, "memories": 0},
+        "shonen": {"feedback": 1, "games": 0, "fusions": 0, "memories": 1},
+        "mecha": {"feedback": 0, "games": 0, "fusions": 0, "memories": 0},
+    }
     feedback_port = MagicMock()
     feedback_port.get_user_feedback.return_value = [
-        {"input_context": "test", "is_positive": True}
+        {
+            "id": 7,
+            "input_context": "test",
+            "is_positive": True,
+            "is_ignored": False,
+            "created_at": "2026-09-12",
+        }
     ]
 
-    with (
-        patch("animetix.api.cognition.ArchetypeDriftSnapshot.objects.filter"),
-        patch("animetix.api.cognition.ArchetypeDriftSnapshot.objects.create"),
-        _override(
-            drift_service=drift_service,
-            profiler=profiler,
-            feedback_port=feedback_port,
-        ),
-    ):
+    with _override(drift_service=drift_service, feedback_port=feedback_port):
         with patch.object(ArchetypeNexusView, "permission_classes", []):
             from rest_framework.test import force_authenticate  # noqa: E402
 
@@ -83,10 +87,27 @@ def test_archetype_nexus_view_authenticated():
             force_authenticate(request, user=user)
             response = view(request)
 
-            assert response.status_code == 200
-            assert response.data["archetype"]["id"] == "The Sage"
-            assert response.data["logical_rules"] == ["Likes action"]
-            assert len(response.data["recent_signals"]) == 1
+    assert response.status_code == 200
+    assert response.data["archetype"]["id"] == "cyberpunk"
+    assert response.data["mode"] == "auto"
+    # Trié par score ; un archétype sans mention n'apparaît pas.
+    assert [(r["archetype"], r["score"]) for r in response.data["tally"]] == [
+        ("cyberpunk", 3.0),
+        ("shonen", 2.5),
+    ]
+    assert response.data["signals"] == [
+        {
+            "id": 7,
+            "context": "test",
+            "is_positive": True,
+            "is_ignored": False,
+            "created_at": "2026-09-12",
+        }
+    ]
+    assert "cyberpunk" in response.data["archetypes"]
+    for gone in ("logical_rules", "cognitive_stats", "drift_history"):
+        assert gone not in response.data
+    drift_service.calculate_drift.assert_called_once_with(1, {"mode": "auto"})
 
 
 def test_ai_debate_arena_view():

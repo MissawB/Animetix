@@ -88,7 +88,6 @@ STATIC_PATHS = [
     "/achievements/",
     "/social/nexus/",
     "/social/debate-arena/",
-    "/social/neuro-memory/",
     "/social/open-data/",
     "/social/transparency/",
     # Labs

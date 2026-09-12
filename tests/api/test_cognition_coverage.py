@@ -102,68 +102,46 @@ def _patch_container():
 # --------------------------------------------------------------------------
 # ArchetypeNexusView (GET)
 # --------------------------------------------------------------------------
-def test_archetype_nexus_get_success_creates_snapshot(auth_client, user):
+def test_archetype_nexus_get_rend_le_comptage_et_n_ecrit_plus_d_instantane(
+    auth_client, user
+):
+    """La vue lisait des constantes (0,85 / 0,42 / 0,92) et les gravait dans
+    `ArchetypeDriftSnapshot` à chaque heure. Elle rend le comptage du service
+    et n'écrit plus rien."""
     from animetix.models import ArchetypeDriftSnapshot
 
     cm, container = _patch_container()
     with cm:
-        container.core.archetype_drift_service.return_value.calculate_drift.return_value = MagicMock(
-            archetype_id="The Sage",
-            primary_accent="blue",
-            aura_type="calm",
-            aura_intensity=0.8,
-            font_vibe="serif",
+        drift = container.core.archetype_drift_service.return_value
+        drift.calculate_drift.return_value = MagicMock(
+            archetype_id="cyberpunk",
+            primary_accent="#00FFFF",
+            aura_type="electric",
+            aura_intensity=1.0,
+            font_vibe="default",
         )
-        container.core.neuro_symbolic_user_profiler.return_value.deduce_preference_rules.return_value = [
-            "Likes action"
-        ]
-        container.persistence.feedback_adapter.return_value.get_user_feedback.return_value = [
-            {"input_context": "ctx", "is_positive": True, "created_at": "now"}
-        ]
-        resp = auth_client.get(reverse("api_archetype_nexus"))
-
-    assert resp.status_code == 200
-    assert resp.data["archetype"]["id"] == "The Sage"
-    assert resp.data["logical_rules"] == ["Likes action"]
-    assert resp.data["cognitive_stats"]["memory_depth"] == 1
-    assert len(resp.data["recent_signals"]) == 1
-    # A snapshot row was written to the real ORM
-    assert ArchetypeDriftSnapshot.objects.filter(user=user).count() == 1
-
-
-def test_archetype_nexus_skips_snapshot_when_recent_exists(auth_client, user):
-    """If a snapshot was created within the last hour, no new one is added."""
-    from animetix.models import ArchetypeDriftSnapshot
-
-    ArchetypeDriftSnapshot.objects.create(
-        user=user,
-        archetype_id="Existing",
-        intensity=0.5,
-        shonen_affinity=0.1,
-        seinen_affinity=0.1,
-        logic_consistency=0.9,
-    )
-    cm, container = _patch_container()
-    with cm:
-        container.core.archetype_drift_service.return_value.calculate_drift.return_value = MagicMock(
-            archetype_id="The Sage",
-            primary_accent="blue",
-            aura_type="calm",
-            aura_intensity=0.8,
-            font_vibe="serif",
-        )
-        container.core.neuro_symbolic_user_profiler.return_value.deduce_preference_rules.return_value = (
-            []
-        )
+        drift.tally.return_value = {
+            "cyberpunk": {"feedback": 0, "games": 0, "fusions": 2, "memories": 0}
+        }
         container.persistence.feedback_adapter.return_value.get_user_feedback.return_value = (
             []
         )
         resp = auth_client.get(reverse("api_archetype_nexus"))
 
     assert resp.status_code == 200
-    # Still only the pre-existing snapshot; history is returned
-    assert ArchetypeDriftSnapshot.objects.filter(user=user).count() == 1
-    assert len(resp.data["drift_history"]) == 1
+    assert resp.data["archetype"]["id"] == "cyberpunk"
+    assert resp.data["tally"] == [
+        {
+            "archetype": "cyberpunk",
+            "feedback": 0,
+            "games": 0,
+            "fusions": 2,
+            "memories": 0,
+            "score": 2.0,
+        }
+    ]
+    assert resp.data["signals"] == []
+    assert ArchetypeDriftSnapshot.objects.filter(user=user).count() == 0
 
 
 def test_archetype_nexus_unauthenticated(api_client):
