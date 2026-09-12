@@ -21,8 +21,11 @@ gcp_services:
         mount_path: "/mnt/models"
     gpu: 1
     gpu_type: "nvidia-l4"
-    cpu: 4
-    memory: "16Gi"
+    # 8 CPU / 32 GiB (spec 2026-09-12) : la quantification nf4 de FLUX fait
+    # transiter les shards bf16 par la RAM ; 8 vCPU sont imposés par Cloud Run
+    # pour 32 Gio avec un L4.
+    cpu: 8
+    memory: "32Gi"
     min_instances: 0
     max_instances: 3
     port: 7861
