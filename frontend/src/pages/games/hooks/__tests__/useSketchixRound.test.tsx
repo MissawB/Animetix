@@ -164,12 +164,45 @@ describe('useSketchixRound', () => {
 
   it('409 (manche déjà close) → toast dédié', async () => {
     const { rerender, initial } = setup();
-    score.mockRejectedValueOnce(Object.assign(new Error('x'), { status: 409 }));
+    score.mockRejectedValueOnce(
+      Object.assign(new Error('Hors de la fenêtre de soumission.'), { status: 409 }),
+    );
     rerender({ ...initial, state: 'scoring' });
     await waitFor(() =>
       expect(addToast).toHaveBeenCalledWith(expect.stringMatching(/déjà close/), 'error'),
     );
     expect(addToast).not.toHaveBeenCalledWith(expect.stringMatching(/indisponible/), 'error');
+  });
+
+  it('409 « Dessin déjà noté. » → toast « déjà noté », pas « manche close »', async () => {
+    // `apiClient` pose le `error` du corps dans `message` : c'est lui qui
+    // distingue les trois 409 de la vue.
+    const { rerender, initial } = setup();
+    score.mockRejectedValueOnce(Object.assign(new Error('Dessin déjà noté.'), { status: 409 }));
+    rerender({ ...initial, state: 'scoring' });
+    await waitFor(() => expect(addToast).toHaveBeenCalledWith('Dessin déjà noté.', 'error'));
+    expect(addToast).not.toHaveBeenCalledWith(expect.stringMatching(/déjà close/), 'error');
+  });
+
+  it('409 mode gratuit / style non calibré → toast « pas de note IA »', async () => {
+    const { rerender, initial } = setup();
+    score.mockRejectedValueOnce(
+      Object.assign(new Error('Mode gratuit : pas de note IA.'), { status: 409 }),
+    );
+    rerender({ ...initial, state: 'scoring' });
+    await waitFor(() =>
+      expect(addToast).toHaveBeenCalledWith('Pas de note IA pour ce salon.', 'error'),
+    );
+    score.mockRejectedValueOnce(
+      Object.assign(new Error('Style non calibré pour la note IA.'), { status: 409 }),
+    );
+    rerender({ ...initial, state: 'drawing', roundIndex: 2 });
+    rerender({ ...initial, state: 'scoring', roundIndex: 2 });
+    await waitFor(() =>
+      expect(
+        addToast.mock.calls.filter(([m]) => m === 'Pas de note IA pour ce salon.'),
+      ).toHaveLength(2),
+    );
   });
 
   it('retour en drawing avec nouvelle manche déverrouille immédiatement, sans rendu intermédiaire', async () => {

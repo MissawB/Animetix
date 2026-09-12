@@ -10,6 +10,33 @@ import type {
   SubmissionStatus,
 } from '../components/sketchix/sketchixTypes';
 
+type Translate = (key: string, fallback: string) => string;
+
+/**
+ * Le toast d'un échec de notation. `apiClient` pose le `error` du corps dans
+ * `message` : un 409 recouvre trois refus distincts côté vue (« Dessin déjà
+ * noté. », « Mode gratuit : pas de note IA. » / « Style non calibré… »,
+ * « Hors de la fenêtre… ») et le joueur doit savoir lequel.
+ */
+export function toastFor(status: number | undefined, message: string, t: Translate): string {
+  if (status === 402) {
+    return t('games.sketchix.errors.balance', 'Solde Bx insuffisant : dessin non noté.');
+  }
+  if (status === 403) {
+    return t('games.sketchix.errors.quota', 'Quota IA atteint : dessin non noté.');
+  }
+  if (status === 409) {
+    if (/déjà noté/i.test(message)) {
+      return t('games.sketchix.errors.duplicate', 'Dessin déjà noté.');
+    }
+    if (/non calibré|gratuit/i.test(message)) {
+      return t('games.sketchix.errors.no_ai', 'Pas de note IA pour ce salon.');
+    }
+    return t('games.sketchix.errors.closed', 'Manche déjà close : dessin non noté.');
+  }
+  return t('games.sketchix.errors.unavailable', "L'IA est indisponible, dessin non noté.");
+}
+
 interface Args {
   roomCode: string;
   myId: string;
@@ -83,16 +110,8 @@ export function useSketchixRound({
     try {
       await sketchixService.score(roomCode, myId, canvas.current.toPngDataUrl());
     } catch (err) {
-      const status = (err as { status?: number }).status;
-      const msg =
-        status === 402
-          ? t('games.sketchix.errors.balance', 'Solde Bx insuffisant : dessin non noté.')
-          : status === 403
-            ? t('games.sketchix.errors.quota', 'Quota IA atteint : dessin non noté.')
-            : status === 409
-              ? t('games.sketchix.errors.closed', 'Manche déjà close : dessin non noté.')
-              : t('games.sketchix.errors.unavailable', "L'IA est indisponible, dessin non noté.");
-      addToast(msg, 'error');
+      const { status, message } = err as { status?: number; message?: string };
+      addToast(toastFor(status, message ?? '', t), 'error');
     } finally {
       setSubmitting(false);
     }
