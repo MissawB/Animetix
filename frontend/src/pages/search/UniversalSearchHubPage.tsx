@@ -172,7 +172,7 @@ const UniversalSearchHubPage: React.FC = () => {
         <div className="max-w-5xl mx-auto px-6 py-14 md:py-20">
           <header className="mb-10">
             <div className="flex items-start gap-4">
-              <span className="explore-stamp search-sign-stamp -rotate-2 mt-2 shrink-0" aria-hidden>
+              <span className="explore-stamp -rotate-2 mt-2 shrink-0" aria-hidden>
                 探
               </span>
               <h1 className="font-manga font-black italic uppercase tracking-tighter text-4xl md:text-5xl lg:text-6xl leading-[0.95] max-w-[18ch] text-surface-text">
@@ -251,7 +251,7 @@ const UniversalSearchHubPage: React.FC = () => {
                 {debouncedQuery && (
                   <p className="mb-6 flex flex-wrap items-baseline gap-x-5 gap-y-2 text-[15px]">
                     {Array.isArray(titleSearch.data?.items) && (
-                      <span className="search-readout mr-2 text-[13px] tracking-[0.12em] tabular-nums text-surface-muted">
+                      <span className="mr-2 text-[13px] tracking-[0.12em] tabular-nums text-surface-muted">
                         {t('search.hub.readout', '{{count}} résultats, {{ms}} ms', {
                           count: titleSearch.data.items.length,
                           ms: titleSearch.data.ms,
@@ -452,24 +452,10 @@ const UniversalSearchHubPage: React.FC = () => {
         </div>
       </div>
       <style>{`
-        /* L'enseigne : le jour un trait d'encre, la nuit un néon shu. Sélecteur
-           .dark seulement — l'attribut data-bs-theme est réservé à la garde des
-           fonds sombres. */
         /* La croix bleue du navigateur n'est pas de la maison. */
-        .search-sign input[type='search']::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
-        .dark .search-sign input:focus {
-          box-shadow: 0 3px 0 rgb(var(--color-accent-ink)), 0 8px 22px rgb(var(--color-accent-ink) / 0.45);
-        }
-        .dark .search-sign button[type='submit'] {
-          box-shadow: 0 0 18px rgb(var(--color-accent-ink) / 0.55);
-        }
-        .dark .search-sign-stamp {
-          text-shadow: 0 0 8px rgb(var(--color-accent-ink) / 0.9);
-          box-shadow: 0 0 12px rgb(var(--color-accent-ink) / 0.55);
-        }
-        .dark .search-readout {
-          color: rgb(var(--color-accent-ink));
-          text-shadow: 0 0 6px rgb(var(--color-accent-ink) / 0.6);
+        .search-sign input[type='search']::-webkit-search-cancel-button {
+          -webkit-appearance: none;
+          appearance: none;
         }
       `}</style>
     </AnimatedPage>
