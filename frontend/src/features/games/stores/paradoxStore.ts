@@ -1,7 +1,6 @@
 import { create } from 'zustand';
 import { ParadoxState } from '../../../types';
 import { paradoxService } from '../services/paradoxService';
-import { apiClient } from '../../../utils/apiClient';
 
 export type ParadoxErrorKind = 'auth' | 'payment' | 'generic';
 
@@ -27,7 +26,7 @@ const classifyError = (err: unknown): { kind: ParadoxErrorKind; message: string 
     return {
       kind: 'payment',
       message:
-        "Solde de Berrix insuffisant. Recharge tes Berrix (ou mine-en) pour lancer un paradoxe.",
+        'Solde de Berrix insuffisant. Recharge tes Berrix (ou mine-en) pour lancer un paradoxe.',
     };
   }
   const message = err instanceof Error ? err.message : 'Failed to start game';
@@ -42,22 +41,26 @@ export const useParadoxStore = create<ParadoxStore>((set) => ({
 
   loadGame: async () => {
     set({ isLoading: true, error: null, errorKind: null });
+    // /state/ répond 400 s'il n'y a aucune partie, mais 200 quand la partie
+    // est FINIE (l'état reste en session). Dans les deux cas il faut démarrer :
+    // ne relancer que sur l'échec resservait la grille close à « Rejouer ».
+    let resumed: ParadoxState | null = null;
     try {
       const state = await paradoxService.getState();
-      set({ gameState: state, isLoading: false });
+      if (!state.gameOver) resumed = state;
     } catch {
-      try {
-        // Fallback pour démarrer si pas d'état actif. skipToast: la page affiche
-        // un message dédié (connexion / Bx) plutôt qu'un toast brut.
-        const state = await apiClient('/api/v1/game/paradox/start/', {
-          method: 'POST',
-          skipToast: true,
-        });
-        set({ gameState: state, isLoading: false });
-      } catch (err) {
-        const { kind, message } = classifyError(err);
-        set({ error: message, errorKind: kind, isLoading: false });
-      }
+      resumed = null;
+    }
+    if (resumed) {
+      set({ gameState: resumed, isLoading: false });
+      return;
+    }
+    try {
+      const state = await paradoxService.start();
+      set({ gameState: state, isLoading: false });
+    } catch (err) {
+      const { kind, message } = classifyError(err);
+      set({ error: message, errorKind: kind, isLoading: false });
     }
   },
 
@@ -70,5 +73,5 @@ export const useParadoxStore = create<ParadoxStore>((set) => ({
       const { kind, message } = classifyError(err);
       set({ error: message, errorKind: kind, isLoading: false });
     }
-  }
+  },
 }));

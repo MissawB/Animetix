@@ -37,6 +37,7 @@ const baseState = (over: Partial<ParadoxState> = {}): ParadoxState => ({
   gameOver: false,
   mediaType: 'anime',
   isDaily: false,
+  scenario: 'Deux de ces œuvres partagent une chronologie, la troisième la contredit.',
   items: [
     { id: 1, title: 'Alpha', image: 'a.jpg' },
     { id: 2, title: 'Beta', image: 'b.jpg' },
@@ -77,6 +78,11 @@ describe('ParadoxGamePage', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
+  it('renders the scenario the player must reason about', () => {
+    renderPage();
+    expect(screen.getByText(/Deux de ces œuvres partagent une chronologie/i)).toBeInTheDocument();
+  });
+
   it('renders selectable items and submits a guess on click', () => {
     renderPage();
     expect(screen.getByText('PARADOX')).toBeInTheDocument();
@@ -91,9 +97,14 @@ describe('ParadoxGamePage', () => {
     expect(submitGuess).toHaveBeenCalledWith(1);
   });
 
-  it('renders the win state and replays', () => {
+  it('renders the win state with the reasoning and replays', () => {
     storeValue = {
-      gameState: baseState({ gameOver: true }),
+      gameState: baseState({
+        gameOver: true,
+        isCorrect: true,
+        answer: 'Beta',
+        reasoning: 'Beta est un manga, les deux autres sont des anime.',
+      }),
       isLoading: false,
       error: null,
       loadGame,
@@ -101,6 +112,28 @@ describe('ParadoxGamePage', () => {
     };
     renderPage();
     expect(screen.getByText(/ANOMALIE RÉSOLUE/i)).toBeInTheDocument();
+    expect(screen.getByText(/Beta est un manga/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByText(/REJOUER/i));
+    expect(loadGame).toHaveBeenCalledTimes(2);
+  });
+
+  it('renders the loss state naming the real intruder, never a fake victory', () => {
+    storeValue = {
+      gameState: baseState({
+        gameOver: true,
+        isCorrect: false,
+        answer: 'Beta',
+        reasoning: 'Beta est un manga, les deux autres sont des anime.',
+      }),
+      isLoading: false,
+      error: null,
+      loadGame,
+      submitGuess,
+    };
+    renderPage();
+    expect(screen.queryByText(/ANOMALIE RÉSOLUE/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/ANOMALIE INTACTE/i)).toBeInTheDocument();
+    expect(screen.getByText('Beta')).toBeInTheDocument();
     fireEvent.click(screen.getByText(/REJOUER/i));
     expect(loadGame).toHaveBeenCalledTimes(2);
   });

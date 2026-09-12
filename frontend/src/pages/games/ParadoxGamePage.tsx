@@ -98,63 +98,104 @@ const ParadoxGamePage: React.FC = () => {
 
         {gameState.gameOver ? (
           <div className="max-w-2xl mx-auto text-center">
-            <div className={`${PANEL} border-warning-ink/40 p-8 md:p-10`}>
-              <Trophy className="w-20 h-20 text-warning-ink mx-auto mb-6 animate-bounce" />
+            <div
+              className={`${PANEL} ${gameState.isCorrect ? 'border-warning-ink/40' : 'border-shu/40'} p-8 md:p-10`}
+            >
+              {gameState.isCorrect ? (
+                <Trophy className="w-20 h-20 text-warning-ink mx-auto mb-6 animate-bounce" />
+              ) : (
+                <AlertTriangle className="w-20 h-20 text-accent-ink mx-auto mb-6" />
+              )}
               <h2 className="font-manga text-4xl font-black italic uppercase mb-4 text-surface-text">
-                {t('games.paradox.solved_title', 'ANOMALIE RÉSOLUE !')}
+                {gameState.isCorrect
+                  ? t('games.paradox.solved_title', 'ANOMALIE RÉSOLUE !')
+                  : t('games.paradox.lost_title', 'ANOMALIE INTACTE')}
               </h2>
-              <p className="text-xl mb-8 text-surface-muted">
-                {t(
-                  'games.paradox.solved_desc',
-                  "Vous avez démasqué l'intrus avec une précision chirurgicale.",
-                )}
+              <p className="text-xl mb-6 text-surface-muted">
+                {gameState.isCorrect
+                  ? t(
+                      'games.paradox.solved_desc',
+                      "Vous avez démasqué l'intrus avec une précision chirurgicale.",
+                    )
+                  : t(
+                      'games.paradox.lost_desc',
+                      "Ce n'était pas l'anomalie. Elle se cachait ailleurs.",
+                    )}
               </p>
+              {gameState.answer && (
+                <p className="mb-2 text-xs font-black uppercase tracking-widest text-surface-muted">
+                  {t('games.paradox.intruder_was', "L'intrus était")}
+                </p>
+              )}
+              {gameState.answer && (
+                <p className="font-manga text-2xl font-black italic uppercase text-accent-ink mb-6">
+                  {gameState.answer}
+                </p>
+              )}
+              {gameState.reasoning && (
+                <p className="mb-8 text-sm text-surface-muted border-l-2 border-surface-text/15 pl-4 text-left">
+                  <span className="block text-[10px] font-black uppercase tracking-widest mb-1">
+                    {t('games.paradox.reasoning_label', 'Raisonnement')}
+                  </span>
+                  {gameState.reasoning}
+                </p>
+              )}
               <button className={`${SHU_CTA} mx-auto`} onClick={loadGame}>
                 <RotateCcw className="w-5 h-5" /> {t('games.paradox.replay', 'REJOUER')}
               </button>
             </div>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
-            {gameState.items.map((item) => (
-              <div
-                key={item.id}
-                onClick={() => submitGuess(item.id)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    submitGuess(item.id);
-                  }
-                }}
-                role="button"
-                tabIndex={0}
-                aria-label={t('games.paradox.select_item', {
-                  defaultValue: 'Sélectionner {{title}}',
-                  title: item.title,
-                })}
-                className="group relative bg-surface-card rounded-2xl overflow-hidden shadow-xl cursor-pointer transition-all hover:scale-[1.03] border border-surface-text/10 hover:border-shu/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-warning-ink"
-              >
-                <img
-                  src={item.image}
-                  className="w-full h-80 object-cover grayscale group-hover:grayscale-0 transition-all duration-700"
-                  alt={item.title}
-                  loading="lazy"
-                  decoding="async"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent opacity-60 group-hover:opacity-80 transition-opacity"></div>
-                <div className="absolute bottom-6 left-6 right-6 text-center">
-                  <h3 className="font-manga text-surface-text font-black italic uppercase text-xl leading-none mb-2">
-                    {item.title}
-                  </h3>
-                  <div className="flex items-center justify-center gap-2 text-accent-ink opacity-0 group-hover:opacity-100 transition-opacity">
-                    <Target className="w-4 h-4" />
-                    <span className="text-[10px] font-black uppercase">
-                      {t('games.paradox.eliminate', "ÉLIMINER L'ANOMALIE")}
-                    </span>
+          <>
+            {gameState.scenario && (
+              <div className={`${PANEL} max-w-3xl mx-auto mb-12 p-6 md:p-8`}>
+                <p className="text-[10px] font-black uppercase tracking-[0.3em] text-accent-ink mb-3">
+                  {t('games.paradox.scenario_label', 'Le paradoxe')}
+                </p>
+                <p className="text-lg leading-relaxed text-surface-text">{gameState.scenario}</p>
+              </div>
+            )}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+              {gameState.items.map((item) => (
+                <div
+                  key={item.id}
+                  onClick={() => submitGuess(item.id)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      submitGuess(item.id);
+                    }
+                  }}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={t('games.paradox.select_item', {
+                    defaultValue: 'Sélectionner {{title}}',
+                    title: item.title,
+                  })}
+                  className="group relative bg-surface-card rounded-2xl overflow-hidden shadow-xl cursor-pointer transition-all hover:scale-[1.03] border border-surface-text/10 hover:border-shu/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-warning-ink"
+                >
+                  <img
+                    src={item.image}
+                    className="w-full h-80 object-cover grayscale group-hover:grayscale-0 transition-all duration-700"
+                    alt={item.title}
+                    loading="lazy"
+                    decoding="async"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent opacity-60 group-hover:opacity-80 transition-opacity"></div>
+                  <div className="absolute bottom-6 left-6 right-6 text-center">
+                    <h3 className="font-manga text-surface-text font-black italic uppercase text-xl leading-none mb-2">
+                      {item.title}
+                    </h3>
+                    <div className="flex items-center justify-center gap-2 text-accent-ink opacity-0 group-hover:opacity-100 transition-opacity">
+                      <Target className="w-4 h-4" />
+                      <span className="text-[10px] font-black uppercase">
+                        {t('games.paradox.eliminate', "ÉLIMINER L'ANOMALIE")}
+                      </span>
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          </>
         )}
       </div>
     </div>

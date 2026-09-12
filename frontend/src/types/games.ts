@@ -125,6 +125,12 @@ export interface ClassicGameState extends GameState {
 
 export interface ParadoxState extends GameState {
   items: Array<{ id: number; title: string; image: string }>;
+  /** Énoncé du paradoxe, généré par l'IA au démarrage. */
+  scenario: string | null;
+  /** Verdict, présent seulement une fois la partie jouée (réponse de /move/). */
+  isCorrect?: boolean;
+  answer?: string;
+  reasoning?: string;
 }
 
 export interface DailyMode {
