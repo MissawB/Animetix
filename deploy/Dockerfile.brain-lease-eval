@@ -32,8 +32,19 @@
 FROM europe-west9-docker.pkg.dev/animetix/animetix-repo/brain:otaku27b
 
 USER root
-RUN /opt/venv/bin/pip install --no-cache-dir imageio-ffmpeg==0.6.0
+# torchaudio : manquait dans le lock (extra de coqui-tts) -- XTTS et le S2S
+# tombaient en 500 sur le L4 à la première passe.
+RUN /opt/venv/bin/pip install --no-cache-dir imageio-ffmpeg==0.6.0 torchaudio==2.5.1
 COPY --chown=appuser:appuser backend/ /app/backend/
+
+# Les modèles du L4 : l'image servie `brain:otaku27b` a été construite AVANT que
+# `Dockerfile.brain-otaku` ne porte ces ENV (mesuré à la première passe : sans
+# eux, le code prend ses défauts -- FLUX fp16 à 34 000 Mo, refusé par le bail
+# en 503 « ne tient pas sur ce GPU », ce qui est le bon verdict pour un mauvais
+# modèle). Ils doivent donc être redits ici. Le VLM vidéo reste le défaut du
+# code, `Qwen3-VL-8B` (17 000 Mo) : mesuré fonctionnel sur le L4 le 2026-09-12,
+# déjà en cache sur le bucket.
+ENV LOCAL_DIFFUSION_MODEL=black-forest-labs/FLUX.1-schnell     DIFFUSION_QUANT=nf4     LOCAL_VIDEO_DIFFUSION_MODEL=stabilityai/sdxl-turbo
 
 ENV SERVES_TEXT=1 \
     HF_HOME=/mnt/models/huggingface \

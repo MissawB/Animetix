@@ -139,6 +139,11 @@ threadpoolctl==3.6.0
 timm==1.0.28
 tokenizers==0.22.2
 torch==2.5.1
+    # via
+    #   -r requirements-brain.in
+    #   coqui-tts
+torchaudio==2.5.1
+    # via -r requirements-brain.in
 torchvision==0.20.1
 tqdm==4.68.3
 transformers==4.57.6

@@ -177,6 +177,35 @@ def steps() -> list[Step]:
     ]
 
 
+def _gcloud(*args: str) -> str:
+    return subprocess.run(
+        ["gcloud", *args], capture_output=True, text=True, shell=(os.name == "nt")
+    ).stdout.strip()
+
+
+def identity_token(audience: str, impersonate: str | None) -> str | None:
+    """Jeton d'identité pour Cloud Run.
+
+    Un jeton de compte UTILISATEUR (`gcloud auth print-identity-token`) porte
+    l'audience du client OAuth de gcloud ; les clients récents
+    (`681255809395-…`) sont refusés par Cloud Run en 401 (mesuré le
+    2026-09-12). Le chemin sûr est l'emprunt d'identité du compte de service
+    invocateur, avec l'audience du service -- il demande
+    `roles/iam.serviceAccountTokenCreator` sur ce compte.
+    """
+    if impersonate:
+        return (
+            _gcloud(
+                "auth",
+                "print-identity-token",
+                f"--impersonate-service-account={impersonate}",
+                f"--audiences={audience}",
+            )
+            or None
+        )
+    return _gcloud("auth", "print-identity-token") or None
+
+
 def _headers(api_key: str, token: str | None) -> dict[str, str]:
     h = {"X-API-Key": api_key, "Content-Type": "application/json"}
     if token:
@@ -378,6 +407,11 @@ def main(argv: list[str] | None = None) -> int:
         "--no-token", action="store_true", help="Ne pas joindre de jeton d'identité"
     )
     p.add_argument(
+        "--impersonate",
+        default="836616987676-compute@developer.gserviceaccount.com",
+        help="Compte de service à emprunter pour le jeton (vide : jeton utilisateur)",
+    )
+    p.add_argument(
         "--report", default=f"docs/analysis/{datetime.now():%Y-%m-%d}-brain-l4-lease.md"
     )
     args = p.parse_args(argv)
@@ -400,19 +434,14 @@ def main(argv: list[str] | None = None) -> int:
     if not api_key:
         print("BRAIN_API_KEY introuvable (env ou Secret Manager)", file=sys.stderr)
         return 2
+    base = args.base.rstrip("/")
     token = None
     if not args.no_token:
-        token = (
-            subprocess.run(
-                ["gcloud", "auth", "print-identity-token"],
-                capture_output=True,
-                text=True,
-                shell=(os.name == "nt"),
-            ).stdout.strip()
-            or None
-        )
+        token = identity_token(base, args.impersonate or None)
+        if token is None:
+            print("jeton d'identité introuvable (gcloud auth ?)", file=sys.stderr)
+            return 2
     headers = _headers(api_key, token)
-    base = args.base.rstrip("/")
     since = datetime.utcnow()
 
     h0 = health(base, headers)
@@ -429,15 +458,7 @@ def main(argv: list[str] | None = None) -> int:
         )
         if token and step.name in ("manga-translate", "transform-video"):
             # les jetons d'identité expirent en 1 h ; les gros téléchargements peuvent y toucher
-            token = (
-                subprocess.run(
-                    ["gcloud", "auth", "print-identity-token"],
-                    capture_output=True,
-                    text=True,
-                    shell=(os.name == "nt"),
-                ).stdout.strip()
-                or token
-            )
+            token = identity_token(base, args.impersonate or None) or token
             headers = _headers(api_key, token)
     h1 = health(base, headers)
     print(f"/health après : {h1['status']}")

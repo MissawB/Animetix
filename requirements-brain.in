@@ -36,6 +36,11 @@ diffusers
 accelerate
 bitsandbytes
 coqui-tts
+# torchaudio : importé par coqui-tts (xtts.py) mais déclaré seulement sous ses
+# extras `cpu`/`cuda`, donc absent du lock -- l'image brain servie n'a jamais pu
+# charger XTTS (mesuré sur le L4 le 2026-09-12 : « No module named 'torchaudio' »).
+# Même version que torch.
+torchaudio==2.5.1
 numpy
 scipy
 pillow

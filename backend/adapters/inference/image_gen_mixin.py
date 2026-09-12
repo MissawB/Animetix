@@ -32,24 +32,46 @@ logger = logging.getLogger("animetix.inference.image_gen_mixin")
 
 
 class CrossFrameAttentionProcessor:
-    """Processor for Cross-Frame Attention to maintain appearance consistency."""
+    """Attention inter-images (FateZero « lite ») : chaque image attend aussi
+    sur la première du lot, pour garder une apparence stable d'une image à
+    l'autre.
 
-    def __init__(self, unet_chunk_size=2):
+    Enveloppe le processeur d'ORIGINE de la couche et lui délègue le calcul.
+    L'ancienne version appelait `attn.processor.__call__` -- or après
+    `unet.set_attn_processor(proc)`, `attn.processor` EST ce processeur :
+    récursion sans fin, la clé doublant à chaque niveau (image d'ancrage
+    reconcaténée), jusqu'à saturer n'importe quel GPU. Mesuré le 2026-09-12 :
+    « Tried to allocate 10.00 GiB » sur un L4 de 24 Go, « 11.9 GiB » sur
+    8 Go, même traceback empilé sur `image_gen_mixin.py:51`. FateZero n'avait
+    donc jamais rendu une vidéo, sur aucune carte.
+
+    L'ancrage ne vaut que pour l'auto-attention (attn1) ; l'attention croisée
+    sur le texte (attn2) passe telle quelle.
+    """
+
+    def __init__(self, base_processor, unet_chunk_size=2):
+        if isinstance(base_processor, CrossFrameAttentionProcessor):
+            raise ValueError(
+                "CrossFrameAttentionProcessor ne peut pas envelopper un "
+                "CrossFrameAttentionProcessor : ce serait la récursion d'origine."
+            )
+        self.base_processor = base_processor
         self.unet_chunk_size = unet_chunk_size
 
     def __call__(
-        self, attn, hidden_states, encoder_hidden_states=None, attention_mask=None
+        self,
+        attn,
+        hidden_states,
+        encoder_hidden_states=None,
+        attention_mask=None,
+        **kwargs,
     ):
-        batch_size, sequence_length, _ = hidden_states.shape
         if encoder_hidden_states is None:
-            encoder_hidden_states = hidden_states
-        if encoder_hidden_states is not None:
-            anchor_frame = encoder_hidden_states[0:1].expand(batch_size, -1, -1)
-            encoder_hidden_states = torch.cat(
-                [encoder_hidden_states, anchor_frame], dim=1
-            )
-        return attn.processor.__call__(
-            attn, hidden_states, encoder_hidden_states, attention_mask
+            batch_size = hidden_states.shape[0]
+            anchor_frame = hidden_states[0:1].expand(batch_size, -1, -1)
+            encoder_hidden_states = torch.cat([hidden_states, anchor_frame], dim=1)
+        return self.base_processor(
+            attn, hidden_states, encoder_hidden_states, attention_mask, **kwargs
         )
 
 
@@ -268,22 +290,30 @@ class ImageGenMixin(LazyLoadMixin):
                 frames, fps = read_video(video_data)
                 pil_frames = [PILImage.fromarray(f).resize((512, 512)) for f in frames]
                 input_frames = pil_frames[:8]
-                attn_proc = CrossFrameAttentionProcessor(
-                    unet_chunk_size=len(input_frames)
+                unet = self._video_pipe.unet
+                # Un processeur inter-images PAR couche, chacun enveloppant le
+                # processeur d'origine de sa couche ; les originaux sont remis
+                # après (pas un `AttnProcessor()` neuf, qui laisserait l'UNet
+                # sur le chemin lent sans SDPA pour toutes les vidéos suivantes).
+                original_processors = dict(unet.attn_processors)
+                unet.set_attn_processor(
+                    {
+                        name: CrossFrameAttentionProcessor(
+                            proc, unet_chunk_size=len(input_frames)
+                        )
+                        for name, proc in original_processors.items()
+                    }
                 )
-                self._video_pipe.unet.set_attn_processor(attn_proc)
-                styled_images = self._video_pipe(
-                    prompt=[f"anime style, {studio_style}, {prompt}"]
-                    * len(input_frames),
-                    image=input_frames,
-                    strength=0.6,
-                    num_inference_steps=20,
-                ).images
-                from diffusers.models.attention_processor import (  # noqa: E402
-                    AttnProcessor,
-                )
-
-                self._video_pipe.unet.set_attn_processor(AttnProcessor())
+                try:
+                    styled_images = self._video_pipe(
+                        prompt=[f"anime style, {studio_style}, {prompt}"]
+                        * len(input_frames),
+                        image=input_frames,
+                        strength=0.6,
+                        num_inference_steps=20,
+                    ).images
+                finally:
+                    unet.set_attn_processor(original_processors)
                 with tempfile.NamedTemporaryFile(
                     delete=False, suffix=".mp4"
                 ) as tmp_out:

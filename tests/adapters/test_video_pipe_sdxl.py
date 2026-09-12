@@ -59,7 +59,13 @@ def _fake_diffusers():
         result.images = [Image.new("RGB", (64, 64)) for _ in kwargs["image"]]
         return result
 
-    fake.AutoPipelineForImage2Image.from_pretrained.return_value.side_effect = _run
+    pipe = fake.AutoPipelineForImage2Image.from_pretrained.return_value
+    pipe.side_effect = _run
+    # Comme un vrai UNet : un processeur d'origine par couche d'attention.
+    pipe.unet.attn_processors = {
+        "down.attn1.processor": MagicMock(name="base_attn1"),
+        "down.attn2.processor": MagicMock(name="base_attn2"),
+    }
     return {
         "diffusers": fake,
         "diffusers.models": fake.models,
@@ -96,12 +102,16 @@ def test_video_sets_the_cross_frame_processor_on_the_video_unet(monkeypatch, eng
         unet.set_attn_processor.call_args_list[0],
         unet.set_attn_processor.call_args_list[-1],
     )
-    assert isinstance(first.args[0], image_gen_mixin.CrossFrameAttentionProcessor)
-    # Le processeur d'origine est remis apres la generation, sur le meme UNet.
-    assert (
-        last.args[0]
-        is modules["diffusers.models.attention_processor"].AttnProcessor.return_value
-    )
+    # Un processeur inter-images PAR couche, chacun enveloppant le processeur
+    # d'origine de sa couche (jamais lui-meme : c'etait la recursion infinie).
+    posed = first.args[0]
+    assert set(posed) == set(unet.attn_processors)
+    for name, proc in posed.items():
+        assert isinstance(proc, image_gen_mixin.CrossFrameAttentionProcessor)
+        assert proc.base_processor is unet.attn_processors[name]
+    # Les processeurs d'origine sont remis apres la generation, sur le meme UNet
+    # -- pas un `AttnProcessor()` neuf, qui degraderait l'UNet en chemin lent.
+    assert last.args[0] == unet.attn_processors
 
 
 def test_video_pipe_is_reused_once_loaded(monkeypatch, engine):
