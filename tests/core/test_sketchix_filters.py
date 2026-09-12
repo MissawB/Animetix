@@ -51,7 +51,11 @@ def test_apply_hardcore_changes_pixels():
     res = sf.apply_hardcore(src, seed="ABC:1")
     a = Image.open(io.BytesIO(src)).convert("RGB").resize((64, 48))
     b = Image.open(io.BytesIO(res.image_bytes)).convert("RGB").resize((64, 48))
-    diff = sum(abs(p - q) for pa, pb in zip(a.getdata(), b.getdata(), strict=True) for p, q in zip(pa, pb, strict=True))
+    diff = sum(
+        abs(p - q)
+        for pa, pb in zip(a.getdata(), b.getdata(), strict=True)
+        for p, q in zip(pa, pb, strict=True)
+    )
     assert diff > 64 * 48 * 3 * 10
 
 

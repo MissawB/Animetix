@@ -15,7 +15,16 @@ from typing import List
 
 from PIL import Image, ImageFilter, ImageOps
 
-FILTERS = ("pixelate", "blur", "posterize", "invert", "edges", "swirl", "tiles", "hue_shift")
+FILTERS = (
+    "pixelate",
+    "blur",
+    "posterize",
+    "invert",
+    "edges",
+    "swirl",
+    "tiles",
+    "hue_shift",
+)
 SILHOUETTE = frozenset({"blur", "posterize", "invert", "hue_shift"})
 MAX_SIDE = 512
 MAX_BYTES = 120_000
@@ -42,7 +51,9 @@ def choose_filters(seed: str) -> List[str]:
 
 def _pixelate(img, rng):
     block = rng.randint(12, 28)
-    small = img.resize((max(1, img.width // block), max(1, img.height // block)), Image.NEAREST)
+    small = img.resize(
+        (max(1, img.width // block), max(1, img.height // block)), Image.NEAREST
+    )
     return small.resize(img.size, Image.NEAREST)
 
 
@@ -87,7 +98,9 @@ def _swirl(img, rng):
 def _tiles(img, rng):
     w, h = img.size
     tw, th = w // 3, h // 3
-    boxes = [(c * tw, r * th, (c + 1) * tw, (r + 1) * th) for r in range(3) for c in range(3)]
+    boxes = [
+        (c * tw, r * th, (c + 1) * tw, (r + 1) * th) for r in range(3) for c in range(3)
+    ]
     order = list(range(9))
     rng.shuffle(order)
     out = Image.new("RGB", img.size)
@@ -104,8 +117,14 @@ def _hue_shift(img, rng):
 
 
 _APPLY = {
-    "pixelate": _pixelate, "blur": _blur, "posterize": _posterize, "invert": _invert,
-    "edges": _edges, "swirl": _swirl, "tiles": _tiles, "hue_shift": _hue_shift,
+    "pixelate": _pixelate,
+    "blur": _blur,
+    "posterize": _posterize,
+    "invert": _invert,
+    "edges": _edges,
+    "swirl": _swirl,
+    "tiles": _tiles,
+    "hue_shift": _hue_shift,
 }
 
 
@@ -124,7 +143,9 @@ def apply_hardcore(image_bytes: bytes, seed: str) -> HardcoreResult:
         img = Image.open(io.BytesIO(image_bytes)).convert("RGB")
     except Exception as e:
         raise ValueError("Image d'origine illisible") from e
-    img.thumbnail((MAX_SIDE, MAX_SIDE))  # ≤ 512 AVANT les filtres : swirl est en O(pixels)
+    img.thumbnail(
+        (MAX_SIDE, MAX_SIDE)
+    )  # ≤ 512 AVANT les filtres : swirl est en O(pixels)
     names = choose_filters(seed)
     rng = random.Random(seed + ":params")
     for name in names:
