@@ -387,20 +387,28 @@ def _vram_used_mb() -> int | None:
         return None
 
 
+def _db_is_safe(allow_non_sqlite: bool) -> bool:
+    """La sonde crée un utilisateur admin et lui verse 100 000 Bx : sans
+    garde-fou, un `.env` qui pointe vers Neon (le `.env` du checkout
+    principal le fait) subirait cette écriture en production."""
+    from django.db import connection
+
+    return allow_non_sqlite or connection.vendor == "sqlite"
+
+
 def _prepare_probe_user(username: str, secret: str) -> str:
     """Crée/recharge l'utilisateur de sonde par ORM et renvoie sa clé API brute.
 
-    `is_staff`/`is_superuser` sont nécessaires pour `release-models/`
-    (`IsAdminUser`). Le tier `pro` et `check_api_key` sont exigés par
-    `DeveloperApiKeyAuthentication` (`backend/api/animetix/auth.py:241-283`) ;
-    le solde est remonté à 100 000 Bx pour ne jamais être le facteur limitant
-    d'une passe complète.
+    `is_staff` (pas `is_superuser`) suffit pour `release-models/`
+    (`IsAdminUser` ne regarde que `is_staff`). Le tier `pro` et
+    `check_api_key` sont exigés par `DeveloperApiKeyAuthentication`
+    (`backend/api/animetix/auth.py:241-283`) ; le solde est remonté à
+    100 000 Bx pour ne jamais être le facteur limitant d'une passe complète.
     """
     from django.contrib.auth.models import User
 
     user, _created = User.objects.get_or_create(username=username)
     user.is_staff = True
-    user.is_superuser = True
     user.save()
 
     profile = user.profile
@@ -652,15 +660,20 @@ def main(argv: list[str] | None = None) -> int:
     `--dry-run` : valide la table (routes résolvables, pièces jointes
     présentes) sans toucher au serveur.
 
+    Refuse (code 2) si la base n'est pas sqlite, sauf `--allow-non-sqlite-db` :
+    la sonde crée un admin et verse 100 000 Bx, et le `.env` du checkout
+    principal porte la `DATABASE_URL` de production.
+
     Mode live (défaut) : prépare un utilisateur de sonde par ORM (clé API
     développeur `ax_pro_<profile_id>_<secret>`, tier pro, solde remis à
-    100 000 Bx, staff+superuser pour `release-models/`), lance les lignes de
+    100 000 Bx, `is_staff` pour `release-models/`), lance les lignes de
     `PROBES` retenues (`--group {A,B,C}`, `--only <lab>` répétable) contre
     `--base` (défaut `http://localhost:8000`), décharge Ollama entre les
     groupes B et C puis les modèles HF après chaque ligne C (désactivable
     via `--no-release`), et écrit un rapport markdown dans `--report`
     (défaut `docs/analysis/<date>-labs-local-e2e.md`). `--user`/`--secret`
-    contrôlent l'identité et la clé de la sonde.
+    contrôlent l'identité et la clé de la sonde ; sans `--secret`, un secret
+    est généré et affiché (`secret genere : <value>`) pour pouvoir relancer.
     """
     parser = argparse.ArgumentParser(description="Sonde de bout en bout des labos")
     parser.add_argument(
@@ -685,7 +698,15 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--user", default="probe", help="Nom d'utilisateur de la sonde")
     parser.add_argument(
-        "--secret", default="probe-secret", help="Secret de la clé API de la sonde"
+        "--secret",
+        default=None,
+        help="Secret de la clé API de la sonde (défaut : généré et affiché)",
+    )
+    parser.add_argument(
+        "--allow-non-sqlite-db",
+        action="store_true",
+        help="Autorise la sonde à tourner sur une base non-sqlite (dangereux : "
+        "elle crée un admin et verse 100 000 Bx)",
     )
     parser.add_argument(
         "--report",
@@ -708,13 +729,24 @@ def main(argv: list[str] | None = None) -> int:
 
     import datetime
     import os
+    import secrets
 
     import django
     import requests
     from django.apps import apps
+    from django.db import connection
 
     if not apps.ready:
         django.setup()
+
+    if not _db_is_safe(args.allow_non_sqlite_db):
+        print(
+            f"refuse : la base n'est pas sqlite (vendor={connection.vendor}). "
+            "La sonde crée un admin et verse 100 000 Bx -- relancez avec "
+            "--allow-non-sqlite-db si c'est bien voulu.",
+            file=sys.stderr,
+        )
+        return 2
 
     fixtures = ensure_fixtures(FIXTURES_DIR)
 
@@ -724,7 +756,12 @@ def main(argv: list[str] | None = None) -> int:
     if args.only:
         probes = [p for p in probes if p.lab in args.only]
 
-    raw_key = _prepare_probe_user(args.user, args.secret)
+    secret = args.secret
+    if secret is None:
+        secret = secrets.token_urlsafe(24)
+        print(f"secret genere : {secret}")
+
+    raw_key = _prepare_probe_user(args.user, secret)
     session = requests.Session()
     session.headers["X-API-Key"] = raw_key
 
