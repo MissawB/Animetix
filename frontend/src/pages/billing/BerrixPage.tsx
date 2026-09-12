@@ -135,9 +135,67 @@ const BerrixPage: React.FC = () => {
     neural_diagnostics: t('billing.berrix.costs.neural_diagnostics', 'Diagnostics neuronaux'),
     counterfactual: t('billing.berrix.costs.counterfactual', 'Simulateur contrefactuel'),
   };
-  const costRows = Object.entries(costs.data?.feature_costs ?? {})
-    .filter(([key]) => key in costLabels)
-    .sort((a, b) => a[1] - b[1]);
+  // Cinq familles, pour lire la page d'un coup d'œil ; la fourchette de
+  // chacune est calculée sur les vraies valeurs de l'API.
+  const families: { key: string; label: string; keys: string[] }[] = [
+    {
+      key: 'games',
+      label: t('billing.berrix.costs.family_games', 'Les jeux à IA'),
+      keys: ['vision_clip', 'paradox', 'vs_battle', 'sketchix_score', 'animinator'],
+    },
+    {
+      key: 'assist',
+      label: t('billing.berrix.costs.family_assist', 'Compagnon, recherche, graphe'),
+      keys: ['companion', 'agentic_rag', 'knowledge_graph'],
+    },
+    {
+      key: 'manga',
+      label: t('billing.berrix.costs.family_manga', 'Lecteur de manga'),
+      keys: ['manga_clean', 'manga_translate', 'manga_voice'],
+    },
+    {
+      key: 'forge',
+      label: t('billing.berrix.costs.family_forge', 'Forge et voix'),
+      keys: ['vn_script', 'creative_fusion', 'voice_clone', 'speech_to_speech', 'voice_ingest'],
+    },
+    {
+      key: 'labs',
+      label: t('billing.berrix.costs.family_labs', 'Labs de création et 3D'),
+      keys: [
+        'soundscape',
+        'multiverse_synth',
+        'depth_estimation',
+        'image_to_3d',
+        'cinematic_3d',
+        'style_transfer',
+        'tree_of_thoughts',
+        'ai_debate',
+        'cove_oracle',
+        'neural_diagnostics',
+        'counterfactual',
+      ],
+    },
+  ];
+  const table = costs.data?.feature_costs ?? {};
+  const familyRows = families
+    .map((f) => ({
+      ...f,
+      rows: f.keys
+        .filter((k) => k in table && k in costLabels)
+        .map((k) => [k, table[k]] as const)
+        .sort((x, y) => x[1] - y[1]),
+    }))
+    .filter((f) => f.rows.length > 0);
+  const rangeLabel = (rows: readonly (readonly [string, number])[]) => {
+    const min = rows[0][1];
+    const max = rows[rows.length - 1][1];
+    return min === max
+      ? t('billing.berrix.costs.single', '{{n}} Bx', { n: numberFmt.format(min) })
+      : t('billing.berrix.costs.range', '{{min}} à {{max}} Bx', {
+          min: numberFmt.format(min),
+          max: numberFmt.format(max),
+        });
+  };
 
   const mmss = (seconds: number) =>
     `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
@@ -276,19 +334,40 @@ const BerrixPage: React.FC = () => {
                   )}
                 </p>
               ) : (
-                <dl className="mt-5 max-w-3xl border-t-2 border-surface-text text-[15px] leading-snug sm:columns-2 sm:gap-10">
-                  {costRows.map(([key, bx]) => (
-                    <div
-                      key={key}
-                      className="flex items-baseline justify-between gap-4 border-b border-dotted border-surface-text/40 py-2 break-inside-avoid"
+                <div className="mt-5 max-w-3xl border-t-2 border-surface-text text-[15px] leading-snug">
+                  {familyRows.map((f, i) => (
+                    <details
+                      key={f.key}
+                      open={i === 0}
+                      className="group border-b border-dotted border-surface-text/40"
                     >
-                      <dt className="text-surface-text">{costLabels[key]}</dt>
-                      <dd className="shrink-0 text-right tabular-nums text-surface-text">
-                        {numberFmt.format(bx)} Bx
-                      </dd>
-                    </div>
+                      <summary className="flex cursor-pointer list-none items-baseline justify-between gap-4 py-3 marker:content-none [&::-webkit-details-marker]:hidden">
+                        <span className="text-surface-text">
+                          <span
+                            aria-hidden
+                            className="mr-2 inline-block text-[11px] transition-transform group-open:rotate-90"
+                          >
+                            ▶
+                          </span>
+                          {f.label}
+                        </span>
+                        <span className="shrink-0 text-right tabular-nums text-surface-text">
+                          {rangeLabel(f.rows)}
+                        </span>
+                      </summary>
+                      <dl className="mb-3 ml-5 border-l border-surface-text/30 pl-4 text-[14px]">
+                        {f.rows.map(([key, bx]) => (
+                          <div key={key} className="flex items-baseline justify-between gap-4 py-1">
+                            <dt className="text-surface-muted">{costLabels[key]}</dt>
+                            <dd className="shrink-0 tabular-nums text-surface-text">
+                              {numberFmt.format(bx)} Bx
+                            </dd>
+                          </div>
+                        ))}
+                      </dl>
+                    </details>
                   ))}
-                </dl>
+                </div>
               )}
             </section>
 
