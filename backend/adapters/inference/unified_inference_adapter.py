@@ -142,8 +142,12 @@ class UnifiedInferenceAdapter(
             raise ConfigurationError(config_error)
 
         # Le bail VRAM du L4 en temps partagé (gpu_budget.py) : réel sous CUDA,
-        # no-op strict sinon. Chaque méthode de capacité s'enveloppe dans
-        # `with self.gpu_budget.lease(<clé>)`, chargement et inférence compris.
+        # no-op strict sinon. Contrat : tout appel Ollama des méthodes texte
+        # synchrones (`generate`, `generate_structured`, `stream_generate`) passe
+        # sous `with self.gpu_budget.lease("llm")`, tentatives et itération
+        # comprises ; les mixins enveloppent chacun leur capacité. Reste hors
+        # bail : `astream_generate` (voir sa docstring) et ce qui ne parle pas
+        # au GPU (`calculate_uncertainty`, `get_diagnostics` lisent un cache).
         self.gpu_budget: GpuBudget | NoopGpuBudget = self._build_gpu_budget()
 
         logger.info(
@@ -398,23 +402,12 @@ class UnifiedInferenceAdapter(
             payload["top_logprobs"] = 5
 
         last_error = None
-        for attempt in range(self.max_retries):
-            try:
-                url = f"{self.api_base}/chat/completions"
-                res = safe_http_request(
-                    "POST",
-                    url,
-                    json=payload,
-                    headers=self._get_headers(),
-                    timeout=self.timeout,
-                    allow_internal=True,
-                )
-
-                if res.status_code == 400 and "extra_body" in payload:
-                    logger.warning(
-                        "Target LLM server rejected thinking parameters, retrying without them."
-                    )
-                    del payload["extra_body"]
+        # Un seul bail pour toutes les tentatives : le relâcher entre deux
+        # essais laisserait un autre modèle s'intercaler et évincer le LLM.
+        with self.gpu_budget.lease("llm"):
+            for attempt in range(self.max_retries):
+                try:
+                    url = f"{self.api_base}/chat/completions"
                     res = safe_http_request(
                         "POST",
                         url,
@@ -424,60 +417,76 @@ class UnifiedInferenceAdapter(
                         allow_internal=True,
                     )
 
-                if res.status_code == 400 and json_mode:
-                    logger.warning(
-                        "Target LLM server rejected JSON mode, retrying with raw text."
+                    if res.status_code == 400 and "extra_body" in payload:
+                        logger.warning(
+                            "Target LLM server rejected thinking parameters, retrying without them."
+                        )
+                        del payload["extra_body"]
+                        res = safe_http_request(
+                            "POST",
+                            url,
+                            json=payload,
+                            headers=self._get_headers(),
+                            timeout=self.timeout,
+                            allow_internal=True,
+                        )
+
+                    if res.status_code == 400 and json_mode:
+                        logger.warning(
+                            "Target LLM server rejected JSON mode, retrying with raw text."
+                        )
+                        del payload["response_format"]
+                        res = safe_http_request(
+                            "POST",
+                            url,
+                            json=payload,
+                            headers=self._get_headers(),
+                            timeout=self.timeout,
+                            allow_internal=True,
+                        )
+
+                    res.raise_for_status()
+                    data = res.json()
+
+                    usage = data.get("usage", {})
+                    self._log_usage(
+                        engine=f"unified:{self.model_name}",
+                        input_tokens=usage.get("prompt_tokens", 0),
+                        output_tokens=usage.get("completion_tokens", 0),
                     )
-                    del payload["response_format"]
-                    res = safe_http_request(
-                        "POST",
-                        url,
-                        json=payload,
-                        headers=self._get_headers(),
-                        timeout=self.timeout,
-                        allow_internal=True,
+
+                    if isinstance(data, dict) and "choices" in data:
+                        choice = data["choices"][0]
+                        raw_content = choice["message"]["content"]
+
+                        # Extraction des logprobs si présentes
+                        parsed_logprobs = self._parse_logprobs(choice)
+                    else:
+                        raw_content = str(data)
+                        parsed_logprobs = None
+
+                    if "---" in raw_content:
+                        raw_content = raw_content.split("---")[0].strip()
+
+                    self._last_completion = raw_content
+                    self._last_logprobs = parsed_logprobs or []
+
+                    return InferenceResponse(
+                        text=raw_content,
+                        metadata=InferenceMetadata(
+                            logprobs=parsed_logprobs, usage=usage
+                        ),
                     )
-
-                res.raise_for_status()
-                data = res.json()
-
-                usage = data.get("usage", {})
-                self._log_usage(
-                    engine=f"unified:{self.model_name}",
-                    input_tokens=usage.get("prompt_tokens", 0),
-                    output_tokens=usage.get("completion_tokens", 0),
-                )
-
-                if isinstance(data, dict) and "choices" in data:
-                    choice = data["choices"][0]
-                    raw_content = choice["message"]["content"]
-
-                    # Extraction des logprobs si présentes
-                    parsed_logprobs = self._parse_logprobs(choice)
-                else:
-                    raw_content = str(data)
-                    parsed_logprobs = None
-
-                if "---" in raw_content:
-                    raw_content = raw_content.split("---")[0].strip()
-
-                self._last_completion = raw_content
-                self._last_logprobs = parsed_logprobs or []
-
-                return InferenceResponse(
-                    text=raw_content,
-                    metadata=InferenceMetadata(logprobs=parsed_logprobs, usage=usage),
-                )
-            except httpx.RequestError as e:
-                last_error = e
-                logger.error(
-                    f"Inference attempt {attempt + 1}/{self.max_retries} failed: {e}"
-                )
-                time.sleep(1)
-            except Exception as e:
-                last_error = e
-                logger.error(f"Unexpected error in UnifiedInferenceAdapter: {e}")
-                break
+                except httpx.RequestError as e:
+                    last_error = e
+                    logger.error(
+                        f"Inference attempt {attempt + 1}/{self.max_retries} failed: {e}"
+                    )
+                    time.sleep(1)
+                except Exception as e:
+                    last_error = e
+                    logger.error(f"Unexpected error in UnifiedInferenceAdapter: {e}")
+                    break
 
         raise InferenceError(
             f"Le service d'inférence ({self.model_name}) est indisponible. Dernier essai: {last_error}"
@@ -551,7 +560,27 @@ class UnifiedInferenceAdapter(
         structurés (JSON typé) : ceux-ci sautaient Ollama et tombaient sur le Brain
         API (souvent injoignable en local), d'où l'absence de score LLM. On demande
         ici un JSON conforme au schéma Pydantic, puis on le valide.
+
+        Un seul bail `llm` couvre l'appel natif ET son repli par `generate`
+        (bail réentrant) : le LLM reste chargé d'un bout à l'autre.
         """
+        with self.gpu_budget.lease("llm"):
+            return self._generate_structured_impl(
+                prompt,
+                response_model,
+                system_prompt=system_prompt,
+                max_retries=max_retries,
+                **kwargs,
+            )
+
+    def _generate_structured_impl(
+        self,
+        prompt: str,
+        response_model: type,
+        system_prompt: str,
+        max_retries: int,
+        **kwargs,
+    ) -> Any:
         # response_model est un modèle Pydantic ; le port le type `type` (générique)
         # pour les impls non-Pydantic, donc on rebinde ici sur type[BaseModel] afin
         # d'exposer model_json_schema()/model_validate() sans casser la signature.
@@ -648,6 +677,28 @@ class UnifiedInferenceAdapter(
         include_logprobs: bool = False,
         **kwargs,
     ):
+        """Flux SSE sous bail `llm` : le bail couvre toute l'itération, du
+        premier `next()` à l'épuisement (ou à la fermeture) du générateur.
+        Rien n'est tenu tant que l'appelant n'a pas tiré le premier morceau."""
+        with self.gpu_budget.lease("llm"):
+            yield from self._stream_generate_impl(
+                prompt,
+                system_prompt=system_prompt,
+                thinking_budget=thinking_budget,
+                thinking_mode=thinking_mode,
+                include_logprobs=include_logprobs,
+                **kwargs,
+            )
+
+    def _stream_generate_impl(
+        self,
+        prompt: str,
+        system_prompt: str = "Tu es un expert en Anime, Manga et culture Otaku.",
+        thinking_budget: int = 0,
+        thinking_mode: bool = False,
+        include_logprobs: bool = False,
+        **kwargs,
+    ):
         self._last_completion = ""
         self._last_logprobs = []
         payload = {
@@ -728,7 +779,14 @@ class UnifiedInferenceAdapter(
         include_logprobs: bool = False,
         **kwargs,
     ):
-        """Variante async native de stream_generate (httpx.AsyncClient, SSE)."""
+        """Variante async native de stream_generate (httpx.AsyncClient, SSE).
+
+        Volontairement HORS bail `llm` : le bail est un RLock de thread. Tenu
+        ici, il serait pris dans le thread de la boucle d'événements — un
+        `acquire(timeout=300 s)` bloquant qui gèlerait tout le serveur async
+        dès qu'un worker synchrone tient le GPU — et, réentrant par thread, il
+        n'isolerait pas deux coroutines de la même boucle l'une de l'autre.
+        """
         self._last_completion = ""
         self._last_logprobs = []
         payload = {
