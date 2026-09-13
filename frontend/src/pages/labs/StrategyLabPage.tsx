@@ -114,20 +114,20 @@ const StrategyLabPage: React.FC = () => {
                   step="50"
                   value={iterations}
                   onChange={(e) => setIterations(parseInt(e.target.value))}
-                  className="h-1 w-full appearance-none rounded-full bg-surface-text/10 accent-[#E8442B]"
+                  className="h-1 w-full appearance-none bg-surface-text/10 accent-shu"
                 />
-                <p className="text-[11px] leading-relaxed text-surface-muted">
+                <p className="text-[13px] leading-snug text-surface-muted">
                   Plus l'IA s'entraîne, plus sa stratégie se précise.
                 </p>
               </div>
 
-              <div className="rounded-xl border border-surface-text/10 bg-surface-bg p-5">
+              <div className="border-t-2 border-surface-text pt-4">
                 <h4 className={`${LAB_LABEL} mb-3 block`}>Sous le capot</h4>
                 <div className="flex items-center gap-3">
-                  <span className="rounded-full border border-shu/40 px-3 py-1 text-[9px] font-black uppercase tracking-widest text-accent-ink">
+                  <span className="rounded-[2px] border-2 border-shu px-2.5 py-0.5 text-[13px] font-semibold text-accent-ink">
                     CFR+
                   </span>
-                  <span className="rounded-full border border-warning-ink/40 px-3 py-1 text-[9px] font-black uppercase tracking-widest text-warning-ink">
+                  <span className="rounded-[2px] border-2 border-warning-ink px-2.5 py-0.5 text-[13px] font-semibold text-warning-ink">
                     Regret matching
                   </span>
                 </div>
@@ -181,7 +181,7 @@ const StrategyLabPage: React.FC = () => {
                 key="error"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                className="flex h-full min-h-[420px] flex-col items-center justify-center gap-5 rounded-2xl border border-dashed border-shu/30 px-8 text-center"
+                className="flex h-full min-h-[420px] flex-col items-center justify-center gap-5 border-t-2 border-surface-text px-2 text-center"
               >
                 <TriangleAlert className="h-14 w-14 text-accent-ink/70" aria-hidden="true" />
                 <div>
@@ -205,7 +205,7 @@ const StrategyLabPage: React.FC = () => {
                 animate={{ opacity: 1 }}
                 className="flex h-full min-h-[420px] flex-col items-center justify-center gap-8"
               >
-                <div className="h-24 w-24 animate-spin rounded-full border-4 border-shu/20 border-t-[#E8442B]" />
+                <div className="h-24 w-24 animate-spin rounded-full border-4 border-shu/20 border-t-accent-ink" />
                 <p className="text-xs font-black uppercase tracking-[0.3em] text-surface-muted">
                   Entraînement en cours…
                 </p>
@@ -229,7 +229,7 @@ const StrategyLabPage: React.FC = () => {
                     </span>
                   }
                 >
-                  <p className="mb-4 text-xs leading-relaxed text-surface-muted">
+                  <p className="mb-4 text-[15px] leading-snug text-surface-muted">
                     Chaque courbe est une question. Sa hauteur = la probabilité que l'IA la pose. Au
                     fil de l'entraînement, les courbes se stabilisent : l'IA a trouvé son dosage.
                   </p>
@@ -278,7 +278,7 @@ const StrategyLabPage: React.FC = () => {
                     </span>
                   }
                 >
-                  <p className="mb-4 text-xs leading-relaxed text-surface-muted">
+                  <p className="mb-4 text-[15px] leading-snug text-surface-muted">
                     Le « regret » mesure à quel point l'IA aurait pu mieux jouer. Plus il descend,
                     plus sa stratégie est bonne.
                   </p>
@@ -314,14 +314,14 @@ const StrategyLabPage: React.FC = () => {
 
                 <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
                   <LabPanel title="Les questions retenues">
-                    <p className="mb-4 text-xs leading-relaxed text-surface-muted">
+                    <p className="mb-4 text-[15px] leading-snug text-surface-muted">
                       À quelle fréquence l'IA choisit de poser chaque question.
                     </p>
                     <div className="space-y-3">
                       {result.questions.map((q: string, i: number) => (
                         <div
                           key={i}
-                          className="flex items-center justify-between rounded-xl border border-surface-text/10 bg-surface-bg p-4"
+                          className="flex items-center justify-between border-t-2 border-surface-text pt-3"
                         >
                           <span className="max-w-[200px] truncate text-xs font-bold text-surface-text">
                             {q}

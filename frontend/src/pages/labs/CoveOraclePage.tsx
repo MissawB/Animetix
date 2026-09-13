@@ -68,7 +68,7 @@ const CoveOraclePage: React.FC = () => {
         code="Protocole · CoVe"
         title="Oracle de"
         accent="vérification"
-        lede="Pose une question de lore : l'oracle rédige un brouillon, se contre-interroge, confronte chaque fait au graphe de connaissances Neo4j puis réécrit une réponse corrigée."
+        lede="Pose une question de lore : l'oracle rédige un brouillon, le découpe en sous-questions, répond à chacune, puis réécrit une réponse corrigée. Aucun graphe n'est branché aujourd'hui : c'est le modèle qui se contrôle lui-même."
       />
 
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
@@ -97,13 +97,13 @@ const CoveOraclePage: React.FC = () => {
                     key={type}
                     type="button"
                     onClick={() => setMediaType(type)}
-                    className={`flex-1 cursor-pointer rounded-xl border py-3 text-[10px] font-black uppercase tracking-widest transition-colors ${
+                    className={`flex-1 cursor-pointer rounded-[2px] border-2 py-2 text-[15px] font-semibold transition-colors ${
                       mediaType === type
                         ? 'border-shu bg-shu text-on-accent'
-                        : 'border-surface-text/15 bg-transparent text-surface-muted hover:border-warning-ink hover:text-surface-text'
+                        : 'border-surface-text/30 bg-transparent text-surface-text hover:border-surface-text'
                     }`}
                   >
-                    {type}
+                    {type === 'game' ? 'jeu' : type}
                   </button>
                 ))}
               </div>
@@ -135,9 +135,7 @@ const CoveOraclePage: React.FC = () => {
               ].map((stage) => (
                 <li key={stage} className="flex items-center gap-3">
                   <CheckCircle2 className="h-4 w-4 flex-none text-warning-ink" aria-hidden="true" />
-                  <span className="text-[10px] font-black uppercase tracking-widest text-surface-muted">
-                    {stage}
-                  </span>
+                  <span className="text-[13px] text-surface-muted">{stage}</span>
                 </li>
               ))}
             </ul>
@@ -169,10 +167,10 @@ const CoveOraclePage: React.FC = () => {
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                className="flex min-h-[320px] flex-col items-center justify-center rounded-2xl border border-surface-text/10 bg-surface-card py-20"
+                className="flex min-h-[320px] flex-col items-center justify-center border-t-2 border-surface-text py-20"
               >
                 <Loader2 className="h-12 w-12 animate-spin text-warning-ink" aria-hidden="true" />
-                <p className="mt-6 text-[10px] font-black uppercase tracking-[0.3em] text-warning-ink">
+                <p className="mt-6 text-[15px] text-surface-muted">
                   {t('labs.cove_oracle.processing_cove')}
                 </p>
               </motion.div>
@@ -205,7 +203,7 @@ const CoveOraclePage: React.FC = () => {
                     {trace.verification_plan.map((q: string, i: number) => (
                       <div
                         key={i}
-                        className="flex items-start gap-3 rounded-xl border border-surface-text/10 bg-surface-bg p-4"
+                        className="flex items-start gap-3 border-t-2 border-surface-text pt-3"
                       >
                         <Search
                           className="mt-0.5 h-4 w-4 flex-none text-warning-ink"
@@ -226,22 +224,17 @@ const CoveOraclePage: React.FC = () => {
                 >
                   <div className="space-y-4">
                     {trace.verifications.map((v: CoveVerification, i: number) => (
-                      <div
-                        key={i}
-                        className="overflow-hidden rounded-xl border border-surface-text/10 bg-surface-bg"
-                      >
+                      <div key={i} className="border-t-2 border-surface-text">
                         <div className="flex items-center justify-between gap-4 border-b border-surface-text/10 p-4">
                           <div className="flex items-center gap-3">
                             <Network
                               className="h-4 w-4 flex-none text-warning-ink"
                               aria-hidden="true"
                             />
-                            <span className="text-[10px] font-black uppercase tracking-widest text-surface-muted">
-                              {v.query}
-                            </span>
+                            <span className="text-[13px] text-surface-muted">{v.query}</span>
                           </div>
                           {v.context_found && (
-                            <span className="flex-none text-[9px] font-black uppercase tracking-widest text-warning-ink">
+                            <span className="flex-none text-[13px] font-semibold text-warning-ink">
                               {t('labs.cove_oracle.context_found')}
                             </span>
                           )}
@@ -258,7 +251,7 @@ const CoveOraclePage: React.FC = () => {
                             {v.entities.map((e: string, j: number) => (
                               <span
                                 key={j}
-                                className="rounded-full border border-warning-ink/30 px-2.5 py-0.5 text-[9px] font-black uppercase tracking-widest text-warning-ink"
+                                className="rounded-[2px] border border-surface-text/40 px-2 py-0.5 text-[13px] text-surface-text"
                               >
                                 @{e}
                               </span>
@@ -324,11 +317,11 @@ const CoveOraclePage: React.FC = () => {
             title: 'Le verdict',
             body: t(
               'labs.cove_oracle.guide_verdict_desc',
-              'Chaque fait est confronté à la base de connaissances du site, et la réponse finale est réécrite en corrigeant les erreurs détectées.',
+              'Chaque fait est reposé au modèle comme une question à part, et la réponse finale est réécrite en corrigeant les erreurs détectées.',
             ),
           },
         ]}
-        note={`${t('labs.cove_oracle.guide_footer_1', 'Pipeline Chain-of-Verification (CoVe) : la réponse baseline est décomposée en questions de vérification, chacune croisée avec le graphe de connaissances Neo4j (entités et relations).')} ${t('labs.cove_oracle.guide_footer_2', 'La réponse finale est régénérée à partir des faits confirmés, ce qui réduit les hallucinations du modèle.')}`}
+        note={`${t('labs.cove_oracle.guide_footer_1', 'Chaîne de vérification (CoVe) : le brouillon est découpé en questions de vérification, chacune posée au modèle. Un graphe de créateurs peut y ajouter du contexte quand il est branché ; il ne l’est pas aujourd’hui.')} ${t('labs.cove_oracle.guide_footer_2', 'La réponse finale est régénérée à partir des faits confirmés, ce qui réduit les hallucinations du modèle.')}`}
       />
     </LabPage>
   );

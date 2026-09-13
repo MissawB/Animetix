@@ -95,7 +95,7 @@ const SwarmLabPage: React.FC = () => {
         <button
           type="button"
           onClick={() => setShowPrinciple(true)}
-          className="group relative inline-flex flex-none cursor-pointer items-center gap-2.5 overflow-hidden rounded-xl border-2 border-shu bg-shu/[0.07] px-5 py-3 text-left transition-colors hover:bg-shu/[0.14] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-warning-ink"
+          className="group relative inline-flex flex-none cursor-pointer items-center gap-2.5 overflow-hidden rounded-[2px] border-2 border-surface-text bg-transparent px-5 py-3 text-left transition-colors hover:bg-surface-text/[0.06] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-warning-ink"
         >
           <span
             aria-hidden="true"
@@ -157,7 +157,7 @@ const SwarmLabPage: React.FC = () => {
                   'Router & voter'
                 )}
               </button>
-              <p className="text-xs leading-relaxed text-surface-muted">
+              <p className="text-[15px] leading-snug text-surface-muted">
                 Un <span className="font-bold text-info-ink">seul appel</span> au modèle local
                 renvoie à la fois les poids du routeur et les votes des experts.
               </p>
@@ -191,17 +191,17 @@ const SwarmLabPage: React.FC = () => {
                     <p className="font-manga text-lg font-black uppercase italic text-surface-text">
                       Le routeur pondère les experts…
                     </p>
-                    <p className="mb-8 mt-2 max-w-sm text-xs leading-relaxed text-surface-muted">
+                    <p className="mb-8 mt-2 max-w-sm text-[15px] leading-snug text-surface-muted">
                       Un appel au modèle local calcule les poids du routeur, puis les votes des sept
                       experts.
                     </p>
                     <div
-                      className="relative h-1.5 w-full max-w-md overflow-hidden rounded-full bg-surface-text/10"
+                      className="relative h-1.5 w-full max-w-md overflow-hidden bg-surface-text/10"
                       role="progressbar"
                       aria-label="Chargement du vote de l'essaim"
                     >
                       <motion.div
-                        className="absolute inset-y-0 left-0 w-1/3 rounded-full bg-kon"
+                        className="absolute inset-y-0 left-0 w-1/3 bg-kon"
                         animate={{ x: ['-110%', '330%'] }}
                         transition={{ duration: 1.3, repeat: Infinity, ease: 'easeInOut' }}
                       />
@@ -227,7 +227,7 @@ const SwarmLabPage: React.FC = () => {
                       </span>
                     }
                   >
-                    <p className="mb-5 text-xs leading-relaxed text-surface-muted">
+                    <p className="mb-5 text-[15px] leading-snug text-surface-muted">
                       Avant tout vote, le routeur estime la{' '}
                       <span className="text-info-ink">pertinence</span> de chaque expert pour ce
                       fait précis. Plus la barre est longue, plus son avis pèsera dans la décision
@@ -238,16 +238,16 @@ const SwarmLabPage: React.FC = () => {
                         const w = swarmResult.weights?.[agent] ?? 0;
                         return (
                           <div key={agent} className="flex items-center gap-3">
-                            <span className="w-36 flex-none truncate text-[10px] font-black uppercase tracking-widest text-surface-muted sm:w-44">
+                            <span className="w-36 flex-none truncate text-[13px] text-surface-muted sm:w-44">
                               {displayName(agent)}
                             </span>
-                            <div className="h-2 flex-1 overflow-hidden rounded-full bg-surface-text/10">
+                            <div className="h-2 flex-1 overflow-hidden bg-surface-text/10">
                               <div
                                 className="h-full bg-kon transition-all duration-700"
                                 style={{ width: `${w * 100}%` }}
                               />
                             </div>
-                            <span className="w-9 flex-none text-right text-[10px] font-black tabular-nums text-info-ink">
+                            <span className="w-9 flex-none text-right text-[13px] font-semibold tabular-nums text-info-ink">
                               {Math.round(w * 100)}%
                             </span>
                           </div>
@@ -266,7 +266,7 @@ const SwarmLabPage: React.FC = () => {
                     </span>
                   }
                 >
-                  <p className="mb-5 text-xs leading-relaxed text-surface-muted">
+                  <p className="mb-5 text-[15px] leading-snug text-surface-muted">
                     Chaque expert donne sa confiance que le fait soit vrai. Les cartes sont classées
                     par pertinence : celles que le routeur a écartées sont estompées — leur vote
                     comptera peu.
@@ -278,11 +278,11 @@ const SwarmLabPage: React.FC = () => {
                       return (
                         <div
                           key={agent}
-                          className="space-y-2 rounded-xl border border-surface-text/10 bg-surface-bg p-4 transition-opacity"
+                          className="space-y-2 border-t-2 border-surface-text pt-3 transition-opacity"
                           style={withWeight ? { opacity: 0.45 + 0.55 * weight } : undefined}
                         >
                           <div className="flex items-center justify-between">
-                            <span className="text-[10px] font-black uppercase tracking-widest text-surface-muted">
+                            <span className="text-[13px] text-surface-muted">
                               {displayName(agent)}
                             </span>
                             <span
@@ -293,26 +293,24 @@ const SwarmLabPage: React.FC = () => {
                               {Math.round(score * 100)}%
                             </span>
                           </div>
-                          <div className="h-1.5 overflow-hidden rounded-full bg-surface-text/10">
+                          <div className="h-1.5 overflow-hidden bg-surface-text/10">
                             <div
                               className={`h-full transition-all duration-700 ${
-                                score >= 0.7 ? 'bg-[#FDB913]' : 'bg-shu'
+                                score >= 0.7 ? 'bg-warning-ink' : 'bg-shu'
                               }`}
                               style={{ width: `${score * 100}%` }}
                             />
                           </div>
                           {withWeight && (
                             <div className="flex items-center gap-2 pt-0.5">
-                              <span className="text-[9px] font-black uppercase tracking-widest text-info-ink/80">
-                                Poids
-                              </span>
-                              <div className="h-1 flex-1 overflow-hidden rounded-full bg-surface-text/10">
+                              <span className="text-[13px] text-info-ink">Poids</span>
+                              <div className="h-1 flex-1 overflow-hidden bg-surface-text/10">
                                 <div
                                   className="h-full bg-kon transition-all duration-700"
                                   style={{ width: `${weight * 100}%` }}
                                 />
                               </div>
-                              <span className="text-[9px] font-black tabular-nums text-info-ink">
+                              <span className="text-[13px] font-semibold tabular-nums text-info-ink">
                                 {Math.round(weight * 100)}%
                               </span>
                             </div>
@@ -348,7 +346,7 @@ const SwarmLabPage: React.FC = () => {
                       value={Object.keys(swarmResult.votes || {}).length || '—'}
                     />
                   </div>
-                  <p className="mt-6 text-xs leading-relaxed text-surface-muted">
+                  <p className="mt-6 text-[15px] leading-snug text-surface-muted">
                     Le consensus n'est pas une simple moyenne : c'est la{' '}
                     <span className="font-bold text-surface-text">
                       somme des votes multipliés par leur poids
@@ -356,7 +354,7 @@ const SwarmLabPage: React.FC = () => {
                     , divisée par la somme des poids —{' '}
                     <span className="font-mono text-info-ink">Σ(vote × poids) ⁄ Σ(poids)</span>. Un
                     expert hors sujet ne peut donc ni sauver ni couler un fait. Au-delà de 70 %, le
-                    fait entre au Knowledge Graph.
+                    fait est accepté.
                   </p>
                 </LabPanel>
 
@@ -369,7 +367,7 @@ const SwarmLabPage: React.FC = () => {
 
                 {/* Comment la décision est scellée (Paxos) */}
                 {swarmResult.phases && (
-                  <div className="overflow-hidden rounded-2xl border border-surface-text/10 bg-surface-card">
+                  <div className="border-t-2 border-surface-text">
                     <button
                       type="button"
                       onClick={() => setShowPaxos((v) => !v)}
@@ -381,7 +379,7 @@ const SwarmLabPage: React.FC = () => {
                         Comment la décision est scellée
                       </h3>
                       <span className="ml-auto flex items-center gap-3">
-                        <span className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-warning-ink">
+                        <span className="flex items-center gap-1.5 text-[13px] font-semibold text-warning-ink">
                           <Activity className="h-3.5 w-3.5" aria-hidden="true" />{' '}
                           {swarmResult.phases?.learn?.paxos_state}
                         </span>
@@ -431,13 +429,13 @@ const SwarmLabPage: React.FC = () => {
                                 {String(i + 1).padStart(2, '0')}
                               </span>
                               <div>
-                                <h4 className="text-[10px] font-black uppercase tracking-widest text-surface-text">
+                                <h4 className="text-[15px] font-semibold text-surface-text">
                                   {phase.name}
                                   <span className="ml-2 font-bold text-surface-muted">
                                     {phase.detail}
                                   </span>
                                 </h4>
-                                <p className="mt-1.5 text-xs leading-relaxed text-surface-muted">
+                                <p className="mt-1.5 text-[15px] leading-snug text-surface-muted">
                                   {phase.body}
                                 </p>
                               </div>
@@ -473,10 +471,10 @@ const SwarmLabPage: React.FC = () => {
           },
           {
             title: 'La somme pondérée tranche',
-            body: 'Les votes sont moyennés en fonction des poids du routeur : au-delà de 70 %, le protocole Paxos-sémantique scelle l’écriture au Knowledge Graph.',
+            body: 'Les votes sont moyennés selon les poids du routeur : au-delà de 70 %, un tour de scellement inspiré de Paxos fige la décision. Rien n’est écrit en base : le verdict vaut pour cette page.',
           },
         ]}
-        note="La pondération du routeur évite qu'un expert hors sujet fasse dérailler la décision, tout en préservant la robustesse du vote collectif : le consensus filtre hallucinations et biais individuels avant toute écriture permanente."
+        note="La pondération du routeur évite qu'un expert hors sujet fasse dérailler la décision, tout en préservant la robustesse du vote collectif : le consensus filtre hallucinations et biais individuels avant de trancher."
       />
     </LabPage>
   );

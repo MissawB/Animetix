@@ -1,10 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import Plot from '../../components/LazyPlot';
 import type * as Plotly from 'plotly.js';
 import { Activity, Zap, RefreshCw, Layers, Play } from 'lucide-react';
 import { useMutation } from '@tanstack/react-query';
 import { apiClient } from '../../utils/apiClient';
+import { useThemeInk } from '../../hooks/useThemeInk';
 import {
   LabPage,
   LabHeader,
@@ -22,6 +23,9 @@ interface LNNResult {
 }
 
 const LiquidNeuralNetworkLabPage: React.FC = () => {
+  // Les encres du graphe suivent l'édition (matin / nuit), comme le reste de la page.
+  const plotRef = useRef<HTMLDivElement>(null);
+  const ink = useThemeInk(plotRef);
   const { t } = useTranslation();
   const [signal, setSignal] = useState<number[][]>([
     [0.5, 0.2],
@@ -101,9 +105,9 @@ const LiquidNeuralNetworkLabPage: React.FC = () => {
                   step="0.01"
                   value={dt}
                   onChange={(e) => setDt(parseFloat(e.target.value))}
-                  className="h-1 w-full cursor-pointer appearance-none rounded-full bg-surface-text/10 accent-[#E8442B]"
+                  className="h-1 w-full cursor-pointer appearance-none bg-surface-text/10 accent-shu"
                 />
-                <div className="mt-2 flex justify-between font-mono text-[10px] text-surface-muted">
+                <div className="mt-2 flex justify-between text-[13px] tabular-nums text-surface-muted">
                   <span>0.01s</span>
                   <span className="font-bold text-warning-ink">{dt}s</span>
                   <span>0.20s</span>
@@ -140,8 +144,8 @@ const LiquidNeuralNetworkLabPage: React.FC = () => {
               <LabStat label="Dimension d'état" value="4" tone="gold" />
               <LabStat label="Dimension d'entrée" value="2" />
             </div>
-            <div className="mt-6 rounded-xl border border-surface-text/10 bg-surface-bg p-4">
-              <p className="text-xs leading-relaxed text-surface-muted">
+            <div className="mt-6 border-t-2 border-surface-text pt-3">
+              <p className="text-[15px] leading-snug text-surface-muted">
                 {t('labs.liquid_nn.system_resolves', 'Le système résout :')} <br />
                 <code className="font-mono text-warning-ink">dx/dt = -x/τ + f(Wx + Iu)(A - x)</code>
               </p>
@@ -160,7 +164,7 @@ const LiquidNeuralNetworkLabPage: React.FC = () => {
             }
             className="flex min-h-[500px] flex-col"
           >
-            <div className="relative flex-grow">
+            <div ref={plotRef} className="relative flex-grow">
               {simulationResult ? (
                 <Plot
                   data={getPlotData() as Plotly.Data[]}
@@ -171,17 +175,21 @@ const LiquidNeuralNetworkLabPage: React.FC = () => {
                     plot_bgcolor: 'rgba(0,0,0,0)',
                     margin: { l: 40, r: 20, b: 40, t: 10 },
                     showlegend: true,
-                    legend: { font: { color: '#64748b', size: 10 }, orientation: 'h', y: -0.2 },
+                    legend: {
+                      font: { color: ink.a('muted', 1), size: 12 },
+                      orientation: 'h',
+                      y: -0.2,
+                    },
                     xaxis: {
                       title: t('labs.liquid_nn.time_label', 'Temps (s)'),
-                      gridcolor: 'rgba(255,255,255,0.05)',
-                      tickfont: { color: '#475569', size: 10 },
+                      gridcolor: ink.a('text', 0.08),
+                      tickfont: { color: ink.a('muted', 1), size: 12 },
                       showgrid: true,
                     },
                     yaxis: {
                       title: t('labs.liquid_nn.activation_label', 'Activation'),
-                      gridcolor: 'rgba(255,255,255,0.05)',
-                      tickfont: { color: '#475569', size: 10 },
+                      gridcolor: ink.a('text', 0.08),
+                      tickfont: { color: ink.a('muted', 1), size: 12 },
                       showgrid: true,
                     },
                   }}
@@ -194,10 +202,10 @@ const LiquidNeuralNetworkLabPage: React.FC = () => {
                     className="mb-6 h-20 w-20 animate-pulse text-surface-muted/25"
                     aria-hidden="true"
                   />
-                  <p className="text-xs font-black uppercase tracking-[0.2em] text-surface-muted">
+                  <p className="text-[15px] text-surface-muted">
                     {t(
                       'labs.liquid_nn.cluster_sync',
-                      'Synchronisation du cluster neuromorphique...',
+                      'Lancez une intégration pour voir les activations.',
                     )}
                   </p>
                 </div>

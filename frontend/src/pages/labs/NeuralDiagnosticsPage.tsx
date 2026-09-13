@@ -60,7 +60,7 @@ const NeuralDiagnosticsPage: React.FC = () => {
               >
                 {loading ? (
                   <span className="flex items-center gap-2">
-                    <span className="h-4 w-4 animate-spin rounded-full border-2 border-surface-text/30 border-t-[#F4F1E8]" />
+                    <span className="h-4 w-4 animate-spin rounded-full border-2 border-surface-text/30 border-t-surface-text" />
                     {t('labs.diagnostics.analyzing')}
                   </span>
                 ) : (
@@ -75,7 +75,7 @@ const NeuralDiagnosticsPage: React.FC = () => {
                 <motion.div
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
-                  className="flex items-center gap-3 rounded-xl border border-shu/25 bg-shu/[0.06] p-4 text-xs font-bold text-accent-ink"
+                  className="flex items-center gap-3 border-l-[3px] border-shu pl-4 text-[15px] text-accent-ink"
                 >
                   <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
                   {t('labs.diagnostics.error')}
@@ -112,14 +112,14 @@ const NeuralDiagnosticsPage: React.FC = () => {
           <LabPanel title={t('labs.diagnostics.entropy_dist')}>
             <div className="relative flex min-h-[300px] items-center justify-center">
               {!data && !loading && (
-                <p className="text-xs font-black uppercase tracking-widest text-surface-muted">
+                <p className="text-[15px] font-semibold text-surface-text">
                   {t('labs.diagnostics.waiting_data')}
                 </p>
               )}
               {loading && (
                 <div className="flex flex-col items-center gap-4">
-                  <span className="h-8 w-8 animate-spin rounded-full border-2 border-warning-ink/30 border-t-[#FDB913]" />
-                  <span className="text-[10px] font-black uppercase tracking-widest text-warning-ink">
+                  <span className="h-8 w-8 animate-spin rounded-full border-2 border-warning-ink/30 border-t-warning-ink" />
+                  <span className="text-[13px] font-semibold text-warning-ink">
                     {t('labs.diagnostics.processing_layers')}
                   </span>
                 </div>
@@ -135,14 +135,14 @@ const NeuralDiagnosticsPage: React.FC = () => {
           <LabPanel title={t('labs.diagnostics.heatmap')}>
             <div className="relative flex min-h-[300px] items-center justify-center">
               {!data && !loading && (
-                <p className="text-xs font-black uppercase tracking-widest text-surface-muted">
+                <p className="text-[15px] font-semibold text-surface-text">
                   {t('labs.diagnostics.synaptic_mapping')}
                 </p>
               )}
               {loading && (
                 <div className="flex flex-col items-center gap-4">
-                  <span className="h-8 w-8 animate-spin rounded-full border-2 border-warning-ink/30 border-t-[#FDB913]" />
-                  <span className="text-[10px] font-black uppercase tracking-widest text-warning-ink">
+                  <span className="h-8 w-8 animate-spin rounded-full border-2 border-warning-ink/30 border-t-warning-ink" />
+                  <span className="text-[13px] font-semibold text-warning-ink">
                     {t('labs.diagnostics.mapping_synapses')}
                   </span>
                 </div>
