@@ -81,3 +81,36 @@ def test_the_flag_survives_the_json_contract_of_the_endpoint():
 
     assert isinstance(communities, list)
     assert all(isinstance(c, dict) and "is_placeholder" in c for c in communities)
+
+
+# --- Le resume de repli ne cite pas les tags de casting -----------------------
+#
+# Servi en prod le 2026-09-12 (brain endormi, Gemini mort -> repli
+# deterministe) : « ... regroupe 40 oeuvres proches autour de : Action, Drama,
+# Male Protagonist, Comedy, Romance, Female Protagonist. » Les noms et les puces
+# ecartent deja `THEME_NOISE` ; le resume prenait `most_common(6)` brut.
+
+
+def test_the_deterministic_summary_skips_the_casting_tags():
+    from collections import Counter
+
+    from core.domain.exceptions import InferenceError
+
+    p = _partitioner()
+    p.llm_service.generate.side_effect = InferenceError("brain endormi")
+    counts = Counter(
+        {
+            "Action": 30,
+            "Male Protagonist": 28,
+            "Drama": 25,
+            "Female Protagonist": 20,
+            "Comedy": 12,
+            "Romance": 10,
+            "Magic": 4,
+        }
+    )
+
+    summary = p._summarize("Communaute Action & Drama", ["Steins;Gate"], counts)
+
+    assert "Protagonist" not in summary
+    assert "Action, Drama, Comedy, Romance, Magic" in summary

@@ -302,7 +302,11 @@ class GraphCommunityPartitioner:
     def _summarize(
         self, name: str, entities: List[str], theme_counts: "Counter"
     ) -> str:
-        top_themes = [t for t, _ in theme_counts.most_common(6)]
+        # Meme filtre que les noms et les puces : « Male Protagonist » n'est
+        # pas ce qui relie des oeuvres (servi en prod le 2026-09-12).
+        top_themes = [t for t, _ in theme_counts.most_common() if t not in THEME_NOISE][
+            :6
+        ]
         works = ", ".join(entities[:20])
         # Les œuvres sont affichées en chips et les thèmes mis en avant à part :
         # le résumé de repli ne les répète pas, il ne dit que ce qui les relie.
