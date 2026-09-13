@@ -10,6 +10,10 @@ import {
   type MapNode,
 } from '../../features/labs/components/Multiverse/NexusMap';
 import { LabGuide } from './components/shared/LabKit';
+import {
+  UniverseSheet,
+  type Universe,
+} from '../../features/labs/components/Multiverse/UniverseSheet';
 
 /**
  * Le multivers (多元) — un genre, un nom : le modèle écrit un univers inédit
@@ -21,33 +25,6 @@ import { LabGuide } from './components/shared/LabKit';
  * Neo4j vide, pour un univers-gabarit (« Shinji of… », « Rei Zero ») facturé
  * 100 Bx et jamais conservé.
  */
-
-interface Faction {
-  name: string;
-  description: string;
-}
-interface Character {
-  name: string;
-  role: string;
-  power_level?: number;
-}
-interface Episode {
-  number: number;
-  title: string;
-  summary: string;
-}
-interface Universe {
-  id: number;
-  name: string;
-  genre: string;
-  description: string;
-  cosmology: string;
-  factions: Faction[];
-  characters: Character[];
-  episodes: Episode[];
-  created_at?: string | null;
-  creator_name?: string | null;
-}
 
 const GENRES = ['Cyberpunk', 'Fantasy', 'Sci-Fi', 'Steampunk', 'Seinen', 'Isekai'];
 
@@ -74,88 +51,6 @@ const errorText = (status: number | undefined, t: (k: string, d: string) => stri
   if (status === 503)
     return t('labs.multiverse.error_model', 'Le modèle n’a pas répondu. Rien n’a été débité.');
   return t('labs.multiverse.error_other', 'La synthèse a échoué. Réessayez.');
-};
-
-const UniverseSheet: React.FC<{ u: Universe }> = ({ u }) => {
-  const { t } = useTranslation();
-  return (
-    <article className="space-y-8">
-      <header>
-        <h3 className="font-manga text-3xl font-black uppercase italic leading-none tracking-tighter text-surface-text md:text-4xl">
-          {u.name}
-        </h3>
-        <p className="mt-2 text-[15px] text-surface-muted">
-          {[
-            u.genre,
-            u.creator_name
-              ? t('labs.multiverse.by', 'par {{name}}', { name: u.creator_name })
-              : null,
-          ]
-            .filter(Boolean)
-            .join(', ')}
-        </p>
-      </header>
-      <p className={prose}>{u.description}</p>
-      <div>
-        <h4 className="text-[15px] font-semibold">
-          {t('labs.multiverse.cosmology', 'Cosmologie')}
-        </h4>
-        <p className={`mt-1 ${prose}`}>{u.cosmology}</p>
-      </div>
-      {u.factions.length > 0 && (
-        <div>
-          <h4 className="text-[15px] font-semibold">{t('labs.multiverse.factions', 'Factions')}</h4>
-          <dl className={`mt-2 ${register}`}>
-            {u.factions.map((f) => (
-              <div
-                key={f.name}
-                className={`${row} sm:grid sm:grid-cols-[14rem_minmax(0,1fr)] sm:gap-6`}
-              >
-                <dt className="font-semibold">{f.name}</dt>
-                <dd className="text-surface-muted">{f.description}</dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-      )}
-      {u.characters.length > 0 && (
-        <div>
-          <h4 className="text-[15px] font-semibold">
-            {t('labs.multiverse.characters', 'Personnages')}
-          </h4>
-          <dl className={`mt-2 ${register}`}>
-            {u.characters.map((c) => (
-              <div
-                key={c.name}
-                className={`${row} sm:grid sm:grid-cols-[14rem_minmax(0,1fr)] sm:gap-6`}
-              >
-                <dt className="font-semibold">{c.name}</dt>
-                <dd className="text-surface-muted">{c.role}</dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-      )}
-      {u.episodes.length > 0 && (
-        <div>
-          <h4 className="text-[15px] font-semibold">{t('labs.multiverse.episodes', 'Épisodes')}</h4>
-          <ol className={`mt-2 ${register}`}>
-            {u.episodes.map((e) => (
-              <li
-                key={`${e.number}-${e.title}`}
-                className={`${row} sm:grid sm:grid-cols-[14rem_minmax(0,1fr)] sm:gap-6`}
-              >
-                <span className="font-semibold">
-                  {e.number}. {e.title}
-                </span>
-                <span className="text-surface-muted">{e.summary}</span>
-              </li>
-            ))}
-          </ol>
-        </div>
-      )}
-    </article>
-  );
 };
 
 const MultiverseStudioPage: React.FC = () => {

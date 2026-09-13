@@ -125,7 +125,7 @@ describe('MultiverseStudioPage', () => {
     expect(screen.getByRole('heading', { level: 3, name: 'La Tour de Pluie' })).toBeInTheDocument();
     expect(screen.getByText('Mizu Kaen')).toBeInTheDocument();
     expect(screen.getByText('La Guilde des Ascenseurs')).toBeInTheDocument();
-    expect(screen.getByText(/1\. Rez-de-chaussée/)).toBeInTheDocument();
+    expect(screen.getByText('Rez-de-chaussée')).toBeInTheDocument();
   });
 
   it('un genre libre remplace les puces', async () => {

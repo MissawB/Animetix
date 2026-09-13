@@ -237,6 +237,9 @@ def test_le_catalogue_filtre_trie_et_pagine_en_base(api_client):
     assert (
         first["name"] == "Zéro" and first["genre"] == "Fantasy"
     )  # le plus récent d'abord
+    assert first["factions"][0]["name"] == "La Guilde des Ascenseurs"
+    assert first["episodes"][1]["title"] == "Entre deux étages"
+    assert "creator_name" in first
 
     by_name = api_client.get(reverse("api_multiverse_catalog"), {"sort": "name"}).json()
     assert [u["name"] for u in by_name["results"]] == ["La Tour", "Les Dunes", "Zéro"]
