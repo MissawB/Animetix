@@ -3007,7 +3007,6 @@
     "close": "Close",
     "close_menu": "Close menu",
     "close_overlays": "Close menus",
-    "close_panel": "Close panel",
     "cognition": "Insight Labs",
     "community": "Community",
     "community_section": "Community",
@@ -3019,7 +3018,6 @@
     "games": "Games",
     "grimoire": "Grimoire",
     "home": "Home",
-    "hyper_perso": "Hyper-personalization",
     "labs": "Labs & Creation",
     "labs_hub": "Research Labs",
     "lang": "Language",
@@ -3034,7 +3032,6 @@
     "offline_manga": "Offline Manga",
     "offline_sync": "Offline Sync",
     "open_data": "Open Data Portal",
-    "perso_settings": "Advanced personalization",
     "privacy": "Privacy Policy",
     "research": "Research Papers",
     "search": "Search",
@@ -3042,8 +3039,6 @@
     "support": "Technical support",
     "system": "System",
     "theater": "Theater",
-    "tier_boosted": "Boosted",
-    "tier_standard": "Standard",
     "toggle_sidebar": "Open menu",
     "transparency": "transparency",
     "xp_amount": "{{xp}} XP",
@@ -3058,24 +3053,6 @@
     "forge": "THE FORGE",
     "latent": "LATENT SPACE",
     "transparency": "Transparency"
-  },
-  "personalization": {
-    "btn_auto": "Auto",
-    "btn_manual": "Manual",
-    "disabled_text": "Hyper-Personalization is currently disabled.",
-    "enable_button": "Enable System",
-    "feature_accent": "Accent",
-    "feature_aura": "Aura",
-    "feature_fonts": "Fonts",
-    "info_text": "Your UI evolves dynamically based on your behavior. Manual mode allows you to \"lock\" a specific archetype, while Auto mode lets the system drift naturally.",
-    "intensity_normal": "Normal",
-    "intensity_overdrive": "Overdrive",
-    "intensity_subtle": "Subtle",
-    "intensity_title": "Aura Intensity",
-    "mode_auto": "Autonomous Evolution",
-    "mode_manual": "Manual Selection",
-    "mode_title": "Personalization Mode",
-    "title": "Hybrid Control"
   },
   "reader": {
     "chapter": "Chapter",
@@ -3558,7 +3535,9 @@
         "features": "What the archetype changes",
         "feature_aura": "the halo of the cards",
         "feature_accent": "the accent",
-        "feature_font": "the typeface"
+        "feature_font": "the typeface",
+        "enabled": "Apply the aura across the site",
+        "disabled_note": "Off: cards, accent and typeface keep their base tint. Your settings are kept."
       },
       "signals": {
         "heading": "Your signals",

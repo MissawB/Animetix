@@ -48,16 +48,9 @@ export const HomeNav: React.FC = () => {
 
       <div className="flex items-center gap-4 pointer-events-auto">
         {isAuthenticated && user && (
-          <div className="hidden sm:flex flex-col items-end">
-            <span className="text-[10px] font-bold uppercase text-warning-ink tracking-widest">
-              {user.tier === 'premium'
-                ? t('nav.tier_boosted', 'Boosté')
-                : t('nav.tier_standard', 'Standard')}
-            </span>
-            <span className="text-xs font-black italic font-manga text-surface-text">
-              {user.username}
-            </span>
-          </div>
+          <span className="hidden sm:inline text-xs font-black italic font-manga text-surface-text">
+            {user.username}
+          </span>
         )}
       </div>
     </div>

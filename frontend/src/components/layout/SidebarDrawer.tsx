@@ -163,10 +163,7 @@ const SidebarDrawer: React.FC<SidebarDrawerProps> = ({
                   {user.username}
                 </p>
                 <p className="m-0 text-[10px] font-black uppercase tracking-widest text-warning-ink">
-                  {user.tier === 'premium'
-                    ? t('nav.tier_boosted', 'Boosté')
-                    : t('nav.tier_standard', 'Standard')}{' '}
-                  · {t('nav.level_abbrev', { defaultValue: 'Niv. {{level}}', level })}
+                  {t('nav.level_abbrev', { defaultValue: 'Niv. {{level}}', level })}
                 </p>
               </div>
             </div>

@@ -161,7 +161,6 @@ const over = (ink: number[], bg: number[], alpha: number) =>
  *  `ExploreToolbar:53` (micro-libellé décoratif) et `LoreWorldMapPage:61`
  *  (enveloppe d'une icône `<ImageOff>`). Compte FIGÉ au 2026-08-21. */
 const FROZEN_ALPHA: Record<string, number> = {
-  'components/shared/PersonalizationPanel.tsx': 1,
   'pages/companion/CompanionChatPage.tsx': 1,
   'pages/explore/components/ExploreToolbar.tsx': 1,
   'pages/explore/tachidesk/components/CatalogToolbar.tsx': 1,

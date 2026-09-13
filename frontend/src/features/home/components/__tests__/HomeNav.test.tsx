@@ -40,7 +40,10 @@ describe('HomeNav', () => {
 
   it('renders the navigation links', () => {
     renderNav();
-    expect(screen.getByText('Défi Quotidien').closest('a')).toHaveAttribute('href', '/daily-challenge/');
+    expect(screen.getByText('Défi Quotidien').closest('a')).toHaveAttribute(
+      'href',
+      '/daily-challenge/',
+    );
     expect(screen.getByText('Classement').closest('a')).toHaveAttribute('href', '/leaderboard/');
     expect(screen.getByText('Latent Space').closest('a')).toHaveAttribute('href', '/latent-space/');
   });
@@ -53,11 +56,10 @@ describe('HomeNav', () => {
 
   it('does not show user info when unauthenticated', () => {
     renderNav();
-    expect(screen.queryByText('Standard')).not.toBeInTheDocument();
-    expect(screen.queryByText('Boosté')).not.toBeInTheDocument();
+    expect(screen.queryByText('otaku')).not.toBeInTheDocument();
   });
 
-  it('shows the username and standard tier when authenticated', () => {
+  it('shows the username, and no tier badge, when authenticated', () => {
     authState = {
       isAuthenticated: true,
       user: {
@@ -70,21 +72,7 @@ describe('HomeNav', () => {
     };
     renderNav();
     expect(screen.getByText('otaku')).toBeInTheDocument();
-    expect(screen.getByText('Standard')).toBeInTheDocument();
-  });
-
-  it('shows the boosted tier label for premium users', () => {
-    authState = {
-      isAuthenticated: true,
-      user: {
-        id: 2,
-        username: 'pro',
-        email: 'p@x.com',
-        is_authenticated: true,
-        tier: 'premium',
-      },
-    };
-    renderNav();
-    expect(screen.getByText('Boosté')).toBeInTheDocument();
+    // le palier ne change plus jamais : il n'est plus affiché
+    expect(screen.queryByText(/Standard|Boosté/)).not.toBeInTheDocument();
   });
 });

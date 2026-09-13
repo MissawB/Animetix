@@ -464,6 +464,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/billing/costs/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Les nombres que la page Berrix affiche : la table des prix par fonction
+         *     et les constantes de gain (crédit du jour, présence).
+         *
+         *     Public : ces prix ne sont pas un secret, et la page les lit ici plutôt
+         *     que de les recopier — une variable d'environnement qui change un tarif
+         *     change la page sans redéploiement du front. La liste n'est pas filtrée
+         *     côté serveur : le front choisit ce qu'il montre (une clé présente dans la
+         *     table mais non prélevée, comme `akinetix_rl`, n'a pas à être affichée).
+         */
+        get: operations["api_v1_billing_costs_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/billing/log_ad_event/": {
         parameters: {
             query?: never;
@@ -669,8 +695,15 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * @description Interface de profilage cognitif avancé.
-         *     Expose le drift d'archétype et les règles logiques déduites par Z3.
+         * @description Votre aura : ce que le site retient de vous, et comment.
+         *
+         *     L'archétype est un comptage de mots dans ce que l'utilisateur fait
+         *     (`ArchetypeDriftService.tally`) ; il pilote l'aura des cartes. La vue
+         *     rend ce comptage tel quel, le mode (auto ou choisi à la main) et les
+         *     signaux de retour bruts. Les anciennes « affinités » (0,85 / 0,42), la
+         *     « cohérence » (0,92) et la courbe d'évolution étaient des constantes ;
+         *     les « règles » Z3, des affectations de variables sur des retours qu'aucune
+         *     interface n'envoie. Rien de cela n'est plus servi, ni écrit en base.
          */
         get: operations["api_v1_cognition_archetype_nexus_retrieve"];
         put?: never;
@@ -5842,6 +5875,24 @@ export interface operations {
         };
     };
     api_v1_auth_register_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    api_v1_billing_costs_retrieve: {
         parameters: {
             query?: never;
             header?: never;

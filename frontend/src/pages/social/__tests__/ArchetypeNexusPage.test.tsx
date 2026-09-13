@@ -25,6 +25,8 @@ vi.mock('../../../store/authStore', () => ({
 
 const mockUpdateSettings = vi.fn();
 const mockFetchSettings = vi.fn();
+const mockSetEnabled = vi.fn();
+let mockEnabled = true;
 let mockSettings = {
   mode: 'auto' as 'auto' | 'manual',
   manual_archetype: undefined as string | undefined,
@@ -37,6 +39,8 @@ vi.mock('../../../store/personalizationStore', () => ({
       settings: mockSettings,
       updateSettings: mockUpdateSettings,
       fetchSettings: mockFetchSettings,
+      isPersonalizationEnabled: mockEnabled,
+      setPersonalizationEnabled: mockSetEnabled,
     }),
 }));
 
@@ -71,6 +75,7 @@ const renderPage = () => {
 
 describe('ArchetypeNexusPage', () => {
   beforeEach(() => {
+    mockEnabled = true;
     vi.clearAllMocks();
     mockUser = { username: 'Tester' };
     mockSettings = {
@@ -104,6 +109,27 @@ describe('ArchetypeNexusPage', () => {
     renderPage();
     expect(await screen.findByText(/pas encore de bouton/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Tout ignorer/ })).toBeNull();
+  });
+
+  it('l’aura se coupe et se rallume depuis la page, et coupée, cache les réglages', async () => {
+    renderPage();
+    await screen.findByText(/Le mot qui revient le plus/);
+    const toggle = screen.getByLabelText('Appliquer l’aura sur le site');
+    expect(toggle).toBeChecked();
+    fireEvent.click(toggle);
+    expect(mockSetEnabled).toHaveBeenCalledWith(false);
+  });
+
+  it('coupée, la page le dit et range les réglages', async () => {
+    mockEnabled = false;
+    renderPage();
+    expect(await screen.findByText(/gardent leur teinte de base/)).toBeInTheDocument();
+    expect(screen.getByLabelText('Appliquer l’aura sur le site')).not.toBeChecked();
+    expect(screen.queryByRole('button', { name: 'Choisie à la main' })).toBeNull();
+    // le spécimen montre ce que les vraies cartes montrent : rien
+    expect(screen.getByText('Une carte sans aura.')).toBeInTheDocument();
+    // mais le comptage, lui, ne dépend pas de l'interrupteur
+    expect(screen.getByText(/Le mot qui revient le plus est cyberpunk/)).toBeInTheDocument();
   });
 
   it('laisse choisir l’aura à la main et envoie le réglage', async () => {

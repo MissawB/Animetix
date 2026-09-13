@@ -3007,7 +3007,6 @@
     "close": "Fermer",
     "close_menu": "Fermer le menu",
     "close_overlays": "Fermer les menus",
-    "close_panel": "Fermer le panneau",
     "cognition": "Insight Labs",
     "community": "Communauté",
     "community_section": "Communauté",
@@ -3019,7 +3018,6 @@
     "games": "Jeux",
     "grimoire": "Grimoire",
     "home": "Accueil",
-    "hyper_perso": "Hyper-personnalisation",
     "labs": "Labs & Création",
     "labs_hub": "Research Labs",
     "lang": "Langue",
@@ -3034,7 +3032,6 @@
     "offline_manga": "Manga Hors-ligne",
     "offline_sync": "Sync Hors-ligne",
     "open_data": "Portail Open Data",
-    "perso_settings": "Personnalisation avancée",
     "privacy": "Politique de confidentialité",
     "research": "Papiers de recherche",
     "search": "Recherche",
@@ -3042,8 +3039,6 @@
     "support": "Support technique",
     "system": "Système",
     "theater": "Cinéma",
-    "tier_boosted": "Boosté",
-    "tier_standard": "Standard",
     "toggle_sidebar": "Ouvrir le menu",
     "transparency": "transparence",
     "xp_amount": "{{xp}} XP",
@@ -3058,24 +3053,6 @@
     "forge": "LA FORGE",
     "latent": "LATENT SPACE",
     "transparency": "Transparence"
-  },
-  "personalization": {
-    "btn_auto": "Auto",
-    "btn_manual": "Manuel",
-    "disabled_text": "L'Hyper-Personnalisation est actuellement désactivée.",
-    "enable_button": "Activer le Système",
-    "feature_accent": "Accent",
-    "feature_aura": "Aura",
-    "feature_fonts": "Polices",
-    "info_text": "Votre interface évolue dynamiquement selon votre comportement. Le mode Manuel permet de verrouiller un archétype, tandis que le mode Auto laisse le système dériver naturellement.",
-    "intensity_normal": "Normale",
-    "intensity_overdrive": "Overdrive",
-    "intensity_subtle": "Subtile",
-    "intensity_title": "Intensité de l'Aura",
-    "mode_auto": "Évolution Autonome",
-    "mode_manual": "Sélection Manuelle",
-    "mode_title": "Mode de Personnalisation",
-    "title": "Contrôle Hybride"
   },
   "reader": {
     "chapter": "Chapitre",
@@ -3558,7 +3535,9 @@
         "features": "Ce que l’archétype change",
         "feature_aura": "le halo des cartes",
         "feature_accent": "l’accent",
-        "feature_font": "la police"
+        "feature_font": "la police",
+        "enabled": "Appliquer l’aura sur le site",
+        "disabled_note": "Coupée : les cartes, l’accent et la police gardent leur teinte de base. Vos réglages sont conservés."
       },
       "signals": {
         "heading": "Vos signaux",

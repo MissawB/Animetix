@@ -106,8 +106,7 @@ const FROZEN: Record<string, number> = {
   'components/forge/ForgeResultDisplay.tsx': 7,
   'components/layout/Footer.tsx': 4,
   'components/layout/SidebarDrawer.tsx': 4,
-  'components/Navbar.tsx': 5,
-  'components/shared/PersonalizationPanel.tsx': 3,
+  'components/Navbar.tsx': 4,
   'features/home/components/WorldBossBanner.tsx': 3, // 2 classes arbitraires + 1 lueur shu
   'features/manga-reader/components/ChapterBookmarkButton.tsx': 1,
   'features/manga-reader/components/ChapterReadBadge.tsx': 1,

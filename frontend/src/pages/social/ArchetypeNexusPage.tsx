@@ -78,6 +78,8 @@ const ArchetypeNexusPage: React.FC = () => {
   const settings = usePersonalizationStore((s) => s.settings);
   const updateSettings = usePersonalizationStore((s) => s.updateSettings);
   const fetchSettings = usePersonalizationStore((s) => s.fetchSettings);
+  const enabled = usePersonalizationStore((s) => s.isPersonalizationEnabled);
+  const setEnabled = usePersonalizationStore((s) => s.setPersonalizationEnabled);
 
   useEffect(() => {
     if (user) void fetchSettings();
@@ -115,7 +117,11 @@ const ArchetypeNexusPage: React.FC = () => {
 
   const data = aura.data;
   const dominant = data?.archetype;
-  const isNeutral = !dominant || dominant.id === 'default';
+  // Le spécimen montre ce que les vraies cartes montrent : rien quand l'aura
+  // est coupée (`DynamicAuraWrapper` lit le même drapeau).
+  const tallyNeutral = !dominant || dominant.id === 'default';
+  const specimen = enabled ? dominant : undefined;
+  const isNeutral = !specimen || specimen.id === 'default';
   const topScore = data?.tally[0]?.score ?? 1;
 
   return (
@@ -144,18 +150,18 @@ const ArchetypeNexusPage: React.FC = () => {
             {user && data && (
               <Specimen
                 name={
-                  isNeutral || !dominant
+                  isNeutral || !specimen
                     ? t('social.aura.specimen_neutral', 'neutre')
-                    : archetypeName(dominant.id)
+                    : archetypeName(specimen.id)
                 }
-                kind={dominant?.aura_type ?? 'none'}
-                accent={dominant?.accent ?? '#000000'}
-                intensity={dominant?.intensity ?? 0}
+                kind={isNeutral ? 'none' : (specimen?.aura_type ?? 'none')}
+                accent={isNeutral ? '#000000' : (specimen?.accent ?? '#000000')}
+                intensity={isNeutral ? 0 : (specimen?.intensity ?? 0)}
                 caption={
-                  isNeutral || !dominant
+                  isNeutral || !specimen
                     ? t('social.aura.specimen_caption_neutral', 'Une carte sans aura.')
                     : t('social.aura.specimen_caption', 'Une carte avec votre aura {{kind}}.', {
-                        kind: auraName(dominant.aura_type),
+                        kind: auraName(specimen.aura_type),
                       })
                 }
               />
@@ -186,7 +192,7 @@ const ArchetypeNexusPage: React.FC = () => {
                 <h2 id="aura-tally" className={sectionTitle}>
                   {t('social.aura.tally.heading', 'Ce que le site retient')}
                 </h2>
-                {isNeutral || !dominant ? (
+                {tallyNeutral || !dominant ? (
                   <p className={`mt-4 ${prose}`}>
                     {t(
                       'social.aura.tally.neutral',
@@ -259,110 +265,137 @@ const ArchetypeNexusPage: React.FC = () => {
                   )}
                 </p>
                 <div className="mt-6 space-y-6 max-w-3xl">
-                  <div
-                    className="flex flex-wrap items-center gap-3"
-                    role="group"
-                    aria-label={t('social.aura.settings.mode', 'Mode')}
-                  >
-                    <button
-                      type="button"
-                      className={choice(settings.mode === 'auto')}
-                      aria-pressed={settings.mode === 'auto'}
-                      onClick={() => void updateSettings({ mode: 'auto' })}
-                    >
-                      {t('social.aura.settings.auto', 'Selon le comptage')}
-                    </button>
-                    <button
-                      type="button"
-                      className={choice(settings.mode === 'manual')}
-                      aria-pressed={settings.mode === 'manual'}
-                      onClick={() =>
-                        void updateSettings({
-                          mode: 'manual',
-                          manual_archetype: settings.manual_archetype ?? data.archetypes[0],
-                        })
-                      }
-                    >
-                      {t('social.aura.settings.manual', 'Choisie à la main')}
-                    </button>
-                  </div>
-                  {settings.mode === 'manual' && (
-                    <div
-                      className="flex flex-wrap gap-2"
-                      role="group"
-                      aria-label={t('social.aura.settings.pick', 'Archétype')}
-                    >
-                      {data.archetypes.map((id) => (
-                        <button
-                          key={id}
-                          type="button"
-                          className={choice(settings.manual_archetype === id)}
-                          aria-pressed={settings.manual_archetype === id}
-                          onClick={() => void updateSettings({ manual_archetype: id })}
-                        >
-                          {archetypeName(id)}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                  <div>
-                    <label
-                      id="aura-intensity-label"
-                      htmlFor="aura-intensity"
-                      className="block text-[15px] font-semibold"
-                    >
-                      {t('social.aura.settings.intensity', 'Intensité')}
-                      <span className="ml-2 font-normal text-surface-muted tabular-nums">
-                        ×{settings.intensity_multiplier.toFixed(1)}
-                      </span>
-                    </label>
+                  {/* L'interrupteur : le seul endroit où l'aura se coupe ou se rallume
+                      (le halo des cartes, l'accent et la police le lisent). */}
+                  <label className="flex items-center gap-3 text-[17px] font-semibold">
                     <input
-                      id="aura-intensity"
-                      aria-labelledby="aura-intensity-label"
-                      type="range"
-                      min={0.2}
-                      max={2}
-                      step={0.1}
-                      value={settings.intensity_multiplier}
-                      onChange={(e) =>
-                        void updateSettings({ intensity_multiplier: Number(e.target.value) })
-                      }
-                      className="mt-2 w-full max-w-md accent-shu"
+                      type="checkbox"
+                      aria-label={t('social.aura.settings.enabled', 'Appliquer l’aura sur le site')}
+                      checked={enabled}
+                      onChange={(e) => setEnabled(e.target.checked)}
+                      className="h-5 w-5 accent-shu"
                     />
-                  </div>
-                  <fieldset className="flex flex-wrap gap-6">
-                    <legend className="sr-only">
-                      {t('social.aura.settings.features', 'Ce que l’archétype change')}
-                    </legend>
-                    {(
-                      [
-                        {
-                          key: 'aura',
-                          label: t('social.aura.settings.feature_aura', 'le halo des cartes'),
-                        },
-                        {
-                          key: 'accent',
-                          label: t('social.aura.settings.feature_accent', 'l’accent'),
-                        },
-                        { key: 'font', label: t('social.aura.settings.feature_font', 'la police') },
-                      ] as const
-                    ).map((f) => (
-                      <label key={f.key} className="flex items-center gap-2 text-[15px]">
-                        <input
-                          type="checkbox"
-                          aria-label={f.label}
-                          checked={settings.features[f.key]}
-                          onChange={(e) =>
+                    {t('social.aura.settings.enabled', 'Appliquer l’aura sur le site')}
+                  </label>
+                  {!enabled && (
+                    <p className="text-[15px] leading-snug text-surface-muted">
+                      {t(
+                        'social.aura.settings.disabled_note',
+                        'Coupée : les cartes, l’accent et la police gardent leur teinte de base. Vos réglages sont conservés.',
+                      )}
+                    </p>
+                  )}
+                  {enabled && (
+                    <>
+                      <div
+                        className="flex flex-wrap items-center gap-3"
+                        role="group"
+                        aria-label={t('social.aura.settings.mode', 'Mode')}
+                      >
+                        <button
+                          type="button"
+                          className={choice(settings.mode === 'auto')}
+                          aria-pressed={settings.mode === 'auto'}
+                          onClick={() => void updateSettings({ mode: 'auto' })}
+                        >
+                          {t('social.aura.settings.auto', 'Selon le comptage')}
+                        </button>
+                        <button
+                          type="button"
+                          className={choice(settings.mode === 'manual')}
+                          aria-pressed={settings.mode === 'manual'}
+                          onClick={() =>
                             void updateSettings({
-                              features: { ...settings.features, [f.key]: e.target.checked },
+                              mode: 'manual',
+                              manual_archetype: settings.manual_archetype ?? data.archetypes[0],
                             })
                           }
-                          className="h-4 w-4 accent-shu"
+                        >
+                          {t('social.aura.settings.manual', 'Choisie à la main')}
+                        </button>
+                      </div>
+                      {settings.mode === 'manual' && (
+                        <div
+                          className="flex flex-wrap gap-2"
+                          role="group"
+                          aria-label={t('social.aura.settings.pick', 'Archétype')}
+                        >
+                          {data.archetypes.map((id) => (
+                            <button
+                              key={id}
+                              type="button"
+                              className={choice(settings.manual_archetype === id)}
+                              aria-pressed={settings.manual_archetype === id}
+                              onClick={() => void updateSettings({ manual_archetype: id })}
+                            >
+                              {archetypeName(id)}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                      <div>
+                        <label
+                          id="aura-intensity-label"
+                          htmlFor="aura-intensity"
+                          className="block text-[15px] font-semibold"
+                        >
+                          {t('social.aura.settings.intensity', 'Intensité')}
+                          <span className="ml-2 font-normal text-surface-muted tabular-nums">
+                            ×{settings.intensity_multiplier.toFixed(1)}
+                          </span>
+                        </label>
+                        <input
+                          id="aura-intensity"
+                          aria-labelledby="aura-intensity-label"
+                          type="range"
+                          min={0.2}
+                          max={2}
+                          step={0.1}
+                          value={settings.intensity_multiplier}
+                          onChange={(e) =>
+                            void updateSettings({ intensity_multiplier: Number(e.target.value) })
+                          }
+                          className="mt-2 w-full max-w-md accent-shu"
                         />
-                        {f.label}
-                      </label>
-                    ))}
-                  </fieldset>
+                      </div>
+                      <fieldset className="flex flex-wrap gap-6">
+                        <legend className="sr-only">
+                          {t('social.aura.settings.features', 'Ce que l’archétype change')}
+                        </legend>
+                        {(
+                          [
+                            {
+                              key: 'aura',
+                              label: t('social.aura.settings.feature_aura', 'le halo des cartes'),
+                            },
+                            {
+                              key: 'accent',
+                              label: t('social.aura.settings.feature_accent', 'l’accent'),
+                            },
+                            {
+                              key: 'font',
+                              label: t('social.aura.settings.feature_font', 'la police'),
+                            },
+                          ] as const
+                        ).map((f) => (
+                          <label key={f.key} className="flex items-center gap-2 text-[15px]">
+                            <input
+                              type="checkbox"
+                              aria-label={f.label}
+                              checked={settings.features[f.key]}
+                              onChange={(e) =>
+                                void updateSettings({
+                                  features: { ...settings.features, [f.key]: e.target.checked },
+                                })
+                              }
+                              className="h-4 w-4 accent-shu"
+                            />
+                            {f.label}
+                          </label>
+                        ))}
+                      </fieldset>
+                    </>
+                  )}
                 </div>
               </section>
 
