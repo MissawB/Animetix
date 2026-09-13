@@ -44,6 +44,13 @@ class BrainAPIAdapter(
         vision_api_key: Optional[str] = None,
     ):
         super().__init__(usage_port=usage_port)
+        # Délai de la génération NON streamée. Sans lui, httpx applique 5 s :
+        # mesuré le 2026-09-13 (carte du monde, exécution lrmqk), le brain
+        # réveillé et sur GPU répondait 200 en 15 à 25 s par appel et
+        # l'adaptateur jetait chaque réponse (« The read operation timed
+        # out » à 5,05 s) — seize générations payées sur le L4 pour zéro
+        # résumé. Réglable sans redéployer.
+        self.generate_timeout = float(os.getenv("BRAIN_GENERATE_TIMEOUT_S", "180"))
         # Revue 1 (2026-08-26) : le repli d'environnement visait BRAIN_API_URL.
         # Le conteneur passe déjà api_url=os.getenv("LLM_API_URL", "") -- une
         # chaîne VIDE si la variable manque -- donc ce repli composait
@@ -106,6 +113,7 @@ class BrainAPIAdapter(
         *,
         what: str,
         base_url: Optional[str] = None,
+        timeout: Optional[float] = None,
     ) -> Any:
         """Le seul point de sortie HTTP pour les appels de données.
 
@@ -128,6 +136,9 @@ class BrainAPIAdapter(
         # toujours avec `self.vision_api_url` : sa présence identifie donc une
         # route vision, qui doit porter la clé du brain. La clé suit la
         # destination, sinon le service d'en face rejette en 401.
+        # `timeout` n'est transmis que s'il est donné : les autres routes
+        # (embeddings, modération, vision) gardent le délai par défaut.
+        extra: Dict[str, Any] = {} if timeout is None else {"timeout": timeout}
         try:
             response = safe_http_request(
                 "POST",
@@ -137,6 +148,7 @@ class BrainAPIAdapter(
                     self.vision_api_key if base_url is not None else self.api_key,
                     audience=base_url or self.api_url,
                 ),
+                **extra,
             )
             response.raise_for_status()
             data = response.json()
@@ -174,7 +186,9 @@ class BrainAPIAdapter(
         # quel : pas de try/except ici, un second log dupliquerait la ligne
         # sur chaque échec et fausserait tout comptage d'erreurs basé sur les
         # logs.
-        data = self._post("/generate", payload, what="Generation")
+        data = self._post(
+            "/generate", payload, what="Generation", timeout=self.generate_timeout
+        )
 
         self._log_usage(
             engine="brain:api",

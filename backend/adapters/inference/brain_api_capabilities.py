@@ -46,6 +46,7 @@ class BrainAPICapabilitiesMixin:
             *,
             what: str,
             base_url: Optional[str] = None,
+            timeout: Optional[float] = None,
         ) -> Any: ...
 
         @staticmethod

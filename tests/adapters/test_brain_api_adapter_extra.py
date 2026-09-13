@@ -152,6 +152,30 @@ def test_generate_omits_the_model_when_none_is_pinned(adapter):
     assert "model" not in req.call_args.kwargs["json"]
 
 
+def test_generate_waits_long_enough_for_a_27b_answer(adapter, monkeypatch):
+    """Mesure le 2026-09-13 (job de la carte, execution lrmqk) : le brain,
+    reveille et sur GPU (29/29 couches), a repondu 200 a chaque /generate en
+    15 a 25 s par appel -- et l'adaptateur a jete chacune de ces reponses :
+    « The read operation timed out » apres 5,05 s, le delai par defaut de httpx
+    faute d'un `timeout` explicite. Seize generations payees sur le L4 pour
+    zero resume. La generation non-streamee doit attendre a la mesure du
+    modele, et le delai doit se regler sans redeployer."""
+    monkeypatch.delenv("BRAIN_GENERATE_TIMEOUT_S", raising=False)
+    with patch("adapters.inference.brain_api_adapter.safe_http_request") as req:
+        req.return_value = MagicMock(json=MagicMock(return_value={"text": "ok"}))
+        adapter.generate("Q")
+    assert req.call_args.kwargs["timeout"] >= 120
+
+
+def test_generate_timeout_is_configurable_from_the_environment(monkeypatch):
+    monkeypatch.setenv("BRAIN_GENERATE_TIMEOUT_S", "45")
+    a = BrainAPIAdapter(api_url="http://brain:5000", api_key="k")
+    with patch("adapters.inference.brain_api_adapter.safe_http_request") as req:
+        req.return_value = MagicMock(json=MagicMock(return_value={"text": "ok"}))
+        a.generate("Q")
+    assert req.call_args.kwargs["timeout"] == 45.0
+
+
 # --- stream_generate ---------------------------------------------------------
 
 
