@@ -336,7 +336,6 @@ SECRETS = [
     "REDIS_URL",
     "IGDB_CLIENT_ID",
     "IGDB_CLIENT_SECRET",
-    "GEMINI_API_KEY",
     "HF_TOKEN",
     "HF_SPACES",
     "WANDB_API_KEY",
