@@ -60,9 +60,7 @@ const FROZEN: Record<string, number> = {
   'pages/games/ClassicGamePage.tsx': 6, // 5 classes arbitraires + 1 lueur shu
   'pages/games/components/VsBattleResult.tsx': 3, // 2 classes arbitraires + 1 lueur shu
   'pages/games/VsBattlePage.tsx': 7, // 6 classes arbitraires + 1 lueur shu
-  'pages/labs/CognitionHubPage.tsx': 1, // lueur kon
   'pages/labs/components/ToTSidebarPanel.tsx': 1, // légende : shu littéral commenté
-  'pages/labs/LabHubPage.tsx': 4, // disque d'accrétion (shu + kon) + 2 lueurs shu
   'pages/labs/TreeOfThoughtsPage.tsx': 1, // couleur de nœud « final » : shu littéral
   'pages/media/components/CharacterGraph.tsx': 1, // anneau canvas : shu littéral
 
@@ -175,7 +173,6 @@ const FROZEN: Record<string, number> = {
   'pages/labs/components/SeiyuuProfileCard.tsx': 3,
   'pages/labs/components/SeiyuuResultCard.tsx': 1,
   'pages/labs/components/SeiyuuSearchFiltersPanel.tsx': 2,
-  'pages/labs/components/SingularityLabCard.tsx': 3,
   'pages/labs/components/ThemeCombobox.tsx': 1,
   'pages/labs/components/ToTNodeInspectionModal.tsx': 1,
   'pages/labs/LatentSpacePage.tsx': 2,

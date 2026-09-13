@@ -19,12 +19,10 @@ const CinematicReconstructionPage = lazy(
   () => import('../../../pages/labs/CinematicReconstructionPage'),
 );
 const CompilerLabPage = lazy(() => import('../../../pages/labs/CompilerLabPage'));
-const ForgeHubPage = lazy(() => import('../../../pages/labs/ForgeHubPage'));
 const LiquidNeuralNetworkLabPage = lazy(
   () => import('../../../pages/labs/LiquidNeuralNetworkLabPage'),
 );
 const TreeOfThoughtsPage = lazy(() => import('../../../pages/labs/TreeOfThoughtsPage'));
-const CognitionHubPage = lazy(() => import('../../../pages/labs/CognitionHubPage'));
 const VoiceLabPage = lazy(() => import('../../../pages/labs/VoiceLabPage'));
 const NeuralDiagnosticsPage = lazy(() => import('../../../pages/labs/NeuralDiagnosticsPage'));
 const CoveOraclePage = lazy(() => import('../../../pages/labs/CoveOraclePage'));
@@ -58,7 +56,8 @@ export const LabRoutes = () => (
     <Route path="/lab/speech-to-speech/" element={<SpeechToSpeechLabPage />} />
     <Route path="/lab/cinematic/" element={<CinematicReconstructionPage />} />
     <Route path="/lab/compiler/" element={<CompilerLabPage />} />
-    <Route path="/lab/forge-hub/" element={<ForgeHubPage />} />
+    {/* Les trois hubs sont une seule page depuis le 2026-09-13 ; alias SEO. */}
+    <Route path="/lab/forge-hub/" element={<Navigate to="/lab/" replace />} />
     <Route path="/lab/liquid-neural-networks/" element={<LiquidNeuralNetworkLabPage />} />
     <Route path="/lab/tree-of-thoughts/" element={<TreeOfThoughtsPage />} />
     <Route path="/lab/tot/" element={<TreeOfThoughtsPage />} />
@@ -70,7 +69,7 @@ export const LabRoutes = () => (
     />
     <Route path="/multiverse/catalog/" element={<MultiverseCatalogPage />} />
 
-    <Route path="/lab/cognition-hub/" element={<CognitionHubPage />} />
+    <Route path="/lab/cognition-hub/" element={<Navigate to="/lab/" replace />} />
     <Route path="/lab/voice/" element={<VoiceLabPage />} />
     <Route path="/lab/diagnostics/" element={<NeuralDiagnosticsPage />} />
     <Route path="/lab/cove-oracle/" element={<CoveOraclePage />} />

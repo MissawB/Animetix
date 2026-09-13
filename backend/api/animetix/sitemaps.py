@@ -107,11 +107,9 @@ STATIC_PATHS = [
     "/lab/speech-to-speech/",
     "/lab/cinematic/",
     "/lab/compiler/",
-    "/lab/forge-hub/",
     "/lab/liquid-neural-networks/",
     "/lab/tree-of-thoughts/",
     "/lab/multiverse/",
-    "/lab/cognition-hub/",
     "/lab/voice/",
     "/lab/cove-oracle/",
     "/lab/strategy/",
@@ -138,6 +136,9 @@ EXCLUDED_PREFIXES = {
 }
 
 EXCLUDED_PATHS = {
+    # Alias de /lab/ (resolver.ALIASES) : les anciens hubs y redirigent.
+    "/lab/forge-hub/": "alias de /lab/",
+    "/lab/cognition-hub/": "alias de /lab/",
     "/lab/diagnostics/": "console interne",
     # Pages liées au compte : rien à indexer.
     "/notifications/": "page de compte",

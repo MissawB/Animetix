@@ -25,6 +25,9 @@ ALIASES = {
     "/social/archetype-nexus/": "/social/nexus/",
     "/power-station/": "/pricing/",
     "/search/expert-nexus/": "/search/",
+    # Les trois hubs des labs sont une seule page depuis le 2026-09-13.
+    "/lab/forge-hub/": "/lab/",
+    "/lab/cognition-hub/": "/lab/",
 }
 
 LANGUAGE_PREFIX_RE = re.compile(r"^/(fr|en)(?=/|$)")

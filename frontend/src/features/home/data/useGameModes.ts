@@ -110,12 +110,12 @@ export const useGameModes = () => {
 
   const modesCreative = [
     {
-      titre: 'CREATIVE LABS',
+      titre: isEn ? 'THE LABS' : 'LES LABS',
       titre_sub: isEn
-        ? 'ACCESS THE AI MEDIA LABORATORIES'
-        : 'ACCÉDEZ AUX LABORATOIRES DE MÉDIAS IA',
+        ? 'AI WORKSHOPS, RIGHT IN THE BROWSER'
+        : 'DES ATELIERS D’IA, DANS LE NAVIGATEUR',
       fusion_image: '/static/img/modes/fusion.png',
-      url: '/lab/forge-hub/',
+      url: '/lab/',
     },
   ];
 

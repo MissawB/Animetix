@@ -666,98 +666,6 @@
     "rights": "All rights reserved.",
     "tagline": "The ultimate playground for anime & manga fans — AI-powered quizzes, deduction and creation."
   },
-  "forge_hub": {
-    "categories": {
-      "audio": {
-        "desc": "Clone voices and compose soundscapes",
-        "sub": "Voice & sound",
-        "title": "Audio"
-      },
-      "experimental": {
-        "desc": "Advanced AI research modules",
-        "sub": "Experimental",
-        "title": "Lab"
-      },
-      "narrative": {
-        "desc": "Invent stories and blend universes",
-        "sub": "Stories & scenarios",
-        "title": "Narrative"
-      },
-      "visual": {
-        "desc": "Generate manga pages and videos",
-        "sub": "Images & video",
-        "title": "Visual"
-      }
-    },
-    "description": "Pick a category to open its AI creation studios",
-    "labs": {
-      "audio": {
-        "desc": "Voice cloning and synthesis.",
-        "title": "Audio Lab"
-      },
-      "cinematic": {
-        "desc": "3D of animated scenes.",
-        "title": "Cinematic Reconstruction"
-      },
-      "cognition": {
-        "desc": "Cognitive introspection and latent spaces.",
-        "title": "Insight Labs"
-      },
-      "forge": {
-        "desc": "Merge universes and scenarios.",
-        "title": "Reality Forge"
-      },
-      "manga": {
-        "desc": "AI Manga rendering.",
-        "title": "Manga Lab"
-      },
-      "manga-voice": {
-        "desc": "AI dubbing and voice cloning.",
-        "title": "Manga Voice"
-      },
-      "seiyuu": {
-        "desc": "Japanese voice actor catalogue.",
-        "title": "Seiyuu Discovery"
-      },
-      "singularity": {
-        "desc": "Access to Omega research modules.",
-        "title": "Research Labs"
-      },
-      "soundscape": {
-        "desc": "Soundscape generation.",
-        "title": "Soundscape Lab"
-      },
-      "spatial": {
-        "desc": "3D reconstruction and Gaussian Splatting.",
-        "title": "Spatial Lab"
-      },
-      "speech-to-speech": {
-        "desc": "Real-time voice transformation.",
-        "title": "Speech-to-Speech"
-      },
-      "video": {
-        "desc": "Video analysis and indexing.",
-        "title": "Video Lab"
-      },
-      "video-rag": {
-        "desc": "Retrieval-augmented search over video.",
-        "title": "Video RAG"
-      },
-      "visual-nexus": {
-        "desc": "Visual embedding exploration.",
-        "title": "Visual Nexus"
-      },
-      "voice-lab": {
-        "desc": "Speech synthesis and fine prosody.",
-        "title": "Voice Lab"
-      },
-      "vsbattle": {
-        "desc": "Trans-dimensional duels refereed by AI.",
-        "title": "Arena Ultimatum"
-      }
-    },
-    "title": "Creative Labs"
-  },
   "errors": {
     "back": "Back",
     "forbidden_desc": "This dimension is reserved for Nexus administrators. Your account doesn't have the required permissions.",
@@ -2003,124 +1911,137 @@
     "world_boss_desc": "Join the global community to take down the legendary Titan."
   },
   "lab_hub": {
-    "catalog_link": "Catalog →",
-    "footer_1": "Research Labs bundle experimental features of Animetix: generative and cognitive AI tools applied to the anime & manga universe.",
-    "footer_2": "Lore generation, dubbing and voice synthesis, video analysis, 3D reconstruction, reasoning engines — each module is an actively evolving research prototype.",
+    "title": "The labs.",
+    "intro": "Around thirty AI workshops, right in the browser. Each card says what the lab does; when an engine is missing, it says so too.",
+    "research": {
+      "heading": "Research",
+      "lede": "Engines to watch at work, settings in hand."
+    },
+    "creation": {
+      "heading": "Creation",
+      "lede": "Engines that transform what you bring: a page, a picture, a voice, a clip."
+    },
+    "cognition": {
+      "heading": "Cognition",
+      "lede": "What the site understands about you and the works, and how it shows it."
+    },
+    "shelf_image": "Image",
+    "shelf_sound": "Sound",
+    "state_soon": "soon",
+    "state_unavailable": "Unavailable",
+    "catalog_link": "The catalogue of universes",
+    "note": "When an engine runs for you, the try costs Berrix; the prices are on their page.",
+    "note_link": "Berrix",
     "labs": {
-      "archetype": {
-        "desc": "Visualize convergence of your traits and your latent space.",
-        "title": "Archetype Nexus"
-      },
-      "audio": {
-        "desc": "High-fidelity voice cloning and soundscape synthesis.",
-        "title": "Audio Lab"
-      },
-      "cinematic": {
-        "desc": "Generation of cinematic sequences from narratives.",
-        "title": "Cinematic Reconstruction"
-      },
-      "compiler": {
-        "desc": "Real-time generation and injection of AI-optimized C microcode.",
-        "title": "JIT Optimizer"
-      },
-      "cove": {
-        "desc": "Hallucination reduction via Chain-of-Verification protocol.",
-        "title": "CoVe Oracle"
-      },
-      "debate": {
-        "desc": "Semantic confrontations between agents based on Knowledge Graph.",
-        "title": "AI Debate Arena"
-      },
-      "diagnostics": {
-        "desc": "Entropy analysis and cognitive confidence mapping of networks.",
-        "title": "Neural Diagnostics"
-      },
-      "graph-map": {
-        "desc": "Visualization of knowledge clusters detected by Leiden algorithm.",
-        "title": "Lore World Map"
-      },
-      "latent": {
-        "desc": "Geometric exploration of high-dimensional vector representations.",
-        "title": "Latent Space"
-      },
-      "liquid": {
-        "desc": "Adaptive processing of continuous flows via neural differential equations.",
-        "title": "Liquid Neural Networks"
-      },
-      "manga": {
-        "desc": "AI Manga rendering and dynamic board generation.",
-        "title": "Manga Lab"
-      },
-      "manga-voice": {
-        "desc": "Zero-shot AI dubbing and voice cloning for your characters.",
-        "title": "Manga Voice"
-      },
-      "memory": {
-        "desc": "Manage semantic footprint and preference vectors.",
-        "title": "Neuro-Memory"
-      },
-      "multiverse": {
-        "desc": "Autonomous generation of self-consistent lore segments (ADMS).",
-        "title": "Multiverse Genesis"
-      },
-      "plasticity": {
-        "desc": "Dynamic evolution of semantic links via bio-inspired simulation.",
-        "title": "Synaptic Plasticity"
-      },
       "quantum": {
-        "desc": "Preference modeling via state superposition and SAT collapse.",
-        "title": "Quantum Cognition"
-      },
-      "seiyuu": {
-        "desc": "Identify iconic voices and access the Japanese voice actors catalog.",
-        "title": "Seiyuu Discovery"
-      },
-      "simulator": {
-        "desc": "Explore alternative timelines and conversational regret.",
-        "title": "Timeline Sim"
-      },
-      "soundscape": {
-        "desc": "Procedural generation of immersive and spatialized soundscapes.",
-        "title": "Soundscape Lab"
-      },
-      "spatial": {
-        "desc": "3D reconstruction and Gaussian Splatting from 2D sources.",
-        "title": "Spatial Lab"
-      },
-      "speech-to-speech": {
-        "desc": "Real-time voice translation preserving emotion and original timbre.",
-        "title": "Speech-to-Speech"
-      },
-      "strategy": {
-        "desc": "CFR simulation interface for decision tree optimization.",
-        "title": "Strategy Lab"
+        "title": "Quantum Cognition",
+        "desc": "Pick a theme: the engine estimates, as a percentage, your odds of liking it, then rules yes or no."
       },
       "swarm": {
-        "desc": "Decentralized lore validation via multi-agent AI consensus.",
-        "title": "Swarm Intelligence"
+        "title": "Swarm Intelligence",
+        "desc": "Submit a lore fact: several specialists judge it, and a router decides who has authority."
+      },
+      "plasticity": {
+        "title": "Synaptic Plasticity",
+        "desc": "A weight matrix links the concepts of your profile; fire impulses and watch the links strengthen."
+      },
+      "multiverse": {
+        "title": "The multiverse",
+        "desc": "A genre, a name: the model writes a brand-new anime universe and keeps it. The catalogue keeps everything."
+      },
+      "compiler": {
+        "title": "JIT Optimizer",
+        "desc": "Three similarity computations compiled to machine code on the fly, then timed against Python."
+      },
+      "liquid": {
+        "title": "Liquid Neural Networks",
+        "desc": "A continuous-time network solves its states by differential equation; set the step and watch the activations ripple."
+      },
+      "diagnostics": {
+        "title": "Neural Diagnostics",
+        "desc": "The model's hesitation, token by token: the entropy and trajectory of its predictions during inference."
       },
       "tot": {
-        "desc": "Visualize multi-branch reasoning (MCTS) of the AI in real time.",
-        "title": "Tree of Thoughts"
+        "title": "Tree of Thoughts",
+        "desc": "The model's reasoning as a tree: each branch is a lead, explored or dropped, visible live."
+      },
+      "cove": {
+        "title": "CoVe Oracle",
+        "desc": "Ask a lore question: the oracle drafts, cross-examines itself fact by fact, then rewrites a corrected answer."
+      },
+      "manga": {
+        "title": "Manga Lab",
+        "desc": "Import a page: the lab cleans the bubbles or translates the text inside the panels, without touching the art."
       },
       "video": {
-        "desc": "Intelligent video analysis and indexing by computer vision.",
-        "title": "Video Lab"
+        "title": "Video Lab",
+        "desc": "Upload a sequence: it is redrawn in the style of a major studio, frame by frame."
       },
-      "video-rag": {
-        "desc": "Retrieval-augmented search directly on video streams.",
-        "title": "Video RAG"
+      "spatial": {
+        "title": "Spatial Lab",
+        "desc": "Upload a picture: the lab derives a depth map, then a 3D object to handle in the browser."
+      },
+      "cinematic": {
+        "title": "Cinematic Reconstruction",
+        "desc": "A 2D video sampled, then rebuilt as 3D point clouds, frame by frame."
       },
       "visual-nexus": {
-        "desc": "Interconnection of vision models for holistic understanding.",
-        "title": "Visual Nexus"
+        "title": "Visual Nexus",
+        "desc": "Describe a scene in your own words to find the exact moment in the indexed videos."
+      },
+      "video-rag": {
+        "title": "Video RAG",
+        "desc": "Describe a moment in your own words to find it in the indexed videos, by similarity."
+      },
+      "manga-voice": {
+        "title": "Manga Voice",
+        "desc": "Pick a voice actor or upload a sample, write the line: the voice speaks it."
+      },
+      "audio": {
+        "title": "Audio Lab",
+        "desc": "Clone a voice from a short sample and have it say your text."
       },
       "voice-lab": {
-        "desc": "Advanced voice synthesis and fine prosodic parameter modulation.",
-        "title": "Voice Lab"
+        "title": "Voice Lab",
+        "desc": "A reference voice, a text: the engine speaks it with that timbre, pitch adjustable."
+      },
+      "speech-to-speech": {
+        "title": "Speech-to-Speech",
+        "desc": "Talk into the mic: the AI answers in audio and text, with a seiyuu's timbre if you pick one."
+      },
+      "soundscape": {
+        "title": "Soundscape Lab",
+        "desc": "Upload a silent clip: the lab infers a soundscape and generates it."
+      },
+      "seiyuu": {
+        "title": "Seiyuu Discovery",
+        "desc": "The catalogue of voices, one sample per profile; add one from a YouTube video."
+      },
+      "archetype": {
+        "title": "Your aura",
+        "desc": "What the site keeps about you: a word count that tints the cards, and your hand on it."
+      },
+      "latent": {
+        "title": "Latent Space",
+        "desc": "Each dot is a work; two close dots look alike, according to the model. Rotate, zoom, click."
+      },
+      "graph-map": {
+        "title": "Lore World Map",
+        "desc": "Works that resemble each other form territories; open one to see who lives there."
+      },
+      "simulator": {
+        "title": "Timeline Sim",
+        "desc": "Describe an alternative decision: the simulator projects the matching timeline and puts a number on the regret."
+      },
+      "debate": {
+        "title": "AI Debate Arena",
+        "desc": "A thesis, an antithesis, a judge: three agents debate a question about a work."
+      },
+      "strategy": {
+        "title": "Strategy Lab",
+        "desc": "Like Akinator: the AI replays thousands of games against itself to find the best question."
       }
-    },
-    "subtitle": "Explore the border between generative AI and pure cognition."
+    }
   },
   "labs": {
     "ai_debate_arena": {
@@ -2222,24 +2143,6 @@
       "video_source_aria": "Import a source video",
       "waiting_engine_desc": "Load a video sequence to start the DCS.",
       "waiting_engine_title": "Engine Awaiting"
-    },
-    "cognition": {
-      "archetype_desc": "The AI's picture of your taste: the style that fits you and how it evolves.",
-      "counterfactual_desc": "Explore possible worlds of your interactions and calculate the minimum counterfactual regret.",
-      "debate_desc": "Two AIs argue about your anime — watch the duel unfold.",
-      "graph-map_desc": "A map of anime universes, grouped by themes and connections.",
-      "guide_footer_1": "The Cognition Hub unifies identity and decision vectors.",
-      "guide_footer_2": "Data processed here helps refine neuro-symbolic recommendation models without compromising digital privacy boundaries.",
-      "hero_title": "The seven synapses of your AI profile. Click one to open it.",
-      "high_dim_projection": "High-Dim Projection",
-      "imprint_desc": "Manage the semantic footprint you leave on the AI and audit your preference vectors in real time.",
-      "latent_desc": "A map where similar works sit close together — wander it to discover new ones.",
-      "memory_desc": "See and manage what the AI remembers about you, and erase what you want.",
-      "psycho_desc": "Highlight your position in the latent space of fans and the convergence of your psychographic traits.",
-      "real_time_imprint": "Real-time Imprint",
-      "regret_version": "Regret Minimizer v2",
-      "simulator_desc": "Replay your choices differently and see how your games could have turned out.",
-      "strategy_desc": "The AI works out the best move to play, like in chess, and explains it."
     },
     "compiler": {
       "analysis_desc": "AI analyzes the execution graph and generates vectorized C code for critical similarity calculations.",
@@ -3007,19 +2910,16 @@
     "close": "Close",
     "close_menu": "Close menu",
     "close_overlays": "Close menus",
-    "cognition": "Insight Labs",
     "community": "Community",
     "community_section": "Community",
     "contact": "Contact",
     "daily": "Daily Challenge",
     "exploration": "Exploration",
     "explore": "Explore",
-    "forge": "Creative Labs",
     "games": "Games",
     "grimoire": "Grimoire",
     "home": "Home",
-    "labs": "Labs & Creation",
-    "labs_hub": "Research Labs",
+    "labs": "The labs",
     "lang": "Language",
     "leaderboard": "Leaderboard",
     "level_abbrev": "Lvl {{level}}",
@@ -3046,8 +2946,7 @@
     "play": "Play",
     "read": "Read",
     "together": "Together",
-    "create": "Create",
-    "labs_short": "Labs"
+    "create": "Create"
   },
   "navbar": {
     "forge": "THE FORGE",
@@ -3879,8 +3778,8 @@
       "description": "Two public datasets under Apache 2.0 on Hugging Face: 77 hand-written questions and 39,392 instruction-answer pairs, with one real row from each."
     },
     "/lab/": {
-      "title": "Research Labs, the open AI labs — Animetix",
-      "description": "Agent swarms, trees of thought, synthetic voices, image diffusion: around thirty protocols usable straight from the browser, nothing to install."
+      "title": "The labs, the AI workshops — Animetix",
+      "description": "Around thirty AI workshops to try in the browser: research engines to watch at work, image and sound to transform, and what the site understands about you."
     },
     "/research/papers/": {
       "title": "The papers the engine is built on — Animetix",

@@ -102,10 +102,8 @@ const SidebarDrawer: React.FC<SidebarDrawerProps> = ({
     { to: '/social/dashboard/', glyph: '会', label: t('nav.community', 'Communauté') },
   ];
 
-  // Le hub Creative mène aux hubs Research et Insight : une seule porte suffit.
-  const createLinks: NavDef[] = [
-    { to: '/lab/forge-hub/', glyph: '鍛', label: t('nav.labs_short', 'Labs') },
-  ];
+  // Une seule page pour les labs : la porte, c'est elle.
+  const createLinks: NavDef[] = [{ to: '/lab/', glyph: '研', label: t('nav.labs', 'Les labs') }];
 
   const xp = user?.xp ?? 0;
   // Miroir de `Profile.level` côté backend : un niveau tous les 500 XP, à
