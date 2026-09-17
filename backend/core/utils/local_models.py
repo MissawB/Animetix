@@ -74,6 +74,8 @@ GPU_COSTS_MB: dict[str, int] = {
     "google/owlv2-base-patch16-ensemble": 700,
     # diffusion
     "black-forest-labs/FLUX.1-schnell": 34_000,
+    # nf4 : ≈ 4 536 Mo au repos sur le L4 (2026-09-17, journal du bail, offload
+    # CPU) ; 12 000 couvre le calcul en bf16 et reste la réservation.
     "black-forest-labs/FLUX.1-schnell@nf4": 12_000,
     "stabilityai/sdxl-turbo": 7_000,
     "stabilityai/sd-turbo": 2_500,

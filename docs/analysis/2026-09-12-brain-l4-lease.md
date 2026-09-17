@@ -9,8 +9,9 @@ _Service jetable `animetix-brain-lease-eval` (europe-west1, L4 24 Go, 8 vCPU / 3
 | 1 (12/09 18:24 UTC) | `lease-eval` | 6 / 12 | — |
 | 2 (12/09 19:35 UTC) | `lease-eval-3` | 9 / 12 | FateZero corrigé (récursion), `torchaudio` déclaré, ENV de diffusion redits, route `/gpu-budget` |
 | 3 (17/09 08:28 UTC) | `lease-eval-4` | **11 / 12** | VLM vidéo par sa vraie classe, XTTS sans le dossier vide du bucket |
+| 4 (17/09 13:35 UTC, routes FLUX seules) | `lease-eval-5` | **4 / 4 → 12 / 12 en cumulé** | licence FLUX acceptée, cache pré-rempli depuis le poste, `sentencepiece`, VRAM orpheline rendue, pipelines FLUX partagés — [rapport](2026-09-17-brain-l4-flux-nf4.md) |
 
-Le seul rouge restant, `/vision/transform/anime` (et donc l'inpaint FLUX du manga), n'est **pas un défaut de code** : `black-forest-labs/FLUX.1-schnell` est un dépôt *gated* sur le hub et le compte `MissawB` (celui du secret `HF_TOKEN`) n'en a pas accepté la licence — `GatedRepoError 403` vérifié depuis le poste avec le jeton de prod, et sans jeton. Accepter la licence sur la page du modèle suffit ; FLUX nf4 (12 000 Mo déclarés) reste donc **non mesuré**.
+_Mis à jour le 2026-09-17 : la passe 4 lève ce dernier rouge, voir [`2026-09-17-brain-l4-flux-nf4.md`](2026-09-17-brain-l4-flux-nf4.md) — FLUX nf4 ≈ 4 536 Mo au repos, 12 000 déclarés._ Le seul rouge restant à la passe 3, `/vision/transform/anime` (et donc l'inpaint FLUX du manga), n'était **pas un défaut de code** : `black-forest-labs/FLUX.1-schnell` est un dépôt *gated* sur le hub et le compte `MissawB` (celui du secret `HF_TOKEN`) n'en a pas accepté la licence — `GatedRepoError 403` vérifié depuis le poste avec le jeton de prod, et sans jeton. Accepter la licence sur la page du modèle suffit ; FLUX nf4 (12 000 Mo déclarés) reste donc **non mesuré**.
 
 ## Ce que le journal du bail dit du L4 (passe 3, `GET /gpu-budget`)
 
