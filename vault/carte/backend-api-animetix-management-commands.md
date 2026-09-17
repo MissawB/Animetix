@@ -2,7 +2,7 @@
 
 # backend/api/animetix/management/commands
 
-Couche **backend** - 25 fichiers, 2916 lignes.
+Couche **backend** - 25 fichiers, 2920 lignes.
 
 ## Fichiers
 
@@ -30,7 +30,7 @@ Couche **backend** - 25 fichiers, 2916 lignes.
 - `backend/api/animetix/management/commands/sync_catalog.py` (412 l.)
 - `backend/api/animetix/management/commands/sync_covers.py` (108 l.)
 - `backend/api/animetix/management/commands/sync_gold_ground_truth.py` (47 l.)
-- `backend/api/animetix/management/commands/sync_graph.py` (74 l.)
+- `backend/api/animetix/management/commands/sync_graph.py` (78 l.)
 
 ## Depend de
 
