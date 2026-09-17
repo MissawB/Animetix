@@ -36,6 +36,9 @@ interface CoveTrace {
   verification_plan: string[];
   verifications: CoveVerification[];
   final_response: string;
+  /** Vrai quand le graphe était branché mais n'a pas répondu : les
+   *  sous-questions ont alors été posées au modèle seul. */
+  graph_degraded?: boolean;
 }
 
 const CoveOraclePage: React.FC = () => {
@@ -68,7 +71,7 @@ const CoveOraclePage: React.FC = () => {
         code="Protocole · CoVe"
         title="Oracle de"
         accent="vérification"
-        lede="Pose une question de lore : l'oracle rédige un brouillon, le découpe en sous-questions, répond à chacune, puis réécrit une réponse corrigée. Aucun graphe n'est branché aujourd'hui : c'est le modèle qui se contrôle lui-même."
+        lede="Pose une question de lore : l'oracle rédige un brouillon, le découpe en sous-questions, répond à chacune, puis réécrit une réponse corrigée. Quand une sous-question nomme un auteur ou un studio, le graphe des œuvres ajoute ce qu'il en sait ; les faits d'intrigue restent au modèle seul."
       />
 
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
@@ -78,11 +81,11 @@ const CoveOraclePage: React.FC = () => {
             <form onSubmit={onSubmit} className="space-y-6">
               <div className="space-y-2">
                 <label htmlFor="lore-question" className={LAB_LABEL}>
-                  {t('labs.cove_oracle.lore_question')}
+                  {t('labs.cove_oracle.lore_question', 'Question sur le lore')}
                 </label>
                 <textarea
                   id="lore-question"
-                  aria-label={t('labs.cove_oracle.lore_question')}
+                  aria-label={t('labs.cove_oracle.lore_question', 'Question sur le lore')}
                   value={question}
                   onChange={(e) => setQuestion(e.target.value)}
                   rows={4}
@@ -116,7 +119,7 @@ const CoveOraclePage: React.FC = () => {
                 {mutation.isPending ? (
                   <Loader2 className="h-6 w-6 animate-spin" aria-hidden="true" />
                 ) : (
-                  t('labs.cove_oracle.verify_facts')
+                  t('labs.cove_oracle.verify_facts', 'Vérifier les faits')
                 )}
               </button>
             </form>
@@ -219,9 +222,24 @@ const CoveOraclePage: React.FC = () => {
 
                 {/* 03 — Validation graphe */}
                 <LabPanel
-                  title={t('labs.cove_oracle.graph_validation')}
-                  corner={t('labs.cove_oracle.neo4j_cross_ref')}
+                  title={t('labs.cove_oracle.graph_validation', 'Les sous-questions, une à une')}
+                  corner={
+                    trace.graph_degraded
+                      ? t('labs.cove_oracle.graph_degraded', 'le graphe n’a pas répondu')
+                      : t(
+                          'labs.cove_oracle.neo4j_cross_ref',
+                          'le modèle, plus le graphe des œuvres',
+                        )
+                  }
                 >
+                  {trace.graph_degraded && (
+                    <p role="status" className="mb-4 border-l-[3px] border-shu pl-4 text-[15px]">
+                      {t(
+                        'labs.cove_oracle.graph_degraded_note',
+                        'Le graphe des œuvres n’a pas répondu : chaque sous-question a été posée au modèle seul.',
+                      )}
+                    </p>
+                  )}
                   <div className="space-y-4">
                     {trace.verifications.map((v: CoveVerification, i: number) => (
                       <div key={i} className="border-t-2 border-surface-text">
@@ -235,7 +253,7 @@ const CoveOraclePage: React.FC = () => {
                           </div>
                           {v.context_found && (
                             <span className="flex-none text-[13px] font-semibold text-warning-ink">
-                              {t('labs.cove_oracle.context_found')}
+                              {t('labs.cove_oracle.context_found', 'Le graphe a répondu')}
                             </span>
                           )}
                         </div>

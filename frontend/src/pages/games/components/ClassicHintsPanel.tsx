@@ -69,7 +69,7 @@ export const ClassicHintsPanel: React.FC<Props> = ({
               key={key}
               className={`rounded-2xl border p-3.5 transition-colors ${
                 revealed
-                  ? 'border-warning-ink/40 bg-[#FDB913]/[0.06]'
+                  ? 'border-warning-ink/40 bg-kin/[0.06]'
                   : 'border-surface-text/5 bg-surface-text/[0.02]'
               }`}
             >
@@ -85,7 +85,7 @@ export const ClassicHintsPanel: React.FC<Props> = ({
                     type="button"
                     onClick={() => onReveal(key)}
                     disabled={revealing}
-                    className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full bg-[#FDB913] text-on-accent hover:bg-[#e0a50f] active:scale-95 transition-colors disabled:opacity-50"
+                    className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full bg-kin text-on-accent hover:bg-kin-dark active:scale-95 transition-colors disabled:opacity-50"
                   >
                     {t('games.classic.game.reveal', 'Révéler')}
                   </button>
@@ -108,7 +108,7 @@ export const ClassicHintsPanel: React.FC<Props> = ({
               {!revealed && !canReveal && (
                 <div className="mt-2.5 h-1 rounded-full bg-surface-text/10 overflow-hidden">
                   <div
-                    className="h-full rounded-full bg-[#FDB913]/60 transition-all duration-500"
+                    className="h-full rounded-full bg-kin/60 transition-all duration-500"
                     style={{ width: `${progress * 100}%` }}
                   />
                 </div>

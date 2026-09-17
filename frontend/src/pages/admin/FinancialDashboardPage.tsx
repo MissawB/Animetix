@@ -49,7 +49,7 @@ const FinancialDashboardPage: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[500px] bg-surface-card dark:bg-[#1a1a2e]">
+      <div className="flex items-center justify-center min-h-[500px] bg-surface-card">
         <RefreshCw className="w-8 h-8 text-blue-500 animate-spin" />
       </div>
     );
@@ -94,7 +94,7 @@ const FinancialDashboardPage: React.FC = () => {
 
   return (
     <AnimatedPage>
-      <div className="min-h-[calc(100vh-64px)] bg-surface-bg dark:bg-[#1a1a2e] bg-manga-overlay transition-colors duration-500">
+      <div className="min-h-[calc(100vh-64px)] bg-surface-bg bg-manga-overlay transition-colors duration-500">
         <div className="max-w-7xl mx-auto px-6 py-12">
           {/* Header */}
           <div className="mb-12">

@@ -243,7 +243,7 @@ const MangaDetailModalComponent: React.FC<MangaDetailModalProps> = ({
                   disabled={togglingFavorite}
                   className={`flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-[10px] font-black uppercase italic tracking-wider transition-colors ${
                     isFavorited
-                      ? 'border-warning-ink/40 bg-[#FDB913]/10 text-warning-ink hover:bg-[#FDB913]/20'
+                      ? 'border-warning-ink/40 bg-kin/10 text-warning-ink hover:bg-kin/20'
                       : 'border-surface-text/15 bg-surface-text/[0.04] text-surface-muted hover:text-surface-text'
                   }`}
                 >
@@ -304,7 +304,7 @@ const MangaDetailModalComponent: React.FC<MangaDetailModalProps> = ({
         </div>
 
         {importStatus && (
-          <div className="flex items-center gap-3 rounded-xl border border-warning-ink/25 bg-[#FDB913]/10 p-3.5 text-xs font-semibold text-warning-ink">
+          <div className="flex items-center gap-3 rounded-xl border border-warning-ink/25 bg-kin/10 p-3.5 text-xs font-semibold text-warning-ink">
             <Loader2 className="h-4 w-4 flex-shrink-0 animate-spin" />
             <div>{importStatus}</div>
           </div>
@@ -320,7 +320,7 @@ const MangaDetailModalComponent: React.FC<MangaDetailModalProps> = ({
                 {chapters.length}
               </span>
               {progressTrackingEnabled && progressSummary && (
-                <span className="rounded-full bg-[#FDB913]/10 px-2 py-0.5 text-[10px] tabular-nums text-warning-ink">
+                <span className="rounded-full bg-kin/10 px-2 py-0.5 text-[10px] tabular-nums text-warning-ink">
                   {progressSummary.read_count}/{progressSummary.total_count} lus
                 </span>
               )}
@@ -356,7 +356,7 @@ const MangaDetailModalComponent: React.FC<MangaDetailModalProps> = ({
                 );
                 if (target) onReadChapter(target);
               }}
-              className="mb-3 flex w-full items-center justify-between rounded-2xl border border-warning-ink/30 bg-[#FDB913]/10 px-4 py-3 text-left text-xs font-black uppercase tracking-widest text-warning-ink transition-colors hover:bg-[#FDB913]/15"
+              className="mb-3 flex w-full items-center justify-between rounded-2xl border border-warning-ink/30 bg-kin/10 px-4 py-3 text-left text-xs font-black uppercase tracking-widest text-warning-ink transition-colors hover:bg-kin/15"
             >
               Reprendre au chapitre {progressSummary.resume.chapter_number}
               <span className="opacity-60">
@@ -413,7 +413,7 @@ const MangaDetailModalComponent: React.FC<MangaDetailModalProps> = ({
                           checked={isSelected(ch.chapterNumber)}
                           readOnly
                           onClick={(e) => toggle(ch.chapterNumber, e.shiftKey)}
-                          className="mr-3 h-4 w-4 flex-shrink-0 rounded border-surface-text/25 accent-[#FDB913]"
+                          className="mr-3 h-4 w-4 flex-shrink-0 rounded border-surface-text/25 accent-kin"
                         />
                       )}
                       <div className="flex min-w-0 flex-col pr-4">
@@ -435,7 +435,7 @@ const MangaDetailModalComponent: React.FC<MangaDetailModalProps> = ({
                           type="button"
                           onClick={() => onReadChapter(ch)}
                           disabled={!!importingChapter}
-                          className="flex items-center gap-1 rounded-lg border border-warning-ink/25 bg-[#FDB913]/10 px-3 py-1.5 text-[10px] font-black uppercase italic tracking-wider text-warning-ink transition-colors hover:bg-[#FDB913] hover:text-on-accent disabled:opacity-50"
+                          className="flex items-center gap-1 rounded-lg border border-warning-ink/25 bg-kin/10 px-3 py-1.5 text-[10px] font-black uppercase italic tracking-wider text-warning-ink transition-colors hover:bg-kin hover:text-on-accent disabled:opacity-50"
                         >
                           {importingChapter === ch.id ? (
                             <Loader2 className="h-3 w-3 animate-spin" />

@@ -64,7 +64,7 @@ const TheaterPage: React.FC = () => {
                 as={Link}
                 to="/forge/"
                 variant="primary"
-                className="!bg-shu hover:!bg-[#c93a24] !text-on-accent border-none py-6 px-10 rounded-xl transition-colors"
+                className="!bg-shu hover:!bg-shu-bright !text-on-accent border-none py-6 px-10 rounded-xl transition-colors"
               >
                 {t('games.theater.generate_story', 'GÉNÉRER MON HISTOIRE')}
               </Button>

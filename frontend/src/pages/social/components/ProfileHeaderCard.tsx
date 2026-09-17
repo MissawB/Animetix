@@ -94,7 +94,7 @@ export const ProfileHeaderCard: React.FC<ProfileHeaderCardProps> = ({
       src={avatar}
       name={username ?? '?'}
       className="h-32 w-32 rounded-[2rem] border border-surface-text/10 text-5xl font-black italic shadow-2xl"
-      fallbackClassName="bg-[#FDB913] text-on-accent"
+      fallbackClassName="bg-kin text-on-accent"
     />
   );
 
@@ -106,7 +106,7 @@ export const ProfileHeaderCard: React.FC<ProfileHeaderCardProps> = ({
         aria-hidden
       />
       <span
-        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-[#E8442B] via-[#E8442B]/20 to-transparent"
+        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-shu via-shu/20 to-transparent"
         aria-hidden
       />
       {/* Sceau kanji « dossier » en filigrane */}
@@ -287,7 +287,7 @@ export const ProfileHeaderCard: React.FC<ProfileHeaderCardProps> = ({
               )}
             </span>
             {unlockedBadges?.includes('Sponsor Or') && (
-              <span className="inline-flex items-center gap-1.5 rounded-lg border-none bg-gradient-to-r from-[#FDB913] to-[#E8442B] px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-on-accent shadow-lg">
+              <span className="inline-flex items-center gap-1.5 rounded-lg border-none bg-gradient-to-r from-kin to-shu px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-on-accent shadow-lg">
                 <Sparkles className="h-3 w-3" />
                 Sponsor Or
               </span>

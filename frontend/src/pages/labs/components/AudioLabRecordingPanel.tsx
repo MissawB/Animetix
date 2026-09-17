@@ -47,7 +47,7 @@ export const AudioLabRecordingPanel: React.FC<{
       tabIndex={0}
       aria-label={t('labs.audio.forge_title', 'Source Vocale')}
       className={`h-fit rounded-2xl border bg-surface-card p-6 transition-colors duration-300 ${
-        isDraggingOver ? 'border-warning-ink bg-[#FDB913]/5' : 'border-surface-text/10'
+        isDraggingOver ? 'border-warning-ink bg-kin/5' : 'border-surface-text/10'
       }`}
       onDragOver={onDragOver}
       onDragLeave={onDragLeave}
@@ -69,7 +69,7 @@ export const AudioLabRecordingPanel: React.FC<{
             isRecording
               ? 'animate-pulse bg-shu text-on-accent scale-110'
               : selectedSeiyuu
-                ? 'bg-[#FDB913] text-on-accent'
+                ? 'bg-kin text-on-accent'
                 : 'bg-surface-text text-on-accent hover:scale-105'
           }`}
           aria-label={
@@ -149,7 +149,7 @@ export const AudioLabRecordingPanel: React.FC<{
             <div className="flex items-center gap-2">
               <div
                 className={`flex h-6 w-6 items-center justify-center rounded-lg text-on-accent ${
-                  selectedSeiyuu ? 'bg-[#FDB913]' : 'bg-surface-text'
+                  selectedSeiyuu ? 'bg-kin' : 'bg-surface-text'
                 }`}
               >
                 <Play className="w-3 h-3 fill-current" />

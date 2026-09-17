@@ -36,13 +36,13 @@ export const WorldBossBanner: React.FC = () => {
         <div className="relative w-full h-[280px] bg-surface-card rounded-2xl overflow-hidden shadow-2xl border border-shu/25 group-hover:border-shu/60 transition-all duration-500 flex items-center p-8 md:p-16">
           {/* Carbon-fibre grain */}
           <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/carbon-fibre.png')] opacity-20 mix-blend-overlay"></div>
-          <div className="absolute top-0 right-0 w-1/2 h-full bg-gradient-to-l from-[#E8442B]/10 to-transparent"></div>
+          <div className="absolute top-0 right-0 w-1/2 h-full bg-gradient-to-l from-shu/10 to-transparent"></div>
 
           {/* Signature: breathing danger aura behind the boss */}
           <div className="absolute right-0 top-1/2 -translate-y-1/2 w-[420px] h-[420px] rounded-full bg-shu/25 blur-[100px] animate-boss-pulse group-hover:bg-shu/40 transition-colors duration-500 pointer-events-none z-0"></div>
 
           {/* Signature: alert beam scanning across the banner */}
-          <div className="absolute top-0 left-0 h-full w-1/3 bg-gradient-to-r from-transparent via-[#E8442B]/30 to-transparent blur-xl animate-boss-sweep pointer-events-none z-0"></div>
+          <div className="absolute top-0 left-0 h-full w-1/3 bg-gradient-to-r from-transparent via-shu/30 to-transparent blur-xl animate-boss-sweep pointer-events-none z-0"></div>
 
           <div className="relative z-10 max-w-2xl">
             {hasEvent && (

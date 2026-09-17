@@ -22,7 +22,7 @@ const PanelTitle: React.FC<{ icon: React.ReactNode; children: React.ReactNode }>
   children,
 }) => (
   <h3 className="font-manga mb-6 flex items-center gap-3 text-lg font-black uppercase italic tracking-wide text-surface-text">
-    <span className="h-4 w-1 flex-none bg-[#FDB913]" aria-hidden />
+    <span className="h-4 w-1 flex-none bg-kin" aria-hidden />
     {icon}
     {children}
     <span className="h-px flex-1 bg-surface-text/10" aria-hidden />
@@ -149,7 +149,7 @@ const ForgePage: React.FC = () => {
           <div className="relative z-10 overflow-hidden rounded-2xl border border-surface-text/10 bg-surface-card p-12 text-center">
             <div className="absolute left-0 top-0 h-1.5 w-full bg-surface-text/5">
               <div
-                className="h-full animate-[loading_2s_ease-in-out_infinite] bg-gradient-to-r from-[#FDB913] to-[#E8442B]"
+                className="h-full animate-[loading_2s_ease-in-out_infinite] bg-gradient-to-r from-kin to-shu"
                 style={{ width: '30%' }}
               />
             </div>
@@ -190,7 +190,7 @@ const ForgePage: React.FC = () => {
 
               <div className="flex flex-col items-center">
                 <Loader2 className="mb-2 h-9 w-9 animate-spin text-warning-ink" />
-                <div className="h-0.5 w-14 bg-gradient-to-r from-transparent via-[#E8442B] to-transparent" />
+                <div className="h-0.5 w-14 bg-gradient-to-r from-transparent via-shu to-transparent" />
               </div>
 
               <div className="text-center">
@@ -266,7 +266,7 @@ const ForgePage: React.FC = () => {
                 i === arr.length - 1 ? (
                   <span
                     key={word}
-                    className="bg-gradient-to-br from-[#FDB913] to-[#E8442B] bg-clip-text text-transparent"
+                    className="bg-gradient-to-br from-kin to-shu bg-clip-text text-transparent"
                   >
                     {word}
                   </span>
@@ -385,7 +385,7 @@ const ForgePage: React.FC = () => {
                         >
                           {visual(current)}
                           <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/95 via-black/30 to-transparent" />
-                          <span className="pointer-events-none absolute left-3 top-3 rounded-full bg-[#FDB913] px-2.5 py-1 text-[10px] font-black uppercase tracking-tighter text-black shadow">
+                          <span className="pointer-events-none absolute left-3 top-3 rounded-full bg-kin px-2.5 py-1 text-[10px] font-black uppercase tracking-tighter text-black shadow">
                             {idx + 1}/{len}
                           </span>
                           <div className="pointer-events-none absolute inset-x-0 bottom-0 p-4 text-left">
@@ -403,14 +403,14 @@ const ForgePage: React.FC = () => {
                       <button
                         onClick={() => cycleStyle(-1)}
                         aria-label={t('games.forge.aria_prev_style', 'Style précédent')}
-                        className="absolute left-1 top-1/2 z-30 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/60 text-surface-text shadow-lg backdrop-blur transition-all hover:bg-[#FDB913] hover:text-black active:scale-90"
+                        className="absolute left-1 top-1/2 z-30 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/60 text-surface-text shadow-lg backdrop-blur transition-all hover:bg-kin hover:text-black active:scale-90"
                       >
                         <ChevronLeft className="h-6 w-6" />
                       </button>
                       <button
                         onClick={() => cycleStyle(1)}
                         aria-label={t('games.forge.aria_next_style', 'Style suivant')}
-                        className="absolute right-1 top-1/2 z-30 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/60 text-surface-text shadow-lg backdrop-blur transition-all hover:bg-[#FDB913] hover:text-black active:scale-90"
+                        className="absolute right-1 top-1/2 z-30 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/60 text-surface-text shadow-lg backdrop-blur transition-all hover:bg-kin hover:text-black active:scale-90"
                       >
                         <ChevronRight className="h-6 w-6" />
                       </button>
@@ -428,8 +428,8 @@ const ForgePage: React.FC = () => {
                           aria-pressed={s.id === artStyle}
                           className={`h-2 rounded-full transition-all ${
                             s.id === artStyle
-                              ? 'w-6 bg-[#FDB913]'
-                              : 'w-2 bg-surface-text/20 hover:bg-[#FDB913]/50'
+                              ? 'w-6 bg-kin'
+                              : 'w-2 bg-surface-text/20 hover:bg-kin/50'
                           }`}
                         />
                       ))}

@@ -48,13 +48,13 @@ const ClassicLobbyPage: React.FC = () => {
       key: 'Easy',
       label: t('games.classic.lobby.difficulties.easy.label', 'Facile'),
       sub: t('games.classic.lobby.difficulties.easy.sub', 'Titres très connus'),
-      active: 'border-warning-ink bg-[#FDB913]/10 text-warning-ink',
+      active: 'border-warning-ink bg-kin/10 text-warning-ink',
     },
     {
       key: 'Normal',
       label: t('games.classic.lobby.difficulties.normal.label', 'Normal'),
       sub: t('games.classic.lobby.difficulties.normal.sub', 'Grand public'),
-      active: 'border-warning-ink bg-[#FDB913]/10 text-warning-ink',
+      active: 'border-warning-ink bg-kin/10 text-warning-ink',
     },
     {
       key: 'Hard',

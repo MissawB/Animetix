@@ -55,7 +55,7 @@ export const ClassicGuessTrail: React.FC<Props> = ({ guesses, heatOf }) => {
                 key={`${g.title}-${i}`}
                 className={`rounded-2xl border p-4 animate-fade-in ${
                   g.is_correct
-                    ? 'border-warning-ink bg-[#FDB913]/[0.08]'
+                    ? 'border-warning-ink bg-kin/[0.08]'
                     : `border-surface-text/5 bg-surface-text/[0.02] ${heat.glow}`
                 }`}
               >
@@ -69,7 +69,7 @@ export const ClassicGuessTrail: React.FC<Props> = ({ guesses, heatOf }) => {
                     )}
                   </div>
                   {g.is_correct ? (
-                    <span className="shrink-0 inline-flex items-center gap-1.5 text-xs font-black uppercase px-3 py-1.5 rounded-full bg-[#FDB913] text-on-accent">
+                    <span className="shrink-0 inline-flex items-center gap-1.5 text-xs font-black uppercase px-3 py-1.5 rounded-full bg-kin text-on-accent">
                       <Check className="w-3.5 h-3.5" /> {t('games.classic.game.found', 'Trouvé')}
                     </span>
                   ) : (

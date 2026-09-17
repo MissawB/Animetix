@@ -102,7 +102,7 @@ export const ExploreToolbar: React.FC<ExploreToolbarProps> = ({
               onClick={() => onToggleGenre(genre)}
               className={`rounded-sm px-3 py-1 text-[10px] font-black uppercase tracking-widest transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-warning-ink ${
                 active
-                  ? 'bg-[#FDB913] text-on-accent'
+                  ? 'bg-kin text-on-accent'
                   : 'border border-surface-text/15 text-surface-muted hover:border-surface-text/40 hover:text-surface-text'
               }`}
             >

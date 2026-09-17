@@ -63,7 +63,7 @@ const CollectionPage: React.FC = () => {
               to="/forge/"
               variant="primary"
               size="lg"
-              className="mt-8 border-none !bg-shu px-12 font-manga italic !text-on-accent hover:!bg-[#c93a24]"
+              className="mt-8 border-none !bg-shu px-12 font-manga italic !text-on-accent hover:!bg-shu-bright"
             >
               {t('social.collection.create_fusion', 'CRÉER UNE FUSION')}
             </Button>
@@ -112,7 +112,7 @@ const CollectionPage: React.FC = () => {
                       </Button>
                       <Button
                         variant="outline"
-                        className="rounded-xl border-none p-2 text-warning-ink hover:bg-[#FDB913]/10"
+                        className="rounded-xl border-none p-2 text-warning-ink hover:bg-kin/10"
                       >
                         <Sparkles className="w-4 h-4" />
                       </Button>

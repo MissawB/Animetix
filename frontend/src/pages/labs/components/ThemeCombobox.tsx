@@ -89,7 +89,7 @@ export const ThemeCombobox: React.FC<{
                   onClick={() => select(o.value)}
                   className={`w-full rounded-lg px-3 py-2 text-left text-sm transition-colors ${
                     o.value === value
-                      ? 'bg-[#FDB913]/10 font-bold text-warning-ink'
+                      ? 'bg-kin/10 font-bold text-warning-ink'
                       : 'text-surface-text hover:bg-surface-text/[0.06]'
                   }`}
                 >

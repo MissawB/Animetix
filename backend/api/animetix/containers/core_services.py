@@ -354,10 +354,16 @@ class CoreServicesContainer(containers.DeclarativeContainer):
         inference_engine=inference.inference_engine,
     )
 
+    # Le graphe est branché depuis le 2026-09-17 : `sync_media_to_graph` y écrit
+    # auteurs et studios, la seule requête que CoVe lui pose (le réseau d'un
+    # créateur). Avant, le service tournait sans `neo4j_manager` — chaque
+    # sous-question était reposée au modèle seul et `context_found` ne pouvait
+    # jamais être vrai. Sonde échouée = `graph_degraded`, jamais de 500.
     cove_oracle_service = providers.Singleton(
         LazyClass("core.domain.services.cove_oracle_service", "CoveOracleService"),
         inference_engine=inference.inference_engine,
         prompt_manager=infrastructure.prompt_manager,
+        neo4j_manager=persistence.graph_persistence_port,
     )
 
     star_reasoner_service = providers.Singleton(

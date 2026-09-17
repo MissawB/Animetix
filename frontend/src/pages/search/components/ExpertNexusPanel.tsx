@@ -296,7 +296,7 @@ const ExpertNexusPanel: React.FC<ExpertNexusPanelProps> = ({ query, onStreamingC
         </div>
 
         <div className="relative flex flex-grow flex-col overflow-hidden rounded-2xl border border-surface-text/10 bg-surface-card">
-          <div className="absolute left-0 top-0 h-1 w-full bg-gradient-to-r from-transparent via-[#E8442B] to-transparent opacity-60" />
+          <div className="absolute left-0 top-0 h-1 w-full bg-gradient-to-r from-transparent via-shu to-transparent opacity-60" />
 
           <div className="prose prose-invert max-w-none flex-grow overflow-y-auto p-10">
             {showError && (
@@ -315,7 +315,7 @@ const ExpertNexusPanel: React.FC<ExpertNexusPanelProps> = ({ query, onStreamingC
                     <Link to="/auth/login/">
                       <Button
                         variant="primary"
-                        className="mt-4 !bg-shu hover:!bg-[#c93a24] !text-on-accent border-none"
+                        className="mt-4 !bg-shu hover:!bg-shu-bright !text-on-accent border-none"
                       >
                         {t('search.expert.login_btn', 'Se connecter')}
                       </Button>
@@ -324,7 +324,7 @@ const ExpertNexusPanel: React.FC<ExpertNexusPanelProps> = ({ query, onStreamingC
                     <Link to="/power-station/">
                       <Button
                         variant="primary"
-                        className="mt-4 !bg-shu hover:!bg-[#c93a24] !text-on-accent border-none"
+                        className="mt-4 !bg-shu hover:!bg-shu-bright !text-on-accent border-none"
                       >
                         {t('search.expert.recharge_btn', 'Recharger des Berrix')}
                       </Button>

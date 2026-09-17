@@ -61,7 +61,7 @@ const Footer: React.FC = () => {
   return (
     <footer className="relative mt-auto overflow-hidden border-t border-surface-text/10 bg-surface-bg text-surface-text">
       {/* Filet éditorial shu — la signature de l'édition de nuit */}
-      <div className="h-px w-full bg-gradient-to-r from-[#E8442B] via-[#E8442B]/30 to-transparent" />
+      <div className="h-px w-full bg-gradient-to-r from-shu via-shu/30 to-transparent" />
       {/* Trame halftone en tête de colophon */}
       <div
         className="explore-halftone pointer-events-none absolute inset-x-0 top-0 h-40"
@@ -152,8 +152,8 @@ const Footer: React.FC = () => {
           </nav>
           <div className="order-1 flex items-center gap-2 sm:order-3">
             <span className="relative flex h-2 w-2" aria-hidden>
-              <span className="absolute inline-flex h-full w-full rounded-full bg-[#FDB913] opacity-60 animate-ping" />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-[#FDB913]" />
+              <span className="absolute inline-flex h-full w-full rounded-full bg-kin opacity-60 animate-ping" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-kin" />
             </span>
             <p className="font-manga text-[10px] font-black uppercase tracking-[0.28em] text-surface-muted">
               {t('footer.powered_by', 'Powered by Animetix IA & React 19')}

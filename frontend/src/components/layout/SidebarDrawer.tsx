@@ -154,7 +154,7 @@ const SidebarDrawer: React.FC<SidebarDrawerProps> = ({
                 src={user.avatar}
                 name={user.username ?? '?'}
                 className="h-12 w-12 shrink-0 rotate-3 rounded-2xl border-2 border-surface-bg text-xl font-black italic shadow-md transition-transform group-hover:rotate-0"
-                fallbackClassName="bg-[#FDB913] text-on-accent"
+                fallbackClassName="bg-kin text-on-accent"
               />
               <div className="min-w-0">
                 <p className="font-manga m-0 truncate text-base font-black uppercase italic text-surface-text">
@@ -167,7 +167,7 @@ const SidebarDrawer: React.FC<SidebarDrawerProps> = ({
             </div>
             <div className="h-2 w-full overflow-hidden rounded-full bg-surface-text/10">
               <div
-                className="h-full rounded-full bg-[#FDB913] transition-all"
+                className="h-full rounded-full bg-kin transition-all"
                 style={{ width: `${xpProgress}%` }}
               ></div>
             </div>

@@ -208,7 +208,7 @@ const ClubEventPage: React.FC = () => {
               </div>
             ) : (
               <div className="space-y-4">
-                <span className="inline-flex items-center gap-1 rounded-full bg-[#FDB913]/10 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-warning-ink">
+                <span className="inline-flex items-center gap-1 rounded-full bg-kin/10 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-warning-ink">
                   {t('social.club_event.upcoming', 'À venir')}
                 </span>
 
@@ -252,8 +252,8 @@ const ClubEventPage: React.FC = () => {
                   onClick={handleToggleParticipation}
                   className={`flex w-full items-center justify-center gap-2 rounded-xl border-none py-4 font-manga font-black uppercase italic tracking-widest transition-colors cursor-pointer ${
                     isParticipating
-                      ? '!bg-[#FDB913] !text-on-accent hover:!bg-[#e0a50f]'
-                      : '!bg-shu !text-on-accent hover:!bg-[#c93a24]'
+                      ? '!bg-kin !text-on-accent hover:!bg-kin-dark'
+                      : '!bg-shu !text-on-accent hover:!bg-shu-bright'
                   }`}
                 >
                   {isParticipating ? (

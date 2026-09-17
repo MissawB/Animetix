@@ -57,9 +57,9 @@ const FROZEN: Record<string, number> = {
   // seuil non-texte de 3:1 sur le papier (3.19 / 3.10) et sont correctes en
   // littéral. Quatre de ces fichiers mélangent aussi des classes Tailwind
   // arbitraires `-[#hex]` (raison b) : leur compte inclut donc les deux.
-  'pages/games/ClassicGamePage.tsx': 6, // 5 classes arbitraires + 1 lueur shu
-  'pages/games/components/VsBattleResult.tsx': 3, // 2 classes arbitraires + 1 lueur shu
-  'pages/games/VsBattlePage.tsx': 7, // 6 classes arbitraires + 1 lueur shu
+  'pages/games/ClassicGamePage.tsx': 1, // 5 classes arbitraires + 1 lueur shu
+  'pages/games/components/VsBattleResult.tsx': 1, // 2 classes arbitraires + 1 lueur shu
+  'pages/games/VsBattlePage.tsx': 1, // 6 classes arbitraires + 1 lueur shu
   'pages/labs/components/ToTSidebarPanel.tsx': 1, // légende : shu littéral commenté
   'pages/labs/TreeOfThoughtsPage.tsx': 1, // couleur de nœud « final » : shu littéral
   'pages/media/components/CharacterGraph.tsx': 1, // anneau canvas : shu littéral
@@ -99,95 +99,27 @@ const FROZEN: Record<string, number> = {
   // alpha concaténé), mais leur littéral actuel n'est pas un défaut à
   // corriger en urgence, seulement une classe `-[#hex]` sur un fond qui,
   // lui, est désormais correct par construction plutôt que par coïncidence.
-  'components/forge/CyberButton.tsx': 2,
-  'components/forge/ForgeReactorPanel.tsx': 2,
-  'components/forge/ForgeResultDisplay.tsx': 7,
-  'components/layout/Footer.tsx': 4,
-  'components/layout/SidebarDrawer.tsx': 4,
-  'components/Navbar.tsx': 4,
-  'features/home/components/WorldBossBanner.tsx': 3, // 2 classes arbitraires + 1 lueur shu
-  'features/manga-reader/components/ChapterBookmarkButton.tsx': 1,
-  'features/manga-reader/components/ChapterReadBadge.tsx': 1,
-  'features/manga-reader/offline/QueueBadge.tsx': 1,
+  'components/layout/SidebarDrawer.tsx': 2,
+  'features/home/components/WorldBossBanner.tsx': 1, // 2 classes arbitraires + 1 lueur shu
   // Les deux suivants rendent DANS `Modal`, DÉCLARÉE `data-bs-theme="dark"`
   // depuis le chantier « surfaces sombres » : leurs littéraux sont
   // légitimement scopés à cette surface, pas différés (voir la note
   // ci-dessus).
-  'features/media/library/MigrationCandidateList.tsx': 3,
-  'features/media/library/MigrationDialog.tsx': 1,
   // Le point sélectionné de la bande de corpus, en classe SVG arbitraire
   // (`fill-[#E8442B]`). Déplacé le 2026-08-10 de `ResearchPapersPage` vers ce
   // composant : le compte n'a pas changé, son fichier si — et c'est ce garde
   // qui l'a signalé, l'extraction n'ayant rien touché d'autre.
-  'features/research/components/CorpusStrip.tsx': 1,
-  'pages/auth/AccountSettingsPage.tsx': 1,
-  'pages/auth/AIUsagePage.tsx': 3,
-  'pages/auth/LoginPage.tsx': 2,
-  'pages/auth/RegisterPage.tsx': 1,
-  'pages/explore/components/ExploreToolbar.tsx': 1,
   'pages/explore/components/FeedRow.tsx': 2,
   'pages/explore/components/HeroBanner.tsx': 3,
-  'pages/explore/components/MediaCard.tsx': 4,
-  'pages/explore/ExplorePage.tsx': 3,
-  'pages/explore/tachidesk/components/CatalogToolbar.tsx': 1,
-  'pages/explore/tachidesk/components/ExtensionRow.tsx': 3,
-  'pages/explore/tachidesk/components/MangaDetailModal.tsx': 9,
+  'pages/explore/components/MediaCard.tsx': 2,
   'pages/explore/tachidesk/components/MangaGrid.tsx': 1,
-  'pages/explore/tachidesk/filters/FilterControl.tsx': 5,
-  'pages/explore/tachidesk/filters/SourceFiltersModal.tsx': 2,
-  'pages/games/AkinetixRLPage.tsx': 4,
-  'pages/games/AniminatorPage.tsx': 2,
-  'pages/games/BlindtestLobbyPage.tsx': 4,
-  'pages/games/BlindtestPage.tsx': 6,
-  'pages/games/ClassicLobbyPage.tsx': 2,
-  'pages/games/components/BlindtestPlayer.tsx': 3,
-  'pages/games/components/ClassicGuessTrail.tsx': 2,
-  'pages/games/components/ClassicHintConfigSection.tsx': 6,
-  'pages/games/components/ClassicHintsPanel.tsx': 3,
-  'pages/games/components/ClassicUniverseSelector.tsx': 1,
-  'pages/games/components/CovertestAttemptsLog.tsx': 1,
-  'pages/games/components/CovertestGuessInput.tsx': 1,
-  'pages/games/components/CovertestSessionSummary.tsx': 1,
-  'pages/games/components/VsRosterPicker.tsx': 3,
-  'pages/games/CovertestLobbyPage.tsx': 5,
-  'pages/games/CovertestPage.tsx': 4,
-  'pages/games/DuelArenaPage.tsx': 3,
-  'pages/games/EmojiPage.tsx': 3,
-  'pages/games/ForgePage.tsx': 13,
-  'pages/games/QuiEstCePage.tsx': 3,
+  'pages/games/ForgePage.tsx': 2,
   'pages/games/TheaterPage.tsx': 1,
-  'pages/games/UndercoverEntry.tsx': 4,
-  'pages/games/UndercoverRoom.tsx': 4,
-  'pages/games/VisionPage.tsx': 1,
-  'pages/graph/components/MapPlate.tsx': 4,
-  'pages/graph/LoreWorldMapPage.tsx': 8,
-  'pages/labs/components/AudioLabRecordingPanel.tsx': 3,
-  'pages/labs/components/AudioLabSynthesisForm.tsx': 2,
-  'pages/labs/components/MoePrincipleModal.tsx': 1,
-  'pages/labs/components/S2SCastingSidebar.tsx': 4,
-  'pages/labs/components/S2SControlPanel.tsx': 1,
-  'pages/labs/components/S2STranscriptConsole.tsx': 1,
-  'pages/labs/components/SeiyuuIngestFormPanel.tsx': 1,
-  'pages/labs/components/SeiyuuProfileCard.tsx': 3,
-  'pages/labs/components/SeiyuuResultCard.tsx': 1,
-  'pages/labs/components/SeiyuuSearchFiltersPanel.tsx': 2,
-  'pages/labs/components/ThemeCombobox.tsx': 1,
-  'pages/labs/components/ToTNodeInspectionModal.tsx': 1,
   'pages/labs/LatentSpacePage.tsx': 2,
   'pages/media/components/DetailHero.tsx': 3,
-  'pages/search/components/ExpertNexusPanel.tsx': 1,
-  'pages/search/CounterfactualSimulatorPage.tsx': 1,
-  'pages/social/AchievementsPage.tsx': 1,
-  'pages/social/AIDebateArenaPage.tsx': 1,
-  'pages/social/AIFeedbackHistoryPage.tsx': 3,
-  'pages/social/ClubEventPage.tsx': 2,
-  'pages/social/CollectionPage.tsx': 2,
-  'pages/social/components/ProfileFusionsCard.tsx': 2,
-  'pages/social/components/ProfileHeaderCard.tsx': 5,
-  'pages/social/LeaderboardPage.tsx': 5,
-  'pages/social/OfflineSyncPage.tsx': 1,
-  'pages/utils/CustomConfigPage.tsx': 3,
-  'pages/utils/DailyChallengePage.tsx': 1,
+  'pages/social/CollectionPage.tsx': 1,
+  'pages/social/components/ProfileFusionsCard.tsx': 1,
+  'pages/social/LeaderboardPage.tsx': 1,
 };
 
 function scan() {

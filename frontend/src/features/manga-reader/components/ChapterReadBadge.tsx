@@ -33,7 +33,7 @@ export const ChapterReadBadge: React.FC<Props> = ({ progress, onToggleRead, disa
         title={isRead ? 'Marquer comme non lu' : 'Marquer comme lu'}
         className={`rounded-full border p-1 transition-colors disabled:opacity-40 ${
           isRead
-            ? 'border-warning-ink/40 bg-[#FDB913]/15 text-warning-ink'
+            ? 'border-warning-ink/40 bg-kin/15 text-warning-ink'
             : 'border-surface-text/15 text-surface-muted hover:text-surface-text'
         }`}
       >

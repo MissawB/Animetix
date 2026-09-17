@@ -103,7 +103,7 @@ const AIFeedbackHistoryPage: React.FC = () => {
               <div
                 key={fb.id}
                 className={`rounded-2xl border border-surface-text/10 border-l-4 bg-surface-card p-5 ${
-                  fb.is_positive ? 'border-l-[#FDB913]' : 'border-l-[#E8442B]'
+                  fb.is_positive ? 'border-l-kin' : 'border-l-shu'
                 }`}
               >
                 <div className="flex flex-col gap-6 md:flex-row">
@@ -111,9 +111,7 @@ const AIFeedbackHistoryPage: React.FC = () => {
                   <div className="flex shrink-0 items-start gap-3">
                     <div
                       className={`rounded-xl p-3 ${
-                        fb.is_positive
-                          ? 'bg-[#FDB913]/10 text-warning-ink'
-                          : 'bg-shu/10 text-accent-ink'
+                        fb.is_positive ? 'bg-kin/10 text-warning-ink' : 'bg-shu/10 text-accent-ink'
                       }`}
                     >
                       {fb.is_positive ? (

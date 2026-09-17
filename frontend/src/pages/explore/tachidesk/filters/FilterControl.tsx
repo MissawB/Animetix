@@ -32,7 +32,7 @@ const TRI_LABEL: Record<TriState, string> = {
 const TRI_PILL: Record<TriState, string> = {
   IGNORE:
     'border-surface-text/15 text-surface-muted hover:border-surface-text/40 hover:text-surface-text',
-  INCLUDE: 'border-warning-ink/60 bg-[#FDB913]/15 text-warning-ink',
+  INCLUDE: 'border-warning-ink/60 bg-kin/15 text-warning-ink',
   EXCLUDE:
     'border-surface-text/15 bg-surface-text/[0.03] text-surface-muted line-through decoration-accent-ink decoration-2',
 };
@@ -89,7 +89,7 @@ const Leaf: React.FC<LeafProps> = ({ node, current, onSet, dense = false }) => {
         <label
           className={`${PILL} cursor-pointer ${
             checked
-              ? 'border-warning-ink/60 bg-[#FDB913]/15 text-warning-ink'
+              ? 'border-warning-ink/60 bg-kin/15 text-warning-ink'
               : 'border-surface-text/15 text-surface-muted hover:border-surface-text/40 hover:text-surface-text'
           }`}
         >
@@ -113,7 +113,7 @@ const Leaf: React.FC<LeafProps> = ({ node, current, onSet, dense = false }) => {
           aria-label={node.name}
           checked={checked}
           onChange={(e) => onChange(e.target.checked)}
-          className="h-4 w-4 rounded border-surface-text/25 accent-[#FDB913]"
+          className="h-4 w-4 rounded border-surface-text/25 accent-kin"
         />
         <span className="text-sm text-surface-text">{node.name}</span>
       </label>
@@ -271,7 +271,7 @@ export const FilterControl: React.FC<FilterControlProps> = ({ node, changes, onC
     <section
       className={`rounded-xl border transition-colors ${
         activeCount > 0
-          ? 'border-warning-ink/30 bg-[#FDB913]/[0.04]'
+          ? 'border-warning-ink/30 bg-kin/[0.04]'
           : 'border-surface-text/10 bg-surface-text/[0.02]'
       }`}
     >
@@ -292,7 +292,7 @@ export const FilterControl: React.FC<FilterControlProps> = ({ node, changes, onC
         </span>
         <span className="flex shrink-0 items-center gap-2 text-xs">
           {activeCount > 0 && (
-            <span className="rounded-full bg-[#FDB913]/20 px-2 py-0.5 font-semibold text-warning-ink">
+            <span className="rounded-full bg-kin/20 px-2 py-0.5 font-semibold text-warning-ink">
               {activeCount} actifs
             </span>
           )}

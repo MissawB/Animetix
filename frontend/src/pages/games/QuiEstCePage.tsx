@@ -140,7 +140,7 @@ const QuiEstCePage: React.FC = () => {
         </header>
 
         {won ? (
-          <div className="max-w-xl mx-auto text-center rounded-2xl border border-warning-ink/40 bg-[#FDB913]/5 p-10">
+          <div className="max-w-xl mx-auto text-center rounded-2xl border border-warning-ink/40 bg-kin/5 p-10">
             <Trophy className="w-16 h-16 text-warning-ink mx-auto mb-5 animate-bounce" />
             <h2 className="text-3xl font-black italic font-manga uppercase mb-2 text-surface-text">
               {t('games.qui_est_ce.win_title', 'Trouvé !')}
@@ -232,7 +232,7 @@ const QuiEstCePage: React.FC = () => {
                 <div
                   className={`rounded-2xl border p-4 ${
                     lastAnswer.answer === 'OUI'
-                      ? 'border-warning-ink/40 bg-[#FDB913]/10'
+                      ? 'border-warning-ink/40 bg-kin/10'
                       : 'border-shu/40 bg-shu/10'
                   }`}
                 >
@@ -271,7 +271,7 @@ const QuiEstCePage: React.FC = () => {
                         key={q.attr}
                         onClick={() => ask(q)}
                         disabled={busy}
-                        className="w-full text-left rounded-xl border border-surface-text/10 hover:border-warning-ink hover:bg-[#FDB913]/5 px-4 py-3 text-sm font-bold text-surface-text transition-colors disabled:opacity-50"
+                        className="w-full text-left rounded-xl border border-surface-text/10 hover:border-warning-ink hover:bg-kin/5 px-4 py-3 text-sm font-bold text-surface-text transition-colors disabled:opacity-50"
                       >
                         {q.label}
                       </button>

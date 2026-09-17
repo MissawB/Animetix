@@ -156,7 +156,7 @@ export const SeiyuuIngestFormPanel: React.FC<SeiyuuIngestFormPanelProps> = ({
           )}
 
           {ingestSuccess && (
-            <div className="flex items-center gap-2 rounded-xl border border-warning-ink/30 bg-[#FDB913]/10 p-4 text-xs font-black text-warning-ink">
+            <div className="flex items-center gap-2 rounded-xl border border-warning-ink/30 bg-kin/10 p-4 text-xs font-black text-warning-ink">
               <Sparkles className="h-4 w-4 flex-none" aria-hidden="true" /> {ingestSuccess}
             </div>
           )}

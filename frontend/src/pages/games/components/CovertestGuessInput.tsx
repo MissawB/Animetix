@@ -67,7 +67,7 @@ export const CovertestGuessInput: React.FC<CovertestGuessInputProps> = ({
                     e.preventDefault();
                     submit(s.title);
                   }}
-                  className="w-full text-left px-4 py-3 hover:bg-[#FDB913]/10 font-bold text-sm text-surface-text transition-colors flex items-center gap-2"
+                  className="w-full text-left px-4 py-3 hover:bg-kin/10 font-bold text-sm text-surface-text transition-colors flex items-center gap-2"
                 >
                   <ChevronRight className="w-3.5 h-3.5 text-surface-muted shrink-0" />
                   <span className="truncate">{s.title}</span>

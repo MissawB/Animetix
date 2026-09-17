@@ -81,7 +81,7 @@ export const ToTNodeInspectionModal: React.FC<ToTNodeInspectionModalProps> = ({
                     initial={{ width: 0 }}
                     animate={{ width: `${selectedNode.score * 100}%` }}
                     className={`h-full ${
-                      selectedNode.type === 'pruned' ? 'bg-surface-muted' : 'bg-[#FDB913]'
+                      selectedNode.type === 'pruned' ? 'bg-surface-muted' : 'bg-kin'
                     }`}
                   />
                 </div>

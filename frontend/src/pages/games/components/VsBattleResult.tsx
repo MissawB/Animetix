@@ -94,7 +94,7 @@ export const VsBattleResult: React.FC<Props> = ({ result, onReset }) => {
           <h2 className="text-[10px] font-black uppercase tracking-[0.4em] text-surface-muted mb-4">
             {t('games.vs_battle.referee_verdict', "Verdict de l'Arbitre IA")}
           </h2>
-          <div className="text-4xl md:text-6xl font-black italic uppercase manga-font mb-8 bg-gradient-to-br from-[#FDB913] to-[#E8442B] bg-clip-text text-transparent">
+          <div className="text-4xl md:text-6xl font-black italic uppercase manga-font mb-8 bg-gradient-to-br from-kin to-shu bg-clip-text text-transparent">
             {t('games.vs_battle.x_wins', { defaultValue: '{{name}} GAGNE', name: result.winner })}
           </div>
           <p className="text-lg leading-relaxed text-surface-text/80 font-medium italic max-w-3xl mx-auto">

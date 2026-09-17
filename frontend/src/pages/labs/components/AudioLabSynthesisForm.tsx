@@ -78,7 +78,7 @@ export const AudioLabSynthesisForm: React.FC<{
       </LabPanel>
 
       {audioUrl && (
-        <div className="flex items-center justify-between rounded-2xl border border-warning-ink/30 bg-[#FDB913]/[0.06] p-8 animate-slide-up">
+        <div className="flex items-center justify-between rounded-2xl border border-warning-ink/30 bg-kin/[0.06] p-8 animate-slide-up">
           <div>
             <h4 className="mb-1 font-manga text-xl font-black uppercase italic leading-none text-warning-ink">
               {t('labs.audio.result_ready', 'Résultat prêt')}
@@ -91,7 +91,7 @@ export const AudioLabSynthesisForm: React.FC<{
             type="button"
             onClick={playResult}
             aria-label={t('labs.audio.result_play_aria', 'Écouter le résultat')}
-            className="cursor-pointer rounded-xl border-none bg-[#FDB913] p-4 text-on-accent transition-colors hover:bg-[#e0a70f]"
+            className="cursor-pointer rounded-xl border-none bg-kin p-4 text-on-accent transition-colors hover:bg-[#e0a70f]"
           >
             <Play className="w-6 h-6 fill-current" />
           </button>

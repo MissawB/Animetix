@@ -82,7 +82,7 @@ export const SeiyuuSearchFiltersPanel: React.FC<SeiyuuSearchFiltersPanelProps> =
                 onClick={() => setLangFilter(opt.value)}
                 className={`cursor-pointer rounded-xl border px-4 py-2 text-[10px] font-black uppercase tracking-wider transition-colors ${
                   langFilter === opt.value
-                    ? 'border-warning-ink bg-[#FDB913]/10 text-warning-ink'
+                    ? 'border-warning-ink bg-kin/10 text-warning-ink'
                     : 'border-surface-text/10 bg-transparent text-surface-muted hover:border-surface-text/25 hover:text-surface-text'
                 }`}
               >
@@ -109,7 +109,7 @@ export const SeiyuuSearchFiltersPanel: React.FC<SeiyuuSearchFiltersPanelProps> =
                 onClick={() => setOriginFilter(opt.value)}
                 className={`cursor-pointer rounded-xl border px-4 py-2 text-[10px] font-black uppercase tracking-wider transition-colors ${
                   originFilter === opt.value
-                    ? 'border-warning-ink bg-[#FDB913]/10 text-warning-ink'
+                    ? 'border-warning-ink bg-kin/10 text-warning-ink'
                     : 'border-surface-text/10 bg-transparent text-surface-muted hover:border-surface-text/25 hover:text-surface-text'
                 }`}
               >

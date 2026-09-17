@@ -130,7 +130,7 @@ export const ClassicHintConfigSection: React.FC<ClassicHintConfigSectionProps> =
             aria-pressed={hintMode === key}
             className={`flex flex-col items-center gap-2 p-4 rounded-2xl border-2 transition-colors ${
               hintMode === key
-                ? 'border-warning-ink bg-[#FDB913]/10'
+                ? 'border-warning-ink bg-kin/10'
                 : 'border-surface-text/10 hover:border-warning-ink/50'
             }`}
           >
@@ -153,7 +153,7 @@ export const ClassicHintConfigSection: React.FC<ClassicHintConfigSectionProps> =
             return (
               <li
                 key={key}
-                className="flex items-center gap-3 rounded-2xl border border-warning-ink/30 bg-[#FDB913]/[0.06] p-3"
+                className="flex items-center gap-3 rounded-2xl border border-warning-ink/30 bg-kin/[0.06] p-3"
               >
                 <Icon className={`w-5 h-5 shrink-0 ${def.tone}`} />
                 <div className="min-w-0 flex-grow">
@@ -162,7 +162,7 @@ export const ClassicHintConfigSection: React.FC<ClassicHintConfigSectionProps> =
                   </p>
                   <p className="text-[11px] font-medium text-surface-muted truncate">{def.desc}</p>
                 </div>
-                <span className="shrink-0 text-[10px] font-black uppercase tracking-wider text-warning-ink bg-[#FDB913]/10 px-2.5 py-1 rounded-full tabular-nums">
+                <span className="shrink-0 text-[10px] font-black uppercase tracking-wider text-warning-ink bg-kin/10 px-2.5 py-1 rounded-full tabular-nums">
                   {t('games.classic.lobby.tries_count', {
                     defaultValue: '{{count}} essais',
                     count: (i + 1) * unlockStep,
@@ -207,9 +207,7 @@ export const ClassicHintConfigSection: React.FC<ClassicHintConfigSectionProps> =
                 <li
                   key={key}
                   className={`flex items-center gap-3 rounded-2xl border p-3 transition-colors ${
-                    on
-                      ? 'border-warning-ink/40 bg-[#FDB913]/[0.06]'
-                      : 'border-surface-text/10 opacity-60'
+                    on ? 'border-warning-ink/40 bg-kin/[0.06]' : 'border-surface-text/10 opacity-60'
                   }`}
                 >
                   <div className="flex flex-col">
@@ -249,7 +247,7 @@ export const ClassicHintConfigSection: React.FC<ClassicHintConfigSectionProps> =
                   </div>
 
                   {on && (
-                    <span className="shrink-0 text-[10px] font-black uppercase tracking-wider text-warning-ink bg-[#FDB913]/10 px-2.5 py-1 rounded-full tabular-nums">
+                    <span className="shrink-0 text-[10px] font-black uppercase tracking-wider text-warning-ink bg-kin/10 px-2.5 py-1 rounded-full tabular-nums">
                       {t('games.classic.lobby.tries_count', {
                         defaultValue: '{{count}} essais',
                         count: unlockAt(key),
@@ -262,7 +260,7 @@ export const ClassicHintConfigSection: React.FC<ClassicHintConfigSectionProps> =
                     role="switch"
                     aria-checked={on}
                     aria-label={`${on ? t('games.classic.lobby.aria_disable', 'Désactiver') : t('games.classic.lobby.aria_enable', 'Activer')} ${def.label}`}
-                    className={`shrink-0 w-11 h-6 rounded-full p-0.5 transition-colors ${on ? 'bg-[#FDB913]' : 'bg-surface-text/15'}`}
+                    className={`shrink-0 w-11 h-6 rounded-full p-0.5 transition-colors ${on ? 'bg-kin' : 'bg-surface-text/15'}`}
                   >
                     <span
                       className={`grid place-items-center w-5 h-5 rounded-full bg-surface-bg shadow transition-transform ${on ? 'translate-x-5' : 'translate-x-0'}`}

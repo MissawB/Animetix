@@ -44,7 +44,7 @@ export const S2SCastingSidebar: React.FC<{
             onClick={() => setLangFilter(opt.value)}
             className={`flex-1 cursor-pointer rounded-lg border-none py-2 text-[9px] font-black uppercase tracking-wider transition-colors ${
               langFilter === opt.value
-                ? 'bg-[#FDB913]/10 text-warning-ink'
+                ? 'bg-kin/10 text-warning-ink'
                 : 'bg-transparent text-surface-muted hover:text-surface-text'
             }`}
           >
@@ -77,7 +77,7 @@ export const S2SCastingSidebar: React.FC<{
           onClick={() => setSelectedProfile(null)}
           className={`flex w-full cursor-pointer items-center justify-between rounded-xl border px-4 py-3 text-left text-xs font-black transition-colors ${
             selectedProfile === null
-              ? 'border-warning-ink bg-[#FDB913]/10 text-surface-text'
+              ? 'border-warning-ink bg-kin/10 text-surface-text'
               : 'border-surface-text/10 bg-surface-bg text-surface-muted hover:border-surface-text/25 hover:text-surface-text'
           }`}
         >
@@ -104,7 +104,7 @@ export const S2SCastingSidebar: React.FC<{
               onClick={() => setSelectedProfile(p)}
               className={`flex w-full cursor-pointer items-center justify-between rounded-xl border px-4 py-3 text-left text-xs font-black transition-colors ${
                 selectedProfile?.id === p.id
-                  ? 'border-warning-ink bg-[#FDB913]/10 text-surface-text'
+                  ? 'border-warning-ink bg-kin/10 text-surface-text'
                   : 'border-surface-text/10 bg-surface-bg text-surface-muted hover:border-surface-text/25 hover:text-surface-text'
               }`}
             >
@@ -129,7 +129,7 @@ export const S2SCastingSidebar: React.FC<{
       </div>
 
       {selectedProfile && (
-        <div className="space-y-2 rounded-xl border border-warning-ink/25 bg-[#FDB913]/[0.05] p-4">
+        <div className="space-y-2 rounded-xl border border-warning-ink/25 bg-kin/[0.05] p-4">
           <span className="flex items-center gap-1.5 text-[9px] font-black uppercase tracking-widest text-warning-ink">
             <Star className="h-3 w-3 fill-current" aria-hidden="true" /> Acteur actif
           </span>

@@ -63,14 +63,13 @@ function countArbitraryHex(): Record<string, number> {
   return counts;
 }
 
-/** Compte FIGÉ au 2026-08-21 : 74 occurrences sur 48 fichiers. Baisser un
+/** Compte FIGÉ au 2026-08-21 : 74 occurrences sur 48 fichiers ; recompté le
+ *  2026-09-17 à 26 sur 17 après le nommage de kin/shu/kin-dark. Baisser un
  *  chiffre quand on convertit ; ne JAMAIS l'augmenter. Le second test
  *  ci-dessous refuse aussi les entrées devenues trop hautes, pour que le
  *  garde-fou ne se relâche pas en silence après un nettoyage. */
 const FROZEN_HEX: Record<string, number> = {
   'components/Layout.tsx': 1,
-  'components/Navbar.tsx': 1,
-  'components/layout/SettingsDrawer.tsx': 1,
   'components/ui/Modal.tsx': 1,
   'components/video/Inspector.tsx': 2,
   'features/billing/components/GameLayout.tsx': 1,
@@ -85,32 +84,13 @@ const FROZEN_HEX: Record<string, number> = {
   // autres, elle n'est ici que parce que le fichier a par ailleurs le droit
   // de contenir des hex (c'est lui qui définit la palette).
   'index.css': 1,
-  'pages/admin/AdminCurationPage.tsx': 1,
-  'pages/admin/AdminDSPyDashboard.tsx': 1,
-  'pages/admin/AdminDashboardPage.tsx': 1,
-  'pages/admin/AdminEvalPage.tsx': 1,
-  'pages/admin/AdminGoldDatasetPage.tsx': 1,
-  'pages/admin/FinancialDashboardPage.tsx': 2,
-  'pages/admin/GraphDebuggerPage.tsx': 1,
-  'pages/admin/TTCMonitoringPage.tsx': 1,
-  'pages/admin/UserManagementPage.tsx': 1,
   'pages/auth/LoginPage.tsx': 2,
   'pages/auth/RegisterPage.tsx': 2,
-  'pages/companion/CompanionChatPage.tsx': 1,
   'pages/explore/SeichijunreiMapPage.tsx': 1,
   'pages/explore/tachidesk/components/MangaDetailDrawer.tsx': 3,
-  'pages/games/AkinetixRLPage.tsx': 2,
-  'pages/games/AniminatorPage.tsx': 2,
   'pages/games/CodeMangaRoom.tsx': 2,
   'pages/games/QuizWhoDuelArenaPage.tsx': 2,
-  'pages/games/TheaterPage.tsx': 1,
-  'pages/games/UndercoverEntry.tsx': 1,
-  'pages/games/components/ClassicHintsPanel.tsx': 1,
   'pages/labs/components/AudioLabSynthesisForm.tsx': 1,
-  'pages/media/components/DetailHero.tsx': 1,
-  'pages/search/components/ExpertNexusPanel.tsx': 2,
-  'pages/social/ClubEventPage.tsx': 2,
-  'pages/social/CollectionPage.tsx': 1,
 };
 
 // ---------------------------------------------------------------------------

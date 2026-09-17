@@ -80,8 +80,8 @@ export const MigrationCandidateList: React.FC<MigrationCandidateListProps> = ({
                   onClick={() => onPick({ sourceId: section.source.id, manga })}
                   className={`rounded-xl border px-3 py-2 text-left text-xs text-white/80 transition-colors ${
                     isPicked(picked, section.source.id, manga)
-                      ? 'border-[#E8442B] bg-[#E8442B]/10 text-white'
-                      : 'border-white/10 hover:border-[#FDB913]/50'
+                      ? 'border-shu bg-shu/10 text-white'
+                      : 'border-white/10 hover:border-kin/50'
                   }`}
                 >
                   {manga.title}

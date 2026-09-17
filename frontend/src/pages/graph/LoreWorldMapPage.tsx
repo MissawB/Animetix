@@ -48,7 +48,7 @@ const WorkRow: React.FC<{ entity: LoreEntity }> = ({ entity }) => {
     .filter(Boolean)
     .join(' · ');
   return (
-    <li className="flex items-center gap-3 rounded-xl border border-warning-ink/15 bg-[#FDB913]/[0.04] p-2">
+    <li className="flex items-center gap-3 rounded-xl border border-warning-ink/15 bg-kin/[0.04] p-2">
       <div className="h-14 w-10 shrink-0 overflow-hidden rounded-md border border-surface-text/10 bg-surface-bg">
         {image ? (
           <img
@@ -306,7 +306,7 @@ const LoreWorldMapPage: React.FC = () => {
                 </div>
 
                 {generating && (
-                  <div className="pointer-events-none absolute right-8 top-8 flex items-center gap-2 rounded-full border border-warning-ink/30 bg-[#FDB913]/10 px-4 py-2">
+                  <div className="pointer-events-none absolute right-8 top-8 flex items-center gap-2 rounded-full border border-warning-ink/30 bg-kin/10 px-4 py-2">
                     <Radar className="h-3.5 w-3.5 animate-spin text-warning-ink [animation-duration:3s]" />
                     <span className="font-mono text-[9px] uppercase tracking-[0.2em] text-warning-ink">
                       Relevé en cours
@@ -345,7 +345,7 @@ const LoreWorldMapPage: React.FC = () => {
               <div className="sticky top-24 overflow-hidden rounded-[2rem] border border-surface-text/10 bg-surface-card">
                 {/* Habillage « fiche de relevé » : filet shu, trame, sceau or. */}
                 <span
-                  className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-[#E8442B] via-[#E8442B]/20 to-transparent"
+                  className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-shu via-shu/20 to-transparent"
                   aria-hidden
                 />
                 <div
@@ -353,7 +353,7 @@ const LoreWorldMapPage: React.FC = () => {
                   aria-hidden
                 />
                 <div
-                  className="pointer-events-none absolute -bottom-16 -right-16 h-56 w-56 rounded-full bg-[#FDB913]/[0.06] blur-[80px]"
+                  className="pointer-events-none absolute -bottom-16 -right-16 h-56 w-56 rounded-full bg-kin/[0.06] blur-[80px]"
                   aria-hidden
                 />
 
@@ -425,7 +425,7 @@ const LoreWorldMapPage: React.FC = () => {
 
                       <div className="mt-7">
                         <p className="mb-3 flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.25em] text-surface-muted">
-                          <span className="h-3 w-0.5 bg-[#FDB913]" aria-hidden /> Œuvres clés
+                          <span className="h-3 w-0.5 bg-kin" aria-hidden /> Œuvres clés
                         </p>
                         <ul className="space-y-2">
                           {(selected.community.entities ?? [])
@@ -438,7 +438,7 @@ const LoreWorldMapPage: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => setWorksOpen(true)}
-                            className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-warning-ink/25 bg-[#FDB913]/[0.06] px-4 py-2 text-[11px] font-black uppercase tracking-widest text-warning-ink transition-colors hover:border-warning-ink/60 hover:bg-[#FDB913]/10"
+                            className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-warning-ink/25 bg-kin/[0.06] px-4 py-2 text-[11px] font-black uppercase tracking-widest text-warning-ink transition-colors hover:border-warning-ink/60 hover:bg-kin/10"
                           >
                             + {(selected.community.entities?.length ?? 0) - DOSSIER_WORKS} autres
                             œuvres

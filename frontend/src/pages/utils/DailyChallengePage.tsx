@@ -129,7 +129,7 @@ const DailyChallengePage: React.FC = () => {
                 Aujourd'hui
               </button>
             )}
-            <span className="inline-flex items-center gap-2 rounded-full border border-warning-ink/40 bg-[#FDB913]/10 text-warning-ink px-5 py-2 text-xs font-black uppercase tracking-widest">
+            <span className="inline-flex items-center gap-2 rounded-full border border-warning-ink/40 bg-kin/10 text-warning-ink px-5 py-2 text-xs font-black uppercase tracking-widest">
               <Trophy className="w-4 h-4" /> {daily.total_score ?? 0} pts
             </span>
           </div>
