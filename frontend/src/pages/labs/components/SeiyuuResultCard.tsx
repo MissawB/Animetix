@@ -62,7 +62,7 @@ export const SeiyuuResultCard: React.FC<SeiyuuResultCardProps> = ({
                 aria-label="Écouter l'échantillon vocal"
                 className={`flex h-12 w-12 flex-none cursor-pointer items-center justify-center rounded-xl border-none transition-colors disabled:cursor-not-allowed ${
                   activeAudio === seiyuu.sample_url
-                    ? 'bg-[#FDB913] text-on-accent'
+                    ? 'bg-kin text-on-accent'
                     : 'bg-surface-text/5 text-surface-text hover:bg-shu'
                 }`}
               >

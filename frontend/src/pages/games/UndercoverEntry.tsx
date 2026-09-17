@@ -106,7 +106,7 @@ const UndercoverEntry: React.FC = () => {
           <div className="grid grid-cols-2 gap-2">
             <button
               onClick={() => setCreatePublic(true)}
-              className={`flex items-center justify-center gap-2 py-2.5 rounded-xl border text-xs font-black uppercase transition-colors ${createPublic ? 'border-warning-ink bg-[#FDB913]/15 text-warning-ink' : 'border-surface-text/10 text-surface-muted hover:border-warning-ink/40'}`}
+              className={`flex items-center justify-center gap-2 py-2.5 rounded-xl border text-xs font-black uppercase transition-colors ${createPublic ? 'border-warning-ink bg-kin/15 text-warning-ink' : 'border-surface-text/10 text-surface-muted hover:border-warning-ink/40'}`}
             >
               <Globe className="w-3.5 h-3.5" /> {t('games.undercover.visibility.public', 'Public')}
             </button>
@@ -162,7 +162,7 @@ const UndercoverEntry: React.FC = () => {
           <button
             onClick={() => enter(joinCode)}
             disabled={!joinCode.trim()}
-            className="w-full py-4 rounded-xl bg-[#FDB913] enabled:hover:bg-[#e0a50f] text-on-accent font-manga font-black italic uppercase tracking-widest text-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2 border-none cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F4F1E8]"
+            className="w-full py-4 rounded-xl bg-kin enabled:hover:bg-kin-dark text-on-accent font-manga font-black italic uppercase tracking-widest text-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2 border-none cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-surface-text"
           >
             <ArrowRight className="w-5 h-5" />{' '}
             {t('games.undercover.entry.join_button', 'Rejoindre')}
@@ -214,7 +214,7 @@ const UndercoverEntry: React.FC = () => {
                       {r.code}
                     </span>
                     <span
-                      className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-md ${r.state === 'lobby' ? 'bg-[#FDB913]/15 text-warning-ink' : 'bg-surface-text/10 text-surface-muted'}`}
+                      className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-md ${r.state === 'lobby' ? 'bg-kin/15 text-warning-ink' : 'bg-surface-text/10 text-surface-muted'}`}
                     >
                       {STATE_LABEL[r.state] || r.state}
                     </span>

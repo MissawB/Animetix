@@ -85,7 +85,7 @@ const LoginPage: React.FC = () => {
     'absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-surface-muted pointer-events-none';
   const labelClass = 'block text-[10px] font-black uppercase tracking-[0.2em] text-surface-muted';
   const socialBtn =
-    'flex items-center justify-center py-3.5 rounded-xl border border-surface-text/15 hover:border-warning-ink hover:bg-[#FDB913]/5 transition-colors disabled:opacity-50 disabled:cursor-not-allowed';
+    'flex items-center justify-center py-3.5 rounded-xl border border-surface-text/15 hover:border-warning-ink hover:bg-kin/5 transition-colors disabled:opacity-50 disabled:cursor-not-allowed';
   // Discord/X/MAL OIDC providers aren't configured yet — keep them disabled.
   const socialBtnSoon =
     'flex items-center justify-center py-3.5 rounded-xl border border-surface-text/10 opacity-40 grayscale cursor-not-allowed';
@@ -145,7 +145,7 @@ const LoginPage: React.FC = () => {
               {notice && (
                 <div
                   role="status"
-                  className="bg-[#FDB913]/10 border border-warning-ink/40 text-warning-ink p-4 rounded-xl text-sm font-bold text-center"
+                  className="bg-kin/10 border border-warning-ink/40 text-warning-ink p-4 rounded-xl text-sm font-bold text-center"
                 >
                   {notice}
                 </div>

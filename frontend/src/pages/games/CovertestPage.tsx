@@ -97,7 +97,7 @@ const CovertestPage: React.FC = () => {
             </span>
             <div className="flex-1 h-2 rounded-full bg-surface-text/10 overflow-hidden">
               <div
-                className="h-full rounded-full bg-[#FDB913] transition-all duration-500"
+                className="h-full rounded-full bg-kin transition-all duration-500"
                 style={{ width: `${((round - 1) / sessionLength) * 100}%` }}
               />
             </div>
@@ -158,7 +158,7 @@ const CovertestPage: React.FC = () => {
                   className={`h-2 flex-1 rounded-full transition-colors ${
                     i < attemptsUsed
                       ? won && i === winningIdx
-                        ? 'bg-[#FDB913]'
+                        ? 'bg-kin'
                         : 'bg-shu/70'
                       : 'bg-surface-text/10'
                   }`}
@@ -180,7 +180,7 @@ const CovertestPage: React.FC = () => {
                 attemptsUsed={attemptsUsed}
               />
             ) : bonusPending ? (
-              <div className="p-6 rounded-2xl text-center border-2 bg-[#FDB913]/[0.06] border-warning-ink/40">
+              <div className="p-6 rounded-2xl text-center border-2 bg-kin/[0.06] border-warning-ink/40">
                 <p className="font-manga font-black text-2xl italic text-warning-ink">
                   {t('games.covertest.found_points', {
                     defaultValue: '🎉 Trouvé ! +{{points}} pts',
@@ -221,7 +221,7 @@ const CovertestPage: React.FC = () => {
               </div>
             ) : (
               <div
-                className={`p-6 rounded-2xl text-center border-2 ${won ? 'bg-[#FDB913]/[0.06] border-warning-ink/40' : 'bg-shu/[0.06] border-shu/40'}`}
+                className={`p-6 rounded-2xl text-center border-2 ${won ? 'bg-kin/[0.06] border-warning-ink/40' : 'bg-shu/[0.06] border-shu/40'}`}
               >
                 <p
                   className={`font-manga font-black text-2xl italic ${won ? 'text-warning-ink' : 'text-accent-ink'}`}

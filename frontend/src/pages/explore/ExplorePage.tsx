@@ -106,7 +106,7 @@ const ExplorePage: React.FC = () => {
             <motion.div
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              className="relative overflow-hidden rounded-2xl border border-shu/40 bg-gradient-to-r from-[#E8442B]/[0.10] via-[#E8442B]/[0.04] to-transparent"
+              className="relative overflow-hidden rounded-2xl border border-shu/40 bg-gradient-to-r from-shu/[0.10] via-shu/[0.04] to-transparent"
             >
               <span className="explore-halftone absolute inset-0 opacity-60" aria-hidden />
               <span className="absolute inset-y-0 left-0 w-1 bg-shu" aria-hidden />
@@ -125,7 +125,7 @@ const ExplorePage: React.FC = () => {
                 <div className="flex flex-wrap items-center gap-3">
                   <Link
                     to="/auth/login/"
-                    className="rounded-full bg-[#FDB913] px-6 py-2.5 text-xs font-black uppercase tracking-widest text-on-accent no-underline transition-transform hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-warning-ink"
+                    className="rounded-full bg-kin px-6 py-2.5 text-xs font-black uppercase tracking-widest text-on-accent no-underline transition-transform hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-warning-ink"
                   >
                     Se connecter
                   </Link>

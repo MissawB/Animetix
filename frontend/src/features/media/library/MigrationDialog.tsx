@@ -174,7 +174,7 @@ export const MigrationDialog: React.FC<MigrationDialogProps> = ({ work, onClose,
 
             {report.unmatched.length > 0 && (
               <div>
-                <p className="text-[#FDB913]">
+                <p className="text-warning-ink">
                   {t('library.migration_unmatched', 'Sans équivalent chez la nouvelle source :')}
                 </p>
                 <ul className="mt-1 list-disc pl-4">

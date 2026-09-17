@@ -45,9 +45,7 @@ export const S2SControlPanel: React.FC<{
           disabled={status === 'connecting' || status === 'error'}
           aria-label={isRecording ? "Arrêter l'enregistrement" : 'Parler au micro'}
           className={`flex h-32 w-32 cursor-pointer items-center justify-center rounded-full border-none transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
-            isRecording
-              ? 'bg-[#FDB913] text-on-accent'
-              : 'bg-shu text-on-accent hover:bg-shu-bright'
+            isRecording ? 'bg-kin text-on-accent' : 'bg-shu text-on-accent hover:bg-shu-bright'
           }`}
         >
           {isRecording ? (

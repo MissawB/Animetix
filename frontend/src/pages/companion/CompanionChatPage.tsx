@@ -237,7 +237,7 @@ const CompanionChatPage: React.FC = () => {
                     <button
                       type="submit"
                       disabled={!input.trim() || isLoading}
-                      className="bg-shu hover:bg-[#c93a24] w-16 h-16 rounded-xl p-0 flex items-center justify-center transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-warning-ink"
+                      className="bg-shu hover:bg-shu-bright w-16 h-16 rounded-xl p-0 flex items-center justify-center transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-warning-ink"
                     >
                       <Send className="w-6 h-6 text-surface-text" />
                     </button>

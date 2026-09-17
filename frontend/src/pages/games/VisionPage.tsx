@@ -169,7 +169,7 @@ const VisionPage: React.FC = () => {
                   className="p-4 bg-surface-bg rounded-xl flex justify-between items-center border border-surface-text/10 hover:border-warning-ink/40 transition-colors"
                 >
                   <span className="font-bold text-surface-text/80">{g.text}</span>
-                  <span className="px-3 py-1 rounded-full text-[10px] font-black tracking-wider uppercase inline-flex items-center gap-1 border bg-[#FDB913]/10 text-warning-ink border-warning-ink/20">
+                  <span className="px-3 py-1 rounded-full text-[10px] font-black tracking-wider uppercase inline-flex items-center gap-1 border bg-kin/10 text-warning-ink border-warning-ink/20">
                     {Math.round(g.score)}%
                   </span>
                 </div>

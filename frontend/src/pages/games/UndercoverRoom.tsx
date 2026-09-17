@@ -107,7 +107,7 @@ const UndercoverRoom: React.FC = () => {
     const whites = result?.mrwhite_winners || [];
     if (w === 'civils') {
       return {
-        cls: 'bg-[#FDB913]/10 border-warning-ink',
+        cls: 'bg-kin/10 border-warning-ink',
         title: t('games.undercover.room.winner_civils_title', '🎯 Les Civils gagnent !'),
         sub: t('games.undercover.room.winner_civils_sub', 'Toutes les menaces ont été démasquées.'),
       };
@@ -171,9 +171,7 @@ const UndercoverRoom: React.FC = () => {
             )}
             <span
               className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full normal-case tracking-wider ${
-                isPublic
-                  ? 'bg-[#FDB913]/15 text-warning-ink'
-                  : 'bg-surface-text/10 text-surface-muted'
+                isPublic ? 'bg-kin/15 text-warning-ink' : 'bg-surface-text/10 text-surface-muted'
               }`}
             >
               {isPublic ? <Globe className="w-3 h-3" /> : <EyeOff className="w-3 h-3" />}
@@ -189,7 +187,7 @@ const UndercoverRoom: React.FC = () => {
             <button
               onClick={copyCode}
               title={t('games.undercover.room.copy_code_title', 'Copier le code de la salle')}
-              className="group inline-flex items-center gap-3 rounded-xl border border-warning-ink/40 bg-[#FDB913]/10 hover:bg-[#FDB913]/20 px-5 py-2.5 transition-colors"
+              className="group inline-flex items-center gap-3 rounded-xl border border-warning-ink/40 bg-kin/10 hover:bg-kin/20 px-5 py-2.5 transition-colors"
             >
               <span className="text-3xl sm:text-4xl font-black tracking-[0.25em] text-warning-ink font-mono">
                 {code}

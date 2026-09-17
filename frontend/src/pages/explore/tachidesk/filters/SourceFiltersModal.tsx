@@ -54,7 +54,7 @@ export const SourceFiltersModal: React.FC<SourceFiltersModalProps> = ({
     <Modal isOpen={isOpen} onClose={onClose} title="Filtres de la source" size="md">
       <div className="space-y-4">
         {chips.length > 0 && (
-          <div className="rounded-xl border border-warning-ink/25 bg-[#FDB913]/[0.06] p-3">
+          <div className="rounded-xl border border-warning-ink/25 bg-kin/[0.06] p-3">
             <p className={LABEL}>Sélection ({chips.length})</p>
             <div className="mt-2 flex flex-wrap gap-2">
               {chips.map((chip) => (
@@ -69,7 +69,7 @@ export const SourceFiltersModal: React.FC<SourceFiltersModalProps> = ({
                         : setChildChange(draft, chip.position, chip.childPosition, null),
                     )
                   }
-                  className="group inline-flex items-center gap-1.5 rounded-full border border-warning-ink/40 bg-[#FDB913]/10 py-1 pl-3 pr-2 text-xs font-semibold text-warning-ink transition-colors hover:border-shu hover:bg-shu/15 hover:text-accent-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-warning-ink"
+                  className="group inline-flex items-center gap-1.5 rounded-full border border-warning-ink/40 bg-kin/10 py-1 pl-3 pr-2 text-xs font-semibold text-warning-ink transition-colors hover:border-shu hover:bg-shu/15 hover:text-accent-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-warning-ink"
                 >
                   <span className={chip.tone === 'exclude' ? 'line-through' : undefined}>
                     {chip.tone === 'exclude' ? '− ' : chip.tone === 'include' ? '+ ' : ''}

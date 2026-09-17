@@ -114,7 +114,7 @@ const AccountSettingsPage: React.FC = () => {
                   src={user.avatar}
                   name={user.username}
                   className="h-20 w-20 rounded-2xl border border-surface-text/10 text-2xl font-black italic"
-                  fallbackClassName="bg-[#FDB913] text-on-accent"
+                  fallbackClassName="bg-kin text-on-accent"
                 />
                 <div className="space-y-2">
                   <span className={FIELD_LABEL}>

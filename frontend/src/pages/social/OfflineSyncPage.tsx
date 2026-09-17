@@ -280,7 +280,7 @@ const OfflineSyncPage: React.FC = () => {
           )}
 
           {syncResult && (
-            <div className="mb-10 rounded-2xl border border-warning-ink/40 bg-[#FDB913]/[0.06] p-6">
+            <div className="mb-10 rounded-2xl border border-warning-ink/40 bg-kin/[0.06] p-6">
               <div className="mb-4 flex items-center gap-3 text-warning-ink">
                 <Check className="h-6 w-6" />
                 <h3 className="font-manga m-0 text-lg font-black uppercase italic">

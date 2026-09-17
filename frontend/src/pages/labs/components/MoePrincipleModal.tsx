@@ -169,7 +169,7 @@ export const MoePrincipleModal: React.FC<{ isOpen: boolean; onClose: () => void 
                 {active.detail}
               </p>
               {active.formula && (
-                <div className="mt-5 inline-flex items-center gap-2 rounded-lg border border-warning-ink/30 bg-[#FDB913]/[0.06] px-3.5 py-2 font-mono text-sm text-warning-ink">
+                <div className="mt-5 inline-flex items-center gap-2 rounded-lg border border-warning-ink/30 bg-kin/[0.06] px-3.5 py-2 font-mono text-sm text-warning-ink">
                   {active.formula}
                 </div>
               )}

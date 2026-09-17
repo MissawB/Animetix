@@ -45,7 +45,7 @@ export const ClassicUniverseSelector: React.FC<ClassicUniverseSelectorProps> = (
           aria-pressed={universe === key}
           className={`flex flex-col items-center gap-3 p-5 sm:p-6 rounded-2xl border-2 transition-colors ${
             universe === key
-              ? 'border-warning-ink bg-[#FDB913]/10'
+              ? 'border-warning-ink bg-kin/10'
               : 'border-surface-text/10 hover:border-warning-ink/50'
           }`}
         >

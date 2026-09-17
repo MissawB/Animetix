@@ -12,11 +12,11 @@ import { Avatar } from '../../components/ui/Avatar';
 // Aucun dégradé : l'aplat encre chaque marche d'une seule voix.
 const PODIUM = [
   {
-    avatar: 'bg-[#FDB913] text-on-accent',
+    avatar: 'bg-kin text-on-accent',
     ring: 'ring-warning-ink/40',
     icon: 'text-warning-ink',
     label: 'text-warning-ink',
-    bar: 'bg-[#FDB913]',
+    bar: 'bg-kin',
     glow: 'shadow-[0_0_45px_-8px_rgb(var(--color-warning-ink)/0.7)]',
     Icon: Crown,
     order: 'sm:order-2',
@@ -230,7 +230,7 @@ const LeaderboardPage: React.FC = () => {
                       <div className="relative mb-4">
                         {index === 0 && (
                           <span
-                            className="absolute inset-0 animate-ping rounded-2xl bg-[#FDB913]/20 motion-reduce:animate-none"
+                            className="absolute inset-0 animate-ping rounded-2xl bg-kin/20 motion-reduce:animate-none"
                             aria-hidden
                           />
                         )}
@@ -313,7 +313,7 @@ const LeaderboardPage: React.FC = () => {
                       </span>
                       <XpBar
                         pct={relPct(player.xp)}
-                        color="bg-[#FDB913]/70"
+                        color="bg-kin/70"
                         mounted={mounted}
                         delay={120 + Math.min(i, 12) * 45}
                       />

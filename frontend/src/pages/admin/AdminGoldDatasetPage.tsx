@@ -57,7 +57,7 @@ const AdminGoldDatasetPage: React.FC = () => {
 
   return (
     <AnimatedPage>
-      <div className="min-h-[calc(100vh-64px)] bg-surface-bg dark:bg-[#1a1a2e] transition-colors duration-500 bg-manga-overlay">
+      <div className="min-h-[calc(100vh-64px)] bg-surface-bg transition-colors duration-500 bg-manga-overlay">
         <div className="max-w-7xl mx-auto px-6 py-16">
           <header className="mb-16 flex flex-col md:flex-row justify-between items-end gap-8">
             <div>

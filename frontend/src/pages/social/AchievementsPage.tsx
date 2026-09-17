@@ -76,7 +76,7 @@ const AchievementsPage: React.FC = () => {
                 <div
                   className={`flex h-20 w-20 flex-none items-center justify-center rounded-2xl ${
                     ach.is_unlocked
-                      ? 'bg-[#FDB913] text-on-accent'
+                      ? 'bg-kin text-on-accent'
                       : 'border border-surface-text/10 bg-surface-bg text-surface-muted'
                   }`}
                 >

@@ -72,7 +72,7 @@ const AIUsagePage: React.FC = () => {
   if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-surface-bg">
-        <div className="w-16 h-16 border-4 border-surface-text/10 border-t-[#E8442B] rounded-full animate-spin" />
+        <div className="w-16 h-16 border-4 border-surface-text/10 border-t-shu rounded-full animate-spin" />
       </div>
     );
   }
@@ -122,7 +122,7 @@ const AIUsagePage: React.FC = () => {
                 )}
               </p>
             </div>
-            <span className="rounded-xl border border-warning-ink/40 bg-[#FDB913]/10 py-2 px-6 text-sm font-black italic font-manga uppercase text-warning-ink">
+            <span className="rounded-xl border border-warning-ink/40 bg-kin/10 py-2 px-6 text-sm font-black italic font-manga uppercase text-warning-ink">
               {t('auth.usage.status', { defaultValue: 'Statut: {{tier}}', tier })}
             </span>
           </div>
@@ -147,7 +147,7 @@ const AIUsagePage: React.FC = () => {
                 </div>
                 <div className="w-full h-2 bg-surface-bg rounded-full overflow-hidden mb-4">
                   <div
-                    className="h-full bg-[#FDB913] transition-all duration-1000"
+                    className="h-full bg-kin transition-all duration-1000"
                     style={{ width: `${usage_today.tokens_percent}%` }}
                   />
                 </div>

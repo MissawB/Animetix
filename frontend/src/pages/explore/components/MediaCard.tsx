@@ -112,7 +112,7 @@ export const MediaCard: React.FC<{ item: FeedItem }> = ({ item }) => {
           <Link
             to={`/media/${item.media_type}/${item.id}/`}
             aria-label="Voir la fiche"
-            className="rounded-full bg-surface-text p-2 text-on-accent transition-colors hover:bg-[#FDB913] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-warning-ink"
+            className="rounded-full bg-surface-text p-2 text-on-accent transition-colors hover:bg-kin focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-warning-ink"
           >
             <Info size={14} />
           </Link>
@@ -123,7 +123,7 @@ export const MediaCard: React.FC<{ item: FeedItem }> = ({ item }) => {
               aria-label="Ajouter aux favoris"
               className={`rounded-full p-2 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-warning-ink ${
                 saved
-                  ? 'bg-[#FDB913]/20 text-warning-ink'
+                  ? 'bg-kin/20 text-warning-ink'
                   : 'bg-surface-bg/80 text-surface-text hover:bg-surface-bg'
               }`}
             >

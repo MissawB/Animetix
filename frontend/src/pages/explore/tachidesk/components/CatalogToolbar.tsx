@@ -77,7 +77,7 @@ const CatalogToolbarComponent: React.FC<CatalogToolbarProps> = ({
           aria-label="Toutes les sources"
           checked={globalSearch}
           onChange={(e) => onToggleGlobalSearch(e.target.checked)}
-          className="h-4 w-4 accent-[#E8442B]"
+          className="h-4 w-4 accent-shu"
         />
         Toutes les sources
       </label>

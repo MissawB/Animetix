@@ -99,7 +99,7 @@ const DuelArenaPage: React.FC = () => {
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12">
           <header className="flex justify-between items-center mb-12">
             <div className="flex items-center gap-4">
-              <div className="p-3 rounded-2xl border border-warning-ink/30 bg-[#FDB913]/10">
+              <div className="p-3 rounded-2xl border border-warning-ink/30 bg-kin/10">
                 <Timer size={24} className="text-warning-ink" />
               </div>
               <div>
@@ -166,7 +166,7 @@ const DuelArenaPage: React.FC = () => {
               </div>
 
               {isWaiting ? (
-                <div className="rounded-2xl border-2 border-dashed border-warning-ink/30 bg-[#FDB913]/[0.05] p-12 text-center">
+                <div className="rounded-2xl border-2 border-dashed border-warning-ink/30 bg-kin/[0.05] p-12 text-center">
                   <motion.div
                     animate={{ scale: [1, 1.1, 1] }}
                     transition={{ duration: 2, repeat: Infinity }}
@@ -279,7 +279,7 @@ const DuelArenaPage: React.FC = () => {
                       initial={{ opacity: 0, x: 20 }}
                       animate={{ opacity: 1, x: 0 }}
                       key={i}
-                      className={`p-4 rounded-xl border-l-4 ${log.type === 'win' ? 'bg-[#FDB913]/10 border-warning-ink' : 'bg-surface-bg border-surface-text/20'} text-xs font-bold uppercase tracking-widest`}
+                      className={`p-4 rounded-xl border-l-4 ${log.type === 'win' ? 'bg-kin/10 border-warning-ink' : 'bg-surface-bg border-surface-text/20'} text-xs font-bold uppercase tracking-widest`}
                     >
                       {log.type === 'win' ? (
                         <div className="flex items-center gap-2 text-warning-ink">

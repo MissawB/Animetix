@@ -9,7 +9,7 @@ type Difficulty = 'Easy' | 'Normal' | 'Hard' | 'Impossible';
 
 const LENGTHS = [5, 10, 30, 50, 100];
 
-const ACTIVE_SEL = 'border-warning-ink bg-[#FDB913]/10';
+const ACTIVE_SEL = 'border-warning-ink bg-kin/10';
 const IDLE_SEL = 'border-surface-text/10 hover:border-warning-ink/50';
 
 const BlindtestLobbyPage: React.FC = () => {
@@ -143,7 +143,7 @@ const BlindtestLobbyPage: React.FC = () => {
                     aria-pressed={length === n}
                     className={`py-3 rounded-xl border-2 font-black italic text-sm transition-colors ${
                       length === n
-                        ? 'border-warning-ink bg-[#FDB913] text-on-accent'
+                        ? 'border-warning-ink bg-kin text-on-accent'
                         : 'border-surface-text/10 text-surface-muted hover:border-warning-ink/50'
                     }`}
                   >
@@ -202,7 +202,7 @@ const BlindtestLobbyPage: React.FC = () => {
                   aria-pressed={difficulty === d.key}
                   className={`py-3 rounded-xl border-2 font-black italic uppercase tracking-widest text-xs transition-colors ${
                     difficulty === d.key
-                      ? 'border-warning-ink bg-[#FDB913]/10 text-warning-ink'
+                      ? 'border-warning-ink bg-kin/10 text-warning-ink'
                       : 'border-surface-text/10 text-surface-muted hover:border-warning-ink/50'
                   }`}
                 >
@@ -314,7 +314,7 @@ const BlindtestLobbyPage: React.FC = () => {
                     <p className="text-[11px] font-medium text-surface-muted">{sub}</p>
                   </div>
                   <span
-                    className={`shrink-0 w-11 h-6 rounded-full p-0.5 transition-colors ${on ? 'bg-[#FDB913]' : 'bg-surface-text/15'}`}
+                    className={`shrink-0 w-11 h-6 rounded-full p-0.5 transition-colors ${on ? 'bg-kin' : 'bg-surface-text/15'}`}
                   >
                     <span
                       className={`grid place-items-center w-5 h-5 rounded-full bg-surface-bg shadow transition-transform ${on ? 'translate-x-5' : 'translate-x-0'}`}

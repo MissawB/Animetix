@@ -122,7 +122,7 @@ const AdminDashboardPage: React.FC = () => {
 
   return (
     <AnimatedPage>
-      <div className="min-h-[calc(100vh-64px)] bg-surface-bg dark:bg-[#1a1a2e] transition-colors duration-500 bg-manga-overlay">
+      <div className="min-h-[calc(100vh-64px)] bg-surface-bg transition-colors duration-500 bg-manga-overlay">
         <div className="max-w-7xl mx-auto px-6 py-16">
           <div className="mb-16">
             <div className="flex items-center gap-3 text-blue-600 dark:text-blue-400 font-black uppercase tracking-widest text-xs mb-4">

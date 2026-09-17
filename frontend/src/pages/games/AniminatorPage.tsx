@@ -165,7 +165,7 @@ const AniminatorPage: React.FC = () => {
                   className={`max-w-[80%] flex items-start gap-4 ${msg.role === 'user' ? 'flex-row-reverse' : ''}`}
                 >
                   <div
-                    className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${msg.role === 'ai' ? 'bg-[#FDB913] text-on-accent' : 'bg-shu text-on-accent'}`}
+                    className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${msg.role === 'ai' ? 'bg-kin text-on-accent' : 'bg-shu text-on-accent'}`}
                   >
                     {msg.role === 'ai' ? <Bot className="w-5 h-5" /> : <User className="w-5 h-5" />}
                   </div>
@@ -209,7 +209,7 @@ const AniminatorPage: React.FC = () => {
                   <Button
                     type="submit"
                     disabled={isThinking || !input.trim()}
-                    className="!bg-shu hover:!bg-[#c93a24] !text-on-accent p-6 rounded-xl"
+                    className="!bg-shu hover:!bg-shu-bright !text-on-accent p-6 rounded-xl"
                   >
                     <Send className="w-6 h-6" />
                   </Button>
@@ -229,7 +229,7 @@ const AniminatorPage: React.FC = () => {
                   <Button
                     type="submit"
                     disabled={isThinking || !guessInput.trim()}
-                    className="!bg-[#FDB913] hover:!bg-[#e0a50f] !text-on-accent px-6 rounded-xl font-black uppercase tracking-widest text-sm"
+                    className="!bg-kin hover:!bg-kin-dark !text-on-accent px-6 rounded-xl font-black uppercase tracking-widest text-sm"
                   >
                     {t('games.animinator.guess_btn', 'Deviner')}
                   </Button>

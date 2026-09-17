@@ -127,7 +127,7 @@ const VsBattlePage: React.FC = () => {
             </div>
             <h1 className="font-manga relative mt-4 text-5xl md:text-8xl font-black italic tracking-tighter uppercase leading-none">
               ARENA{' '}
-              <span className="bg-gradient-to-br from-[#FDB913] to-[#E8442B] bg-clip-text text-transparent">
+              <span className="bg-gradient-to-br from-kin to-shu bg-clip-text text-transparent">
                 ULTIMATUM
               </span>
             </h1>
@@ -174,7 +174,7 @@ const VsBattlePage: React.FC = () => {
                     </div>
                     {isMirror && (
                       <div className="mt-4 flex justify-center">
-                        <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#FDB913]/10 border border-warning-ink/40 text-warning-ink text-[10px] font-black uppercase tracking-[0.25em]">
+                        <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-kin/10 border border-warning-ink/40 text-warning-ink text-[10px] font-black uppercase tracking-[0.25em]">
                           <Swords className="w-3.5 h-3.5" />{' '}
                           {t('games.vs_battle.mirror_match', 'Match miroir')}
                         </span>
@@ -204,7 +204,7 @@ const VsBattlePage: React.FC = () => {
                       type="submit"
                       size="lg"
                       disabled={isLoading || !selectedA || !selectedB}
-                      className="!bg-gradient-to-br !from-[#FDB913] !to-[#E8442B] text-on-accent font-black text-2xl md:text-3xl italic uppercase px-12 md:px-16 py-8 md:py-10 rounded-2xl shadow-2xl shadow-[#E8442B]/20 hover:scale-105 transition-all border-none disabled:opacity-40 disabled:hover:scale-100"
+                      className="!bg-gradient-to-br !from-kin !to-shu text-on-accent font-black text-2xl md:text-3xl italic uppercase px-12 md:px-16 py-8 md:py-10 rounded-2xl shadow-2xl shadow-shu/20 hover:scale-105 transition-all border-none disabled:opacity-40 disabled:hover:scale-100"
                     >
                       {isLoading ? (
                         <span className="flex items-center gap-4">

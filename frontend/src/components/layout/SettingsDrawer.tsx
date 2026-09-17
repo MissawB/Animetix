@@ -33,7 +33,7 @@ const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
   return (
     <aside
       id="settings-drawer"
-      className={`fixed right-0 top-0 h-screen w-80 bg-surface-card dark:bg-[#1a1a2e] z-[2000] flex flex-col p-8 overflow-y-auto transition-transform duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] shadow-[-20px_0_50px_rgba(0,0,0,0.1)] border-l border-gray-100 dark:border-surface-text/5 ${
+      className={`fixed right-0 top-0 h-screen w-80 bg-surface-card z-[2000] flex flex-col p-8 overflow-y-auto transition-transform duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] shadow-[-20px_0_50px_rgba(0,0,0,0.1)] border-l border-gray-100 dark:border-surface-text/5 ${
         isSettingsOpen ? 'translate-x-0' : 'translate-x-full'
       }`}
     >

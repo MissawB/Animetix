@@ -161,7 +161,7 @@ const AkinetixRLPage: React.FC = () => {
               <Button
                 onClick={() => startRLGame()}
                 variant="primary"
-                className="!bg-shu hover:!bg-[#c93a24] !text-on-accent border-none py-8 px-20 text-2xl rounded-xl transition-colors"
+                className="!bg-shu hover:!bg-shu-bright !text-on-accent border-none py-8 px-20 text-2xl rounded-xl transition-colors"
               >
                 {t('games.akinetix.rl.deploy', "DÉPLOYER L'AGENT")}
               </Button>
@@ -217,7 +217,7 @@ const AkinetixRLPage: React.FC = () => {
                   {[1, 2, 3, 4, 5].map((i) => (
                     <div
                       key={i}
-                      className={`h-1.5 w-6 rounded-full ${i <= 5 - (state?.steps || 0) / 4 ? 'bg-[#FDB913]' : 'bg-surface-text/10'}`}
+                      className={`h-1.5 w-6 rounded-full ${i <= 5 - (state?.steps || 0) / 4 ? 'bg-kin' : 'bg-surface-text/10'}`}
                     />
                   ))}
                 </div>
@@ -269,7 +269,7 @@ const AkinetixRLPage: React.FC = () => {
                             key={ans.value}
                             onClick={() => submitAnswer(ans.value)}
                             disabled={loading}
-                            className="py-6 rounded-xl font-black italic uppercase transition-colors active:scale-95 bg-surface-bg text-surface-text border border-surface-text/10 hover:border-warning-ink/50 hover:bg-[#FDB913]/5"
+                            className="py-6 rounded-xl font-black italic uppercase transition-colors active:scale-95 bg-surface-bg text-surface-text border border-surface-text/10 hover:border-warning-ink/50 hover:bg-kin/5"
                           >
                             {ans.label}
                           </button>
@@ -282,7 +282,7 @@ const AkinetixRLPage: React.FC = () => {
                       <h2 className="text-6xl font-black italic font-manga mb-6 uppercase tracking-tighter text-surface-text">
                         {t('games.akinetix.rl.verdict', 'VERDICT IA')}
                       </h2>
-                      <div className="bg-[#FDB913]/[0.06] border border-warning-ink/30 p-12 rounded-2xl mb-12">
+                      <div className="bg-kin/[0.06] border border-warning-ink/30 p-12 rounded-2xl mb-12">
                         <p className="text-sm font-black text-surface-muted uppercase mb-4 tracking-[0.3em]">
                           {t(
                             'games.akinetix.rl.prediction',
@@ -297,13 +297,13 @@ const AkinetixRLPage: React.FC = () => {
                         <Button
                           onClick={() => startRLGame()}
                           variant="primary"
-                          className="flex-1 py-8 text-xl rounded-xl border-none !bg-shu hover:!bg-[#c93a24] !text-on-accent font-black uppercase italic transition-colors"
+                          className="flex-1 py-8 text-xl rounded-xl border-none !bg-shu hover:!bg-shu-bright !text-on-accent font-black uppercase italic transition-colors"
                         >
                           REBOOT AGENT
                         </Button>
                         <Button
                           variant="outline"
-                          className="p-8 !border-surface-text/10 rounded-xl hover:!bg-[#FDB913]/10 hover:!text-warning-ink transition-colors"
+                          className="p-8 !border-surface-text/10 rounded-xl hover:!bg-kin/10 hover:!text-warning-ink transition-colors"
                         >
                           <Check className="w-10 h-10" />
                         </Button>

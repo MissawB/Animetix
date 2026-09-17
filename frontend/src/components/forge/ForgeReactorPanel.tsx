@@ -118,7 +118,7 @@ export const ForgeReactorPanel: React.FC<ForgeReactorPanelProps> = ({
         <div className="relative">
           <div
             aria-hidden
-            className="pointer-events-none absolute -inset-3 rounded-[2rem] bg-gradient-to-br from-[#FDB913] to-[#E8442B] blur-2xl transition-opacity duration-500"
+            className="pointer-events-none absolute -inset-3 rounded-[2rem] bg-gradient-to-br from-kin to-shu blur-2xl transition-opacity duration-500"
             style={{ opacity: 0.08 + (chaosLevel / 100) * 0.3 }}
           />
           <CyberButton

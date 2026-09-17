@@ -133,7 +133,7 @@ export const DetailHero: React.FC<DetailHeroProps> = ({ item, mediaType, itemId 
                     as={Link}
                     to={`/media/manga/${itemId}/1/`}
                     variant="primary"
-                    className="group border-none !bg-shu text-on-accent hover:!bg-[#c93a24]"
+                    className="group border-none !bg-shu text-on-accent hover:!bg-shu-bright"
                   >
                     <BookOpen className="h-5 w-5" /> {t('media.detail.read_manga', 'LIRE LE MANGA')}
                   </Button>

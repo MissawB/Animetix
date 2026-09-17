@@ -32,7 +32,7 @@ export const ForgeResultDisplay: React.FC<ForgeResultDisplayProps> = ({
       <div className="max-w-7xl mx-auto px-6 py-12 animate-in fade-in zoom-in-95 duration-700">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
           <div className="lg:col-span-5 relative group">
-            <div className="absolute -inset-4 bg-gradient-to-br from-[#FDB913]/20 to-[#E8442B]/20 blur-3xl rounded-3xl opacity-60 group-hover:opacity-100 transition-opacity" />
+            <div className="absolute -inset-4 bg-gradient-to-br from-kin/20 to-shu/20 blur-3xl rounded-3xl opacity-60 group-hover:opacity-100 transition-opacity" />
             <div className="relative overflow-hidden rounded-2xl shadow-2xl ring-1 ring-surface-text/15 transform -rotate-1 hover:rotate-0 transition-transform duration-500">
               <span
                 className="absolute -inset-1 translate-x-3 translate-y-3 rounded-2xl border-2 border-shu/50 pointer-events-none"
@@ -59,7 +59,7 @@ export const ForgeResultDisplay: React.FC<ForgeResultDisplayProps> = ({
                 <span className="bg-black/80 backdrop-blur-md text-surface-text text-[10px] font-black px-4 py-1.5 rounded-full uppercase tracking-tighter">
                   {t('games.forge.style_label', 'Style:')} {artStyle}
                 </span>
-                <span className="bg-[#FDB913] text-black text-[10px] font-black px-4 py-1.5 rounded-full uppercase tracking-tighter shadow-lg">
+                <span className="bg-kin text-black text-[10px] font-black px-4 py-1.5 rounded-full uppercase tracking-tighter shadow-lg">
                   {t('games.forge.chaos_label', 'Chaos:')} {chaosLevel}%
                 </span>
               </div>
@@ -83,7 +83,7 @@ export const ForgeResultDisplay: React.FC<ForgeResultDisplayProps> = ({
             <div>
               <h1 className="text-6xl md:text-7xl font-black italic manga-font leading-[0.8] tracking-tighter uppercase mb-4">
                 {t('games.forge.result_title_part1', 'FUSION')}{' '}
-                <span className="bg-gradient-to-br from-[#FDB913] to-[#E8442B] bg-clip-text text-transparent">
+                <span className="bg-gradient-to-br from-kin to-shu bg-clip-text text-transparent">
                   {t('games.forge.result_title_part2', 'RÉUSSIE')}
                 </span>
               </h1>
@@ -107,7 +107,7 @@ export const ForgeResultDisplay: React.FC<ForgeResultDisplayProps> = ({
             <div className="flex flex-wrap gap-4">
               <button
                 onClick={() => navigate(`/forge/vn/${fusionData?.fusion_id}/`)}
-                className="flex-1 min-w-[200px] bg-gradient-to-br from-[#FDB913] to-[#E8442B] text-on-accent py-5 px-8 rounded-2xl font-black italic text-lg hover:scale-[1.02] active:scale-95 transition-all flex items-center justify-center gap-3 uppercase shadow-xl border-none cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-warning-ink"
+                className="flex-1 min-w-[200px] bg-gradient-to-br from-kin to-shu text-on-accent py-5 px-8 rounded-2xl font-black italic text-lg hover:scale-[1.02] active:scale-95 transition-all flex items-center justify-center gap-3 uppercase shadow-xl border-none cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-warning-ink"
               >
                 <Film className="w-6 h-6" />
                 {t('games.forge.to_visual_novel', 'Transformer en Visual Novel')}

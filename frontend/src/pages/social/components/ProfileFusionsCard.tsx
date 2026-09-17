@@ -40,7 +40,7 @@ export const ProfileFusionsCard: React.FC<ProfileFusionsCardProps> = ({
               {/* Voile d'encre de nuit sous la légende : le crème reste lisible
                   quelle que soit l'image, dans les deux éditions. */}
               <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#0B0C10] to-transparent px-3 pb-2.5 pt-8">
-                <p className="truncate text-xs font-semibold text-[#F4F1E8]">
+                <p className="truncate text-xs font-semibold text-anime-dark-text">
                   {fusion.title_a} x {fusion.title_b}
                 </p>
               </div>

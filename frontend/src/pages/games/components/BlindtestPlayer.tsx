@@ -59,7 +59,7 @@ export const BlindtestPlayer: React.FC<BlindtestPlayerProps> = ({
     <div className="flex flex-col items-center py-8">
       {/* Current format */}
       <div className="mb-8">
-        <span className="px-4 py-1.5 rounded-full bg-[#FDB913]/10 border border-warning-ink/30 text-warning-ink text-[11px] font-black uppercase tracking-widest">
+        <span className="px-4 py-1.5 rounded-full bg-kin/10 border border-warning-ink/30 text-warning-ink text-[11px] font-black uppercase tracking-widest">
           {currentMode === 'OP'
             ? t('games.blindtest.game.format_opening', 'Opening')
             : t('games.blindtest.game.format_ending', 'Ending')}
@@ -113,7 +113,7 @@ export const BlindtestPlayer: React.FC<BlindtestPlayerProps> = ({
                 }}
               >
                 <div className="absolute inset-0 rounded-full bg-gradient-to-tr from-transparent via-white/5 to-white/15" />
-                <div className="w-16 h-16 rounded-full bg-[#FDB913] grid place-items-center border-4 border-surface-text/40 shadow-inner">
+                <div className="w-16 h-16 rounded-full bg-kin grid place-items-center border-4 border-surface-text/40 shadow-inner">
                   <Music className="w-6 h-6 text-on-accent/80" />
                 </div>
                 <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-surface-bg border border-surface-text/20" />
@@ -158,7 +158,7 @@ export const BlindtestPlayer: React.FC<BlindtestPlayerProps> = ({
             }}
           >
             <div className="absolute inset-0 rounded-full bg-gradient-to-tr from-transparent via-white/5 to-white/15 pointer-events-none" />
-            <div className="w-24 h-24 rounded-full bg-[#FDB913] grid place-items-center border-4 border-surface-text/40 shadow-inner">
+            <div className="w-24 h-24 rounded-full bg-kin grid place-items-center border-4 border-surface-text/40 shadow-inner">
               <Music className="w-9 h-9 text-on-accent/80" />
             </div>
             <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full bg-surface-bg border border-surface-text/20" />

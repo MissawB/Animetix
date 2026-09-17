@@ -39,7 +39,7 @@ export const SeiyuuProfileCard: React.FC<{
         }`}
       >
         <div className="mb-3 flex items-start justify-between">
-          <div className="rounded-lg bg-[#FDB913]/10 p-2 text-warning-ink">
+          <div className="rounded-lg bg-kin/10 p-2 text-warning-ink">
             <User className="h-4 w-4" aria-hidden="true" />
           </div>
           <div className="flex gap-2">
@@ -86,8 +86,8 @@ export const SeiyuuProfileCard: React.FC<{
         </div>
 
         <div className="mt-4 flex items-center gap-2 opacity-0 transition-opacity group-hover:opacity-100">
-          <div className="h-1 flex-1 overflow-hidden rounded-full bg-[#FDB913]/20">
-            <div className="h-full w-full bg-[#FDB913]" />
+          <div className="h-1 flex-1 overflow-hidden rounded-full bg-kin/20">
+            <div className="h-full w-full bg-kin" />
           </div>
           <span className="text-[7px] font-black uppercase text-warning-ink">
             {t('labs.audio.seiyuu_click_drag_note', 'Cliquer ou Glisser pour utiliser')}

@@ -19,7 +19,7 @@ import { CardSkeleton } from '../../components/ui/Skeleton';
 
 import { EmojiState } from '../../types';
 
-const ACTIVE_SEL = 'border-warning-ink bg-[#FDB913]/10';
+const ACTIVE_SEL = 'border-warning-ink bg-kin/10';
 const IDLE_SEL = 'border-surface-text/10 hover:border-warning-ink/50';
 const SHU_CTA =
   'inline-flex items-center justify-center gap-2 rounded-xl bg-shu px-8 py-4 font-manga text-base font-black uppercase italic text-on-accent transition-colors hover:bg-shu-bright disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-warning-ink cursor-pointer';
@@ -302,7 +302,7 @@ const EmojiPage: React.FC = () => {
                         e.preventDefault();
                         onSubmit(s.title);
                       }}
-                      className="flex w-full items-center gap-3 px-3 py-2.5 hover:bg-[#FDB913]/10 transition-colors"
+                      className="flex w-full items-center gap-3 px-3 py-2.5 hover:bg-kin/10 transition-colors"
                     >
                       {s.image ? (
                         <img
@@ -420,7 +420,7 @@ const EmojiPage: React.FC = () => {
                     {g.title_en || g.title}
                   </div>
                   <span
-                    className={`px-3 py-1 rounded-full text-[10px] font-black tracking-wider uppercase inline-flex items-center gap-1 border ${g.is_correct ? 'bg-[#FDB913]/10 text-warning-ink border-warning-ink/20' : 'bg-shu/10 text-accent-ink border-shu/20'}`}
+                    className={`px-3 py-1 rounded-full text-[10px] font-black tracking-wider uppercase inline-flex items-center gap-1 border ${g.is_correct ? 'bg-kin/10 text-warning-ink border-warning-ink/20' : 'bg-shu/10 text-accent-ink border-shu/20'}`}
                   >
                     {g.is_correct
                       ? t('games.emoji.result_found', 'TROUVÉ')

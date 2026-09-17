@@ -43,7 +43,7 @@ const Navbar: React.FC = () => {
     <nav className="sticky top-0 z-[1000] flex items-center justify-between border-b border-surface-text/10 bg-surface-bg/90 px-6 py-3.5 text-surface-text backdrop-blur-md md:px-10">
       {/* Filet éditorial shu, signature de l'édition de nuit */}
       <span
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-[#E8442B] via-[#E8442B]/20 to-transparent"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-shu via-shu/20 to-transparent"
         aria-hidden
       />
 
@@ -74,7 +74,7 @@ const Navbar: React.FC = () => {
             {/* Solde Berrix — voix données (or) */}
             <Link
               to="/power-station/"
-              className="group flex items-center gap-2 rounded-xl border border-warning-ink/20 bg-[#FDB913]/10 px-3 py-2 no-underline transition-all hover:border-warning-ink/40"
+              className="group flex items-center gap-2 rounded-xl border border-warning-ink/20 bg-kin/10 px-3 py-2 no-underline transition-all hover:border-warning-ink/40"
             >
               <Zap className="h-3.5 w-3.5 fill-current text-warning-ink transition-transform group-hover:scale-110" />
               <span className="font-manga text-[11px] font-black italic text-warning-ink">
@@ -110,7 +110,7 @@ const Navbar: React.FC = () => {
                   src={user.avatar}
                   name={user.username ?? '?'}
                   className="h-7 w-7 shrink-0 rounded-lg text-sm font-black italic"
-                  fallbackClassName="bg-[#FDB913] text-on-accent"
+                  fallbackClassName="bg-kin text-on-accent"
                 />
                 <span className="font-manga hidden max-w-[100px] truncate text-xs font-black italic text-surface-text sm:block">
                   {user.username}
@@ -203,7 +203,7 @@ const Navbar: React.FC = () => {
             </Link>
             <Link
               to="/auth/register/"
-              className="flex items-center gap-2 rounded-xl border-none bg-shu px-4 py-2.5 text-xs font-black uppercase italic tracking-widest text-on-accent no-underline transition-all hover:scale-105 hover:bg-[#c93a24] active:scale-95"
+              className="flex items-center gap-2 rounded-xl border-none bg-shu px-4 py-2.5 text-xs font-black uppercase italic tracking-widest text-on-accent no-underline transition-all hover:scale-105 hover:bg-shu-bright active:scale-95"
             >
               <UserPlus className="h-4 w-4" />{' '}
               <span className="hidden sm:inline">{t('auth.register.link', "S'inscrire")}</span>

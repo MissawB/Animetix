@@ -52,8 +52,8 @@ const ClassicGamePage: React.FC = () => {
     },
     warning: {
       label: t('games.classic.game.heat.warning', 'Chaud'),
-      bar: 'bg-[#FDB913]',
-      chip: 'text-warning-ink bg-[#FDB913]/10',
+      bar: 'bg-kin',
+      chip: 'text-warning-ink bg-kin/10',
       glow: '',
     },
     primary: {
@@ -282,7 +282,7 @@ const ClassicGamePage: React.FC = () => {
                                 e.preventDefault();
                                 submit(tt);
                               }}
-                              className="w-full text-left px-5 py-3 hover:bg-[#FDB913]/10 font-bold text-sm text-surface-text truncate transition-colors flex items-center gap-2"
+                              className="w-full text-left px-5 py-3 hover:bg-kin/10 font-bold text-sm text-surface-text truncate transition-colors flex items-center gap-2"
                             >
                               <ChevronRight className="w-3.5 h-3.5 text-surface-muted shrink-0" />
                               {tt}
@@ -305,8 +305,8 @@ const ClassicGamePage: React.FC = () => {
                   </button>
                 </div>
               ) : (
-                <div className="rounded-2xl border border-warning-ink/50 bg-[#FDB913]/[0.07] p-10 text-center">
-                  <div className="w-20 h-20 mx-auto mb-5 rounded-2xl bg-[#FDB913] flex items-center justify-center">
+                <div className="rounded-2xl border border-warning-ink/50 bg-kin/[0.07] p-10 text-center">
+                  <div className="w-20 h-20 mx-auto mb-5 rounded-2xl bg-kin flex items-center justify-center">
                     <Trophy className="w-11 h-11 text-on-accent" />
                   </div>
                   <h2 className="text-3xl font-black italic font-manga uppercase text-warning-ink">

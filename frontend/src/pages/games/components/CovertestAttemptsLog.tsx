@@ -45,7 +45,7 @@ export const CovertestAttemptsLog: React.FC<CovertestAttemptsLogProps> = ({ gues
           <span className="font-bold flex-grow truncate text-surface-text">{g.title}</span>
           <span
             className={`shrink-0 grid place-items-center w-7 h-7 rounded-full ${
-              g.is_correct ? 'bg-[#FDB913] text-on-accent' : 'bg-shu text-on-accent'
+              g.is_correct ? 'bg-kin text-on-accent' : 'bg-shu text-on-accent'
             }`}
           >
             {g.is_correct ? <Check className="w-4 h-4" /> : <X className="w-4 h-4" />}

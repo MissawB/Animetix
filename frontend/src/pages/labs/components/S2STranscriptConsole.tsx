@@ -52,7 +52,7 @@ export const S2STranscriptConsole: React.FC<{
             key={idx}
             className={`flex items-start gap-4 rounded-xl p-4 transition-colors duration-300 ${
               idx === transcripts.length - 1
-                ? 'border border-warning-ink/25 bg-[#FDB913]/[0.06] text-surface-text'
+                ? 'border border-warning-ink/25 bg-kin/[0.06] text-surface-text'
                 : 'text-surface-muted'
             }`}
           >

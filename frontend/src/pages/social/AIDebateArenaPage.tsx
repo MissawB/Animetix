@@ -215,7 +215,7 @@ const AIDebateArenaPage: React.FC = () => {
                   <motion.div
                     animate={{ rotate: 360 }}
                     transition={{ duration: 4, repeat: Infinity, ease: 'linear' }}
-                    className="absolute inset-0 rounded-full border-2 border-surface-text/10 border-t-[#E8442B]"
+                    className="absolute inset-0 rounded-full border-2 border-surface-text/10 border-t-shu"
                   />
                   <span
                     className="font-manga absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 animate-pulse text-4xl font-black italic text-surface-text"

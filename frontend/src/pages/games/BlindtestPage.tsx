@@ -125,7 +125,7 @@ const BlindtestPage: React.FC = () => {
                   })}
                   className={`h-8 rounded-md grid place-items-center text-[10px] font-black ${
                     r.won
-                      ? 'bg-[#FDB913]/15 text-warning-ink'
+                      ? 'bg-kin/15 text-warning-ink'
                       : // `shu-bright` et non `shu` : sur la teinte rouge à 15 %
                         // composée avec le panneau `surface-card`, le rouge de
                         // marque ne fait que 4.17:1. C'est le rôle même du token.
@@ -171,7 +171,7 @@ const BlindtestPage: React.FC = () => {
             </div>
             <div className="w-full h-2 rounded-full bg-surface-text/10 overflow-hidden">
               <div
-                className="h-full bg-[#FDB913] transition-all"
+                className="h-full bg-kin transition-all"
                 style={{ width: `${((round - 1) / sessionLength) * 100}%` }}
               />
             </div>
@@ -253,7 +253,7 @@ const BlindtestPage: React.FC = () => {
                               e.preventDefault();
                               pick(tt);
                             }}
-                            className="w-full text-left px-4 py-3 hover:bg-[#FDB913]/10 font-bold text-sm text-surface-text truncate transition-colors"
+                            className="w-full text-left px-4 py-3 hover:bg-kin/10 font-bold text-sm text-surface-text truncate transition-colors"
                           >
                             {tt}
                           </button>
@@ -267,7 +267,7 @@ const BlindtestPage: React.FC = () => {
                 </button>
               </div>
             ) : bonusPending ? (
-              <div className="p-6 rounded-2xl text-center border-2 bg-[#FDB913]/[0.06] border-warning-ink/40">
+              <div className="p-6 rounded-2xl text-center border-2 bg-kin/[0.06] border-warning-ink/40">
                 <p className="font-manga font-black text-2xl italic text-warning-ink">
                   {t('games.blindtest.game.found_base_score', {
                     defaultValue: '🎉 Trouvé ! +{{score}} pts',
@@ -314,7 +314,7 @@ const BlindtestPage: React.FC = () => {
               </div>
             ) : isSession ? (
               <div
-                className={`p-6 rounded-2xl text-center border-2 ${gameState.won ? 'bg-[#FDB913]/[0.06] border-warning-ink/40' : 'bg-shu/[0.06] border-shu/40'}`}
+                className={`p-6 rounded-2xl text-center border-2 ${gameState.won ? 'bg-kin/[0.06] border-warning-ink/40' : 'bg-shu/[0.06] border-shu/40'}`}
               >
                 <p
                   className={`font-black text-2xl ${gameState.won ? 'text-warning-ink' : 'text-accent-ink'}`}
@@ -362,7 +362,7 @@ const BlindtestPage: React.FC = () => {
                 </button>
               </div>
             ) : (
-              <div className="bg-[#FDB913]/[0.06] border-2 border-warning-ink/40 p-6 rounded-2xl text-center">
+              <div className="bg-kin/[0.06] border-2 border-warning-ink/40 p-6 rounded-2xl text-center">
                 <p className="text-warning-ink font-black text-2xl animate-bounce">
                   {t('games.blindtest.game.well_played', '🎉 BIEN JOUÉ !')}
                   {bonusScore > 0

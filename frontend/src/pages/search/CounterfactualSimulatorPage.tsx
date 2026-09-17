@@ -151,7 +151,7 @@ const CounterfactualSimulatorPage: React.FC = () => {
                         <motion.div
                           initial={{ width: 0 }}
                           animate={{ width: `${result.alternative_utility * 100}%` }}
-                          className="h-full bg-[#FDB913]"
+                          className="h-full bg-kin"
                         />
                       </div>
                     </div>

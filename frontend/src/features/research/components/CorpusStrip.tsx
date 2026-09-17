@@ -88,7 +88,7 @@ export const CorpusStrip: React.FC<{
                leur surface, un voile la ferait retomber sous le plancher. La
                distinction se joue sur la teinte (dE 15 en deutéranopie). */
             className={`animate-corpus-dot transition-[fill] duration-300 ${
-              isSelected ? 'fill-[#E8442B]' : 'fill-surface-muted'
+              isSelected ? 'fill-shu' : 'fill-surface-muted'
             }`}
             style={{ animationDelay: `${Math.min(i * 14, 600)}ms` }}
           >

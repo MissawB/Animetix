@@ -1,9 +1,6 @@
 /** @type {import('tailwindcss').Config} */
 export default {
-  content: [
-    "./index.html",
-    "./src/**/*.{js,ts,jsx,tsx}",
-  ],
+  content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
   // Classes fournies par l'API (donc absentes des sources -> sinon purgées).
   // Dégradés des cards « Défi quotidien » (backend api/labs/dashboards.py) :
   // sans ce safelist, les cards perdent leur fond dégradé et s'affichent vides.
@@ -43,7 +40,7 @@ export default {
         'info-ink': 'rgb(var(--color-info-ink) / <alpha-value>)',
         'warning-ink': 'rgb(var(--color-warning-ink) / <alpha-value>)',
         'on-accent': 'rgb(var(--color-on-accent) / <alpha-value>)',
-        
+
         // Accent SHU (édition de nuit). Un seul rouge ne peut pas atteindre 4.5:1
         // à la fois en TEXTE sur fond sombre (doit être clair) et en FOND sous
         // texte crème (doit être foncé). D'où deux tokens accessibles :
@@ -61,13 +58,22 @@ export default {
         // en TEXTE il tombe à 3.11 sur du papier. D'où `info-ink` en regard.
         kon: '#5D7FD3',
 
+        // `kin` (金, l'or) : la troisième encre de sceau du kit (shu, kin, ai).
+        // INVARIANTE elle aussi, réservée aux SURFACES (fonds, teintes, lueurs)
+        // sous une encre `on-accent` ; en texte, c'est `warning-ink` qui suit
+        // le thème (l'or tombe à 1.73:1 sur le papier). `kin-dark` est son
+        // survol. Nommer ces deux valeurs a remplacé 181 classes `-[#hex]`
+        // (2026-09-17) sans changer un pixel.
+        kin: '#FDB913',
+        'kin-dark': '#E0A50F',
+
         // Cyberpunk
         'cyberpunk-bg': '#050505',
         'cyberpunk-panel': 'rgba(255, 255, 255, 0.05)',
         'cyberpunk-panelBorder': 'rgba(255, 255, 255, 0.1)',
         'cyberpunk-neonCyan': '#00F3FF',
         'cyberpunk-neonMagenta': '#FF00FF',
-        
+
         // Legacy compat (if needed)
         'anime-accent': 'rgb(var(--color-accent) / <alpha-value>)',
         'anime-accent-dark': '#e0a50f',
@@ -77,7 +83,7 @@ export default {
         'anime-dark-card': '#15151f',
         'anime-light-text': '#0f0f1a',
         'anime-dark-text': '#f4f1e8',
-        
+
         // Navy Palette (Design System Core)
         navy: {
           50: '#f0f4f8',
@@ -111,7 +117,7 @@ export default {
         'fade-in': 'fadeIn 0.4s ease-out',
         'slide-up': 'slideUp 0.4s ease-out',
         'pulse-glow': 'pulseGlow 2s ease-in-out infinite',
-        'float': 'float 6s ease-in-out infinite',
+        float: 'float 6s ease-in-out infinite',
       },
       keyframes: {
         fadeIn: {
@@ -129,10 +135,9 @@ export default {
         float: {
           '0%, 100%': { transform: 'translateY(0px)' },
           '50%': { transform: 'translateY(-10px)' },
-        }
+        },
       },
     },
   },
   plugins: [],
-}
-
+};

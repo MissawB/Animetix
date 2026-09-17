@@ -35,7 +35,7 @@ const ExtensionRowComponent: React.FC<ExtensionRowProps> = ({
   // installer = or (kin), MàJ = indigo (ai), désinstaller = vermillon (shu).
   const actionBtn = (tone: 'gold' | 'indigo' | 'shu') => {
     const tones = {
-      gold: 'border-warning-ink/25 bg-[#FDB913]/10 text-warning-ink hover:bg-[#FDB913] hover:text-on-accent',
+      gold: 'border-warning-ink/25 bg-kin/10 text-warning-ink hover:bg-kin hover:text-on-accent',
       indigo: 'border-kon/25 bg-kon/10 text-info-ink hover:bg-kon hover:text-on-accent',
       shu: 'border-shu/25 bg-shu/10 text-accent-ink hover:bg-shu hover:text-on-accent',
     } as const;
@@ -79,7 +79,7 @@ const ExtensionRowComponent: React.FC<ExtensionRowProps> = ({
             </span>
           )}
           {ext.isObsolete && (
-            <span className="rounded border border-warning-ink/20 bg-[#FDB913]/10 px-1.5 py-0.5 text-[7px] font-black uppercase tracking-widest text-warning-ink">
+            <span className="rounded border border-warning-ink/20 bg-kin/10 px-1.5 py-0.5 text-[7px] font-black uppercase tracking-widest text-warning-ink">
               Obsolète
             </span>
           )}

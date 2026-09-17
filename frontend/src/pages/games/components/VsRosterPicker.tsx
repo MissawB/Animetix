@@ -62,11 +62,11 @@ export const VsRosterPicker: React.FC<Props> = ({
                 title={`${c.name} — ${c.franchise}`}
                 className={`group shrink-0 w-32 snap-start rounded-xl overflow-hidden border-2 transition-all hover:scale-[1.03] bg-surface-bg ${
                   both
-                    ? 'border-warning-ink shadow-lg shadow-[#FDB913]/20'
+                    ? 'border-warning-ink shadow-lg shadow-kin/20'
                     : isA
-                      ? 'border-shu shadow-lg shadow-[#E8442B]/20'
+                      ? 'border-shu shadow-lg shadow-shu/20'
                       : isB
-                        ? 'border-surface-text shadow-lg shadow-[#F4F1E8]/10'
+                        ? 'border-surface-text shadow-lg shadow-surface-text/10'
                         : 'border-surface-text/10 hover:border-surface-text/30'
                 }`}
               >

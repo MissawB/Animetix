@@ -94,7 +94,7 @@ const CustomConfigPage: React.FC = () => {
                   <button
                     key={d}
                     onClick={() => updateConfig({ difficulty: d })}
-                    className={`py-4 rounded-xl font-black italic uppercase transition-colors ${localConfig.difficulty === d ? 'bg-[#FDB913] text-on-accent' : 'bg-surface-bg border border-surface-text/10 text-surface-muted hover:text-surface-text'}`}
+                    className={`py-4 rounded-xl font-black italic uppercase transition-colors ${localConfig.difficulty === d ? 'bg-kin text-on-accent' : 'bg-surface-bg border border-surface-text/10 text-surface-muted hover:text-surface-text'}`}
                   >
                     {d}
                   </button>
@@ -110,7 +110,7 @@ const CustomConfigPage: React.FC = () => {
               <div className="flex gap-4">
                 <button
                   onClick={() => updateConfig({ theme: 'light' })}
-                  className={`flex-1 p-6 rounded-xl border flex flex-col items-center gap-3 transition-colors ${localConfig.theme === 'light' ? 'border-warning-ink bg-[#FDB913]/[0.06]' : 'border-surface-text/10 bg-surface-bg hover:border-warning-ink/40'}`}
+                  className={`flex-1 p-6 rounded-xl border flex flex-col items-center gap-3 transition-colors ${localConfig.theme === 'light' ? 'border-warning-ink bg-kin/[0.06]' : 'border-surface-text/10 bg-surface-bg hover:border-warning-ink/40'}`}
                 >
                   <Sun
                     className={
@@ -121,7 +121,7 @@ const CustomConfigPage: React.FC = () => {
                 </button>
                 <button
                   onClick={() => updateConfig({ theme: 'dark' })}
-                  className={`flex-1 p-6 rounded-xl border flex flex-col items-center gap-3 transition-colors ${localConfig.theme === 'dark' ? 'border-warning-ink bg-[#FDB913]/[0.06]' : 'border-surface-text/10 bg-surface-bg hover:border-warning-ink/40'}`}
+                  className={`flex-1 p-6 rounded-xl border flex flex-col items-center gap-3 transition-colors ${localConfig.theme === 'dark' ? 'border-warning-ink bg-kin/[0.06]' : 'border-surface-text/10 bg-surface-bg hover:border-warning-ink/40'}`}
                 >
                   <Moon
                     className={
