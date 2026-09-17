@@ -69,28 +69,15 @@ function countArbitraryHex(): Record<string, number> {
  *  ci-dessous refuse aussi les entrées devenues trop hautes, pour que le
  *  garde-fou ne se relâche pas en silence après un nettoyage. */
 const FROZEN_HEX: Record<string, number> = {
-  'components/Layout.tsx': 1,
-  'components/ui/Modal.tsx': 1,
-  'components/video/Inspector.tsx': 2,
-  'features/billing/components/GameLayout.tsx': 1,
   'features/home/components/CreativeForge.tsx': 2,
-  'features/home/components/HeroSection.tsx': 1,
-  'features/home/components/MultiplayerModes.tsx': 1,
-  'features/manga-reader/components/MangaReader.tsx': 2,
-  'features/media/library/LibraryBackupPanel.tsx': 1,
   // `@apply ... text-[#d97706] dark:text-[#fdb913]` — la même paire écrite à
   // la main que celle de `features/research`, mais dans une classe de
   // composant. Elle n'est PAS une définition de token : à convertir comme les
   // autres, elle n'est ici que parce que le fichier a par ailleurs le droit
   // de contenir des hex (c'est lui qui définit la palette).
   'index.css': 1,
-  'pages/auth/LoginPage.tsx': 2,
-  'pages/auth/RegisterPage.tsx': 2,
-  'pages/explore/SeichijunreiMapPage.tsx': 1,
-  'pages/explore/tachidesk/components/MangaDetailDrawer.tsx': 3,
   'pages/games/CodeMangaRoom.tsx': 2,
   'pages/games/QuizWhoDuelArenaPage.tsx': 2,
-  'pages/labs/components/AudioLabSynthesisForm.tsx': 1,
 };
 
 // ---------------------------------------------------------------------------

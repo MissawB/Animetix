@@ -88,7 +88,7 @@ const LayoutContent: React.FC<{ children: ReactNode }> = ({ children }) => {
 
         {/* SETTINGS FLOATING BUTTON */}
         <button
-          className="fixed bottom-6 left-6 w-14 h-14 bg-black text-yellow-400 dark:bg-[#0f0f1a] dark:text-surface-text rounded-2xl shadow-2xl flex items-center justify-center text-3xl rotate-45 hover:rotate-0 transition-all duration-500 z-[800] group border border-surface-text/10"
+          className="fixed bottom-6 left-6 w-14 h-14 bg-surface-text text-kin rounded-2xl shadow-2xl flex items-center justify-center text-3xl rotate-45 hover:rotate-0 transition-all duration-500 z-[800] group border border-surface-text/10"
           onClick={() => toggleSettings()}
           aria-label="Ouvrir les paramètres"
         >

@@ -142,12 +142,12 @@ export const Inspector: React.FC = () => {
 
       {/* Export progress overlay */}
       {isExporting && (
-        // Fond sombre fixe (`bg-[#0e0e1a]/95`) dans les deux éditions ; le
+        // Fond sombre fixe (`bg-surface-bg/95` sous data-bs-theme="dark") dans les deux éditions ; le
         // paragraphe qu'il porte a déjà sa propre classe text-surface-muted,
         // donc data-bs-theme="dark" suffit ici (pas d'héritage à corriger).
         <div
           data-bs-theme="dark"
-          className="absolute inset-0 bg-[#0e0e1a]/95 backdrop-blur-sm z-20 flex flex-col justify-center items-center px-12 animate-fade-in"
+          className="absolute inset-0 bg-surface-bg/95 backdrop-blur-sm z-20 flex flex-col justify-center items-center px-12 animate-fade-in"
         >
           <div className="w-full max-w-md space-y-3">
             <div className="flex justify-between items-center text-xs font-bold uppercase tracking-wider text-red-400">

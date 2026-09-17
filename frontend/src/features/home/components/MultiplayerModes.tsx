@@ -6,7 +6,7 @@ export const MultiplayerModes: React.FC = () => {
   const { modesMulti, isEn } = useGameModes();
 
   return (
-    <section className="px-4 sm:px-6 md:px-10 py-16 bg-surface-card dark:bg-[#14161D] rounded-[3rem] border border-surface-text/5 dark:border-surface-text/10 text-left">
+    <section className="px-4 sm:px-6 md:px-10 py-16 bg-surface-card rounded-[3rem] border border-surface-text/5 dark:border-surface-text/10 text-left">
       <h2 className="text-3xl font-black mb-12 flex items-baseline text-surface-text uppercase italic manga-font">
         {isEn ? 'With Friends' : 'Entre Amis'}
         <span className="text-yellow-400 text-3xl leading-none ml-1">.</span>

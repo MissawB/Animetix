@@ -147,7 +147,7 @@ export const MangaReader: React.FC = () => {
               // nuit.
               <div
                 data-bs-theme="dark"
-                className="absolute right-0 top-16 bg-[#090912]/95 backdrop-blur-2xl border border-surface-text/10 p-6 rounded-2xl w-80 shadow-2xl z-50 text-surface-text space-y-5"
+                className="absolute right-0 top-16 bg-surface-card/95 backdrop-blur-2xl border border-surface-text/10 p-6 rounded-2xl w-80 shadow-2xl z-50 text-surface-text space-y-5"
               >
                 <div className="flex items-center justify-between border-b border-surface-text/5 pb-3">
                   <h3 className="text-xs font-black uppercase tracking-wider text-anime-accent flex items-center gap-2">
@@ -253,7 +253,7 @@ export const MangaReader: React.FC = () => {
                     </div>
 
                     {/* Split Wide Pages */}
-                    <div className="flex items-center justify-between bg-[#0c0c1b]/40 border border-surface-text/5 p-3 rounded-xl">
+                    <div className="flex items-center justify-between bg-surface-bg/40 border border-surface-text/5 p-3 rounded-xl">
                       <span className="text-[10px] font-black uppercase tracking-widest text-surface-muted">
                         Découper doubles pages
                       </span>

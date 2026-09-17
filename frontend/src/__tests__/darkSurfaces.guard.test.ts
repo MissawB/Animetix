@@ -408,8 +408,13 @@ describe('surfaces sombres non déclarées', () => {
  * DIRECT ; ici, on veut le fond RÉEL de l'élément déclaré, jamais un état
  * conditionnel). Ne remplace pas `DARK_BG` : un nouveau motif dédié, pour
  * ne rien changer au comportement déjà revu du balayage direct. */
+// `bg-surface-bg` et `bg-surface-card` : sous la déclaration elle-même,
+// un token de surface LIT sa valeur de nuit (#0B0C10 / #0F1016) — opaque et
+// sombre par construction, exactement ce que le littéral `bg-[#0…]` promettait.
+// C'est ce qui a permis de retirer les derniers hex des panneaux déclarés
+// (Modal, tiroir Tachidesk, popover du lecteur, Inspector) le 2026-09-17.
 const OPAQUE_DARK_BG =
-  /(?<!:)(?:bg-navy-(7|8|9)\d\d(?:\/(?:6\d|7\d|8\d|9\d|100))?(?![\w/])|bg-\[#0[0-9a-f]{5}\](?:\/(?:6\d|7\d|8\d|9\d|100))?(?![\w/])|bg-cyberpunk-bg|bg-anime-dark-(bg|card)|bg-surface-bg)/i;
+  /(?<!:)(?:bg-navy-(7|8|9)\d\d(?:\/(?:6\d|7\d|8\d|9\d|100))?(?![\w/])|bg-\[#0[0-9a-f]{5}\](?:\/(?:6\d|7\d|8\d|9\d|100))?(?![\w/])|bg-cyberpunk-bg|bg-anime-dark-(bg|card)|bg-surface-(bg|card))/i;
 
 /** Cherche la valeur de l'attribut `className` le plus proche d'un offset
  *  (avant ou après). PAS un découpage par limites de balise `<...>` : un

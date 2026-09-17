@@ -67,6 +67,11 @@ export default {
         kin: '#FDB913',
         'kin-dark': '#E0A50F',
 
+        // Marques tierces des boutons de connexion : leurs couleurs officielles,
+        // invariantes par définition.
+        discord: '#5865F2',
+        mal: '#2E51A2',
+
         // Cyberpunk
         'cyberpunk-bg': '#050505',
         'cyberpunk-panel': 'rgba(255, 255, 255, 0.05)',

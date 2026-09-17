@@ -11,7 +11,7 @@ const GameLayout: React.FC = () => {
       <PassiveAdMiner />
       <Suspense
         fallback={
-          <div className="min-h-screen flex items-center justify-center bg-surface-bg dark:bg-[#0f0f1a]">
+          <div className="min-h-screen flex items-center justify-center bg-surface-bg">
             <div className="w-16 h-16 border-4 border-blue-500 border-t-transparent rounded-full animate-spin" />
           </div>
         }
