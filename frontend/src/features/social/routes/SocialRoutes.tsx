@@ -16,7 +16,6 @@ const AIFeedbackHistoryPage = lazy(() => import('../../../pages/social/AIFeedbac
 const OpenDataPage = lazy(() => import('../../../pages/social/OpenDataPage'));
 const ArchetypeNexusPage = lazy(() => import('../../../pages/social/ArchetypeNexusPage'));
 const AIDebateArenaPage = lazy(() => import('../../../pages/social/AIDebateArenaPage'));
-const NeuroMemoryPage = lazy(() => import('../../../pages/social/NeuroMemoryPage'));
 const OfflineSyncPage = lazy(() => import('../../../pages/social/OfflineSyncPage'));
 
 export const SocialRoutes = () => (
@@ -32,7 +31,6 @@ export const SocialRoutes = () => (
     <Route path="/social/transparency/" element={<TransparencyPage />} />
     <Route path="/social/nexus/" element={<ArchetypeNexusPage />} />
     <Route path="/social/archetype-nexus/" element={<ArchetypeNexusPage />} />
-    <Route path="/social/neuro-memory/" element={<NeuroMemoryPage />} />
     <Route path="/social/debate-arena/" element={<AIDebateArenaPage />} />
     <Route path="/social/ai-feedback-history/" element={<AIFeedbackHistoryPage />} />
     <Route path="/social/open-data/" element={<OpenDataPage />} />

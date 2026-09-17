@@ -4,6 +4,8 @@ from rest_framework import permissions, status
 from rest_framework.views import APIView
 
 logger = logging.getLogger("animetix.api.cognition")
+from core.domain.entities.personalization import ARCHETYPE_VISUAL_MAP  # noqa: E402
+from core.domain.services.archetype_drift_service import score_of  # noqa: E402
 from core.domain.services.berrix_economy import FEATURE_BX_COSTS  # noqa: E402
 from dependency_injector.wiring import Provide, inject  # noqa: E402
 from rest_framework.response import Response  # noqa: E402
@@ -12,7 +14,7 @@ from animetix.api.billing import deduct_berrix, ensure_berrix  # noqa: E402
 from animetix.api.throttles import scoped_on_top_of_defaults  # noqa: E402
 
 from ..containers import Container  # noqa: E402
-from ..models import AIFeedback, ArchetypeDriftSnapshot  # noqa: E402
+from ..models import AIFeedback  # noqa: E402
 from ..serializers import (  # noqa: E402
     AIDebateSerializer,
     CFRStrategySerializer,
@@ -22,9 +24,15 @@ from ..serializers import (  # noqa: E402
 
 
 class ArchetypeNexusView(APIView):
-    """
-    Interface de profilage cognitif avancé.
-    Expose le drift d'archétype et les règles logiques déduites par Z3.
+    """Votre aura : ce que le site retient de vous, et comment.
+
+    L'archétype est un comptage de mots dans ce que l'utilisateur fait
+    (`ArchetypeDriftService.tally`) ; il pilote l'aura des cartes. La vue
+    rend ce comptage tel quel, le mode (auto ou choisi à la main) et les
+    signaux de retour bruts. Les anciennes « affinités » (0,85 / 0,42), la
+    « cohérence » (0,92) et la courbe d'évolution étaient des constantes ;
+    les « règles » Z3, des affectations de variables sur des retours qu'aucune
+    interface n'envoie. Rien de cela n'est plus servi, ni écrit en base.
     """
 
     permission_classes = [permissions.IsAuthenticated]
@@ -33,106 +41,55 @@ class ArchetypeNexusView(APIView):
     def __init__(
         self,
         drift_service=Provide[Container.core.archetype_drift_service],
-        profiler=Provide[Container.core.neuro_symbolic_user_profiler],
         feedback_port=Provide[Container.persistence.feedback_adapter],
         **kwargs,
     ):
         super().__init__(**kwargs)
         self.drift_service = drift_service
-        self.profiler = profiler
         self.feedback_port = feedback_port
 
     def get(self, request):
-        drift_service = self.drift_service
-        profiler = self.profiler
-        feedback_port = self.feedback_port
-
         user = request.user
-        user_id = user.id
-
-        # 1. Calcul du Drift d'Archétype
-        drift_config = drift_service.calculate_drift(user_id)
-
-        # 2. Récupération des feedbacks pour le profiler
-        feedbacks = feedback_port.get_user_feedback(user_id, limit=50)
-
-        # 3. Déduction des règles logiques (Z3)
-        logical_rules = profiler.deduce_preference_rules(feedbacks)
-
-        # 4. Statistiques cognitives (certaines mockées, certaines calculées)
-        stats = {
-            "shonen_affinity": 0.85,  # Mocked for now
-            "seinen_affinity": 0.42,  # Mocked for now
-            "logic_consistency": 0.92,
-            "memory_depth": len(feedbacks),
-        }
-
-        # 5. Enregistrement d'un Snapshot historique (si pas de snapshot récent)
-        # On limite à un snapshot par heure pour éviter de polluer la DB
-        import datetime  # noqa: E402
-
-        from django.utils import timezone  # noqa: E402
-
-        one_hour_ago = timezone.now() - datetime.timedelta(hours=1)
-
-        recent_snapshot = ArchetypeDriftSnapshot.objects.filter(
-            user=user, created_at__gt=one_hour_ago
-        ).exists()
-        if not recent_snapshot:
-            ArchetypeDriftSnapshot.objects.create(
-                user=user,
-                archetype_id=drift_config.archetype_id,
-                intensity=drift_config.aura_intensity,
-                shonen_affinity=stats["shonen_affinity"],
-                seinen_affinity=stats["seinen_affinity"],
-                logic_consistency=stats["logic_consistency"],
-            )
-
-        # 6. Récupération de l'historique (pour le graph de drift)
-        # On récupère les 20 derniers snapshots et on les remet dans l'ordre chronologique
-        history_snapshots = list(
-            ArchetypeDriftSnapshot.objects.filter(user=user).order_by("-created_at")[
-                :20
-            ]
+        profile = getattr(user, "profile", None)
+        settings = (
+            (getattr(profile, "personalization_settings", None) or {})
+            if profile
+            else {}
         )
-        history_snapshots.reverse()
 
-        drift_history = []
-        for snap in history_snapshots:
-            drift_history.append(
-                {
-                    "date": snap.created_at.isoformat(),
-                    "archetype": snap.archetype_id,
-                    "intensity": snap.intensity,
-                    "shonen": snap.shonen_affinity,
-                    "seinen": snap.seinen_affinity,
-                }
-            )
+        config = self.drift_service.calculate_drift(user.id, settings)
+        tally = [
+            {"archetype": arch, **counts, "score": score_of(counts)}
+            for arch, counts in self.drift_service.tally(user.id).items()
+            if any(counts.values())
+        ]
+        tally.sort(key=lambda row: (-row["score"], row["archetype"]))
 
-        # 7. Formattage des signaux récents
-        recent_signals = []
-        for fb in feedbacks[:10]:
-            recent_signals.append(
-                {
-                    "context": fb.get("input_context", ""),
-                    "is_positive": fb.get("is_positive", True),
-                    "timestamp": fb.get("created_at"),
-                }
-            )
+        signals = [
+            {
+                "id": fb.get("id"),
+                "context": fb.get("input_context", ""),
+                "is_positive": fb.get("is_positive", True),
+                "is_ignored": fb.get("is_ignored", False),
+                "created_at": fb.get("created_at"),
+            }
+            for fb in self.feedback_port.get_user_feedback(user.id, limit=50)
+        ]
 
         return Response(
             {
                 "archetype": {
-                    "id": drift_config.archetype_id,
-                    "accent": drift_config.primary_accent,
-                    "aura_type": drift_config.aura_type,
-                    "intensity": drift_config.aura_intensity,
-                    "font_vibe": drift_config.font_vibe,
+                    "id": config.archetype_id,
+                    "accent": config.primary_accent,
+                    "aura_type": config.aura_type,
+                    "intensity": config.aura_intensity,
+                    "font_vibe": config.font_vibe,
                 },
-                "logical_rules": logical_rules,
-                "recent_signals": recent_signals,
-                "cognitive_stats": stats,
-                "drift_history": drift_history,
+                "mode": settings.get("mode", "auto"),
+                "manual_archetype": settings.get("manual_archetype"),
+                "tally": tally,
+                "signals": signals,
+                "archetypes": list(ARCHETYPE_VISUAL_MAP),
             }
         )
 

@@ -19,14 +19,6 @@ import { useClub } from '../../features/social/hooks/useClub';
 import { Modal } from '../../components/ui/Modal';
 import { useTranslation } from 'react-i18next';
 
-interface Member {
-  id: string;
-  username: string;
-  avatar?: string;
-  role: 'admin' | 'moderator' | 'member';
-  status: 'online' | 'offline';
-}
-
 const ClubDashboard: React.FC = () => {
   const { t } = useTranslation();
   const { id } = useParams<{ id: string }>();
@@ -41,13 +33,8 @@ const ClubDashboard: React.FC = () => {
   const [newEventDate, setNewEventDate] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Simulation des membres (Technical Debt: Should come from an API)
-  const members: Member[] = [
-    { id: '1', username: 'Bahma', role: 'admin', status: 'online' },
-    { id: '2', username: 'Alice', role: 'moderator', status: 'online' },
-    { id: '3', username: 'Bob', role: 'member', status: 'offline' },
-    { id: '4', username: 'Charlie', role: 'member', status: 'online' },
-  ];
+  // Le serializer ne sert que le compte des membres, pas leurs noms.
+  const membersCount = club?.members_count ?? 0;
 
   const handleCreateEvent = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -122,7 +109,7 @@ const ClubDashboard: React.FC = () => {
               <Users className="w-3 h-3" />
               <span className="text-[10px] font-bold uppercase tracking-widest">
                 {t('social.club.active_members', '{{count}} Membres actifs', {
-                  count: members.length,
+                  count: membersCount,
                 })}
               </span>
             </div>
@@ -273,50 +260,9 @@ const ClubDashboard: React.FC = () => {
               </p>
             </div>
 
-            {/* Member List */}
-            <div className="space-y-4">
-              <h3 className="flex items-center gap-2 text-xs font-black uppercase tracking-[0.2em] text-surface-muted">
-                <Users className="w-3 h-3" />{' '}
-                {t('social.club.members_online', 'Membres — {{count}} en ligne', {
-                  count: members.filter((m) => m.status === 'online').length,
-                })}
-              </h3>
-              <div className="space-y-2">
-                {members.map((member) => (
-                  <div
-                    key={member.id}
-                    className="group flex items-center justify-between rounded-xl p-2 transition-colors hover:bg-surface-text/5"
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className="relative">
-                        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-shu/15 text-xs font-bold text-accent-ink">
-                          {member.username[0]}
-                        </div>
-                        <div
-                          className={`absolute -bottom-1 -right-1 h-3 w-3 rounded-full border-2 border-surface-card ${
-                            member.status === 'online' ? 'bg-[#FDB913]' : 'bg-surface-muted'
-                          }`}
-                        />
-                      </div>
-                      <div>
-                        <p className="text-sm font-bold text-surface-text">{member.username}</p>
-                        <p
-                          className={`text-[9px] font-black uppercase tracking-widest ${
-                            member.role === 'admin'
-                              ? 'text-accent-ink'
-                              : member.role === 'moderator'
-                                ? 'text-warning-ink'
-                                : 'text-surface-muted'
-                          }`}
-                        >
-                          {member.role}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
+            <p className="text-xs font-black uppercase tracking-[0.2em] text-surface-muted">
+              {t('social.club.active_members', '{{count}} Membres actifs', { count: membersCount })}
+            </p>
           </div>
         </div>
       </div>

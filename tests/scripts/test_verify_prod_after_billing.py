@@ -262,3 +262,62 @@ def test_le_controle_ne_certifie_PAS_une_carte_d_exemple():
     assert not any(
         "[OK]" in str(e) for e in verdicts
     ), "servir une carte d'exemple ne doit jamais se solder par un OK"
+
+
+# --- Une carte reelle dont les resumes sont des messages d'erreur -----------
+#
+# Vu en prod le 2026-09-12, une heure apres le peuplement du graphe : 16 vraies
+# communautes Louvain, aucune `is_placeholder`, et CHAQUE `summary` = « Echec
+# critique : Tous les moteurs LLM ont echoue. Derniere erreur: GoogleGenAI ...
+# API key not valid ... ». La sonde aurait dit [OK] 16 communautes : encore un
+# controle qui compte sans lire.
+
+
+def test_un_resume_qui_est_un_message_d_erreur_llm_est_reconnu():
+    module = _load()
+    payload = [
+        {
+            "id": "a",
+            "name": "Action & Drama",
+            "entities": ["Steins;Gate"],
+            "summary": "Échec critique : Tous les moteurs LLM ont échoué. Dernière erreur: 400",
+        },
+        {
+            "id": "b",
+            "name": "Comedy",
+            "entities": ["Gintama"],
+            "summary": "Comedy regroupe 40 œuvres proches autour de : Comedy, Parody.",
+        },
+    ]
+    assert module.map_summaries_are_failures(payload) == ["Action & Drama"]
+
+
+def test_le_controle_ne_certifie_PAS_une_carte_aux_resumes_en_panne():
+    module = _load()
+    report = module.Report()
+    report.section("Test")
+    payload = [
+        {
+            "id": "a",
+            "name": "Action & Drama",
+            "entities": ["Steins;Gate"],
+            "summary": "Échec critique : Tous les moteurs LLM ont échoué. Dernière erreur: 400",
+        },
+    ]
+    module._fetch = lambda url: (200, __import__("json").dumps(payload))
+
+    module.check_world_map(report, "https://exemple.invalid")
+
+    # Les entrees sont des triplets (section, statut, label) : on lit le statut,
+    # pas une chaine d'affichage -- `"[OK]" in str(triplet)` est toujours faux.
+    statuts = [
+        statut for _, statut, label in report.entries if label == "Carte du monde"
+    ]
+    assert statuts, "le controle doit rendre un verdict"
+    assert (
+        "ok" not in statuts
+    ), "servir des messages d'erreur en guise de resumes ne doit jamais etre un OK"
+    assert statuts == ["fail"], (
+        "ce n'est pas un chantier long comme le graphe vide : c'est une panne "
+        "visible par tout visiteur, elle doit rougir"
+    )

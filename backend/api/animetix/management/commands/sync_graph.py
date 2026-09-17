@@ -20,6 +20,7 @@ mesure rien** :
 
 import logging
 
+from django.core.management import call_command
 from django.core.management.base import BaseCommand, CommandError
 
 logger = logging.getLogger("animetix.graph.sync")
@@ -63,3 +64,11 @@ class Command(BaseCommand):
         self.stdout.write(
             self.style.SUCCESS(f"Graphe synchronisé : {total} nœuds au total.")
         )
+
+        # La carte du monde ne dépend que de ce graphe : elle se régénère ici,
+        # et nulle part ailleurs (décision du 2026-09-12 — la maintenance
+        # planifiée la refaisait à chaque passage en réveillant le brain L4
+        # pour reproduire la même carte). Après un succès seulement : une
+        # synchro ratée a levé plus haut et laisse la carte servie intacte.
+        self.stdout.write("Regenerating the world map from the fresh graph...")
+        call_command("generate_world_map")

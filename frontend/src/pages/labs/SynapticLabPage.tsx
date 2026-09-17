@@ -135,12 +135,12 @@ const SynapticLabPage: React.FC = () => {
                 <p className="font-manga truncate text-xl font-black uppercase italic leading-tight text-surface-text">
                   {state.current_archetype.id.replace('_', ' ')}
                 </p>
-                <p className="mt-1 text-[10px] font-black uppercase tracking-widest text-surface-muted">
+                <p className="mt-1 text-[13px] text-surface-muted">
                   Intensité {Math.round(state.current_archetype.intensity * 100)} %
                 </p>
               </div>
             </div>
-            <p className="mt-4 text-xs leading-relaxed text-surface-muted">
+            <p className="mt-4 text-[15px] leading-snug text-surface-muted">
               L'archétype dominant colore le thème visuel appliqué à ton profil ; son accent est la
               pastille ci-dessus.
             </p>

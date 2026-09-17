@@ -1,4 +1,5 @@
 import logging
+import math
 import re
 from collections import Counter, defaultdict
 from typing import Any, Dict, List, Optional
@@ -60,6 +61,76 @@ THEME_NOISE = {
     "Heterosexual",
     "Nudity",
 }
+
+# Un thème ne peut nommer un groupe que s'il y est réellement présent (part
+# minimale du groupe, plancher absolu) ET plus fréquent qu'ailleurs (lift > 1).
+MIN_THEME_SUPPORT = 0.25
+MIN_THEME_SUPPORT_ABS = 3
+MIN_THEME_LIFT = 1.0
+
+
+def rank_themes(
+    theme_counts: "Counter",
+    *,
+    n_members: int,
+    global_df: "Counter",
+    n_total: int,
+) -> List[str]:
+    """Thèmes d'un groupe classés par ce qui le DISTINGUE, genres d'abord.
+
+    Mesuré le 2026-09-13 sur le graphe réel (4 367 œuvres, 16 communautés) :
+    classer par comptage brut nommait « Romance & Comedy » trois fois et
+    « Comedy & Drama » trois fois — quatre méga-genres sont dans presque toutes
+    les œuvres, donc en tête de chaque groupe. Ici le score est la
+    sur-représentation (part dans le groupe / part dans le catalogue), avec un
+    support minimal pour qu'un tag présent dans deux œuvres mais rarissime
+    ailleurs (« Disability », lift 55) ne baptise pas un groupe de cent. Les
+    genres AniList (vocabulaire contrôlé) passent avant les tags, dans leur
+    ordre de lift : le nom reste lisible, les tags nourrissent les puces.
+    """
+    if n_members <= 0 or n_total <= 0:
+        return []
+    min_support = max(MIN_THEME_SUPPORT_ABS, math.ceil(MIN_THEME_SUPPORT * n_members))
+    scored: list[tuple[str, float, int]] = []
+    for theme, count in theme_counts.items():
+        if theme in THEME_NOISE or count < min_support:
+            continue
+        global_count = global_df.get(theme) or count
+        lift = (count / n_members) / (global_count / n_total)
+        if lift <= MIN_THEME_LIFT:
+            continue
+        scored.append((theme, lift, count))
+    scored.sort(key=lambda item: (-item[1], -item[2], item[0]))
+    ranked = [theme for theme, _, _ in scored]
+    return [t for t in ranked if t in GENRE_VOCAB] + [
+        t for t in ranked if t not in GENRE_VOCAB
+    ]
+
+
+def pick_community_name(ranked: List[str], used: set, *, index: int) -> str:
+    """Nom = 2 thèmes distinctifs, 3 en cas de collision, puis un suffixe.
+
+    La collision se juge sur l'ENSEMBLE des thèmes, pas sur la chaîne : sur
+    le graphe réel du 2026-09-13, « Romance & Slice of Life » et « Slice of
+    Life & Romance » nommaient deux groupes différents. `used` reçoit une clé
+    par nom retenu (thèmes triés) ; le nom affiché garde l'ordre de lift.
+    """
+    if not ranked:
+        name = f"Communauté {index + 1}"
+        used.add(name)
+        return name
+    for k in (2, 3):
+        chosen = ranked[:k]
+        key = " & ".join(sorted(chosen))
+        if key not in used:
+            used.add(key)
+            return "Communauté " + " & ".join(chosen)
+    base_key = " & ".join(sorted(ranked[:2]))
+    suffix = 2
+    while f"{base_key} ({suffix})" in used:
+        suffix += 1
+    used.add(f"{base_key} ({suffix})")
+    return "Communauté " + " & ".join(ranked[:2]) + f" ({suffix})"
 
 
 class GraphCommunityPartitioner:
@@ -176,6 +247,14 @@ class GraphCommunityPartitioner:
                         attr_index[tag].append(title)
             media_attrs[title] = attrs
 
+        # Fréquence globale de chaque thème (une fois par œuvre) : le nommage
+        # classe par sur-représentation dans le groupe, pas par comptage brut.
+        global_df: Counter = Counter()
+        for attrs in media_attrs.values():
+            for theme in {a[len("theme:") :] for a in attrs if a.startswith("theme:")}:
+                global_df[theme] += 1
+        n_total = len(media_attrs)
+
         # Projection : deux œuvres sont reliées si elles partagent un attribut
         # (pondéré par le nombre d'attributs communs). On saute les attributs
         # trop rares (aucun lien) ou trop génériques (fusionnent tout).
@@ -212,37 +291,17 @@ class GraphCommunityPartitioner:
                 for attr in media_attrs.get(title, []):
                     if attr.startswith("theme:"):
                         theme_counts[attr[len("theme:") :]] += 1
-            # On classe les thèmes en écartant les tags démographiques peu parlants,
-            # et en plaçant les GENRES d'abord : un nom « Action & Aventure » est
-            # bien plus lisible que « Male Protagonist & Heterosexual ».
-            ranked = [t for t, _ in theme_counts.most_common() if t not in THEME_NOISE]
-            ranked = [t for t in ranked if t in GENRE_VOCAB] + [
-                t for t in ranked if t not in GENRE_VOCAB
-            ]
+            # Classement par ce qui DISTINGUE le groupe (cf. `rank_themes`),
+            # genres d'abord : un nom « Sports & Slice of Life » dit quelque
+            # chose, « Comedy & Drama » répété six fois ne dit rien.
+            ranked = rank_themes(
+                theme_counts,
+                n_members=len(members),
+                global_df=global_df,
+                n_total=n_total,
+            )
             top_themes = ranked[:8]
-            # Nom = 2 genres dominants, étendu à un 3e en cas de collision (plutôt
-            # qu'un « #5 » opaque).
-            name = None
-            for k in (2, 3):
-                candidate = (
-                    "Communauté " + " & ".join(ranked[:k])
-                    if ranked
-                    else f"Communauté {i + 1}"
-                )
-                if candidate not in used_names:
-                    name = candidate
-                    break
-            if name is None:
-                base = (
-                    "Communauté " + " & ".join(ranked[:2])
-                    if ranked
-                    else f"Communauté {i + 1}"
-                )
-                suffix = 2
-                while f"{base} ({suffix})" in used_names:
-                    suffix += 1
-                name = f"{base} ({suffix})"
-            used_names.add(name)
+            name = pick_community_name(ranked, used_names, index=i)
             # Œuvres triées par popularité décroissante, dédupliquées par titre.
             ordered = sorted(
                 dict.fromkeys(members), key=lambda t: (-(media_pop.get(t) or 0), t)
@@ -256,7 +315,9 @@ class GraphCommunityPartitioner:
                     "name": name,
                     # Les tags/genres qui définissent le regroupement (mis en avant côté UI).
                     "themes": top_themes,
-                    "summary": self._summarize(name, ordered, theme_counts),
+                    "summary": self._summarize(
+                        name, ordered, theme_counts, ranked=ranked
+                    ),
                     "entities": entities,
                 }
             )
@@ -300,9 +361,20 @@ class GraphCommunityPartitioner:
 
     # ── Résumé LLM (avec repli déterministe) ────────────────────────────────────
     def _summarize(
-        self, name: str, entities: List[str], theme_counts: "Counter"
+        self,
+        name: str,
+        entities: List[str],
+        theme_counts: "Counter",
+        ranked: Optional[List[str]] = None,
     ) -> str:
-        top_themes = [t for t, _ in theme_counts.most_common(6)]
+        # Mêmes thèmes que le nom et les puces quand le classement par
+        # sur-représentation est disponible ; sinon comptage brut sans les tags
+        # de casting (« Male Protagonist » servi en prod le 2026-09-12).
+        top_themes = (
+            ranked
+            if ranked is not None
+            else [t for t, _ in theme_counts.most_common() if t not in THEME_NOISE]
+        )[:6]
         works = ", ".join(entities[:20])
         # Les œuvres sont affichées en chips et les thèmes mis en avant à part :
         # le résumé de repli ne les répète pas, il ne dit que ce qui les relie.

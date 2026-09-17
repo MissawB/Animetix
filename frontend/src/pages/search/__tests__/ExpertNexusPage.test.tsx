@@ -1,26 +1,36 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
-import { describe, it, expect, vi } from 'vitest';
-import { MemoryRouter } from 'react-router-dom';
+import { describe, it, expect } from 'vitest';
+import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom';
 import ExpertNexusPage from '../ExpertNexusPage';
 
-vi.mock('../../hooks/useSSE', () => ({
-  useSSE: () => ({
-    start: vi.fn(),
-    stop: vi.fn(),
-    isStreaming: false,
-    error: null,
-  }),
-}));
+/** L'ancienne route renvoie vers le mode « Par question » de la Recherche. */
+
+const Landing: React.FC = () => {
+  const loc = useLocation();
+  return <div>arrivé : {loc.pathname + loc.search}</div>;
+};
+
+const renderAt = (entry: string) =>
+  render(
+    <MemoryRouter initialEntries={[entry]}>
+      <Routes>
+        <Route path="/search/expert-nexus/" element={<ExpertNexusPage />} />
+        <Route path="/search/" element={<Landing />} />
+      </Routes>
+    </MemoryRouter>,
+  );
 
 describe('ExpertNexusPage', () => {
-  it('renders search input and placeholder correctly', () => {
-    render(
-      <MemoryRouter initialEntries={['/search/nexus?q=test']}>
-        <ExpertNexusPage />
-      </MemoryRouter>,
-    );
+  it('renvoie vers /search/?mode=question en gardant la question', () => {
+    renderAt('/search/expert-nexus/?q=pourquoi%20Guts');
+    expect(
+      screen.getByText('arrivé : /search/?mode=question&q=pourquoi%20Guts'),
+    ).toBeInTheDocument();
+  });
 
-    expect(screen.getByPlaceholderText(/Posez une question/i)).toBeInTheDocument();
+  it('sans question, renvoie vers le mode seul', () => {
+    renderAt('/search/expert-nexus/');
+    expect(screen.getByText('arrivé : /search/?mode=question')).toBeInTheDocument();
   });
 });

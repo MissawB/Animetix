@@ -501,6 +501,32 @@ def map_is_placeholder(payload):
     )
 
 
+# Prefixe des echecs doux de la chaine d'inference (`InferenceResponse.failure`).
+# Tant que `LLMService.generate` rendait ce texte comme une generation, il
+# finissait dans le cache servi.
+LLM_FAILURE_PREFIXES = ("Échec critique", "Echec critique")
+
+
+def map_summaries_are_failures(payload):
+    """Noms des communautes dont le resume est un message d'erreur LLM.
+
+    Vu en prod le 2026-09-12, une heure apres le peuplement du graphe : 16
+    vraies communautes Louvain, aucune `is_placeholder`, et CHAQUE resume =
+    « Echec critique : Tous les moteurs LLM ont echoue. Derniere erreur:
+    GoogleGenAI ... API key not valid ... », detail de l'API compris, servi a
+    tout visiteur. Sans ce predicat, le controle aurait dit [OK] 16
+    communautes -- il comptait sans lire.
+    """
+    return [
+        str(community.get("name") or community.get("id") or "?")
+        for community in payload
+        if isinstance(community, dict)
+        and str(community.get("summary") or "")
+        .lstrip()
+        .startswith(LLM_FAILURE_PREFIXES)
+    ]
+
+
 def check_world_map(report, base_url):
     """202 = jamais generee (attendu le jour J), 200 + tableau = job passe."""
     status, body = _fetch(f"{base_url}{WORLD_MAP_PATH}")
@@ -531,6 +557,17 @@ def check_world_map(report, base_url):
             f"{len(payload)} communautes en cache, mais ce sont les communautes "
             "D'EXEMPLE codees en dur : le graphe Neo4j n'est pas peuple, donc "
             "Louvain rend zero communaute et le repli prend le relais",
+        )
+        return
+    en_panne = map_summaries_are_failures(payload)
+    if en_panne:
+        # `fail`, pas `pending` : ce n'est pas le chantier long du graphe
+        # vide, c'est une panne lisible par tout visiteur, et elle fuit le
+        # detail d'une erreur d'API.
+        report.fail(
+            "Carte du monde",
+            f"{len(en_panne)}/{len(payload)} communautes ont pour resume un "
+            f"message d'erreur LLM (« Echec critique ... ») : {', '.join(en_panne[:3])}",
         )
         return
     report.ok("Carte du monde", f"{len(payload)} communautes en cache")

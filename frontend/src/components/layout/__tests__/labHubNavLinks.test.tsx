@@ -9,12 +9,12 @@ vi.mock('../../../features/billing/components/AdSlot', () => ({
   AdSlot: () => null,
 }));
 
-/** Les trois hubs de labs. Chacun est la seule porte d'entrée vers ses labs :
- *  en oublier un dans la nav rend tout un pan de l'app injoignable au clic
- *  (c'était le cas des Insight Labs, orphelins alors que leur route existait).
- *  Le footer — plan du site — les lie tous ; le tiroir ne lie que le hub
- *  Creative, qui mène aux deux autres (voir ForgeHubPage.test). */
-const LAB_HUBS = ['/lab/forge-hub/', '/lab/', '/lab/cognition-hub/'];
+/** La page des labs : la seule porte d'entrée vers les ateliers. L'oublier
+ *  dans la nav rend tout un pan de l'app injoignable au clic (c'était le cas
+ *  des Insight Labs, orphelins alors que leur route existait). Les deux
+ *  anciens hubs y redirigent ; plus rien ne doit pointer sur eux. */
+const LAB_HUBS = ['/lab/'];
+const OLD_HUBS = ['/lab/forge-hub/', '/lab/cognition-hub/'];
 
 /** Pages qui n'étaient joignables QUE par le tiroir avant son allègement :
  *  elles doivent rester dans le plan du site. */
@@ -44,6 +44,9 @@ describe('site map (footer)', () => {
     for (const hub of LAB_HUBS) {
       expect(container.querySelector(`a[href="${hub}"]`)).toBeInTheDocument();
     }
+    for (const hub of OLD_HUBS) {
+      expect(container.querySelector(`a[href="${hub}"]`)).toBeNull();
+    }
   });
 
   it('keeps the pages the lighter sidebar no longer lists', () => {
@@ -59,9 +62,10 @@ describe('site map (footer)', () => {
 });
 
 describe('sidebar drawer', () => {
-  it('links the Creative hub, the single door to the labs', () => {
+  it('links the labs page, the single door to the labs', () => {
     const { container } = renderSidebar();
-    expect(container.querySelector('a[href="/lab/forge-hub/"]')).toBeInTheDocument();
+    expect(container.querySelector('a[href="/lab/"]')).toBeInTheDocument();
+    expect(container.querySelector('a[href="/lab/forge-hub/"]')).toBeNull();
   });
 
   it('stays short: at most eight destinations for a signed-in member', () => {

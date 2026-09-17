@@ -44,6 +44,13 @@ class BrainAPIAdapter(
         vision_api_key: Optional[str] = None,
     ):
         super().__init__(usage_port=usage_port)
+        # Délai de la génération NON streamée. Sans lui, httpx applique 5 s :
+        # mesuré le 2026-09-13 (carte du monde, exécution lrmqk), le brain
+        # réveillé et sur GPU répondait 200 en 15 à 25 s par appel et
+        # l'adaptateur jetait chaque réponse (« The read operation timed
+        # out » à 5,05 s) — seize générations payées sur le L4 pour zéro
+        # résumé. Réglable sans redéployer.
+        self.generate_timeout = float(os.getenv("BRAIN_GENERATE_TIMEOUT_S", "180"))
         # Revue 1 (2026-08-26) : le repli d'environnement visait BRAIN_API_URL.
         # Le conteneur passe déjà api_url=os.getenv("LLM_API_URL", "") -- une
         # chaîne VIDE si la variable manque -- donc ce repli composait
@@ -106,6 +113,7 @@ class BrainAPIAdapter(
         *,
         what: str,
         base_url: Optional[str] = None,
+        timeout: Optional[float] = None,
     ) -> Any:
         """Le seul point de sortie HTTP pour les appels de données.
 
@@ -128,6 +136,9 @@ class BrainAPIAdapter(
         # toujours avec `self.vision_api_url` : sa présence identifie donc une
         # route vision, qui doit porter la clé du brain. La clé suit la
         # destination, sinon le service d'en face rejette en 401.
+        # `timeout` n'est transmis que s'il est donné : les autres routes
+        # (embeddings, modération, vision) gardent le délai par défaut.
+        extra: Dict[str, Any] = {} if timeout is None else {"timeout": timeout}
         try:
             response = safe_http_request(
                 "POST",
@@ -137,6 +148,7 @@ class BrainAPIAdapter(
                     self.vision_api_key if base_url is not None else self.api_key,
                     audience=base_url or self.api_url,
                 ),
+                **extra,
             )
             response.raise_for_status()
             data = response.json()
@@ -174,7 +186,9 @@ class BrainAPIAdapter(
         # quel : pas de try/except ici, un second log dupliquerait la ligne
         # sur chaque échec et fausserait tout comptage d'erreurs basé sur les
         # logs.
-        data = self._post("/generate", payload, what="Generation")
+        data = self._post(
+            "/generate", payload, what="Generation", timeout=self.generate_timeout
+        )
 
         self._log_usage(
             engine="brain:api",
@@ -310,6 +324,44 @@ class BrainAPIAdapter(
             # est délibéré et inchangé : une modération indisponible ne doit pas
             # faire échouer l'appel, elle doit être refaite par le modèle.
             return super().moderate_content(text, categories)
+
+    def wake_up(self, *, max_wait_s: float = 600.0) -> bool:
+        """Réveille un brain endormi et dit s'il se déclare en ligne.
+
+        `health_check` sonde en 5 s : c'est le bon délai pour ROUTER un appel
+        utilisateur, pas pour attendre un démarrage à froid. Mesuré le
+        2026-09-12 dans le job de la carte du monde : le brain dormait, son
+        premier `/health` a mis 192 s (démarrage L4 + chargement du 27B), la
+        sonde a abandonné à 5 s, le routage l'a écarté sans une ligne de log et
+        les 16 résumés sont partis vers Gemini, clé morte. Un job qui veut le
+        GPU doit l'attendre AVANT de router. Cloud Run retient la requête le
+        temps du démarrage, donc un seul GET porté par un délai à la mesure
+        suffit. Ne lève jamais : un brain qui reste endormi est un repli
+        (résumés déterministes), pas une panne du job.
+        """
+        try:
+            res = httpx.get(
+                f"{self.api_url}/health",
+                timeout=max_wait_s,
+                headers=self._get_headers(),
+            )
+        except Exception as e:
+            logger.warning(
+                "BrainAPI wake_up: aucune réponse en %.0f s (%s).", max_wait_s, e
+            )
+            return False
+        if res.status_code != 200:
+            logger.warning("BrainAPI wake_up: /health a répondu %s.", res.status_code)
+            return False
+        try:
+            status = res.json().get("status", "online")
+        except Exception:
+            status = "online"
+        if status != "online":
+            logger.warning("BrainAPI wake_up: joignable mais se déclare %s.", status)
+            return False
+        logger.info("BrainAPI wake_up: en ligne.")
+        return True
 
     def health_check(self) -> dict:
         # Single HTTP-ping reachability probe; httpx.get is resolved here so the

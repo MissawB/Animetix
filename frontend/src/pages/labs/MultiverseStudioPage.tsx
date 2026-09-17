@@ -1,302 +1,313 @@
-import React, { useState, useCallback, useRef, useMemo, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Loader2, Users, Maximize2, X, LayoutGrid } from 'lucide-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-
-import { apiClient } from '../../utils/apiClient';
 import { useTranslation } from 'react-i18next';
-import { AnimatedPage } from '../../components/ui/AnimatedPage';
-import { motion, AnimatePresence } from 'framer-motion';
+import { apiClient } from '../../utils/apiClient';
+import { useAuthStore } from '../../store/authStore';
+import {
+  NexusMap,
+  type MapData,
+  type MapNode,
+} from '../../features/labs/components/Multiverse/NexusMap';
+import { LabGuide } from './components/shared/LabKit';
+import {
+  UniverseSheet,
+  type Universe,
+} from '../../features/labs/components/Multiverse/UniverseSheet';
 
-import { NexusMap } from '../../features/labs/components/Multiverse/NexusMap';
-import { GenesisToolbox } from '../../features/labs/components/Multiverse/GenesisToolbox';
-import type { GraphData, GraphNode } from '../../types';
-import { LabGuide, LAB_CTA, LAB_LABEL } from './components/shared/LabKit';
+/**
+ * Le multivers (多元) — un genre, un nom : le modèle écrit un univers inédit
+ * (description, cosmologie, factions, personnages, épisodes), conservé en
+ * base et montré tel quel. Le solde est vérifié avant, le débit a lieu après
+ * un résultat conservé : un échec du modèle ne coûte rien.
+ *
+ * Jusqu'au 2026-09-12 la page glissait des « graines Genesis » sur une carte
+ * Neo4j vide, pour un univers-gabarit (« Shinji of… », « Rei Zero ») facturé
+ * 100 Bx et jamais conservé.
+ */
 
-// --- Types ---
+const GENRES = ['Cyberpunk', 'Fantasy', 'Sci-Fi', 'Steampunk', 'Seinen', 'Isekai'];
 
-interface MultiverseNode {
-  id: string;
-  type: 'genre' | 'universe';
-  name: string;
-  metadata?: {
-    description?: string;
-    cosmology?: string;
-    characters?: string[];
-  };
-  x?: number;
-  y?: number;
-}
+const prose = 'text-[17px] leading-[1.65] text-surface-text max-w-[62ch]';
+const sectionTitle =
+  'font-manga font-black italic uppercase tracking-tight text-xl md:text-2xl text-surface-text';
+const inlineLink = 'text-accent-ink underline underline-offset-4 decoration-1';
+const primaryButton =
+  'inline-flex items-center justify-center rounded-[2px] bg-shu px-5 py-2.5 font-manga text-sm font-black uppercase italic text-on-accent hover:bg-shu-bright focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-ink disabled:cursor-not-allowed disabled:opacity-50';
+const field =
+  'w-full border-0 border-b-[3px] border-surface-text bg-transparent px-1 py-2 text-[17px] text-surface-text placeholder:text-surface-muted focus:border-accent-ink focus:outline-none';
+const chip = (on: boolean) =>
+  `rounded-[2px] border-2 px-3 py-1.5 text-[15px] font-semibold ${
+    on
+      ? 'border-shu bg-shu text-on-accent'
+      : 'border-surface-text/30 text-surface-text hover:border-surface-text'
+  }`;
+const register = 'max-w-3xl border-t-2 border-surface-text text-[15px] leading-snug';
+const row = 'border-b border-dotted border-surface-text/40 py-2.5';
 
-interface MultiverseLink {
-  source: string;
-  target: string;
-}
-
-interface MultiverseData {
-  nodes: MultiverseNode[];
-  links: MultiverseLink[];
-}
+const errorText = (status: number | undefined, t: (k: string, d: string) => string) => {
+  if (status === 402)
+    return t('labs.multiverse.error_berrix', 'Pas assez de Berrix pour cette synthèse.');
+  if (status === 503)
+    return t('labs.multiverse.error_model', 'Le modèle n’a pas répondu. Rien n’a été débité.');
+  return t('labs.multiverse.error_other', 'La synthèse a échoué. Réessayez.');
+};
 
 const MultiverseStudioPage: React.FC = () => {
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
-  const [activeSynthesis, setActiveSynthesis] = useState<MultiverseNode[]>([]);
-  const [selectedNode, setSelectedNode] = useState<MultiverseNode | null>(null);
+  const user = useAuthStore((s) => s.user);
+  const qc = useQueryClient();
+  const [genre, setGenre] = useState(GENRES[0]);
+  const [customGenre, setCustomGenre] = useState('');
+  const [name, setName] = useState('');
+  const [selected, setSelected] = useState<MapNode | null>(null);
 
-  // --- Queries & Mutations ---
-
-  const {
-    data: graphData,
-    isLoading: isGraphLoading,
-    isFetching: isGraphFetching,
-  } = useQuery<MultiverseData>({
+  const map = useQuery<MapData>({
     queryKey: ['multiverse-gallery'],
     queryFn: () => apiClient('/api/v1/multiverse/gallery/'),
   });
+  const costs = useQuery<{ feature_costs?: Record<string, number> }>({
+    queryKey: ['billing-costs'],
+    queryFn: () => apiClient('/api/v1/billing/costs/'),
+  });
+  const cost = costs.data?.feature_costs?.multiverse_synth;
 
-  const synthesizeMutation = useMutation<
-    void,
-    Error,
-    { action: string; universe_name: string; genre: string }
-  >({
-    mutationFn: (body: { action: string; universe_name: string; genre: string }) =>
+  const synth = useMutation<{ universe: Universe }, Error & { status?: number }, void>({
+    mutationFn: () =>
       apiClient('/api/v1/singularity-lab/', {
         method: 'POST',
-        body: JSON.stringify(body),
+        body: JSON.stringify({
+          action: 'synthesize',
+          universe_name: name.trim(),
+          genre: (customGenre.trim() || genre).trim(),
+        }),
       }),
     onSuccess: () => {
-      // Refresh graph data after a successful generation
-      queryClient.invalidateQueries({ queryKey: ['multiverse-gallery'] });
+      qc.invalidateQueries({ queryKey: ['multiverse-gallery'] });
+      qc.invalidateQueries({ queryKey: ['multiverse-catalog'] });
     },
   });
 
-  const mutationsInProgress = useRef(new Set<string>());
-
-  const handleDropSeed = (seed: string, x: number, y: number) => {
-    const id = `latent_${Date.now()}`;
-    const latentNode: MultiverseNode = {
-      id,
-      name: t('labs.multiverse.synthesizing_seed', 'Synthesizing {{seed}}...', { seed }),
-      type: 'universe',
-      x,
-      y,
-    };
-
-    setActiveSynthesis((prev) => [...prev, latentNode]);
-    mutationsInProgress.current.add(id);
-
-    synthesizeMutation.mutate(
-      {
-        action: 'synthesize',
-        universe_name: `${seed}_${id.slice(-4)}`,
-        genre: seed,
-      },
-      {
-        onSettled: () => {
-          mutationsInProgress.current.delete(id);
-        },
-      },
-    );
-  };
-
-  // Robust removal of latent nodes once sync is complete
-  useEffect(() => {
-    if (!isGraphFetching && activeSynthesis.length > 0) {
-      const stillRunning = activeSynthesis.filter((n) => mutationsInProgress.current.has(n.id));
-      if (stillRunning.length !== activeSynthesis.length) {
-        setActiveSynthesis(stillRunning);
-      }
-    }
-  }, [isGraphFetching, activeSynthesis]);
-
-  // --- Graph Helpers ---
-
-  const handleNodeClick = useCallback((node: GraphNode) => {
-    setSelectedNode(node as unknown as MultiverseNode);
-  }, []);
-
-  const mergedData = useMemo(() => {
-    if (!graphData) return { nodes: activeSynthesis, links: [] };
-    return {
-      nodes: [...graphData.nodes, ...activeSynthesis],
-      links: graphData.links,
-    };
-  }, [graphData, activeSynthesis]);
+  const nodes = map.data?.nodes ?? [];
+  const universes = nodes.filter((n) => n.type === 'universe');
 
   return (
-    <div className="w-full bg-surface-bg text-surface-text">
-      <AnimatedPage>
-        <div className="relative flex h-[calc(100vh-64px)] w-full overflow-hidden">
-          {/* --- MAIN AREA: Nexus Explorer --- */}
-          <main className="relative flex flex-1 flex-col">
-            {/* Genesis Toolbox (Floating Draggable) */}
-            <GenesisToolbox />
+    <div className="min-h-[calc(100vh-64px)] bg-surface-bg text-surface-text">
+      <div className="max-w-5xl mx-auto px-6 py-14 md:py-20">
+        <header className="mb-12">
+          <div className="flex items-start gap-4">
+            <span className="explore-stamp -rotate-2 mt-2 shrink-0" aria-hidden>
+              多元
+            </span>
+            <h1 className="font-manga font-black italic uppercase tracking-tighter text-4xl md:text-5xl lg:text-6xl leading-[0.95] max-w-[18ch] text-surface-text">
+              {t('labs.multiverse.title', 'Le multivers.')}
+            </h1>
+          </div>
+          <p
+            className={`mt-6 ${prose} text-lg md:text-xl leading-[1.55] text-surface-muted font-medium`}
+          >
+            {t(
+              'labs.multiverse.intro',
+              'Un genre, un nom : le modèle écrit un univers d’anime inédit — sa cosmologie, ses factions, ses personnages, ses premiers épisodes — et le conserve. Ce qui est conservé se lit ici, sur la carte et au catalogue.',
+            )}
+          </p>
+        </header>
 
-            {/* Graph Overlay: Controls */}
-            <div className="pointer-events-none absolute right-8 top-8 z-20 flex gap-4">
-              <div className="pointer-events-auto flex gap-1 rounded-2xl border border-surface-text/10 bg-surface-bg/80 p-1.5 backdrop-blur-xl">
-                <div className="cursor-default rounded-xl bg-shu px-6 py-2.5 text-[10px] font-black uppercase tracking-widest text-on-accent">
-                  Nexus Map
-                </div>
-                <Link
-                  to="/multiverse/catalog/"
-                  className="flex items-center gap-2 rounded-xl px-6 py-2.5 text-[10px] font-black uppercase tracking-widest text-surface-muted transition-colors hover:bg-surface-text/5 hover:text-surface-text"
-                >
-                  <LayoutGrid className="h-3.5 w-3.5" />
-                  {t('labs.multiverse.catalog_btn', 'Catalogue')}
-                </Link>
-              </div>
-            </div>
-
-            {/* Graph View */}
-            <div className="relative flex-1 bg-surface-bg">
-              {isGraphLoading ? (
-                <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-surface-bg">
-                  <Loader2 className="mb-4 h-12 w-12 animate-spin text-warning-ink" />
-                  <p className="text-[10px] font-black uppercase tracking-widest text-surface-muted">
-                    {t('labs.multiverse.sync_nexus', 'Synchronisation du Nexus...')}
+        <div className="space-y-14">
+          <section aria-labelledby="mv-synth">
+            <h2 id="mv-synth" className={sectionTitle}>
+              {t('labs.multiverse.synth_heading', 'Synthétiser un univers')}
+            </h2>
+            {!user ? (
+              <p className={`mt-4 ${prose}`}>
+                <Link to="/auth/login/" className={inlineLink}>
+                  {t('labs.multiverse.login', 'Connectez-vous')}
+                </Link>{' '}
+                {t(
+                  'labs.multiverse.login_end',
+                  'pour synthétiser un univers ; chaque synthèse coûte des Berrix.',
+                )}
+              </p>
+            ) : (
+              <form
+                className="mt-4 max-w-3xl space-y-6"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (name.trim()) synth.mutate();
+                }}
+              >
+                <div role="group" aria-label={t('labs.multiverse.genre', 'Le genre')}>
+                  <p className="text-[15px] font-semibold">
+                    {t('labs.multiverse.genre', 'Le genre')}
                   </p>
-                </div>
-              ) : (
-                <NexusMap
-                  data={mergedData as unknown as GraphData}
-                  loadingNodes={activeSynthesis}
-                  onDropSeed={handleDropSeed}
-                  onNodeClick={handleNodeClick}
-                />
-              )}
-
-              {/* Quick Stats Overlay */}
-              <div className="pointer-events-none absolute bottom-8 left-8 z-20 hidden md:block">
-                <div className="flex gap-4">
-                  <div className="pointer-events-auto min-w-[150px] rounded-xl border border-surface-text/10 bg-surface-bg/80 px-5 py-4 backdrop-blur-xl">
-                    <span className="mb-1 block text-[9px] font-black uppercase tracking-[0.25em] text-surface-muted">
-                      {t('labs.multiverse.graph_entities', 'Entités Graphe')}
-                    </span>
-                    <span className="font-manga text-xl font-black italic text-warning-ink">
-                      {mergedData.nodes.length || 0}
-                    </span>
-                  </div>
-                  <div className="pointer-events-auto min-w-[150px] rounded-xl border border-surface-text/10 bg-surface-bg/80 px-5 py-4 backdrop-blur-xl">
-                    <span className="mb-1 block text-[9px] font-black uppercase tracking-[0.25em] text-surface-muted">
-                      {t('labs.multiverse.semantic_links', 'Liaisons Sémantiques')}
-                    </span>
-                    <span className="font-manga text-xl font-black italic text-surface-text">
-                      {mergedData.links.length || 0}
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Side Detail Panel (Floating Drawer for selected node) */}
-            <AnimatePresence>
-              {selectedNode && selectedNode.type === 'universe' && (
-                <motion.div
-                  initial={{ x: '100%' }}
-                  animate={{ x: 0 }}
-                  exit={{ x: '100%' }}
-                  transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-                  className="absolute right-0 top-0 z-40 flex h-full w-[450px] flex-col border-l border-surface-text/10 bg-surface-card shadow-[-20px_0_50px_rgba(0,0,0,0.8)]"
-                >
-                  <div className="flex items-start justify-between border-b border-surface-text/10 p-10">
-                    <div>
-                      <p className="mb-4 text-[10px] font-black uppercase tracking-[0.25em] text-warning-ink">
-                        {t('labs.multiverse.synthetic_universe', 'UNIVERS SYNTHÉTIQUE')}
-                      </p>
-                      <h2 className="font-manga text-4xl font-black uppercase italic leading-none tracking-tighter text-surface-text">
-                        {selectedNode.name}
-                      </h2>
-                    </div>
-                    <button
-                      onClick={() => setSelectedNode(null)}
-                      className="group relative z-10 rounded-full border border-surface-text/10 bg-transparent p-3 transition-colors hover:border-warning-ink"
-                    >
-                      <X className="h-6 w-6 text-surface-muted transition-colors group-hover:text-surface-text" />
-                    </button>
-                  </div>
-
-                  <div className="custom-scrollbar flex-1 space-y-12 overflow-y-auto p-10">
-                    <section className="space-y-4">
-                      <header className="flex items-center gap-3">
-                        <Maximize2 className="h-4 w-4 text-accent-ink" aria-hidden="true" />
-                        <h3 className={LAB_LABEL}>Cosmologie &amp; Narration</h3>
-                      </header>
-                      <div className="relative overflow-hidden rounded-2xl border border-surface-text/10 bg-surface-bg p-8">
-                        <div className="absolute left-0 top-0 h-full w-1 bg-shu" aria-hidden />
-                        <p className="whitespace-pre-wrap text-sm leading-relaxed text-surface-text/80">
-                          {selectedNode.metadata?.description ||
-                            selectedNode.metadata?.cosmology ||
-                            t(
-                              'labs.multiverse.no_cosmology',
-                              'Aucune description cosmologique disponible pour cet univers.',
-                            )}
-                        </p>
-                      </div>
-                    </section>
-
-                    {selectedNode.metadata?.characters &&
-                      selectedNode.metadata.characters.length > 0 && (
-                        <section className="space-y-6">
-                          <header className="flex items-center gap-3">
-                            <Users className="h-4 w-4 text-accent-ink" aria-hidden="true" />
-                            <h3 className={LAB_LABEL}>
-                              {t('labs.multiverse.nexus_entities', 'Entités du Nexus')}
-                            </h3>
-                          </header>
-                          <div className="grid grid-cols-2 gap-4">
-                            {selectedNode.metadata.characters.map((char, idx) => (
-                              <div
-                                key={idx}
-                                className="flex cursor-default items-center gap-3 rounded-xl border border-surface-text/10 bg-surface-bg p-4 transition-colors hover:border-warning-ink/40"
-                              >
-                                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#FDB913]/15 text-[10px] font-black text-warning-ink">
-                                  {char.charAt(0)}
-                                </div>
-                                <span className="truncate text-xs font-black uppercase text-surface-text/80">
-                                  {char}
-                                </span>
-                              </div>
-                            ))}
-                          </div>
-                        </section>
-                      )}
-
-                    <div className="border-t border-surface-text/10 pt-8">
-                      <button type="button" className={LAB_CTA}>
-                        {t('labs.multiverse.enter_universe', "ENTRER DANS L'UNIVERS")}
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {GENRES.map((g) => (
+                      <button
+                        key={g}
+                        type="button"
+                        className={chip(!customGenre.trim() && genre === g)}
+                        aria-pressed={!customGenre.trim() && genre === g}
+                        onClick={() => {
+                          setGenre(g);
+                          setCustomGenre('');
+                        }}
+                      >
+                        {g}
                       </button>
-                    </div>
+                    ))}
                   </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </main>
-        </div>
+                  <label htmlFor="mv-genre" className="sr-only">
+                    {t('labs.multiverse.genre_custom', 'Un autre genre')}
+                  </label>
+                  <input
+                    id="mv-genre"
+                    aria-label={t('labs.multiverse.genre_custom', 'Un autre genre')}
+                    type="text"
+                    value={customGenre}
+                    onChange={(e) => setCustomGenre(e.target.value)}
+                    placeholder={t(
+                      'labs.multiverse.genre_placeholder',
+                      'ou un autre : mecha, tranche de vie…',
+                    )}
+                    className={`${field} mt-3 max-w-md`}
+                  />
+                </div>
+                <div>
+                  <label htmlFor="mv-name" className="block text-[15px] font-semibold">
+                    {t('labs.multiverse.name', 'Le nom de l’univers')}
+                  </label>
+                  <input
+                    id="mv-name"
+                    aria-label={t('labs.multiverse.name', 'Le nom de l’univers')}
+                    type="text"
+                    required
+                    maxLength={120}
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder={t('labs.multiverse.name_placeholder', 'La Tour de Pluie')}
+                    className={`${field} max-w-md`}
+                  />
+                </div>
+                {synth.isError && (
+                  <p className={prose} role="alert">
+                    {errorText(synth.error?.status, t)}
+                  </p>
+                )}
+                <button
+                  type="submit"
+                  className={primaryButton}
+                  disabled={synth.isPending || !name.trim()}
+                >
+                  {synth.isPending
+                    ? t('labs.multiverse.synthesizing', 'Le modèle écrit…')
+                    : cost != null
+                      ? t('labs.multiverse.synthesize_cost', 'Synthétiser — {{cost}} Bx', { cost })
+                      : t('labs.multiverse.synthesize', 'Synthétiser')}
+                </button>
+              </form>
+            )}
 
-        {/* Guide & Protocole */}
-        <div className="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
-          <h2 className="sr-only">Guide du Multivers</h2>
+            {synth.data?.universe && (
+              <div className="mt-10 border-t-2 border-surface-text pt-8">
+                <p className="mb-6 text-[15px] text-surface-muted">
+                  {t('labs.multiverse.kept', 'Conservé : il est sur la carte et au catalogue.')}
+                </p>
+                <UniverseSheet u={synth.data.universe} />
+              </div>
+            )}
+          </section>
+
+          <section aria-labelledby="mv-map">
+            <h2 id="mv-map" className={sectionTitle}>
+              {t('labs.multiverse.map_heading', 'Ce qui a été conservé')}
+            </h2>
+            {map.isLoading ? (
+              <p className="mt-4 text-[15px] text-surface-muted">
+                {t('labs.multiverse.sync_nexus', 'Lecture du graphe…')}
+              </p>
+            ) : universes.length === 0 ? (
+              <p className={`mt-4 ${prose}`}>
+                {t(
+                  'labs.multiverse.graph_empty',
+                  'Aucun univers conservé pour l’instant. Le premier s’affichera ici, relié à son genre.',
+                )}
+              </p>
+            ) : (
+              <>
+                <p className={`mt-4 ${prose} text-surface-muted`}>
+                  {t(
+                    'labs.multiverse.map_lede',
+                    '{{count}} univers, reliés à leur genre. Cliquez sur un nœud pour lire sa fiche.',
+                    {
+                      count: universes.length,
+                    },
+                  )}
+                </p>
+                <div className="mt-4">
+                  <NexusMap data={map.data ?? { nodes: [], links: [] }} onNodeClick={setSelected} />
+                </div>
+                {selected && selected.type === 'universe' && (
+                  <dl className={`mt-6 ${register}`}>
+                    <div className={`${row} sm:grid sm:grid-cols-[14rem_minmax(0,1fr)] sm:gap-6`}>
+                      <dt className="font-semibold">{selected.name}</dt>
+                      <dd className="text-surface-muted">
+                        {selected.metadata?.description ||
+                          selected.metadata?.cosmology ||
+                          t(
+                            'labs.multiverse.no_cosmology',
+                            'Aucune description conservée pour cet univers.',
+                          )}
+                        {selected.metadata?.characters &&
+                          selected.metadata.characters.length > 0 && (
+                            <span className="mt-1 block">
+                              {t('labs.multiverse.characters', 'Personnages')} :{' '}
+                              {selected.metadata.characters.join(', ')}
+                            </span>
+                          )}
+                      </dd>
+                    </div>
+                  </dl>
+                )}
+              </>
+            )}
+            <p className="mt-6 text-[15px]">
+              <Link to="/multiverse/catalog/" className={inlineLink}>
+                {t('labs.multiverse.catalog_btn', 'Le catalogue')}
+              </Link>
+            </p>
+          </section>
+
           <LabGuide
             steps={[
               {
-                title: 'Explore la carte',
-                body: 'Chaque bulle de la Nexus Map est un genre ou un univers. Clique sur un univers pour lire sa cosmologie et découvrir ses personnages.',
+                title: t('labs.multiverse.guide_creation_title', 'Un genre, un nom'),
+                body: t(
+                  'labs.multiverse.guide_creation_desc',
+                  'Choisissez un genre, donnez un nom. Le modèle écrit la fiche entière en une fois ; s’il ne répond pas, rien n’est débité.',
+                ),
               },
               {
-                title: 'Sème un genre',
-                body: 'Glisse une graine de genre depuis la boîte Genesis directement sur la carte : un nouvel univers est synthétisé en quelques secondes.',
+                title: t('labs.multiverse.guide_map_title', 'La carte'),
+                body: t(
+                  'labs.multiverse.guide_map_desc',
+                  'Chaque univers conservé est un nœud relié à son genre. Cliquez-en un pour lire sa fiche.',
+                ),
               },
               {
-                title: 'Parcours le catalogue',
-                body: 'Tous les univers créés sont conservés. Bascule sur la vue Catalogue pour les parcourir sous forme de liste.',
+                title: t('labs.multiverse.guide_catalog_title', 'Le catalogue'),
+                body: t(
+                  'labs.multiverse.guide_catalog_desc',
+                  'Tous les univers conservés, à chercher, filtrer par genre et exporter en fiche PDF.',
+                ),
               },
             ]}
-            note="La synthèse d'univers génère un lore cohérent (cosmologie, personnages) via LLM et le persiste dans le graphe Neo4j. La Nexus Map affiche ce graphe — nœuds et liaisons sémantiques — et se resynchronise après chaque génération."
+            note={t(
+              'labs.multiverse.guide_footer_1',
+              'Ce que vous lisez est exactement ce que le modèle a rendu et ce qui est conservé en base : rien n’est ajouté après coup.',
+            )}
           />
         </div>
-      </AnimatedPage>
+      </div>
     </div>
   );
 };

@@ -1,118 +1,87 @@
-import React, { useRef, useCallback, useMemo, useState, useEffect, Suspense } from 'react';
+import React, { useRef, useCallback } from 'react';
+import ForceGraph2D, { type NodeObject } from '../../../../components/LazyForceGraph2D';
+import { useThemeInk } from '../../../../hooks/useThemeInk';
 
-import { GraphNode, GraphData } from '../../../../types';
+/**
+ * La carte des univers conservés : un nœud par genre, un par univers, une
+ * arête univers → genre. Les couleurs sont les encres du thème résolues sur
+ * canvas (`useThemeInk`), pas des hex ; les libellés se lisent sur `name`,
+ * la clé que le présentateur émet — l'ancienne carte lisait
+ * `properties.name` et affichait « Unknown Universe » pour tout.
+ */
 
-import ForceGraph2D from '../../../../components/LazyForceGraph2D';
-
-interface NexusMapProps {
-  data: GraphData;
-  loadingNodes: Array<{ id: string }>;
-  onDropSeed: (seed: string, x: number, y: number) => void;
-  onNodeClick: (node: GraphNode) => void;
+export interface MapNode {
+  id: string;
+  name: string;
+  type: 'genre' | 'universe';
+  val?: number;
+  metadata?: {
+    description?: string;
+    cosmology?: string;
+    characters?: string[];
+  };
+  x?: number;
+  y?: number;
 }
 
-export const NexusMap: React.FC<NexusMapProps> = ({
-  data,
-  loadingNodes,
-  onDropSeed,
-  onNodeClick,
-}) => {
-  const fgRef = useRef<{
-    screen2GraphCoords: (x: number, y: number) => { x: number; y: number };
-  } | null>(null);
-  const [, setFrame] = useState(0);
+export interface MapLink {
+  source: string | MapNode;
+  target: string | MapNode;
+}
 
-  // Performance: Use a Set for O(1) lookups in the render loop
-  const loadingNodesSet = useMemo(() => new Set(loadingNodes.map((n) => n.id)), [loadingNodes]);
+export interface MapData {
+  nodes: MapNode[];
+  links: MapLink[];
+}
 
-  // Animation: Force redraws when there are loading nodes to prevent the pulse from stalling
-  useEffect(() => {
-    let animId: number;
-    if (loadingNodes.length > 0) {
-      const step = () => {
-        setFrame((f) => f + 1);
-        animId = requestAnimationFrame(step);
-      };
-      animId = requestAnimationFrame(step);
-    }
-    return () => cancelAnimationFrame(animId);
-  }, [loadingNodes.length]);
+interface NexusMapProps {
+  data: MapData;
+  onNodeClick: (node: MapNode) => void;
+  height?: number;
+}
 
-  const handleDrop = useCallback(
-    (e: React.DragEvent) => {
-      e.preventDefault();
-      const seed = e.dataTransfer.getData('seed');
-      if (!fgRef.current || !seed) return;
+export const NexusMap: React.FC<NexusMapProps> = ({ data, onNodeClick, height = 420 }) => {
+  const frame = useRef<HTMLDivElement>(null);
+  const ink = useThemeInk(frame);
 
-      // Transform client coordinates to graph coordinates
-      const { x, y } = fgRef.current.screen2GraphCoords(e.clientX, e.clientY);
-      onDropSeed(seed, x, y);
+  const paint = useCallback(
+    (node: MapNode, ctx: CanvasRenderingContext2D, globalScale: number) => {
+      if (node.x === undefined || node.y === undefined) return;
+      const isGenre = node.type === 'genre';
+      const radius = isGenre ? 7 : 5;
+      ctx.beginPath();
+      ctx.arc(node.x, node.y, radius, 0, 2 * Math.PI, false);
+      ctx.fillStyle = isGenre ? ink.accentInk : ink.warningInk;
+      ctx.fill();
+      const fontSize = 12 / globalScale;
+      ctx.font = `${isGenre ? 700 : 500} ${fontSize}px Inter, system-ui, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      ctx.fillStyle = ink.text;
+      ctx.fillText(node.name, node.x, node.y + radius + 3 / globalScale);
     },
-    [onDropSeed],
+    [ink],
   );
 
   return (
     <div
-      className="w-full h-full relative bg-surface-bg"
-      role="button"
-      tabIndex={0}
-      aria-label="Zone de dépôt de la carte du nexus multivers"
-      onDragOver={(e) => e.preventDefault()}
-      onDrop={handleDrop}
+      ref={frame}
+      className="w-full overflow-hidden border-[3px] border-double border-surface-text bg-surface-card"
+      style={{ height }}
+      data-testid="nexus-map"
     >
-      <Suspense
-        fallback={
-          <div className="flex items-center justify-center h-full text-sm text-surface-muted">
-            Loading graph...
-          </div>
+      <ForceGraph2D
+        graphData={data}
+        height={height}
+        nodeLabel="name"
+        nodeRelSize={6}
+        linkColor={() => ink.a('text', 0.35)}
+        backgroundColor="rgba(0,0,0,0)"
+        onNodeClick={(node: NodeObject) => onNodeClick(node as unknown as MapNode)}
+        nodeCanvasObject={(node: NodeObject, ctx: CanvasRenderingContext2D, scale: number) =>
+          paint(node as unknown as MapNode, ctx, scale)
         }
-      >
-        <ForceGraph2D
-          ref={fgRef}
-          graphData={data}
-          nodeLabel="name"
-          onNodeClick={onNodeClick}
-          nodeRelSize={6}
-          nodeCanvasObject={(
-            node: GraphNode,
-            ctx: CanvasRenderingContext2D,
-            globalScale: number,
-          ) => {
-            // Schema mismatch fix
-            const label =
-              (node.properties?.name as string) ||
-              (node.properties?.label as string) ||
-              'Unknown Universe';
-            const fontSize = 12 / globalScale;
-            ctx.font = `${fontSize}px Inter, sans-serif`;
-
-            const isLoading = loadingNodesSet.has(node.id);
-
-            if (isLoading && node.x !== undefined && node.y !== undefined) {
-              // Outer Pulsing Aura (Separate Path)
-              const pulse = (Math.sin(Date.now() / 150) + 1) / 2; // 0 to 1
-              ctx.beginPath();
-              ctx.arc(node.x, node.y, 8 + pulse * 4, 0, 2 * Math.PI, false);
-              ctx.fillStyle = `rgba(239, 68, 68, ${0.3 + pulse * 0.3})`;
-              ctx.fill();
-            }
-
-            // Core node (Separate Path)
-            if (node.x !== undefined && node.y !== undefined) {
-              ctx.beginPath();
-              ctx.arc(node.x, node.y, 5, 0, 2 * Math.PI, false);
-              ctx.fillStyle = node.labels?.includes('Genre') ? '#10b981' : '#06b6d4';
-              ctx.fill();
-
-              // Label positioning scale-independent
-              ctx.textAlign = 'center';
-              ctx.textBaseline = 'middle';
-              ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
-              ctx.fillText(label, node.x, node.y + 12 / globalScale);
-            }
-          }}
-        />
-      </Suspense>
+      />
     </div>
   );
 };

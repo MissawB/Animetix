@@ -198,41 +198,55 @@ PAGE_CONTENT: dict[str, list[Recipe]] = {
         },
     ],
     "/lab/": [
-        {"paragraphs": ["lab_hub.footer_1", "lab_hub.footer_2"]},
+        {"paragraphs": ["lab_hub.intro"]},
         {
+            "heading": "lab_hub.creation.heading",
+            "paragraphs": ["lab_hub.creation.lede"],
+        },
+        {
+            "heading": "lab_hub.research.heading",
+            "paragraphs": ["lab_hub.research.lede"],
+        },
+        {
+            "heading": "lab_hub.cognition.heading",
+            "paragraphs": ["lab_hub.cognition.lede"],
+        },
+        {
+            # Les 27 labs, dans l'ordre de la page (labHubData.ts, même source).
             "items": [
                 [f"lab_hub.labs.{labo}.title", f"lab_hub.labs.{labo}.desc"]
                 for labo in (
-                    "swarm",
-                    "tot",
-                    "cove",
-                    "quantum",
-                    "liquid",
-                    "latent",
-                    "plasticity",
-                    "multiverse",
-                    "graph-map",
-                    "debate",
-                    "audio",
                     "manga",
+                    "video",
+                    "spatial",
+                    "cinematic",
+                    "visual-nexus",
+                    "video-rag",
                     "manga-voice",
+                    "audio",
                     "voice-lab",
                     "speech-to-speech",
                     "soundscape",
                     "seiyuu",
-                    "video",
-                    "video-rag",
-                    "visual-nexus",
-                    "spatial",
-                    "cinematic",
+                    "quantum",
+                    "swarm",
+                    "plasticity",
+                    "multiverse",
                     "compiler",
-                    "strategy",
-                    "simulator",
-                    "memory",
+                    "liquid",
+                    "diagnostics",
+                    "tot",
+                    "cove",
                     "archetype",
+                    "latent",
+                    "graph-map",
+                    "simulator",
+                    "debate",
+                    "strategy",
                 )
             ]
         },
+        {"paragraphs": ["lab_hub.note"]},
     ],
     "/akinetix/": [
         {"paragraphs": ["games.akinetix.lobby.subtitle"]},
@@ -273,6 +287,16 @@ PAGE_CONTENT: dict[str, list[Recipe]] = {
                     "words",
                     "desc",
                 )
+            ]
+        },
+    ],
+    "/social/nexus/": [
+        {"paragraphs": ["social.aura.title", "social.aura.intro"]},
+        {
+            "items": [
+                ["social.aura.tally.heading", "social.aura.tally.note"],
+                ["social.aura.settings.heading", "social.aura.settings.lede"],
+                ["social.aura.signals.heading", "social.aura.signals.none"],
             ]
         },
     ],
@@ -349,27 +373,6 @@ PAGE_CONTENT: dict[str, list[Recipe]] = {
                 "social.transparency.removed.benchmarks",
                 "social.transparency.removed.ethics",
             ],
-        },
-    ],
-    "/social/neuro-memory/": [
-        {"paragraphs": ["social.neuro.subtitle", "social.neuro.trust_desc"]},
-        {
-            "heading": "social.neuro.guide_what_title",
-            "paragraphs": ["social.neuro.guide_what_desc"],
-        },
-        {
-            "heading": "social.neuro.guide_engrams_title",
-            "paragraphs": ["social.neuro.guide_engrams_desc"],
-        },
-        {
-            "heading": "social.neuro.guide_reset_title",
-            "paragraphs": ["social.neuro.guide_reset_desc"],
-        },
-        {
-            "paragraphs": [
-                "social.neuro.warning_line1",
-                "social.neuro.warning_line2",
-            ]
         },
     ],
     "/akinetix-expert/": [

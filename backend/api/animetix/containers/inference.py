@@ -3,6 +3,7 @@ import sys
 
 from core.utils.gemini_models import GEMINI_FLASH
 from core.utils.inference_config import (
+    gemini_configured,
     local_inference_enabled,
     validate_inference_config,
 )
@@ -48,22 +49,28 @@ def build_inference_chain(
     brain_api,
     google_genai,
     local_guardrail,
+    gemini_enabled: bool = True,
 ):
     """Order the fallback chain for the host we are actually running on.
+
+    `gemini_enabled` (2026-09-13) : sans clé Gemini configurée, l'adaptateur
+    Google est absent de la chaîne — voir `gemini_configured`. Hors hôte la
+    chaîne se réduit alors au brain.
 
     In the web container the three local adapters cannot work -- there is no
     Ollama on localhost, and loading transformers weights OOM-kills the 4 GiB
     instance -- yet they sit AHEAD of the managed Brain API, so the process died
     before ever reaching a backend that works. Off-host, the chain is remote-only.
     """
+    last_resort = [google_genai] if gemini_enabled else []
     if not local_enabled:
-        return [brain_api, google_genai]
+        return [brain_api, *last_resort]
     return [
         unified,  # 1. Local Ollama (FREE)
         compact_reasoning,  # 2. Compact Reasoning Core (3B optimized)
         local_text,  # 3. Local Transformers (FREE fallback)
         brain_api,  # 4. Central Brain API (MANAGED)
-        google_genai,  # 5. External Gemini (LAST RESORT)
+        *last_resort,  # 5. External Gemini (LAST RESORT, only with a key)
         local_guardrail,
     ]
 
@@ -191,6 +198,7 @@ class InferenceContainer(containers.DeclarativeContainer):
                 brain_api=brain_api_adapter,
                 google_genai=google_genai_adapter,
                 local_guardrail=local_guardrail_adapter,
+                gemini_enabled=gemini_configured(os.getenv("GEMINI_API_KEY")),
             )
         ),
         obs_service=infrastructure.obs_service,

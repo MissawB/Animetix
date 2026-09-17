@@ -43,6 +43,9 @@ export const ALIASES: Record<string, string> = {
   '/lab/tot/': '/lab/tree-of-thoughts/',
   '/social/archetype-nexus/': '/social/nexus/',
   '/power-station/': '/pricing/',
+  '/search/expert-nexus/': '/search/',
+  '/lab/forge-hub/': '/lab/',
+  '/lab/cognition-hub/': '/lab/',
 };
 
 export const resolvePageMetadata = (

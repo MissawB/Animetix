@@ -53,7 +53,7 @@ const CompilerLabPage: React.FC = () => {
         accent="JIT"
         lede={t(
           'labs.compiler.subtitle',
-          'Optimisation temps réel du microcode sémantique via compilation JIT SOTA 2035.',
+          'Trois calculs de similarité compilés à la volée en code machine, puis chronométrés contre Python.',
         )}
       />
 
@@ -104,11 +104,11 @@ const CompilerLabPage: React.FC = () => {
               )}
             </p>
             <ul className="mt-5 space-y-3">
-              <li className="flex items-center gap-3 text-[10px] font-black uppercase tracking-widest text-surface-muted">
+              <li className="flex items-center gap-3 text-[13px] text-surface-muted">
                 <span className="h-1.5 w-1.5 flex-none rounded-full bg-shu" aria-hidden />
                 Vectorisation AVX-512
               </li>
-              <li className="flex items-center gap-3 text-[10px] font-black uppercase tracking-widest text-surface-muted">
+              <li className="flex items-center gap-3 text-[13px] text-surface-muted">
                 <span className="h-1.5 w-1.5 flex-none rounded-full bg-shu" aria-hidden />
                 Injection de microcode basse latence
               </li>
@@ -126,7 +126,7 @@ const CompilerLabPage: React.FC = () => {
                   aria-label="Microcode source en C"
                   value={cCode}
                   onChange={(e) => setCCode(e.target.value)}
-                  className="h-full w-full resize-none rounded-xl border border-surface-text/10 bg-surface-bg p-6 font-mono text-sm text-warning-ink outline-none transition-colors focus:border-warning-ink custom-scrollbar"
+                  className="h-full w-full resize-none border-t-2 border-surface-text pt-4 font-mono text-sm text-warning-ink outline-none transition-colors focus:border-warning-ink custom-scrollbar"
                 />
               </div>
             </LabPanel>
@@ -154,14 +154,14 @@ const CompilerLabPage: React.FC = () => {
                       {compilerResult.message}
                     </div>
 
-                    <div className="space-y-3 rounded-xl border border-surface-text/10 bg-surface-bg p-6">
+                    <div className="space-y-3 border-t-2 border-surface-text pt-4">
                       <p className={LAB_LABEL}>Banc de performance</p>
                       <p className="font-mono text-sm leading-relaxed text-surface-text/80">
                         {compilerResult.test_output}
                       </p>
                     </div>
 
-                    <div className="rounded-xl border border-surface-text/10 bg-surface-bg p-6">
+                    <div className="border-t-2 border-surface-text pt-4">
                       <span className={`${LAB_LABEL} mb-3 block`}>Signature runtime</span>
                       <code className="block break-all font-mono text-xs text-warning-ink">
                         {compilerResult.c_code_generated || 'NO_SIGNATURE_GENERATED'}

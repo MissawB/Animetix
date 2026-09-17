@@ -666,98 +666,6 @@
     "rights": "All rights reserved.",
     "tagline": "The ultimate playground for anime & manga fans — AI-powered quizzes, deduction and creation."
   },
-  "forge_hub": {
-    "categories": {
-      "audio": {
-        "desc": "Clone voices and compose soundscapes",
-        "sub": "Voice & sound",
-        "title": "Audio"
-      },
-      "experimental": {
-        "desc": "Advanced AI research modules",
-        "sub": "Experimental",
-        "title": "Lab"
-      },
-      "narrative": {
-        "desc": "Invent stories and blend universes",
-        "sub": "Stories & scenarios",
-        "title": "Narrative"
-      },
-      "visual": {
-        "desc": "Generate manga pages and videos",
-        "sub": "Images & video",
-        "title": "Visual"
-      }
-    },
-    "description": "Pick a category to open its AI creation studios",
-    "labs": {
-      "audio": {
-        "desc": "Voice cloning and synthesis.",
-        "title": "Audio Lab"
-      },
-      "cinematic": {
-        "desc": "3D of animated scenes.",
-        "title": "Cinematic Reconstruction"
-      },
-      "cognition": {
-        "desc": "Cognitive introspection and latent spaces.",
-        "title": "Insight Labs"
-      },
-      "forge": {
-        "desc": "Merge universes and scenarios.",
-        "title": "Reality Forge"
-      },
-      "manga": {
-        "desc": "AI Manga rendering.",
-        "title": "Manga Lab"
-      },
-      "manga-voice": {
-        "desc": "AI dubbing and voice cloning.",
-        "title": "Manga Voice"
-      },
-      "seiyuu": {
-        "desc": "Japanese voice actor catalogue.",
-        "title": "Seiyuu Discovery"
-      },
-      "singularity": {
-        "desc": "Access to Omega research modules.",
-        "title": "Research Labs"
-      },
-      "soundscape": {
-        "desc": "Soundscape generation.",
-        "title": "Soundscape Lab"
-      },
-      "spatial": {
-        "desc": "3D reconstruction and Gaussian Splatting.",
-        "title": "Spatial Lab"
-      },
-      "speech-to-speech": {
-        "desc": "Real-time voice transformation.",
-        "title": "Speech-to-Speech"
-      },
-      "video": {
-        "desc": "Video analysis and indexing.",
-        "title": "Video Lab"
-      },
-      "video-rag": {
-        "desc": "Retrieval-augmented search over video.",
-        "title": "Video RAG"
-      },
-      "visual-nexus": {
-        "desc": "Visual embedding exploration.",
-        "title": "Visual Nexus"
-      },
-      "voice-lab": {
-        "desc": "Speech synthesis and fine prosody.",
-        "title": "Voice Lab"
-      },
-      "vsbattle": {
-        "desc": "Trans-dimensional duels refereed by AI.",
-        "title": "Arena Ultimatum"
-      }
-    },
-    "title": "Creative Labs"
-  },
   "errors": {
     "back": "Back",
     "forbidden_desc": "This dimension is reserved for Nexus administrators. Your account doesn't have the required permissions.",
@@ -774,50 +682,52 @@
   },
   "games": {
     "akinetix": {
-      "ai_confidence": "AI confidence",
-      "ai_decided": "The AI has decided:",
-      "ai_wrong": "NO, THE AI GOT IT WRONG",
-      "anomaly": "Anomaly Detected",
-      "confirm_victory": "CONFIRM VICTORY",
-      "dont_know": "I don't know",
-      "game_over": "Analysis complete: Is it a {{guess}}?",
-      "history": "Transmission History",
-      "its_right": "THAT'S IT!",
-      "journal": "Analysis Log",
-      "lobby": {
-        "diff_easy": "Easy",
-        "diff_easy_sub": "Very well-known",
-        "diff_hard": "Hard",
-        "diff_hard_sub": "Connoisseurs",
-        "diff_impossible": "Impossible",
-        "diff_impossible_sub": "Obscure gems",
-        "diff_normal": "Normal",
-        "diff_normal_sub": "Mainstream",
-        "kicker": "Mind reading",
-        "launch": "Start the game",
-        "mode_animinator_desc": "The genie has a work in mind: ask it questions freely to unmask it.",
-        "mode_animinator_sub": "You interrogate the genie",
-        "mode_classic_desc": "The AI asks you questions (yes / no / probably…) and tries to guess what you're thinking of.",
-        "mode_classic_label": "Akinetix Classic",
-        "mode_classic_sub": "The AI guesses",
-        "mode_quiz_who_desc": "A board of portraits, a hidden secret: ask questions to eliminate faces and unmask the right one.",
-        "mode_quiz_who_label": "Guess Who?",
-        "mode_quiz_who_sub": "Elimination board",
-        "step_difficulty": "Difficulty",
-        "step_mode": "Game mode",
-        "step_universe": "Universe",
-        "subtitle": "Pick your mode and your universe, then let the magic happen.",
-        "universe_anime_sub": "Animated series",
-        "universe_characters": "Characters",
-        "universe_characters_sub": "Heroes & figures",
-        "universe_manga_sub": "Print works"
-      },
-      "not_started": "The analysis has not started yet",
+      "failed_title": "The game could not start.",
+      "restart": "Start over",
+      "verdict_title": "The AI decides.",
+      "question_num": "Question {{num}}",
+      "closing_in": "The AI is closing in",
+      "who_really": "Who did you really have in mind?",
+      "ruled_out": "Ruled out:",
+      "guesses_left": "{{count}} guess left",
+      "guesses_left_other": "{{count}} guesses left",
+      "yes": "Yes",
+      "no": "No",
       "probably": "Probably",
       "probably_not": "Probably not",
-      "question_num": "Question #{{num}}",
-      "reset_core": "Reset the Core",
-      "restart": "Start a new game",
+      "dont_know": "I don’t know",
+      "target_aria": "The exact title or name",
+      "target_placeholder": "The exact title or name…",
+      "confirm_victory": "Noted",
+      "its_right": "That’s it",
+      "ai_wrong": "No, the AI is wrong",
+      "register": "What you answered",
+      "nothing_yet": "Nothing yet.",
+      "restart_game": "Start a new game",
+      "lobby": {
+        "mode_classic_label": "The AI guesses",
+        "mode_classic_desc": "Think of a work or a character; the AI asks its questions and decides.",
+        "mode_animinator_sub": "You question the genie",
+        "mode_animinator_desc": "The genie has a work in mind: ask your questions freely to unmask it.",
+        "mode_quiz_who_label": "Guess who?",
+        "mode_quiz_who_desc": "A board of portraits, one secret: rule out faces until the right one.",
+        "universe_characters": "Characters",
+        "diff_easy": "Easy",
+        "diff_easy_sub": "the very famous",
+        "diff_normal": "Normal",
+        "diff_normal_sub": "mainstream",
+        "diff_hard": "Hard",
+        "diff_hard_sub": "for connoisseurs",
+        "diff_impossible": "Impossible",
+        "diff_impossible_sub": "obscure gems",
+        "title": "Akinetix.",
+        "subtitle": "Think of a work or a character. The AI asks its questions and guesses it — or you question the genie yourself.",
+        "step_mode": "The mode",
+        "step_universe": "The universe",
+        "step_difficulty": "The difficulty",
+        "launch": "Start the game",
+        "summary": "{{mode}}, {{universe}}, {{difficulty}}."
+      },
       "rl": {
         "computing": "Computing the optimal trajectory...",
         "deploy": "DEPLOY THE AGENT",
@@ -838,12 +748,7 @@
         "training": "Training",
         "training_desc": "Every answer you give refines the neural weights of the RL (Reinforcement Learning) agent.",
         "verdict": "AI VERDICT"
-      },
-      "tagline": "Can the AI read your mind?",
-      "target_aria": "Exact character name",
-      "target_placeholder": "Exact character name...",
-      "title": "Akinetix: The Seer",
-      "who_really": "Who were you really thinking of?"
+      }
     },
     "animinator": {
       "analyzing": "Analyzing the request...",
@@ -2006,124 +1911,137 @@
     "world_boss_desc": "Join the global community to take down the legendary Titan."
   },
   "lab_hub": {
-    "catalog_link": "Catalog →",
-    "footer_1": "Research Labs bundle experimental features of Animetix: generative and cognitive AI tools applied to the anime & manga universe.",
-    "footer_2": "Lore generation, dubbing and voice synthesis, video analysis, 3D reconstruction, reasoning engines — each module is an actively evolving research prototype.",
+    "title": "The labs.",
+    "intro": "Around thirty AI workshops, right in the browser. Each card says what the lab does; when an engine is missing, it says so too.",
+    "research": {
+      "heading": "Research",
+      "lede": "Engines to watch at work, settings in hand."
+    },
+    "creation": {
+      "heading": "Creation",
+      "lede": "Engines that transform what you bring: a page, a picture, a voice, a clip."
+    },
+    "cognition": {
+      "heading": "Cognition",
+      "lede": "What the site understands about you and the works, and how it shows it."
+    },
+    "shelf_image": "Image",
+    "shelf_sound": "Sound",
+    "state_soon": "soon",
+    "state_unavailable": "Unavailable",
+    "catalog_link": "The catalogue of universes",
+    "note": "When an engine runs for you, the try costs Berrix; the prices are on their page.",
+    "note_link": "Berrix",
     "labs": {
-      "archetype": {
-        "desc": "Visualize convergence of your traits and your latent space.",
-        "title": "Archetype Nexus"
-      },
-      "audio": {
-        "desc": "High-fidelity voice cloning and soundscape synthesis.",
-        "title": "Audio Lab"
-      },
-      "cinematic": {
-        "desc": "Generation of cinematic sequences from narratives.",
-        "title": "Cinematic Reconstruction"
-      },
-      "compiler": {
-        "desc": "Real-time generation and injection of AI-optimized C microcode.",
-        "title": "JIT Optimizer"
-      },
-      "cove": {
-        "desc": "Hallucination reduction via Chain-of-Verification protocol.",
-        "title": "CoVe Oracle"
-      },
-      "debate": {
-        "desc": "Semantic confrontations between agents based on Knowledge Graph.",
-        "title": "AI Debate Arena"
-      },
-      "diagnostics": {
-        "desc": "Entropy analysis and cognitive confidence mapping of networks.",
-        "title": "Neural Diagnostics"
-      },
-      "graph-map": {
-        "desc": "Visualization of knowledge clusters detected by Leiden algorithm.",
-        "title": "Lore World Map"
-      },
-      "latent": {
-        "desc": "Geometric exploration of high-dimensional vector representations.",
-        "title": "Latent Space"
-      },
-      "liquid": {
-        "desc": "Adaptive processing of continuous flows via neural differential equations.",
-        "title": "Liquid Neural Networks"
-      },
-      "manga": {
-        "desc": "AI Manga rendering and dynamic board generation.",
-        "title": "Manga Lab"
-      },
-      "manga-voice": {
-        "desc": "Zero-shot AI dubbing and voice cloning for your characters.",
-        "title": "Manga Voice"
-      },
-      "memory": {
-        "desc": "Manage semantic footprint and preference vectors.",
-        "title": "Neuro-Memory"
-      },
-      "multiverse": {
-        "desc": "Autonomous generation of self-consistent lore segments (ADMS).",
-        "title": "Multiverse Genesis"
-      },
-      "plasticity": {
-        "desc": "Dynamic evolution of semantic links via bio-inspired simulation.",
-        "title": "Synaptic Plasticity"
-      },
       "quantum": {
-        "desc": "Preference modeling via state superposition and SAT collapse.",
-        "title": "Quantum Cognition"
-      },
-      "seiyuu": {
-        "desc": "Identify iconic voices and access the Japanese voice actors catalog.",
-        "title": "Seiyuu Discovery"
-      },
-      "simulator": {
-        "desc": "Explore alternative timelines and conversational regret.",
-        "title": "Timeline Sim"
-      },
-      "soundscape": {
-        "desc": "Procedural generation of immersive and spatialized soundscapes.",
-        "title": "Soundscape Lab"
-      },
-      "spatial": {
-        "desc": "3D reconstruction and Gaussian Splatting from 2D sources.",
-        "title": "Spatial Lab"
-      },
-      "speech-to-speech": {
-        "desc": "Real-time voice translation preserving emotion and original timbre.",
-        "title": "Speech-to-Speech"
-      },
-      "strategy": {
-        "desc": "CFR simulation interface for decision tree optimization.",
-        "title": "Strategy Lab"
+        "title": "Quantum Cognition",
+        "desc": "Pick a theme: the engine estimates, as a percentage, your odds of liking it, then rules yes or no."
       },
       "swarm": {
-        "desc": "Decentralized lore validation via multi-agent AI consensus.",
-        "title": "Swarm Intelligence"
+        "title": "Swarm Intelligence",
+        "desc": "Submit a lore fact: several specialists judge it, and a router decides who has authority."
+      },
+      "plasticity": {
+        "title": "Synaptic Plasticity",
+        "desc": "A weight matrix links the concepts of your profile; fire impulses and watch the links strengthen."
+      },
+      "multiverse": {
+        "title": "The multiverse",
+        "desc": "A genre, a name: the model writes a brand-new anime universe and keeps it. The catalogue keeps everything."
+      },
+      "compiler": {
+        "title": "JIT Optimizer",
+        "desc": "Three similarity computations compiled to machine code on the fly, then timed against Python."
+      },
+      "liquid": {
+        "title": "Liquid Neural Networks",
+        "desc": "A continuous-time network solves its states by differential equation; set the step and watch the activations ripple."
+      },
+      "diagnostics": {
+        "title": "Neural Diagnostics",
+        "desc": "The model's hesitation, token by token: the entropy and trajectory of its predictions during inference."
       },
       "tot": {
-        "desc": "Visualize multi-branch reasoning (MCTS) of the AI in real time.",
-        "title": "Tree of Thoughts"
+        "title": "Tree of Thoughts",
+        "desc": "The model's reasoning as a tree: each branch is a lead, explored or dropped, visible live."
+      },
+      "cove": {
+        "title": "CoVe Oracle",
+        "desc": "Ask a lore question: the oracle drafts, cross-examines itself fact by fact, then rewrites a corrected answer."
+      },
+      "manga": {
+        "title": "Manga Lab",
+        "desc": "Import a page: the lab cleans the bubbles or translates the text inside the panels, without touching the art."
       },
       "video": {
-        "desc": "Intelligent video analysis and indexing by computer vision.",
-        "title": "Video Lab"
+        "title": "Video Lab",
+        "desc": "Upload a sequence: it is redrawn in the style of a major studio, frame by frame."
       },
-      "video-rag": {
-        "desc": "Retrieval-augmented search directly on video streams.",
-        "title": "Video RAG"
+      "spatial": {
+        "title": "Spatial Lab",
+        "desc": "Upload a picture: the lab derives a depth map, then a 3D object to handle in the browser."
+      },
+      "cinematic": {
+        "title": "Cinematic Reconstruction",
+        "desc": "A 2D video sampled, then rebuilt as 3D point clouds, frame by frame."
       },
       "visual-nexus": {
-        "desc": "Interconnection of vision models for holistic understanding.",
-        "title": "Visual Nexus"
+        "title": "Visual Nexus",
+        "desc": "Describe a scene in your own words to find the exact moment in the indexed videos."
+      },
+      "video-rag": {
+        "title": "Video RAG",
+        "desc": "Describe a moment in your own words to find it in the indexed videos, by similarity."
+      },
+      "manga-voice": {
+        "title": "Manga Voice",
+        "desc": "Pick a voice actor or upload a sample, write the line: the voice speaks it."
+      },
+      "audio": {
+        "title": "Audio Lab",
+        "desc": "Clone a voice from a short sample and have it say your text."
       },
       "voice-lab": {
-        "desc": "Advanced voice synthesis and fine prosodic parameter modulation.",
-        "title": "Voice Lab"
+        "title": "Voice Lab",
+        "desc": "A reference voice, a text: the engine speaks it with that timbre, pitch adjustable."
+      },
+      "speech-to-speech": {
+        "title": "Speech-to-Speech",
+        "desc": "Talk into the mic: the AI answers in audio and text, with a seiyuu's timbre if you pick one."
+      },
+      "soundscape": {
+        "title": "Soundscape Lab",
+        "desc": "Upload a silent clip: the lab infers a soundscape and generates it."
+      },
+      "seiyuu": {
+        "title": "Seiyuu Discovery",
+        "desc": "The catalogue of voices, one sample per profile; add one from a YouTube video."
+      },
+      "archetype": {
+        "title": "Your aura",
+        "desc": "What the site keeps about you: a word count that tints the cards, and your hand on it."
+      },
+      "latent": {
+        "title": "Latent Space",
+        "desc": "Each dot is a work; two close dots look alike, according to the model. Rotate, zoom, click."
+      },
+      "graph-map": {
+        "title": "Lore World Map",
+        "desc": "Works that resemble each other form territories; open one to see who lives there."
+      },
+      "simulator": {
+        "title": "Timeline Sim",
+        "desc": "Describe an alternative decision: the simulator projects the matching timeline and puts a number on the regret."
+      },
+      "debate": {
+        "title": "AI Debate Arena",
+        "desc": "A thesis, an antithesis, a judge: three agents debate a question about a work."
+      },
+      "strategy": {
+        "title": "Strategy Lab",
+        "desc": "Like Akinator: the AI replays thousands of games against itself to find the best question."
       }
-    },
-    "subtitle": "Explore the border between generative AI and pure cognition."
+    }
   },
   "labs": {
     "ai_debate_arena": {
@@ -2226,24 +2144,6 @@
       "waiting_engine_desc": "Load a video sequence to start the DCS.",
       "waiting_engine_title": "Engine Awaiting"
     },
-    "cognition": {
-      "archetype_desc": "The AI's picture of your taste: the style that fits you and how it evolves.",
-      "counterfactual_desc": "Explore possible worlds of your interactions and calculate the minimum counterfactual regret.",
-      "debate_desc": "Two AIs argue about your anime — watch the duel unfold.",
-      "graph-map_desc": "A map of anime universes, grouped by themes and connections.",
-      "guide_footer_1": "The Cognition Hub unifies identity and decision vectors.",
-      "guide_footer_2": "Data processed here helps refine neuro-symbolic recommendation models without compromising digital privacy boundaries.",
-      "hero_title": "The seven synapses of your AI profile. Click one to open it.",
-      "high_dim_projection": "High-Dim Projection",
-      "imprint_desc": "Manage the semantic footprint you leave on the AI and audit your preference vectors in real time.",
-      "latent_desc": "A map where similar works sit close together — wander it to discover new ones.",
-      "memory_desc": "See and manage what the AI remembers about you, and erase what you want.",
-      "psycho_desc": "Highlight your position in the latent space of fans and the convergence of your psychographic traits.",
-      "real_time_imprint": "Real-time Imprint",
-      "regret_version": "Regret Minimizer v2",
-      "simulator_desc": "Replay your choices differently and see how your games could have turned out.",
-      "strategy_desc": "The AI works out the best move to play, like in chess, and explains it."
-    },
     "compiler": {
       "analysis_desc": "AI analyzes the execution graph and generates vectorized C code for critical similarity calculations.",
       "guide_compile_desc": "Enter a supported function (cosine_similarity, euclidean_distance, vector_norm) and run optimization: the kernel is compiled into machine code and tested immediately.",
@@ -2254,8 +2154,8 @@
       "guide_footer_2": "The C code shown on the left is illustrative — the actual mechanism is dynamic generation of Numpy/Numba kernels by the singularity-lab API.",
       "guide_result_desc": "The right panel displays compilation status, validation test output, and generated code signature. This action consumes Berrix.",
       "guide_result_title": "The Result:",
-      "submit_btn": "RUN OPTIMISATION",
-      "subtitle": "Real-time optimization of semantic microcode via SOTA 2035 JIT compilation.",
+      "submit_btn": "Run the optimisation",
+      "subtitle": "Three similarity computations compiled to machine code on the fly, then timed against Python.",
       "target_function": "Target Function",
       "waiting_deploy": "Awaiting deployment"
     },
@@ -2293,52 +2193,40 @@
       "what_if_scenario": "What If Scenario"
     },
     "cove_oracle": {
-      "active": "ACTIVE",
-      "awaiting_question": "Awaiting Question",
-      "baseline_response": "Baseline Response",
-      "consolidated_response": "Consolidated Response",
-      "context_found": "CONTEXT FOUND",
-      "decomposition": "Decomposition",
-      "explainer_text_card1": "Imagine a super-smart detective that uses advanced logic to find hidden clues and predict future trends in massive amounts of information. That's the Cove Oracle for you.",
-      "explainer_text_card2": "It acts like a 'predictive mind,' sifting through all kinds of data (text, images, sounds) to guess what's coming next with incredible accuracy. This helps make really smart decisions.",
-      "explainer_title": "About Cove Oracle",
-      "final_verified_response": "Final Verified Response",
-      "graph_validation": "Graph Validation",
-      "guide_control_desc": "The AI first writes a draft (the \"baseline\"), then asks itself sub-questions to control each stated fact.",
-      "guide_control_title": "Self-Control:",
-      "guide_footer_1": "Chain-of-Verification (CoVe) pipeline: the baseline response is decomposed into verification questions, each cross-referenced with the Neo4j knowledge graph (entities and relations).",
-      "guide_footer_2": "The final response is regenerated from the confirmed facts, reducing model hallucinations.",
-      "guide_question_desc": "Ask a lore question (anime, manga, game). The Oracle does not settle for an instinctive response: it verifies it before delivering it to you.",
-      "guide_question_title": "The Question:",
-      "guide_title": "Oracle Guide",
-      "guide_verdict_desc": "Each fact is checked against the site's knowledge base, and the final response is rewritten, correcting any errors found.",
-      "guide_verdict_title": "The Verdict:",
-      "lore_question": "Lore Question",
-      "multi_claims_decomposition": "Multi-claims Decomposition",
-      "neo4j_cross_ref": "Neo4j Cross-Ref",
-      "neo4j_cross_reference": "Neo4j Cross-Reference",
-      "new_analysis": "NEW ANALYSIS",
-      "potentially_unstable": "Potentially unstable",
-      "processing_cove": "Processing Chain-of-Verification...",
-      "protocol_text": "Prediction Protocol: Multi-modal data streams are fed into a distributed network of quantum-inspired processors, where probabilistic correlations are continuously updated via a self-optimizing Bayesian framework.",
-      "protocol_version": "Oracle Verification Protocol v3.1",
-      "query_analysis": "Query Analysis",
-      "question_placeholder": "ex: Who killed Ryuko Matoi's father in Kill la Kill?",
-      "revised_consensus": "Revised Consensus",
-      "submit_query_prompt": "Submit a query to initiate the CoVe engine and visualize the verification graph.",
-      "subtitle": "Predictive Consciousness & Pattern Detection",
-      "title_part1": "COVE",
-      "title_part2": "ORACLE",
-      "verification_pipeline": "Verification Pipeline",
-      "verification_plan": "Verification Plan",
-      "verify_facts": "VERIFY FACTS"
+      "active": "for every question",
+      "awaiting_question": "Waiting for a question",
+      "baseline_response": "Initial answer",
+      "consolidated_response": "Consolidated answer",
+      "context_found": "Context found",
+      "decomposition": "one question per fact",
+      "final_verified_response": "after verification",
+      "graph_validation": "The sub-questions, one by one",
+      "guide_control_desc": "The AI first writes a draft, then asks itself sub-questions to check each stated fact.",
+      "guide_footer_1": "Chain of verification (CoVe): the draft is split into verification questions, each put to the model. A creator graph can add context when one is wired; none is today.",
+      "guide_footer_2": "The final answer is rewritten from the confirmed facts, which reduces the model's hallucinations.",
+      "guide_question_desc": "Ask a lore question (anime, manga, game). The oracle does not settle for an instinctive answer: it checks it before handing it to you.",
+      "guide_verdict_desc": "Each fact is put back to the model as a question of its own, and the final answer is rewritten, correcting the errors found.",
+      "lore_question": "Lore question",
+      "multi_claims_decomposition": "Split into assertions",
+      "neo4j_cross_ref": "model alone, no graph",
+      "neo4j_cross_reference": "An answer to each sub-question",
+      "new_analysis": "New analysis",
+      "potentially_unstable": "before verification",
+      "processing_cove": "Verifying…",
+      "query_analysis": "The question",
+      "question_placeholder": "e.g. Who killed Ryuko Matoi's father in Kill la Kill?",
+      "revised_consensus": "Corrected rewrite",
+      "submit_query_prompt": "Ask a lore question: the verification trace will show up here, step by step.",
+      "verification_pipeline": "The three steps",
+      "verification_plan": "Verification plan",
+      "verify_facts": "Verify the facts"
     },
     "diagnostics": {
       "analyzing": "Analyzing...",
-      "avg_entropy": "Avg Entropy",
+      "avg_entropy": "Average entropy",
       "confidence": "Confidence",
-      "entropy_dist": "Entropy Distribution",
-      "error": "Failed to compute neural metrics. Please retry.",
+      "entropy_dist": "Entropy distribution",
+      "error": "The diagnostic could not be computed. Try again.",
       "explainer_text_card1": "This tool provides deep insights into the internal states of the model during inference. By analyzing entropy distributions and logit lens trajectories, you can identify how the model forms predictions.",
       "explainer_text_card2": "Use these visualizations to uncover potential biases, debug unexpected outputs, and refine your prompt strategies for maximum model reliability.",
       "explainer_title": "About Neural Diagnostics",
@@ -2351,17 +2239,17 @@
       "guide_prompt_desc": "Type a phrase and run diagnostics: the language model analyzes it token by token and shows you what happens inside during inference.",
       "guide_prompt_title": "The Prompt:",
       "guide_title": "Diagnostics Guide",
-      "heatmap": "Cognitive Heatmap",
-      "input_prompt": "Input Prompt",
-      "mapping_synapses": "Mapping Synapses...",
-      "placeholder": "Enter neural prompt for analysis...",
+      "heatmap": "Layer heat map",
+      "input_prompt": "Input prompt",
+      "mapping_synapses": "Reading the layers…",
+      "placeholder": "Write the prompt to analyse…",
       "processing_layers": "Processing Layers...",
       "protocol_text": "Measurement Protocol: Probability amplitudes are calculated via the Animetix cognitive solver. Any observation modifies the user's initial state of consciousness vector.",
-      "run_diagnostic": "Run Diagnostic",
-      "subtitle": "Advanced entropy analysis and cognitive confidence mapping for neural networks.",
-      "synaptic_mapping": "Awaiting synaptic mapping...",
+      "run_diagnostic": "Run the diagnostic",
+      "subtitle": "The model's hesitation, token by token: the entropy and trajectory of its predictions during inference.",
+      "synaptic_mapping": "Run a diagnostic to see the layers.",
       "title": "Neural Diagnostics",
-      "waiting_data": "Waiting for analysis data..."
+      "waiting_data": "Nothing to show yet: run a diagnostic."
     },
     "diorama": {
       "back_to_spatial": "Back to Spatial Lab",
@@ -2377,7 +2265,7 @@
       "analysis_axis": "Analysis axis",
       "characters": "Characters",
       "click_prompt": "Click on a glowing point in space to analyze it",
-      "cluster_id": "Cluster ID",
+      "cluster_id": "Group",
       "domain": "Domain",
       "explore_relations": "Explore Relations",
       "guide_concept_desc": "Each glowing point is an anime, a manga, or a character. Its position reflects how the AI understands the work: two close points are similar.",
@@ -2391,8 +2279,8 @@
       "guide_title": "Latent Space Guide",
       "ia_vector": "AI Vector",
       "loading_projection": "Dimensional Projection...",
-      "proximity_analysis": "Proximity Analysis",
-      "proximity_desc": "This work is positioned in space according to its {{type}} characteristics. Its vector position indicates a strong semantic affinity with surrounding clusters.",
+      "proximity_analysis": "Its neighbours",
+      "proximity_desc": "Its place comes from the model: its neighbours are the works it deems closest on the {{type}} axis. Two close dots look alike, according to it.",
       "ready_explore": "Ready to explore?",
       "scenario": "Scenario",
       "thematic": "Thematic",
@@ -2402,7 +2290,7 @@
     },
     "liquid_nn": {
       "activation_label": "Activation",
-      "cluster_sync": "Synchronising the neuromorphic cluster...",
+      "cluster_sync": "Run an integration to see the activations.",
       "comparison_note": "Unlike standard networks, LNNs process data as a continuous stream, allowing dynamic adaptation to the temporal variability of Animetix's multimodal signals.",
       "explainer_text_card1": "Think of this as a brain that flows. Unlike standard AI that processes information in rigid steps, Liquid Neural Networks adapt on the fly to incoming data, just like biological neurons.",
       "explainer_text_card2": "This flexibility makes them perfect for analyzing data that changes over time, like video streams or sensors, ensuring consistent and stable performance even when input is noisy or unpredictable.",
@@ -2425,7 +2313,7 @@
       "time_label": "Time (s)",
       "time_step": "Time step (dt)",
       "title": "Liquid Neural Networks",
-      "trigger_integration": "TRIGGER INTEGRATION"
+      "trigger_integration": "Run the integration"
     },
     "manga": {
       "ai_tools": "AI Tools",
@@ -2500,30 +2388,75 @@
       "waiting_generation": "Awaiting generation"
     },
     "multiverse": {
-      "catalog_btn": "Catalog",
-      "enter_universe": "ENTER THE UNIVERSE",
-      "graph_entities": "Graph Entities",
-      "guide_catalog_desc": "All created universes are kept. Toggle to Catalog view to browse them as a list.",
-      "guide_catalog_title": "The Catalog:",
-      "guide_creation_desc": "Drag a genre seed from the Genesis box directly onto the map. A new universe is synthesized in seconds.",
-      "guide_creation_title": "Creation:",
-      "guide_footer_1": "Universe synthesis generates coherent lore (cosmology, characters) via LLM and persists it in the Neo4j graph.",
-      "guide_footer_2": "The Nexus Map displays this graph — nodes and semantic links — and resynchronizes after each generation.",
-      "guide_map_desc": "Each bubble on the Nexus Map is a genre or a universe. Click on a universe to read its cosmology and discover its characters.",
-      "guide_map_title": "The Map:",
-      "guide_title": "Multiverse Guide",
-      "nexus_entities": "Nexus Entities",
-      "no_cosmology": "No cosmological description available for this universe.",
-      "no_universe_filters": "No synthetic universe matches the selected filters",
-      "no_universe_found": "No universe found",
-      "reset_filters": "Reset filters",
-      "semantic_links": "Semantic Links",
-      "sync_nexus": "Synchronizing Nexus...",
-      "synthesizing_seed": "Synthesizing {{seed}}...",
-      "synthetic_universe": "SYNTHETIC UNIVERSE",
-      "total_found_plural": "{{count}} universes found",
-      "total_found_singular": "{{count}} universe found",
-      "try_another_term": "Try another search term"
+      "error_berrix": "Not enough Berrix for this synthesis.",
+      "error_model": "The model did not answer. Nothing was charged.",
+      "error_other": "The synthesis failed. Try again.",
+      "title": "The multiverse.",
+      "intro": "A genre, a name: the model writes a new anime universe — its cosmology, factions, characters, first episodes — and keeps it. What is kept can be read here, on the map and in the catalogue.",
+      "synth_heading": "Synthesize a universe",
+      "login": "Sign in",
+      "login_end": "to synthesize a universe; each synthesis costs Berrix.",
+      "genre": "The genre",
+      "genre_custom": "Another genre",
+      "genre_placeholder": "or another: mecha, slice of life…",
+      "name": "The universe’s name",
+      "name_placeholder": "The Rain Tower",
+      "synthesizing": "The model is writing…",
+      "synthesize_cost": "Synthesize — {{cost}} Bx",
+      "synthesize": "Synthesize",
+      "kept": "Kept: it is on the map and in the catalogue.",
+      "map_heading": "What has been kept",
+      "sync_nexus": "Reading the graph…",
+      "graph_empty": "No universe kept yet. The first one will show up here, linked to its genre.",
+      "map_lede": "{{count}} universes, linked to their genre. Click a node to read its sheet.",
+      "no_cosmology": "No description kept for this universe.",
+      "characters": "Characters",
+      "catalog_btn": "The catalogue",
+      "guide_creation_title": "A genre, a name",
+      "guide_creation_desc": "Pick a genre, give a name. The model writes the whole sheet at once; if it does not answer, nothing is charged.",
+      "guide_map_title": "The map",
+      "guide_map_desc": "Each kept universe is a node linked to its genre. Click one to read its sheet.",
+      "guide_catalog_title": "The catalogue",
+      "guide_catalog_desc": "Every kept universe, to search, filter by genre and export as a PDF sheet.",
+      "guide_footer_1": "What you read is exactly what the model returned and what is kept in the database: nothing is added afterwards.",
+      "col_universe": "Universe",
+      "col_genre": "Genre",
+      "col_characters": "Characters",
+      "col_author": "Written for",
+      "col_date": "Date",
+      "catalog_title": "The catalogue of universes.",
+      "catalog_intro": "Everything the multiverse has kept, as the model wrote it. A name, a word, a genre: the full sheet opens on click.",
+      "catalog_count": "{{count}} universes kept",
+      "catalog_loading": "Reading the catalogue…",
+      "catalog_search": "Find a universe",
+      "catalog_placeholder": "A name, a word…",
+      "all_genres": "All",
+      "catalog_error": "The catalogue could not be read. Reload the page.",
+      "catalog_none_match": "No universe matches.",
+      "reset_filters": "Show all",
+      "catalog_empty": "Nothing kept yet. The first synthesized universe will show up here.",
+      "go_synthesize": "Synthesize a universe",
+      "pagination": "Catalogue pages",
+      "page_of": "page {{page}} / {{total}}",
+      "previous_page": "Previous",
+      "next_page": "Next",
+      "pdf_busy": "Preparing the sheet…",
+      "export_pdf": "The sheet as PDF",
+      "close_sheet": "Close",
+      "pdf_error": "The PDF sheet could not be produced. Try again in a moment.",
+      "fact_genre": "Genre",
+      "fact_characters": "Characters",
+      "fact_factions": "Factions",
+      "fact_episodes": "Episodes",
+      "fact_author": "Written for",
+      "fact_date": "On",
+      "cosmology": "Cosmology",
+      "factions": "Factions",
+      "power": "power {{value}}",
+      "episodes": "Episodes",
+      "catalog_count_one": "{{count}} universe kept",
+      "character_count_one": "{{count}} character",
+      "map_lede_one": "{{count}} universe, linked to its genre. Click the node to read its sheet."
     },
     "offline_manga": {
       "btn_clear_queue": "Clear",
@@ -2676,6 +2609,9 @@
       "unavailable_hint": "No configured inference engine serves this lab.",
       "unavailable_title": "Monocular Relief — unavailable",
       "view_gallery": "3D GALLERY — COMING SOON"
+    },
+    "kit": {
+      "how_it_works": "How it works"
     }
   },
   "labs.offline_manga.system_init": "Initializing system...",
@@ -2962,21 +2898,16 @@
     "close": "Close",
     "close_menu": "Close menu",
     "close_overlays": "Close menus",
-    "close_panel": "Close panel",
-    "cognition": "Insight Labs",
     "community": "Community",
     "community_section": "Community",
     "contact": "Contact",
     "daily": "Daily Challenge",
     "exploration": "Exploration",
     "explore": "Explore",
-    "forge": "Creative Labs",
     "games": "Games",
     "grimoire": "Grimoire",
     "home": "Home",
-    "hyper_perso": "Hyper-personalization",
-    "labs": "Labs & Creation",
-    "labs_hub": "Research Labs",
+    "labs": "The labs",
     "lang": "Language",
     "leaderboard": "Leaderboard",
     "level_abbrev": "Lvl {{level}}",
@@ -2984,12 +2915,11 @@
     "main": "Principal",
     "menu": "MENU",
     "my_profile": "My profile",
-    "nexus": "Nexus Pro",
+    "nexus": "Your aura",
     "notifications": "Notifications",
     "offline_manga": "Offline Manga",
     "offline_sync": "Offline Sync",
     "open_data": "Open Data Portal",
-    "perso_settings": "Advanced personalization",
     "privacy": "Privacy Policy",
     "research": "Research Papers",
     "search": "Search",
@@ -2997,8 +2927,6 @@
     "support": "Technical support",
     "system": "System",
     "theater": "Theater",
-    "tier_boosted": "Boosted",
-    "tier_standard": "Standard",
     "toggle_sidebar": "Open menu",
     "transparency": "transparency",
     "xp_amount": "{{xp}} XP",
@@ -3006,31 +2934,12 @@
     "play": "Play",
     "read": "Read",
     "together": "Together",
-    "create": "Create",
-    "labs_short": "Labs"
+    "create": "Create"
   },
   "navbar": {
     "forge": "THE FORGE",
     "latent": "LATENT SPACE",
     "transparency": "Transparency"
-  },
-  "personalization": {
-    "btn_auto": "Auto",
-    "btn_manual": "Manual",
-    "disabled_text": "Hyper-Personalization is currently disabled.",
-    "enable_button": "Enable System",
-    "feature_accent": "Accent",
-    "feature_aura": "Aura",
-    "feature_fonts": "Fonts",
-    "info_text": "Your UI evolves dynamically based on your behavior. Manual mode allows you to \"lock\" a specific archetype, while Auto mode lets the system drift naturally.",
-    "intensity_normal": "Normal",
-    "intensity_overdrive": "Overdrive",
-    "intensity_subtle": "Subtle",
-    "intensity_title": "Aura Intensity",
-    "mode_auto": "Autonomous Evolution",
-    "mode_manual": "Manual Selection",
-    "mode_title": "Personalization Mode",
-    "title": "Hybrid Control"
   },
   "reader": {
     "chapter": "Chapter",
@@ -3169,7 +3078,6 @@
       "fill_fields": "Please fill in all fields.",
       "launch_first_event": "Launch the first event now!",
       "loading": "Loading...",
-      "members_online": "Members — {{count}} online",
       "no_description": "No description available for this club.",
       "no_events": "No events are currently scheduled for this club.",
       "plan_event": "Plan Event",
@@ -3242,36 +3150,46 @@
       "useful": "USEFUL"
     },
     "discovery": {
-      "club_name": "Club Name",
-      "club_name_placeholder": "e.g., Lore Heirs",
-      "confidentiality": "Privacy",
-      "create_club": "Create a Club",
-      "description": "Description (Lore)",
-      "description_placeholder": "Describe the club's objective...",
-      "initialize_club": "INITIALIZE CLUB",
-      "join": "Join",
-      "main_theme": "Main Theme",
-      "member_count": "{{count}} Members",
-      "new_nexus": "New Social Nexus",
-      "no_nexus": "No active Nexus in this sector",
-      "private": "Private",
-      "private_hint": "Private clubs require an invitation or validation by a circle officer.",
-      "public": "Public",
-      "search_club": "Search club",
-      "search_club_placeholder": "Search club...",
-      "subtitle": "Join a community or create your own.",
-      "thematic_sector": "Thematic Sector"
+      "title": "The clubs.",
+      "subtitle": "A community around one universe or one shared taste: the ones that exist, to join from their page, and yours to found.",
+      "list_heading": "The ones that exist",
+      "search_club": "Find a club",
+      "search_club_placeholder": "A name, a word…",
+      "themes": "Theme",
+      "all_themes": "All",
+      "loading": "Reading the register…",
+      "none_yet": "No club yet. The first one is still to be founded — it’s further down.",
+      "none_match": "No club matches.",
+      "member_count": "{{count}} members",
+      "private": "private",
+      "found_heading": "Found a club",
+      "login": "Sign in",
+      "login_end": "to found a club.",
+      "founded": "{{name}} is founded.",
+      "open_club": "Open its page",
+      "found_lede": "A unique name, a theme, two lines to say what it is about. A private club is visible to its members only.",
+      "club_name": "The name",
+      "club_name_placeholder": "The Heirs of Lore",
+      "main_theme": "The theme",
+      "theme_placeholder": "Seinen, Shojo, one work…",
+      "description": "What it is about",
+      "description_placeholder": "What you read there, what you watch, what you do.",
+      "confidentiality": "Who sees it",
+      "public": "Everyone",
+      "private_label": "Its members only",
+      "create_error": "The club could not be founded. The name may already be taken.",
+      "creating": "Founding…",
+      "submit": "Found the club",
+      "member_count_one": "{{count}} member"
     },
     "feed": {
-      "anonymous": "Anonymous",
-      "empty_feed": "The feed is empty... Be the first to fuse!",
-      "filter_ai_picks": "🤖 AI PICKS",
-      "filter_popular": "💎 POPULAR",
-      "filter_recent": "✨ RECENT",
-      "filter_trends": "🔥 TRENDS",
-      "new_fusion": "NEW FUSION",
-      "subtitle": "Discover community Nexus creations.",
-      "trends_desc": "The most popular fusions are automatically pushed to the Animetix global Lore Graph, creating new community-validated narrative canon."
+      "title": "The feed.",
+      "subtitle": "What the forge produced and its authors published: two works crossed, an image, a scenario.",
+      "new_fusion": "Fuse two works",
+      "empty_feed": "Nothing has been published yet. The first published fusion will show up here.",
+      "by": "by {{name}}",
+      "anonymous": "someone",
+      "like": "Like"
     },
     "feedback": {
       "ia_response": "AI Response",
@@ -3290,51 +3208,6 @@
       "rank": "Rank",
       "title": "Hall of Fame",
       "xp_level": "XP / Level"
-    },
-    "nexus": {
-      "aura_intensity": "Aura: {{type}} ({{percent}}% intensity)",
-      "cognitive_failure": "Cognitive Failure",
-      "convergence": "Reliability",
-      "convergence_high": "HIGH",
-      "convergence_hint": "How confident this picture is.",
-      "drift_desc": "How your pull toward Shonen (action, heroes who grow) and Seinen (more mature, nuanced stories) has changed over time.",
-      "drift_tag": "change over time",
-      "drift_title": "How your taste evolves",
-      "episodic_desc": "Your recent actions that moved this picture, most recent first.",
-      "episodic_memory": "Your latest interactions",
-      "guide_1_body": "Top left: the style that fits you best right now, and how strong it is.",
-      "guide_1_title": "Your dominant profile",
-      "guide_2_body": "Bars from 0 to 100%: the longer the bar, the more the trait fits you.",
-      "guide_2_title": "Your affinities",
-      "guide_3_body": "The curve shows how your taste has shifted over time. Hover a point for the detail of a date.",
-      "guide_3_title": "The evolution",
-      "guide_4_body": "Bottom: the rules the AI infers, and your latest actions that moved the picture.",
-      "guide_4_title": "The deductions",
-      "guide_note": "Nothing is fixed: this picture adjusts itself as you play, forge and debate.",
-      "header_code": "Your taste profile",
-      "how_read": "How to read this page",
-      "insufficient_history": "Not enough history yet to draw a curve",
-      "logic_consistency": "Consistency of your choices",
-      "manage": "Manage",
-      "master_archetype": "Your dominant profile",
-      "master_archetype_desc": "The style that describes you best right now.",
-      "memory_depth": "History depth",
-      "negative_signal": "SOFTENED YOUR TASTE",
-      "neural_profile": "Your affinities",
-      "neural_profile_desc": "How much each trait fits you, from 0 to 100%.",
-      "no_signal": "No interaction recorded",
-      "positive_signal": "REINFORCED YOUR TASTE",
-      "rules_tag": "logic engine",
-      "rules_title": "What the AI infers",
-      "seinen_affinity": "Taste for Seinen",
-      "shonen_affinity": "Taste for Shonen",
-      "stability": "Stability",
-      "stability_hint": "How steady your taste stays.",
-      "subtitle": "Here is the picture the AI paints of your taste from your games and choices: the style that fits you best, how it evolves, and what it infers.",
-      "sync_error": "Unable to synchronize neural profile.",
-      "warning_1": "This picture is an evolving estimate, not a fixed truth.",
-      "warning_2": "It is recalculated after each game, creative forge or debate.",
-      "z3_desc": "Simple rules the AI inferred from your games — for example \"prefers action over romance\"."
     },
     "profile": {
       "achievements": "Achievements",
@@ -3517,6 +3390,91 @@
         "notifications": "Notifications",
         "notifications_what": "what concerns you, dated"
       }
+    },
+    "aura": {
+      "title": "Your aura.",
+      "intro": "The site counts the words that keep coming back in what you do — the style of your fusions, your games, your memories — and draws an archetype from them that tints the cards. Here is that count, as is, and the hand on the result.",
+      "login": "Sign in",
+      "login_end": "to see what the site keeps about you and set your aura.",
+      "loading": "Counting…",
+      "error": "The count could not be read. Reload the page.",
+      "tally": {
+        "heading": "What the site keeps",
+        "neutral": "Nothing yet: no fusion, game or memory carries an archetype’s name. The aura stays neutral.",
+        "manual": "You picked {{name}} by hand; the count below no longer decides.",
+        "dominant": "The word that comes back most is {{name}}: {{share}} of the counted mentions. Its aura is {{kind}}.",
+        "archetype": "Archetype",
+        "score": "score",
+        "note": "A mention is worth one point; a memory, one and a half. The archetype’s name must appear as such — a work’s title almost never counts."
+      },
+      "source_fusions": "fusions",
+      "source_games": "games",
+      "source_memories": "memories",
+      "source_feedback": "feedback",
+      "settings": {
+        "heading": "The aura",
+        "lede": "The archetype tints the halo of the cards, the accent and the typeface. Let the count decide, or choose.",
+        "mode": "Mode",
+        "auto": "From the count",
+        "manual": "Picked by hand",
+        "pick": "Archetype",
+        "intensity": "Intensity",
+        "features": "What the archetype changes",
+        "feature_aura": "the halo of the cards",
+        "feature_accent": "the accent",
+        "feature_font": "the typeface",
+        "enabled": "Apply the aura across the site",
+        "disabled_note": "Off: cards, accent and typeface keep their base tint. Your settings are kept."
+      },
+      "signals": {
+        "heading": "Your signals",
+        "none": "No signal. A signal is feedback given on an AI answer — and the site has no button for that yet.",
+        "lede": "The feedback you gave on AI answers. An ignored signal no longer counts.",
+        "positive": "for",
+        "negative": "against",
+        "empty_context": "(no text)",
+        "restore": "Take back",
+        "ignore": "Ignore",
+        "reset": "Ignore all"
+      },
+      "archetypes": {
+        "shonen_hero": "shōnen hero",
+        "seinen_mystery": "seinen mystery",
+        "cyberpunk": "cyberpunk",
+        "tsundere": "tsundere",
+        "kuudere": "kuudere",
+        "yandere": "yandere",
+        "shonen": "shōnen",
+        "seinen": "seinen",
+        "mahou_shoujo": "magical girl",
+        "isekai": "isekai",
+        "slice_of_life": "slice of life",
+        "mecha": "mecha",
+        "horror": "horror",
+        "fantasy": "fantasy",
+        "romance": "romance",
+        "psychological": "psychological",
+        "sports": "sports",
+        "default": "neutral"
+      },
+      "kinds": {
+        "none": "none",
+        "fire": "fire",
+        "electric": "electric",
+        "shadow": "shadow",
+        "sparkles": "sparkles"
+      },
+      "count_fusions": "{{count}} fusions",
+      "count_games": "{{count}} games",
+      "count_memories": "{{count}} memories",
+      "count_feedback": "{{count}} feedback",
+      "specimen_neutral": "neutral",
+      "specimen_caption_neutral": "A card with no aura.",
+      "specimen_caption": "A card with your {{kind}} aura.",
+      "count_fusions_one": "{{count}} fusion",
+      "count_games_one": "{{count}} game",
+      "count_memories_one": "{{count}} memory",
+      "count_feedback_one": "{{count}} feedback"
     }
   },
   "social.dashboard.clubs_desc": "Active communities.",
@@ -3541,24 +3499,6 @@
   "social.leaderboard.empty": "The pantheon is still empty. Be the first to enter.",
   "social.leaderboard.subtitle": "The legends who decoded the most secrets.",
   "social.leaderboard.world_ranking": "World ranking",
-  "social.neuro.constraints": "Constraints: Binary SAT logic.",
-  "social.neuro.deduced_via": "Deduced via semantic analysis of recent feedback.",
-  "social.neuro.deduction_system": "Deduction System",
-  "social.neuro.guide_engrams_desc": "These are the \"rules\" the AI has deduced about you (e.g., \"You prefer solitary heroes\"). You can see these rules on the right and decide whether to keep or delete them.",
-  "social.neuro.guide_engrams_title": "Engrams:",
-  "social.neuro.guide_reset_desc": "If you feel the AI is wrong about you or you want to start fresh to change your archetype, use the \"RESET\" button at the top left.",
-  "social.neuro.guide_reset_title": "Why reset?",
-  "social.neuro.guide_title": "Intelligence Guide",
-  "social.neuro.guide_what_desc": "This page is your \"Cognitive Control Panel\". Every time you interact with Animetix, our AI tries to understand your tastes, values and habits.",
-  "social.neuro.guide_what_title": "What is this?",
-  "social.neuro.loading": "Accessing Neural Engrams...",
-  "social.neuro.privacy_badge": "Cognitive Privacy Protocol",
-  "social.neuro.signal_desc": "Adjust the weight of each interaction or revoke obsolete signals.",
-  "social.neuro.signal_weight_label": "Signal weight",
-  "social.neuro.subtitle": "Manage logical rules deduced by the AI and control your cognitive footprint.",
-  "social.neuro.trust_desc": "You have full control over what the Z3 solver deduces from your interactions. You can reset your logic profile at any time.",
-  "social.neuro.warning_line1": "Warning: Neuro-symbolic deductions are based on stochastic models resolved in real time.",
-  "social.neuro.warning_line2": "The logic profile is synchronized with your Archetype Nexus.",
   "social.notifications.empty": "No notifications at the moment.",
   "social.notifications.mark_all_read": "Mark all as read",
   "social.notifications.subtitle": "Your recent interactions",
@@ -3762,8 +3702,8 @@
       "description": "Works that resemble one another cluster into territories. Open one to see what lives inside it and why those titles ended up as neighbours."
     },
     "/multiverse/catalog/": {
-      "title": "Multiverse Gallery, generated worlds — Animetix",
-      "description": "Whole worlds invented by the AI laboratories. Filter by genre, sort the grid, then open the detail panel of whichever universe catches your eye."
+      "title": "The catalogue of universes — Animetix",
+      "description": "Everything the multiverse has kept, as the model wrote it: a name, a word, a genre, and the full sheet — cosmology, factions, characters, episodes."
     },
     "/games/hub/": {
       "title": "Games Nexus, every game on the site — Animetix",
@@ -3826,8 +3766,8 @@
       "description": "Two public datasets under Apache 2.0 on Hugging Face: 77 hand-written questions and 39,392 instruction-answer pairs, with one real row from each."
     },
     "/lab/": {
-      "title": "Research Labs, the open AI labs — Animetix",
-      "description": "Agent swarms, trees of thought, synthetic voices, image diffusion: around thirty protocols usable straight from the browser, nothing to install."
+      "title": "The labs, the AI workshops — Animetix",
+      "description": "Around thirty AI workshops to try in the browser: research engines to watch at work, image and sound to transform, and what the site understands about you."
     },
     "/research/papers/": {
       "title": "The papers the engine is built on — Animetix",
@@ -3840,6 +3780,10 @@
     "/developer/": {
       "title": "Developer portal and REST API — Animetix",
       "description": "Wire the catalogue, the graph and the models into your own apps: API key, quotas and usage all fit on a single developer dashboard."
+    },
+    "/social/nexus/": {
+      "title": "Your aura — Animetix",
+      "description": "What the site keeps about you, counted word by word across your fusions, games and memories; the aura it draws from it, and the hand to choose it yourself."
     }
   },
   "support": {

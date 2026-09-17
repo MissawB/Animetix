@@ -41,9 +41,7 @@ const Footer: React.FC = () => {
       title: t('footer.col_create', 'Créer'),
       glyph: '創',
       links: [
-        { to: '/lab/forge-hub/', label: t('nav.forge', 'Creative Labs') },
-        { to: '/lab/', label: t('nav.labs_hub', 'Research Labs') },
-        { to: '/lab/cognition-hub/', label: t('nav.cognition', 'Insight Labs') },
+        { to: '/lab/', label: t('nav.labs', 'Les labs') },
         { to: '/research/papers/', label: t('nav.research', 'Papiers de recherche') },
       ],
     },
@@ -53,7 +51,7 @@ const Footer: React.FC = () => {
       links: [
         { to: '/social/dashboard/', label: t('nav.community', 'Communauté') },
         { to: '/social/sync/', label: t('nav.offline_sync', 'Sync Hors-ligne') },
-        { to: '/social/nexus/', label: t('nav.nexus', 'Nexus Pro') },
+        { to: '/social/nexus/', label: t('nav.nexus', 'Votre aura') },
         { to: '/social/transparency/', label: t('navbar.transparency', 'Transparence') },
         { to: '/social/open-data/', label: t('nav.open_data', 'Portail Open Data') },
       ],

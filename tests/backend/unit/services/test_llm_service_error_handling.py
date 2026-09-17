@@ -98,3 +98,24 @@ def test_generate_inference_error_logging(caplog):
         "AI Generation failed: Connection Timeout" in record.message
         for record in caplog.records
     )
+
+
+def test_generate_raises_on_engine_soft_failure_instead_of_returning_the_message():
+    """Vu en prod le 2026-09-12 sur /api/v1/graph/world-map/ : les 16 resumes de
+    la carte du monde etaient « Echec critique : Tous les moteurs LLM ont
+    echoue. Derniere erreur: GoogleGenAI ... API key not valid ... », le detail
+    de l'erreur compris, servi a tout visiteur. Le moteur de repli rend un
+    `InferenceResponse.failure(...)` (is_error=True) et `generate` en renvoyait
+    le texte comme une generation reussie : chaque appelant qui fait confiance
+    a la chaine publie la panne. Un echec doit etre une exception, comme une
+    reponse vide l'est deja."""
+    inference_engine = MagicMock()
+    inference_engine.generate.return_value = InferenceResponse.failure(
+        "Échec critique : Tous les moteurs LLM ont échoué. Dernière erreur: 400"
+    )
+    service = LLMService(inference_engine, MagicMock())
+
+    with pytest.raises(InferenceError) as exc:
+        service.generate("résume ce groupe d'œuvres")
+
+    assert "Tous les moteurs LLM ont échoué" in str(exc.value)

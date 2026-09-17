@@ -2,8 +2,9 @@
 
 The partitioning chains one LLM call per community, which is far too slow to run
 inside an HTTP request (prod served a 503 after 43s, so the cache never filled
-and the endpoint answered "generating" forever). Generation therefore lives here
-and is driven by the MLOps job; ``GraphWorldMapView`` only ever reads the cache.
+and the endpoint answered "generating" forever). Generation therefore lives here,
+run by ``sync_graph`` once the graph changed; ``GraphWorldMapView`` only ever reads
+the cache.
 """
 
 import logging
@@ -15,9 +16,12 @@ from animetix.api.graph import WORLD_MAP_CACHE_KEY
 
 logger = logging.getLogger("animetix.graph.world_map")
 
-# The map is a shared artifact: keep the previous one servable well past the
-# daily refresh, so one failed run never empties the page.
-CACHE_TTL_SECONDS = 7 * 24 * 3600
+# La carte ne se régénère qu'après un `sync_graph` (manuel, rare) depuis le
+# 2026-09-12 : plus aucune régénération planifiée. Un TTL — c'était 7 jours,
+# calé sur un rafraîchissement quotidien — la ferait expirer entre deux
+# synchros et `/graph/map/` rendrait 202 « generating » pour toujours. Elle ne
+# périme donc pas ; seule une nouvelle génération la remplace.
+CACHE_TTL_SECONDS = None
 
 
 class Command(BaseCommand):
@@ -26,7 +30,25 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         from animetix.containers import get_container
 
-        partitioner = get_container().agentic.community_partitioner()
+        container = get_container()
+        partitioner = container.agentic.community_partitioner()
+
+        # Réveiller le brain AVANT de router les résumés. Hors hôte la chaîne
+        # est [brain, gemini] et la sonde de routage abandonne à 5 s ; un L4
+        # endormi met ~3 min à répondre (192 s mesurés le 2026-09-12), donc
+        # sans cette attente chaque résumé partait vers Gemini. Un brain qui
+        # reste endormi n'arrête pas le job : les résumés prennent leur forme
+        # déterministe.
+        self.stdout.write("Waking the brain (cold start can take minutes)...")
+        if container.inference.brain_api_adapter().wake_up(max_wait_s=600):
+            self.stdout.write("Brain online: summaries will use it.")
+        else:
+            self.stdout.write(
+                self.style.WARNING(
+                    "Brain asleep or degraded: summaries fall back to their "
+                    "deterministic form."
+                )
+            )
 
         self.stdout.write("Partitioning the knowledge graph...")
         communities = partitioner.run_partitioning()

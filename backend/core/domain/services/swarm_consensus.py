@@ -326,12 +326,12 @@ class SwarmConsensusOrchestrator:
                 else ("DECIDED" if consensus_achieved else "REJECTED")
             ),
             "message": (
-                "Fact integrated to Knowledge Graph"
+                "Fait accepté par consensus"
                 if consensus_achieved
                 else (
-                    "Consensus overturned: a domain expert held its dissent"
+                    "Consensus renversé : un expert du domaine a maintenu son désaccord"
                     if review.flipped
-                    else "Consensus not reached"
+                    else "Consensus non atteint"
                 )
             ),
         }

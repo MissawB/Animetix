@@ -203,3 +203,32 @@ class VsBattle(models.Model):
 
     def __str__(self):
         return f"{self.char_a_name} vs {self.char_b_name}"
+
+
+class SyntheticUniverse(models.Model):
+    """Un univers d'anime inédit, écrit par le modèle de langage depuis le lab
+    Multiverse et conservé ici (Postgres) — plus dans un graphe Neo4j qui
+    n'existe pas en production."""
+
+    name = models.CharField(max_length=120)
+    genre = models.CharField(max_length=50)
+    description = models.TextField()
+    cosmology = models.TextField()
+    factions = models.JSONField(default=list, blank=True)
+    characters = models.JSONField(default=list, blank=True)
+    episodes = models.JSONField(default=list, blank=True)
+    creator = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="synthetic_universes",
+    )
+    is_public = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.name} ({self.genre})"

@@ -15,7 +15,7 @@ def gone(_request, *_args, **_kwargs):
     return HttpResponseGone()
 
 
-RETIRED = ["sponsors/", "social/hub/", "social/friends/"]
+RETIRED = ["sponsors/", "social/hub/", "social/friends/", "social/neuro-memory/"]
 
 urlpatterns = [
     path("", spa_view, name="index"),

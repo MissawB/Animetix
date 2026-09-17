@@ -23,7 +23,7 @@ GUARDRAIL = "local_guardrail(ollama-backed)"
 LOCAL_WEIGHT_ADAPTERS = {UNIFIED, COMPACT, LOCAL_TEXT, GUARDRAIL}
 
 
-def _chain(local_enabled):
+def _chain(local_enabled, gemini_enabled=True):
     return build_inference_chain(
         local_enabled=local_enabled,
         unified=UNIFIED,
@@ -32,6 +32,7 @@ def _chain(local_enabled):
         brain_api=BRAIN,
         google_genai=GEMINI,
         local_guardrail=GUARDRAIL,
+        gemini_enabled=gemini_enabled,
     )
 
 
@@ -88,9 +89,35 @@ def test_development_slm_engine_is_the_compact_local_model():
 
 def test_remote_backends_are_present_in_both_modes():
     for local_enabled in (True, False):
-        chain = _chain(local_enabled)
+        chain = _chain(local_enabled, gemini_enabled=True)
         assert BRAIN in chain, "the managed API must always be reachable"
-        assert GEMINI in chain, "the last resort must always be reachable"
+        assert GEMINI in chain, "with a key configured, Gemini stays the last resort"
+
+
+def test_gemini_is_absent_from_the_chain_without_a_configured_key():
+    """Decision du 2026-09-13 : la cle Gemini est retiree de la prod. Sans cle,
+    `GoogleGenAIAdapter` bascule EN SILENCE sur Vertex AI avec les identifiants
+    du projet (`use_vertexai = not bool(api_key)`) : retirer le secret seul
+    remplacerait une cle morte par un Gemini vivant et facture. Sans cle, Gemini
+    n'est simplement plus dans la chaine -- hors hote elle se reduit au brain."""
+    for local_enabled in (True, False):
+        chain = _chain(local_enabled, gemini_enabled=False)
+        assert GEMINI not in chain
+        assert BRAIN in chain
+    assert _chain(local_enabled=False, gemini_enabled=False) == [BRAIN]
+
+
+@pytest.mark.parametrize("value", [None, "", "   "])
+def test_gemini_is_configured_only_by_a_non_blank_key(value):
+    from core.utils.inference_config import gemini_configured
+
+    assert gemini_configured(value) is False
+
+
+def test_gemini_is_configured_by_a_real_key():
+    from core.utils.inference_config import gemini_configured
+
+    assert gemini_configured("AIza-something") is True
 
 
 # --- policy --------------------------------------------------------------

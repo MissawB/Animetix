@@ -24,6 +24,7 @@ from .games import (
     DuelRoom,
     GameplaySession,
     GlobalBoss,
+    SyntheticUniverse,
     UserAchievement,
     VsBattle,
 )
@@ -79,6 +80,7 @@ __all__ = [
     "UserAchievement",
     "GameplaySession",
     "CreativeFusion",
+    "SyntheticUniverse",
     "VsBattle",
     "AIFeedback",
     "AIREvalResult",

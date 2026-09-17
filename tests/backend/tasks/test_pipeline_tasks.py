@@ -194,44 +194,33 @@ def test_maintenance_workflow_wires_all_steps(inject_modules):
     mods["evaluation"].regression_benchmark.run_regression_test.assert_called_once()
 
 
-def test_maintenance_workflow_generates_the_world_map_first(
+def test_maintenance_workflow_does_not_regenerate_the_world_map(
     inject_modules, monkeypatch
 ):
-    """La carte du monde doit être produite avant les étapes lourdes.
+    """La carte du monde ne fait plus partie de la maintenance planifiee.
 
-    En prod, le job se faisait tuer par l'OOM killer (SIGKILL, que le
-    ``try/except`` de chaque étape n'attrape pas) avant d'atteindre l'ancienne
-    étape 8 : sur 30 jours de logs, ``generate_world_map`` n'a jamais tourné,
-    alors que ``/graph/map/`` ne fait que lire le cache qu'il remplit.
+    Elle en etait l'etape 0 (avant les etapes qui OOM-killent le process,
+    mesure du 2026-08-11). Depuis le 2026-09-12, par decision : le graphe ne
+    change qu'a un ``sync_graph``, manuel et rare, et regenerer la carte a
+    chaque passage reveillait le brain L4 (~3 min + un appel LLM par
+    communaute) pour reproduire la meme carte. Elle se regenere a la fin de
+    ``sync_graph``. Ce test EXECUTE le workflow : le garde de
+    ``tests/pipeline_logic`` ne lit que la source.
     """
-    order = []
+    called = []
     monkeypatch.setattr(
         "django.core.management.call_command",
-        lambda name, *a, **k: order.append(name),
+        lambda name, *a, **k: called.append(name),
     )
     specs = _maintenance_specs()
-    # On enregistre l'ordre reel des etapes : se contenter de verifier que la
-    # carte est generee ne prouverait rien, chaque etape etant enveloppee dans
-    # un try/except -- elle serait appelee meme en derniere position.
-    specs["mlops"]["graph_healer"].run_graph_healer.side_effect = lambda *a, **k: (
-        order.append("graph_healer")
-    )
-    # Marqueur pris sur une étape qui tourne ENCORE : `train_expert_model` a été
-    # retiré du workflow le 2026-09-08, son `side_effect` ne se déclencherait
-    # plus et l'ordre ne serait mesuré que sur deux points.
-    specs["mlops"]["latent_space_viz"].run_visualization.side_effect = (
-        lambda *a, **k: order.append("latent_space_viz")
-    )
-    specs["evaluation"]["regression_benchmark"].run_regression_test.side_effect = (
-        lambda *a, **k: order.append("regression_benchmark")
-    )
     inject_modules(specs)
 
     assert pt.run_daily_maintenance_workflow() == "SUCCESS"
 
-    assert (
-        order[0] == "generate_world_map"
-    ), f"la carte doit etre produite en premier, ordre observe : {order}"
+    assert "generate_world_map" not in called, (
+        "la maintenance planifiee ne doit plus regenerer la carte du monde : "
+        f"commandes appelees : {called}"
+    )
 
 
 def test_maintenance_workflow_continues_after_failure(inject_modules):

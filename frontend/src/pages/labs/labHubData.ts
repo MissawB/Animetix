@@ -1,361 +1,251 @@
-import {
-  Cpu,
-  Activity,
-  Globe,
-  Atom,
-  Users,
-  ShieldCheck,
-  Palette,
-  Headphones,
-  Video,
-  Cuboid,
-  Brain,
-  Fingerprint,
-  GitBranch,
-  Mic,
-  Waves,
-  Music,
-  MessageSquare,
-  Eye,
-  Film,
-  Binary,
-  Swords,
-  Map,
-  Target,
-  Search,
-} from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
+/**
+ * Le catalogue des labs, source unique de la page « Les labs » (`/lab/`) et de
+ * la recette SEO qui la décrit au robot (`seo/content.py`, mêmes clés).
+ *
+ * Chaque entrée porte un nom, un sceau (un ou deux kanji) et une phrase en
+ * français courant reprise du lede de sa propre page — ce que le lab fait
+ * réellement, pas ce qu'il promet. La page relit ces textes par
+ * `t('lab_hub.labs.<id>.title|desc', <repli>)`.
+ *
+ * Il n'y a plus ni badge anglais (« Theoretical AI »), ni état inventé
+ * (« Operational », « Neo4j Sync ») : l'état vient de l'API de disponibilité
+ * (`/api/v1/labs/availability/`) pour les labs qui exigent un moteur, et de
+ * `soon` pour ceux dont la matière n'existe pas encore (index vidéo vide).
+ */
 
-// Static catalogue for the Research Labs hub. Titles/descriptions are the
-// French fallbacks; the hub page overrides them at render time via
-// `t('lab_hub.labs.<id>.title|desc', <fallback>)`. Icons are stored as lucide
-// component references and rendered as `<lab.icon />`.
-/** Rayon des Creative Labs sous lequel un lab créatif est rangé. */
-export type ForgeCategory = 'narrative' | 'visual' | 'audio' | 'experimental';
+/** Rayon de la création : ce que le lab produit ou transforme. */
+export type Shelf = 'image' | 'sound';
 
 export interface LabEntry {
   id: string;
   title: string;
   desc: string;
-  /** Sceau du lab : un ou deux kanji évocateurs, rendus en hanko + filigrane. */
+  /** Sceau du lab : un ou deux kanji, rendus en tampon sur la page du lab. */
   glyph: string;
-  icon: LucideIcon;
   url: string;
-  bg: string;
-  badge: string;
-  status?: string;
+  /** Renseigné sur `creativeLabs` : range l'entrée dans un rayon. */
+  shelf?: Shelf;
+  /** Un second lien, en mots, sous la ligne (le catalogue du multivers). */
   catalogUrl?: string;
-  /** Renseigné sur `creativeLabs` : range l'entrée dans un rayon du hub. */
-  category?: ForgeCategory;
+  /** La page dit « bientôt » : sa matière n'existe pas encore. */
+  soon?: boolean;
 }
 
+/** Recherche : des moteurs à regarder fonctionner. */
 export const labs: LabEntry[] = [
   {
     id: 'quantum',
-    glyph: '量子',
     title: 'Quantum Cognition',
-    desc: "Modélisation des préférences par superposition d'états et effondrement SAT.",
-    icon: Atom,
+    desc: 'Choisissez un thème : le moteur estime, en pourcentage, vos chances de l’aimer, et tranche oui ou non.',
+    glyph: '量子',
     url: '/lab/quantum/',
-    bg: 'from-purple-500/20 to-transparent',
-    badge: 'Theoretical AI',
-    status: 'Operational',
   },
   {
     id: 'swarm',
-    glyph: '群',
     title: 'Swarm Intelligence',
-    desc: 'Validation décentralisée des faits de lore par consensus multi-agents IA.',
-    icon: Users,
+    desc: 'Proposez un fait de lore : plusieurs spécialistes le jugent, et un routeur décide qui fait autorité.',
+    glyph: '群',
     url: '/lab/swarm/',
-    bg: 'from-emerald-500/20 to-transparent',
-    badge: 'Multi-Agent',
-    status: 'Operational',
   },
   {
     id: 'plasticity',
-    glyph: '塑',
     title: 'Synaptic Plasticity',
-    desc: 'Évolution dynamique des liens sémantiques via simulation bio-inspirée.',
-    icon: Activity,
+    desc: 'Une matrice de poids relie les concepts de votre profil ; activez des impulsions et regardez les liens se renforcer.',
+    glyph: '塑',
     url: '/lab/synaptic/',
-    bg: 'from-red-500/20 to-transparent',
-    badge: 'Neural Sim',
-    status: 'Operational',
   },
   {
     id: 'multiverse',
+    title: 'Le multivers',
+    desc: 'Un genre, un nom : le modèle écrit un univers d’anime inédit et le conserve. Le catalogue garde tout.',
     glyph: '多元',
-    title: 'Multiverse Genesis',
-    desc: 'Génération autonome de segments de lore auto-cohérents (ADMS).',
-    icon: Globe,
     url: '/lab/multiverse/',
-    bg: 'from-amber-500/20 to-transparent',
-    badge: 'Generative',
-    status: 'Neo4j Sync',
     catalogUrl: '/multiverse/catalog/',
   },
   {
     id: 'compiler',
-    glyph: '速',
     title: 'JIT Optimizer',
-    desc: "Génération et injection temps-réel de microcode C optimisé par l'IA.",
-    icon: Cpu,
+    desc: 'Trois calculs de similarité compilés à la volée en code machine, puis chronométrés contre Python.',
+    glyph: '速',
     url: '/lab/compiler/',
-    bg: 'from-blue-500/20 to-transparent',
-    badge: 'Performance',
-    status: 'JIT SOTA',
   },
   {
     id: 'liquid',
-    glyph: '液',
     title: 'Liquid Neural Networks',
-    desc: 'Traitement adaptatif de flux continus via équations différentielles neuronales.',
-    icon: Waves,
+    desc: 'Un réseau à temps continu résout ses états par équation différentielle ; réglez le pas et regardez les activations onduler.',
+    glyph: '液',
     url: '/lab/liquid-neural-networks/',
-    bg: 'from-cyan-400/20 to-transparent',
-    badge: 'Neural ODE',
-    status: 'Operational',
   },
   {
     id: 'diagnostics',
-    glyph: '診',
     title: 'Neural Diagnostics',
-    desc: "Analyse d'entropie et cartographie de confiance cognitive des réseaux.",
-    icon: Brain,
+    desc: 'L’hésitation du modèle, token par token : l’entropie et la trajectoire de ses prédictions pendant l’inférence.',
+    glyph: '診',
     url: '/lab/diagnostics/',
-    bg: 'from-blue-500/20 to-transparent',
-    badge: 'Diagnostics',
-    status: 'Operational',
   },
   {
     id: 'tot',
-    glyph: '樹',
     title: 'Tree of Thoughts',
-    desc: "Visualisez le raisonnement multi-branches (MCTS) de l'IA en temps réel.",
-    icon: GitBranch,
-    url: '/lab/tot/',
-    bg: 'from-emerald-500/20 to-transparent',
-    badge: 'Recursive AI',
-    status: 'Operational',
+    desc: 'Le raisonnement du modèle en arbre : chaque branche est une piste, explorée ou abandonnée, visible en direct.',
+    glyph: '樹',
+    url: '/lab/tree-of-thoughts/',
   },
   {
     id: 'cove',
-    glyph: '検',
     title: 'CoVe Oracle',
-    desc: 'Réduction des hallucinations via protocole Chain-of-Verification.',
-    icon: ShieldCheck,
+    desc: 'Posez une question de lore : l’oracle rédige, se contre-interroge fait par fait, puis réécrit une réponse corrigée.',
+    glyph: '検',
     url: '/lab/cove-oracle/',
-    bg: 'from-blue-400/20 to-transparent',
-    badge: 'Reasoning',
-    status: 'Operational',
   },
 ];
 
+/** Création : des moteurs qui produisent une image ou un son à partir des vôtres. */
 export const creativeLabs: LabEntry[] = [
   {
     id: 'manga',
-    glyph: '漫',
     title: 'Manga Lab',
-    desc: 'Rendu Manga par IA et génération de planches dynamiques.',
-    icon: Palette,
+    desc: 'Importez une page : le lab nettoie les bulles ou traduit le texte dans les cases, sans toucher au dessin.',
+    glyph: '漫',
     url: '/lab/manga/',
-    bg: 'from-blue-500/20 to-transparent',
-    badge: 'Visual AI',
-    category: 'visual',
-  },
-  {
-    id: 'manga-voice',
-    glyph: '吹',
-    title: 'Manga Voice',
-    desc: 'Doublage IA zero-shot et clonage vocal pour vos personnages.',
-    icon: Mic,
-    url: '/lab/manga-voice/',
-    bg: 'from-orange-500/20 to-transparent',
-    badge: 'Neural Dubbing',
-    category: 'audio',
-  },
-  {
-    id: 'audio',
-    glyph: '音',
-    title: 'Audio Lab',
-    desc: "Clonage vocal haute fidélité et synthèse d'ambiances sonores.",
-    icon: Headphones,
-    url: '/lab/audio/',
-    bg: 'from-emerald-500/20 to-transparent',
-    badge: 'Neural Audio',
-    category: 'audio',
-  },
-  {
-    id: 'seiyuu',
-    glyph: '声優',
-    title: 'Seiyuu Discovery',
-    desc: 'Identifiez les voix iconiques et accédez au catalogue des doubleurs japonais.',
-    icon: Mic,
-    url: '/lab/audio/seiyuu/',
-    bg: 'from-emerald-400/20 to-transparent',
-    badge: 'VA Catalog',
-    category: 'audio',
+    shelf: 'image',
   },
   {
     id: 'video',
-    glyph: '映',
     title: 'Video Lab',
-    desc: 'Analyse et indexation vidéo intelligente par vision artificielle.',
-    icon: Video,
+    desc: 'Chargez une séquence : elle est redessinée dans l’esthétique d’un grand studio, image par image.',
+    glyph: '映',
     url: '/lab/video/',
-    bg: 'from-orange-500/20 to-transparent',
-    badge: 'Computer Vision',
-    category: 'visual',
-  },
-  {
-    id: 'video-rag',
-    glyph: '索',
-    title: 'Video RAG',
-    desc: 'Recherche augmentée par récupération directement sur des flux vidéo.',
-    icon: Search,
-    url: '/lab/video-rag/',
-    bg: 'from-red-500/20 to-transparent',
-    badge: 'Video Retrieval',
-    category: 'visual',
+    shelf: 'image',
   },
   {
     id: 'spatial',
-    glyph: '空',
     title: 'Spatial Lab',
-    desc: 'Reconstruction 3D et Gaussian Splatting à partir de sources 2D.',
-    icon: Cuboid,
+    desc: 'Chargez une image : le lab en tire une carte de profondeur, puis un objet 3D à manipuler dans le navigateur.',
+    glyph: '空',
     url: '/lab/spatial/',
-    bg: 'from-purple-500/20 to-transparent',
-    badge: '3D/Spatial',
-    category: 'visual',
-  },
-  {
-    id: 'soundscape',
-    glyph: '響',
-    title: 'Soundscape Lab',
-    desc: "Génération procédurale d'environnements sonores immersifs et spatialisés.",
-    icon: Music,
-    url: '/lab/soundscape/',
-    bg: 'from-emerald-400/20 to-transparent',
-    badge: 'Generative Audio',
-    category: 'audio',
-  },
-  {
-    id: 'speech-to-speech',
-    glyph: '訳',
-    title: 'Speech-to-Speech',
-    desc: "Traduction vocale temps-réel préservant l'émotion et le timbre original.",
-    icon: MessageSquare,
-    url: '/lab/speech-to-speech/',
-    bg: 'from-blue-400/20 to-transparent',
-    badge: 'Voice Conversion',
-    category: 'audio',
-  },
-  {
-    id: 'voice-lab',
-    glyph: '話',
-    title: 'Voice Lab',
-    desc: 'Synthèse vocale avancée et modulation de paramètres prosodiques fins.',
-    icon: Mic,
-    url: '/lab/voice/',
-    bg: 'from-orange-400/20 to-transparent',
-    badge: 'TTS SOTA',
-    category: 'audio',
-  },
-  {
-    id: 'visual-nexus',
-    glyph: '目',
-    title: 'Visual Nexus',
-    desc: 'Interconnexion de modèles de vision pour une compréhension holistique.',
-    icon: Eye,
-    url: '/lab/visual-nexus/',
-    bg: 'from-purple-400/20 to-transparent',
-    badge: 'Vision-Language',
-    category: 'visual',
+    shelf: 'image',
   },
   {
     id: 'cinematic',
-    glyph: '幕',
     title: 'Cinematic Reconstruction',
-    desc: 'Génération de séquences cinématographiques à partir de narrations.',
-    icon: Film,
+    desc: 'Une vidéo 2D échantillonnée, puis reconstruite en nuages de points 3D, image par image.',
+    glyph: '幕',
     url: '/lab/cinematic/',
-    bg: 'from-red-400/20 to-transparent',
-    badge: 'Generative Video',
-    category: 'visual',
+    shelf: 'image',
+  },
+  {
+    id: 'visual-nexus',
+    title: 'Visual Nexus',
+    desc: 'Décrivez une scène avec vos mots pour retrouver le moment exact dans les vidéos indexées.',
+    glyph: '目',
+    url: '/lab/visual-nexus/',
+    shelf: 'image',
+    soon: true,
+  },
+  {
+    id: 'video-rag',
+    title: 'Video RAG',
+    desc: 'Décrivez un moment avec vos mots pour le retrouver dans les vidéos indexées, par similarité.',
+    glyph: '索',
+    url: '/lab/video-rag/',
+    shelf: 'image',
+    soon: true,
+  },
+  {
+    id: 'manga-voice',
+    title: 'Manga Voice',
+    desc: 'Choisissez un doubleur ou chargez un extrait, écrivez la réplique : la voix la prononce.',
+    glyph: '吹',
+    url: '/lab/manga-voice/',
+    shelf: 'sound',
+  },
+  {
+    id: 'audio',
+    title: 'Audio Lab',
+    desc: 'Clonez une voix à partir d’un court échantillon et faites-lui dire votre texte.',
+    glyph: '音',
+    url: '/lab/audio/',
+    shelf: 'sound',
+  },
+  {
+    id: 'voice-lab',
+    title: 'Voice Lab',
+    desc: 'Une voix de référence, un texte : le moteur le prononce avec ce timbre, hauteur réglable.',
+    glyph: '話',
+    url: '/lab/voice/',
+    shelf: 'sound',
+  },
+  {
+    id: 'speech-to-speech',
+    title: 'Speech-to-Speech',
+    desc: 'Parlez au micro : l’IA répond en audio et en texte, avec le timbre d’un seiyuu si vous le choisissez.',
+    glyph: '訳',
+    url: '/lab/speech-to-speech/',
+    shelf: 'sound',
+  },
+  {
+    id: 'soundscape',
+    title: 'Soundscape Lab',
+    desc: 'Chargez un clip muet : le lab en déduit une ambiance sonore et la génère.',
+    glyph: '響',
+    url: '/lab/soundscape/',
+    shelf: 'sound',
+  },
+  {
+    id: 'seiyuu',
+    title: 'Seiyuu Discovery',
+    desc: 'Le catalogue des voix, un échantillon par profil ; ajoutez-en une depuis une vidéo YouTube.',
+    glyph: '声優',
+    url: '/lab/audio/seiyuu/',
+    shelf: 'sound',
   },
 ];
 
+/** Cognition : ce que le site comprend de vous et des œuvres. Trois de ces
+ *  pages vivent hors de `/lab/` ; le lien mène au bon endroit. */
 export const cognitionLabs: LabEntry[] = [
   {
     id: 'archetype',
-    glyph: '型',
-    title: 'Archetype Nexus',
-    desc: 'Visualisez la convergence de vos traits et votre espace latent.',
-    icon: Brain,
-    url: '/social/archetype-nexus/',
-    bg: 'from-purple-500/20 to-transparent',
-    badge: 'Social AI',
-  },
-  {
-    id: 'memory',
-    glyph: '憶',
-    title: 'Neuro-Memory',
-    desc: "Gérez l'empreinte sémantique et vos vecteurs de préférence.",
-    icon: Fingerprint,
-    url: '/social/neuro-memory/',
-    bg: 'from-emerald-500/20 to-transparent',
-    badge: 'Memory',
-  },
-  {
-    id: 'simulator',
-    glyph: '時',
-    title: 'Timeline Sim',
-    desc: 'Explorez les futurs alternatifs et le regret conversationnel.',
-    icon: GitBranch,
-    url: '/search/counterfactual/',
-    bg: 'from-blue-500/20 to-transparent',
-    badge: 'Game Theory',
+    title: 'Votre aura',
+    desc: 'Ce que le site retient de vous : un comptage de mots qui teinte les cartes, et la main dessus.',
+    glyph: '気',
+    url: '/social/nexus/',
   },
   {
     id: 'latent',
-    glyph: '潜',
     title: 'Latent Space',
-    desc: 'Exploration géométrique des représentations vectorielles de haute dimension.',
-    icon: Binary,
+    desc: 'Chaque point est une œuvre ; deux points proches se ressemblent, selon le modèle. Tournez, zoomez, cliquez.',
+    glyph: '潜',
     url: '/lab/latent-space/',
-    bg: 'from-indigo-400/20 to-transparent',
-    badge: 'Vector Geometry',
-  },
-  {
-    id: 'debate',
-    glyph: '論',
-    title: 'AI Debate Arena',
-    desc: 'Confrontations sémantiques entre agents basées sur le Knowledge Graph.',
-    icon: Swords,
-    url: '/social/debate-arena/',
-    bg: 'from-red-400/20 to-transparent',
-    badge: 'Game Theory',
   },
   {
     id: 'graph-map',
-    glyph: '図',
     title: 'Lore World Map',
-    desc: "Visualisation des clusters de connaissances détectés par l'algorithme de Leiden.",
-    icon: Map,
+    desc: 'Les œuvres qui se ressemblent forment des territoires ; ouvrez-en un pour voir qui l’habite.',
+    glyph: '図',
     url: '/graph/map/',
-    bg: 'from-emerald-400/20 to-transparent',
-    badge: 'Graph RAG',
+  },
+  {
+    id: 'simulator',
+    title: 'Timeline Sim',
+    desc: 'Décrivez une décision alternative : le simulateur projette la timeline correspondante et chiffre le regret.',
+    glyph: '時',
+    url: '/search/counterfactual/',
+  },
+  {
+    id: 'debate',
+    title: 'AI Debate Arena',
+    desc: 'Une thèse, une antithèse, un juge : trois agents débattent d’une question sur une œuvre.',
+    glyph: '論',
+    url: '/social/debate-arena/',
   },
   {
     id: 'strategy',
-    glyph: '策',
     title: 'Strategy Lab',
-    desc: "Interface de simulation CFR pour l'optimisation des arbres de décision.",
-    icon: Target,
+    desc: 'Comme à Akinator : l’IA rejoue des milliers de parties contre elle-même pour trouver la meilleure question.',
+    glyph: '策',
     url: '/lab/strategy/',
-    bg: 'from-red-500/20 to-transparent',
-    badge: 'Nash Equil.',
   },
 ];
+
+export const allLabs: LabEntry[] = [...labs, ...creativeLabs, ...cognitionLabs];

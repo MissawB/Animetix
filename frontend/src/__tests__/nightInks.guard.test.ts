@@ -60,9 +60,7 @@ const FROZEN: Record<string, number> = {
   'pages/games/ClassicGamePage.tsx': 6, // 5 classes arbitraires + 1 lueur shu
   'pages/games/components/VsBattleResult.tsx': 3, // 2 classes arbitraires + 1 lueur shu
   'pages/games/VsBattlePage.tsx': 7, // 6 classes arbitraires + 1 lueur shu
-  'pages/labs/CognitionHubPage.tsx': 1, // lueur kon
   'pages/labs/components/ToTSidebarPanel.tsx': 1, // légende : shu littéral commenté
-  'pages/labs/LabHubPage.tsx': 4, // disque d'accrétion (shu + kon) + 2 lueurs shu
   'pages/labs/TreeOfThoughtsPage.tsx': 1, // couleur de nœud « final » : shu littéral
   'pages/media/components/CharacterGraph.tsx': 1, // anneau canvas : shu littéral
 
@@ -106,8 +104,7 @@ const FROZEN: Record<string, number> = {
   'components/forge/ForgeResultDisplay.tsx': 7,
   'components/layout/Footer.tsx': 4,
   'components/layout/SidebarDrawer.tsx': 4,
-  'components/Navbar.tsx': 5,
-  'components/shared/PersonalizationPanel.tsx': 3,
+  'components/Navbar.tsx': 4,
   'features/home/components/WorldBossBanner.tsx': 3, // 2 classes arbitraires + 1 lueur shu
   'features/manga-reader/components/ChapterBookmarkButton.tsx': 1,
   'features/manga-reader/components/ChapterReadBadge.tsx': 1,
@@ -138,8 +135,6 @@ const FROZEN: Record<string, number> = {
   'pages/explore/tachidesk/components/MangaGrid.tsx': 1,
   'pages/explore/tachidesk/filters/FilterControl.tsx': 5,
   'pages/explore/tachidesk/filters/SourceFiltersModal.tsx': 2,
-  'pages/games/AkinetixLobbyPage.tsx': 4,
-  'pages/games/AkinetixPage.tsx': 6,
   'pages/games/AkinetixRLPage.tsx': 4,
   'pages/games/AniminatorPage.tsx': 2,
   'pages/games/BlindtestLobbyPage.tsx': 4,
@@ -178,23 +173,13 @@ const FROZEN: Record<string, number> = {
   'pages/labs/components/SeiyuuProfileCard.tsx': 3,
   'pages/labs/components/SeiyuuResultCard.tsx': 1,
   'pages/labs/components/SeiyuuSearchFiltersPanel.tsx': 2,
-  'pages/labs/components/SingularityLabCard.tsx': 3,
   'pages/labs/components/ThemeCombobox.tsx': 1,
   'pages/labs/components/ToTNodeInspectionModal.tsx': 1,
   'pages/labs/LatentSpacePage.tsx': 2,
-  'pages/labs/LiquidNeuralNetworkLabPage.tsx': 1,
   'pages/labs/MangaLabPage.tsx': 1,
   'pages/labs/MangaVoicePage.tsx': 3,
-  'pages/labs/multiverse-catalog/components/CatalogControls.tsx': 2,
-  'pages/labs/multiverse-catalog/components/GenreSidebar.tsx': 2,
-  'pages/labs/multiverse-catalog/components/ResultsPagination.tsx': 1,
-  'pages/labs/MultiverseStudioPage.tsx': 1,
-  'pages/labs/NeuralDiagnosticsPage.tsx': 3,
-  'pages/labs/QuantumLabPage.tsx': 2,
   'pages/labs/SoundscapeLabPage.tsx': 1,
   'pages/labs/SpatialLabPage.tsx': 3,
-  'pages/labs/StrategyLabPage.tsx': 2,
-  'pages/labs/SwarmLabPage.tsx': 1,
   'pages/labs/VideoLabPage.tsx': 1,
   'pages/labs/VoiceLabPage.tsx': 2,
   'pages/media/components/DetailHero.tsx': 3,
@@ -203,16 +188,11 @@ const FROZEN: Record<string, number> = {
   'pages/social/AchievementsPage.tsx': 1,
   'pages/social/AIDebateArenaPage.tsx': 1,
   'pages/social/AIFeedbackHistoryPage.tsx': 3,
-  'pages/social/ArchetypeNexusPage.tsx': 2,
-  'pages/social/ClubDashboard.tsx': 1,
-  'pages/social/ClubDiscoveryPage.tsx': 1,
   'pages/social/ClubEventPage.tsx': 2,
   'pages/social/CollectionPage.tsx': 2,
-  'pages/social/CommunityFeedPage.tsx': 4,
   'pages/social/components/ProfileFusionsCard.tsx': 2,
   'pages/social/components/ProfileHeaderCard.tsx': 5,
   'pages/social/LeaderboardPage.tsx': 5,
-  'pages/social/NeuroMemoryPage.tsx': 4,
   'pages/social/OfflineSyncPage.tsx': 1,
   'pages/utils/CustomConfigPage.tsx': 3,
   'pages/utils/DailyChallengePage.tsx': 1,

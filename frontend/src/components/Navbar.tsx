@@ -6,7 +6,6 @@ import {
   Menu,
   Shield,
   Sparkles,
-  Sliders,
   User,
   LogOut,
   LogIn,
@@ -15,12 +14,9 @@ import {
   HelpCircle,
   Zap,
   ChevronDown,
-  X,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { usePersonalizationStore } from '../store/personalizationStore';
 import { useNotificationStore } from '../store/notificationStore';
-import { PersonalizationPanel } from './shared/PersonalizationPanel';
 import { Avatar } from './ui/Avatar';
 import { BrandLogo } from './ui/BrandLogo';
 import { QueueBadge } from '../features/manga-reader/offline/QueueBadge';
@@ -30,10 +26,8 @@ const Navbar: React.FC = () => {
   const { t } = useTranslation();
   const toggleSidebar = useUIStore((state) => state.toggleSidebar);
   const { user, logout } = useAuthStore();
-  const { isPersonalizationEnabled, setPersonalizationEnabled } = usePersonalizationStore();
   const { unreadCount } = useNotificationStore();
   const [showMenu, setShowMenu] = React.useState(false);
-  const [showPersonalizationPanel, setShowPersonalizationPanel] = React.useState(false);
 
   // UNE seule fois pour toute l'app : reprend la file au montage. La Navbar
   // étant présente sur toutes les pages, c'est l'unique endroit où monter
@@ -146,11 +140,6 @@ const Navbar: React.FC = () => {
                       <p className="font-manga m-0 truncate text-sm font-black italic text-surface-text">
                         {user.username}
                       </p>
-                      <p className="m-0 text-[10px] font-black uppercase tracking-widest text-warning-ink">
-                        {user.tier === 'premium'
-                          ? t('nav.tier_boosted', 'Boosté')
-                          : t('nav.tier_standard', 'Standard')}
-                      </p>
                     </div>
 
                     <Link
@@ -162,40 +151,14 @@ const Navbar: React.FC = () => {
                       <User className="h-4 w-4" /> {t('nav.my_profile', 'Mon profil')}
                     </Link>
 
-                    <button
-                      onClick={() => setPersonalizationEnabled(!isPersonalizationEnabled)}
-                      className={menuItem}
-                      role="menuitemcheckbox"
-                      aria-checked={isPersonalizationEnabled}
-                    >
-                      <Sparkles
-                        className={`h-4 w-4 ${isPersonalizationEnabled ? 'text-warning-ink' : 'text-surface-muted'}`}
-                      />
-                      <span className="flex-1">
-                        {t('nav.hyper_perso', 'Hyper-personnalisation')}
-                      </span>
-                      <span
-                        className={`rounded px-1.5 py-0.5 text-[9px] font-black uppercase ${
-                          isPersonalizationEnabled
-                            ? 'bg-[#FDB913]/15 text-warning-ink'
-                            : 'bg-surface-text/10 text-surface-muted'
-                        }`}
-                      >
-                        {isPersonalizationEnabled ? 'ON' : 'OFF'}
-                      </span>
-                    </button>
-
-                    <button
-                      onClick={() => {
-                        closeMenu();
-                        setShowPersonalizationPanel(true);
-                      }}
+                    <Link
+                      to="/social/nexus/"
+                      onClick={closeMenu}
                       className={menuItem}
                       role="menuitem"
                     >
-                      <Sliders className="h-4 w-4" />{' '}
-                      {t('nav.perso_settings', 'Personnalisation avancée')}
-                    </button>
+                      <Sparkles className="h-4 w-4" /> {t('nav.nexus', 'Votre aura')}
+                    </Link>
 
                     <Link to="/support/" onClick={closeMenu} className={menuItem} role="menuitem">
                       <HelpCircle className="h-4 w-4" /> {t('nav.support', 'Support technique')}
@@ -248,41 +211,6 @@ const Navbar: React.FC = () => {
           </>
         )}
       </div>
-
-      {/* Advanced personalization panel */}
-      {showPersonalizationPanel && (
-        <>
-          <div
-            className="fixed inset-0 z-[1090] bg-black/60 backdrop-blur-sm"
-            onClick={() => setShowPersonalizationPanel(false)}
-            onKeyDown={(e) => {
-              if (e.key === 'Escape') setShowPersonalizationPanel(false);
-            }}
-            role="button"
-            tabIndex={-1}
-            aria-label={t('nav.close_panel', 'Fermer le panneau')}
-          />
-          {/* Conteneur centré (flex) : évite le conflit transform/animation et
-              permet une entrée qui glisse depuis le haut de l'écran. */}
-          <div className="pointer-events-none fixed inset-0 z-[1100] flex items-center justify-center p-4">
-            <div className="pointer-events-auto max-h-[85vh] w-full max-w-md overflow-y-auto animate-in fade-in slide-in-from-top-16 rounded-2xl border border-surface-text/10 bg-surface-card p-6 shadow-2xl duration-300 ease-out">
-              <div className="mb-6 flex items-center justify-between">
-                <h4 className="font-manga text-sm font-black uppercase italic tracking-widest text-surface-text">
-                  {t('personalization.title', 'Personnalisation')}
-                </h4>
-                <button
-                  onClick={() => setShowPersonalizationPanel(false)}
-                  className="grid h-8 w-8 place-items-center rounded-lg text-surface-muted transition-colors hover:bg-surface-text/10 hover:text-surface-text"
-                  aria-label={t('nav.close', 'Fermer')}
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-              <PersonalizationPanel />
-            </div>
-          </div>
-        </>
-      )}
     </nav>
   );
 };

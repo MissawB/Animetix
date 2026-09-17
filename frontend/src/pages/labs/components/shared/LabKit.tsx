@@ -1,12 +1,19 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { AnimatedPage } from '../../../../components/ui/AnimatedPage';
 
 /**
- * LabKit — le système visuel commun des pages Labs (« cahier de protocoles »
- * de l'édition de nuit). Fond `surface-bg`, texte `surface-text`, deux encres
- * d'accent : shu (`accent-ink`, voix éditoriale) et or (`warning-ink`, voix
- * données). Toute page lab se compose de : LabPage > LabHeader + panneaux +
- * LabGuide en pied de page.
+ * LabKit — le système visuel commun des pages Labs, dans la grammaire du
+ * magazine : tampon kanji, titre-phrase, prose 17 px, barres d'encre pour
+ * les rubriques, champs soulignés, blancs écrits en toutes lettres. Fond
+ * `surface-bg`, texte `surface-text`, deux encres d'accent : shu
+ * (`accent-ink`, actions et rubriques) et or (`warning-ink`, mesures).
+ * Toute page lab se compose de : LabPage > LabHeader + panneaux + LabGuide.
+ *
+ * Refait le 2026-09-12 : l'ancien kit (eyebrow en capitales espacées,
+ * halftone, panneaux-cartes arrondis, pilules, « Guide & Protocole 手順 »)
+ * portait à lui seul le vocabulaire « protocole » de 23 pages ; le changer
+ * ici les change toutes.
  */
 
 /** Encres de marque INVARIANTES, converties en tokens pour leur usage en
@@ -28,30 +35,31 @@ export const SEAL_INKS: Record<SealInk, string> = {
   ai: AI_INDIGO,
 };
 
-/** Champ de saisie standard (input / textarea / select). */
+/** Champ de saisie standard (input / textarea / select) : souligné. */
 export const LAB_INPUT =
-  'w-full rounded-xl border border-surface-text/15 bg-surface-card px-5 py-3.5 text-sm font-medium text-surface-text outline-none transition-colors placeholder:text-surface-muted focus:border-warning-ink';
+  'w-full rounded-none border-0 border-b-[3px] border-surface-text bg-transparent px-1 py-2 text-[17px] text-surface-text outline-none placeholder:text-surface-muted focus:border-accent-ink';
 
 /** Libellé de champ. */
-export const LAB_LABEL = 'text-[10px] font-black uppercase tracking-[0.2em] text-surface-muted';
+export const LAB_LABEL = 'block text-[15px] font-semibold text-surface-text';
 
 /** Action principale (lance le protocole). */
 export const LAB_CTA =
-  'inline-flex w-full items-center justify-center gap-2 rounded-xl bg-shu px-6 py-4 font-manga text-base font-black uppercase italic text-on-accent transition-colors hover:bg-shu-bright disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-warning-ink border-none cursor-pointer';
+  'inline-flex w-full items-center justify-center gap-2 rounded-[2px] bg-shu px-5 py-3 font-manga text-base font-black uppercase italic text-on-accent transition-colors hover:bg-shu-bright disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-ink border-none cursor-pointer';
 
-/** Action secondaire (pill discrète). */
+/** Action secondaire : bouton calme, bordé d'encre. */
 export const LAB_BTN_GHOST =
-  'inline-flex items-center gap-2 rounded-full border border-surface-text/15 px-5 py-2.5 text-xs font-black uppercase tracking-widest text-surface-muted transition-colors hover:border-warning-ink hover:text-surface-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-warning-ink bg-transparent cursor-pointer';
+  'inline-flex items-center gap-2 rounded-[2px] border-2 border-surface-text px-4 py-2 font-manga text-sm font-black uppercase italic text-surface-text transition-colors hover:bg-surface-text hover:text-surface-bg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-ink bg-transparent cursor-pointer';
 
-/** Coquille de page : fond encre, conteneur, animation d'entrée. */
+/** Coquille de page : fond, conteneur, animation d'entrée. La barre de nav
+ *  est `sticky` et prend sa place dans le flux : pas de marge haute à ajouter. */
 export const LabPage: React.FC<{ children: React.ReactNode; wide?: boolean }> = ({
   children,
   wide = false,
 }) => (
-  <div className="min-h-screen w-full bg-surface-bg pt-20 text-surface-text">
+  <div className="min-h-[calc(100vh-64px)] w-full bg-surface-bg text-surface-text">
     <AnimatedPage>
       <div
-        className={`relative mx-auto px-4 py-12 sm:px-6 ${wide ? 'max-w-[110rem]' : 'max-w-7xl'}`}
+        className={`relative mx-auto px-6 py-14 md:py-20 ${wide ? 'max-w-[110rem]' : 'max-w-7xl'}`}
       >
         {children}
       </div>
@@ -60,9 +68,9 @@ export const LabPage: React.FC<{ children: React.ReactNode; wide?: boolean }> = 
 );
 
 interface LabHeaderProps {
-  /** Code du protocole, ex. "PROTOCOLE · SWARM" — factuel, pas décoratif. */
+  /** Code du protocole, ex. "Protocole · Swarm" — factuel, rendu en ligne simple. */
   code: string;
-  /** Titre ; le mot porté par `accent` est encré en vermillon. */
+  /** Titre ; `accent` est la suite du titre, dans la même encre. */
   title: string;
   accent?: string;
   /** Une ou deux phrases en français courant — pas de majuscules criées. */
@@ -71,7 +79,7 @@ interface LabHeaderProps {
   glyph?: string;
 }
 
-/** Plaque de protocole : l'en-tête signature des pages lab. */
+/** L'en-tête d'un lab : tampon, titre-phrase, ligne de code, lede en prose. */
 export const LabHeader: React.FC<LabHeaderProps> = ({
   code,
   title,
@@ -79,24 +87,19 @@ export const LabHeader: React.FC<LabHeaderProps> = ({
   lede,
   glyph = '実験',
 }) => (
-  <header className="relative mb-14">
-    <div
-      className="explore-halftone pointer-events-none absolute -inset-x-6 -top-12 h-48"
-      aria-hidden
-    />
-    <div className="relative flex items-center gap-3">
-      <span className="explore-stamp -rotate-2" aria-hidden>
+  <header className="mb-12">
+    <div className="flex items-start gap-4">
+      <span className="explore-stamp -rotate-2 mt-2 shrink-0" aria-hidden>
         {glyph}
       </span>
-      <span className="text-[10px] font-black uppercase tracking-[0.3em] text-accent-ink">
-        {code}
-      </span>
+      <h1 className="font-manga font-black italic uppercase tracking-tighter text-4xl md:text-5xl lg:text-6xl leading-[0.95] max-w-[18ch] text-surface-text">
+        {title}
+        {accent && <span> {accent}</span>}
+        <span aria-hidden>.</span>
+      </h1>
     </div>
-    <h1 className="font-manga relative mt-4 text-4xl font-black uppercase italic leading-none tracking-tighter text-surface-text md:text-6xl">
-      {title} {accent && <span className="text-accent-ink">{accent}</span>}
-    </h1>
-    <p className="relative mt-4 max-w-2xl text-base leading-relaxed text-surface-muted">{lede}</p>
-    <span className="relative mt-8 block h-px bg-surface-text/10" aria-hidden />
+    <p className="mt-3 text-[13px] text-surface-muted">{code}</p>
+    <p className="mt-4 max-w-[62ch] text-[17px] leading-[1.65] text-surface-text">{lede}</p>
   </header>
 );
 
@@ -104,31 +107,23 @@ interface LabPanelProps {
   title?: string;
   children: React.ReactNode;
   className?: string;
-  /** Coin annoté du panneau (ex. état, compteur) — voix données, en or. */
+  /** Coin annoté du panneau (ex. état, compteur) — voix données. */
   corner?: React.ReactNode;
 }
 
-/** Panneau papier : le conteneur standard des instruments d'un lab. */
+/** Rubrique d'instrument : une barre d'encre, un titre, le contenu. */
 export const LabPanel: React.FC<LabPanelProps> = ({ title, children, className = '', corner }) => (
-  <section
-    className={`rounded-2xl border border-surface-text/10 bg-surface-card p-6 sm:p-8 ${className}`}
-  >
+  <section className={className}>
     {(title || corner) && (
-      <div className="mb-6 flex items-center gap-3">
+      <div className="mb-5 flex items-center gap-4">
         {title && (
-          <>
-            <span className="h-4 w-1 flex-none bg-shu" aria-hidden />
-            <h3 className="font-manga text-sm font-black uppercase italic tracking-wide text-surface-text">
-              {title}
-            </h3>
-          </>
+          <h3 className="flex items-center gap-3 font-manga text-lg font-black uppercase italic tracking-tight text-surface-text">
+            <span className="h-5 w-1.5 flex-none bg-shu" aria-hidden />
+            {title}
+          </h3>
         )}
-        <span className="h-px flex-1 bg-surface-text/10" aria-hidden />
-        {corner && (
-          <span className="text-[10px] font-black uppercase tracking-widest text-warning-ink">
-            {corner}
-          </span>
-        )}
+        <span className="h-px flex-1 bg-surface-text/15" aria-hidden />
+        {corner && <span className="text-[13px] text-surface-muted">{corner}</span>}
       </div>
     )}
     {children}
@@ -143,7 +138,7 @@ interface LabStatProps {
   className?: string;
 }
 
-/** Tuile de mesure : un chiffre, son étiquette, rien d'autre. */
+/** Une mesure : le chiffre, son libellé en mots, un filet au-dessus. */
 export const LabStat: React.FC<LabStatProps> = ({
   label,
   value,
@@ -153,32 +148,26 @@ export const LabStat: React.FC<LabStatProps> = ({
   const toneClass =
     tone === 'gold' ? 'text-warning-ink' : tone === 'shu' ? 'text-accent-ink' : 'text-surface-text';
   return (
-    <div
-      className={`rounded-2xl border border-surface-text/10 bg-surface-card px-6 py-5 ${className}`}
-    >
-      <p className="text-[9px] font-black uppercase tracking-[0.25em] text-surface-muted">
-        {label}
-      </p>
-      <p className={`font-manga mt-2 text-3xl font-black italic leading-none ${toneClass}`}>
-        {value}
-      </p>
+    <div className={`border-t-2 border-surface-text pt-3 ${className}`}>
+      <p className={`font-manga text-3xl font-black italic leading-none ${toneClass}`}>{value}</p>
+      <p className="mt-1.5 text-[15px] text-surface-muted">{label}</p>
     </div>
   );
 };
 
 interface LabEmptyProps {
+  /** Conservé pour compatibilité ; un blanc s'écrit en mots, pas en icône. */
   icon?: React.ReactNode;
   title: string;
   /** Dit quoi faire pour démarrer — un écran vide est une invitation à agir. */
   hint: string;
 }
 
-/** État vide : sobre, directif. */
-export const LabEmpty: React.FC<LabEmptyProps> = ({ icon, title, hint }) => (
-  <div className="flex h-full min-h-[320px] flex-col items-center justify-center rounded-2xl border border-dashed border-surface-text/15 px-8 py-16 text-center">
-    {icon && <div className="mb-6 text-surface-muted">{icon}</div>}
-    <h3 className="font-manga text-2xl font-black uppercase italic text-surface-muted">{title}</h3>
-    <p className="mt-3 max-w-md text-sm leading-relaxed text-surface-muted">{hint}</p>
+/** État vide : une phrase, en mots. */
+export const LabEmpty: React.FC<LabEmptyProps> = ({ title, hint }) => (
+  <div className="flex h-full min-h-[12rem] flex-col justify-center py-8">
+    <p className="text-[17px] font-semibold leading-[1.65] text-surface-text">{title}</p>
+    <p className="mt-1 max-w-[62ch] text-[17px] leading-[1.65] text-surface-muted">{hint}</p>
   </div>
 );
 
@@ -188,56 +177,53 @@ interface LabGuideStep {
 }
 
 interface LabGuideProps {
-  /** Étapes du protocole, dans l'ordre réel d'utilisation du lab. */
+  /** Étapes, dans l'ordre réel d'utilisation du lab. */
   steps: LabGuideStep[];
-  /** Note de bas de protocole (ce que le système fait des résultats). */
+  /** Note de fin (ce que le système fait des résultats). */
   note?: string;
 }
 
 /**
- * Guide & Protocole : la section de pied de page commune à tous les labs
- * (pattern SwarmLab). La numérotation est une vraie séquence : l'ordre des
- * étapes est l'ordre d'utilisation.
+ * Comment ça marche : la section de pied de page commune à tous les labs.
+ * La numérotation est une vraie séquence : l'ordre des étapes est l'ordre
+ * d'utilisation.
  */
-export const LabGuide: React.FC<LabGuideProps> = ({ steps, note }) => (
-  <div className="mt-24">
-    <div className="mb-8 flex items-center gap-4">
-      <span className="h-6 w-1.5 flex-none bg-shu" aria-hidden />
-      <h2 className="font-manga text-xl font-black uppercase italic tracking-wide text-surface-text md:text-2xl">
-        Guide &amp; Protocole
-      </h2>
-      <span
-        className="text-[10px] font-black uppercase tracking-[0.3em] text-accent-ink/60"
-        aria-hidden
+export const LabGuide: React.FC<LabGuideProps> = ({ steps, note }) => {
+  const { t } = useTranslation();
+  return (
+    <section aria-labelledby="lab-guide" className="mt-20">
+      <h2
+        id="lab-guide"
+        className="font-manga text-xl font-black uppercase italic tracking-tight text-surface-text md:text-2xl"
       >
-        手順
-      </span>
-      <span className="h-px flex-1 bg-surface-text/10" aria-hidden />
-    </div>
-    <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
-      <ol className="space-y-6">
-        {steps.map((step, i) => (
-          <li key={step.title} className="flex gap-5">
-            <span
-              className="font-manga flex-none text-2xl font-black italic leading-none text-accent-ink"
-              aria-hidden
+        {t('labs.kit.how_it_works', 'Comment ça marche')}
+      </h2>
+      <div className="mt-6 grid grid-cols-1 gap-10 md:grid-cols-2">
+        <ol className="max-w-[62ch] border-t-2 border-surface-text">
+          {steps.map((step, i) => (
+            <li
+              key={step.title}
+              className="grid grid-cols-[2rem_minmax(0,1fr)] gap-3 border-b border-dotted border-surface-text/40 py-3"
             >
-              {String(i + 1).padStart(2, '0')}
-            </span>
-            <div>
-              <h3 className="text-xs font-black uppercase tracking-widest text-surface-text">
-                {step.title}
-              </h3>
-              <p className="mt-1.5 text-sm leading-relaxed text-surface-muted">{step.body}</p>
-            </div>
-          </li>
-        ))}
-      </ol>
-      {note && (
-        <div className="flex items-center rounded-2xl border border-shu/25 bg-shu/[0.05] p-8">
-          <p className="text-sm leading-relaxed text-surface-text/80">{note}</p>
-        </div>
-      )}
-    </div>
-  </div>
-);
+              <span
+                className="font-manga text-xl font-black italic leading-none text-accent-ink"
+                aria-hidden
+              >
+                {i + 1}
+              </span>
+              <div>
+                <h3 className="text-[15px] font-semibold text-surface-text">{step.title}</h3>
+                <p className="mt-0.5 text-[15px] leading-snug text-surface-muted">{step.body}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+        {note && (
+          <p className="max-w-[62ch] self-start border-l-[3px] border-shu pl-5 text-[15px] leading-[1.65] text-surface-text">
+            {note}
+          </p>
+        )}
+      </div>
+    </section>
+  );
+};

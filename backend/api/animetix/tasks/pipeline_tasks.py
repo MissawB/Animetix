@@ -204,22 +204,13 @@ def run_daily_maintenance_workflow():
     """
     logger.info("🚀 Starting Daily Maintenance & MLOps Workflow...")
 
-    # 0. Lore World Map (graph communities). EN PREMIER, délibérément : c'est
-    # la seule étape de ce workflow dont un utilisateur voit le produit, et un
-    # `try/except` ne protège pas d'un SIGKILL. Mesuré le 2026-08-11 : le job
-    # se faisait tuer par l'OOM killer (signal 9, conteneur de 4 Gio) avant
-    # d'arriver ici, et sur 30 jours de logs ni "Generating the Lore World
-    # Map" ni "Daily Maintenance Workflow Finished" n'apparaissaient une seule
-    # fois — la carte servie par /graph/map/ n'était donc jamais régénérée.
-    # Le partitionnement enchaîne un appel LLM par communauté et ne peut pas
-    # tenir dans une requête HTTP : l'endpoint ne fait que lire ce cache.
-    try:
-        from django.core.management import call_command  # noqa: E402
-
-        logger.info("Generating the Lore World Map...")
-        call_command("generate_world_map")
-    except Exception as e:
-        logger.error(f"❌ Error in World Map generation: {e}", exc_info=True)
+    # La carte du monde (commande de génération de la carte) N'EST PLUS ici, par décision du
+    # 2026-09-12. Elle était l'étape 0 (avant les étapes qui OOM-killent le
+    # process, cf. mesure du 2026-08-11), mais le graphe Neo4j ne change qu'à
+    # un `sync_graph` — manuel et rare — et la régénérer à chaque passage
+    # réveillait le brain L4 (~3 min de démarrage + un appel LLM par
+    # communauté) pour reproduire la même carte. Elle se régénère là où le
+    # graphe change : à la fin de `sync_graph`. Ne pas la remettre ici.
 
     # 1. Graph Healer Agent
     try:

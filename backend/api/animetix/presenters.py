@@ -272,8 +272,12 @@ class MultiversePresenter:
                             "role": c.get("role", ""),
                             "power_level": c.get("power_level", 0),
                         }
-                        for c in characters[:8]
+                        for c in characters
                     ],
+                    # La fiche entière : ce que le modèle a rendu, rien de moins.
+                    "factions": media.get("factions") or [],
+                    "episodes": media.get("episodes") or [],
+                    "creator_name": media.get("creator_name"),
                     "created_at": media.get("created_at"),
                 }
             )

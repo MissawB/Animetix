@@ -5,12 +5,69 @@ from ..entities.personalization import ARCHETYPE_VISUAL_MAP, VisualConfig
 
 logger = logging.getLogger("animetix.personalization.drift")
 
+# Ce que vaut une mention selon sa source. Un souvenir sémantique pèse plus
+# qu'une partie ou une fusion : c'est le seul signal qui vient d'une
+# conversation, pas d'un réglage par défaut.
+SOURCE_WEIGHTS = {"feedback": 1.0, "games": 1.0, "fusions": 1.0, "memories": 1.5}
+SOURCES = tuple(SOURCE_WEIGHTS)
+
+
+def score_of(counts: Dict[str, int]) -> float:
+    """Le score d'un archétype à partir de ses mentions par source."""
+    return sum(
+        counts.get(source, 0) * weight for source, weight in SOURCE_WEIGHTS.items()
+    )
+
 
 class ArchetypeDriftService:
     def __init__(self, feedback_port, memory_service, repository):
         self.feedback_port = feedback_port
         self.memory_service = memory_service
         self.repository = repository
+
+    def tally(self, user_id: int) -> Dict[str, Dict[str, int]]:
+        """Combien de fois le nom de chaque archétype apparaît, par source.
+
+        C'est tout ce que l'archétype « déduit » est : un comptage de mots
+        (`shonen`, `cyberpunk`, `tsundere`…) dans le texte des retours
+        positifs, la cible des parties, le style des fusions et les souvenirs.
+        La page Votre aura montre ce comptage tel quel.
+        """
+        counts = {
+            arch: {source: 0 for source in SOURCES} for arch in ARCHETYPE_VISUAL_MAP
+        }
+        if not user_id:
+            return counts
+
+        for fb in self.feedback_port.get_user_feedback(user_id):
+            if not fb.get("is_positive"):
+                continue
+            context = (
+                fb.get("input_context", "") + " " + fb.get("output_text", "")
+            ).lower()
+            for arch in counts:
+                if arch in context:
+                    counts[arch]["feedback"] += 1
+
+        for session in self.repository.get_user_gameplay_history(user_id):
+            target = session.get("target", "").lower()
+            for arch in counts:
+                if arch in target:
+                    counts[arch]["games"] += 1
+
+        for fusion in self.repository.get_user_creative_history(user_id):
+            art_style = fusion.get("art_style", "").lower()
+            for arch in counts:
+                if arch in art_style:
+                    counts[arch]["fusions"] += 1
+
+        for summary in self.memory_service.get_user_memories(user_id):
+            summary_low = summary.lower()
+            for arch in counts:
+                if arch in summary_low:
+                    counts[arch]["memories"] += 1
+
+        return counts
 
     def calculate_drift(
         self, user_id: int, user_settings: Optional[Dict[str, Any]] = None
@@ -58,42 +115,9 @@ class ArchetypeDriftService:
         if not user_id:
             return default_config
 
-        scores = {archetype: 0.0 for archetype in ARCHETYPE_VISUAL_MAP.keys()}
-
-        # 1. Fetch Feedback signals
-        feedbacks = self.feedback_port.get_user_feedback(user_id)
-        for fb in feedbacks:
-            if fb.get("is_positive"):
-                context = (
-                    fb.get("input_context", "") + " " + fb.get("output_text", "")
-                ).lower()
-                for arch in scores.keys():
-                    if arch in context:
-                        scores[arch] += 1.0
-
-        # 2. Fetch Gameplay signals
-        gameplay = self.repository.get_user_gameplay_history(user_id)
-        for session in gameplay:
-            target = session.get("target", "").lower()
-            for arch in scores.keys():
-                if arch in target:
-                    scores[arch] += 1.0
-
-        # 3. Fetch Creative signals
-        creative = self.repository.get_user_creative_history(user_id)
-        for fusion in creative:
-            art_style = fusion.get("art_style", "").lower()
-            for arch in scores.keys():
-                if arch in art_style:
-                    scores[arch] += 1.0
-
-        # 4. Fetch Semantic Memories (The missing deep signal)
-        memories = self.memory_service.get_user_memories(user_id)
-        for summary in memories:
-            summary_low = summary.lower()
-            for arch in scores.keys():
-                if arch in summary_low:
-                    scores[arch] += 1.5  # Memories have high weight
+        scores = {
+            arch: score_of(counts) for arch, counts in self.tally(user_id).items()
+        }
 
         # 5. Select dominant archetype
         total_score = sum(scores.values())

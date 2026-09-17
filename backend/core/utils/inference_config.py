@@ -62,6 +62,18 @@ def check_google_genai_config(api_key: Optional[str]) -> Optional[str]:
     return None
 
 
+def gemini_configured(api_key: Optional[str]) -> bool:
+    """Gemini n'entre dans la chaîne QUE si une clé non vide est configurée.
+
+    Décision du 2026-09-13 : la clé Gemini est retirée de la prod (morte,
+    `API_KEY_INVALID` sur chaque appel). Sans clé, `GoogleGenAIAdapter`
+    bascule en silence sur Vertex AI avec les identifiants du projet
+    (`use_vertexai = not bool(api_key)`) : retirer le secret seul aurait
+    remplacé une clé morte par un Gemini vivant et facturé.
+    """
+    return bool(api_key and api_key.strip())
+
+
 def local_inference_enabled(is_production: bool) -> bool:
     """Whether adapters that load model weights INTO THIS PROCESS may be used.
 

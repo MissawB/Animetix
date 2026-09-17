@@ -152,6 +152,30 @@ def test_generate_omits_the_model_when_none_is_pinned(adapter):
     assert "model" not in req.call_args.kwargs["json"]
 
 
+def test_generate_waits_long_enough_for_a_27b_answer(adapter, monkeypatch):
+    """Mesure le 2026-09-13 (job de la carte, execution lrmqk) : le brain,
+    reveille et sur GPU (29/29 couches), a repondu 200 a chaque /generate en
+    15 a 25 s par appel -- et l'adaptateur a jete chacune de ces reponses :
+    « The read operation timed out » apres 5,05 s, le delai par defaut de httpx
+    faute d'un `timeout` explicite. Seize generations payees sur le L4 pour
+    zero resume. La generation non-streamee doit attendre a la mesure du
+    modele, et le delai doit se regler sans redeployer."""
+    monkeypatch.delenv("BRAIN_GENERATE_TIMEOUT_S", raising=False)
+    with patch("adapters.inference.brain_api_adapter.safe_http_request") as req:
+        req.return_value = MagicMock(json=MagicMock(return_value={"text": "ok"}))
+        adapter.generate("Q")
+    assert req.call_args.kwargs["timeout"] >= 120
+
+
+def test_generate_timeout_is_configurable_from_the_environment(monkeypatch):
+    monkeypatch.setenv("BRAIN_GENERATE_TIMEOUT_S", "45")
+    a = BrainAPIAdapter(api_url="http://brain:5000", api_key="k")
+    with patch("adapters.inference.brain_api_adapter.safe_http_request") as req:
+        req.return_value = MagicMock(json=MagicMock(return_value={"text": "ok"}))
+        a.generate("Q")
+    assert req.call_args.kwargs["timeout"] == 45.0
+
+
 # --- stream_generate ---------------------------------------------------------
 
 
@@ -756,3 +780,39 @@ def test_passthrough_methods_reraise_on_error(adapter, call):
     with patch(MODULE, side_effect=RuntimeError("api boom")):
         with pytest.raises(RuntimeError, match="api boom"):
             call(adapter)
+
+
+# --- wake_up : attendre le demarrage a froid du GPU ---------------------------
+#
+# Mesure le 2026-09-12 dans le job de la carte du monde : le brain dormait, son
+# premier /health a mis 192 s (demarrage L4 + chargement du 27B), et la sonde de
+# `health_check` abandonne a 5 s. Le routage l'a donc ecarte sans une ligne de
+# log, et les 16 resumes sont partis vers Gemini -- cle morte. Le job doit
+# reveiller le brain AVANT de router, avec un delai a la mesure du demarrage.
+
+
+def test_wake_up_waits_through_a_cold_start_and_reports_online(adapter):
+    with patch("adapters.inference.brain_api_adapter.httpx.get") as get:
+        get.return_value = MagicMock(
+            status_code=200, json=MagicMock(return_value={"status": "online"})
+        )
+        assert adapter.wake_up(max_wait_s=300) is True
+    # Un seul GET, porte par un delai a la mesure du demarrage, pas 5 s.
+    assert get.call_args.args[0] == "http://brain:5000/health"
+    assert get.call_args.kwargs["timeout"] >= 300
+
+
+def test_wake_up_is_false_when_the_brain_reports_degraded(adapter):
+    with patch("adapters.inference.brain_api_adapter.httpx.get") as get:
+        get.return_value = MagicMock(
+            status_code=200, json=MagicMock(return_value={"status": "degraded"})
+        )
+        assert adapter.wake_up(max_wait_s=10) is False
+
+
+def test_wake_up_is_false_and_silent_on_transport_error(adapter):
+    with patch(
+        "adapters.inference.brain_api_adapter.httpx.get",
+        side_effect=httpx.ReadTimeout("cold start longer than the wait"),
+    ):
+        assert adapter.wake_up(max_wait_s=10) is False
