@@ -27,8 +27,8 @@ DOCKERFILE_TEXT = DOCKERFILE.read_text(encoding="utf-8")
 # ici pour LOCAL_VIDEO_DIFFUSION_MODEL ferait mentir la garde par rapport au
 # cout que le moteur calcule reellement.
 EXPECTED_MODEL_ENV = {
-    "LOCAL_VLM_MODEL_ID": ("Qwen/Qwen2.5-VL-7B-Instruct", False),
-    "LOCAL_VIDEO_VLM_MODEL_ID": ("Qwen/Qwen2.5-VL-7B-Instruct", False),
+    "LOCAL_VLM_MODEL_ID": ("Qwen/Qwen3-VL-8B-Instruct", False),
+    "LOCAL_VIDEO_VLM_MODEL_ID": ("Qwen/Qwen3-VL-8B-Instruct", False),
     "LOCAL_DIFFUSION_MODEL": ("black-forest-labs/FLUX.1-schnell", True),
     "LOCAL_VIDEO_DIFFUSION_MODEL": ("stabilityai/sdxl-turbo", False),
 }

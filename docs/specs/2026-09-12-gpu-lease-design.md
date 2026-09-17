@@ -29,7 +29,7 @@ explicite.
 | capacité | modèle | VRAM déclarée | note |
 |---|---|---|---|
 | texte (résident par défaut) | `otaku-qwen3.8:27b` Q4_K_M, ctx 4096 | 17 700 Mo | déchargé seulement quand un gros en a besoin |
-| VLM image et vidéo | `Qwen/Qwen2.5-VL-7B-Instruct` bf16 | 16 000 Mo | une variable pour les deux usages |
+| VLM image et vidéo | `Qwen/Qwen2.5-VL-7B-Instruct` bf16 | 16 000 Mo | une variable pour les deux usages — **amendé par la mesure L4 du 2026-09-17** : le VLM vidéo reste `Qwen3-VL-8B` (défaut du code, 16 864 Mo mesurés) et le VLM image reste SmolVLM + OwlV2 (4 586 Mo), voir `docs/analysis/2026-09-12-brain-l4-lease.md` |
 | diffusion image (inpaint bulles, image→anime, génération) | `black-forest-labs/FLUX.1-schnell` en **nf4** (transformer + T5 4-bit, VAE/CLIP fp16) | 12 000 Mo | quantifié au chargement (`diffusers` + `bitsandbytes`) |
 | diffusion vidéo (FateZero) | `stabilityai/sdxl-turbo` fp16 | 7 000 Mo + ~4 000 d'activations | seule famille à UNet : le `CrossFrameAttentionProcessor` s'y pose ; FLUX n'a pas d'UNet |
 | XTTS / AudioLDM / Kyutai STT / TrOCR / depth / CLIP / ColPali / reranker | inchangés | 2 000 / 1 300 / 2 500 / 1 300 / 100 / 600 / 6 000 / 500 | cohabitent avec le 27B |

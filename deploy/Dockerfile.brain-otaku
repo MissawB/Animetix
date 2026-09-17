@@ -110,8 +110,13 @@ ENV LLM_MODEL_NAME=otaku-qwen3.8:27b
 
 # Modeles du L4 en temps partage (spec 2026-09-12) : le 27B reste resident,
 # un gros a la fois est charge a sa place par le bail VRAM du moteur.
-ENV LOCAL_VLM_MODEL_ID=Qwen/Qwen2.5-VL-7B-Instruct
-ENV LOCAL_VIDEO_VLM_MODEL_ID=Qwen/Qwen2.5-VL-7B-Instruct
+# VLM video : la spec disait Qwen2.5-VL-7B (16 000 Mo) ; c'est Qwen3-VL-8B,
+# le defaut du code, qui a ete MESURE sur le L4 le 2026-09-17 (16 864 Mo
+# rendus a l'eviction, description reelle) -- on declare ce qui est mesure.
+# NB : l'image servie `brain:otaku27b` a ete construite AVANT ces ENV ; elles
+# ne valent que pour une image reconstruite depuis ce fichier.
+ENV LOCAL_VLM_MODEL_ID=Qwen/Qwen3-VL-8B-Instruct
+ENV LOCAL_VIDEO_VLM_MODEL_ID=Qwen/Qwen3-VL-8B-Instruct
 ENV LOCAL_DIFFUSION_MODEL=black-forest-labs/FLUX.1-schnell
 ENV LOCAL_VIDEO_DIFFUSION_MODEL=stabilityai/sdxl-turbo
 ENV DIFFUSION_QUANT=nf4

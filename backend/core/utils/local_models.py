@@ -56,7 +56,9 @@ DIFFUSION_QUANT = os.getenv("DIFFUSION_QUANT") or None
 GPU_PLANNING_CEILING_MB = 22_000
 
 GPU_COSTS_MB: dict[str, int] = {
-    # texte (Ollama, Q4_K_M, ctx 4096) — mesuré au préchauffage de l'image otaku
+    # texte (Ollama, Q4_K_M, ctx 4096) — mesuré au préchauffage de l'image otaku,
+    # confirmé par le journal du bail sur le L4 (2026-09-17) : 18 356 Mo rendus
+    # par `unload_llm`, rechargé en ~25 s par Ollama depuis l'image.
     "otaku-qwen3.8:27b": 17_700,
     "qwen3.8:27b": 17_700,
     "qwen2.5:7b-instruct": 5_000,
@@ -80,7 +82,9 @@ GPU_COSTS_MB: dict[str, int] = {
     "cvssp/audioldm-s-full-v2": 1_300,
     "kyutai/stt-1b-en_fr-trfs": 2_500,
     "microsoft/trocr-base-handwritten": 1_300,
-    "LiheYoung/depth-anything-small-hf": 100,
+    # Mesuré sur le L4 (2026-09-17, journal du bail) : 468 Mo rendus à
+    # l'éviction, pas 100 -- activations et cache CUDA compris.
+    "LiheYoung/depth-anything-small-hf": 500,
     # CLIP / ColPali / reranker — ids lus dans clip_vision.py et
     # rerank_component.py (le reranker est la constante RERANKER_MODEL
     # ci-dessus).
