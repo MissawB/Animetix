@@ -226,7 +226,7 @@ const AudioLabPage: React.FC = () => {
         code="Protocole · Audio"
         title="Forge"
         accent="vocale"
-        lede="Clone une voix à partir d'un court échantillon : choisis un profil du catalogue seiyuu/VF, importe un extrait ou enregistre-toi, puis fais-lui dire ton texte."
+        lede="Clone une voix à partir d'un court échantillon : choisis un profil du catalogue, importe un extrait ou enregistre-toi, puis fais-lui dire ton texte."
       />
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
@@ -295,13 +295,13 @@ const AudioLabPage: React.FC = () => {
                 <h2 className="font-manga text-2xl font-black italic uppercase tracking-tight text-surface-text flex items-center gap-2">
                   Voice <span className="text-accent-ink">Database</span>
                 </h2>
-                <p className="text-[10px] font-black uppercase tracking-widest text-surface-muted">
+                <p className="text-[13px] text-surface-muted">
                   {t('labs.audio.sidebar_subtitle', 'Catalogue Seiyuu & VF.')}
                 </p>
               </div>
               <button
                 type="button"
-                className="group mb-1 inline-flex items-center gap-1 border-none bg-transparent p-0 text-[9px] font-black uppercase tracking-widest text-warning-ink transition-colors hover:text-surface-text cursor-pointer"
+                className="group mb-1 inline-flex items-center gap-1 border-none bg-transparent p-0 text-[15px] text-accent-ink underline underline-offset-4 decoration-1 transition-colors hover:text-surface-text cursor-pointer"
                 onClick={() => navigate('/lab/audio/seiyuu/')}
               >
                 {t('labs.audio.sidebar_fullscreen', 'Plein écran')}{' '}
@@ -313,7 +313,7 @@ const AudioLabPage: React.FC = () => {
             <button
               type="button"
               onClick={quickIngest.toggle}
-              className={`${LAB_BTN_GHOST} w-full justify-center rounded-xl border-dashed py-3.5 text-[9px]`}
+              className={`${LAB_BTN_GHOST} w-full justify-center py-3`}
             >
               <Plus className="w-3 h-3" />{' '}
               {t('labs.audio.sidebar_quick_ingest', 'Ingestion YouTube rapide')}
@@ -326,7 +326,7 @@ const AudioLabPage: React.FC = () => {
             />
 
             {/* Language filter tab */}
-            <div className="flex gap-1.5 rounded-xl border border-surface-text/10 bg-surface-card p-1">
+            <div className="flex flex-wrap gap-2">
               {[
                 { label: t('labs.audio.filter_all', 'Tous'), value: '' },
                 { label: t('labs.audio.filter_japanese', 'Seiyuu (JP)'), value: 'japanese' },
@@ -335,10 +335,10 @@ const AudioLabPage: React.FC = () => {
                 <button
                   key={opt.value}
                   onClick={() => setLangFilter(opt.value)}
-                  className={`flex-1 cursor-pointer py-1.5 rounded-lg text-[9px] font-black uppercase tracking-wider transition-colors ${
+                  className={`cursor-pointer rounded-[2px] border-2 px-3 py-1.5 text-[15px] font-semibold transition-colors ${
                     langFilter === opt.value
-                      ? 'bg-[#FDB913]/10 text-warning-ink border border-warning-ink/25'
-                      : 'bg-transparent text-surface-muted hover:text-surface-text border border-transparent'
+                      ? 'border-shu bg-shu text-on-accent'
+                      : 'border-surface-text/30 bg-transparent text-surface-text hover:border-surface-text'
                   }`}
                 >
                   {opt.label}
@@ -380,9 +380,7 @@ const AudioLabPage: React.FC = () => {
             {seiyuuResults.length === 0 && !isSearchingSeiyuu && (
               <div className="py-20 text-center text-surface-muted">
                 <Search className="w-8 h-8 mx-auto mb-4" />
-                <p className="text-[10px] font-black uppercase tracking-widest">
-                  {t('labs.audio.search_no_results', 'Aucun résultat')}
-                </p>
+                <p className="text-[13px]">{t('labs.audio.search_no_results', 'Aucun résultat')}</p>
               </div>
             )}
           </div>

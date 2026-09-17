@@ -91,7 +91,7 @@ const SoundscapeLabPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => document.getElementById('video-sound-upload')?.click()}
-                  className={`${LAB_BTN_GHOST} w-full justify-center rounded-xl py-3.5`}
+                  className={`${LAB_BTN_GHOST} w-full justify-center py-3`}
                 >
                   {videoFile
                     ? t('labs.soundscape.change_video', 'Changer la vidéo')
@@ -131,14 +131,14 @@ const SoundscapeLabPage: React.FC = () => {
 
         {/* Viewport */}
         <div className="lg:col-span-8">
-          <div className="relative flex min-h-[600px] items-center justify-center overflow-hidden rounded-2xl border border-surface-text/10 bg-surface-card p-8">
+          <div className="relative flex min-h-[600px] items-center justify-center border-2 border-surface-text bg-surface-card p-8">
             {mutation.isPending && (
               <div className="absolute inset-0 z-50 flex flex-col items-center justify-center bg-surface-bg/90 px-12 text-center backdrop-blur-md">
-                <div className="mb-8 h-24 w-24 animate-spin rounded-full border-4 border-warning-ink border-t-transparent"></div>
+                <div className="mb-8 h-12 w-12 animate-spin rounded-full border-4 border-surface-text/20 border-t-surface-text"></div>
                 <h2 className="font-manga mb-4 text-3xl font-black uppercase italic text-surface-text">
                   {t('labs.soundscape.composing', 'Composition AudioLDM…')}
                 </h2>
-                <p className="font-black uppercase tracking-[0.2em] text-warning-ink">
+                <p className="text-[15px] text-surface-muted">
                   {t('labs.soundscape.synthesizing', 'Synthèse du spectre sonore latent…')}
                 </p>
               </div>
@@ -156,10 +156,10 @@ const SoundscapeLabPage: React.FC = () => {
             ) : (
               <div className="flex h-full w-full flex-col gap-12 animate-fade-in">
                 <div className="space-y-4">
-                  <span className="text-[10px] font-black uppercase tracking-widest text-surface-muted">
+                  <span className="text-[13px] text-surface-muted">
                     {t('labs.soundscape.source_video', 'Vidéo source')}
                   </span>
-                  <div className="aspect-video overflow-hidden rounded-xl border border-surface-text/10 bg-surface-bg">
+                  <div className="aspect-video overflow-hidden border-2 border-surface-text bg-surface-bg">
                     <video
                       src={videoPreview}
                       controls
@@ -173,18 +173,18 @@ const SoundscapeLabPage: React.FC = () => {
 
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-black uppercase tracking-widest text-warning-ink">
+                    <span className="text-[13px] font-semibold text-warning-ink">
                       {t('labs.soundscape.generated_ambient', 'Ambiance générée')}
                     </span>
                     {result && (
-                      <span className="text-[10px] font-black uppercase tracking-widest text-warning-ink">
+                      <span className="text-[13px] font-semibold text-warning-ink">
                         {t('labs.soundscape.ost_synced', 'OST synchronisée')}
                       </span>
                     )}
                   </div>
                   {result ? (
-                    <div className="flex items-center gap-6 rounded-xl border border-warning-ink/25 bg-surface-bg p-8">
-                      <div className="rounded-xl bg-[#FDB913] p-4 text-on-accent">
+                    <div className="flex items-center gap-6 border-t-2 border-surface-text pt-6">
+                      <div className="bg-warning-ink p-4 text-on-accent">
                         <Volume2 className="h-8 w-8" aria-hidden="true" />
                       </div>
                       <div className="flex-grow">
@@ -199,9 +199,9 @@ const SoundscapeLabPage: React.FC = () => {
                       </div>
                     </div>
                   ) : (
-                    <div className="flex h-32 w-full items-center justify-center rounded-xl border border-dashed border-surface-text/15 bg-surface-bg">
+                    <div className="flex h-32 w-full items-center justify-center border-2 border-dotted border-surface-text/40 bg-surface-bg">
                       <Music className="h-12 w-12 text-surface-muted/40" aria-hidden="true" />
-                      <span className="ml-4 text-[10px] font-black uppercase tracking-[0.3em] text-surface-muted">
+                      <span className="ml-4 text-[15px] text-surface-muted">
                         {t('labs.soundscape.ready_generation', 'Prêt pour la génération')}
                       </span>
                     </div>

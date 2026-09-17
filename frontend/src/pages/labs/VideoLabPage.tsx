@@ -104,7 +104,7 @@ const VideoLabPage: React.FC = () => {
         code="Protocole · Vidéo"
         title="Transfert"
         accent="de style"
-        lede="Charge une séquence vidéo et le laboratoire la redessine dans l'esthétique d'un grand studio, image par image, en préservant le mouvement d'origine."
+        lede="Charge une courte séquence : un modèle de diffusion la redessine image par image dans le style d'un grand studio, en gardant le mouvement d'origine."
       />
 
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
@@ -151,10 +151,10 @@ const VideoLabPage: React.FC = () => {
                         key={s.id}
                         type="button"
                         onClick={() => setStudioStyle(s.id)}
-                        className={`cursor-pointer rounded-xl border px-4 py-3 text-left text-xs font-bold transition-colors ${
+                        className={`cursor-pointer rounded-[2px] border-2 px-4 py-3 text-left text-[15px] font-semibold transition-colors ${
                           studioStyle === s.id
-                            ? 'border-warning-ink bg-[#FDB913]/10 text-surface-text'
-                            : 'border-surface-text/10 bg-transparent text-surface-muted hover:border-surface-text/30 hover:text-surface-text'
+                            ? 'border-shu bg-shu text-on-accent'
+                            : 'border-surface-text/30 bg-transparent text-surface-text hover:border-surface-text'
                         }`}
                       >
                         {s.name}
@@ -187,19 +187,19 @@ const VideoLabPage: React.FC = () => {
           <LabPanel title="Visionneuse" corner={result ? 'Rendu prêt' : studioStyle}>
             <div className="relative min-h-[480px]">
               {mutation.isPending && (
-                <div className="absolute inset-0 z-10 flex flex-col items-center justify-center rounded-xl bg-surface-bg/90 px-8 text-center">
+                <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-surface-bg/90 px-8 text-center">
                   <Loader2
                     className="mb-6 h-12 w-12 animate-spin text-accent-ink"
                     aria-hidden="true"
                   />
                   <h2 className="font-manga text-2xl font-black uppercase italic text-surface-text">
-                    Traitement FateZero en cours
+                    Redessin en cours
                   </h2>
-                  <p className="mt-3 text-xs font-black uppercase tracking-widest text-warning-ink">
-                    Reconstruction temporelle des vecteurs de mouvement…
+                  <p className="mt-3 text-[15px] font-semibold text-warning-ink">
+                    Chaque image passe par le modèle de diffusion, l’une après l’autre.
                   </p>
-                  <p className="mt-8 text-[10px] font-bold uppercase text-surface-muted">
-                    Cette opération est très coûteuse en VRAM. Merci de patienter.
+                  <p className="mt-8 text-[13px] text-surface-muted">
+                    Ça prend du temps : la carte graphique travaille image par image.
                   </p>
                 </div>
               )}
@@ -213,10 +213,8 @@ const VideoLabPage: React.FC = () => {
               ) : (
                 <div className="grid h-full grid-cols-1 gap-6 md:grid-cols-2">
                   <div className="flex flex-col space-y-3">
-                    <span className="w-fit text-[10px] font-black uppercase tracking-widest text-surface-muted">
-                      Source originale
-                    </span>
-                    <div className="flex-grow overflow-hidden rounded-xl border border-surface-text/10 bg-surface-bg">
+                    <span className="w-fit text-[13px] text-surface-muted">Source originale</span>
+                    <div className="flex-grow overflow-hidden border-2 border-surface-text bg-surface-bg">
                       <video
                         src={videoPreview}
                         controls
@@ -229,16 +227,16 @@ const VideoLabPage: React.FC = () => {
                   </div>
                   <div className="flex flex-col space-y-3">
                     <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-black uppercase tracking-widest text-accent-ink">
+                      <span className="text-[13px] font-semibold text-accent-ink">
                         Résultat anime ({studioStyle})
                       </span>
                       {result && (
-                        <span className="text-[10px] font-black uppercase text-warning-ink">
+                        <span className="text-[13px] font-semibold text-warning-ink">
                           Généré avec succès
                         </span>
                       )}
                     </div>
-                    <div className="relative flex flex-grow items-center justify-center overflow-hidden rounded-xl border border-shu/25 bg-surface-bg">
+                    <div className="relative flex flex-grow items-center justify-center overflow-hidden border-2 border-surface-text bg-surface-bg">
                       {result ? (
                         <video
                           src={result.video_url}
@@ -256,9 +254,7 @@ const VideoLabPage: React.FC = () => {
                             className="mx-auto mb-4 h-16 w-16 text-surface-muted/40"
                             aria-hidden="true"
                           />
-                          <p className="text-[10px] font-black uppercase tracking-[0.3em] text-surface-muted">
-                            En attente de génération
-                          </p>
+                          <p className="text-[15px] text-surface-muted">En attente de génération</p>
                         </div>
                       )}
                     </div>
@@ -290,7 +286,7 @@ const VideoLabPage: React.FC = () => {
               </button>
             </div>
             {searchAuthError && (
-              <div className="mt-6 rounded-xl border border-shu/25 bg-shu/[0.05] p-6 text-center">
+              <div className="mt-6 border-l-[3px] border-shu pl-6 py-2">
                 <Lock className="mx-auto mb-4 h-8 w-8 text-accent-ink" aria-hidden="true" />
                 <h4 className="font-manga text-sm font-black uppercase italic text-surface-text">
                   Connexion requise
@@ -309,15 +305,13 @@ const VideoLabPage: React.FC = () => {
                 {searchMutation.data.results.map((res: VideoSegment, i: number) => (
                   <div
                     key={i}
-                    className="cursor-pointer rounded-xl border border-surface-text/10 bg-surface-bg p-4 transition-colors hover:border-warning-ink"
+                    className="cursor-pointer border-t-2 border-surface-text pt-3 transition-colors hover:bg-surface-text/[0.04]"
                   >
                     <div className="mb-1 flex items-center justify-between">
-                      <span className="text-[10px] font-black text-warning-ink">
+                      <span className="text-[13px] font-semibold text-warning-ink">
                         [{res.start}s - {res.end}s]
                       </span>
-                      <span className="text-[9px] font-black uppercase tracking-widest text-surface-muted">
-                        {res.video_id}
-                      </span>
+                      <span className="text-[13px] text-surface-muted">{res.video_id}</span>
                     </div>
                     <p className="line-clamp-2 text-xs leading-relaxed text-surface-muted">
                       {res.summary}

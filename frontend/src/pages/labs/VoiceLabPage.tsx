@@ -1,6 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Mic, Upload, Zap, CheckCircle, AlertCircle, ChevronRight } from 'lucide-react';
+import { Mic, Upload, CheckCircle, AlertCircle, ChevronRight } from 'lucide-react';
 import { WaveformVisualizer } from '../../features/labs/components/WaveformVisualizer';
 import { useVoiceCloning } from '../../features/labs/hooks/useVoiceCloning';
 import {
@@ -23,7 +23,6 @@ const VoiceLabPage: React.FC = () => {
   const { data: availability } = useLabsAvailability();
   const unavailable = isLabUnavailable(availability, 'voice-lab');
   const [text, setText] = useState('');
-  const [pitch, setPitch] = useState(0);
   const [audioFile, setAudioFile] = useState<File | null>(null);
   const [isRecording, setIsRecording] = useState(false);
   const [stream, setStream] = useState<MediaStream | null>(null);
@@ -76,7 +75,7 @@ const VoiceLabPage: React.FC = () => {
 
   const handleClone = async () => {
     if (!audioFile || !text) return;
-    await clone({ text, audioFile, pitch });
+    await clone({ text, audioFile, pitch: 0 });
   };
 
   return (
@@ -85,19 +84,19 @@ const VoiceLabPage: React.FC = () => {
         code="Protocole · Voice"
         title="Clonage"
         accent="vocal"
-        lede="Enregistre ou importe une voix de référence, écris un texte, et le moteur RVC le prononce avec ce timbre. Le pitch et le taux d'index se règlent avant la synthèse."
+        lede="Enregistre ou importe une voix de référence, écris un texte, et le moteur le prononce avec ce timbre. Rien d'autre à régler."
       />
 
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
         {/* Left Side: Source */}
         <section className="space-y-6">
           <LabPanel title="Source audio">
-            <div className="relative flex aspect-video flex-col items-center justify-center overflow-hidden rounded-xl border border-dashed border-surface-text/15 bg-surface-bg">
+            <div className="relative flex aspect-video flex-col items-center justify-center overflow-hidden border-2 border-dotted border-surface-text/40 bg-surface-bg">
               <WaveformVisualizer stream={stream} isActive={isRecording} />
 
               {!isRecording && !audioFile && (
                 <div className="p-6 text-center">
-                  <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full border border-shu/25 bg-shu/10">
+                  <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-[2px] border-2 border-surface-text">
                     <Mic className="h-8 w-8 text-accent-ink" aria-hidden="true" />
                   </div>
                   <p className="text-sm text-surface-muted">
@@ -126,18 +125,15 @@ const VoiceLabPage: React.FC = () => {
                 onClick={isRecording ? stopRecording : startRecording}
                 className={
                   isRecording
-                    ? 'inline-flex cursor-pointer animate-pulse items-center justify-center gap-2 rounded-xl border-none bg-shu p-4 text-xs font-black uppercase tracking-widest text-on-accent transition-colors'
-                    : `${LAB_BTN_GHOST} justify-center rounded-xl p-4`
+                    ? 'inline-flex cursor-pointer animate-pulse items-center justify-center gap-2 rounded-[2px] border-none bg-shu p-4 font-manga text-sm font-black uppercase italic text-on-accent transition-colors'
+                    : `${LAB_BTN_GHOST} justify-center p-4`
                 }
               >
                 <Mic className="h-4 w-4" aria-hidden="true" />
                 {isRecording ? "Arrêter l'enregistrement" : "Démarrer l'enregistrement"}
               </button>
 
-              <label
-                htmlFor="audio-upload"
-                className={`${LAB_BTN_GHOST} justify-center rounded-xl p-4`}
-              >
+              <label htmlFor="audio-upload" className={`${LAB_BTN_GHOST} justify-center p-4`}>
                 <Upload className="h-4 w-4" aria-hidden="true" />
                 Importer un fichier
                 <input
@@ -167,14 +163,7 @@ const VoiceLabPage: React.FC = () => {
               />
             </LabPanel>
           ) : (
-            <LabPanel
-              title="Réglages de synthèse"
-              corner={
-                <span className="flex items-center gap-1.5">
-                  <Zap className="h-3.5 w-3.5" aria-hidden="true" /> RVC v2
-                </span>
-              }
-            >
+            <LabPanel title="Le texte" corner="XTTS, sans réglage">
               <div className="space-y-6">
                 <div>
                   <label htmlFor="target-text" className={`${LAB_LABEL} mb-2 block`}>
@@ -188,54 +177,6 @@ const VoiceLabPage: React.FC = () => {
                     placeholder="Écris le texte à synthétiser…"
                     className={`${LAB_INPUT} h-32 resize-none`}
                   />
-                </div>
-
-                <div className="grid grid-cols-2 gap-6">
-                  <div>
-                    <label htmlFor="model-select" className={`${LAB_LABEL} mb-2 block`}>
-                      Modèle
-                    </label>
-                    <select id="model-select" className={LAB_INPUT}>
-                      <option>RVC-v2 Default</option>
-                      <option>HuggingFace Model X</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label htmlFor="index-rate" className={`${LAB_LABEL} mb-2 block`}>
-                      Taux d'index
-                    </label>
-                    <select id="index-rate" className={LAB_INPUT}>
-                      <option>0.75 (recommandé)</option>
-                      <option>0.50 (naturel)</option>
-                      <option>1.00 (précis)</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div>
-                  <div className="mb-2 flex justify-between">
-                    <label htmlFor="pitch-shift" className={LAB_LABEL}>
-                      Décalage de hauteur
-                    </label>
-                    <span className="text-xs font-black text-warning-ink">
-                      {pitch > 0 ? `+${pitch}` : pitch} demi-tons
-                    </span>
-                  </div>
-                  <input
-                    id="pitch-shift"
-                    aria-label="Décalage de hauteur (pitch)"
-                    type="range"
-                    min="-12"
-                    max="12"
-                    value={pitch}
-                    onChange={(e) => setPitch(parseInt(e.target.value))}
-                    className="h-2 w-full rounded-lg bg-surface-text/10 accent-[#FDB913]"
-                  />
-                  <div className="mt-1 flex justify-between text-[10px] font-bold text-surface-muted">
-                    <span>-12</span>
-                    <span>0</span>
-                    <span>+12</span>
-                  </div>
                 </div>
 
                 <button
@@ -264,11 +205,7 @@ const VoiceLabPage: React.FC = () => {
                   initial={{ opacity: 0, scale: 0.95 }}
                   animate={{ opacity: 1, scale: 1 }}
                   exit={{ opacity: 0, scale: 0.95 }}
-                  className={`rounded-2xl border p-6 ${
-                    error
-                      ? 'border-shu/30 bg-shu/[0.06]'
-                      : 'border-warning-ink/30 bg-[#FDB913]/[0.06]'
-                  }`}
+                  className={`border-l-[3px] pl-6 py-2 ${error ? 'border-shu' : 'border-warning-ink'}`}
                 >
                   {error ? (
                     <div className="flex items-center gap-4 text-accent-ink">
@@ -317,11 +254,11 @@ const VoiceLabPage: React.FC = () => {
             body: "Écris ce que la voix doit dire, puis clique sur Synthétiser : l'IA prononce ton texte avec la voix de référence.",
           },
           {
-            title: 'Les réglages',
-            body: "Le décalage de hauteur monte ou descend la voix (par demi-tons) et le taux d'index dose la fidélité au timbre d'origine.",
+            title: 'Le résultat',
+            body: 'Écoute la synthèse dans le lecteur. Aucun réglage n’est exposé : le moteur prend le timbre tel quel.',
           },
         ]}
-        note="Conversion vocale basée RVC v2 (Retrieval-based Voice Conversion) : le texte est d'abord synthétisé (TTS), puis le timbre est converti vers la voix de référence. Le pitch est appliqué en demi-tons et le taux d'index contrôle le poids de la récupération des caractéristiques du locuteur cible."
+        note="Le moteur de synthèse (XTTS) prononce le texte en conditionnant sa voix sur l’extrait de référence, sans entraînement. Les anciens réglages de hauteur, de modèle et de taux d’index n’atteignaient pas le moteur : ils ont été retirés plutôt que laissés inertes."
       />
     </LabPage>
   );

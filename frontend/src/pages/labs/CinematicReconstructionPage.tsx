@@ -71,7 +71,7 @@ const CinematicReconstructionPage: React.FC = () => {
   return (
     <LabPage>
       <LabHeader
-        code="Protocole · DCS"
+        code="Image par image"
         title="Cinematic"
         accent="Reconstruction"
         lede={t(
@@ -86,7 +86,7 @@ const CinematicReconstructionPage: React.FC = () => {
           {unavailable ? (
             <LabPanel
               title={t('labs.cinematic.video_source', 'Source Vidéo')}
-              corner="Dynamic Cinematic Splatting"
+              corner="une vidéo, des nuages de points"
             >
               <LabEmpty
                 icon={<Box className="h-16 w-16" aria-hidden="true" />}
@@ -106,7 +106,7 @@ const CinematicReconstructionPage: React.FC = () => {
           ) : (
             <LabPanel
               title={t('labs.cinematic.video_source', 'Source Vidéo')}
-              corner="Dynamic Cinematic Splatting"
+              corner="une vidéo, des nuages de points"
             >
               <form onSubmit={onSubmit} className="space-y-6">
                 <div className="group relative">
@@ -118,16 +118,16 @@ const CinematicReconstructionPage: React.FC = () => {
                     className="absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0"
                   />
                   <div
-                    className={`flex aspect-video w-full flex-col items-center justify-center rounded-2xl border-2 border-dashed p-6 transition-colors ${
+                    className={`flex aspect-video w-full flex-col items-center justify-center border-2 border-dotted p-6 transition-colors ${
                       videoFile
-                        ? 'border-warning-ink/50 bg-[#FDB913]/5'
-                        : 'border-surface-text/15 bg-surface-bg group-hover:border-surface-text/30'
+                        ? 'border-surface-text bg-surface-card'
+                        : 'border-surface-text/40 bg-surface-bg group-hover:border-surface-text'
                     }`}
                   >
                     {videoPreview ? (
                       <video
                         src={videoPreview}
-                        className="h-full w-full rounded-xl object-cover"
+                        className="h-full w-full object-cover"
                         muted
                         aria-label={t(
                           'labs.cinematic.video_preview_aria',
@@ -136,11 +136,11 @@ const CinematicReconstructionPage: React.FC = () => {
                       />
                     ) : (
                       <>
-                        <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border border-surface-text/10 bg-surface-card">
+                        <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-[2px] border-2 border-surface-text">
                           <Video className="h-6 w-6 text-surface-muted" aria-hidden="true" />
                         </div>
-                        <p className="text-center text-[10px] font-black uppercase tracking-widest text-surface-muted">
-                          Glisse une vidéo ou clique pour parcourir
+                        <p className="text-center text-[13px] text-surface-muted">
+                          Glissez une vidéo ici, ou cliquez pour la choisir
                         </p>
                       </>
                     )}
@@ -148,12 +148,12 @@ const CinematicReconstructionPage: React.FC = () => {
                 </div>
 
                 {videoFile && (
-                  <div className="rounded-xl border border-surface-text/10 bg-surface-bg p-4">
+                  <div className="border-t-2 border-surface-text pt-3">
                     <p className={`${LAB_LABEL} mb-1`}>
                       {t('labs.cinematic.selected_file', 'Fichier sélectionné')}
                     </p>
                     <p className="truncate text-sm font-bold text-surface-text">{videoFile.name}</p>
-                    <p className="text-[10px] font-bold text-surface-muted">
+                    <p className="text-[13px] text-surface-muted">
                       {(videoFile.size / (1024 * 1024)).toFixed(2)} MB
                     </p>
                   </div>
@@ -167,26 +167,26 @@ const CinematicReconstructionPage: React.FC = () => {
                   {mutation.isPending ? (
                     <Loader2 className="h-6 w-6 animate-spin" />
                   ) : (
-                    t('labs.cinematic.reconstruction_title', 'LANCER LA RECONSTRUCTION')
+                    t('labs.cinematic.launch_reconstruction', 'Lancer la reconstruction')
                   )}
                 </button>
               </form>
             </LabPanel>
           )}
 
-          <LabPanel title="Pipeline DCS">
+          <LabPanel title="Les trois temps">
             <ul className="space-y-4">
-              <li className="flex gap-3 text-xs leading-relaxed text-surface-muted">
+              <li className="flex gap-3 text-[15px] leading-snug text-surface-muted">
                 <Target className="h-4 w-4 shrink-0 text-warning-ink" aria-hidden="true" />{' '}
-                {t('labs.cinematic.temporal_sampling', 'Échantillonnage temporel à 2 FPS.')}
+                {t('labs.cinematic.temporal_sampling', 'Deux images par seconde.')}
               </li>
-              <li className="flex gap-3 text-xs leading-relaxed text-surface-muted">
+              <li className="flex gap-3 text-[15px] leading-snug text-surface-muted">
                 <Target className="h-4 w-4 shrink-0 text-warning-ink" aria-hidden="true" />{' '}
-                {t('labs.cinematic.depth_inference', 'Inférence de profondeur via MiDaS SOTA.')}
+                {t('labs.cinematic.depth_inference', 'Estimation de profondeur, image par image.')}
               </li>
-              <li className="flex gap-3 text-xs leading-relaxed text-surface-muted">
-                <Target className="h-4 w-4 shrink-0 text-warning-ink" aria-hidden="true" />{' '}
-                Reconstruction par Gaussian Splatting.
+              <li className="flex gap-3 text-[15px] leading-snug text-surface-muted">
+                <Target className="h-4 w-4 shrink-0 text-warning-ink" aria-hidden="true" /> Un nuage
+                de points par image.
               </li>
             </ul>
           </LabPanel>
@@ -207,7 +207,7 @@ const CinematicReconstructionPage: React.FC = () => {
                   <motion.div
                     animate={{ rotate: 360 }}
                     transition={{ duration: 4, repeat: Infinity, ease: 'linear' }}
-                    className="absolute inset-0 rounded-full border-t-4 border-warning-ink"
+                    className="absolute inset-0 rounded-full border-4 border-surface-text/20 border-t-surface-text"
                   />
                   <Box
                     className="absolute left-1/2 top-1/2 h-16 w-16 -translate-x-1/2 -translate-y-1/2 animate-pulse text-surface-text"
@@ -217,7 +217,7 @@ const CinematicReconstructionPage: React.FC = () => {
                 <h3 className="font-manga mb-2 text-2xl font-black uppercase italic text-surface-text">
                   {t('labs.cinematic.reconstruction_title', 'Reconstruction Sémantique')}
                 </h3>
-                <p className="text-xs font-bold uppercase tracking-[0.2em] text-surface-muted">
+                <p className="text-[15px] text-surface-muted">
                   {t(
                     'labs.cinematic.reconstruction_progress',
                     'Génération de la volumétrie temporelle...',
@@ -240,7 +240,7 @@ const CinematicReconstructionPage: React.FC = () => {
                     </span>
                   }
                 >
-                  <div className="relative aspect-video overflow-hidden rounded-xl border border-surface-text/10 bg-surface-bg">
+                  <div className="relative aspect-video overflow-hidden border-2 border-surface-text bg-surface-bg">
                     {/* Virtual Viewer Placeholder */}
                     <div className="flex h-full items-center justify-center p-12 text-center">
                       <div>
@@ -249,26 +249,26 @@ const CinematicReconstructionPage: React.FC = () => {
                           aria-hidden="true"
                         />
                         <h4 className="font-manga mb-2 text-3xl font-black uppercase italic text-surface-text">
-                          {t('labs.cinematic.scene_ready', 'Scene Ready')}
+                          {t('labs.cinematic.scene_ready', 'Scène prête')}
                         </h4>
-                        <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-surface-muted">
+                        <p className="text-[15px] text-surface-muted">
                           {t(
                             'labs.cinematic.scene_ready_desc',
-                            'Utilisez le moteur DCS pour naviguer dans la scène',
+                            'Chaque instant est un nuage de points ; parcourez-les ci-dessous.',
                           )}
                         </p>
                       </div>
                     </div>
 
                     {/* Timeline Controls Overlay */}
-                    <div className="absolute bottom-0 left-0 flex w-full items-center gap-6 bg-gradient-to-t from-[#0B0C10]/90 to-transparent p-8">
-                      <div className="rounded-xl border border-surface-text/10 bg-surface-card p-3">
+                    <div className="absolute bottom-0 left-0 flex w-full items-center gap-6 bg-gradient-to-t from-surface-bg/90 to-transparent p-8">
+                      <div className="rounded-[2px] border-2 border-surface-text p-3">
                         <Play className="h-5 w-5 text-surface-text" aria-hidden="true" />
                       </div>
-                      <div className="h-1 flex-grow overflow-hidden rounded-full bg-surface-text/10">
-                        <div className="h-full w-1/3 bg-[#FDB913]" />
+                      <div className="h-1 flex-grow overflow-hidden bg-surface-text/10">
+                        <div className="h-full w-1/3 bg-warning-ink" />
                       </div>
-                      <span className="font-mono text-[10px] font-black text-surface-text">
+                      <span className="font-mono text-[13px] font-semibold text-surface-text">
                         00:01.5 / 00:04.2
                       </span>
                     </div>
@@ -278,27 +278,24 @@ const CinematicReconstructionPage: React.FC = () => {
                 {/* Frames Grid */}
                 <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
                   {reconstructionResult.frames.map((frame: DCSFrame, i: number) => (
-                    <div
-                      key={i}
-                      className="group rounded-2xl border border-surface-text/10 bg-surface-card p-4 transition-colors hover:border-warning-ink/40"
-                    >
-                      <div className="relative mb-4 aspect-square overflow-hidden rounded-xl bg-surface-bg">
+                    <div key={i} className="group border-t-2 border-surface-text pt-4">
+                      <div className="relative mb-4 aspect-square overflow-hidden bg-surface-bg">
                         <img
                           src={frame.model_url}
-                          alt={`Frame ${i}`}
+                          alt={`Instant ${i + 1}`}
                           className="h-full w-full object-cover opacity-50 grayscale transition-all group-hover:opacity-100 group-hover:grayscale-0"
                           loading="lazy"
                           decoding="async"
                         />
-                        <span className="absolute left-3 top-3 rounded-full border border-warning-ink/40 bg-surface-bg/80 px-2.5 py-1 text-[9px] font-black uppercase tracking-widest text-warning-ink">
+                        <span className="absolute left-3 top-3 rounded-[2px] border-2 border-surface-text bg-surface-bg px-2 py-0.5 text-[13px] font-semibold text-surface-text">
                           T+{frame.timestamp.toFixed(1)}s
                         </span>
                       </div>
                       <div className="flex items-center justify-between px-2">
-                        <span className="text-[10px] font-black uppercase tracking-widest text-surface-muted">
-                          Points: {frame.point_count}
+                        <span className="text-[13px] text-surface-muted">
+                          {frame.point_count.toLocaleString('fr-FR')} points
                         </span>
-                        <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#FDB913]/10 text-warning-ink">
+                        <div className="flex h-6 w-6 items-center justify-center text-warning-ink">
                           <ChevronRight className="h-4 w-4" aria-hidden="true" />
                         </div>
                       </div>
@@ -312,7 +309,7 @@ const CinematicReconstructionPage: React.FC = () => {
                 title={t('labs.cinematic.waiting_engine_title', 'Moteur en attente')}
                 hint={t(
                   'labs.cinematic.waiting_engine_desc',
-                  'Chargez une séquence vidéo pour démarrer le DCS.',
+                  'Chargez une séquence vidéo pour la reconstruire.',
                 )}
               />
             )}
@@ -335,7 +332,7 @@ const CinematicReconstructionPage: React.FC = () => {
             body: "Chaque vignette indique son horodatage et son nombre de points 3D, ce qui permet d'évaluer la finesse de la scène reconstruite.",
           },
         ]}
-        note="La vidéo est échantillonnée à 2 images par seconde, puis chaque frame passe par une estimation de profondeur monoculaire (MiDaS). Les cartes de profondeur sont ensuite converties en nuages de points par Gaussian Splatting, produisant une frame volumétrique horodatée avec son nombre de points."
+        note="La vidéo est échantillonnée à deux images par seconde ; chaque image passe par une estimation de profondeur (Depth Anything), et chaque carte de profondeur devient un nuage de points horodaté, avec son nombre de points. Il faut un moteur d’image côté serveur ; sans lui, la page le dit."
       />
     </LabPage>
   );
