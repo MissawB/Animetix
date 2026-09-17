@@ -290,38 +290,6 @@ class DSPyOptimizerView(APIView):
             return Response({"error": "Internal server error"}, status=500)
 
 
-class SOTABenchmarkListView(APIView):
-    """Récupère les benchmarks SOTA (State of the Art) pour les modèles IA."""
-
-    permission_classes = [permissions.AllowAny]  # Public pour la transparence
-
-    @inject
-    def __init__(
-        self,
-        benchmark_service=Provide[Container.core.sota_benchmark_service],
-        **kwargs,
-    ):
-        super().__init__(**kwargs)
-        self.benchmark_service = benchmark_service
-
-    def get(self, request):
-        service = self.benchmark_service
-
-        benchmarks = service.get_all_benchmarks()
-        best_elo = service.get_best_model("elo_score")
-        best_os = service.get_open_source_best()
-
-        return Response(
-            {
-                "status": "success",
-                "timestamp": datetime.datetime.now().isoformat(),
-                "benchmarks": benchmarks,
-                "top_model": best_elo,
-                "best_open_source": best_os[0] if best_os else None,
-            }
-        )
-
-
 class DPOFeedbackLoopView(APIView):
     """
     API for managing the DPO Feedback Loop.

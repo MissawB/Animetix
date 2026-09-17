@@ -20,7 +20,11 @@ describe('AdminNavbar', () => {
     renderAt('/admin/dashboard/');
     expect(screen.getByText('Hub').closest('a')).toHaveAttribute('href', '/admin/dashboard/');
     expect(screen.getByText('Users').closest('a')).toHaveAttribute('href', '/admin/users/');
-    expect(screen.getByText('SOTA').closest('a')).toHaveAttribute('href', '/admin/sota-benchmark/');
+    expect(screen.getByText('Dataset').closest('a')).toHaveAttribute(
+      'href',
+      '/admin/gold-dataset/',
+    );
+    expect(screen.queryByText('SOTA')).toBeNull();
   });
 
   it('marks the active route with the active classes', () => {

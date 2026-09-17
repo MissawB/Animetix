@@ -7,8 +7,6 @@ from core.ports.generic_cache_port import CachePort, InMemoryCache
 from core.ports.usage_port import UsagePort
 from core.utils.local_models import LOCAL_DIFFUSION_MODEL_ID
 
-from .sota_benchmark_service import SOTABenchmarkService
-
 logger = logging.getLogger("animetix." + __name__)
 
 
@@ -16,13 +14,11 @@ class HealthDashboardService:
     def __init__(
         self,
         usage_port: UsagePort,
-        sota_service: Optional[SOTABenchmarkService] = None,
         inference_engine=None,
         graph_port=None,
         cache_port: Optional[CachePort] = None,
     ):
         self.usage_port = usage_port
-        self.sota_service = sota_service or SOTABenchmarkService()
         self.inference_engine = inference_engine
         self.graph_port = graph_port
         self.cache = cache_port or InMemoryCache()
@@ -41,8 +37,9 @@ class HealthDashboardService:
     # ete RETENU (`None`) faute de denominateur honnete, la page publique
     # affichant « — » plutot qu'un chiffre faux.
     #
-    # `usage_port` et `sota_service` restent au constructeur : ils sont fournis
-    # par le conteneur DI et un futur calcul honnete en aura besoin.
+    # `usage_port` reste au constructeur : il est fourni par le conteneur DI et
+    # un futur calcul honnete en aura besoin. `sota_service` est parti le
+    # 2026-09-17 avec le catalogue de constantes qu'il servait.
 
     def get_cluster_health(self) -> Dict[str, Any]:
         """

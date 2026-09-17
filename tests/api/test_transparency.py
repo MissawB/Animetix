@@ -8,7 +8,7 @@ from django.urls import reverse
 @pytest.mark.django_db
 def test_transparency_empty_db_is_safe(api_client):
     """Public endpoint must never 500, even with no data, and expose the
-    canonical benchmark list + drift keys instead of leaving them empty."""
+    drift keys instead of leaving them empty."""
     resp = api_client.get(reverse("api_transparency"))
     assert resp.status_code == 200, resp.content
     data = resp.json()
@@ -22,9 +22,8 @@ def test_transparency_empty_db_is_safe(api_client):
     assert data["model_uptime"] is None
     assert gm["last_training"] is None
     assert data["evolution_timeline"] == []
-    # Benchmarks come from the canonical curated service (never empty).
-    assert len(data["sota_benchmarks"]) > 0
-    assert "elo_score" in data["sota_benchmarks"][0]
+    # Le catalogue de constantes « SOTA » n'est plus servi (2026-09-17).
+    assert "sota_benchmarks" not in data
     # Drift is a dict (real KS service; "unknown" without baselines).
     assert isinstance(data["embedding_drift"], dict)
     # The fabricated bias metric is gone.

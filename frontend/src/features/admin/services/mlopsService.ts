@@ -15,8 +15,4 @@ export const mlopsService = {
   getSafetyEvents: async () => {
     return apiClient('/api/v1/mlops/safety/events/');
   },
-
-  getSotaBenchmarks: async () => {
-    return apiClient('/api/v1/mlops/sota/benchmarks/');
-  },
 };

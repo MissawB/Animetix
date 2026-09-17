@@ -538,17 +538,13 @@ def test_transparency_with_feedback(factory):
     AIFeedback.objects.create(is_positive=True)
     AIFeedback.objects.create(is_positive=False)
     request = factory.get("/transparency/")
-    mock_sota = MagicMock()
-    mock_sota.get_all_benchmarks.return_value = []
     mock_drift = MagicMock()
     mock_drift.get_drift_report.return_value = {}
     real_container = get_container()
-    real_container.core.sota_benchmark_service.override(mock_sota)
     real_container.core.drift_service.override(mock_drift)
     try:
         response = _drive(TransparencyDataView, request)
     finally:
-        real_container.core.sota_benchmark_service.reset_last_overriding()
         real_container.core.drift_service.reset_last_overriding()
     assert response.status_code == 200
     assert response.data["global_metrics"]["total_feedbacks"] == 2

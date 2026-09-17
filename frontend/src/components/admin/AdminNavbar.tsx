@@ -10,7 +10,6 @@ import {
   ListChecks,
   Coins,
   LayoutDashboard,
-  BarChart3,
   Database,
   Brain,
   Network,
@@ -38,7 +37,6 @@ const AdminNavbar: React.FC = () => {
     { label: 'Eval', path: '/admin/eval/', icon: <Brain className="w-4 h-4" /> },
     { label: 'Curation', path: '/admin/curation/', icon: <ListChecks className="w-4 h-4" /> },
     { label: 'Graph', path: '/admin/graph-debugger/', icon: <Network className="w-4 h-4" /> },
-    { label: 'SOTA', path: '/admin/sota-benchmark/', icon: <BarChart3 className="w-4 h-4" /> },
     { label: 'Dataset', path: '/admin/gold-dataset/', icon: <Database className="w-4 h-4" /> },
   ];
 

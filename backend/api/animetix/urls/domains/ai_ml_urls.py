@@ -136,11 +136,6 @@ urlpatterns = [
         name="api_dpo_feedback_loop",
     ),
     path(
-        "mlops/sota/benchmarks/",
-        api_views.SOTABenchmarkListView.as_view(),
-        name="api_sota_benchmarks",
-    ),
-    path(
         "mlops/dspy/optimizer/",
         api_views.DSPyOptimizerView.as_view(),
         name="api_dspy_optimizer",

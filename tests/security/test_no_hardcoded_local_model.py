@@ -7,7 +7,7 @@ audit found ``llama3`` vs ``qwen3.5`` and ``Qwen2.5-1.5B`` vs ``Qwen3.5-4B``
 defaults disagreeing across adapters).
 
 Allowlisted files are registries/catalogs whose PURPOSE is to enumerate model
-ids (SHA-pinning registry, pricing table, SOTA benchmark catalog).
+ids (SHA-pinning registry, pricing table).
 """
 
 import pathlib
@@ -18,7 +18,6 @@ ALLOWED = {
     (BACKEND / "core" / "utils" / "local_models.py").resolve(),
     (BACKEND / "core" / "utils" / "model_registry.py").resolve(),
     (BACKEND / "core" / "domain" / "services" / "pricing_service.py").resolve(),
-    (BACKEND / "core" / "domain" / "services" / "sota_benchmark_service.py").resolve(),
 }
 # Quoted string literals only (comments/prose stay free to mention model names).
 PATTERN = re.compile(r"""["'](?:Qwen/|WeiboAI/|black-forest-labs/|qwen3\.5|llama3\b)""")

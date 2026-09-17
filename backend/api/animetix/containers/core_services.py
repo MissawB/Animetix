@@ -505,16 +505,11 @@ class CoreServicesContainer(containers.DeclarativeContainer):
         web_search_port=infrastructure.web_search,
     )
 
-    sota_benchmark_service = providers.Singleton(
-        LazyClass("core.domain.services.sota_benchmark_service", "SOTABenchmarkService")
-    )
-
     health_dashboard_service = providers.Singleton(
         LazyClass(
             "core.domain.services.health_dashboard_service", "HealthDashboardService"
         ),
         usage_port=infrastructure.usage_port,
-        sota_service=sota_benchmark_service,
         inference_engine=inference.inference_engine,
         graph_port=persistence.graph_persistence_port,
         cache_port=infrastructure.cache_port,

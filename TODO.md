@@ -80,7 +80,8 @@ Méthode : les 125 pages passées au crible (jargon « Nexus / Protocole », cou
 
 **Hors périmètre pour l'instant — admin et dev**
 
-- [ ] SOTA Benchmark, DSPy, Graph Debugger, MLOps, Observability, Developer Portal : les scores les plus élevés de l'audit, mais réservés au propriétaire. À noter seulement : `admin/SOTABenchmarkPage.tsx` affiche encore la liste 2024 (GPT-4o, Claude 3.5 Sonnet, Llama 3.1) que Transparence vient d'abandonner.
+- [ ] DSPy, Graph Debugger, MLOps, Observability, Developer Portal : les scores les plus élevés de l'audit, mais réservés au propriétaire.
+  - ✅ **SOTA Benchmark supprimé** _(2026-09-17)_ — la page présentait en « suivi en temps réel » six constantes de 2024 (`sota_benchmark_service.py` : GPT-4o, Claude 3.5 Sonnet, Llama 3.1 405B, ELO et MMLU figés), un « S-TIER » codé en dur, `new Date()` en « Last Update », et un pied affirmant que « le backend route vos requêtes vers les modèles du Top 3 » — la chaîne est le brain 27B seul. Transparence disait déjà au public que ce face-à-face avait été retiré parce que rien n'y était mesuré, tout en servant encore la liste dans `sota_benchmarks` (un test l'exigeait non vide). Partis : la page, sa route, son test, ses entrées (tableau de bord, barre admin, hub MLOps), ses types et sa méthode de service, `admin.sota.*` ; côté serveur la vue `mlops/sota/benchmarks/`, le service, le fournisseur du conteneur, la référence morte du tableau de santé, la clé `sota_benchmarks` de Transparence (test inversé). Route admin, hors sitemap : ni alias ni 410. Schéma OpenAPI régénéré.
 
 
 - [x] **La garde d'URL du front était ROUGE sur `main` : `socialService.ts` appelle `/api/v1/profiles/usage/`, qu'aucune route ne servait — VUE CONSTRUITE le 2026-09-12** _(vu le 2026-09-12 en fusionnant la branche des labos ; l'appel vient de `890fdee0`, « changer son pseudo depuis la page profil », pas de la branche)_

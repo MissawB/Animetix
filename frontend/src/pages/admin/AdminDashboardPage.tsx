@@ -5,7 +5,6 @@ import {
   Activity,
   Brain,
   Database,
-  BarChart3,
   Clock,
   ArrowRight,
   Workflow,
@@ -62,14 +61,6 @@ const AdminDashboardPage: React.FC = () => {
       icon: <Clock className="w-8 h-8 text-orange-500" />,
       path: '/admin/ttc-monitoring/',
       color: 'orange',
-    },
-    {
-      title: 'SOTA Benchmarks',
-      descKey: 'admin.dashboard.module_sota_desc',
-      descDefault: 'Comparaison des performances modèles.',
-      icon: <BarChart3 className="w-8 h-8 text-pink-500" />,
-      path: '/admin/sota-benchmark/',
-      color: 'pink',
     },
     {
       title: 'MLOps Dashboard',

@@ -3779,23 +3779,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/mlops/sota/benchmarks/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description Récupère les benchmarks SOTA (State of the Art) pour les modèles IA. */
-        get: operations["api_v1_mlops_sota_benchmarks_retrieve"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/multiverse/{universe_name}/export-pdf/": {
         parameters: {
             query?: never;
@@ -10033,24 +10016,6 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["PaginatedAISafetyEventList"];
                 };
-            };
-        };
-    };
-    api_v1_mlops_sota_benchmarks_retrieve: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No response body */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
         };
     };
