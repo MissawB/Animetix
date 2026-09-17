@@ -82,7 +82,7 @@ const VisualNexusPage: React.FC = () => {
         code="Protocole · Nexus visuel"
         title="Visual"
         accent="Nexus"
-        lede="Décris une scène avec tes mots et le moteur retrouve le moment exact dans des milliers d'heures d'anime, grâce à l'indexation sémantique temporelle Video-LLaVA."
+        lede="Décris une scène avec tes mots et le moteur retrouve le moment exact dans les vidéos indexées. L'index est vide aujourd'hui : la page le dit, et n'appelle rien."
       />
 
       {/* Index vide : on le dit, au lieu de présenter un moteur « prêt » qui
@@ -151,7 +151,7 @@ const VisualNexusPage: React.FC = () => {
             </div>
 
             {authError && (
-              <div className="rounded-2xl border border-shu/30 bg-shu/5 p-8 text-center">
+              <div className="border-l-[3px] border-shu pl-6 py-2">
                 <Lock className="mx-auto mb-4 h-8 w-8 text-accent-ink" aria-hidden="true" />
                 <h4 className="font-manga text-sm font-black uppercase italic text-surface-text">
                   Connexion requise
@@ -184,7 +184,7 @@ const VisualNexusPage: React.FC = () => {
                 {[1, 2, 3].map((i) => (
                   <div
                     key={i}
-                    className="aspect-video animate-pulse rounded-2xl border border-surface-text/10 bg-surface-card"
+                    className="aspect-video animate-pulse border-t-2 border-surface-text bg-surface-card"
                   />
                 ))}
               </motion.div>
@@ -203,7 +203,7 @@ const VisualNexusPage: React.FC = () => {
                         animate={{ opacity: 1, scale: 1 }}
                         transition={{ delay: idx * 0.1 }}
                       >
-                        <article className="group overflow-hidden rounded-2xl border border-surface-text/10 bg-surface-bg transition-colors hover:border-warning-ink/40">
+                        <article className="group overflow-hidden border-2 border-surface-text bg-surface-bg">
                           <div className="relative aspect-video border-b border-surface-text/10 bg-surface-bg">
                             <div className="absolute inset-0 flex items-center justify-center">
                               <Film
@@ -213,7 +213,7 @@ const VisualNexusPage: React.FC = () => {
                             </div>
 
                             <div className="absolute inset-0 flex items-center justify-center bg-surface-bg/60 opacity-0 transition-opacity group-hover:opacity-100">
-                              <div className="flex h-14 w-14 items-center justify-center rounded-full bg-shu">
+                              <div className="flex h-14 w-14 items-center justify-center rounded-[2px] bg-shu">
                                 <Play
                                   className="h-7 w-7 fill-current text-surface-text"
                                   aria-hidden="true"
@@ -221,7 +221,7 @@ const VisualNexusPage: React.FC = () => {
                               </div>
                             </div>
 
-                            <div className="absolute bottom-3 right-3 flex items-center gap-2 rounded-lg border border-surface-text/10 bg-surface-bg/80 px-3 py-1 font-mono text-[10px] font-bold text-surface-text">
+                            <div className="absolute bottom-3 right-3 flex items-center gap-2 rounded-[2px] border-2 border-surface-text bg-surface-bg px-2 py-0.5 text-[13px] tabular-nums text-surface-text">
                               <Clock className="h-3 w-3 text-warning-ink" aria-hidden="true" />
                               {Math.floor(segment.start_time / 60)}:
                               {(segment.start_time % 60).toString().padStart(2, '0')} -{' '}
@@ -229,8 +229,8 @@ const VisualNexusPage: React.FC = () => {
                               {(segment.end_time % 60).toString().padStart(2, '0')}
                             </div>
 
-                            <span className="absolute left-3 top-3 rounded-full border border-warning-ink/40 bg-surface-bg/80 px-3 py-1 text-[9px] font-black uppercase tracking-widest text-warning-ink">
-                              Match {Math.round(segment.score * 100)} %
+                            <span className="absolute left-3 top-3 rounded-[2px] border-2 border-surface-text bg-surface-bg px-2 py-0.5 text-[13px] font-semibold text-surface-text">
+                              {Math.round(segment.score * 100)} % de proximité
                             </span>
                           </div>
 
@@ -241,7 +241,7 @@ const VisualNexusPage: React.FC = () => {
                             <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-surface-muted">
                               «&nbsp;{segment.description}&nbsp;»
                             </p>
-                            <div className="mt-4 flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-warning-ink opacity-0 transition-opacity group-hover:opacity-100">
+                            <div className="mt-4 flex items-center gap-2 text-[13px] font-semibold text-warning-ink opacity-0 transition-opacity group-hover:opacity-100">
                               Extraire ce segment{' '}
                               <ChevronRight className="h-3 w-3" aria-hidden="true" />
                             </div>

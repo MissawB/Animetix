@@ -23,7 +23,7 @@ import {
 
 /** Action principale compacte (même voix que LAB_CTA, sans w-full). */
 const CTA_COMPACT =
-  'inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl border-none bg-shu px-8 py-4 font-manga text-base font-black uppercase italic text-on-accent transition-colors hover:bg-shu-bright disabled:cursor-not-allowed disabled:opacity-50';
+  'inline-flex cursor-pointer items-center justify-center gap-2 rounded-[2px] border-none bg-shu px-8 py-4 font-manga text-base font-black uppercase italic text-on-accent transition-colors hover:bg-shu-bright disabled:cursor-not-allowed disabled:opacity-50';
 
 const MangaVoicePage: React.FC = () => {
   const { t } = useTranslation();
@@ -135,7 +135,7 @@ const MangaVoicePage: React.FC = () => {
             </p>
 
             {/* Language filter tab */}
-            <div className="flex gap-1 rounded-xl border border-surface-text/10 bg-surface-bg p-1">
+            <div className="flex flex-wrap gap-2">
               {[
                 { label: t('labs.manga_voice.filter_all', 'Tous'), value: '' },
                 { label: t('labs.manga_voice.filter_japanese', 'Seiyuu (JP)'), value: 'japanese' },
@@ -145,10 +145,10 @@ const MangaVoicePage: React.FC = () => {
                   key={opt.value}
                   type="button"
                   onClick={() => setLangFilter(opt.value)}
-                  className={`flex-1 cursor-pointer rounded-lg border-none py-2 text-[9px] font-black uppercase tracking-wider transition-colors ${
+                  className={`cursor-pointer rounded-[2px] border-2 px-3 py-1.5 text-[15px] font-semibold transition-colors ${
                     langFilter === opt.value
-                      ? 'bg-[#FDB913]/10 text-warning-ink'
-                      : 'bg-transparent text-surface-muted hover:text-surface-text'
+                      ? 'border-shu bg-shu text-on-accent'
+                      : 'border-surface-text/30 bg-transparent text-surface-text hover:border-surface-text'
                   }`}
                 >
                   {opt.label}
@@ -184,19 +184,19 @@ const MangaVoicePage: React.FC = () => {
                     key={p.id}
                     type="button"
                     onClick={() => handleSelectProfile(p)}
-                    className={`flex w-full cursor-pointer items-center justify-between rounded-xl border px-4 py-3.5 text-left text-xs font-black transition-colors ${
+                    className={`flex w-full cursor-pointer items-center justify-between rounded-[2px] border-2 px-4 py-3 text-left text-[15px] font-semibold transition-colors ${
                       selectedProfile?.id === p.id
-                        ? 'border-warning-ink bg-[#FDB913]/10 text-surface-text'
-                        : 'border-surface-text/10 bg-surface-bg text-surface-muted hover:border-surface-text/25 hover:text-surface-text'
+                        ? 'border-shu bg-shu text-on-accent'
+                        : 'border-surface-text/30 bg-transparent text-surface-text hover:border-surface-text'
                     }`}
                   >
                     <div className="flex flex-col gap-0.5 truncate pr-2">
                       <span className="truncate">{p.name}</span>
-                      <span className="truncate text-[8px] font-medium uppercase tracking-wide text-surface-muted">
+                      <span className="truncate text-[13px] opacity-80">
                         {p.roles || 'Doubleur'}
                       </span>
                     </div>
-                    <span className="flex-none text-[8px] font-black uppercase tracking-widest text-surface-muted">
+                    <span className="flex-none text-[13px] opacity-80">
                       {p.language === 'japanese'
                         ? '🇯🇵 JP'
                         : p.language === 'french'
@@ -207,7 +207,7 @@ const MangaVoicePage: React.FC = () => {
                 ))
               ) : (
                 <div className="py-10 text-center">
-                  <span className="text-[10px] font-black uppercase text-surface-muted">
+                  <span className="text-[13px] text-surface-muted">
                     {t('labs.manga_voice.no_voice_found', 'Aucune voix trouvée')}
                   </span>
                 </div>
@@ -240,12 +240,12 @@ const MangaVoicePage: React.FC = () => {
                 )}
               />
               {refAudio && (
-                <div className="flex items-center justify-between rounded-xl border border-surface-text/10 bg-surface-bg p-3 text-xs font-bold">
+                <div className="flex items-center justify-between border-t-2 border-surface-text pt-3 text-[15px]">
                   <span className="max-w-[200px] truncate text-surface-muted">{refAudio.name}</span>
                   {loadingAudio ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin text-warning-ink" />
                   ) : (
-                    <span className="text-[9px] font-black uppercase tracking-widest text-warning-ink">
+                    <span className="text-[13px] font-semibold text-warning-ink">
                       {t('labs.manga_voice.ready', 'PRÊT')}
                     </span>
                   )}
@@ -317,16 +317,13 @@ const MangaVoicePage: React.FC = () => {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.9 }}
               >
-                <LabPanel
-                  title={t('labs.manga_voice.dubbing_complete', 'Dubbing Terminé')}
-                  corner="Conversion RVC v2"
-                >
+                <LabPanel title={t('labs.manga_voice.dubbing_complete', 'Dubbing Terminé')}>
                   <div className="flex flex-col items-center gap-6 text-center">
-                    <div className="flex h-20 w-20 items-center justify-center rounded-full bg-[#FDB913] text-on-accent">
+                    <div className="flex h-20 w-20 items-center justify-center rounded-[2px] bg-warning-ink text-on-accent">
                       <Play className="ml-1 h-8 w-8" aria-hidden="true" />
                     </div>
 
-                    <p className="text-xs font-black uppercase tracking-widest text-surface-muted">
+                    <p className="text-[15px] text-surface-muted">
                       {t(
                         'labs.manga_voice.character_ready',
                         'Le personnage de {{character}} est prêt à parler.',
@@ -398,7 +395,7 @@ const MangaVoicePage: React.FC = () => {
           "Clonage vocal zero-shot : le texte et un échantillon audio de référence sont envoyés à l'endpoint manga-voice, qui conditionne la synthèse vocale sur ce timbre sans entraînement préalable.",
         )} ${t(
           'labs.manga_voice.guide_footer_2',
-          "Les profils du catalogue fournissent l'échantillon automatiquement ; la sortie est affinée via conversion RVC v2.",
+          'Les profils du catalogue fournissent l’échantillon eux-mêmes ; un extrait chargé à la main sert de référence tel quel.',
         )}`}
       />
     </LabPage>

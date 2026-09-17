@@ -109,6 +109,25 @@ class Neo4jManager(GraphDatabasePort):
         if self.driver:
             self.driver.close()
 
+    def ensure_indexes(self) -> None:
+        """Index sur les trois champs de titre des œuvres, idempotent.
+
+        Le lien Character → Media se fait par titre (`_sync_character_tx`) :
+        35 292 recherches sans index = un balayage de 7 223 Media à chaque
+        fois. `IF NOT EXISTS` : la commande de synchro se relance sans erreur.
+        """
+        if not self.driver:
+            return
+        with self.driver.session() as session:
+            for name, prop in (
+                ("media_title", "title"),
+                ("media_title_english", "title_english"),
+                ("media_title_native", "title_native"),
+            ):
+                session.run(
+                    f"CREATE INDEX {name} IF NOT EXISTS FOR (m:Media) ON (m.{prop})"
+                )
+
     def sync_media_to_graph(self, media_item, media_type):
         """Injecte une œuvre et ses relations de base dans le graphe."""
         if not self.driver:
@@ -127,15 +146,38 @@ class Neo4jManager(GraphDatabasePort):
     def _sync_character_tx(tx, item):
         # Sanitization before graph injection
         clean_item = sanitize_for_prompt(item)
-        query = "MERGE (c:Character {id: $id}) SET c.name = $name RETURN c"
-        tx.run(query, id=str(clean_item["id"]), name=clean_item.get("name"))
+        origin = str(clean_item.get("origin") or "").strip()
+        query = "MERGE (c:Character {id: $id}) SET c.name = $name, c.origin = $origin RETURN c"
+        tx.run(
+            query,
+            id=str(clean_item["id"]),
+            name=clean_item.get("name"),
+            origin=origin or None,
+        )
 
-        # Link to anime or manga if present in the data
-        for anime_id in clean_item.get("anime_appearances", []):
+        # Lien vers l'œuvre : par identifiants quand le catalogue en donne…
+        appearances = clean_item.get("anime_appearances") or []
+        for anime_id in appearances:
             tx.run(
                 "MATCH (c:Character {id: $cid}) MATCH (m:Media {id: $mid}) MERGE (c)-[:APPEARS_IN]->(m)",
                 cid=str(clean_item["id"]),
                 mid=str(anime_id),
+            )
+        # … sinon par le TITRE d'origine. Mesuré le 2026-09-17 sur
+        # data/processed : 35 292 personnages, zéro `anime_appearances`, mais
+        # `origin` égal à un titre du catalogue pour 58 % d'entre eux (exact,
+        # sensible à la casse — le casefold n'apporte que 29 de plus et
+        # interdirait l'index). Sans ce repli, chaque Character était un nœud
+        # isolé en prod. Un titre porté par plusieurs œuvres (anime + manga)
+        # relie aux deux : c'est vrai.
+        if not appearances and origin:
+            tx.run(
+                "MATCH (c:Character {id: $cid}) "
+                "MATCH (m:Media) WHERE m.title = $origin OR m.title_english = $origin "
+                "OR m.title_native = $origin "
+                "MERGE (c)-[:APPEARS_IN]->(m)",
+                cid=str(clean_item["id"]),
+                origin=origin,
             )
 
     def sync_ai_extracted_graph(self, media_id: str, extracted_data: dict):

@@ -107,7 +107,7 @@ const VideoRagPage: React.FC = () => {
         code="Protocole · Video-RAG"
         title="Explorateur"
         accent="temporel"
-        lede="Décris un moment avec tes mots et le laboratoire retrouve l'instant exact dans les vidéos indexées, par similarité vectorielle."
+        lede="Décris un moment avec tes mots et le laboratoire retrouve l'instant exact dans les vidéos indexées, par ressemblance."
       />
 
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
@@ -159,7 +159,7 @@ const VideoRagPage: React.FC = () => {
                       setQuery(s.query);
                       handleSearch(s.query);
                     }}
-                    className="cursor-pointer rounded-xl border border-surface-text/10 bg-transparent px-3 py-2 text-left text-xs font-medium text-surface-muted transition-colors hover:border-warning-ink hover:text-surface-text"
+                    className="cursor-pointer rounded-[2px] border-2 border-surface-text/30 bg-transparent px-3 py-2 text-left text-[15px] text-surface-text transition-colors hover:border-surface-text"
                   >
                     {s.label}
                   </button>
@@ -179,7 +179,7 @@ const VideoRagPage: React.FC = () => {
           >
             <div>
               {error && (
-                <div className="mb-6 rounded-xl border border-shu/25 bg-shu/[0.05] p-4 text-sm font-semibold text-accent-ink">
+                <div className="mb-6 border-l-[3px] border-shu pl-4 text-[15px] text-accent-ink">
                   {error}
                 </div>
               )}
@@ -190,8 +190,8 @@ const VideoRagPage: React.FC = () => {
                     className="mb-4 h-12 w-12 animate-spin text-accent-ink"
                     aria-hidden="true"
                   />
-                  <p className="text-xs font-black uppercase tracking-widest text-surface-muted">
-                    Recherche des vecteurs temporels…
+                  <p className="text-[15px] text-surface-muted">
+                    Recherche dans les vidéos indexées…
                   </p>
                 </div>
               ) : (

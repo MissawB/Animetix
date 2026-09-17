@@ -20,7 +20,7 @@ const DioramaGalleryPage: React.FC = () => {
     <LabPage>
       <Link
         to="/lab/spatial/"
-        className="group relative z-10 mb-6 inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-surface-muted no-underline transition-colors hover:text-surface-text"
+        className="group relative z-10 mb-6 inline-flex items-center gap-2 text-[15px] text-accent-ink underline underline-offset-4 decoration-1 transition-colors hover:text-surface-text"
       >
         <ArrowLeft
           className="h-3 w-3 transition-transform group-hover:-translate-x-1"

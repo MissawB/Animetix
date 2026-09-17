@@ -243,10 +243,70 @@ def test_sync_character_merges_and_links_appearances():
     tx = sess.executed_writes[0]
     first = tx.run.call_args_list[0]
     assert "MERGE (c:Character {id: $id})" in first.args[0]
-    assert first.kwargs == {"id": "99", "name": "Goku"}
+    # `origin` voyage désormais sur le nœud (None quand le catalogue ne le donne pas).
+    assert first.kwargs == {"id": "99", "name": "Goku", "origin": None}
     # One APPEARS_IN link per appearance id.
     links = [c for c in tx.run.call_args_list if "APPEARS_IN" in c.args[0]]
     assert [c.kwargs["mid"] for c in links] == ["3", "4"]
+
+
+# --- sync_character_to_graph : le lien par `origin` -------------------------
+#
+# Mesure du 2026-09-17 sur data/processed : 35 292 personnages, ZERO
+# `anime_appearances`, mais `origin` renseigne partout et egal a un titre du
+# catalogue pour 58 % d'entre eux (exact, sensible a la casse). Le sync ne
+# lisait que `anime_appearances` : 35 292 noeuds Character isoles en prod.
+
+
+def test_sync_character_links_by_origin_title_when_no_appearance_ids():
+    sess = FakeSession()
+    mgr = make_manager(sess)
+    mgr.sync_character_to_graph(
+        {"id": 40882, "name": "Levi", "origin": "Shingeki no Kyojin"}
+    )
+    tx = sess.executed_writes[0]
+    links = [c for c in tx.run.call_args_list if "APPEARS_IN" in c.args[0]]
+    assert len(links) == 1
+    assert links[0].kwargs == {"cid": "40882", "origin": "Shingeki no Kyojin"}
+    # Le titre peut vivre dans l'un des trois champs de titre de l'oeuvre.
+    for field in ("m.title", "m.title_english", "m.title_native"):
+        assert field in links[0].args[0]
+    # L'origine est conservee sur le noeud : elle reste lisible meme quand
+    # aucune oeuvre du catalogue ne porte ce titre.
+    assert tx.run.call_args_list[0].kwargs["origin"] == "Shingeki no Kyojin"
+
+
+def test_sync_character_ids_still_win_over_origin():
+    sess = FakeSession()
+    mgr = make_manager(sess)
+    mgr.sync_character_to_graph(
+        {"id": 1, "name": "Goku", "origin": "Dragon Ball", "anime_appearances": [3]}
+    )
+    tx = sess.executed_writes[0]
+    links = [c for c in tx.run.call_args_list if "APPEARS_IN" in c.args[0]]
+    assert [c.kwargs.get("mid") for c in links] == ["3"]
+
+
+def test_sync_character_without_origin_creates_no_link():
+    sess = FakeSession()
+    mgr = make_manager(sess)
+    mgr.sync_character_to_graph({"id": 2, "name": "Inconnu", "origin": "  "})
+    tx = sess.executed_writes[0]
+    assert not [c for c in tx.run.call_args_list if "APPEARS_IN" in c.args[0]]
+
+
+def test_ensure_indexes_creates_the_three_title_indexes_idempotently():
+    """35 292 recherches par titre sans index = un balayage de 7 223 Media a
+    chaque fois. `IF NOT EXISTS` : la commande se relance sans erreur."""
+    sess = FakeSession()
+    mgr = make_manager(sess)
+    mgr.ensure_indexes()
+    queries = [c.args[0] for c in sess.run.call_args_list]
+    assert len(queries) == 3
+    for q, field in zip(
+        queries, ("m.title)", "m.title_english)", "m.title_native)"), strict=True
+    ):
+        assert "CREATE INDEX" in q and "IF NOT EXISTS" in q and field in q
 
 
 # --- sync_ai_extracted_graph (entity / relation / link txs) -------------

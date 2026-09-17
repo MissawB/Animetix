@@ -136,3 +136,25 @@ def test_a_failed_sync_does_not_touch_the_world_map():
             call_command("sync_graph")
 
     call.assert_not_called()
+
+
+@pytest.mark.django_db
+def test_the_command_creates_the_title_indexes_before_syncing():
+    """Le lien Character -> Media se fait par titre : sans index, 35 292
+    balayages de 7 223 Media. L'index doit exister avant le premier sync."""
+    manager = MagicMock()
+    manager.driver = object()
+    order = []
+    manager.ensure_indexes.side_effect = lambda: order.append("indexes")
+
+    with (
+        patch("pipeline.neo4j_client.neo4j_manager", manager),
+        patch(
+            "pipeline.neo4j_sync.run_sync_type_to_graph",
+            side_effect=lambda t, *a, **k: order.append(t) or 3,
+        ),
+        patch("animetix.management.commands.sync_graph.call_command"),
+    ):
+        call_command("sync_graph")
+
+    assert order[0] == "indexes"

@@ -170,7 +170,7 @@ export const creativeLabs: LabEntry[] = [
   {
     id: 'voice-lab',
     title: 'Voice Lab',
-    desc: 'Une voix de référence, un texte : le moteur le prononce avec ce timbre, hauteur réglable.',
+    desc: 'Une voix de référence, un texte : le moteur le prononce avec ce timbre.',
     glyph: '話',
     url: '/lab/voice/',
     shelf: 'sound',
