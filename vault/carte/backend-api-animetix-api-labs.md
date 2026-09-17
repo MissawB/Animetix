@@ -2,7 +2,7 @@
 
 # backend/api/animetix/api/labs
 
-Couche **backend** - 9 fichiers, 1900 lignes.
+Couche **backend** - 9 fichiers, 1914 lignes.
 
 ## Fichiers
 
@@ -12,7 +12,7 @@ Couche **backend** - 9 fichiers, 1900 lignes.
 - `backend/api/animetix/api/labs/availability.py` (79 l.)
 - `backend/api/animetix/api/labs/dashboards.py` (132 l.)
 - `backend/api/animetix/api/labs/manga.py` (302 l.)
-- `backend/api/animetix/api/labs/singularity.py` (483 l.)
+- `backend/api/animetix/api/labs/singularity.py` (497 l.)
 - `backend/api/animetix/api/labs/spatial.py` (220 l.)
 - `backend/api/animetix/api/labs/video.py` (221 l.)
 

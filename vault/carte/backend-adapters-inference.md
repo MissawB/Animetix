@@ -2,17 +2,17 @@
 
 # backend/adapters/inference
 
-Couche **backend** - 40 fichiers, 8911 lignes.
+Couche **backend** - 40 fichiers, 9026 lignes.
 
 ## Fichiers
 
 - `backend/adapters/inference/__init__.py` (1 l.)
-- `backend/adapters/inference/audio_mixin.py` (300 l.)
+- `backend/adapters/inference/audio_mixin.py` (303 l.)
 - `backend/adapters/inference/audio_transformers_adapter.py` (66 l.)
-- `backend/adapters/inference/brain_api_adapter.py` (373 l.)
-- `backend/adapters/inference/brain_api_capabilities.py` (396 l.)
+- `backend/adapters/inference/brain_api_adapter.py` (425 l.)
+- `backend/adapters/inference/brain_api_capabilities.py` (397 l.)
 - `backend/adapters/inference/brain_schemas.py` (162 l.)
-- `backend/adapters/inference/brain_service.py` (570 l.)
+- `backend/adapters/inference/brain_service.py` (589 l.)
 - `backend/adapters/inference/call_conventions.py` (62 l.)
 - `backend/adapters/inference/capability_registry.py` (67 l.)
 - `backend/adapters/inference/ccip_vision.py` (175 l.)
@@ -29,7 +29,7 @@ Couche **backend** - 40 fichiers, 8911 lignes.
 - `backend/adapters/inference/google_genai_video.py` (135 l.)
 - `backend/adapters/inference/google_genai_vision.py` (305 l.)
 - `backend/adapters/inference/gpu_budget.py` (516 l.)
-- `backend/adapters/inference/image_gen_mixin.py` (369 l.)
+- `backend/adapters/inference/image_gen_mixin.py` (399 l.)
 - `backend/adapters/inference/lazy_load_mixin.py` (63 l.)
 - `backend/adapters/inference/lazy_local_model_adapter.py` (44 l.)
 - `backend/adapters/inference/local_guardrail_adapter.py` (77 l.)
@@ -42,7 +42,7 @@ Couche **backend** - 40 fichiers, 8911 lignes.
 - `backend/adapters/inference/reachability_health_mixin.py` (70 l.)
 - `backend/adapters/inference/result_policy.py` (101 l.)
 - `backend/adapters/inference/unified_inference_adapter.py` (919 l.)
-- `backend/adapters/inference/video_analysis.py` (308 l.)
+- `backend/adapters/inference/video_analysis.py` (318 l.)
 - `backend/adapters/inference/vision_transformers_adapter.py` (78 l.)
 - `backend/adapters/inference/vlm_mixin.py` (179 l.)
 - `backend/adapters/inference/workflows_client.py` (112 l.)

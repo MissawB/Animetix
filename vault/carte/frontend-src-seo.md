@@ -2,14 +2,14 @@
 
 # frontend/src/seo
 
-Couche **frontend** - 6 fichiers, 360 lignes.
+Couche **frontend** - 6 fichiers, 363 lignes.
 
 ## Fichiers
 
 - `frontend/src/seo/MediaMeta.tsx` (133 l.)
 - `frontend/src/seo/PageMeta.tsx` (41 l.)
 - `frontend/src/seo/path.ts` (48 l.)
-- `frontend/src/seo/resolve.ts` (67 l.)
+- `frontend/src/seo/resolve.ts` (70 l.)
 - `frontend/src/seo/serverTags.ts` (29 l.)
 - `frontend/src/seo/table.ts` (42 l.)
 

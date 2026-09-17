@@ -26,11 +26,11 @@ Couche **frontend** - 8 fichiers, 958 lignes.
 
 - [[frontend-src-components-forge]]
 - [[frontend-src-components-utils]]
+- [[frontend-src-features-labs-components-Multiverse]]
 - [[frontend-src-pages-auth]]
 - [[frontend-src-pages-games]]
 - [[frontend-src-pages-labs]]
 - [[frontend-src-pages-media]]
 - [[frontend-src-pages-media-components]]
 - [[frontend-src-pages-search-components]]
-- [[frontend-src-pages-social]]
 - [[frontend-src-pages-social-components]]

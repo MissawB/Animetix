@@ -2,7 +2,7 @@
 
 # backend/core/domain/services
 
-Couche **backend** - 97 fichiers, 16320 lignes.
+Couche **backend** - 97 fichiers, 16365 lignes.
 
 ## Fichiers
 
@@ -17,7 +17,7 @@ Couche **backend** - 97 fichiers, 16320 lignes.
 - `backend/core/domain/services/akinetix_service.py` (172 l.)
 - `backend/core/domain/services/alert_service.py` (100 l.)
 - `backend/core/domain/services/animinator_service.py` (81 l.)
-- `backend/core/domain/services/archetype_drift_service.py` (131 l.)
+- `backend/core/domain/services/archetype_drift_service.py` (155 l.)
 - `backend/core/domain/services/berrix_economy.py` (150 l.)
 - `backend/core/domain/services/blind_test_service.py` (126 l.)
 - `backend/core/domain/services/catalog_service.py` (227 l.)
@@ -29,7 +29,7 @@ Couche **backend** - 97 fichiers, 16320 lignes.
 - `backend/core/domain/services/cove_oracle_service.py` (198 l.)
 - `backend/core/domain/services/cover_test_service.py` (136 l.)
 - `backend/core/domain/services/distillation_pipeline.py` (197 l.)
-- `backend/core/domain/services/domain_synthesizer.py` (309 l.)
+- `backend/core/domain/services/domain_synthesizer.py` (325 l.)
 - `backend/core/domain/services/dpo_feedback_loop.py` (413 l.)
 - `backend/core/domain/services/drift_service.py` (98 l.)
 - `backend/core/domain/services/dspy_prompt_optimizer.py` (124 l.)
@@ -47,7 +47,7 @@ Couche **backend** - 97 fichiers, 16320 lignes.
 - `backend/core/domain/services/health_dashboard_service.py` (353 l.)
 - `backend/core/domain/services/hierarchical_graph_rag.py` (80 l.)
 - `backend/core/domain/services/liquid_neural_network.py` (83 l.)
-- `backend/core/domain/services/llm_service.py` (410 l.)
+- `backend/core/domain/services/llm_service.py` (419 l.)
 - `backend/core/domain/services/long_context_service.py` (92 l.)
 - `backend/core/domain/services/long_term_memory_service.py` (83 l.)
 - `backend/core/domain/services/manga_category_service.py` (134 l.)
@@ -57,7 +57,7 @@ Couche **backend** - 97 fichiers, 16320 lignes.
 - `backend/core/domain/services/media_sync_service.py` (33 l.)
 - `backend/core/domain/services/multi_agent_bus.py` (233 l.)
 - `backend/core/domain/services/multi_lora_manager.py` (68 l.)
-- `backend/core/domain/services/multiverse_service.py` (143 l.)
+- `backend/core/domain/services/multiverse_service.py` (139 l.)
 - `backend/core/domain/services/neuro_symbolic_service.py` (64 l.)
 - `backend/core/domain/services/neuro_symbolic_user_profiler.py` (122 l.)
 - `backend/core/domain/services/neuromorphic_lnn_service.py` (141 l.)

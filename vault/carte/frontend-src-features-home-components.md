@@ -2,14 +2,14 @@
 
 # frontend/src/features/home/components
 
-Couche **frontend** - 7 fichiers, 583 lignes.
+Couche **frontend** - 7 fichiers, 576 lignes.
 
 ## Fichiers
 
 - `frontend/src/features/home/components/CreativeForge.tsx` (52 l.)
 - `frontend/src/features/home/components/ExplorerShelf.tsx` (190 l.)
 - `frontend/src/features/home/components/HeroSection.tsx` (75 l.)
-- `frontend/src/features/home/components/HomeNav.tsx` (65 l.)
+- `frontend/src/features/home/components/HomeNav.tsx` (58 l.)
 - `frontend/src/features/home/components/MultiplayerModes.tsx` (50 l.)
 - `frontend/src/features/home/components/SoloChallenges.tsx` (72 l.)
 - `frontend/src/features/home/components/WorldBossBanner.tsx` (79 l.)

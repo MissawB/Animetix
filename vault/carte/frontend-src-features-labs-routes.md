@@ -2,11 +2,11 @@
 
 # frontend/src/features/labs/routes
 
-Couche **frontend** - 1 fichiers, 85 lignes.
+Couche **frontend** - 1 fichiers, 84 lignes.
 
 ## Fichiers
 
-- `frontend/src/features/labs/routes/LabRoutes.tsx` (85 l.)
+- `frontend/src/features/labs/routes/LabRoutes.tsx` (84 l.)
 
 ## Depend de
 

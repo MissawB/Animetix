@@ -2,7 +2,7 @@
 
 # backend/api/animetix/management/commands
 
-Couche **backend** - 25 fichiers, 2885 lignes.
+Couche **backend** - 25 fichiers, 2916 lignes.
 
 ## Fichiers
 
@@ -16,7 +16,7 @@ Couche **backend** - 25 fichiers, 2885 lignes.
 - `backend/api/animetix/management/commands/export_rlhf_data.py` (54 l.)
 - `backend/api/animetix/management/commands/generate_drift_baselines.py` (61 l.)
 - `backend/api/animetix/management/commands/generate_offline_db.py` (140 l.)
-- `backend/api/animetix/management/commands/generate_world_map.py` (45 l.)
+- `backend/api/animetix/management/commands/generate_world_map.py` (67 l.)
 - `backend/api/animetix/management/commands/index_voice_datasets.py` (139 l.)
 - `backend/api/animetix/management/commands/precompute_vsbattle_sheets.py` (154 l.)
 - `backend/api/animetix/management/commands/reconcile_db.py` (145 l.)
@@ -30,7 +30,7 @@ Couche **backend** - 25 fichiers, 2885 lignes.
 - `backend/api/animetix/management/commands/sync_catalog.py` (412 l.)
 - `backend/api/animetix/management/commands/sync_covers.py` (108 l.)
 - `backend/api/animetix/management/commands/sync_gold_ground_truth.py` (47 l.)
-- `backend/api/animetix/management/commands/sync_graph.py` (65 l.)
+- `backend/api/animetix/management/commands/sync_graph.py` (74 l.)
 
 ## Depend de
 

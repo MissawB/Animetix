@@ -35,7 +35,6 @@ Couche **frontend** - 9 fichiers, 748 lignes.
 - [[frontend-src-features-games-stores]]
 - [[frontend-src-features-graph]]
 - [[frontend-src-features-graph-services]]
-- [[frontend-src-features-labs-components-Multiverse]]
 - [[frontend-src-features-labs-hooks]]
 - [[frontend-src-features-labs-services]]
 - [[frontend-src-features-media-library]]

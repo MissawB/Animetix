@@ -2,7 +2,7 @@
 
 # frontend/src/components
 
-Couche **frontend** - 9 fichiers, 1155 lignes.
+Couche **frontend** - 9 fichiers, 1083 lignes.
 
 ## Fichiers
 
@@ -11,7 +11,7 @@ Couche **frontend** - 9 fichiers, 1155 lignes.
 - `frontend/src/components/LazyForceGraph2D.tsx` (26 l.)
 - `frontend/src/components/LazyPlot.tsx` (32 l.)
 - `frontend/src/components/MaintenanceGate.tsx` (65 l.)
-- `frontend/src/components/Navbar.tsx` (290 l.)
+- `frontend/src/components/Navbar.tsx` (218 l.)
 - `frontend/src/components/RequireStaff.tsx` (21 l.)
 - `frontend/src/components/SearchBar.tsx` (278 l.)
 - `frontend/src/components/XaiReportDisplay.tsx` (220 l.)
@@ -21,7 +21,6 @@ Couche **frontend** - 9 fichiers, 1155 lignes.
 - [[frontend-src]]
 - [[frontend-src-components-admin]]
 - [[frontend-src-components-layout]]
-- [[frontend-src-components-shared]]
 - [[frontend-src-components-ui]]
 - [[frontend-src-features-admin-routes]]
 - [[frontend-src-features-auth-routes]]
@@ -61,5 +60,4 @@ Couche **frontend** - 9 fichiers, 1155 lignes.
 - [[frontend-src-pages-labs]]
 - [[frontend-src-pages-media-components]]
 - [[frontend-src-pages-search-components]]
-- [[frontend-src-pages-social]]
 - [[frontend-src-pages-social-components]]

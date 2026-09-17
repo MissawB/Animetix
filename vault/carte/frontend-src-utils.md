@@ -70,7 +70,6 @@ Couche **frontend** - 12 fichiers, 712 lignes.
 - [[frontend-src-pages-games-hooks]]
 - [[frontend-src-pages-graph]]
 - [[frontend-src-pages-labs]]
-- [[frontend-src-pages-labs-multiverse-catalog-hooks]]
 - [[frontend-src-pages-media]]
 - [[frontend-src-pages-media-components]]
 - [[frontend-src-pages-search]]

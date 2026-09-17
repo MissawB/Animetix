@@ -2,17 +2,17 @@
 
 # frontend/src/features/labs/components/Multiverse
 
-Couche **frontend** - 2 fichiers, 166 lignes.
+Couche **frontend** - 2 fichiers, 280 lignes.
 
 ## Fichiers
 
-- `frontend/src/features/labs/components/Multiverse/GenesisToolbox.tsx` (48 l.)
-- `frontend/src/features/labs/components/Multiverse/NexusMap.tsx` (118 l.)
+- `frontend/src/features/labs/components/Multiverse/NexusMap.tsx` (87 l.)
+- `frontend/src/features/labs/components/Multiverse/UniverseSheet.tsx` (193 l.)
 
 ## Depend de
 
 - [[frontend-src-components]]
-- [[frontend-src-types]]
+- [[frontend-src-hooks]]
 
 ## Utilise par
 
