@@ -41,7 +41,6 @@ const EMPTY = {
   min_eval_sample: 20,
   window_days: 30,
   evolution_timeline: [],
-  sota_benchmarks: [],
   embedding_drift: {
     anime: { status: 'unknown', message: 'No baseline found for comparison' },
     manga: { status: 'unknown', message: 'No baseline found for comparison' },

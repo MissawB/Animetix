@@ -94,12 +94,10 @@ class TransparencyDataView(APIView):
     @inject
     def __init__(
         self,
-        sota_benchmark_service=Provide[Container.core.sota_benchmark_service],
         drift_service=Provide[Container.core.drift_service],
         **kwargs,
     ):
         super().__init__(**kwargs)
-        self.sota_benchmark_service = sota_benchmark_service
         self.drift_service = drift_service
 
     def get(self, request):
@@ -199,12 +197,9 @@ class TransparencyDataView(APIView):
             else None
         )
 
-        # 6. Benchmarks SOTA (source curée canonique de l'app).
-        try:
-            sota_benchmarks = self.sota_benchmark_service.get_all_benchmarks()
-        except Exception:
-            sota_benchmarks = []
-            logger.warning("Transparency: SOTA benchmarks unavailable", exc_info=True)
+        # 6. Les « benchmarks SOTA » ne sont plus servis (2026-09-17) : c'était
+        # une liste de constantes de 2024, rien de mesuré ici — la page
+        # Transparence le dit elle-même dans « Ce qui n'est plus affiché ».
 
         # 7. Dérive des embeddings (réel — test KS ; "unknown" sans baseline).
         try:
@@ -236,7 +231,6 @@ class TransparencyDataView(APIView):
                 "min_eval_sample": MIN_EVAL_SAMPLE,
                 "window_days": TRANSPARENCY_WINDOW_DAYS,
                 "evolution_timeline": timeline,
-                "sota_benchmarks": sota_benchmarks,
                 "embedding_drift": embedding_drift,
                 "ethics_score": ethics_score,
                 "ethics_audit": {

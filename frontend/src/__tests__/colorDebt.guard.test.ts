@@ -92,7 +92,6 @@ const FROZEN_HEX: Record<string, number> = {
   'pages/admin/AdminGoldDatasetPage.tsx': 1,
   'pages/admin/FinancialDashboardPage.tsx': 2,
   'pages/admin/GraphDebuggerPage.tsx': 1,
-  'pages/admin/SOTABenchmarkPage.tsx': 1,
   'pages/admin/TTCMonitoringPage.tsx': 1,
   'pages/admin/UserManagementPage.tsx': 1,
   'pages/auth/LoginPage.tsx': 2,

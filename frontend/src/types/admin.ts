@@ -40,18 +40,6 @@ export interface TransparencyMetrics {
   last_training?: string;
 }
 
-export interface ModelBenchmark {
-  model_id: string;
-  provider: string;
-  elo_score: number;
-  mmlu_score: number;
-  context_window: number;
-  is_open_source: boolean;
-  license?: string;
-  status?: string;
-  huggingface_id?: string;
-}
-
 export interface TransparencyData {
   global_metrics: TransparencyMetrics;
   evolution_timeline: Array<{ date: string; accuracy: number }>;
@@ -60,7 +48,6 @@ export interface TransparencyData {
   recent_evals?: number;
   min_eval_sample?: number;
   window_days?: number;
-  sota_benchmarks: ModelBenchmark[];
   embedding_drift: Record<
     string,
     { status: string; p_value?: number; sample_size?: number; message?: string }
@@ -102,12 +89,6 @@ export interface GraphAudit {
     t2: string;
     y2: number;
   }>;
-}
-
-export interface BenchmarkData {
-  benchmarks: ModelBenchmark[];
-  top_model: ModelBenchmark;
-  best_open_source: ModelBenchmark;
 }
 
 export interface OpenDataset {

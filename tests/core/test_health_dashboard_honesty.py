@@ -50,7 +50,6 @@ class _CacheVide:
 def _service(inference=None, graph=None, cache=None):
     return HealthDashboardService(
         usage_port=MagicMock(),
-        sota_service=MagicMock(),
         inference_engine=inference,
         graph_port=graph,
         cache_port=cache or _CacheVide(),

@@ -3550,18 +3550,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginatedAISafetyEventList'
           description: ''
-  /api/v1/mlops/sota/benchmarks/:
-    get:
-      operationId: api_v1_mlops_sota_benchmarks_retrieve
-      description: Récupère les benchmarks SOTA (State of the Art) pour les modèles
-        IA.
-      tags:
-      - api
-      security:
-      - {}
-      responses:
-        '200':
-          description: No response body
   /api/v1/multiverse/{universe_name}/export-pdf/:
     get:
       operationId: api_v1_multiverse_export_pdf_retrieve

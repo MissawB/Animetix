@@ -125,8 +125,6 @@
       "module_ledger_title": "Open Ledger",
       "module_safety_desc": "Monitoring of guardrails, blocks, and jailbreak attempts.",
       "module_safety_title": "Safety Audit",
-      "module_sota_desc": "Tracking of global model performance (ELO score, MMLU accuracy).",
-      "module_sota_title": "SOTA Benchmarks",
       "module_ttc_desc": "Monitoring consumption and cognitive efficiency (Test-Time Compute).",
       "module_ttc_title": "Dynamic Budget TTC",
       "singularity_desc": "Global synaptic weights are stable. The DPO cluster ingested 4.2k corrections this week, increasing semantic accuracy by 12%.",
@@ -140,16 +138,6 @@
       "reevaluate_drift": "Re-evaluate Drift",
       "security_impact_desc": "Threshold changes are applied instantly to the ADMS inference cluster.",
       "subtitle": "Monitor model integrity and adjust cognitive barriers in real time."
-    },
-    "sota": {
-      "footer_anthropic_desc": "Claude 3.5 Sonnet maintains an exceptional user preference ratio in the field of code generation and complex reasoning.",
-      "footer_anthropic_title": "Anthropic Dominance",
-      "footer_multimodel_desc": "The Animetix backend dynamically routes your requests to the Top 3 models to guarantee maximum semantic accuracy.",
-      "footer_multimodel_title": "Animetix Multi-Model",
-      "footer_scaling_desc": "Llama-3.1-405B redefines the upper limit of Open Weights models, matching the performance of closed proprietary solutions.",
-      "footer_scaling_title": "Scaling Laws",
-      "subtitle": "Real-time tracking of algorithmic dominance and cognitive capabilities of AI models.",
-      "sync_error": "Unable to retrieve real-time benchmarks."
     },
     "ttc": {
       "actual_consumed": "Actual Consumption",

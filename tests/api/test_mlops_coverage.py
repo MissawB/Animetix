@@ -7,7 +7,6 @@ Exercises the MLOps admin endpoints:
   - GoldDatasetViewSet (sync / validate ok+404)      [DI: gold_dataset_adapter]
   - DPOCurationViewSet (list / create ok+invalid)    [DI: dpo_feedback_loop]
   - DSPyOptimizerView (success / missing / error)    [DI: dspy_prompt_optimizer]
-  - SOTABenchmarkListView                            [DI: sota_benchmark_service]
   - DPOFeedbackLoopView (get / export / optimize)    [DI: dpo_feedback_loop]
   - AdaptersView (get / set_primary / set_model)     [DI: inference_engine + unified]
 
@@ -324,39 +323,6 @@ def test_dspy_optimizer_exception(admin_client):
 
     assert response.status_code == 500
     assert response.json()["error"] == "Internal server error"
-
-
-# --------------------------------------------------------------------------- #
-# SOTABenchmarkListView
-# --------------------------------------------------------------------------- #
-@pytest.mark.django_db
-def test_sota_benchmarks(api_client):
-    service = MagicMock()
-    service.get_all_benchmarks.return_value = [{"model": "X"}]
-    service.get_best_model.return_value = {"model": "X", "elo": 1500}
-    service.get_open_source_best.return_value = [{"model": "OS"}]
-    with container.core.sota_benchmark_service.override(providers.Object(service)):
-        # AllowAny -> no auth required
-        response = api_client.get(reverse("api_sota_benchmarks"))
-
-    assert response.status_code == 200
-    body = response.json()
-    assert body["status"] == "success"
-    assert body["top_model"]["model"] == "X"
-    assert body["best_open_source"]["model"] == "OS"
-
-
-@pytest.mark.django_db
-def test_sota_benchmarks_no_open_source(api_client):
-    service = MagicMock()
-    service.get_all_benchmarks.return_value = []
-    service.get_best_model.return_value = None
-    service.get_open_source_best.return_value = []
-    with container.core.sota_benchmark_service.override(providers.Object(service)):
-        response = api_client.get(reverse("api_sota_benchmarks"))
-
-    assert response.status_code == 200
-    assert response.json()["best_open_source"] is None
 
 
 # --------------------------------------------------------------------------- #
