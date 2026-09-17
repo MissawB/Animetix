@@ -104,3 +104,31 @@ def test_the_video_pipeline_is_never_quantized(monkeypatch, engine, fake_diffuse
     assert kwargs["torch_dtype"] is torch.float16
     assert kwargs["variant"] == "fp16"
     engine._video_pipe.to.assert_called_once_with("cuda")
+
+
+@pytest.mark.parametrize("builder, auto_cls, attr", BUILDERS)
+def test_a_second_flux_pipeline_shares_the_components_of_the_first(
+    monkeypatch, engine, fake_diffusers, builder, auto_cls, attr
+):
+    """Mesuré sur le L4 : un second `from_pretrained` relit 34 Go (~11 min) et
+    double la VRAM nf4. `from_pipe` sur le pipeline déjà chargé, rien d'autre."""
+    monkeypatch.setattr(image_gen_mixin, "DIFFUSION_QUANT", "nf4")
+    others = [a for _, _, a in BUILDERS if a != attr]
+    existing = MagicMock(name="already_loaded")
+    setattr(engine, others[0], existing)
+
+    getattr(engine, builder)()
+
+    auto = getattr(fake_diffusers, auto_cls)
+    auto.from_pipe.assert_called_once_with(existing)
+    auto.from_pretrained.assert_not_called()
+    assert getattr(engine, attr) is auto.from_pipe.return_value
+
+
+def test_the_first_flux_pipeline_still_loads_from_pretrained(
+    monkeypatch, engine, fake_diffusers
+):
+    monkeypatch.setattr(image_gen_mixin, "DIFFUSION_QUANT", "nf4")
+    engine._build_img2img()
+    fake_diffusers.AutoPipelineForImage2Image.from_pretrained.assert_called_once()
+    fake_diffusers.AutoPipelineForImage2Image.from_pipe.assert_not_called()

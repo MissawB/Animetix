@@ -34,7 +34,7 @@ FROM europe-west9-docker.pkg.dev/animetix/animetix-repo/brain:otaku27b
 USER root
 # torchaudio : manquait dans le lock (extra de coqui-tts) -- XTTS et le S2S
 # tombaient en 500 sur le L4 à la première passe.
-RUN /opt/venv/bin/pip install --no-cache-dir imageio-ffmpeg==0.6.0 torchaudio==2.5.1
+RUN /opt/venv/bin/pip install --no-cache-dir imageio-ffmpeg==0.6.0 torchaudio==2.5.1 sentencepiece==0.2.1
 COPY --chown=appuser:appuser backend/ /app/backend/
 
 # Les modèles du L4 : l'image servie `brain:otaku27b` a été construite AVANT que

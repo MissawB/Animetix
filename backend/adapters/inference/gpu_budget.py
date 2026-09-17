@@ -118,8 +118,12 @@ class GpuBudget:
         settle_s: float = 2.0,
         sleep: Callable[[float], None] = time.sleep,
         clock: Callable[[], float] = time.monotonic,
+        release_garbage: Callable[[], None] | None = None,
     ) -> None:
         self.capacity_mb, self.llm, self.engine = capacity_mb, llm, engine
+        # Ramasse-miettes + cache CUDA : rend la VRAM que plus personne ne tient
+        # (un chargeur tombé après avoir alloué). Injectable pour les tests.
+        self._release_garbage = release_garbage or _empty_cuda_cache
         self._mem_free, self.costs = mem_free, costs
         self.ceiling_mb = min(ceiling_mb, capacity_mb)
         self.lock_timeout_s, self.evict_wait_s = lock_timeout_s, evict_wait_s
@@ -198,6 +202,15 @@ class GpuBudget:
             free_before = self._mem_free()
             freed = self._evict_oldest(keep=capability)
             if freed is None:
+                # Plus aucun résident à évincer et toujours court : la VRAM
+                # restante n'appartient à personne (chargement tombé après
+                # avoir alloué, mesuré sur le L4 le 2026-09-17 : 20 Go orphelins,
+                # le 27B ne revenait plus). Un ramasse-miettes avant de refuser.
+                before = self._mem_free()
+                self._release_garbage()
+                self._note("reclaim", capability, freed_mb=self._mem_free() - before)
+                if self._mem_free() >= need:
+                    return
                 raise GpuBudgetError(
                     f"{capability} : {need} Mo demandés, {self._mem_free()} libres, "
                     "plus rien à évincer"
@@ -248,6 +261,7 @@ class GpuBudget:
             )
         try:
             self._held[capability] = self._held.get(capability, 0) + 1
+            fresh = False
             try:
                 self._sync_llm()
                 if capability in self._residents:
@@ -256,13 +270,26 @@ class GpuBudget:
                     need = self._need(capability)
                     self._make_room(capability, need)
                     self._residents[capability] = need
+                    fresh = True
                     self._note("load", capability)
             except GpuBudgetError:
                 # Échec avant le chargement : rien n'est en VRAM pour elle.
                 self._residents.pop(capability, None)
                 self._note("error", capability)
                 raise
-            yield
+            try:
+                yield
+            except BaseException:
+                if fresh:
+                    # Le chargement (ou la première inférence) a échoué : ce que
+                    # le chargeur avait déjà posé en VRAM n'est tenu par personne.
+                    # Sans ceci, la capacité restait « résidente » avec 0 Mo à
+                    # rendre, et l'orphelin bloquait le 27B jusqu'au redémarrage.
+                    self._residents.pop(capability, None)
+                    before = self._mem_free()
+                    self._release_garbage()
+                    self._note("error", capability, freed_mb=self._mem_free() - before)
+                raise
         finally:
             if self._held[capability] > 1:
                 self._held[capability] -= 1

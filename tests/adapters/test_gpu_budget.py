@@ -569,3 +569,69 @@ def test_capability_costs_has_the_thirteen_keys_and_reads_the_table():
     }
     assert costs["llm"] == 5_000
     assert all(v > 0 for v in costs.values())
+
+
+# --- VRAM orpheline : un chargement qui tombe après avoir alloué -----------------
+
+
+def test_a_failed_fresh_load_is_not_left_resident_and_its_orphan_vram_is_reclaimed():
+    """Mesuré sur le L4 (2026-09-17) : le chargeur img2img de FLUX tombe au
+    tokenizer APRÈS avoir posé ~20 Go de modules nf4 ; `flux` restait résident,
+    la VRAM n'appartenait plus à personne, et le 27B ne pouvait plus revenir
+    (« plus rien à évincer ») jusqu'au redémarrage du service."""
+    gpu = _Gpu()
+    reclaim = MagicMock(side_effect=lambda: gpu.used.pop("garbage", None))
+    budget = gpu.budget(release_garbage=reclaim)
+
+    with pytest.raises(RuntimeError):
+        with budget.lease("flux"):
+            gpu.used["garbage"] = 20_000  # ce que le chargeur a posé avant de tomber
+            raise RuntimeError("Cannot instantiate this tokenizer")
+
+    assert "flux" not in budget.residents()
+    reclaim.assert_called_once()
+    assert budget.journal[-1]["event"] == "error"
+    assert budget.journal[-1]["capability"] == "flux"
+    # Et le 27B revient : la VRAM orpheline a bien été rendue.
+    with budget.lease("llm"):
+        gpu.load("llm")
+    assert "llm" in budget.residents()
+
+
+def test_a_failure_on_an_already_resident_capability_keeps_it_resident():
+    gpu = _Gpu()
+    reclaim = MagicMock()
+    budget = gpu.budget(release_garbage=reclaim)
+    with budget.lease("depth"):
+        gpu.load("depth")
+    with pytest.raises(RuntimeError):
+        with budget.lease("depth"):
+            raise RuntimeError("inférence ratée, le modèle est toujours là")
+    assert "depth" in budget.residents()
+    reclaim.assert_not_called()
+
+
+def test_when_nothing_is_evictable_the_budget_reclaims_garbage_before_giving_up():
+    """VRAM tenue par personne (fuite d'un chargement raté avant que le bail ne
+    la traque) : avant de refuser, le bail passe le ramasse-miettes et le cache
+    CUDA, et ne refuse que si ça ne rend rien."""
+    gpu = _Gpu(llm_loaded=False)
+    gpu.used["garbage"] = 22_000
+    reclaim = MagicMock(side_effect=lambda: gpu.used.pop("garbage", None))
+    budget = gpu.budget(release_garbage=reclaim)
+
+    with budget.lease("llm"):
+        gpu.load("llm")
+
+    reclaim.assert_called_once()
+    assert [e["event"] for e in budget.journal][:2] == ["reclaim", "load"]
+    assert budget.journal[0]["freed_mb"] == 22_000
+
+
+def test_reclaiming_nothing_is_still_a_budget_error():
+    gpu = _Gpu(llm_loaded=False)
+    gpu.used["garbage"] = 22_000
+    budget = gpu.budget(release_garbage=MagicMock())
+    with pytest.raises(GpuBudgetError, match="plus rien à évincer"):
+        with budget.lease("llm"):
+            pass

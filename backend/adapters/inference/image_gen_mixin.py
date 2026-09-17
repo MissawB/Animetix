@@ -130,6 +130,21 @@ class ImageGenMixin(LazyLoadMixin):
             pipe.to("cuda")
         pipe.enable_model_cpu_offload()
 
+    def _existing_diffusion_pipe(self):
+        """Le premier pipeline FLUX déjà chargé, pour en partager les composants.
+
+        Mesuré sur le L4 (2026-09-17) : chaque pipeline (txt2img, img2img,
+        inpaint) chargé par `from_pretrained` relit 34 Go par gcsfuse (~11 min)
+        et pose sa propre copie nf4 en VRAM (~10 Go) -- deux pipelines ne
+        tiennent plus à côté de rien. `from_pipe` réutilise transformer, T5,
+        CLIP et VAE déjà en mémoire : zéro téléchargement, zéro VRAM en plus.
+        """
+        for attr in ("pipe", "_img2img_pipe", "_inpaint_pipe"):
+            existing = getattr(self, attr, None)
+            if existing is not None:
+                return existing
+        return None
+
     def _load_txt2img(self):
         if not torch.cuda.is_available():
             raise InferenceError("CUDA GPU is not available for local diffusion.")
@@ -139,6 +154,12 @@ class ImageGenMixin(LazyLoadMixin):
         from diffusers import AutoPipelineForText2Image  # noqa: E402
 
         model_id = getattr(self, "model_id", LOCAL_DIFFUSION_MODEL_ID)
+        shared = self._existing_diffusion_pipe()
+        if shared is not None:
+            logger.info(f"🏗️ Txt2Img depuis les composants déjà chargés ({model_id})")
+            self.pipe = AutoPipelineForText2Image.from_pipe(shared)
+            self.pipe.enable_vae_tiling()
+            return
         logger.info(f"🏗️ Loading Txt2Img: {model_id}")
         self.pipe = AutoPipelineForText2Image.from_pretrained(
             model_id,
@@ -158,6 +179,11 @@ class ImageGenMixin(LazyLoadMixin):
         from diffusers import AutoPipelineForImage2Image  # noqa: E402
 
         model_id = getattr(self, "model_id", LOCAL_DIFFUSION_MODEL_ID)
+        shared = self._existing_diffusion_pipe()
+        if shared is not None:
+            logger.info(f"🏗️ Img2Img depuis les composants déjà chargés ({model_id})")
+            self._img2img_pipe = AutoPipelineForImage2Image.from_pipe(shared)
+            return
         logger.info(f"🏗️ Loading Img2Img: {model_id}")
         self._img2img_pipe = AutoPipelineForImage2Image.from_pretrained(
             model_id,
@@ -201,6 +227,13 @@ class ImageGenMixin(LazyLoadMixin):
         from diffusers import AutoPipelineForInpainting  # noqa: E402
 
         model_id = getattr(self, "model_id", LOCAL_DIFFUSION_MODEL_ID)
+        shared = self._existing_diffusion_pipe()
+        if shared is not None:
+            logger.info(
+                f"🏗️ Inpainting depuis les composants déjà chargés ({model_id})"
+            )
+            self._inpaint_pipe = AutoPipelineForInpainting.from_pipe(shared)
+            return
         logger.info(f"🏗️ Loading Inpainting: {model_id}")
         self._inpaint_pipe = AutoPipelineForInpainting.from_pretrained(
             model_id,

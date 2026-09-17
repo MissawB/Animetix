@@ -41,6 +41,10 @@ coqui-tts
 # charger XTTS (mesuré sur le L4 le 2026-09-12 : « No module named 'torchaudio' »).
 # Même version que torch.
 torchaudio==2.5.1
+# sentencepiece : le tokenizer T5 de FLUX (`tokenizer_2/spiece.model`) se
+# convertit depuis la version lente -- sans lui, « Cannot instantiate this
+# tokenizer from a slow version » au chargement img2img (L4, 2026-09-17).
+sentencepiece==0.2.1
 numpy
 scipy
 pillow
