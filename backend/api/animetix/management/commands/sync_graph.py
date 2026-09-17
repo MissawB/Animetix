@@ -46,6 +46,10 @@ class Command(BaseCommand):
                 "l'hôte ne résout même plus en DNS)."
             )
 
+        # Index sur les titres AVANT les personnages : leur lien à l'œuvre se
+        # fait par titre (35 292 recherches).
+        neo4j_client.neo4j_manager.ensure_indexes()
+
         total = 0
         for media_type in MEDIA_TYPES:
             written = neo4j_sync.run_sync_type_to_graph(media_type)
