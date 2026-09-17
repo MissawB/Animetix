@@ -48,7 +48,7 @@ export const HeroSection: React.FC = () => {
         <div className="flex flex-wrap gap-6">
           <Link
             to="/daily-challenge/"
-            className="bg-shu hover:bg-[#c9391f] text-on-accent font-manga font-black italic uppercase text-sm py-4 px-10 rounded-2xl hover:scale-105 active:scale-95 transition-all no-underline inline-block border border-shu"
+            className="bg-shu hover:bg-shu-bright text-on-accent font-manga font-black italic uppercase text-sm py-4 px-10 rounded-2xl hover:scale-105 active:scale-95 transition-all no-underline inline-block border border-shu"
           >
             {t('nav.daily', 'Défi Quotidien')}
           </Link>

@@ -91,7 +91,7 @@ export const AudioLabSynthesisForm: React.FC<{
             type="button"
             onClick={playResult}
             aria-label={t('labs.audio.result_play_aria', 'Écouter le résultat')}
-            className="cursor-pointer rounded-xl border-none bg-kin p-4 text-on-accent transition-colors hover:bg-[#e0a70f]"
+            className="cursor-pointer rounded-xl border-none bg-kin p-4 text-on-accent transition-colors hover:bg-kin-dark"
           >
             <Play className="w-6 h-6 fill-current" />
           </button>

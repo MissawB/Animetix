@@ -225,7 +225,7 @@ export const LibraryBackupPanel: React.FC = () => {
             onChange={(e) => void handleImport(e)}
           />
           <span
-            className={`${BTN} rounded-xl peer-focus-visible:ring-2 peer-focus-visible:ring-yellow-400/60 peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-[#05050a] ${isImporting || isAuthLoading ? 'opacity-40' : ''}`}
+            className={`${BTN} rounded-xl peer-focus-visible:ring-2 peer-focus-visible:ring-yellow-400/60 peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-surface-bg ${isImporting || isAuthLoading ? 'opacity-40' : ''}`}
           >
             {isImporting ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />

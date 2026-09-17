@@ -70,7 +70,7 @@ const SeichijunreiMapPage: React.FC = () => {
     <AnimatedPage>
       <div className="w-full h-[calc(100vh-64px)] bg-surface-card dark:bg-black overflow-hidden flex flex-col lg:flex-row">
         {/* Sidebar / Info */}
-        <div className="lg:w-[450px] h-full flex flex-col border-r border-gray-100 dark:border-surface-text/5 bg-surface-card dark:bg-[#0a0a0a] z-20 shadow-2xl relative">
+        <div className="lg:w-[450px] h-full flex flex-col border-r border-gray-100 dark:border-surface-text/5 bg-surface-card z-20 shadow-2xl relative">
           {/* Decorative Elements */}
           <div className="absolute top-0 right-0 w-32 h-32 bg-yellow-400/5 blur-[60px] -mr-16 -mt-16 pointer-events-none" />
 

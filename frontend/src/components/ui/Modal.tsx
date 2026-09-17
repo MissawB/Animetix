@@ -134,8 +134,8 @@ export const Modal: React.FC<ModalProps> = ({
             tabIndex={-1}
             role="dialog"
             aria-modal="true"
-            // Le panneau est sombre dans les DEUX éditions (`bg-navy-900/95`
-            // en matin, `#0a0a14` en nuit). L'attribut `data-bs-theme="dark"`
+            // Le panneau est sombre dans les DEUX éditions : `bg-surface-card`
+            // lit sa valeur de nuit sous la déclaration. L'attribut `data-bs-theme="dark"`
             // déclare la tonalité au compilateur CSS, mais color est hérité comme
             // valeur CALCULÉE : un enfant sans classe couleur propre hérite de
             // la valeur résolue du parent page (matin), pas un nouveau token.
@@ -151,7 +151,7 @@ export const Modal: React.FC<ModalProps> = ({
             animate={{ scale: 1, opacity: 1, y: 0 }}
             exit={{ scale: 0.95, opacity: 0, y: 10 }}
             transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-            className={`relative w-full ${sizeClasses[size]} bg-navy-900/95 dark:bg-[#0a0a14] text-surface-text border border-surface-text/10 rounded-3xl shadow-2xl overflow-hidden focus:outline-none ${contentClassName}`}
+            className={`relative w-full ${sizeClasses[size]} bg-surface-card text-surface-text border border-surface-text/10 rounded-3xl shadow-2xl overflow-hidden focus:outline-none ${contentClassName}`}
             onClick={(e) => e.stopPropagation()}
           >
             {ariaDescription && (

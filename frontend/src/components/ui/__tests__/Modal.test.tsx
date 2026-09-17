@@ -67,9 +67,9 @@ describe('Modal Component', () => {
   });
 
   it('déclare son panneau comme surface sombre', () => {
-    // Le panneau est `bg-navy-900/95 dark:bg-[#0a0a14]` : sombre dans les DEUX
-    // éditions. Sans `data-bs-theme="dark"`, les tokens du compilateur CSS ne
-    // changent pas. Sans `text-surface-text` SUR LE PANNEAU, un enfant sans sa
+    // Le panneau est `bg-surface-card` sous `data-bs-theme="dark"` : sombre dans
+    // les DEUX éditions, parce que le token lit sa valeur de nuit sous la
+    // déclaration. Sans elle, les tokens du compilateur CSS ne changent pas. Sans `text-surface-text` SUR LE PANNEAU, un enfant sans sa
     // propre classe couleur hérite du parent (page light) — color est une valeur
     // CALCULÉE, pas un token. Cette pairing sur un nœud garantit que les douze
     // composants qui rendent ici héritent le bon texte (#f1f0e7, pas #16150F).

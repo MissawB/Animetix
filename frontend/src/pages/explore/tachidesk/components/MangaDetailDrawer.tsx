@@ -40,14 +40,14 @@ const MangaDetailDrawerComponent: React.FC<MangaDetailDrawerProps> = ({
       animate={{ x: 0, opacity: 1 }}
       exit={{ x: 400, opacity: 0 }}
       transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-      // Fond sombre fixe (`bg-[#080811]/90`) dans les deux éditions. Le titre
+      // Fond sombre fixe (`bg-surface-bg/90` sous data-bs-theme="dark") dans les deux éditions. Le titre
       // de l'œuvre (h2 plus bas) n'a pas de classe couleur propre : il hérite
       // la valeur CALCULÉE de color, pas un jeton — d'où text-surface-text
       // posé ici, sur le même conteneur que data-bs-theme="dark", pour que la
       // substitution ait lieu dans le sous-arbre déclaré (même geste que
       // Modal.tsx / MangaReaderPage.tsx).
       data-bs-theme="dark"
-      className="w-[400px] border-l border-surface-text/5 bg-[#080811]/90 backdrop-blur-2xl p-8 flex flex-col h-full overflow-hidden text-surface-text"
+      className="w-[400px] border-l border-surface-text/5 bg-surface-bg/90 backdrop-blur-2xl p-8 flex flex-col h-full overflow-hidden text-surface-text"
     >
       <div className="flex items-center justify-between mb-6">
         <h3 className="text-sm font-black uppercase tracking-widest text-blue-500 flex items-center gap-2">
@@ -157,7 +157,7 @@ const MangaDetailDrawerComponent: React.FC<MangaDetailDrawerProps> = ({
               {chapters.map((ch) => (
                 <div
                   key={ch.id}
-                  className="p-3 bg-[#0d0d1b]/80 border border-surface-text/5 hover:border-surface-text/15 rounded-xl flex items-center justify-between group transition-all"
+                  className="p-3 bg-surface-card/80 border border-surface-text/5 hover:border-surface-text/15 rounded-xl flex items-center justify-between group transition-all"
                 >
                   <div className="flex flex-col min-w-0 pr-4">
                     <span className="text-xs font-bold text-gray-200 line-clamp-1 group-hover:text-blue-400 transition-colors">
