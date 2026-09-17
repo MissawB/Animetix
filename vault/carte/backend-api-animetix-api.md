@@ -2,7 +2,7 @@
 
 # backend/api/animetix/api
 
-Couche **backend** - 19 fichiers, 3325 lignes.
+Couche **backend** - 19 fichiers, 3293 lignes.
 
 ## Fichiers
 
@@ -17,7 +17,7 @@ Couche **backend** - 19 fichiers, 3325 lignes.
 - `backend/api/animetix/api/explore.py` (166 l.)
 - `backend/api/animetix/api/forge_vn.py` (211 l.)
 - `backend/api/animetix/api/graph.py` (161 l.)
-- `backend/api/animetix/api/mlops.py` (561 l.)
+- `backend/api/animetix/api/mlops.py` (529 l.)
 - `backend/api/animetix/api/monitoring.py` (104 l.)
 - `backend/api/animetix/api/multiverse.py` (130 l.)
 - `backend/api/animetix/api/observability.py` (49 l.)

@@ -2,7 +2,7 @@
 
 # backend/core/domain/services
 
-Couche **backend** - 97 fichiers, 16365 lignes.
+Couche **backend** - 96 fichiers, 16264 lignes.
 
 ## Fichiers
 
@@ -44,7 +44,7 @@ Couche **backend** - 97 fichiers, 16365 lignes.
 - `backend/core/domain/services/graph_health.py` (32 l.)
 - `backend/core/domain/services/guardrail_band_policy.py` (44 l.)
 - `backend/core/domain/services/guardrail_service.py` (1031 l.)
-- `backend/core/domain/services/health_dashboard_service.py` (353 l.)
+- `backend/core/domain/services/health_dashboard_service.py` (350 l.)
 - `backend/core/domain/services/hierarchical_graph_rag.py` (80 l.)
 - `backend/core/domain/services/liquid_neural_network.py` (83 l.)
 - `backend/core/domain/services/llm_service.py` (419 l.)
@@ -82,7 +82,6 @@ Couche **backend** - 97 fichiers, 16365 lignes.
 - `backend/core/domain/services/sketchix_filters.py` (163 l.)
 - `backend/core/domain/services/sketchix_room.py` (368 l.)
 - `backend/core/domain/services/sketchix_scoring.py` (217 l.)
-- `backend/core/domain/services/sota_benchmark_service.py` (98 l.)
 - `backend/core/domain/services/source_activation_service.py` (130 l.)
 - `backend/core/domain/services/source_count_service.py` (109 l.)
 - `backend/core/domain/services/source_discovery_service.py` (216 l.)

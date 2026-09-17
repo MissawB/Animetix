@@ -2,14 +2,14 @@
 
 # frontend/src/pages/labs
 
-Couche **frontend** - 27 fichiers, 8076 lignes.
+Couche **frontend** - 27 fichiers, 8094 lignes.
 
 ## Fichiers
 
 - `frontend/src/pages/labs/AudioLabPage.tsx` (396 l.)
 - `frontend/src/pages/labs/CinematicReconstructionPage.tsx` (341 l.)
 - `frontend/src/pages/labs/CompilerLabPage.tsx` (224 l.)
-- `frontend/src/pages/labs/CoveOraclePage.tsx` (330 l.)
+- `frontend/src/pages/labs/CoveOraclePage.tsx` (348 l.)
 - `frontend/src/pages/labs/DioramaGalleryPage.tsx` (75 l.)
 - `frontend/src/pages/labs/LabHubPage.tsx` (212 l.)
 - `frontend/src/pages/labs/LatentSpacePage.tsx` (342 l.)

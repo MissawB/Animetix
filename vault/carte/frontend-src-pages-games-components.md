@@ -2,7 +2,7 @@
 
 # frontend/src/pages/games/components
 
-Couche **frontend** - 23 fichiers, 2576 lignes.
+Couche **frontend** - 23 fichiers, 2574 lignes.
 
 ## Fichiers
 
@@ -10,7 +10,7 @@ Couche **frontend** - 23 fichiers, 2576 lignes.
 - `frontend/src/pages/games/components/BlindtestPlayer.tsx` (212 l.)
 - `frontend/src/pages/games/components/BlindtestSecretReveal.tsx` (28 l.)
 - `frontend/src/pages/games/components/ClassicGuessTrail.tsx` (115 l.)
-- `frontend/src/pages/games/components/ClassicHintConfigSection.tsx` (281 l.)
+- `frontend/src/pages/games/components/ClassicHintConfigSection.tsx` (279 l.)
 - `frontend/src/pages/games/components/ClassicHintsPanel.tsx` (122 l.)
 - `frontend/src/pages/games/components/ClassicHowToPanel.tsx` (52 l.)
 - `frontend/src/pages/games/components/ClassicUniverseSelector.tsx` (65 l.)

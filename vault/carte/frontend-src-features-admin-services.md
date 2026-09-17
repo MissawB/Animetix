@@ -2,13 +2,13 @@
 
 # frontend/src/features/admin/services
 
-Couche **frontend** - 3 fichiers, 56 lignes.
+Couche **frontend** - 3 fichiers, 52 lignes.
 
 ## Fichiers
 
 - `frontend/src/features/admin/services/adminService.ts` (14 l.)
 - `frontend/src/features/admin/services/goldDatasetService.ts` (20 l.)
-- `frontend/src/features/admin/services/mlopsService.ts` (22 l.)
+- `frontend/src/features/admin/services/mlopsService.ts` (18 l.)
 
 ## Depend de
 

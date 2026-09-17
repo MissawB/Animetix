@@ -2,7 +2,7 @@
 
 # frontend/src/pages/labs/components
 
-Couche **frontend** - 19 fichiers, 2037 lignes.
+Couche **frontend** - 19 fichiers, 2035 lignes.
 
 ## Fichiers
 
@@ -12,7 +12,7 @@ Couche **frontend** - 19 fichiers, 2037 lignes.
 - `frontend/src/pages/labs/components/AudioLabSynthesisForm.tsx` (102 l.)
 - `frontend/src/pages/labs/components/MoePrincipleModal.tsx` (182 l.)
 - `frontend/src/pages/labs/components/S2SCastingSidebar.tsx` (147 l.)
-- `frontend/src/pages/labs/components/S2SControlPanel.tsx` (81 l.)
+- `frontend/src/pages/labs/components/S2SControlPanel.tsx` (79 l.)
 - `frontend/src/pages/labs/components/S2SGuideSection.tsx` (23 l.)
 - `frontend/src/pages/labs/components/S2STranscriptConsole.tsx` (80 l.)
 - `frontend/src/pages/labs/components/SeiyuuGuideProtocolSection.tsx` (42 l.)

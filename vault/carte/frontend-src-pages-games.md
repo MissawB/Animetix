@@ -2,7 +2,7 @@
 
 # frontend/src/pages/games
 
-Couche **frontend** - 30 fichiers, 8781 lignes.
+Couche **frontend** - 30 fichiers, 8779 lignes.
 
 ## Fichiers
 
@@ -32,7 +32,7 @@ Couche **frontend** - 30 fichiers, 8781 lignes.
 - `frontend/src/pages/games/SketchixRoom.tsx` (227 l.)
 - `frontend/src/pages/games/TheaterPage.tsx` (193 l.)
 - `frontend/src/pages/games/UndercoverEntry.tsx` (251 l.)
-- `frontend/src/pages/games/UndercoverRoom.tsx` (292 l.)
+- `frontend/src/pages/games/UndercoverRoom.tsx` (290 l.)
 - `frontend/src/pages/games/VisionPage.tsx` (190 l.)
 - `frontend/src/pages/games/VsBattlePage.tsx` (262 l.)
 - `frontend/src/pages/games/WorldBossPage.tsx` (314 l.)

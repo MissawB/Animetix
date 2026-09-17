@@ -2,11 +2,11 @@
 
 # frontend/src/features/admin/routes
 
-Couche **frontend** - 1 fichiers, 44 lignes.
+Couche **frontend** - 1 fichiers, 42 lignes.
 
 ## Fichiers
 
-- `frontend/src/features/admin/routes/AdminRoutes.tsx` (44 l.)
+- `frontend/src/features/admin/routes/AdminRoutes.tsx` (42 l.)
 
 ## Depend de
 

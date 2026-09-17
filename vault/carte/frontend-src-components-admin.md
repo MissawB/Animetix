@@ -2,11 +2,11 @@
 
 # frontend/src/components/admin
 
-Couche **frontend** - 1 fichiers, 81 lignes.
+Couche **frontend** - 1 fichiers, 79 lignes.
 
 ## Fichiers
 
-- `frontend/src/components/admin/AdminNavbar.tsx` (81 l.)
+- `frontend/src/components/admin/AdminNavbar.tsx` (79 l.)
 
 ## Depend de
 

@@ -87,7 +87,6 @@
 | `core.self_play_debate_service` | Singleton | `LazyClass('core.domain.services.self_play_debate_service', 'SelfPlayDebateSer...` |
 | `core.similarity_service` | Singleton | `LazyClass('core.domain.services.similarity_service', 'SimilarityService')` |
 | `core.sketchix_scoring_service` | Singleton | `LazyClass('core.domain.services.sketchix_scoring', 'SketchixScoringService')` |
-| `core.sota_benchmark_service` | Singleton | `LazyClass('core.domain.services.sota_benchmark_service', 'SOTABenchmarkService')` |
 | `core.soundscape_service` | Singleton | `LazyClass('core.domain.services.creative.soundscape', 'SoundscapeGenerationSe...` |
 | `core.source_activation_service` | Singleton | `LazyClass('core.domain.services.source_activation_service', 'SourceActivation...` |
 | `core.source_count_service` | Singleton | `LazyClass('core.domain.services.source_count_service', 'SourceCountService')` |
@@ -171,7 +170,6 @@
 | `backend/api/animetix/api/companion.py` | `core.guardrail_service` |
 | `backend/api/animetix/api/companion.py` | `infrastructure.usage_port` |
 | `backend/api/animetix/api/core/config.py` | `core.drift_service` |
-| `backend/api/animetix/api/core/config.py` | `core.sota_benchmark_service` |
 | `backend/api/animetix/api/core/manga/categories.py` | `core.manga_category_service` |
 | `backend/api/animetix/api/core/manga/chapters.py` | `core.manga_service` |
 | `backend/api/animetix/api/core/manga/favorites.py` | `core.manga_service` |
@@ -255,7 +253,6 @@
 | `backend/api/animetix/api/mlops.py` | `agentic.mlops_adapter_factory` |
 | `backend/api/animetix/api/mlops.py` | `core.dpo_feedback_loop` |
 | `backend/api/animetix/api/mlops.py` | `core.dspy_prompt_optimizer` |
-| `backend/api/animetix/api/mlops.py` | `core.sota_benchmark_service` |
 | `backend/api/animetix/api/mlops.py` | `inference.inference_engine` |
 | `backend/api/animetix/api/mlops.py` | `inference.unified_inference_adapter` |
 | `backend/api/animetix/api/mlops.py` | `persistence.eval_adapter` |
