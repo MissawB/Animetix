@@ -32,4 +32,4 @@ def test_the_video_vlm_loads_on_the_unified_engine_without_use_4bit(monkeypatch)
         engine._load_video_vlm()
 
     fake_tf.AutoProcessor.from_pretrained.assert_called_once()
-    fake_tf.Qwen2VLForConditionalGeneration.from_pretrained.assert_called_once()
+    fake_tf.AutoModelForImageTextToText.from_pretrained.assert_called_once()

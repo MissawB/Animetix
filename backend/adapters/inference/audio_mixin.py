@@ -74,7 +74,10 @@ class AudioMixin(LazyLoadMixin):
         # Check for mounted local volume
         mount_path = os.getenv("GCP_MODELS_MOUNT_PATH", "/mnt/models")
         local_model_path = os.path.join(mount_path, "xtts_v2")
-        if os.path.exists(local_model_path):
+        # Le dossier seul ne prouve rien : sur le bucket de prod il n'a jamais
+        # contenu qu'un `dummy.txt` (mesuré sur le L4 le 2026-09-12 : « [!]
+        # Unknown config file type »). Sans `config.json`, c'est le hub.
+        if os.path.isfile(os.path.join(local_model_path, "config.json")):
             logger.info(
                 f"🎙️ Loading XTTS Model from local FUSE path: {local_model_path}"
             )

@@ -37,10 +37,15 @@ class VideoAnalysisMixin(GpuLeaseMixin):
             return
         try:
             import torch as _torch  # noqa: E402
+
+            # AutoModelForImageTextToText et non Qwen2VLForConditionalGeneration :
+            # le défaut est un Qwen3-VL, et la classe Qwen2-VL le charge en
+            # « size mismatch for bias ([1152] vs [1280]) » -- mesuré sur le L4 le
+            # 2026-09-12, invisible sur le poste où le substitut est un Qwen2-VL.
             from transformers import (
-                AutoProcessor,  # noqa: E402
+                AutoModelForImageTextToText,  # noqa: E402
+                AutoProcessor,
                 BitsAndBytesConfig,
-                Qwen2VLForConditionalGeneration,
             )
 
             logger.info("📽️ Loading the video VLM for Temporal RAG...")
@@ -60,7 +65,7 @@ class VideoAnalysisMixin(GpuLeaseMixin):
             self._video_processor = AutoProcessor.from_pretrained(
                 model_id, revision=trusted_revision(model_id) or "main"
             )
-            self._video_vlm = Qwen2VLForConditionalGeneration.from_pretrained(
+            self._video_vlm = AutoModelForImageTextToText.from_pretrained(
                 model_id,
                 revision=trusted_revision(model_id) or "main",
                 torch_dtype=(
@@ -303,6 +308,11 @@ class VideoAnalysisMixin(GpuLeaseMixin):
                 return output_text
             except GpuBudgetError:
                 raise
+            except InferenceError:
+                raise
             except Exception as e:
+                # Une erreur n'est pas une description : rendre « Erreur … » en
+                # 200 faisait passer un VLM jamais chargé pour un VLM qui décrit
+                # (mesuré sur le L4 : 226 caractères d'erreur servis comme texte).
                 logger.error(f"❌ Video description failed: {e}")
-                return f"Erreur Video-LLaVA: {e}"
+                raise InferenceError(f"Video description failed: {e}") from e

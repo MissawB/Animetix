@@ -35,6 +35,13 @@ class _Host(VideoAnalysisMixin):
     def __init__(self, use_4bit=False):
         self.use_4bit = use_4bit
         self.usage_calls = []
+        # Bail no-op : ces tests portent sur le mixin, pas sur le GPU du poste.
+        # Sans ça, sur une carte de 8 Go, `lease("video_vlm")` (Qwen3-VL-8B,
+        # 17 000 Mo) refuse avant d'atteindre le code testé -- 14 rouges sur le
+        # poste, verts en CI (pas de CUDA).
+        from adapters.inference.gpu_budget import NoopGpuBudget
+
+        self.gpu_budget = NoopGpuBudget()
 
     def _log_usage(self, **kwargs):
         self.usage_calls.append(kwargs)
@@ -96,7 +103,7 @@ def test_load_video_vlm_loads_without_quantization(host):
     fake_proc = MagicMock()
     fake_model = MagicMock()
     fake_tf.AutoProcessor.from_pretrained.return_value = fake_proc
-    fake_tf.Qwen2VLForConditionalGeneration.from_pretrained.return_value = fake_model
+    fake_tf.AutoModelForImageTextToText.from_pretrained.return_value = fake_model
 
     with _install_transformers(fake_tf):
         host._load_video_vlm()
@@ -105,7 +112,7 @@ def test_load_video_vlm_loads_without_quantization(host):
     assert host._video_vlm is fake_model
     # No 4-bit -> BitsAndBytesConfig never constructed.
     fake_tf.BitsAndBytesConfig.assert_not_called()
-    _, kwargs = fake_tf.Qwen2VLForConditionalGeneration.from_pretrained.call_args
+    _, kwargs = fake_tf.AutoModelForImageTextToText.from_pretrained.call_args
     assert kwargs["quantization_config"] is None
     assert kwargs["torch_dtype"] == "fp32"  # cuda unavailable -> float32
 
@@ -119,7 +126,7 @@ def test_load_video_vlm_builds_quant_config_when_4bit():
         host._load_video_vlm()
 
     fake_tf.BitsAndBytesConfig.assert_called_once()
-    _, kwargs = fake_tf.Qwen2VLForConditionalGeneration.from_pretrained.call_args
+    _, kwargs = fake_tf.AutoModelForImageTextToText.from_pretrained.call_args
     assert kwargs["quantization_config"] == "QUANT"
 
 
@@ -366,13 +373,18 @@ def test_generate_description_no_frames_returns_message(host):
 
 
 @patch(f"{MODULE}.VideoAnalysisMixin._load_video_vlm", MagicMock())
-def test_generate_description_returns_error_string_on_failure(host):
+def test_generate_description_raises_on_failure_instead_of_describing_the_error(
+    host,
+):
+    """Sur le L4, un VLM jamais chargé rendait « Erreur Video-LLaVA: … » en 200 :
+    une erreur servie comme description. C'est une InferenceError."""
+    from core.domain.exceptions import InferenceError
+
     _wire_processor(host, "x")
     host._video_vlm.generate.side_effect = RuntimeError("decode fail")
 
     with patch.object(host, "_sample_video_frames", return_value=[_frame()]):
-        out = host.generate_video_description(b"data")
+        with pytest.raises(InferenceError) as exc:
+            host.generate_video_description(b"data")
 
-    # Unlike the other two methods, this one swallows and returns an error string.
-    assert out.startswith("Erreur Video-LLaVA:")
-    assert "decode fail" in out
+    assert "decode fail" in str(exc.value)
