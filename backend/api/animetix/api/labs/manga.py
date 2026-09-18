@@ -82,6 +82,22 @@ class MangaLabDataView(APIView):
         )
 
 
+PIPELINE_ABSENT = (
+    "Le doublage n'est pas encore déployé sur ce serveur : le pipeline "
+    "(Cloud Workflow) n'existe pas. Rien n'a été débité."
+)
+
+
+def _pipeline_absent(exc: Exception) -> bool:
+    """Le Workflow n'existe pas ou son API est désactivée (403 SERVICE_DISABLED,
+    404) : distinct d'une panne passagère du déclenchement."""
+    try:
+        from google.api_core import exceptions as gexc
+    except ImportError:  # pragma: no cover - dépendance absente hors prod
+        return False
+    return isinstance(exc, (gexc.PermissionDenied, gexc.NotFound))
+
+
 @method_decorator(
     ratelimit(key="user_or_ip", rate="5/m", method="POST", block=True), name="dispatch"
 )
@@ -159,6 +175,18 @@ class MangaVoiceLabView(APIView):
                     {"ready": True, "status": "failed", "error": str(e)},
                     timeout=3600,
                 )
+                if _pipeline_absent(e):
+                    # Mesuré en prod le 2026-09-18 : l'API Workflow Executions
+                    # n'a jamais été activée, le workflow jamais déployé. Ce
+                    # n'est pas une panne passagère, la vue le dit.
+                    logger.warning("Manga Voice : pipeline non déployé (%s)", e)
+                    return Response(
+                        {
+                            "error": "manga_voice_unavailable",
+                            "message": PIPELINE_ABSENT,
+                        },
+                        status=503,
+                    )
                 logger.exception("Failed to start workflow")
                 return Response({"error": "Failed to start workflow"}, status=500)
         else:

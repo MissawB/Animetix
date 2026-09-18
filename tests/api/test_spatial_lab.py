@@ -156,7 +156,10 @@ def test_a_failed_3d_reconstruction_costs_nothing(
         format="multipart",
     )
 
-    assert res.status_code == 500
+    # 503 typé, plus un 500 muet (prod, 2026-09-18 : la page disait « erreur
+    # interne » pour un moteur qui se réveillait ou manquait).
+    assert res.status_code == 503
+    assert res.data["error"] == "spatial_unavailable"
     assert Profile.objects.get(user=user).wallet_balance == 1000
     assert WalletTransaction.objects.filter(user=user).count() == 0
 
@@ -178,7 +181,11 @@ def test_a_3d_reconstruction_that_reports_an_error_costs_nothing(
         format="multipart",
     )
 
-    assert res.json()["status"] == "error"
+    # Le service avale l'échec et rend `{"status": "error"}` : la vue en fait
+    # un 503 avec le message (avant : 200, et la page cherchait une scène).
+    assert res.status_code == 503
+    assert res.json()["error"] == "spatial_unavailable"
+    assert res.json()["message"]
     assert Profile.objects.get(user=user).wallet_balance == 1000
     assert WalletTransaction.objects.filter(user=user).count() == 0
 
@@ -245,7 +252,10 @@ def test_a_failed_cinematic_reconstruction_costs_nothing(rich_client, dummy_vide
     finally:
         container.core.cinematic_volumetric_reconstruction_service.reset_last_overriding()
 
-    assert res.status_code == 500
+    # 503 typé, plus un 500 muet (prod, 2026-09-18 : la page disait « erreur
+    # interne » pour un moteur qui se réveillait ou manquait).
+    assert res.status_code == 503
+    assert res.data["error"] == "cinematic_unavailable"
     assert Profile.objects.get(user=user).wallet_balance == 1000
     assert WalletTransaction.objects.filter(user=user).count() == 0
 

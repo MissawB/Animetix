@@ -15,13 +15,16 @@ from ...models import SyntheticUniverse  # noqa: E402
 
 logger = get_logger("animetix." + __name__)
 
+from core.domain.entities.exceptions import InfrastructureError  # noqa: E402
 from core.domain.services.berrix_economy import FEATURE_BX_COSTS  # noqa: E402
 from core.domain.services.domain_synthesizer import (  # noqa: E402
     UniverseSynthesisError,
 )
 from core.domain.services.multiverse_service import serialize_universe  # noqa: E402
+from core.utils.request_budget import request_budget  # noqa: E402
 
 from animetix.api.billing import deduct_berrix, ensure_berrix  # noqa: E402
+from animetix.api.engine_errors import engine_unavailable  # noqa: E402
 
 
 class SingularityLabDataView(APIView):
@@ -429,7 +432,18 @@ class TreeOfThoughtsLabView(APIView):
         ensure_berrix(request.user, cout)
 
         try:
-            result = self.tot_service.solve_with_tree_of_thoughts(query)
+            # Une quinzaine d'appels au 27B : le budget de requête arrête la
+            # chaîne avant la coupure de Cloud Run, typé, sans débit.
+            with request_budget() as budget:
+                result = self.tot_service.solve_with_tree_of_thoughts(query)
+        except InfrastructureError as exc:
+            logger.warning("Tree-of-Thoughts sans moteur : %s", exc)
+            return engine_unavailable(
+                exc,
+                code="tot_unavailable",
+                message="Le moteur de raisonnement n'a pas répondu. Rien n'a été débité.",
+                budget_s=budget,
+            )
         except Exception:
             logger.exception("Error in TreeOfThoughtsLabView")
             return Response(

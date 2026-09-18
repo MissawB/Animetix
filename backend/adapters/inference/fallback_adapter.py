@@ -16,9 +16,13 @@ from adapters.inference.result_policy import (
     is_empty,
 )
 from core.domain.entities.ai_schemas import TokenLogProb
-from core.domain.entities.exceptions import EngineWarmingUpError
+from core.domain.entities.exceptions import (
+    EngineWarmingUpError,
+    RequestBudgetExceededError,
+)
 from core.domain.exceptions import InferenceError
 from core.ports.inference_port import InferenceNotImplementedError, InferencePort
+from core.utils.request_budget import check_budget
 
 logger = logging.getLogger("animetix.inference.fallback")
 
@@ -362,9 +366,14 @@ class FallbackInferenceAdapter(
         if method is None or not callable(method):
             return Outcome(False)
 
+        # Budget de requête épuisé : inutile d'essayer un moteur de plus, et
+        # l'erreur garde son type jusqu'à la vue (« trop long, rien débité »).
+        check_budget(method_name)
         start_time = time.time()
         try:
             value = method(*args, **kwargs)
+        except RequestBudgetExceededError:
+            raise
         except (InferenceNotImplementedError, NotImplementedError) as e:
             # Capacité absente : ce n'est pas une panne de ce moteur.
             logger.debug(

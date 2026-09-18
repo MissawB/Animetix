@@ -4,13 +4,16 @@ from rest_framework import permissions, status
 from rest_framework.views import APIView
 
 logger = logging.getLogger("animetix.api.cognition")
+from core.domain.entities.exceptions import InfrastructureError  # noqa: E402
 from core.domain.entities.personalization import ARCHETYPE_VISUAL_MAP  # noqa: E402
 from core.domain.services.archetype_drift_service import score_of  # noqa: E402
 from core.domain.services.berrix_economy import FEATURE_BX_COSTS  # noqa: E402
+from core.utils.request_budget import request_budget  # noqa: E402
 from dependency_injector.wiring import Provide, inject  # noqa: E402
 from rest_framework.response import Response  # noqa: E402
 
 from animetix.api.billing import deduct_berrix, ensure_berrix  # noqa: E402
+from animetix.api.engine_errors import engine_unavailable  # noqa: E402
 from animetix.api.throttles import scoped_on_top_of_defaults  # noqa: E402
 
 from ..containers import Container  # noqa: E402
@@ -132,8 +135,23 @@ class AIDebateArenaView(APIView):
         cout = FEATURE_BX_COSTS["ai_debate"]
         ensure_berrix(request.user, cout)
 
+        # La page envoie `media_title`, le service attend `target_media` : le
+        # `**validated_data` d'avant faisait 500 sur CHAQUE débat en prod
+        # (mesuré le 2026-09-18) sans qu'un test le voie, le service étant mocké.
+        donnees = serializer.validated_data
         try:
-            record = debate_service.run_debate(**serializer.validated_data)
+            with request_budget() as budget:
+                record = debate_service.run_debate(
+                    target_media=donnees["media_title"], topic=donnees["topic"]
+                )
+        except InfrastructureError as exc:
+            logger.warning("Débat sans moteur : %s", exc)
+            return engine_unavailable(
+                exc,
+                code="debate_unavailable",
+                message="Les agents du débat n'ont pas répondu. Rien n'a été débité.",
+                budget_s=budget,
+            )
         except Exception:
             logger.exception("Error in self-play debate")
             return Response({"error": "Internal server error"}, status=500)
@@ -259,22 +277,32 @@ class CounterfactualSimulatorView(APIView):
 
         simulator = self.simulator
 
-        # GPU (LLM counterfactual generation) → consume Berrix (before the try).
-        deduct_berrix(
-            request.user,
-            FEATURE_BX_COSTS["counterfactual"],
-            "Counterfactual Simulator (IA)",
-        )
+        # Contrôle AVANT, débit APRÈS : ce lab débitait avant le travail et
+        # rendait 200 avec « Réponse alternative simulée » quand le 27B ne
+        # répondait pas — 10 Bx partis pour un 504 en prod le 2026-09-18.
+        cout = FEATURE_BX_COSTS["counterfactual"]
+        ensure_berrix(request.user, cout)
 
         try:
-            result = simulator.simulate_counterfactual_path(
-                actual_dialogue=serializer.validated_data["actual_context"],
-                what_if_query=serializer.validated_data["what_if"],
+            with request_budget() as budget:
+                result = simulator.simulate_counterfactual_path(
+                    actual_dialogue=serializer.validated_data["actual_context"],
+                    what_if_query=serializer.validated_data["what_if"],
+                )
+        except InfrastructureError as exc:
+            logger.warning("Contrefactuel sans moteur : %s", exc)
+            return engine_unavailable(
+                exc,
+                code="counterfactual_unavailable",
+                message="Le simulateur n'a pas répondu. Rien n'a été débité.",
+                budget_s=budget,
             )
-            return Response(result)
         except Exception:
             logger.exception("Error in counterfactual simulation")
             return Response({"error": "Internal server error"}, status=500)
+
+        deduct_berrix(request.user, cout, "Counterfactual Simulator (IA)")
+        return Response(result)
 
 
 class CoveOracleView(APIView):

@@ -7,6 +7,7 @@ Explores multiple reasoning paths and evaluates thought nodes to find the optima
 import logging  # noqa: E402
 from typing import Any, Dict, List, TypedDict  # noqa: E402
 
+from core.domain.entities.exceptions import InferenceError  # noqa: E402
 from core.domain.services.prompt_manager import PromptManager  # noqa: E402
 from core.ports.inference_port import InferencePort  # noqa: E402
 
@@ -77,6 +78,10 @@ class TreeOfThoughtsSearchService:
                             prompt=thought_prompt,
                             system_prompt="Tu es un planificateur cognitif d'élite d'arbre de pensées.",
                         ).text.strip()
+                    except InferenceError:
+                        # Panne, réveil ou budget du moteur : remonte typé, la vue
+                        # dit vrai et ne facture pas — plus de « Thought option 1 ».
+                        raise
                     except Exception as e:
                         logger.error(f"Error generating thought branch: {e}")
                         next_thought = (
@@ -149,6 +154,10 @@ class TreeOfThoughtsSearchService:
                 prompt=synthesis_prompt,
                 system_prompt="Tu es le Synthétiseur final d'Animetix.",
             ).text
+        except InferenceError:
+            # Panne, réveil ou budget du moteur : remonte typé, la vue
+            # dit vrai et ne facture pas — plus de « Thought option 1 ».
+            raise
         except Exception as e:
             logger.error(f"Synthesis failed in ToT: {e}")
             final_answer = "Désolé, la synthèse arborescente a échoué."
@@ -192,6 +201,10 @@ class TreeOfThoughtsSearchService:
                 system_prompt="Tu es un planificateur cognitif d'élite d'arbre de pensées.",
             )
             return resp.text.strip()
+        except InferenceError:
+            # Panne, réveil ou budget du moteur : remonte typé, la vue
+            # dit vrai et ne facture pas — plus de « Thought option 1 ».
+            raise
         except Exception as e:
             logger.error(f"Error generating thought branch: {e}")
             return f"Thought option {branch_idx + 1} for step {step}."
@@ -289,6 +302,10 @@ class TreeOfThoughtsSearchService:
                 system_prompt="Tu es le Synthétiseur final d'Animetix.",
             )
             final_answer = resp.text
+        except InferenceError:
+            # Panne, réveil ou budget du moteur : remonte typé, la vue
+            # dit vrai et ne facture pas — plus de « Thought option 1 ».
+            raise
         except Exception as e:
             logger.error(f"Synthesis failed in ToT: {e}")
             final_answer = "Désolé, la synthèse arborescente a échoué."

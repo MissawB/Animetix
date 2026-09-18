@@ -114,7 +114,10 @@ def test_a_failed_voice_clone_costs_nothing(rich_client, mock_engine):
 
     res = _post_clone(client)
 
-    assert res.status_code == 500
+    # 503 typé, plus un 500 muet (prod, 2026-09-18 : la page disait « erreur
+    # interne » pour un moteur qui se réveillait ou manquait).
+    assert res.status_code == 503
+    assert res.data["error"] == "voice_clone_unavailable"
     assert Profile.objects.get(user=user).wallet_balance == 500
     assert WalletTransaction.objects.filter(user=user).count() == 0
 

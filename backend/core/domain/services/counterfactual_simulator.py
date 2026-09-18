@@ -7,6 +7,7 @@ Simulates alternative dialogue branches to measure conversation regrets and opti
 import logging  # noqa: E402
 from typing import Any, Dict, List  # noqa: E402
 
+from core.domain.entities.exceptions import InferenceError  # noqa: E402
 from core.ports.inference_port import InferencePort  # noqa: E402
 
 logger = logging.getLogger("animetix.counterfactual.simulator")
@@ -40,6 +41,10 @@ class CounterfactualConversationSimulator:
                 system_prompt="Tu es le Simulateur de Dialogue Contrefactuel.",
             )
             alternative_response = inference_res.text
+        except InferenceError:
+            # Panne, réveil ou budget du moteur : remonte typé — plus de
+            # « Réponse alternative simulée » facturée 10 Bx.
+            raise
         except Exception as e:
             logger.error(f"Error during counterfactual generation: {e}")
             alternative_response = "Réponse alternative simulée."
@@ -66,6 +71,10 @@ class CounterfactualConversationSimulator:
 
             match = re.search(r"\d+\.\d+", score_text)
             alternative_utility = float(match.group(0)) if match else 0.70
+        except InferenceError:
+            # Panne, réveil ou budget du moteur : remonte typé — plus de
+            # « Réponse alternative simulée » facturée 10 Bx.
+            raise
         except Exception:
             logger.warning(
                 "⚠️ Counterfactual Utility evaluation failed. Falling back to default utility 0.75.",

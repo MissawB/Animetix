@@ -20,6 +20,7 @@ from core.domain.entities.exceptions import (  # noqa: E402
 from core.domain.services.berrix_economy import FEATURE_BX_COSTS  # noqa: E402
 
 from animetix.api.billing import deduct_berrix, ensure_berrix  # noqa: E402
+from animetix.api.engine_errors import engine_unavailable  # noqa: E402
 
 
 class SpatialLabDataView(APIView):
@@ -173,12 +174,29 @@ class Generate3DDataView(APIView):
         try:
             image_bytes = image_file.read()
             result = self.spatial_service.reconstruct_3d_scene(image_bytes, title)
+        except InfrastructureError as exc:
+            logger.warning("Image-to-3D sans moteur : %s", exc)
+            return engine_unavailable(
+                exc,
+                code="spatial_unavailable",
+                message="Le moteur 3D n'a pas répondu. Rien n'a été débité.",
+            )
         except Exception:
             logger.exception("Error in Generate3DDataView")
             return Response({"error": "Internal server error"}, status=500)
 
         if not isinstance(result, dict) or result.get("status") != "success":
-            return Response(result)
+            # Le service avale ses exceptions et rend `{"status": "error"}` :
+            # en 200, la page cherchait un résultat qui n'existe pas. 503 avec
+            # le message, comme pour une panne levée.
+            return Response(
+                {
+                    "error": "spatial_unavailable",
+                    "message": (result or {}).get("message")
+                    or "La scène 3D n'a pas pu être produite. Rien n'a été débité.",
+                },
+                status=503,
+            )
 
         # Hors du `try` : un `except Exception` qui l'engloberait avalerait un
         # échec de facturation et rendrait 500 après avoir déjà produit la scène.
@@ -226,12 +244,28 @@ class CinematicReconstructionView(APIView):
             result = self.cinematic_service.reconstruct_dynamic_cinematic_scene(
                 video_bytes, title
             )
+        except InfrastructureError as exc:
+            logger.warning("Cinématique sans moteur : %s", exc)
+            return engine_unavailable(
+                exc,
+                code="cinematic_unavailable",
+                message="Le moteur de reconstruction n'a pas répondu. Rien n'a été débité.",
+            )
         except Exception:
             logger.exception("Error in CinematicReconstructionView")
             return Response({"error": "Internal server error"}, status=500)
 
         if not isinstance(result, dict) or result.get("status") != "success":
-            return Response(result)
+            # Mesuré en prod le 2026-09-18 : 200 après 240 s avec
+            # `{"status": "error"}` — la page attendait des `frames`.
+            return Response(
+                {
+                    "error": "cinematic_unavailable",
+                    "message": (result or {}).get("message")
+                    or "La reconstruction n'a pas pu être produite. Rien n'a été débité.",
+                },
+                status=503,
+            )
 
         deduct_berrix(request.user, cost, f"Cinematic 3D Reconstruction: {title}")
         return Response(result)

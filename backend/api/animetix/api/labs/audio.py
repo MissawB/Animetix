@@ -15,10 +15,15 @@ from ...containers import Container  # noqa: E402
 
 logger = get_logger("animetix." + __name__)
 
-from core.domain.exceptions import EngineWarmingUpError, InferenceError  # noqa: E402
+from core.domain.exceptions import (  # noqa: E402
+    EngineWarmingUpError,
+    InferenceError,
+    InfrastructureError,
+)
 from core.domain.services.berrix_economy import FEATURE_BX_COSTS  # noqa: E402
 
 from animetix.api.billing import deduct_berrix, ensure_berrix  # noqa: E402
+from animetix.api.engine_errors import engine_unavailable  # noqa: E402
 
 
 class AudioLabDataView(APIView):
@@ -228,6 +233,13 @@ class SoundscapeGenerationView(APIView):
             result_url = self.soundscape_service.generate_soundscape_for_video(
                 video_bytes
             )
+        except InfrastructureError as exc:
+            logger.warning("Soundscape sans moteur : %s", exc)
+            return engine_unavailable(
+                exc,
+                code="soundscape_unavailable",
+                message="Le moteur de son n'a pas répondu. Rien n'a été débité.",
+            )
         except Exception:
             logger.exception("Error in SoundscapeGenerationView")
             return Response({"error": "Internal server error"}, status=500)
@@ -274,6 +286,13 @@ class SpeechToSpeechLabView(APIView):
             audio_bytes = audio_file.read()
             result = self.native_speech_llm_service.process_voice_interaction(
                 audio_bytes, persona_prompt=persona
+            )
+        except InfrastructureError as exc:
+            logger.warning("Speech-to-speech sans moteur : %s", exc)
+            return engine_unavailable(
+                exc,
+                code="s2s_unavailable",
+                message="Le moteur vocal n'a pas répondu. Rien n'a été débité.",
             )
         except Exception:
             logger.exception("Error in SpeechToSpeechLabView")
@@ -349,6 +368,13 @@ class VoiceCloningLabView(APIView):
         try:
             result_audio = self.voice_cloning_service.clone(
                 reference_audio=audio_bytes, target_text=target_text, pitch=pitch
+            )
+        except InfrastructureError as exc:
+            logger.warning("Clonage vocal sans moteur : %s", exc)
+            return engine_unavailable(
+                exc,
+                code="voice_clone_unavailable",
+                message="Le moteur de clonage n'a pas répondu. Rien n'a été débité.",
             )
         except Exception:
             logger.exception("Voice Cloning Error")

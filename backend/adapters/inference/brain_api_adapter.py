@@ -28,6 +28,7 @@ _identity_token = identity_token
 
 
 from core.domain.entities.exceptions import EngineWarmingUpError  # noqa: E402
+from core.utils.request_budget import bounded_timeout, check_budget  # noqa: E402
 
 
 def _detail(response) -> str:
@@ -178,8 +179,14 @@ class BrainAPIAdapter(
         # destination, sinon le service d'en face rejette en 401.
         # Sans `timeout` explicite : le délai des routes de données, jamais
         # les 5 s par défaut de httpx (voir `request_timeout`).
+        # Sous un budget de requête (`core.utils.request_budget`), l'appel ne
+        # peut pas attendre plus que ce qu'il reste : la chaîne s'arrête avant
+        # la coupure de Cloud Run, et rien n'est facturé après elle.
+        check_budget(what)
         extra: Dict[str, Any] = {
-            "timeout": self.request_timeout if timeout is None else timeout
+            "timeout": bounded_timeout(
+                self.request_timeout if timeout is None else timeout
+            )
         }
         try:
             response = safe_http_request(

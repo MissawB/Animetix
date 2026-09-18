@@ -166,7 +166,11 @@ def test_a_failed_soundscape_costs_nothing(rich_client, mock_soundscape, dummy_v
         reverse("api_audio_soundscape"), {"video": dummy_video}, format="multipart"
     )
 
-    assert res.status_code == 500
+    # 503 typé, plus un 500 muet (prod, 2026-09-18 : la page disait « erreur
+    # interne » pour un moteur qui se réveillait ou manquait).
+    assert res.status_code == 503
+    assert res.data["error"] == "soundscape_unavailable"
+    assert "débité" in res.data["message"]
     assert Profile.objects.get(user=user).wallet_balance == 500
     assert WalletTransaction.objects.filter(user=user).count() == 0
 
@@ -219,7 +223,10 @@ def test_a_failed_s2s_costs_nothing(rich_client, mock_s2s_engine, dummy_audio):
         reverse("api_audio_s2s"), {"audio": dummy_audio}, format="multipart"
     )
 
-    assert res.status_code == 500
+    # 503 typé, plus un 500 muet (prod, 2026-09-18 : la page disait « erreur
+    # interne » pour un moteur qui se réveillait ou manquait).
+    assert res.status_code == 503
+    assert res.data["error"] == "s2s_unavailable"
     assert Profile.objects.get(user=user).wallet_balance == 500
     assert WalletTransaction.objects.filter(user=user).count() == 0
 

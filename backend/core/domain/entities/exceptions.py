@@ -30,6 +30,21 @@ class InferenceTimeoutError(InferenceError):
     pass
 
 
+class RequestBudgetExceededError(InferenceError):
+    """La chaîne d'appels au moteur a épuisé le temps alloué à la requête.
+
+    Mesuré en prod le 2026-09-18 : Tree-of-Thoughts enchaîne une quinzaine
+    d'appels au 27B à 10-25 s chacun, chaque appel attend jusqu'à 180 s, la
+    somme dépasse les 300 s de Cloud Run (504) — et le contrefactuel a
+    facturé 10 Bx après la coupure, pour un résultat de remplacement que
+    personne n'a reçu. Le budget (`core.utils.request_budget`) arrête la
+    chaîne AVANT la coupure, typé, pour que la vue dise « trop long, rien
+    débité » plutôt que de faire payer un texte fabriqué.
+    """
+
+    pass
+
+
 class EngineWarmingUpError(InferenceError):
     """Le moteur existe et charge un modèle, mais n'a pas fini dans le délai.
 

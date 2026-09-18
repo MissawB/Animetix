@@ -25,7 +25,12 @@ from typing import TYPE_CHECKING, Any, Dict, List, Optional
 
 from adapters.inference.call_conventions import optional_kwargs
 from core.domain.entities.ai_schemas import InferenceResponse, TokenLogProb
+from core.domain.entities.exceptions import (
+    EngineWarmingUpError,
+    RequestBudgetExceededError,
+)
 from core.ports.inference_port import InferenceNotImplementedError, InferencePort
+from core.utils.request_budget import check_budget
 
 # Même logger que l'adaptateur : un `patch(".../fallback_adapter.logger...")`
 # mute un attribut sur cet objet partagé, il continue donc de mordre ici.
@@ -80,6 +85,9 @@ class FallbackTextGenerationMixin:
             ):
                 continue
             adapter_name = adapter.__class__.__name__
+            # Même règle que `_attempt` : budget épuisé ou moteur en cours de
+            # chargement remontent typés, ils ne sont pas « un CRASH de plus ».
+            check_budget("generate")
             start_time = time.time()
             try:
                 logger.info(f"🔄 [Fallback] Trying {adapter_name}...")
@@ -140,6 +148,9 @@ class FallbackTextGenerationMixin:
                 )
                 last_error = str(e)
                 continue
+
+            except (EngineWarmingUpError, RequestBudgetExceededError):
+                raise
 
             except Exception as e:
                 latency = time.time() - start_time
