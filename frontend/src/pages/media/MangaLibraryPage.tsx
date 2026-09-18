@@ -144,12 +144,13 @@ export const MangaLibraryPage: React.FC = () => {
           <div className="flex items-center gap-6">
             <button
               onClick={() => navigate(-1)}
+              aria-label={t('common.back', 'Retour')}
               className="p-2 hover:bg-surface-text/5 rounded-full transition-colors animate-hover"
             >
               <ArrowLeft className="w-6 h-6" />
             </button>
             <div className="flex flex-col">
-              <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-yellow-400 mb-0.5">
+              <div className="flex items-center gap-2 text-[13px] font-semibold text-warning-ink mb-0.5">
                 <BookmarkCheck className="w-3 h-3 text-yellow-400" />
                 {t('library.nav_category', 'Ma Bibliothèque')}
               </div>

@@ -46,9 +46,9 @@ describe('ToastContainer', () => {
     ];
     render(<ToastContainer />);
     // Darkened for WCAG AA contrast with the white toast text.
-    expect(screen.getByText('Saved!').parentElement).toHaveClass('bg-green-700');
-    expect(screen.getByText('Boom').parentElement).toHaveClass('bg-red-600');
-    expect(screen.getByText('FYI').parentElement).toHaveClass('bg-blue-600');
+    expect(screen.getByText('Saved!').parentElement).toHaveClass('bg-kin');
+    expect(screen.getByText('Boom').parentElement).toHaveClass('bg-shu');
+    expect(screen.getByText('FYI').parentElement).toHaveClass('bg-kon');
   });
 
   it('calls removeToast with the toast id when close is clicked', () => {

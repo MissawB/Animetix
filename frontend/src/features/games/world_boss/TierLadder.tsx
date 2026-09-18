@@ -43,7 +43,7 @@ export const TierLadder: React.FC<Props> = ({ tier, limiterBreak }) => {
             data-current={current}
             className={`flex items-center justify-between rounded-lg border px-3 transition-colors ${
               current
-                ? 'border-amber-400 bg-amber-400/15 text-amber-300'
+                ? 'border-warning-ink bg-kin/15 text-warning-ink'
                 : cleared
                   ? 'border-surface-text/10 bg-surface-text/5 text-surface-muted'
                   : 'border-surface-text/5 text-surface-muted'

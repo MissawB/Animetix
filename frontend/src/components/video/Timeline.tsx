@@ -7,12 +7,10 @@ export const Timeline: React.FC = () => {
 
   if (!segments || segments.length === 0) {
     return (
-      <div className="h-32 bg-black/30 border border-dashed border-surface-text/10 rounded-2xl flex flex-col items-center justify-center p-6 text-center animate-pulse">
+      <div className="h-32 border-2 border-dotted border-surface-text/40 flex flex-col items-center justify-center p-6 text-center">
         <Sparkles className="w-6 h-6 text-surface-muted mb-2" />
-        <p className="text-xs font-bold text-surface-muted uppercase tracking-widest">
-          Aucun segment chargé
-        </p>
-        <p className="text-[10px] text-surface-muted mt-1 max-w-md">
+        <p className="text-[15px] font-semibold text-surface-text">Aucun segment chargé</p>
+        <p className="text-[15px] text-surface-muted mt-1 max-w-md">
           Saisissez des mots-clés dans l'explorateur sémantique ou utilisez les suggestions pour
           localiser les scènes.
         </p>

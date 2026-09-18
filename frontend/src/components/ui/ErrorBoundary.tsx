@@ -56,7 +56,7 @@ export class ErrorBoundary extends Component<Props, State> {
               </p>
             </div>
 
-            <div className="bg-surface-text/5 border border-red-500/20 p-4 rounded-2xl text-left overflow-auto max-h-40 font-mono text-sm text-red-300">
+            <div className="border-l-[3px] border-shu bg-surface-card p-4 text-left overflow-auto max-h-40 font-mono text-sm text-accent-ink">
               {this.state.error?.message}
             </div>
 

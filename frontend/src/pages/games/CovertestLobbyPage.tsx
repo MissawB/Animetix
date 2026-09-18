@@ -263,9 +263,7 @@ const CovertestLobbyPage: React.FC = () => {
                   <span className="font-black italic uppercase tracking-wide text-sm">
                     {o.label}
                   </span>
-                  <span className="text-[10px] font-bold uppercase tracking-wider opacity-60">
-                    {o.sub}
-                  </span>
+                  <span className="text-[13px] text-surface-muted">{o.sub}</span>
                 </button>
               ))}
             </div>

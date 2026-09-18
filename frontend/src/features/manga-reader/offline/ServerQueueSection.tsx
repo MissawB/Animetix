@@ -98,7 +98,7 @@ export const ServerQueueSection: React.FC = () => {
               fait. */}
           <p className="mt-1.5 max-w-prose text-xs leading-relaxed text-surface-muted">
             Ces chapitres sont préparés sur le disque de Suwayomi :{' '}
-            <strong className="font-bold text-amber-300/90">
+            <strong className="font-bold text-warning-ink">
               ils ne sont pas disponibles hors connexion
             </strong>
             . Ils évitent seulement de re-scraper la source au prochain téléchargement. Seule la

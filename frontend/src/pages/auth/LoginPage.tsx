@@ -283,7 +283,7 @@ const LoginPage: React.FC = () => {
                   {t('auth.login.no_account', 'Pas encore de compte ?')}{' '}
                   <Link
                     to="/auth/register/"
-                    className="text-accent-ink hover:underline uppercase tracking-wide"
+                    className="text-accent-ink underline underline-offset-4 decoration-1 uppercase tracking-wide"
                   >
                     {t('auth.login.create_account', 'Créer un compte')}
                   </Link>

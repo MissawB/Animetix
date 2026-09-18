@@ -27,7 +27,7 @@ export const QualitySelector: React.FC = () => {
               onClick={() => setQuality(preset)}
               className={`rounded-xl px-4 py-2 text-sm font-black uppercase italic transition-colors ${
                 isCurrent
-                  ? 'border border-cyan-400/50 bg-cyan-500/20 text-cyan-300'
+                  ? 'border border-kon bg-kon text-on-accent'
                   : 'border border-surface-text/10 text-surface-muted hover:border-surface-text/30 hover:text-surface-text/80'
               }`}
             >

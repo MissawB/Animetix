@@ -101,8 +101,11 @@ const LatentSpacePage: React.FC = () => {
 
               <div className="mt-6 flex flex-col gap-3">
                 <div className="flex flex-col gap-1.5">
-                  <span className={LAB_LABEL}>{t('labs.latent.domain', 'Domaine')}</span>
+                  <label htmlFor="latent-domain" className={LAB_LABEL}>
+                    {t('labs.latent.domain', 'Domaine')}
+                  </label>
                   <select
+                    id="latent-domain"
                     value={media}
                     onChange={(e) => {
                       setMedia(e.target.value);
@@ -117,10 +120,11 @@ const LatentSpacePage: React.FC = () => {
                 </div>
 
                 <div className="flex flex-col gap-1.5">
-                  <span className={LAB_LABEL}>
+                  <label htmlFor="latent-axis" className={LAB_LABEL}>
                     {t('labs.latent.analysis_axis', "Axe d'analyse")}
-                  </span>
+                  </label>
                   <select
+                    id="latent-axis"
                     value={type}
                     onChange={(e) => {
                       setType(e.target.value);

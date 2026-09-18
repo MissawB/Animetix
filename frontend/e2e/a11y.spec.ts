@@ -106,6 +106,65 @@ test.describe("Audit d'Accessibilité (a11y) @e2e", () => {
     // conteneurs. Verdict d'axe avant correction : « dl element has direct
     // children that are not allowed: div > div ».
     '/static/research/papers/bed-llm/',
+    // Ajoutées 2026-09-18 après un nouveau recensement des 62 routes libres
+    // hors garde, dans les deux éditions. La dette d'août avait fondu avec les
+    // refontes : 242 nœuds de contraste (dont 132 venaient d'UN composant, le
+    // toast d'erreur — encre du jour sur rouge), 10 boutons et 4 sélecteurs
+    // sans nom, 4 liens non distingués, 2 zones défilantes. Corrigés ; les 52
+    // routes ci-dessous rendent ET passent des deux côtés. Restent dehors :
+    // `/dev/*` et `/developer/` (propriétaire), `/admin/*` (403 sans session).
+    '/static/achievements/',
+    '/static/akinetix/play/',
+    '/static/animinator/',
+    '/static/auth/action/',
+    '/static/auth/login/',
+    '/static/auth/register/',
+    '/static/auth/usage/',
+    '/static/blindtest/play/',
+    '/static/clubs/',
+    '/static/companion/chat/',
+    '/static/covertest/',
+    '/static/covertest/play/',
+    '/static/daily-challenge/',
+    '/static/explore/market/',
+    '/static/explore/seichijunrei/',
+    '/static/explore/tachidesk/',
+    '/static/forge/',
+    '/static/game/classic/play/',
+    '/static/game/vsbattle/',
+    '/static/game/world-boss/active/',
+    '/static/graph/map/',
+    '/static/lab/audio/seiyuu/',
+    '/static/lab/forge-hub/',
+    '/static/lab/latent-space/',
+    '/static/lab/liquid-neural-networks/',
+    '/static/lab/manga-voice/',
+    '/static/lab/multiverse-generator/',
+    '/static/lab/multiverse/',
+    '/static/lab/speech-to-speech/',
+    '/static/lab/synaptic/',
+    '/static/lab/video-rag/',
+    '/static/media/manga/library/',
+    '/static/media/manga/offline/',
+    '/static/multiverse/catalog/',
+    '/static/notifications/',
+    '/static/power-station/',
+    '/static/pricing/',
+    '/static/quiz-who/',
+    '/static/search/',
+    '/static/search/expert-nexus/',
+    '/static/sketchix/',
+    '/static/social/ai-feedback-history/',
+    '/static/social/archetype-nexus/',
+    '/static/social/collection/',
+    '/static/social/dashboard/',
+    '/static/social/feed/',
+    '/static/social/nexus/',
+    '/static/social/open-data/',
+    '/static/social/transparency/',
+    '/static/support/',
+    '/static/theater/',
+    '/static/vision/',
   ];
 
   // ⚠️ Sur les 60 routes ci-dessus, QUATORZE sont sous `/admin/` et une est
@@ -130,6 +189,15 @@ test.describe("Audit d'Accessibilité (a11y) @e2e", () => {
   // l'instrumentation ; les auditer peuplées est le seul moyen que la garde
   // regarde ce que l'utilisateur voit vraiment.
   test.beforeEach(async ({ page }) => {
+    // Sans backend, le proxy Vite rend du HTML aux appels /api non mockés :
+    // trois pages plantaient sur un tableau attendu (`sources.map`,
+    // `locations?.filter`) et la garde auditait la page d'erreur. Un 503 JSON
+    // propre est ce que la prod rendrait backend éteint. Enregistré EN PREMIER :
+    // Playwright sert la dernière route enregistrée qui correspond, donc les
+    // mocks ci-dessous gardent la main.
+    await page.route('**/api/**', (r) =>
+      r.fulfill({ status: 503, json: { error: 'backend éteint' } }),
+    );
     await page.route('**/api/v1/config/**', (r) => r.fulfill({ json: CONFIG }));
     await page.route('**/api/v1/explore/**', (r) => r.fulfill({ json: EXPLORE }));
     await page.route('**/api/v1/leaderboard/**', (r) => r.fulfill({ json: LEADERBOARD }));

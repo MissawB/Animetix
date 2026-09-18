@@ -155,7 +155,17 @@ const AniminatorPage: React.FC = () => {
             </div>
           )}
 
-          <div className="flex-grow overflow-y-auto p-8 space-y-6">
+          {/* Zone défilante : sans tabIndex, un clavier ne peut pas la faire défiler
+              (axe `scrollable-region-focusable`, WCAG 2.1.1) ; jsx-a11y refuse le
+              tabIndex sur un rôle non interactif, mais ici c'est le contenu qu'on rend
+              atteignable, pas un contrôle. */}
+          <div
+            className="flex-grow overflow-y-auto p-8 space-y-6"
+            role="log"
+            aria-label={t('games.animinator.log_aria', 'Échanges avec le génie')}
+            // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+            tabIndex={0}
+          >
             {messages.map((msg, i) => (
               <div
                 key={i}
@@ -210,6 +220,7 @@ const AniminatorPage: React.FC = () => {
                     type="submit"
                     disabled={isThinking || !input.trim()}
                     className="!bg-shu hover:!bg-shu-bright !text-on-accent p-6 rounded-xl"
+                    aria-label={t('games.animinator.ask_aria', 'Poser la question')}
                   >
                     <Send className="w-6 h-6" />
                   </Button>

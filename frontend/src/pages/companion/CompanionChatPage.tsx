@@ -87,7 +87,7 @@ const CompanionChatPage: React.FC = () => {
                       onClick={() => setMentor(m.id)}
                       className={`w-full p-4 rounded-xl text-left transition-colors border group ${
                         activeMentor === m.id
-                          ? 'bg-surface-text border-surface-text text-on-accent'
+                          ? 'bg-surface-text border-surface-text text-surface-bg'
                           : 'bg-surface-bg border-surface-text/10 text-surface-muted hover:border-warning-ink/40 hover:text-surface-text'
                       }`}
                     >
@@ -99,7 +99,9 @@ const CompanionChatPage: React.FC = () => {
                           className={`w-2 h-2 rounded-full ${m.id === activeMentor ? 'bg-shu' : 'bg-surface-text/15'}`}
                         />
                       </div>
-                      <p className="text-[9px] font-bold opacity-70 leading-tight uppercase">
+                      <p
+                        className={`text-[13px] leading-tight ${activeMentor === m.id ? 'text-surface-bg' : 'text-surface-muted'}`}
+                      >
                         {m.desc}
                       </p>
                     </button>
@@ -237,6 +239,7 @@ const CompanionChatPage: React.FC = () => {
                     <button
                       type="submit"
                       disabled={!input.trim() || isLoading}
+                      aria-label="Envoyer le message"
                       className="bg-shu hover:bg-shu-bright w-16 h-16 rounded-xl p-0 flex items-center justify-center transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-warning-ink"
                     >
                       <Send className="w-6 h-6 text-surface-text" />

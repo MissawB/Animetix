@@ -254,7 +254,7 @@ const RegisterPage: React.FC = () => {
                   {t('auth.register.have_account', 'Déjà un compte ?')}{' '}
                   <Link
                     to="/auth/login/"
-                    className="text-accent-ink hover:underline uppercase tracking-wide"
+                    className="text-accent-ink underline underline-offset-4 decoration-1 uppercase tracking-wide"
                   >
                     {t('auth.register.login_link', 'Se connecter')}
                   </Link>

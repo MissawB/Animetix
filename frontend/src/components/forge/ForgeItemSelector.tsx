@@ -64,11 +64,11 @@ export const ForgeItemSelector: React.FC<ForgeItemSelectorProps> = ({
               </div>
             </>
           ) : (
-            <div className="text-center text-surface-muted opacity-60 group-hover:opacity-100 transition-opacity">
+            <div className="text-center text-surface-muted group-hover:text-surface-text transition-colors">
               <div className="w-12 h-12 bg-surface-text/5 rounded-xl flex items-center justify-center mx-auto mb-2">
                 <Info className="w-6 h-6" />
               </div>
-              <span className="text-[10px] font-black uppercase tracking-widest">
+              <span className="text-[15px] font-semibold">
                 {t('games.forge.choose_origin', "Choisir l'origine")}
               </span>
             </div>
@@ -126,11 +126,11 @@ export const ForgeItemSelector: React.FC<ForgeItemSelectorProps> = ({
               </div>
             </>
           ) : (
-            <div className="text-center text-surface-muted opacity-60 group-hover:opacity-100 transition-opacity">
+            <div className="text-center text-surface-muted group-hover:text-surface-text transition-colors">
               <div className="w-12 h-12 bg-surface-text/5 rounded-xl flex items-center justify-center mx-auto mb-2">
                 <Info className="w-6 h-6" />
               </div>
-              <span className="text-[10px] font-black uppercase tracking-widest">
+              <span className="text-[15px] font-semibold">
                 {t('games.forge.choose_origin', "Choisir l'origine")}
               </span>
             </div>

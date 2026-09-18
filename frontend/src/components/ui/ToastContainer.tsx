@@ -10,15 +10,11 @@ export const ToastContainer: React.FC = () => {
       {toasts.map((toast) => (
         <div
           key={toast.id}
-          className={`flex items-center justify-between p-4 rounded-xl shadow-2xl min-w-[300px] text-surface-text font-bold transition-all animate-slide-in-right ${
-            toast.type === 'error'
-              ? 'bg-red-600'
-              : toast.type === 'success'
-                ? 'bg-green-700'
-                : 'bg-blue-600'
+          className={`flex items-center justify-between p-4 rounded-xl shadow-2xl min-w-[300px] text-on-accent font-bold transition-all animate-slide-in-right ${
+            toast.type === 'error' ? 'bg-shu' : toast.type === 'success' ? 'bg-kin' : 'bg-kon'
           }`}
         >
-          <span>{toast.message}</span>
+          <span role={toast.type === 'error' ? 'alert' : 'status'}>{toast.message}</span>
           <button
             type="button"
             onClick={() => removeToast(toast.id)}

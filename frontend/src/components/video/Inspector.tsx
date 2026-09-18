@@ -12,10 +12,10 @@ export const Inspector: React.FC = () => {
 
   if (!segment) {
     return (
-      <div className="p-8 bg-black/20 border border-surface-text/5 rounded-2xl flex flex-col items-center justify-center text-center text-surface-muted h-44">
-        <Info className="w-8 h-8 opacity-30 mb-3" />
-        <p className="text-xs font-bold uppercase tracking-wider">Inspecteur de Segment</p>
-        <p className="text-[10px] opacity-70 mt-1 max-w-sm">
+      <div className="p-8 border-2 border-dotted border-surface-text/40 flex flex-col items-center justify-center text-center text-surface-muted h-44">
+        <Info className="w-8 h-8 mb-3" aria-hidden="true" />
+        <p className="text-[15px] font-semibold text-surface-text">Inspecteur de segment</p>
+        <p className="text-[15px] mt-1 max-w-sm">
           Sélectionnez n'importe quel segment sur la timeline ci-dessus pour inspecter son récit,
           gérer sa mise en favori et l'exporter.
         </p>

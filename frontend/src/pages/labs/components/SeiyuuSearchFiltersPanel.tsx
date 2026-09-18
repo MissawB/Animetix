@@ -50,7 +50,12 @@ export const SeiyuuSearchFiltersPanel: React.FC<SeiyuuSearchFiltersPanelProps> =
           className={`${LAB_INPUT} py-5 pr-44 text-base`}
         />
         <div className="absolute right-3 top-1/2 -translate-y-1/2">
-          <button type="submit" disabled={isLoading || isRefetching} className={SEARCH_BTN}>
+          <button
+            type="submit"
+            disabled={isLoading || isRefetching}
+            className={SEARCH_BTN}
+            aria-label={t('labs.seiyuu.btn_search', 'Rechercher')}
+          >
             {isLoading || isRefetching ? (
               <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
             ) : (
