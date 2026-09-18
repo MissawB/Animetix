@@ -731,6 +731,26 @@ def test_embedding_function_list_fallback(mocker):
     assert fn(["a", "b"]) == [[1.0, 2.0], [3.0, 4.0]]
 
 
+def test_embedding_function_bounds_the_sequence_and_the_batch(mocker):
+    """Mesure du 2026-09-18 en prod (build_text_index, execution 9hgw8, 8 Gio) :
+    les 2 184 animes passent, puis `signal 9` dans les mangas -- une
+    description fait 11 445 caracteres (~3 000 tokens) et jina-embeddings-v3
+    accepte 8 192 tokens en attention pleine : la memoire d'un lot de 256
+    depend du texte le plus long qu'il contient. Une description de fiche tient
+    dans 512 tokens ; la borne rend la memoire previsible, et le lot d'encodage
+    reste petit quel que soit le lot d'ecriture."""
+    fake_st = MagicMock()
+    fake_st.return_value.encode.return_value = [(1.0,)]
+    mocker.patch.dict(
+        "sys.modules",
+        {"sentence_transformers": MagicMock(SentenceTransformer=fake_st)},
+    )
+    fn = LocalSentenceTransformerEmbeddingFunction("m")
+    assert fake_st.return_value.max_seq_length == 512
+    fn(["x"])
+    assert fake_st.return_value.encode.call_args.kwargs.get("batch_size") == 16
+
+
 def test_embedding_fn_property_is_lazy(tmp_path, mocker):
     fake_st = MagicMock()
     mocker.patch.dict(

@@ -22,6 +22,17 @@ from pipeline.vector_client import vector_manager
 logger = logging.getLogger("animetix")
 
 
+# Une description de fiche tient dans 512 tokens. jina-embeddings-v3 accepte
+# 8 192 tokens en attention pleine : mesuré le 2026-09-18 en prod
+# (`build_text_index`, 8 Gio), les 2 184 animes passent puis le conteneur
+# meurt en signal 9 dans les mangas — une description fait 11 445 caractères,
+# et la mémoire d'un lot dépend du texte le plus long qu'il contient. La borne
+# rend la mémoire prévisible ; le lot d'ENCODAGE reste petit quel que soit le
+# lot d'écriture (256) que l'appelant passe.
+MAX_SEQ_LENGTH = 512
+ENCODE_BATCH_SIZE = 16
+
+
 class LocalSentenceTransformerEmbeddingFunction:
     def __init__(self, model_name: str):
         from sentence_transformers import SentenceTransformer  # noqa: E402
@@ -31,9 +42,10 @@ class LocalSentenceTransformerEmbeddingFunction:
             trust_remote_code=resolve_trust_remote_code(model_name),
             revision=trusted_revision(model_name) or "main",
         )
+        self.model.max_seq_length = MAX_SEQ_LENGTH
 
     def __call__(self, input: List[str]) -> List[List[float]]:
-        embeddings = self.model.encode(input)
+        embeddings = self.model.encode(input, batch_size=ENCODE_BATCH_SIZE)
         if hasattr(embeddings, "tolist"):
             return embeddings.tolist()
         return [list(emb) for emb in embeddings]
