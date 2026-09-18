@@ -195,7 +195,14 @@ async def test_connect_into_lobby_arms_nothing(store, clock):
     sx.SketchixConsumer._wake_at.assert_not_called()
 
 
-async def test_only_host_changes_settings(store, clock):
+async def test_only_host_changes_settings(store, clock, mocker):
+    from core.domain.services import sketchix_scoring
+
+    # Ce test porte sur QUI peut régler le salon, pas sur la calibration :
+    # on rend l'échelle photo à `character` pour que le mode IA reste tel quel.
+    mocker.patch.dict(
+        sketchix_scoring.BOUNDS, {"character": sketchix_scoring._CHARACTER_BOUNDS}
+    )
     store[sr.room_key("ABC")] = _room()
     g = _consumer(cid="cid-g", channel="chan-g")
     await g.receive(json.dumps({"action": "set_settings", "rounds": 5}))
@@ -300,7 +307,16 @@ async def test_empty_pool_message_is_capped_at_100(store, clock, catalog, manga_
 # ── couplage mode/style côté serveur (spec §5) ────────────────────────────
 
 
-async def test_set_settings_forces_free_mode_on_an_uncalibrated_style(store, clock):
+async def test_set_settings_forces_free_mode_on_an_uncalibrated_style(
+    store, clock, mocker
+):
+    from core.domain.services import sketchix_scoring
+
+    # Le « retour sur un style calibré » de la fin exige qu'un style le soit :
+    # échelle photo rendue à `character` pour ce test seulement.
+    mocker.patch.dict(
+        sketchix_scoring.BOUNDS, {"character": sketchix_scoring._CHARACTER_BOUNDS}
+    )
     """Le front grise « IA » sur un style non calibré ; un client qui passe
     outre est ramené en gratuit par le serveur, sans quoi chaque dessin
     finirait en 409 à la vue de score."""

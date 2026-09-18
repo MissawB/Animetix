@@ -72,15 +72,29 @@ TARGETS: Dict[str, Target] = {
 # couverture, pas la case). Reste `None` tant qu'une case réelle n'est pas
 # ingérée. Renseigner un style ici, avec la date et le tableau dans la spec
 # v2 section 9, est l'unique geste qui ouvre la note IA pour ce style.
+# Mesure 3, le 2026-09-18 (spec v2, section 9, proxies de TRAIT sur Tanjirou,
+# `scripts/sketchix_proxies.py`) : le canvas ne dessine qu'en noir
+# (`INK = '#000000'`, sketchEngine.ts), et sur du trait CCIP ne sépare pas
+# l'identité — croquis du bon personnage 0,46-0,61, croquis d'un AUTRE
+# personnage 0,57, gribouillis 0,55 ; avec une ancre elle-même en trait, le
+# gribouillis monte à 0,84 et les autres personnages à 0,63-0,77, au niveau
+# du bon. Avec ces bornes, un bon croquis valait 19 %, un mauvais personnage
+# 6 % : un pourcentage qui ne mesure rien ne se facture pas (6 Bx). Même règle
+# que `poster` : `None`, le mode IA est refusé (409 avant tout coût), le vote
+# reste ouvert. Ce qui rouvrirait la note : de la COULEUR sur le canvas —
+# proxies coloriés : bon personnage 0,93 (aplats + contours) / 0,63 (aplats),
+# autre personnage 0,35 / 0,47 — puis une remesure sur de vrais exports.
 _CHARACTER_BOUNDS: Tuple[float, float] = (0.55, 0.86)
 BOUNDS: Dict[str, Optional[Tuple[float, float]]] = {
-    "character": _CHARACTER_BOUNDS,
+    "character": None,
     "poster": None,
     "manga": None,
 }
 
-# Alias v1 : la calibration CCIP reste lisible sous ses noms historiques
-# (script, tests, spec section 4.3).
+# Alias v1 : l'échelle CCIP mesurée sur des PHOTOS (2026-09-11) reste lisible
+# sous ses noms historiques (script, tests, spec section 4.3) et servira de
+# point de départ le jour où le canvas aura de la couleur ; elle n'ouvre plus
+# la note IA (voir Mesure 3).
 FLOOR, CEIL = _CHARACTER_BOUNDS
 
 

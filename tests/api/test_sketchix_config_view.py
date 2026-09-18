@@ -32,7 +32,8 @@ def test_anonymous_gets_styles_modes_and_calibrated_styles():
     body = res.json()
     assert body["styles"] == ["character", "poster"]
     assert body["modes"] == list(sr.MODES) == ["ai", "free"]
-    assert body["ai_styles"] == ["character"]
+    # Mesure 3 (2026-09-18) : aucun style calibré, le jeu est en mode vote.
+    assert body["ai_styles"] == []
 
 
 @pytest.mark.django_db
@@ -47,7 +48,7 @@ def test_manga_style_appears_once_a_subject_exists(settings, tmp_path):
 def test_ai_styles_follow_the_bounds_table(monkeypatch):
     monkeypatch.setitem(BOUNDS, "poster", (0.2, 0.7))
     body = APIClient().get(reverse("api_sketchix_config")).json()
-    assert body["ai_styles"] == ["character", "poster"]
+    assert body["ai_styles"] == ["poster"]
     assert set(body["ai_styles"]) <= set(body["styles"])
 
 
@@ -58,7 +59,7 @@ def test_ai_styles_never_list_a_style_without_content(monkeypatch):
     monkeypatch.setitem(BOUNDS, "manga", (0.2, 0.7))
     body = APIClient().get(reverse("api_sketchix_config")).json()
     assert "manga" not in body["styles"]
-    assert body["ai_styles"] == ["character"]
+    assert body["ai_styles"] == []
     assert set(body["ai_styles"]) <= set(body["styles"])
 
 

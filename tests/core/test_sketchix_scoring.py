@@ -25,6 +25,19 @@ from core.domain.services.sketchix_scoring import (
 from core.utils.model_registry import ANIME_CLIP_MODEL_ID
 
 
+@pytest.fixture
+def character_calibrated_as_in_v1(monkeypatch):
+    """Ces tests exercent la MÉCANIQUE de la note (coût, statuts, cache,
+    routage) et ont été écrits quand `character` était calibré. Depuis la
+    Mesure 3 (2026-09-18), aucun style ne l'est en prod ; on rend ici
+    l'échelle photo v1 au style `character` pour que la mécanique reste
+    couverte sans prétendre que la calibration est valide. Les tests de
+    politique (config, consumer) posent leurs bornes eux-mêmes."""
+    from core.domain.services import sketchix_scoring as sx
+
+    monkeypatch.setitem(sx.BOUNDS, "character", sx._CHARACTER_BOUNDS)
+
+
 def test_cosine_of_identical_vectors_is_one():
     assert cosine([1.0, 2.0, 3.0], [1.0, 2.0, 3.0]) == pytest.approx(1.0)
 
@@ -110,7 +123,7 @@ def test_reference_vector_is_encoded_when_missing_from_store():
     engine.get_image_embedding.assert_not_called()
 
 
-def test_score_drawing_maps_cosine_and_finds_rank():
+def test_score_drawing_maps_cosine_and_finds_rank(character_calibrated_as_in_v1):
     top = [{"id": "Character:7"}, {"id": "Character:42"}, {"id": "Character:9"}]
     svc, *_ = _service(top=top, drawing_vec=(1.0, 0.0))
     res = svc.score_drawing("character", b"png", [1.0, 0.0], "42")
@@ -120,20 +133,22 @@ def test_score_drawing_maps_cosine_and_finds_rank():
     assert res.recognized_rank == 2
 
 
-def test_score_drawing_rank_is_none_when_target_absent():
+def test_score_drawing_rank_is_none_when_target_absent(character_calibrated_as_in_v1):
     svc, *_ = _service(top=[{"id": "Character:7"}], drawing_vec=(1.0, 0.0))
     assert (
         svc.score_drawing("character", b"png", [1.0, 0.0], "42").recognized_rank is None
     )
 
 
-def test_score_drawing_refuses_an_empty_embedding():
+def test_score_drawing_refuses_an_empty_embedding(character_calibrated_as_in_v1):
     svc, *_ = _service(drawing_vec=())
     with pytest.raises(InferenceError):
         svc.score_drawing("character", b"png", [1.0, 0.0], "42")
 
 
-def test_score_drawing_survives_a_broken_neighbour_search():
+def test_score_drawing_survives_a_broken_neighbour_search(
+    character_calibrated_as_in_v1,
+):
     """Le rang est un bonus d'explicabilité : sa panne ne doit pas coûter la note."""
     svc, _, store, _ = _service(drawing_vec=(1.0, 0.0))
     store.search_by_vector.side_effect = RuntimeError("pgvector down")
@@ -144,10 +159,17 @@ def test_score_drawing_survives_a_broken_neighbour_search():
 # --- v2 : un style = une cible (encodeur, collection, media_type) et des bornes
 
 
-def test_floor_and_ceil_alias_the_character_bounds():
-    """Les constantes v1 restent des alias : la calibration mesurée du style
-    `character` ne doit pas diverger en silence de `BOUNDS`."""
-    assert BOUNDS["character"] == (FLOOR, CEIL)
+def test_floor_and_ceil_alias_the_photo_scale_but_open_nothing():
+    """Les constantes v1 restent des alias de l'échelle mesurée sur des PHOTOS
+    (point de départ si le canvas gagne de la couleur), mais `BOUNDS` ne
+    les expose plus : Mesure 3 du 2026-09-18 — sur du trait noir, seul encre
+    du canvas, CCIP ne sépare pas le bon personnage d'un autre ni d'un
+    gribouillis (0,46-0,61 contre 0,57 et 0,55). Un pourcentage qui ne
+    mesure rien ne se facture pas."""
+    from core.domain.services.sketchix_scoring import _CHARACTER_BOUNDS
+
+    assert _CHARACTER_BOUNDS == (FLOOR, CEIL)
+    assert BOUNDS["character"] is None
 
 
 def test_targets_cover_every_style_with_the_expected_encoder():
@@ -164,19 +186,21 @@ def test_targets_cover_every_style_with_the_expected_encoder():
 
 
 def test_is_calibrated_follows_bounds():
-    assert is_calibrated("character") is True
+    assert is_calibrated("character") is False
     assert is_calibrated("poster") is False
     assert is_calibrated("manga") is False
     assert is_calibrated("inconnu") is False
 
 
 def test_calibrated_styles_lists_only_measured_styles():
-    assert calibrated_styles() == ["character"]
+    # Aucun style ne l'est depuis la Mesure 3 (2026-09-18) : le jeu est en
+    # mode vote pour tous, jusqu'à un canvas en couleur remesuré.
+    assert calibrated_styles() == []
 
 
 def test_calibrated_styles_reflects_bounds_at_call_time(monkeypatch):
     monkeypatch.setitem(BOUNDS, "poster", (0.2, 0.7))
-    assert calibrated_styles() == ["character", "poster"]
+    assert calibrated_styles() == ["poster"]
 
 
 def test_poster_reference_comes_from_the_clip_store_without_gpu():
@@ -263,7 +287,9 @@ def test_manga_drawing_never_searches_neighbours(monkeypatch):
     assert res.score == 100 and res.recognized_rank is None
 
 
-def test_score_drawing_uses_the_bounds_of_the_style(monkeypatch):
+def test_score_drawing_uses_the_bounds_of_the_style(
+    monkeypatch, character_calibrated_as_in_v1
+):
     """Les bornes CCIP ne valent rien pour CLIP : chaque style lit les siennes."""
     monkeypatch.setitem(BOUNDS, "poster", (0.0, 0.5))
     svc, *_ = _service(drawing_vec=(1.0, 1.0))

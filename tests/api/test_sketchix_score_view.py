@@ -24,6 +24,19 @@ def _png(size=(64, 64)) -> str:
     return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
 
 
+@pytest.fixture(autouse=True)
+def _character_calibrated_as_in_v1(monkeypatch):
+    """Ces tests exercent la MÉCANIQUE de la note (coût, statuts, cache,
+    routage) et ont été écrits quand `character` était calibré. Depuis la
+    Mesure 3 (2026-09-18), aucun style ne l'est en prod ; on rend ici
+    l'échelle photo v1 au style `character` pour que la mécanique reste
+    couverte sans prétendre que la calibration est valide. Les tests de
+    politique (config, consumer) posent leurs bornes eux-mêmes."""
+    from core.domain.services import sketchix_scoring as sx
+
+    monkeypatch.setitem(sx.BOUNDS, "character", sx._CHARACTER_BOUNDS)
+
+
 @pytest.fixture
 def player(db):
     client = APIClient()

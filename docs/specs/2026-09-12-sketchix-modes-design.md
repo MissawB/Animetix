@@ -308,6 +308,51 @@ d'aucune calibration. Calibrer `manga` reste une tâche future, dès qu'une
 case réelle (ingérée via `animetix-build-sketchix-subjects`) est disponible
 pour servir de référence.
 
+### Character — Mesure 3, proxies de trait (2026-09-18)
+
+**Résultat : `BOUNDS["character"]` passe à `None`.** Aucun style n'est plus
+calibré ; le jeu est en mode vote pour tous, la vue de score refuse en 409
+avant tout coût, le lobby grise « IA » et l'explique.
+
+Le canvas du jeu ne dessine qu'en noir (`INK = '#000000'`, `sketchEngine.ts`).
+Les proxies (`scripts/sketchix_proxies.py`, référence Tanjirou Kamado,
+AniList `b126071`) imitent donc du trait noir sur blanc, puis, pour savoir ce
+qu'apporterait la couleur, des aplats. Encodeur CCIP local, cosinus contre la
+photo de référence :
+
+| Paire (↔ référence Tanjirou) | cosinus CCIP |
+| --- | --- |
+| canvas blanc | 0,314 |
+| gribouillis aléatoire | 0,552 |
+| 5 autres personnages (photos) | −0,03 → 0,26 |
+| trait propre du BON personnage (`clean`) | 0,614 |
+| trait épais simplifié (`rough`) | 0,459 |
+| trait tremblé (`shaky`) | 0,598 |
+| silhouette seule (`blob`) | 0,586 |
+| **trait propre d'un AUTRE personnage (Naruto)** | **0,572** |
+| aplats colorés du bon personnage (`poster`) | 0,632 |
+| aplats + contours du bon personnage (`cartoon`) | **0,926** |
+| aplats colorés de Naruto | 0,472 |
+| aplats + contours de Naruto | 0,347 |
+
+Avec les bornes v1 (0,55 ; 0,86), le meilleur trait du bon personnage valait
+**19 %** et le trait d'un autre personnage **6 %** : un écart de 13 points
+entre « le bon » et « le mauvais », dans la zone du gribouillis (27 %). CCIP
+ne lit pas l'identité dans du trait noir — il lit la couleur des cheveux, des
+yeux, du vêtement. Contre-épreuve avec une ancre elle-même en trait (contours
+de Tanjirou comme référence) : le gribouillis monte à 0,837 et les traits des
+autres personnages à 0,63-0,77, au niveau du bon (0,70-0,96) — le trait noir
+est un « style » pour CCIP, pas une identité.
+
+Ce qui rouvrirait la note pour `character` : **de la couleur sur le canvas**.
+Avec des aplats, le bon personnage est à 0,93 et le mauvais à 0,35 — un écart
+qui se facture. C'est une évolution du jeu (palette dans `SketchCanvas`), à
+remesurer ensuite sur de vrais exports, pas sur des proxies.
+
+**Décision** : un pourcentage qui ne mesure rien ne se facture pas (6 Bx par
+dessin). L'échelle v1 reste lisible sous `_CHARACTER_BOUNDS` / `FLOOR` /
+`CEIL` comme point de départ pour ce jour-là.
+
 ## 10. Tests
 
 Backend : `normalize_settings` (3 réglages), `voting` (entrée, fin
