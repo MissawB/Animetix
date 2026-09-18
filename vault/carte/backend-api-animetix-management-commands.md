@@ -2,7 +2,7 @@
 
 # backend/api/animetix/management/commands
 
-Couche **backend** - 25 fichiers, 2920 lignes.
+Couche **backend** - 26 fichiers, 2961 lignes.
 
 ## Fichiers
 
@@ -18,6 +18,7 @@ Couche **backend** - 25 fichiers, 2920 lignes.
 - `backend/api/animetix/management/commands/generate_offline_db.py` (140 l.)
 - `backend/api/animetix/management/commands/generate_world_map.py` (67 l.)
 - `backend/api/animetix/management/commands/index_voice_datasets.py` (139 l.)
+- `backend/api/animetix/management/commands/ping_graph.py` (41 l.)
 - `backend/api/animetix/management/commands/precompute_vsbattle_sheets.py` (154 l.)
 - `backend/api/animetix/management/commands/reconcile_db.py` (145 l.)
 - `backend/api/animetix/management/commands/restore_brain_service.py` (29 l.)
