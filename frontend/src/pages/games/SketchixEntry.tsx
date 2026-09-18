@@ -199,15 +199,16 @@ const SketchixEntry: React.FC = () => {
         <p className="relative mt-3 max-w-2xl text-sm font-bold uppercase tracking-widest text-surface-muted">
           {t(
             'games.sketchix.entry.subtitle',
-            'Un personnage, un chrono, un crayon : l’IA note la ressemblance',
+            'Un sujet, un chrono, des encres : les joueurs votent pour le meilleur dessin',
           )}
         </p>
-        {/* Bornes FLOOR/CEIL mesurées sur des proxies, pas sur de vrais
-            croquis (spec §4.3) : on le dit plutôt que de le cacher. */}
+        {/* Depuis le 2026-09-18 aucun style n'a de note IA calibrée (Mesure 3,
+            spec v2 §9) : le jeu se joue au vote, et on le dit plutôt que de
+            promettre une note qui n'existe pas. */}
         <p className="relative mt-2 text-[11px] italic text-warning-ink">
           {t(
             'games.sketchix.entry.beta_note',
-            "Bêta : la note de l'IA est en cours de calibration, elle peut surprendre.",
+            'Bêta : on joue au vote entre amis ; la note IA arrivera une fois calibrée sur de vrais dessins.',
           )}
         </p>
         <span className="relative mt-8 block h-px bg-surface-text/10" aria-hidden />

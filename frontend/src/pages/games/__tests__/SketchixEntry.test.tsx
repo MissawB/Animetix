@@ -46,7 +46,12 @@ describe('SketchixEntry', () => {
     expect(screen.getByRole('group', { name: 'Mode' })).toBeInTheDocument();
     expect(screen.getByRole('group', { name: 'Style' })).toBeInTheDocument();
     expect(screen.getByRole('group', { name: 'Hardcore' })).toBeInTheDocument();
-    expect(screen.getByText(/bêta/i)).toBeInTheDocument();
+    // La note Bêta et le sous-titre ne promettent plus une note IA qui n'est
+    // ouverte pour aucun style depuis le 2026-09-18 : ils disent le vote, et
+    // que la note IA arrive quand la calibration sera faite.
+    expect(screen.getByText(/bêta/i)).toHaveTextContent(/vote/i);
+    expect(screen.getByText(/bêta/i)).not.toHaveTextContent(/peut surprendre/i);
+    expect(screen.queryByText(/l’IA note la ressemblance/i)).toBeNull();
     expect(ai()).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('button', { name: /^Personnage/i })).toHaveAttribute(
       'aria-pressed',

@@ -1033,7 +1033,7 @@
       },
       "entry": {
         "badge": "Sketchix · Draw, the AI judges",
-        "beta_note": "Beta: the AI score is still being calibrated and may surprise you.",
+        "beta_note": "Beta: play by vote with friends; the AI score comes once calibrated on real drawings.",
         "code_aria": "Room code",
         "code_placeholder": "CODE…",
         "create_button": "Create the room",
@@ -1067,7 +1067,7 @@
         "style_manga_sub": "A manga panel, with a hint",
         "style_poster": "Poster",
         "style_poster_sub": "An anime cover",
-        "subtitle": "A character, a timer, a pencil: the AI scores the likeness",
+        "subtitle": "A subject, a timer, some inks: players vote for the best drawing",
         "uncalibrated": "The AI score isn't calibrated for this style yet — free mode available."
       },
       "errors": {

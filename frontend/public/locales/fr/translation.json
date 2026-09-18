@@ -1033,7 +1033,7 @@
       },
       "entry": {
         "badge": "Sketchix · Dessine, l’IA juge",
-        "beta_note": "Bêta : la note de l'IA est en cours de calibration, elle peut surprendre.",
+        "beta_note": "Bêta : on joue au vote entre amis ; la note IA arrivera une fois calibrée sur de vrais dessins.",
         "code_aria": "Code du salon",
         "code_placeholder": "CODE…",
         "create_button": "Créer le salon",
@@ -1067,7 +1067,7 @@
         "style_manga_sub": "Une case de manga, avec un indice",
         "style_poster": "Affiche",
         "style_poster_sub": "Une jaquette d'anime",
-        "subtitle": "Un personnage, un chrono, un crayon : l’IA note la ressemblance",
+        "subtitle": "Un sujet, un chrono, des encres : les joueurs votent pour le meilleur dessin",
         "uncalibrated": "La note IA n'est pas encore calibrée pour ce style — mode gratuit disponible."
       },
       "errors": {
