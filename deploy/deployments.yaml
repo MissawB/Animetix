@@ -121,7 +121,14 @@ gcp_services:
         # partitionnement enchaine un appel LLM par communaute. Mesure du
         # 2026-08-11. L'OOM lui-meme reste a corriger.
         max_retries: 0
-        schedule: "0 5 * * *"
+        # PAUSE le 2026-09-18 (trigger PAUSED a la main, comme l'ingestion) :
+        # depuis que la carte du monde en est sortie (13-09), aucune de ses
+        # etapes n'a de produit qu'un utilisateur voit -- deux ecrivent des
+        # JSON sur le disque ephemere du job, les autres rien de durable -- et
+        # le benchmark + RAGAS reveillaient le L4 ~50 min par passage (88
+        # /generate le lundi 14). Executable a la demande :
+        # gcloud run jobs execute animetix-maintenance-mlops --region=europe-west9
+        schedule: "" # PAUSED -- was "0 5 * * 1" (weekly)
         memory: "4Gi"
         cpu: "2"
       - name: "animetix-health-monitoring"
