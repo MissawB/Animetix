@@ -172,6 +172,19 @@ gcp_services:
         memory: "4Gi"
         cpu: "2"
         timeout: "3600s"
+      - name: "animetix-graph-keepalive"
+        # Battement de coeur vers Aura Free : une requete `RETURN 1` toutes les
+        # 48 h. Constate le 2026-09-17 : sans requete depuis 3 jours, l'instance
+        # se met en pause (DNS muet, graphe mort en silence, sync_graph en
+        # erreur) ; supprimee apres 30 jours de pause. 24 h de marge, ~1 min de
+        # CPU tous les deux jours, zero GPU. Une base injoignable = execution
+        # en echec, visible dans Cloud Run.
+        args: "backend/api/manage.py,ping_graph"
+        schedule: "0 3 */2 * *"
+        max_retries: 1
+        memory: "1Gi"
+        cpu: "1"
+        timeout: "300s"
       - name: "animetix-build-character-index"
         # One-shot backfill of character_ccip_space (~35k portraits). CCIP runs
         # on the Brain (BRAIN_API_URL is injected); reads Character items and
