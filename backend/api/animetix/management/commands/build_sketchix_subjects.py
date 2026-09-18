@@ -44,13 +44,23 @@ def normalise(s: str) -> str:
 
 def match_series(slug: str, catalog_titles: Dict[str, dict]) -> Optional[dict]:
     """Le titre du catalogue le plus proche du slug, si la ressemblance dépasse
-    le seuil — sinon la série n'a pas de rang connu et doit être ignorée."""
+    le seuil — sinon la série n'a pas de rang connu et doit être ignorée.
+
+    Compare aux TROIS titres d'une fiche (romaji, anglais, natif). Mesuré le
+    2026-09-18 sur les 48 séries MangaZero : les slugs sont en anglais et le
+    catalogue en romaji, 21 séries restaient sans rang — « attack-on-titan »
+    ratait « Shingeki no Kyojin », « one-piece » tombait sur « ONE PIECE
+    episode A » (0,64), « fullmetal-alchemist » sur « Full Metal Panic! ».
+    """
     wanted = normalise(slug.replace("-", " "))
     best, best_ratio = None, 0.0
     for title, item in catalog_titles.items():
-        ratio = difflib.SequenceMatcher(None, wanted, normalise(title)).ratio()
-        if ratio > best_ratio:
-            best, best_ratio = item, ratio
+        for candidate in (title, item.get("title_english"), item.get("title_native")):
+            if not candidate:
+                continue
+            ratio = difflib.SequenceMatcher(None, wanted, normalise(candidate)).ratio()
+            if ratio > best_ratio:
+                best, best_ratio = item, ratio
     return best if best_ratio >= MATCH_THRESHOLD else None
 
 

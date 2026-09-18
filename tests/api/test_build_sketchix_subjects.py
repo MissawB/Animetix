@@ -54,6 +54,32 @@ def test_match_series_uses_normalised_similarity():
     assert cmd.match_series("20th-century-boys", titles) is None
 
 
+def test_match_series_reads_the_english_and_native_titles_too():
+    """Mesure du 2026-09-18 sur les 48 series MangaZero : les slugs sont en
+    anglais, le catalogue en romaji, et 21 series restaient sans rang --
+    « attack-on-titan » ratait « Shingeki no Kyojin », « one-piece » tombait
+    sur « ONE PIECE episode A » (0,64), « fullmetal-alchemist » sur « Full
+    Metal Panic! » (0,69). Le catalogue porte pourtant `title_english`."""
+    titles = {
+        "Shingeki no Kyojin": {
+            "id": 1,
+            "title": "Shingeki no Kyojin",
+            "title_english": "Attack on Titan",
+        },
+        "ONE PIECE episode A": {"id": 9, "title": "ONE PIECE episode A"},
+        "ONE PIECE": {"id": 13, "title": "ONE PIECE", "title_english": "One Piece"},
+        "Full Metal Panic!": {"id": 4, "title": "Full Metal Panic!"},
+        "Hagane no Renkinjutsushi": {
+            "id": 5,
+            "title": "Hagane no Renkinjutsushi",
+            "title_english": "Fullmetal Alchemist",
+        },
+    }
+    assert cmd.match_series("attack-on-titan", titles)["id"] == 1
+    assert cmd.match_series("one-piece", titles)["id"] == 13
+    assert cmd.match_series("fullmetal-alchemist", titles)["id"] == 5
+
+
 def test_crop_frame_bounds_to_768():
     img = Image.new("RGB", (2000, 3000), "white")
     out = cmd.crop_frame(img, [100, 100, 1900, 2900])

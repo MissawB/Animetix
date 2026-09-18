@@ -198,3 +198,4 @@ backend/api/animetix/static/animetix/data/
 # Notes operationnelles : acces, montants GCP, incidents, failles mesurees.
 # Le depot est public, ce dossier ne doit jamais y entrer.
 vault/ops/
+data/mangazero/
