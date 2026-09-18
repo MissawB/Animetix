@@ -176,6 +176,43 @@ def test_generate_timeout_is_configurable_from_the_environment(monkeypatch):
     assert req.call_args.kwargs["timeout"] == 45.0
 
 
+def test_data_routes_wait_for_gpu_work_by_default(adapter, monkeypatch):
+    """Mesure du 2026-09-18 sur la prod (manche Sketchix IA, compte de test) :
+    le brain a repondu 200 en 10,1 s sur /vision/character/embedding -- la
+    premiere passe CCIP charge le modele -- et le client a abandonne a 5,05 s,
+    le delai par defaut de httpx faute de `timeout`. 503 « L'IA est
+    indisponible » pour un travail GPU pourtant fait. Toute route de donnees
+    (vision, embeddings, audio) attend a la mesure du GPU, reglable sans
+    redeployer."""
+    monkeypatch.delenv("BRAIN_REQUEST_TIMEOUT_S", raising=False)
+    with patch("adapters.inference.brain_api_adapter.safe_http_request") as req:
+        req.return_value = MagicMock(json=MagicMock(return_value={"embedding": [0.1]}))
+        adapter.get_character_embedding(b"png")
+    assert req.call_args.kwargs["timeout"] >= 30
+
+
+def test_data_route_timeout_is_configurable_from_the_environment(monkeypatch):
+    monkeypatch.setenv("BRAIN_REQUEST_TIMEOUT_S", "42")
+    a = BrainAPIAdapter(api_url="http://brain:5000", api_key="k")
+    with patch("adapters.inference.brain_api_adapter.safe_http_request") as req:
+        req.return_value = MagicMock(json=MagicMock(return_value={"embedding": [0.1]}))
+        a.get_character_embedding(b"png")
+    assert req.call_args.kwargs["timeout"] == 42.0
+
+
+def test_moderation_keeps_a_short_timeout_so_chat_stays_fail_open(adapter, monkeypatch):
+    """La moderation est sur le chemin d'une conversation : un brain froid
+    (3 min) ne doit pas bloquer l'utilisateur 60 s. Elle garde son delai
+    court et son fail-open, independamment des routes de donnees."""
+    monkeypatch.delenv("BRAIN_MODERATION_TIMEOUT_S", raising=False)
+    with patch("adapters.inference.brain_api_adapter.safe_http_request") as req:
+        req.return_value = MagicMock(
+            json=MagicMock(return_value={"moderation": {"flagged": False}})
+        )
+        adapter.moderate_content("bonjour", ["hate"])
+    assert req.call_args.kwargs["timeout"] <= 10
+
+
 # --- stream_generate ---------------------------------------------------------
 
 

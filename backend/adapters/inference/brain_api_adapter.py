@@ -51,6 +51,15 @@ class BrainAPIAdapter(
         # out » à 5,05 s) — seize générations payées sur le L4 pour zéro
         # résumé. Réglable sans redéployer.
         self.generate_timeout = float(os.getenv("BRAIN_GENERATE_TIMEOUT_S", "180"))
+        # Délai des routes de DONNÉES (vision, embeddings, audio) : du travail
+        # GPU, secondes à dizaines de secondes. Mesuré le 2026-09-18 en prod
+        # (manche Sketchix IA) : /vision/character/embedding a répondu 200 en
+        # 10,1 s — la première passe CCIP charge le modèle — et le client
+        # avait abandonné à 5 s : 503 « L'IA est indisponible » pour un travail
+        # pourtant fait. La modération garde son délai court : elle est sur le
+        # chemin d'une conversation et doit rester fail-open sur un brain froid.
+        self.request_timeout = float(os.getenv("BRAIN_REQUEST_TIMEOUT_S", "60"))
+        self.moderation_timeout = float(os.getenv("BRAIN_MODERATION_TIMEOUT_S", "5"))
         # Revue 1 (2026-08-26) : le repli d'environnement visait BRAIN_API_URL.
         # Le conteneur passe déjà api_url=os.getenv("LLM_API_URL", "") -- une
         # chaîne VIDE si la variable manque -- donc ce repli composait
@@ -136,9 +145,11 @@ class BrainAPIAdapter(
         # toujours avec `self.vision_api_url` : sa présence identifie donc une
         # route vision, qui doit porter la clé du brain. La clé suit la
         # destination, sinon le service d'en face rejette en 401.
-        # `timeout` n'est transmis que s'il est donné : les autres routes
-        # (embeddings, modération, vision) gardent le délai par défaut.
-        extra: Dict[str, Any] = {} if timeout is None else {"timeout": timeout}
+        # Sans `timeout` explicite : le délai des routes de données, jamais
+        # les 5 s par défaut de httpx (voir `request_timeout`).
+        extra: Dict[str, Any] = {
+            "timeout": self.request_timeout if timeout is None else timeout
+        }
         try:
             response = safe_http_request(
                 "POST",
@@ -318,7 +329,13 @@ class BrainAPIAdapter(
             # fortuitement une clé `moderation` — page de proxy, réponse
             # dégradée d'une passerelle — était servi comme un verdict. Or un
             # verdict de modération décide si on bloque un utilisateur.
-            return self._post("/moderate", body, "moderation", what="Moderation")
+            return self._post(
+                "/moderate",
+                body,
+                "moderation",
+                what="Moderation",
+                timeout=self.moderation_timeout,
+            )
         except Exception:
             # `_post` a déjà journalisé. Le repli sur l'implémentation de base
             # est délibéré et inchangé : une modération indisponible ne doit pas
