@@ -49,6 +49,17 @@ numba
 numpy
 peft
 sentence-transformers
+# L'encodeur de texte du lecteur ET de l'ecrivain, jinaai/jina-embeddings-v3
+# (code distant), importe einops. Absent d'ici, la premiere execution reelle
+# de build_text_index en prod (2026-09-18, execution 2qq4m) est morte a
+# l'ImportError -- et une recherche textuelle par le web aurait fait de meme.
+# Garde : tests/deploy/test_web_image_can_load_the_text_encoder.py
+einops
+# Le conteneur d'inference construit LocalTextAdapter et CompactReasoningAdapter
+# avec use_4bit=True (containers/inference.py:109,163) ; ils ne servent pas
+# hors hote (local_inference_enabled), mais l'import doit se resoudre. Le lock
+# portait la ligne a la main depuis que la declaration avait quitte ce fichier.
+bitsandbytes
 torch
 transformers
 trl
