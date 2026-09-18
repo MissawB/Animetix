@@ -16,6 +16,7 @@ from adapters.inference.result_policy import (
     is_empty,
 )
 from core.domain.entities.ai_schemas import TokenLogProb
+from core.domain.entities.exceptions import EngineWarmingUpError
 from core.domain.exceptions import InferenceError
 from core.ports.inference_port import InferenceNotImplementedError, InferencePort
 
@@ -28,6 +29,8 @@ class Outcome(NamedTuple):
     ok: bool
     value: Any = None
     error: str = ""
+    # Le moteur chargeait encore : pas une panne, la vue dit « réessayez ».
+    warming_up: bool = False
 
 
 class FallbackInferenceAdapter(
@@ -371,6 +374,13 @@ class FallbackInferenceAdapter(
                 e,
             )
             return Outcome(False, error=str(e))
+        except EngineWarmingUpError as e:
+            # Le moteur charge : pas une panne à reporter, et l'issue garde
+            # son type pour que la vue dise « réessayez ».
+            logger.warning(
+                "⏳ [Fallback] %s.%s : %s", adapter.__class__.__name__, method_name, e
+            )
+            return Outcome(False, error=str(e), warming_up=True)
         except Exception as e:  # noqa: BLE001 - on reporte puis on passe au suivant
             self._report_failure(
                 adapter, method_name, f"CRASH: {e}", time.time() - start_time
@@ -420,6 +430,7 @@ class FallbackInferenceAdapter(
         adapters, _degraded = self._route(method_name)
         empty_is_failure = method_name in EMPTY_IS_FAILURE
         last_error = ""
+        warming_up = False
         for adapter in adapters:
             outcome = self._attempt(
                 adapter,
@@ -441,8 +452,9 @@ class FallbackInferenceAdapter(
                 return outcome
             if outcome.error:
                 last_error = outcome.error
+            warming_up = warming_up or outcome.warming_up
 
-        return Outcome(False, error=last_error)
+        return Outcome(False, error=last_error, warming_up=warming_up)
 
     def _fallback_call(
         self,
@@ -467,6 +479,8 @@ class FallbackInferenceAdapter(
         if outcome.ok:
             return outcome.value
 
+        if outcome.warming_up:
+            raise EngineWarmingUpError(outcome.error or method_name)
         if method_name in EMPTY_IS_FAILURE:
             hint = FAILURE_HINT.get(method_name)
             raise InferenceError(

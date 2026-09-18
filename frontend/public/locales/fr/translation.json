@@ -2341,7 +2341,9 @@
       "translator_desc": "Traduire la planche",
       "translator_title": "Auto-Translator",
       "unavailable_hint": "Aucun moteur d'inférence configuré ne sert ce laboratoire.",
-      "unavailable_title": "Atelier des planches — indisponible"
+      "unavailable_title": "Atelier des planches — indisponible",
+      "warming_up": "Le moteur se réveille et charge son modèle. Réessayez dans quelques minutes.",
+      "no_bubbles": "Aucune bulle reconnue sur cette planche : rien à nettoyer, rien débité."
     },
     "manga_voice": {
       "casting_desc": "Choisissez une voix de la BDD ou chargez votre propre extrait.",
@@ -3787,7 +3789,7 @@
     },
     "/lab/": {
       "title": "Les labs, les ateliers d’IA — Animetix",
-      "description": "Une trentaine d’ateliers d’IA à essayer dans le navigateur : moteurs de recherche à regarder fonctionner, image et son à transformer, ce que le site comprend de vous."
+      "description": "Une trentaine d’ateliers d’IA à essayer dans le navigateur : des moteurs de recherche à regarder fonctionner, de l’image et du son à transformer."
     },
     "/research/papers/": {
       "title": "Les publications derrière le moteur — Animetix",

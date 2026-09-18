@@ -13,7 +13,10 @@ from ...containers import Container  # noqa: E402
 
 logger = get_logger("animetix." + __name__)
 
-from core.domain.entities.exceptions import InfrastructureError  # noqa: E402
+from core.domain.entities.exceptions import (  # noqa: E402
+    EngineWarmingUpError,
+    InfrastructureError,
+)
 from core.domain.services.berrix_economy import FEATURE_BX_COSTS  # noqa: E402
 
 from animetix.api.billing import deduct_berrix, ensure_berrix  # noqa: E402
@@ -87,6 +90,20 @@ class DepthEstimationView(APIView):
             # L'encodage reste DANS le `try` : c'est du travail, pas de la
             # facturation. Une forme inattendue doit lever ici, avant le débit.
             encoded = base64.b64encode(depth_map).decode("utf-8")
+        except EngineWarmingUpError as exc:
+            # Le moteur existe et charge encore son modèle (mesuré : FLUX,
+            # ~12 min au premier appel). Dire « indisponible » serait faux.
+            logger.warning("Moteur en cours de chargement : %s", exc)
+            return Response(
+                {
+                    "error": "warming_up",
+                    "message": (
+                        "Le moteur se réveille et charge son modèle. "
+                        "Réessayez dans quelques minutes."
+                    ),
+                },
+                status=503,
+            )
         except InfrastructureError:
             # Dépendance absente ou endormie, pas un bug applicatif : la page
             # doit pouvoir distinguer les deux (cf. `MangaCleanLabView`).

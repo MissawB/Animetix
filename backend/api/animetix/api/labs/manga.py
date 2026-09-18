@@ -17,7 +17,10 @@ from ...containers import Container  # noqa: E402
 
 logger = get_logger("animetix." + __name__)
 
-from core.domain.entities.exceptions import InfrastructureError  # noqa: E402
+from core.domain.entities.exceptions import (  # noqa: E402
+    EngineWarmingUpError,
+    InfrastructureError,
+)
 from core.domain.services.berrix_economy import FEATURE_BX_COSTS  # noqa: E402
 
 from animetix.api.billing import (  # noqa: E402
@@ -198,11 +201,11 @@ class MangaCleanLabView(APIView):
     @inject
     def __init__(
         self,
-        inference_engine=Provide[Container.inference.inference_engine],
+        manga_flow_service=Provide[Container.core.manga_flow_service],
         **kwargs,
     ):
         super().__init__(**kwargs)
-        self.inference_engine = inference_engine
+        self.manga_flow_service = manga_flow_service
 
     def post(self, request):
         image_file = request.FILES.get("image")
@@ -219,12 +222,31 @@ class MangaCleanLabView(APIView):
 
         try:
             image_bytes = image_file.read()
-            # Un nettoyage simple équivaut à un inpainting avec une liste de bulles vide.
-            cleaned = self.inference_engine.inpaint_text_bubbles(image_bytes, [])
+            # OCR puis inpainting des boîtes reconnues (texte vide). Avant le
+            # 2026-09-18 : inpainting sur une liste VIDE, donc masque noir —
+            # rien d'effacé, l'image rendue en pire, 20 Bx prélevés (mesuré en
+            # prod). Aucune bulle reconnue = on le dit, on ne débite pas.
+            cleaned = self.manga_flow_service.clean_manga_page(image_bytes)
+            if cleaned is None:
+                return Response({"error": "no_bubbles_detected"}, status=422)
             # L'encodage se fait ENCORE dans le `try` : c'est du travail, pas
             # de la facturation -- une forme inattendue (ni bytes ni str) doit
             # lever ICI, avant tout débit, pas après (voir MangaTranslateLabView).
             b64_img = _to_raw_base64(cleaned)
+        except EngineWarmingUpError as exc:
+            # Le moteur existe et charge encore son modèle (mesuré : FLUX,
+            # ~12 min au premier appel). Dire « indisponible » serait faux.
+            logger.warning("Moteur en cours de chargement : %s", exc)
+            return Response(
+                {
+                    "error": "warming_up",
+                    "message": (
+                        "Le moteur se réveille et charge son modèle. "
+                        "Réessayez dans quelques minutes."
+                    ),
+                },
+                status=503,
+            )
         except InfrastructureError:
             # Même distinction que MangaTranslateLabView : dépendance absente,
             # pas un bug applicatif.
@@ -284,6 +306,20 @@ class MangaTranslateLabView(APIView):
             # défaut que le débit-avant-travail que cette branche corrige :
             # ne pas le réintroduire dans la fenêtre encodage/facturation.
             b64_img = _to_raw_base64(translated_result)
+        except EngineWarmingUpError as exc:
+            # Le moteur existe et charge encore son modèle (mesuré : FLUX,
+            # ~12 min au premier appel). Dire « indisponible » serait faux.
+            logger.warning("Moteur en cours de chargement : %s", exc)
+            return Response(
+                {
+                    "error": "warming_up",
+                    "message": (
+                        "Le moteur se réveille et charge son modèle. "
+                        "Réessayez dans quelques minutes."
+                    ),
+                },
+                status=503,
+            )
         except InfrastructureError:
             # La capacité `translate_manga_page` n'est servie que par le brain
             # GPU. Son absence n'est pas un bug de l'application : c'est une

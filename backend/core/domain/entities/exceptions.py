@@ -30,6 +30,20 @@ class InferenceTimeoutError(InferenceError):
     pass
 
 
+class EngineWarmingUpError(InferenceError):
+    """Le moteur existe et charge un modèle, mais n'a pas fini dans le délai.
+
+    Distinct de « aucun moteur » : le brain a répondu 503 `gpu_budget`
+    (« attente du GPU dépassée ») ou n'a pas répondu dans le délai des
+    capacités lourdes pendant qu'il chargeait. Mesuré en prod le
+    2026-09-18 : FLUX met ~12 min à lire ses 34 Go depuis gcsfuse au
+    premier appel ; « indisponible » était faux, « réessayez dans quelques
+    minutes » est vrai.
+    """
+
+    pass
+
+
 class QuotaExceededError(DomainError):
     """Raised when a user has reached their daily AI limit."""
 

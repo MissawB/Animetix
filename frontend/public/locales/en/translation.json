@@ -2341,7 +2341,9 @@
       "translator_desc": "Translate page",
       "translator_title": "Auto-Translator",
       "unavailable_hint": "No configured inference engine serves this lab.",
-      "unavailable_title": "Manga Workshop — unavailable"
+      "unavailable_title": "Manga Workshop — unavailable",
+      "warming_up": "The engine is waking up and loading its model. Try again in a few minutes.",
+      "no_bubbles": "No bubble recognised on this page: nothing to clean, nothing charged."
     },
     "manga_voice": {
       "casting_desc": "Choose a voice from the database or load your own clip.",
@@ -3787,7 +3789,7 @@
     },
     "/lab/": {
       "title": "The labs, the AI workshops — Animetix",
-      "description": "Around thirty AI workshops to try in the browser: research engines to watch at work, image and sound to transform, and what the site understands about you."
+      "description": "Around thirty AI workshops to try in the browser: research engines to watch at work, and images and sound to transform yourself."
     },
     "/research/papers/": {
       "title": "The papers the engine is built on — Animetix",

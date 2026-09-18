@@ -221,4 +221,29 @@ describe('apiClient — un corps FormData ne doit jamais partir en application/j
       .headers as Record<string, string>;
     expect(headers['Content-Type']).toBe('application/json');
   });
+  it('expose la clé technique du corps en `error.code`', async () => {
+    mockFetch({ ok: false, status: 503, json: async () => ({ error: 'warming_up' }) });
+
+    await expect(
+      apiClient('/api/v1/labs/manga-lab/clean/', { skipToast: true }),
+    ).rejects.toMatchObject({ status: 503, code: 'warming_up' });
+  });
+
+  it('émet `animetix:charged` après un appel facturé réussi, et seulement là', async () => {
+    // Le solde de la barre suit : 18 vues prélèvent des Bx, 4 pages seulement
+    // rafraîchissaient l'utilisateur (mesuré en prod le 2026-09-18).
+    const charged = vi.fn();
+    window.addEventListener('animetix:charged', charged);
+    try {
+      mockFetch({ ok: true, status: 200, json: async () => ({ status: 'success' }) });
+      await apiClient('/api/v1/labs/manga-lab/clean/', { method: 'POST' });
+      expect(charged).toHaveBeenCalledTimes(1);
+
+      await apiClient('/api/v1/labs/availability/'); // GET : ne facture pas
+      await apiClient('/api/v1/explore/', { method: 'POST' }); // hors des routes facturées
+      expect(charged).toHaveBeenCalledTimes(1);
+    } finally {
+      window.removeEventListener('animetix:charged', charged);
+    }
+  });
 });

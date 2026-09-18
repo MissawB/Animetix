@@ -27,6 +27,30 @@ logger = logging.getLogger("animetix.inference.brain")
 _identity_token = identity_token
 
 
+from core.domain.entities.exceptions import EngineWarmingUpError  # noqa: E402
+
+
+def _detail(response) -> str:
+    try:
+        body = response.json()
+    except Exception:  # noqa: BLE001
+        return response.text[:120]
+    detail = body.get("detail", body) if isinstance(body, dict) else body
+    return str(detail.get("message", detail) if isinstance(detail, dict) else detail)[
+        :160
+    ]
+
+
+def _is_gpu_wait(response) -> bool:
+    """503 dont le corps porte `gpu_budget` (brain_service.handle_brain_errors)."""
+    try:
+        body = response.json()
+    except Exception:  # noqa: BLE001
+        return False
+    detail = body.get("detail", body) if isinstance(body, dict) else None
+    return isinstance(detail, dict) and detail.get("error") == "gpu_budget"
+
+
 class BrainAPIAdapter(
     BrainAPICapabilitiesMixin, ReachabilityHealthCheckMixin, InferencePort
 ):
@@ -59,6 +83,13 @@ class BrainAPIAdapter(
         # pourtant fait. La modération garde son délai court : elle est sur le
         # chemin d'une conversation et doit rester fail-open sur un brain froid.
         self.request_timeout = float(os.getenv("BRAIN_REQUEST_TIMEOUT_S", "60"))
+        # Les capacités lourdes (image, vidéo, audio, 3D, manga) : le bail GPU
+        # du brain attend jusqu'à 300 s qu'un modèle se charge, et Cloud Run
+        # coupe la requête web à 300 s. À 60 s, le web abandonnait un
+        # inpainting que le brain a fini de servir (200 à 15:23:43 le
+        # 2026-09-18, personne ne l'a reçu) : « indisponible » pour un
+        # moteur qui travaillait. 240 s laisse la marge de la réponse.
+        self.heavy_timeout = float(os.getenv("BRAIN_HEAVY_TIMEOUT_S", "240"))
         self.moderation_timeout = float(os.getenv("BRAIN_MODERATION_TIMEOUT_S", "5"))
         # Revue 1 (2026-08-26) : le repli d'environnement visait BRAIN_API_URL.
         # Le conteneur passe déjà api_url=os.getenv("LLM_API_URL", "") -- une
@@ -161,9 +192,19 @@ class BrainAPIAdapter(
                 ),
                 **extra,
             )
+            if response.status_code == 503 and _is_gpu_wait(response):
+                # Le bail GPU du brain a attendu 300 s qu'un modèle se charge :
+                # le moteur existe et travaille. Ne pas le confondre avec une
+                # panne — la vue le dira en « réessayez dans quelques minutes ».
+                raise EngineWarmingUpError(
+                    f"{what}: le brain charge encore son modèle ({_detail(response)})"
+                )
             response.raise_for_status()
             data = response.json()
             return data if key is None else data[key]
+        except EngineWarmingUpError:
+            logger.warning(f"BrainAPI {what}: moteur en cours de chargement")
+            raise
         except Exception as e:
             logger.error(f"BrainAPI {what} failed: {e}")
             raise

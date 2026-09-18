@@ -96,8 +96,23 @@ const MangaLabPage: React.FC = () => {
     texteIndisponible: string,
   ): string | null => {
     if (!mutation.isError) return null;
-    const status = (mutation.error as (Error & { status?: number }) | null)?.status;
+    const err = mutation.error as (Error & { status?: number; code?: string }) | null;
+    const status = err?.status;
+    // Le moteur existe et charge encore son modèle (FLUX : ~12 min au premier
+    // appel, mesuré en prod) : ce n'est pas « indisponible ».
+    if (status === 503 && err?.code === 'warming_up') {
+      return t(
+        'labs.manga.warming_up',
+        'Le moteur se réveille et charge son modèle. Réessayez dans quelques minutes.',
+      );
+    }
     if (status === 503) return t(cleIndisponible, texteIndisponible);
+    if (status === 422 && err?.code === 'no_bubbles_detected') {
+      return t(
+        'labs.manga.no_bubbles',
+        'Aucune bulle reconnue sur cette planche : rien à nettoyer, rien débité.',
+      );
+    }
     if (status === 402) {
       return t('labs.manga.insufficient_balance', 'Solde Berrix insuffisant pour cette opération.');
     }

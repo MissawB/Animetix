@@ -95,6 +95,8 @@ export const useAuthStore = create<AuthState>((set) => {
     user: null,
     isAuthenticated: false,
     isLoading: true,
+    // Après tout appel facturé réussi (`apiClient` émet `animetix:charged`),
+    // le solde de la barre suit. Branché une fois, au premier `checkAuth`.
     refetchUser: async () => {
       try {
         const user = await authService.getAuthUser();
@@ -106,6 +108,9 @@ export const useAuthStore = create<AuthState>((set) => {
     checkAuth: async () => {
       if (authListenerInitialized) return;
       authListenerInitialized = true;
+      window.addEventListener('animetix:charged', () => {
+        void useAuthStore.getState().refetchUser();
+      });
 
       // `auth` est null quand la config Firebase manque au build (voir
       // utils/firebase). Sans ce garde, onAuthStateChanged(null) throw et

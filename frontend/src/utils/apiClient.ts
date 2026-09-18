@@ -2,6 +2,12 @@ import { useToastStore } from '../store/toastStore';
 import { usePersonalizationStore } from '../store/personalizationStore';
 import { auth } from './firebase';
 
+/** Les routes qui prélèvent des Berrix (`deduct_berrix` côté serveur) : les
+ *  labs, les jeux à IA, le lecteur, le compagnon, la forge. Un préfixe suffit —
+ *  un rafraîchissement de trop coûte un GET, un de moins laisse un faux solde. */
+const CHARGED_ROUTE =
+  /\/api\/v1\/(labs|singularity-lab|cognition|manga|companion|forge|game\/(vsbattle|sketchix|world-boss)|multiverse)\//;
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const apiClient = async <T = any>(
   url: string,
@@ -90,10 +96,17 @@ export const apiClient = async <T = any>(
       // (ex. ne pas retenter les 4xx dans React Query).
       const error = new Error(errorMessage) as Error & {
         status?: number;
+        code?: string;
         state?: string;
         retryAfter?: number;
       };
       error.status = response.status;
+      // La clé technique du corps (`cleaning_unavailable`, `warming_up`,
+      // `no_bubbles_detected`…) : un même 503 peut vouloir dire « aucun
+      // moteur » ou « le moteur charge encore », et l'écran doit le dire.
+      if (typeof errorData?.error === 'string') {
+        error.code = errorData.error;
+      }
       // 503 {state} : le serveur manga dort, démarre, ou est en panne. Même
       // précédent que `maintenance` ci-dessus — un champ métier du corps,
       // remonté tel quel pour que l'appelant décide quoi en faire.
@@ -120,6 +133,15 @@ export const apiClient = async <T = any>(
     const visualConfig = data?.meta?.visual_config;
     if (visualConfig) {
       usePersonalizationStore.getState().updateConfig(visualConfig);
+    }
+
+    // Un appel facturé a réussi : le solde de la barre doit suivre. Dix-huit
+    // vues prélèvent des Bx côté serveur et quatre pages seulement
+    // rafraîchissaient l'utilisateur (mesuré en prod le 2026-09-18 : 20 Bx
+    // partis, la barre inchangée). Le store d'auth écoute cet événement — pas
+    // d'import ici, `authStore` importe déjà ce client.
+    if (CHARGED_ROUTE.test(url) && (fetchOptions.method ?? 'GET') !== 'GET') {
+      window.dispatchEvent(new CustomEvent('animetix:charged'));
     }
 
     return data;

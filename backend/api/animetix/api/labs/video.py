@@ -11,7 +11,7 @@ from ...containers import Container  # noqa: E402
 
 logger = get_logger("animetix." + __name__)
 
-from core.domain.exceptions import InferenceError  # noqa: E402
+from core.domain.exceptions import EngineWarmingUpError, InferenceError  # noqa: E402
 from core.domain.services.berrix_economy import FEATURE_BX_COSTS  # noqa: E402
 
 from animetix.api.billing import deduct_berrix, ensure_berrix  # noqa: E402
@@ -53,6 +53,20 @@ class VideoFateZeroLabView(APIView):
 
             result_url = self.studio_transform_service.transform_video_to_anime_sota(
                 video_bytes, studio_style
+            )
+        except EngineWarmingUpError as exc:
+            # Le moteur existe et charge encore son modèle (mesuré : FLUX,
+            # ~12 min au premier appel). Dire « indisponible » serait faux.
+            logger.warning("Moteur en cours de chargement : %s", exc)
+            return Response(
+                {
+                    "error": "warming_up",
+                    "message": (
+                        "Le moteur se réveille et charge son modèle. "
+                        "Réessayez dans quelques minutes."
+                    ),
+                },
+                status=503,
             )
         except InferenceError:
             logger.exception("Style transfer engine failed in VideoFateZeroLabView")

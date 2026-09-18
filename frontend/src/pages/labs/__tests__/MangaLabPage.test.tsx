@@ -31,9 +31,10 @@ const renderPage = () => {
 };
 
 /** L'erreur telle que `apiClient` la construit : un `Error` porteur d'un `status`. */
-const erreurHttp = (status: number) => {
-  const error = new Error('cleaning_unavailable') as Error & { status?: number };
+const erreurHttp = (status: number, code = 'cleaning_unavailable') => {
+  const error = new Error(code) as Error & { status?: number; code?: string };
   error.status = status;
+  error.code = code;
   return error;
 };
 
@@ -104,6 +105,30 @@ describe('MangaLabPage — interface d’erreur', () => {
     const alerte = await screen.findByRole('alert');
     expect(alerte).toHaveTextContent(/solde|berrix|balance/i);
     expect(alerte).not.toHaveTextContent(/réessayez plus tard|try again later/i);
+  });
+
+  it('dit « le moteur se réveille » sur un 503 warming_up, pas « indisponible »', async () => {
+    // Mesuré en prod le 2026-09-18 : FLUX chargeait (12 min), la page disait
+    // « indisponible » pour un moteur qui travaillait.
+    mockedApiClient.mockRejectedValue(erreurHttp(503, 'warming_up'));
+    renderPage();
+    const user = await deposerUneImage();
+    await user.click(screen.getByRole('button', { name: /nettoyer|clean/i }));
+
+    const alerte = await screen.findByRole('alert');
+    expect(alerte).toHaveTextContent(/se réveille/);
+    expect(alerte).not.toHaveTextContent(/indisponible/i);
+  });
+
+  it('dit « aucune bulle reconnue, rien débité » sur un 422', async () => {
+    mockedApiClient.mockRejectedValue(erreurHttp(422, 'no_bubbles_detected'));
+    renderPage();
+    const user = await deposerUneImage();
+    await user.click(screen.getByRole('button', { name: /nettoyer|clean/i }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      /Aucune bulle reconnue.*rien débité/,
+    );
   });
 
   it('n’affiche aucune alerte tant que rien n’a échoué', async () => {

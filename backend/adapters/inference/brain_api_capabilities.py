@@ -37,6 +37,7 @@ class BrainAPICapabilitiesMixin:
     if TYPE_CHECKING:
 
         vision_api_url: Optional[str]
+        heavy_timeout: float
 
         def _post(
             self,
@@ -59,6 +60,7 @@ class BrainAPICapabilitiesMixin:
             key="image_url_or_b64",
             what="Image Generation",
             base_url=self.vision_api_url,
+            timeout=self.heavy_timeout,
         )
 
     def generate_sprite(self, prompt: str, style: str = "") -> str:
@@ -180,6 +182,7 @@ class BrainAPICapabilitiesMixin:
             key="objects",
             what="Object Detection",
             base_url=self.vision_api_url,
+            timeout=self.heavy_timeout,
         )
 
     def get_video_temporal_embeddings(self, video_data: bytes) -> List[Dict[str, Any]]:
@@ -189,6 +192,7 @@ class BrainAPICapabilitiesMixin:
             key="embeddings",
             what="Video Embeddings",
             base_url=self.vision_api_url,
+            timeout=self.heavy_timeout,
         )
 
     def localize_video_actions(
@@ -200,6 +204,7 @@ class BrainAPICapabilitiesMixin:
             key="actions",
             what="Video Localization",
             base_url=self.vision_api_url,
+            timeout=self.heavy_timeout,
         )
 
     def transform_image_to_anime(
@@ -215,6 +220,7 @@ class BrainAPICapabilitiesMixin:
             key="image_url_or_b64",
             what="Image Transform",
             base_url=self.vision_api_url,
+            timeout=self.heavy_timeout,
         )
 
     def transform_video_to_anime(
@@ -230,6 +236,7 @@ class BrainAPICapabilitiesMixin:
             key="video_url_or_b64",
             what="Video Transform",
             base_url=self.vision_api_url,
+            timeout=self.heavy_timeout,
         )
 
     def generate_soundscape(
@@ -241,6 +248,7 @@ class BrainAPICapabilitiesMixin:
             key="audio_url_or_b64",
             what="Soundscape",
             base_url=self.vision_api_url,
+            timeout=self.heavy_timeout,
         )
 
     def clone_voice(
@@ -256,6 +264,7 @@ class BrainAPICapabilitiesMixin:
             key="audio_b64",
             what="Voice Cloning",
             base_url=self.vision_api_url,
+            timeout=self.heavy_timeout,
         )
         return base64.b64decode(audio_b64)
 
@@ -266,6 +275,7 @@ class BrainAPICapabilitiesMixin:
             key="audio_b64",
             what="Speech-to-Speech",
             base_url=self.vision_api_url,
+            timeout=self.heavy_timeout,
         )
         return base64.b64decode(audio_b64)
 
@@ -276,6 +286,7 @@ class BrainAPICapabilitiesMixin:
             key="depth_b64",
             what="Depth Estimation",
             base_url=self.vision_api_url,
+            timeout=self.heavy_timeout,
         )
         return base64.b64decode(depth_b64)
 
@@ -288,6 +299,7 @@ class BrainAPICapabilitiesMixin:
             key="scene_data",
             what="3D Generation",
             base_url=self.vision_api_url,
+            timeout=self.heavy_timeout,
         )
 
     def process_manga_page(self, image_data: bytes) -> Dict[str, Any]:
@@ -296,6 +308,7 @@ class BrainAPICapabilitiesMixin:
             {"image": self._b64(image_data)},
             what="Manga Processing",
             base_url=self.vision_api_url,
+            timeout=self.heavy_timeout,
         )
 
     def translate_manga_page(
@@ -306,6 +319,7 @@ class BrainAPICapabilitiesMixin:
             {"image": self._b64(image_data), "target_lang": target_lang},
             what="Manga Translation",
             base_url=self.vision_api_url,
+            timeout=self.heavy_timeout,
         )
 
     def inpaint_text_bubbles(
@@ -317,6 +331,7 @@ class BrainAPICapabilitiesMixin:
             key="image_url_or_b64",
             what="Manga In-painting",
             base_url=self.vision_api_url,
+            timeout=self.heavy_timeout,
         )
 
     def generate_image_description(
@@ -330,6 +345,7 @@ class BrainAPICapabilitiesMixin:
             key="description",
             what="Image Description",
             base_url=self.vision_api_url,
+            timeout=self.heavy_timeout,
         )
 
     def generate_video_description(
@@ -343,6 +359,7 @@ class BrainAPICapabilitiesMixin:
             key="description",
             what="Video Description",
             base_url=self.vision_api_url,
+            timeout=self.heavy_timeout,
         )
 
     def rerank_documents(self, query: str, documents: List[str]) -> List[float]:
@@ -394,4 +411,5 @@ class BrainAPICapabilitiesMixin:
             key="embeddings",
             what="Late Interaction",
             base_url=self.vision_api_url,
+            timeout=self.heavy_timeout,
         )

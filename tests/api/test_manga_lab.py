@@ -24,25 +24,25 @@ def test_manga_clean_lab_view(dummy_image):
     request = factory.post("/api/v1/manga-lab/clean/", {"image": dummy_image})
     force_authenticate(request, user=user)
 
-    mock_primary = MagicMock()
-    # Mock returns bytes
-    mock_primary.inpaint_text_bubbles.return_value = b"cleaned_image_bytes"
-    # The view gets the engine injected from Container.inference.inference_engine.
+    # Depuis le 2026-09-18 la vue passe par MangaFlowService.clean_manga_page
+    # (OCR puis inpainting des boîtes), plus par un inpainting à liste vide.
+    service = MagicMock()
+    service.clean_manga_page.return_value = b"cleaned_image_bytes"
     container = get_container()
-    container.inference.inference_engine.override(mock_primary)
+    container.core.manga_flow_service.override(service)
     try:
         with patch("animetix.api.labs.manga.deduct_berrix"):
             view = MangaCleanLabView.as_view()
             response = view(request)
     finally:
-        container.inference.inference_engine.reset_last_overriding()
+        container.core.manga_flow_service.reset_last_overriding()
 
     assert response.status_code == 200
     assert response.data["status"] == "success"
     assert response.data["image"] == base64.b64encode(b"cleaned_image_bytes").decode(
         "utf-8"
     )
-    mock_primary.inpaint_text_bubbles.assert_called_once_with(b"file_content", [])
+    service.clean_manga_page.assert_called_once_with(b"file_content")
 
 
 @pytest.mark.django_db
@@ -96,15 +96,15 @@ def _clean_with(monkeypatch_result, dummy_image, username):
     request = factory.post("/api/v1/manga-lab/clean/", {"image": dummy_image})
     force_authenticate(request, user=user)
 
-    engine = MagicMock()
-    engine.inpaint_text_bubbles.return_value = monkeypatch_result
+    service = MagicMock()
+    service.clean_manga_page.return_value = monkeypatch_result
     container = get_container()
-    container.inference.inference_engine.override(engine)
+    container.core.manga_flow_service.override(service)
     try:
         with patch("animetix.api.labs.manga.deduct_berrix"):
             return MangaCleanLabView.as_view()(request)
     finally:
-        container.inference.inference_engine.reset_last_overriding()
+        container.core.manga_flow_service.reset_last_overriding()
 
 
 @pytest.mark.django_db
@@ -140,15 +140,15 @@ def test_clean_does_not_charge_when_the_engine_returns_an_unusable_shape(dummy_i
     request = factory.post("/api/v1/manga-lab/clean/", {"image": dummy_image})
     force_authenticate(request, user=user)
 
-    engine = MagicMock()
-    engine.inpaint_text_bubbles.return_value = {"pas": "une image"}
+    service = MagicMock()
+    service.clean_manga_page.return_value = {"pas": "une image"}
     container = get_container()
-    container.inference.inference_engine.override(engine)
+    container.core.manga_flow_service.override(service)
     try:
         with patch("animetix.api.labs.manga.deduct_berrix") as debit:
             response = MangaCleanLabView.as_view()(request)
     finally:
-        container.inference.inference_engine.reset_last_overriding()
+        container.core.manga_flow_service.reset_last_overriding()
 
     assert response.status_code == 500
     debit.assert_not_called()

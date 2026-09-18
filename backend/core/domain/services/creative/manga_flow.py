@@ -21,6 +21,24 @@ class MangaFlowService:
         self.llm_service = llm_service
         self.prompt_manager = prompt_manager
 
+    def clean_manga_page(self, image_data: bytes) -> str | None:
+        """Efface le texte des bulles : OCR d'abord, inpainting des boîtes ensuite.
+
+        Rend ``None`` quand l'OCR ne reconnaît aucune bulle : la vue le dit et
+        ne débite pas. Avant le 2026-09-18 la vue appelait l'inpainting avec
+        une liste VIDE — masque noir, FLUX repeignait « rien », et rendait
+        l'image ré-encodée en pire, facturée 20 Bx (mesuré en prod).
+        """
+        ocr_res = self.inference_engine.process_manga_page(image_data)
+        boxes = [
+            {"text": "", "bbox": bubble["bbox"]}
+            for bubble in ocr_res.get("layout", [])
+            if bubble.get("bbox")
+        ]
+        if not boxes:
+            return None
+        return self.inference_engine.inpaint_text_bubbles(image_data, boxes)
+
     def translate_manga_page(
         self, image_data: bytes, target_lang: str = "French"
     ) -> str:
