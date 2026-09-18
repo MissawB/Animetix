@@ -176,9 +176,14 @@ gcp_services:
         # quelques minutes, pas de GPU. Reprenable, saute ce qui est deja ecrit.
         args: "backend/api/manage.py,build_text_index,--target,all"
         schedule: "" # On-demand only -- run: gcloud run jobs execute animetix-build-text-index --region=europe-west9
-        memory: "4Gi"
-        cpu: "2"
-        timeout: "3600s"
+        # Premiere execution REELLE le 2026-09-18 : a 4 Gio le conteneur meurt en
+        # signal 9 trente secondes apres le chargement de jina-embeddings-v3
+        # (570 M de parametres) ; a 8 Gio / 4 vCPU il encode ~150 fiches/min,
+        # soit ~5 h pour les 42 500 fiches -- d'ou le delai de 6 h. Reprenable
+        # par cle : une passe interrompue ne perd que ce qui restait.
+        memory: "8Gi"
+        cpu: "4"
+        timeout: "21600s"
       - name: "animetix-graph-keepalive"
         # Battement de coeur vers Aura Free : une requete `RETURN 1` toutes les
         # 48 h. Constate le 2026-09-17 : sans requete depuis 3 jours, l'instance
