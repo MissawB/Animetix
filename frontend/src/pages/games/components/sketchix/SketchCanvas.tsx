@@ -7,8 +7,16 @@ import React, {
   useState,
 } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Eraser, Pencil, RotateCcw, Trash2 } from 'lucide-react';
-import { PEN_WIDTHS, SketchEngine, type SketchContext, type Tool } from './sketchEngine';
+import { Eraser, PaintBucket, Pencil, RotateCcw, Trash2 } from 'lucide-react';
+import {
+  INK,
+  PALETTE,
+  PEN_WIDTHS,
+  SketchEngine,
+  type Ink,
+  type SketchContext,
+  type Tool,
+} from './sketchEngine';
 
 export const CANVAS_SIZE = 512;
 
@@ -43,6 +51,7 @@ export const SketchCanvas = forwardRef<SketchCanvasHandle, Props>(
     const pointerRef = useRef<number | null>(null);
     const [tool, setTool] = useState<Tool>('pen');
     const [width, setWidth] = useState<number>(PEN_WIDTHS[1]);
+    const [ink, setInk] = useState<Ink>(INK);
     const [canUndo, setCanUndo] = useState(false);
 
     useEffect(() => {
@@ -66,8 +75,9 @@ export const SketchCanvas = forwardRef<SketchCanvasHandle, Props>(
       if (engineRef.current) {
         engineRef.current.tool = tool;
         engineRef.current.width = width;
+        engineRef.current.ink = ink;
       }
-    }, [tool, width]);
+    }, [tool, width, ink]);
 
     const toLocal = useCallback((e: React.PointerEvent<HTMLCanvasElement>) => {
       const rect = e.currentTarget.getBoundingClientRect();
@@ -82,6 +92,13 @@ export const SketchCanvas = forwardRef<SketchCanvasHandle, Props>(
       pointerRef.current = e.pointerId;
       e.currentTarget.setPointerCapture?.(e.pointerId);
       const { x, y } = toLocal(e);
+      if (tool === 'fill') {
+        // Le seau est un clic, pas un trait : rien à suivre au pointeur.
+        engineRef.current.fill(x, y);
+        pointerRef.current = null;
+        setCanUndo(!!engineRef.current.canUndo);
+        return;
+      }
       engineRef.current.beginStroke(x, y);
       setCanUndo(true);
     };
@@ -157,6 +174,16 @@ export const SketchCanvas = forwardRef<SketchCanvasHandle, Props>(
           >
             <Eraser className="w-4 h-4 inline mr-1" /> {t('games.sketchix.canvas.eraser', 'Gomme')}
           </button>
+          <button
+            type="button"
+            className={toolBtn(tool === 'fill')}
+            aria-pressed={tool === 'fill'}
+            disabled={locked}
+            onClick={() => setTool('fill')}
+          >
+            <PaintBucket className="w-4 h-4 inline mr-1" />{' '}
+            {t('games.sketchix.canvas.fill', 'Seau')}
+          </button>
           {PEN_WIDTHS.map((w, i) => (
             <button
               key={w}
@@ -203,6 +230,30 @@ export const SketchCanvas = forwardRef<SketchCanvasHandle, Props>(
           >
             <Trash2 className="w-4 h-4 inline mr-1" /> {t('games.sketchix.canvas.clear', 'Effacer')}
           </button>
+        </div>
+        <div
+          className="flex flex-wrap gap-2"
+          role="radiogroup"
+          aria-label={t('games.sketchix.canvas.inks', 'Encres')}
+        >
+          {PALETTE.map((c) => (
+            <button
+              key={c}
+              type="button"
+              role="radio"
+              aria-checked={ink === c}
+              aria-label={t('games.sketchix.canvas.ink', 'Encre {{color}}', { color: c })}
+              disabled={locked}
+              onClick={() => {
+                setInk(c);
+                if (tool === 'eraser') setTool('pen');
+              }}
+              className={`w-7 h-7 rounded-full border-2 transition-transform ${
+                ink === c ? 'border-surface-text scale-110' : 'border-surface-text/20'
+              } disabled:opacity-40 disabled:cursor-not-allowed`}
+              style={{ backgroundColor: c }}
+            />
+          ))}
         </div>
       </div>
     );

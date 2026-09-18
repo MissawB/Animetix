@@ -1029,7 +1029,10 @@
         "thick": "Thick stroke",
         "thin": "Thin stroke",
         "tools": "Tools",
-        "undo": "Undo"
+        "undo": "Undo",
+        "fill": "Bucket",
+        "inks": "Inks",
+        "ink": "Ink {{color}}"
       },
       "entry": {
         "badge": "Sketchix · Draw, the AI judges",

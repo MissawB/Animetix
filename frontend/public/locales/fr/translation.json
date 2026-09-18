@@ -1029,7 +1029,10 @@
         "thick": "Trait épais",
         "thin": "Trait fin",
         "tools": "Outils",
-        "undo": "Annuler"
+        "undo": "Annuler",
+        "fill": "Seau",
+        "inks": "Encres",
+        "ink": "Encre {{color}}"
       },
       "entry": {
         "badge": "Sketchix · Dessine, l’IA juge",

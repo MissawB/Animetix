@@ -15,7 +15,7 @@ const fake = {
   beginPath: () => ops.push('beginPath'),
   moveTo: (x: number, y: number) => ops.push(`moveTo(${x},${y})`),
   lineTo: (x: number, y: number) => ops.push(`lineTo(${x},${y})`),
-  stroke: () => ops.push('stroke'),
+  stroke: () => ops.push(`stroke ${fake.strokeStyle}`),
   getImageData: () => ({ data: new Uint8ClampedArray(1), width: 1, height: 1 }),
   putImageData: () => ops.push('put'),
   drawImage: () => ops.push('drawImage'),
@@ -97,5 +97,39 @@ describe('SketchCanvas', () => {
     } finally {
       Object.defineProperty(window, 'devicePixelRatio', { value: original, configurable: true });
     }
+  });
+
+  // ── Couleur (2026-09-18) ──────────────────────────────────────────────────
+
+  it('propose douze encres, le noir sélectionné par défaut', () => {
+    render(<SketchCanvas locked={false} />);
+    const inks = screen.getAllByRole('radio', { name: /encre/i });
+    expect(inks).toHaveLength(12);
+    expect(inks[0]).toHaveAttribute('aria-checked', 'true');
+  });
+
+  it('choisir une encre change la couleur du trait suivant', () => {
+    render(<SketchCanvas locked={false} />);
+    fireEvent.click(screen.getAllByRole('radio', { name: /encre/i })[3]);
+    const canvas = screen.getByRole('img', { name: /zone de dessin/i });
+    fireEvent.pointerDown(canvas, { pointerId: 1, clientX: 10, clientY: 10 });
+    fireEvent.pointerUp(canvas, { pointerId: 1 });
+    expect(ops.some((o) => o === 'stroke #e53935')).toBe(true);
+  });
+
+  it('le seau remplit au clic au lieu de tracer', () => {
+    render(<SketchCanvas locked={false} />);
+    fireEvent.click(screen.getByRole('button', { name: /seau/i }));
+    expect(screen.getByRole('button', { name: /seau/i })).toHaveAttribute('aria-pressed', 'true');
+    const canvas = screen.getByRole('img', { name: /zone de dessin/i });
+    fireEvent.pointerDown(canvas, { pointerId: 1, clientX: 10, clientY: 10 });
+    fireEvent.pointerUp(canvas, { pointerId: 1 });
+    expect(ops.filter((o) => o.startsWith('moveTo')).length).toBe(0);
+    expect(ops.filter((o) => o === 'put').length).toBe(1);
+  });
+
+  it('verrouillé : les encres sont désactivées', () => {
+    render(<SketchCanvas locked />);
+    for (const r of screen.getAllByRole('radio', { name: /encre/i })) expect(r).toBeDisabled();
   });
 });
