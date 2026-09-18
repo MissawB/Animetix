@@ -494,7 +494,7 @@ jobs:
           --project "$GCP_PROJECT" \
           --region "$GCP_REGION" \
           --image "$PROD_IMAGE:${{ github.sha }}" \
-          --update-env-vars=DJANGO_DB_USE_IAM=false,SWARM_SENTINEL_JOURNAL=/tmp/swarm_sentinel.jsonl,LLM_API_URL=https://animetix-brain-zhwkba45ta-ew.a.run.app,GUARDRAIL_MODEL_NAME=qwen2.5:7b-instruct \
+          --update-env-vars=DJANGO_DB_USE_IAM=false,SWARM_SENTINEL_JOURNAL=/tmp/swarm_sentinel.jsonl,LLM_API_URL=https://animetix-brain-zhwkba45ta-ew.a.run.app,GUARDRAIL_MODEL_NAME=qwen2.5:7b-instruct,GS_BUCKET_NAME=animetix-media \
           --update-secrets=LLM_API_KEY=LLM_API_KEY:latest \
           --no-traffic \
           --tag candidate

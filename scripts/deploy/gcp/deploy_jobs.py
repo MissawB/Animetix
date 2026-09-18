@@ -58,6 +58,11 @@ def job_env_vars(brain_api_url, llm_api_url, guardrail_model):
         "GUARDRAIL_MODEL_NAME": guardrail_model,
         "DJANGO_DB_USE_IAM": "false",
         "SENTRY_DSN": "https://16adfd8a3ea5046c55ba1c7a4a919619@o4511298977202176.ingest.de.sentry.io/4511298998894672",
+        # Bucket media prive (avatars, cases Sketchix, echantillons audio),
+        # cree le 2026-09-18. settings.py REFUSE de demarrer en production
+        # sans lui : avant, le backend GCS tournait sur bucket_name=None et
+        # la premiere ecriture d'image aurait echoue.
+        "GS_BUCKET_NAME": "animetix-media",
     }
 
 

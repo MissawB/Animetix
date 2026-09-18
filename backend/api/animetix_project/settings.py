@@ -564,6 +564,17 @@ if GS_DEFAULT_KMS_KEY_NAME:
 # pas s'exécuter comme document dans l'origine.
 GS_OBJECT_PARAMETERS["content_disposition"] = "attachment"
 
+if IS_PRODUCTION and not GS_BUCKET_NAME:
+    from django.core.exceptions import ImproperlyConfigured  # noqa: E402
+
+    # Avant le 2026-09-18 la prod tournait avec un backend GCS sur
+    # `bucket_name=None` : aucun modèle n'écrivait d'image, personne ne l'a
+    # vu, et la première écriture (avatar, case Sketchix) aurait échoué avec
+    # un message obscur. Un bucket manquant se dit au démarrage.
+    raise ImproperlyConfigured(
+        "GS_BUCKET_NAME est requis en production : le storage média (avatars, "
+        "cases Sketchix, échantillons audio) écrit sur un bucket GCS privé."
+    )
 if IS_PRODUCTION or GS_BUCKET_NAME:
     STORAGES = {
         "default": {
@@ -573,6 +584,14 @@ if IS_PRODUCTION or GS_BUCKET_NAME:
                 "project_id": env("GOOGLE_CLOUD_PROJECT", default="animetix"),
                 "custom_endpoint": GS_CUSTOM_ENDPOINT,
                 "object_parameters": GS_OBJECT_PARAMETERS,
+                # Bucket privé : `.url()` signe (v4). Sur Cloud Run l'identité
+                # est un jeton de métadonnées sans clé privée ; la signature
+                # passe par l'API IAM signBlob (le compte de service porte
+                # roles/iam.serviceAccountTokenCreator sur lui-même). Sans ce
+                # drapeau : « you need a private key to sign credentials »,
+                # constaté le 2026-09-18 au branchement de `animetix-media`.
+                "iam_sign_blob": True,
+                "querystring_auth": True,
             },
         },
         "staticfiles": {
