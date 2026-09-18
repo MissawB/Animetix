@@ -15,6 +15,7 @@ Partie capacités (mixins et composants, plus bas) : une ligne par méthode dans
 faux modèles et rend l'appel à faire.
 """
 
+import importlib
 import json
 from contextlib import contextmanager
 from io import BytesIO
@@ -390,8 +391,15 @@ def _arrange_transform_video_to_anime(e, events, monkeypatch):
     pipe.unet = MagicMock()
     e._video_pipe = pipe
     frame = np.zeros((8, 8, 3), dtype=np.uint8)
+    # `import_module` et non la cible en chaîne : après la purge de
+    # `sys.modules` du conftest (déclenchée par un fichier précédent, ex.
+    # test_video_pipe_sdxl), l'attribut du paquet `core.utils` pointe sur un
+    # module MORT, alors que l'import local du mixin repasse par `sys.modules`.
+    # Patcher par chaîne visait le mort : ffmpeg recevait b"mp4". Même geste
+    # que `_two_frames` dans test_video_pipe_sdxl.
+    video_frames = importlib.import_module("core.utils.video_frames")
     monkeypatch.setattr(
-        "core.utils.video_frames.read_video", lambda *_a, **_k: ([frame, frame], 24.0)
+        video_frames, "read_video", lambda *_a, **_k: ([frame, frame], 24.0)
     )
     # L'encodeur mp4 n'a rien à prouver ici : on ne mesure que le GPU.
     monkeypatch.setattr("adapters.inference.image_gen_mixin.imageio", MagicMock())
