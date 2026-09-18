@@ -32,7 +32,6 @@
       "title": "IA QUALITY CONTROL"
     },
     "financials": {
-      "active_gold_sponsors": "{{count}} active gold sponsors",
       "ad_clicks_needed": "OR Ad Clicks:",
       "ad_stats_summary": "{{videos}} videos • {{clicks}} clicks",
       "banner_cpm_label": "Banner CPM (per 1000 views)",
@@ -42,8 +41,6 @@
       "cumulative_consumption": "Cumulative API consumption",
       "deficit": "Deficit",
       "deficit_recom_desc": "To compensate for the simulated deficit of {{deficit}} with the selected rates, the site must generate either:",
-      "donation_val_label": "Single Donation Value (Gold Sponsor)",
-      "donations_gold_sponsors": "Donations (Gold Sponsors)",
       "fetch_error": "Error retrieving financial data",
       "header_tag": "Admin Financial Dashboard",
       "interactive_equalizer_title": "INTERACTIVE EQUALIZATION CONSOLE",
@@ -1278,11 +1275,11 @@
         "mode_single_sub": "A single round",
         "origin_auto": "Auto",
         "origin_auto_sub": "All origins",
-        "origin_fr": "🇫🇷 France",
+        "origin_fr": "France",
         "origin_fr_sub": "FR editions",
         "origin_hint_part1": "Choose the edition to guess.",
         "origin_hint_part2": "picks from all available origins.",
-        "origin_ja": "🇯🇵 Japan",
+        "origin_ja": "Japan",
         "origin_ja_sub": "JP covers",
         "origin_label": "Cover origin",
         "subtitle": "A blurred cover sharpens with every try. Recognize it before the end.",
@@ -2504,7 +2501,9 @@
       "theory_bullet1": "Multi-genre semantic entanglement.",
       "theory_bullet2": "Instant SAT collapse.",
       "theory_desc": "The AI processes your tastes not as fixed labels, but as probabilities in superposition.",
-      "theory_title": "Measurement Theory"
+      "theory_title": "Measurement Theory",
+      "empty_title": "Waiting for a measurement",
+      "empty_hint": "Pick a theme and run a measurement: your “odds of liking it” and the verdict will show up here."
     },
     "seiyuu": {
       "btn_search": "SEARCH",
@@ -2549,7 +2548,9 @@
       "start_ingestion": "Start ingestion",
       "subtitle": "The catalogue of voices, one sample per profile; add one from a YouTube video.",
       "try_youtube_ingest": "Try initiating an ingestion from YouTube!",
-      "youtube_ingest": "YouTube Ingestion"
+      "youtube_ingest": "YouTube Ingestion",
+      "empty_title": "The catalogue awaits a search",
+      "empty_hint": "Search a voice actor or a character to browse the catalogue — or add a voice from YouTube."
     },
     "soundscape": {
       "change_video": "Change the video",
@@ -2602,10 +2603,35 @@
       "no_source": "No source loaded",
       "unavailable_hint": "No configured inference engine serves this lab.",
       "unavailable_title": "Monocular Relief — unavailable",
-      "view_gallery": "3D gallery — soon"
+      "view_gallery": "3D gallery — soon",
+      "step_depth_hint": "The distance of each pixel, as a depth map.",
+      "step_3d_hint": "Starts again from the picture: a point cloud to rotate."
     },
     "kit": {
       "how_it_works": "How it works"
+    },
+    "s2s": {
+      "unavailable_title": "Speech-to-Speech — unavailable"
+    },
+    "strategy": {
+      "empty_title": "Ready to train",
+      "empty_hint": "Pick the number of training games and start it: the curves showing how the AI refines its strategy will show up here."
+    },
+    "swarm": {
+      "empty_title": "The router awaits a fact"
+    },
+    "video": {
+      "unavailable_title": "Style transfer — unavailable",
+      "empty_title": "No video source",
+      "empty_hint": "Load a sequence from the Source & style panel: the original and the render will show up here side by side."
+    },
+    "visual_nexus": {
+      "soon_title": "Visual Nexus — soon",
+      "empty_title": "Ready to search",
+      "empty_hint": "Describe a scene in the field above, or start from a suggestion: matching segments will show up here with their timing."
+    },
+    "voice_lab": {
+      "unavailable_title": "Voice cloning — unavailable"
     }
   },
   "labs.offline_manga.system_init": "Initializing system...",

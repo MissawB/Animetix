@@ -115,7 +115,7 @@ export const S2SCastingSidebar: React.FC<{
                 </span>
               </div>
               <span className="flex-none text-[8px] font-black uppercase tracking-widest text-surface-muted">
-                {p.language === 'japanese' ? '🇯🇵 JP' : p.language === 'french' ? '🇫🇷 FR' : '🌐'}
+                {p.language === 'japanese' ? 'JP' : p.language === 'french' ? 'FR' : '—'}
               </span>
             </button>
           ))

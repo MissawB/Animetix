@@ -151,25 +151,60 @@ const SpatialLabPage: React.FC = () => {
                   onChange={handleUpload}
                 />
 
-                <button
-                  type="button"
-                  onClick={() => depthMutation.mutate()}
-                  disabled={!image || isLoading}
-                  className={LAB_CTA}
-                >
-                  <Wand2 className="h-5 w-5" aria-hidden="true" />{' '}
-                  {t('labs.spatial.est_depth', 'Estimer la profondeur')}
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => model3dMutation.mutate()}
-                  disabled={!image || isLoading}
-                  className={`${LAB_BTN_GHOST} w-full justify-center py-3`}
-                >
-                  <Cuboid className="h-5 w-5" aria-hidden="true" />{' '}
-                  {t('labs.spatial.generate_3d_btn', 'GÉNÉRER MODÈLE 3D')}
-                </button>
+                {/* Une vraie séquence : la profondeur d'abord, le nuage de points
+                    ensuite — la seconde étape repart de l'image, pas de la carte. */}
+                <ol className="mt-2 border-t-2 border-surface-text">
+                  <li className="grid grid-cols-[2rem_minmax(0,1fr)] gap-x-3 border-b border-dotted border-surface-text/40 py-4">
+                    <span
+                      className="font-manga text-2xl font-black italic leading-none text-accent-ink"
+                      aria-hidden
+                    >
+                      1
+                    </span>
+                    <div>
+                      <button
+                        type="button"
+                        onClick={() => depthMutation.mutate()}
+                        disabled={!image || isLoading}
+                        className={LAB_CTA}
+                      >
+                        <Wand2 className="h-5 w-5" aria-hidden="true" />{' '}
+                        {t('labs.spatial.est_depth', 'Estimer la profondeur')}
+                      </button>
+                      <p className="mt-2 text-[13px] text-surface-muted">
+                        {t(
+                          'labs.spatial.step_depth_hint',
+                          'La distance de chaque pixel, en carte de profondeur.',
+                        )}
+                      </p>
+                    </div>
+                  </li>
+                  <li className="grid grid-cols-[2rem_minmax(0,1fr)] gap-x-3 border-b border-dotted border-surface-text/40 py-4">
+                    <span
+                      className="font-manga text-2xl font-black italic leading-none text-accent-ink"
+                      aria-hidden
+                    >
+                      2
+                    </span>
+                    <div>
+                      <button
+                        type="button"
+                        onClick={() => model3dMutation.mutate()}
+                        disabled={!image || isLoading}
+                        className={`${LAB_BTN_GHOST} w-full justify-center py-3`}
+                      >
+                        <Cuboid className="h-5 w-5" aria-hidden="true" />{' '}
+                        {t('labs.spatial.generate_3d_btn', 'Générer le modèle 3D')}
+                      </button>
+                      <p className="mt-2 text-[13px] text-surface-muted">
+                        {t(
+                          'labs.spatial.step_3d_hint',
+                          'Repart de l’image : un nuage de points à faire tourner.',
+                        )}
+                      </p>
+                    </div>
+                  </li>
+                </ol>
               </div>
             </LabPanel>
           )}

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Target, RefreshCw, BarChart3, TrendingDown, TriangleAlert } from 'lucide-react';
 import { useMutation } from '@tanstack/react-query';
 import { apiClient } from '../../utils/apiClient';
@@ -28,6 +29,7 @@ interface CFRResult {
 }
 
 const StrategyLabPage: React.FC = () => {
+  const { t } = useTranslation();
   const [iterations, setIterations] = useState(100);
   const [result, setResult] = useState<CFRResult | null>(null);
   const chartRef = React.useRef<HTMLDivElement>(null);
@@ -170,8 +172,11 @@ const StrategyLabPage: React.FC = () => {
               >
                 <LabEmpty
                   icon={<Target className="h-20 w-20" aria-hidden="true" />}
-                  title="Prêt à s'entraîner"
-                  hint="Choisis le nombre de parties d'entraînement puis lance-le : les courbes montrant comment l'IA affine sa stratégie s'afficheront ici."
+                  title={t('labs.strategy.empty_title', "Prêt à s'entraîner")}
+                  hint={t(
+                    'labs.strategy.empty_hint',
+                    "Choisis le nombre de parties d'entraînement puis lance-le : les courbes montrant comment l'IA affine sa stratégie s'afficheront ici.",
+                  )}
                 />
               </motion.div>
             )}

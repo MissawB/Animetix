@@ -32,7 +32,6 @@
       "title": "CONTRÔLE QUALITÉ IA"
     },
     "financials": {
-      "active_gold_sponsors": "{{count}} sponsors or actifs",
       "ad_clicks_needed": "OU Clics Pubs :",
       "ad_stats_summary": "{{videos}} videos • {{clicks}} clics",
       "banner_cpm_label": "CPM Bannière (pour 1000 vues)",
@@ -42,8 +41,6 @@
       "cumulative_consumption": "Consommation cumulée des API",
       "deficit": "Déficit",
       "deficit_recom_desc": "Pour compenser le déficit simulé de {{deficit}} avec les taux sélectionnés, le site doit générer au choix :",
-      "donation_val_label": "Valeur Don Unique (Sponsor Or)",
-      "donations_gold_sponsors": "Dons (Sponsors Or)",
       "fetch_error": "Erreur lors de la récupération des données financières",
       "header_tag": "Dashboard Financier Admin",
       "interactive_equalizer_title": "CONSOLE D'ÉGALISATION INTERACTIVE",
@@ -1278,11 +1275,11 @@
         "mode_single_sub": "Une seule manche",
         "origin_auto": "Auto",
         "origin_auto_sub": "Toutes origines",
-        "origin_fr": "🇫🇷 France",
+        "origin_fr": "France",
         "origin_fr_sub": "Éditions FR",
         "origin_hint_part1": "Choisis l'édition à deviner.",
         "origin_hint_part2": "pioche parmi toutes les origines disponibles.",
-        "origin_ja": "🇯🇵 Japon",
+        "origin_ja": "Japon",
         "origin_ja_sub": "Couvertures JP",
         "origin_label": "Origine des couvertures",
         "subtitle": "Une couverture floutée se précise à chaque essai. Reconnais-la avant la fin.",
@@ -2504,7 +2501,9 @@
       "theory_bullet1": "Intrication sémantique multi-genres.",
       "theory_bullet2": "Effondrement SAT instantané.",
       "theory_desc": "L'IA traite vos goûts non comme des étiquettes fixes, mais comme des probabilités en superposition.",
-      "theory_title": "Théorie de la Mesure"
+      "theory_title": "Théorie de la Mesure",
+      "empty_title": "En attente de mesure",
+      "empty_hint": "Choisis un thème et lance une mesure : ton pourcentage de « chances d'aimer » et le verdict s'afficheront ici."
     },
     "seiyuu": {
       "btn_search": "RECHERCHER",
@@ -2549,7 +2548,9 @@
       "start_ingestion": "Lancer l'ingestion",
       "subtitle": "Le catalogue des voix, un échantillon par profil ; ajoutez-en une depuis une vidéo YouTube.",
       "try_youtube_ingest": "Essayez de lancer une ingestion depuis YouTube !",
-      "youtube_ingest": "Ingestion YouTube"
+      "youtube_ingest": "Ingestion YouTube",
+      "empty_title": "Le catalogue attend une recherche",
+      "empty_hint": "Cherche un doubleur ou un personnage pour explorer le catalogue — ou ajoute une voix depuis YouTube."
     },
     "soundscape": {
       "change_video": "Changer de vidéo",
@@ -2602,10 +2603,35 @@
       "no_source": "Aucune source chargée",
       "unavailable_hint": "Aucun moteur d'inférence configuré ne sert ce laboratoire.",
       "unavailable_title": "Relief monoculaire — indisponible",
-      "view_gallery": "Galerie 3D — bientôt"
+      "view_gallery": "Galerie 3D — bientôt",
+      "step_depth_hint": "La distance de chaque pixel, en carte de profondeur.",
+      "step_3d_hint": "Repart de l’image : un nuage de points à faire tourner."
     },
     "kit": {
       "how_it_works": "Comment ça marche"
+    },
+    "s2s": {
+      "unavailable_title": "Speech-to-Speech — indisponible"
+    },
+    "strategy": {
+      "empty_title": "Prêt à s'entraîner",
+      "empty_hint": "Choisis le nombre de parties d'entraînement puis lance-le : les courbes montrant comment l'IA affine sa stratégie s'afficheront ici."
+    },
+    "swarm": {
+      "empty_title": "Le routeur attend un fait"
+    },
+    "video": {
+      "unavailable_title": "Transfert de style — indisponible",
+      "empty_title": "Aucune source vidéo",
+      "empty_hint": "Charge une séquence depuis le panneau Source & style : l'original et le rendu s'afficheront ici côte à côte."
+    },
+    "visual_nexus": {
+      "soon_title": "Nexus visuel — bientôt",
+      "empty_title": "Prêt à chercher",
+      "empty_hint": "Décris une scène dans le champ ci-dessus, ou pars d'une suggestion : les segments correspondants s'afficheront ici avec leur minutage."
+    },
+    "voice_lab": {
+      "unavailable_title": "Clonage vocal — indisponible"
     }
   },
   "labs.offline_manga.system_init": "Initialisation du système...",

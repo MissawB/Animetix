@@ -75,12 +75,12 @@ const CovertestLobbyPage: React.FC = () => {
       },
       {
         key: 'ja',
-        label: t('games.covertest.lobby.origin_ja', '🇯🇵 Japon'),
+        label: t('games.covertest.lobby.origin_ja', 'Japon'),
         sub: t('games.covertest.lobby.origin_ja_sub', 'Couvertures JP'),
       },
       {
         key: 'fr',
-        label: t('games.covertest.lobby.origin_fr', '🇫🇷 France'),
+        label: t('games.covertest.lobby.origin_fr', 'France'),
         sub: t('games.covertest.lobby.origin_fr_sub', 'Éditions FR'),
       },
     ],

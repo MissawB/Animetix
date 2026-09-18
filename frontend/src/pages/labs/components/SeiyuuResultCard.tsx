@@ -33,11 +33,7 @@ export const SeiyuuResultCard: React.FC<SeiyuuResultCardProps> = ({
           <div className="relative flex h-24 w-24 flex-none items-center justify-center rounded-xl border border-surface-text/10 bg-surface-bg">
             <Users className="h-10 w-10 text-surface-muted/50" aria-hidden="true" />
             <span className="absolute bottom-1.5 right-1.5 rounded border border-surface-text/10 bg-surface-bg px-1.5 py-0.5 text-[8px] font-black uppercase text-surface-muted">
-              {seiyuu.language === 'japanese'
-                ? '🇯🇵 JP'
-                : seiyuu.language === 'french'
-                  ? '🇫🇷 FR'
-                  : '🌐'}
+              {seiyuu.language === 'japanese' ? 'JP' : seiyuu.language === 'french' ? 'FR' : '—'}
             </span>
           </div>
 

@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
   Shield,
-  Sparkles,
   AlertTriangle,
   Coins,
   RefreshCw,
@@ -23,10 +22,6 @@ interface FinancialData {
     banner_impressions: number;
     clicks: number;
   };
-  donation_stats: {
-    gold_sponsors: number;
-    total_donations: number;
-  };
   estimated_ad_revenue: number;
   total_revenue: number;
   net_margin: number;
@@ -45,7 +40,6 @@ const FinancialDashboardPage: React.FC = () => {
   const [videoCpm, setVideoCpm] = useState<number>(3.0);
   const [bannerCpm, setBannerCpm] = useState<number>(1.0);
   const [cpc, setCpc] = useState<number>(0.15);
-  const [donationVal, setDonationVal] = useState<number>(5.0);
 
   if (isLoading) {
     return (
@@ -82,8 +76,7 @@ const FinancialDashboardPage: React.FC = () => {
     data.ad_stats.banner_impressions * (bannerCpm / 1000) +
     data.ad_stats.clicks * cpc;
 
-  const simDonations = data.donation_stats.gold_sponsors * donationVal;
-  const simTotalRevenue = simAdRevenue + simDonations;
+  const simTotalRevenue = simAdRevenue;
   const simNetMargin = simTotalRevenue - data.total_ai_cost;
 
   // Live breakeven calculations
@@ -145,25 +138,6 @@ const FinancialDashboardPage: React.FC = () => {
                 {t('admin.financials.ad_stats_summary', '{{videos}} videos • {{clicks}} clics', {
                   videos: data.ad_stats.video_impressions,
                   clicks: data.ad_stats.clicks,
-                })}
-              </p>
-            </Card>
-
-            <Card padding="md" className="border-2 border-yellow-500/20 bg-surface-card">
-              <div className="flex justify-between items-start">
-                <div>
-                  <p className="text-[10px] font-black uppercase tracking-wider text-surface-muted mb-1">
-                    {t('admin.financials.donations_gold_sponsors', 'Dons (Sponsors Or)')}
-                  </p>
-                  <h3 className="text-3xl font-black text-yellow-500">
-                    ${simDonations.toFixed(2)}
-                  </h3>
-                </div>
-                <Sparkles className="text-yellow-500 w-5 h-5" />
-              </div>
-              <p className="text-[10px] text-surface-muted mt-3 font-mono">
-                {t('admin.financials.active_gold_sponsors', '{{count}} sponsors or actifs', {
-                  count: data.donation_stats.gold_sponsors,
                 })}
               </p>
             </Card>
@@ -265,26 +239,6 @@ const FinancialDashboardPage: React.FC = () => {
                       value={cpc}
                       aria-label="CPC (Revenu par clic pub)"
                       onChange={(e) => setCpc(parseFloat(e.target.value))}
-                      className="w-full h-1.5 bg-gray-200 dark:bg-gray-800 rounded-lg appearance-none cursor-pointer accent-blue-500"
-                    />
-                  </div>
-
-                  {/* Slider 4: Donation Value */}
-                  <div>
-                    <div className="flex justify-between text-xs font-bold uppercase tracking-wider text-surface-muted mb-2">
-                      <span>
-                        {t('admin.financials.donation_val_label', 'Valeur Don Unique (Sponsor Or)')}
-                      </span>
-                      <span className="text-blue-500 font-mono">${donationVal.toFixed(2)}</span>
-                    </div>
-                    <input
-                      type="range"
-                      min="1.00"
-                      max="30.00"
-                      step="0.50"
-                      value={donationVal}
-                      aria-label="Valeur Don Unique (Sponsor Or)"
-                      onChange={(e) => setDonationVal(parseFloat(e.target.value))}
                       className="w-full h-1.5 bg-gray-200 dark:bg-gray-800 rounded-lg appearance-none cursor-pointer accent-blue-500"
                     />
                   </div>

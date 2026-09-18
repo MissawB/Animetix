@@ -166,20 +166,10 @@ class AdminFinancialsAPIView(APIView):
         ).count()
         clicks = AdEvent.objects.filter(event_type="click").count()
 
-        # Sponsorship stats (donations)
-        try:
-            gold_sponsors = Profile.objects.filter(
-                unlocked_badges__contains="Sponsor Or"
-            ).count()
-        except Exception:
-            # Fallback for database backends that do not support contains lookup (e.g. SQLite in tests)
-            gold_sponsors = sum(
-                1
-                for p in Profile.objects.all()
-                if isinstance(p.unlocked_badges, list)
-                and "Sponsor Or" in p.unlocked_badges
-            )
-        total_donations = gold_sponsors * 5.00
+        # Les « dons » (badge « Sponsor Or » × 5 $) ne sont plus comptés depuis le
+        # 2026-09-18 : plus aucune interface n'attribue ce badge depuis la refonte
+        # Berrix (2026-09-12), le compte ne pouvait plus bouger et simulait un
+        # revenu qui n'existe pas.
 
         # Base ad revenue calculation
         # Video CPM: $3.00, Banner CPM: $1.00, CPC: $0.15
@@ -187,7 +177,7 @@ class AdminFinancialsAPIView(APIView):
             (video_impressions * 0.003) + (banner_impressions * 0.001) + (clicks * 0.15)
         )
 
-        total_revenue = estimated_ad_revenue + total_donations
+        total_revenue = estimated_ad_revenue
         net_margin = total_revenue - total_ai_cost
 
         # Dynamic advice
@@ -207,10 +197,6 @@ class AdminFinancialsAPIView(APIView):
                     "video_impressions": video_impressions,
                     "banner_impressions": banner_impressions,
                     "clicks": clicks,
-                },
-                "donation_stats": {
-                    "gold_sponsors": gold_sponsors,
-                    "total_donations": round(total_donations, 2),
                 },
                 "estimated_ad_revenue": round(estimated_ad_revenue, 4),
                 "total_revenue": round(total_revenue, 4),

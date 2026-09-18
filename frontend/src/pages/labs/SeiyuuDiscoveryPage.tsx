@@ -235,8 +235,11 @@ const SeiyuuDiscoveryPage: React.FC = () => {
             !isRefetching && (
               <LabEmpty
                 icon={<Music className="h-16 w-16" aria-hidden="true" />}
-                title="Base vocale en veille"
-                hint="Cherche un doubleur ou un personnage pour explorer le catalogue — ou ingère une nouvelle voix depuis YouTube."
+                title={t('labs.seiyuu.empty_title', 'Le catalogue attend une recherche')}
+                hint={t(
+                  'labs.seiyuu.empty_hint',
+                  'Cherche un doubleur ou un personnage pour explorer le catalogue — ou ajoute une voix depuis YouTube.',
+                )}
               />
             )
           )}

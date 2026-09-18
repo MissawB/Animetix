@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { Video, Wand2, Play, Lock, Loader2, Search } from 'lucide-react';
 import { useMutation } from '@tanstack/react-query';
@@ -32,6 +33,7 @@ interface VideoSearchResponse {
 }
 
 const VideoLabPage: React.FC = () => {
+  const { t } = useTranslation();
   const { data: availability } = useLabsAvailability();
   const unavailable = isLabUnavailable(availability, 'video');
   const [videoFile, setVideoFile] = useState<File | null>(null);
@@ -114,7 +116,7 @@ const VideoLabPage: React.FC = () => {
             <LabPanel title="Source & style">
               <LabEmpty
                 icon={<Video className="h-16 w-16" aria-hidden="true" />}
-                title="Transfert de style — indisponible"
+                title={t('labs.video.unavailable_title', 'Transfert de style — indisponible')}
                 hint={
                   availability?.video?.reason ??
                   "Aucun moteur d'inférence configuré ne sert ce laboratoire."
@@ -207,8 +209,11 @@ const VideoLabPage: React.FC = () => {
               {!videoPreview ? (
                 <LabEmpty
                   icon={<Video className="h-20 w-20" aria-hidden="true" />}
-                  title="Aucune source vidéo"
-                  hint="Charge une séquence depuis le panneau Source & style : l'original et le rendu anime s'afficheront ici côte à côte."
+                  title={t('labs.video.empty_title', 'Aucune source vidéo')}
+                  hint={t(
+                    'labs.video.empty_hint',
+                    "Charge une séquence depuis le panneau Source & style : l'original et le rendu s'afficheront ici côte à côte.",
+                  )}
                 />
               ) : (
                 <div className="grid h-full grid-cols-1 gap-6 md:grid-cols-2">

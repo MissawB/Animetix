@@ -281,8 +281,11 @@ const QuantumLabPage: React.FC = () => {
             ) : (
               <LabEmpty
                 icon={<Atom className="h-20 w-20" aria-hidden="true" />}
-                title="En attente de mesure"
-                hint="Choisis un thème et lance une mesure : ton pourcentage de « chances d'aimer » et le verdict s'afficheront ici."
+                title={t('labs.quantum.empty_title', 'En attente de mesure')}
+                hint={t(
+                  'labs.quantum.empty_hint',
+                  "Choisis un thème et lance une mesure : ton pourcentage de « chances d'aimer » et le verdict s'afficheront ici.",
+                )}
               />
             )}
           </AnimatePresence>

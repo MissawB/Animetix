@@ -44,7 +44,7 @@ export const SeiyuuProfileCard: React.FC<{
           </div>
           <div className="flex gap-2">
             <span className="text-[8px] font-black uppercase tracking-widest text-surface-muted">
-              {s.language === 'japanese' ? '🇯🇵 JP' : s.language === 'french' ? '🇫🇷 FR' : '🌐'}
+              {s.language === 'japanese' ? 'JP' : s.language === 'french' ? 'FR' : '—'}
             </span>
             <span className="text-[8px] font-black uppercase tracking-widest text-surface-muted">
               {s.origin === 'dataset' ? 'Dataset' : 'YouTube'}

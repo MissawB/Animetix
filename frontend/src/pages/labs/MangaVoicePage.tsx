@@ -197,11 +197,7 @@ const MangaVoicePage: React.FC = () => {
                       </span>
                     </div>
                     <span className="flex-none text-[13px] opacity-80">
-                      {p.language === 'japanese'
-                        ? '🇯🇵 JP'
-                        : p.language === 'french'
-                          ? '🇫🇷 FR'
-                          : '🌐'}
+                      {p.language === 'japanese' ? 'JP' : p.language === 'french' ? 'FR' : '—'}
                     </span>
                   </button>
                 ))

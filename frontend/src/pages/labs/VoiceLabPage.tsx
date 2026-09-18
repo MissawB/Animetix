@@ -1,4 +1,5 @@
 import React, { useState, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Mic, Upload, CheckCircle, AlertCircle, ChevronRight } from 'lucide-react';
 import { WaveformVisualizer } from '../../features/labs/components/WaveformVisualizer';
@@ -20,6 +21,7 @@ import {
 } from './components/shared/LabKit';
 
 const VoiceLabPage: React.FC = () => {
+  const { t } = useTranslation();
   const { data: availability } = useLabsAvailability();
   const unavailable = isLabUnavailable(availability, 'voice-lab');
   const [text, setText] = useState('');
@@ -155,7 +157,7 @@ const VoiceLabPage: React.FC = () => {
             <LabPanel title="Réglages de synthèse">
               <LabEmpty
                 icon={<Mic className="h-16 w-16" aria-hidden="true" />}
-                title="Clonage vocal — indisponible"
+                title={t('labs.voice_lab.unavailable_title', 'Clonage vocal — indisponible')}
                 hint={
                   availability?.['voice-lab']?.reason ??
                   "Aucun moteur d'inférence configuré ne sert ce laboratoire."

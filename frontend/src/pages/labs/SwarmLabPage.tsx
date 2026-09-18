@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { BarChart3, Loader2, Activity, ChevronDown, Network, Scale } from 'lucide-react';
 import { useMutation } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -46,6 +47,7 @@ const PHASE_TONES = ['text-warning-ink', 'text-surface-text', 'text-accent-ink']
 const displayName = (agent: string) => agent.replace(/_/g, ' ');
 
 const SwarmLabPage: React.FC = () => {
+  const { t } = useTranslation();
   const [swarmFact, setSwarmFact] = useState(
     'Les Poneglyphes gravent l’histoire du Siècle Oublié.',
   );
@@ -451,7 +453,7 @@ const SwarmLabPage: React.FC = () => {
               <LabEmpty
                 key="empty"
                 icon={<Network className="h-20 w-20" aria-hidden="true" />}
-                title="Routeur en veille"
+                title={t('labs.swarm.empty_title', 'Le routeur attend un fait')}
                 hint="Renseigne un média et un fait de lore, puis lance le routage : tu verras le routeur pondérer les sept experts, leurs votes, puis le verdict."
               />
             )}

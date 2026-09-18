@@ -70,12 +70,6 @@ def test_admin_financials_success(admin_client):
     AdEvent.objects.create(event_type="impression", ad_type="banner")
     AdEvent.objects.create(event_type="click", ad_type="banner")
 
-    # Create mock sponsor profile
-    user2 = User.objects.create_user(username="sponsor_user", email="sponsor@test.com")
-    profile = user2.profile
-    profile.unlocked_badges = ["Sponsor Or"]
-    profile.save()
-
     res = client.get("/api/v1/admin/financials/")
     assert res.status_code == 200
     data = res.data
@@ -86,6 +80,6 @@ def test_admin_financials_success(admin_client):
     assert data["ad_stats"]["video_impressions"] == 1
     assert data["ad_stats"]["banner_impressions"] == 1
     assert data["ad_stats"]["clicks"] == 1
-    assert data["donation_stats"]["gold_sponsors"] == 1
-    assert data["donation_stats"]["total_donations"] == 5.00
+    # Les dons fantômes ne sont plus servis (2026-09-18).
+    assert "donation_stats" not in data
     assert data["estimated_ad_revenue"] == (1 * 0.003) + (1 * 0.001) + (1 * 0.15)

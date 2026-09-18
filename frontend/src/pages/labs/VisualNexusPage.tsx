@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Video, Zap, Film, Clock, ChevronRight, Play, Lock } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery } from '@tanstack/react-query';
@@ -35,6 +36,7 @@ const SUGGESTIONS = [
 ];
 
 const VisualNexusPage: React.FC = () => {
+  const { t } = useTranslation();
   const [query, setQuery] = useState('');
   const [searchResults, setSearchResults] = useState<VideoSegment[]>([]);
   const [authError, setAuthError] = useState(false);
@@ -91,7 +93,7 @@ const VisualNexusPage: React.FC = () => {
         <LabPanel title="Recherche de scène" corner="Video-RAG">
           <LabEmpty
             icon={<Video className="h-20 w-20" aria-hidden="true" />}
-            title="Nexus visuel — bientôt"
+            title={t('labs.visual_nexus.soon_title', 'Nexus visuel — bientôt')}
             hint="La recherche par scène s'appuie sur un index vidéo qui n'est pas encore constitué. Elle s'activera dès que des vidéos seront indexées — en attendant, la méta-recherche couvre animes, mangas et personnages."
           />
           <div className="mt-6 text-center">
@@ -255,8 +257,11 @@ const VisualNexusPage: React.FC = () => {
             ) : (
               <LabEmpty
                 icon={<Video className="h-20 w-20" aria-hidden="true" />}
-                title="Moteur optique prêt"
-                hint="Décris une scène dans le champ ci-dessus, ou pars d'une suggestion : les segments correspondants s'afficheront ici avec leur minutage."
+                title={t('labs.visual_nexus.empty_title', 'Prêt à chercher')}
+                hint={t(
+                  'labs.visual_nexus.empty_hint',
+                  "Décris une scène dans le champ ci-dessus, ou pars d'une suggestion : les segments correspondants s'afficheront ici avec leur minutage.",
+                )}
               />
             )}
           </AnimatePresence>

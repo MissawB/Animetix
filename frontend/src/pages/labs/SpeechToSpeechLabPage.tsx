@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Radio } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { LabPage, LabHeader, LabPanel, LabEmpty } from './components/shared/LabKit';
@@ -17,6 +18,7 @@ import { S2STranscriptConsole } from './components/S2STranscriptConsole';
 import { S2SGuideSection } from './components/S2SGuideSection';
 
 const SpeechToSpeechLabPage: React.FC = () => {
+  const { t } = useTranslation();
   const { data: availability } = useLabsAvailability();
   const unavailable = isLabUnavailable(availability, 'speech-to-speech');
   const [status, setStatus] = useState<S2SStatus>('connecting');
@@ -300,7 +302,7 @@ const SpeechToSpeechLabPage: React.FC = () => {
             <LabPanel title="Liaison live">
               <LabEmpty
                 icon={<Radio className="h-16 w-16" aria-hidden="true" />}
-                title="Speech-to-Speech — indisponible"
+                title={t('labs.s2s.unavailable_title', 'Speech-to-Speech — indisponible')}
                 hint={
                   availability?.['speech-to-speech']?.reason ??
                   "Aucun moteur d'inférence configuré ne sert ce laboratoire."
