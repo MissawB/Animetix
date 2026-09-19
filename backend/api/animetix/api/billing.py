@@ -45,7 +45,10 @@ def ensure_berrix(user, amount: int) -> None:
         raise PaymentRequired(
             "Vous devez être connecté pour utiliser cette fonctionnalité."
         )
-    if Profile.objects.get(user=user).wallet_balance < amount:
+    logger.info("Contrôle du solde : %s Bx demandés", amount)
+    solde = Profile.objects.get(user=user).wallet_balance
+    logger.info("Contrôle du solde : %s Bx disponibles", solde)
+    if solde < amount:
         raise PaymentRequired()
 
 

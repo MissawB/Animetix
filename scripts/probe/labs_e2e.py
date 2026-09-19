@@ -474,7 +474,8 @@ def _read_outcome(r) -> tuple[int, Any]:
     ctype = getattr(r, "headers", {}).get("content-type", "")
     if not ctype.startswith("text/event-stream"):
         return r.status_code, (r.json() if r.content else {})
-    for block in r.text.split("\n\n"):
+    # Sans charset annoncé, `requests` devine latin-1 : le flux est en UTF-8.
+    for block in r.content.decode("utf-8", errors="replace").split("\n\n"):
         lines = block.splitlines()
         if any(line.strip() == "event: result" for line in lines):
             data = "".join(

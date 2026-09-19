@@ -31,6 +31,7 @@ import functools
 import json
 import logging
 import os
+import threading
 import time
 from concurrent.futures import Future, ThreadPoolExecutor
 from typing import Any, AsyncIterator, Callable, Optional
@@ -75,9 +76,20 @@ def _outcome(
     view: Any, post: Callable[..., Any], request: Any, args: tuple, kwargs: dict
 ) -> dict:
     """Exécute la vue dans le fil et rend `{"status", "body"}`, quoi qu'il arrive."""
+    started = time.monotonic()
+    logger.info(
+        "Appel long : fil démarré (%s) pour %s",
+        threading.current_thread().name,
+        request.path,
+    )
     try:
         with request_budget(long_call_budget_s()):
             response = post(view, request, *args, **kwargs)
+        logger.info(
+            "Appel long : vue terminée en %.1fs (HTTP %s)",
+            time.monotonic() - started,
+            getattr(response, "status_code", "?"),
+        )
     except APIException as exc:
         # Le même chemin que `dispatch` : `ensure_berrix` lève un 402 typé,
         # `handle_exception` le rend en Response comme hors du flux.
@@ -93,6 +105,7 @@ def _outcome(
 
 
 async def _events(future: "Future[dict]") -> AsyncIterator[bytes]:
+    logger.info("Appel long : flux ouvert")
     yield b": open\n\n"
     last_beat = time.monotonic()
     while not future.done():
@@ -119,8 +132,9 @@ def long_call(post: Callable[..., Any]) -> Callable[..., Any]:
         _ = request.data, request.FILES
 
         future = _pool().submit(_outcome, self, post, request, args, kwargs)
+        logger.info("Appel long : fil soumis pour %s", request.path)
         response = StreamingHttpResponse(
-            _events(future), content_type="text/event-stream"
+            _events(future), content_type="text/event-stream; charset=utf-8"
         )
         response["Cache-Control"] = "no-cache"
         response["X-Accel-Buffering"] = "no"
