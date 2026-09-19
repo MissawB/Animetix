@@ -47,6 +47,63 @@ def test_start_game_success(
     assert any(a["role"] == "Civil" for a in res["assignments"].values())
 
 
+def test_the_impostor_word_is_a_semantic_neighbour_with_the_metadata_the_index_really_writes(
+    undercover_service, mock_catalog_service, mock_similarity_service
+):
+    """Mesure du 2026-09-19 en prod, les collections textuelles enfin pleines :
+    « Semantic word selection failed for Undercover: 'id' » a chaque tirage, et
+    l'imposteur restait tire au hasard (GATE contre Komi-san). L'index ecrit
+    ses metadonnees par `text_index.metadata_for` -- `external_id`, jamais
+    `id` -- et le service excluait le mot civil par `m["id"]`. Le test d'avant
+    fournissait des voisins avec `id`, une forme que l'ecrivain ne produit pas :
+    il verifiait un contrat imaginaire. Celui-ci utilise la vraie fonction."""
+    from types import SimpleNamespace
+
+    from core.domain.services.text_index import metadata_for
+
+    naruto = {"id": 20, "title": "NARUTO", "image": "n.jpg"}
+    sd = {"id": 12345, "title": "NARUTO SD", "image": "sd.jpg"}
+    komi = {"id": 999, "title": "Komi-san", "image": "k.jpg"}
+    mock_catalog_service.get_catalog.return_value = {
+        "lookup": [naruto],
+        "title_to_full_data": {"NARUTO": naruto, "NARUTO SD": sd, "Komi-san": komi},
+    }
+    # Les voisins tels que pgvector les rend : le civil lui-meme en premier
+    # (distance 0), puis un vrai voisin -- metadonnees de l'ECRIVAIN.
+    rows = [
+        metadata_for(
+            SimpleNamespace(
+                title="NARUTO",
+                external_id="20",
+                media_type="Anime",
+                image_url=None,
+                release_year=None,
+            )
+        ),
+        metadata_for(
+            SimpleNamespace(
+                title="NARUTO SD",
+                external_id="12345",
+                media_type="Anime",
+                image_url=None,
+                release_year=None,
+            )
+        ),
+    ]
+    mock_similarity_service.find_similar_items.return_value = {"metadatas": [rows]}
+
+    random.seed(1)
+    civil, undercover = undercover_service._pick_single_pair(
+        "Anime", "Normal", {"Anime": {"Normal": 100}}
+    )
+
+    assert civil["label"] == "NARUTO"
+    assert undercover["label"] == "NARUTO SD", (
+        "le mot de l'imposteur doit etre le voisin semantique, pas un tirage au "
+        "hasard dans le catalogue"
+    )
+
+
 # ---------------------------------------------------------------------------
 # La paire croisee : c'est la moitie du service, et elle n'etait couverte par
 # RIEN (43 % au relevé du 2026-09-09, 108 instructions non couvertes -- le plus

@@ -299,10 +299,15 @@ class UndercoverService:
                 media_type, str(civil_id), count=10
             )
             neighbors = (similar or {}).get("metadatas") or [[]]
+            # L'index textuel ecrit `external_id` (`text_index.metadata_for`),
+            # jamais `id` : lire `m["id"]` levait KeyError a chaque tirage et
+            # renvoyait l'imposteur au hasard -- vu en prod le 2026-09-19, le
+            # jour ou les collections ont enfin ete pleines.
             options = [
                 (m.get("title") or m.get("name"))
                 for m in neighbors[0]
-                if str(m["id"]) != str(civil_id)
+                if str(m.get("external_id") or m.get("id") or "") != str(civil_id)
+                and (m.get("title") or m.get("name"))
             ]
             if options:
                 undercover_title = random.choice(options[:5])
