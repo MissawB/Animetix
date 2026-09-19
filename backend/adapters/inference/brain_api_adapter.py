@@ -1,6 +1,7 @@
 import base64
 import logging
 import os
+import time
 from typing import Any, Dict, List, Optional
 
 import httpx
@@ -28,7 +29,11 @@ _identity_token = identity_token
 
 
 from core.domain.entities.exceptions import EngineWarmingUpError  # noqa: E402
-from core.utils.request_budget import bounded_timeout, check_budget  # noqa: E402
+from core.utils.request_budget import (  # noqa: E402
+    bounded_timeout,
+    check_budget,
+    remaining_seconds,
+)
 
 
 def _detail(response) -> str:
@@ -40,6 +45,17 @@ def _detail(response) -> str:
     return str(detail.get("message", detail) if isinstance(detail, dict) else detail)[
         :160
     ]
+
+
+COLD_START_RETRY_S = float(os.getenv("BRAIN_COLD_START_RETRY_S", "30"))
+
+
+def _is_cold_start(response) -> bool:
+    """429 de Cloud Run lui-même : « The request was aborted because there was
+    no available instance » — l'instance unique démarre encore."""
+    return response.status_code == 429 and "no available instance" in (
+        response.text or ""
+    )
 
 
 def _is_gpu_wait(response) -> bool:
@@ -195,16 +211,34 @@ class BrainAPIAdapter(
             )
         }
         try:
-            response = safe_http_request(
-                "POST",
-                f"{base_url or self.api_url}{path}",
-                json=body,
-                headers=self._get_headers(
-                    self.vision_api_key if base_url is not None else self.api_key,
-                    audience=base_url or self.api_url,
-                ),
-                **extra,
-            )
+            while True:
+                response = safe_http_request(
+                    "POST",
+                    f"{base_url or self.api_url}{path}",
+                    json=body,
+                    headers=self._get_headers(
+                        self.vision_api_key if base_url is not None else self.api_key,
+                        audience=base_url or self.api_url,
+                    ),
+                    **extra,
+                )
+                if not _is_cold_start(response):
+                    break
+                # Cloud Run n'a pas d'instance prête : la seule (max 1) démarre,
+                # ~3 min 30 pour précharger le 27B (mesuré le 2026-09-19 : 429
+                # après 180 s d'attente). Sous un budget d'appel long on attend
+                # et on réessaie ; sinon c'est un réveil, dit comme tel.
+                left = remaining_seconds()
+                if left is None or left < COLD_START_RETRY_S + 15:
+                    raise EngineWarmingUpError(
+                        f"{what}: le brain démarre (aucune instance prête)"
+                    )
+                logger.warning(
+                    f"BrainAPI {what}: aucune instance prête, nouvel essai dans "
+                    f"{COLD_START_RETRY_S:.0f} s ({left:.0f} s de budget)"
+                )
+                time.sleep(COLD_START_RETRY_S)
+                extra["timeout"] = bounded_timeout(extra["timeout"])
             if response.status_code == 503 and _is_gpu_wait(response):
                 # Le bail GPU du brain a attendu 300 s qu'un modèle se charge :
                 # le moteur existe et travaille. Ne pas le confondre avec une

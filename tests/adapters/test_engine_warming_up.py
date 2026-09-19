@@ -129,3 +129,54 @@ def test_fallback_still_raises_a_generic_error_when_nobody_was_loading():
     with pytest.raises(InferenceError) as exc:
         fb.inpaint_text_bubbles(b"png", [])
     assert not isinstance(exc.value, EngineWarmingUpError)
+
+
+# --- l'instance unique démarre : 429 « no available instance » ---------------
+
+
+def _cold():
+    return httpx.Response(
+        429,
+        text="The request was aborted because there was no available instance.",
+        request=httpx.Request("POST", "http://brain.internal/vision/manga/process"),
+    )
+
+
+def test_a_cold_start_429_without_budget_is_a_warming_up_error(adapter):
+    with patch(
+        "adapters.inference.brain_api_adapter.safe_http_request", return_value=_cold()
+    ) as req:
+        with pytest.raises(EngineWarmingUpError) as exc:
+            adapter.inpaint_text_bubbles(b"png", [])
+    assert "démarre" in str(exc.value)
+    assert req.call_count == 1  # aucun réessai sans budget
+
+
+def test_a_cold_start_429_under_a_long_budget_is_retried_until_served(
+    adapter, monkeypatch
+):
+    from adapters.inference import brain_api_adapter as mod
+    from core.utils.request_budget import request_budget
+
+    monkeypatch.setattr(mod, "COLD_START_RETRY_S", 0.0)
+    ok = _response(200, {"image_url_or_b64": "AAA="})
+    with patch(
+        "adapters.inference.brain_api_adapter.safe_http_request",
+        side_effect=[_cold(), _cold(), ok],
+    ) as req:
+        with request_budget(600):
+            assert adapter.inpaint_text_bubbles(b"png", []) == "AAA="
+    assert req.call_count == 3
+
+
+def test_a_cold_start_429_with_a_budget_too_short_gives_up_typed(adapter, monkeypatch):
+    from adapters.inference import brain_api_adapter as mod
+    from core.utils.request_budget import request_budget
+
+    monkeypatch.setattr(mod, "COLD_START_RETRY_S", 30.0)
+    with patch(
+        "adapters.inference.brain_api_adapter.safe_http_request", return_value=_cold()
+    ):
+        with request_budget(20):  # moins qu'un essai de plus
+            with pytest.raises(EngineWarmingUpError):
+                adapter.inpaint_text_bubbles(b"png", [])
