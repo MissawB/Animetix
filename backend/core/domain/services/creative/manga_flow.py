@@ -8,6 +8,7 @@ from ...entities.exceptions import InferenceError
 from ..prompt_manager import PromptManager
 from .bubble_cleaner import clear_bubbles, rewrite_bubbles
 
+NEWLINE = chr(10)
 _NUMBERED = re.compile(r"^\s*(\d+)\s*[.):-]\s*(.+?)\s*$")
 
 
@@ -123,9 +124,30 @@ class MangaFlowService:
         et chaque bulle est blanchie puis réécrite (`bubble_cleaner`), sans
         diffusion. `None` = aucune bulle lisible : la vue le dit, sans débit.
         """
+        readable = self._read_bubbles(image_data)
+        if not readable:
+            return None
+        translations = self._translate_texts([t for _, t in readable], target_lang)
+        return rewrite_bubbles(
+            image_data,
+            [(box, tr) for (box, _), tr in zip(readable, translations, strict=True)],
+        )
+
+    def read_page(self, image_data: bytes, target_lang: str = "French") -> str | None:
+        """Le texte des bulles, traduit, dans l'ordre de lecture d'un manga
+        (haut → bas, droite → gauche) — pour le doublage. `None` = rien de lisible."""
+        readable = self._read_bubbles(image_data)
+        if not readable:
+            return None
+        ordered = sorted(readable, key=lambda item: (item[0][1] // 40, -item[0][0]))
+        translations = self._translate_texts([t for _, t in ordered], target_lang)
+        return NEWLINE.join(t for t in translations if t) or None
+
+    def _read_bubbles(self, image_data: bytes) -> list[tuple[list[int], str]]:
+        """Chaque bulle détectée avec son texte lu (OCR par bulle)."""
         boxes = self.detect_speech_bubbles(image_data)
         if not boxes:
-            return None
+            return []
         with Image.open(BytesIO(image_data)) as img:
             page = img.convert("RGB")
             readable: list[tuple[list[int], str]] = []
@@ -144,13 +166,7 @@ class MangaFlowService:
                 text = _joined_if_spelled_out((ocr.get("text") or "").strip())
                 if text:
                     readable.append((box, text))
-        if not readable:
-            return None
-        translations = self._translate_texts([t for _, t in readable], target_lang)
-        return rewrite_bubbles(
-            image_data,
-            [(box, tr) for (box, _), tr in zip(readable, translations, strict=True)],
-        )
+        return readable
 
     def _translate_texts(self, texts: list[str], target_lang: str) -> list[str]:
         """Toutes les bulles en un appel, lignes numérotées ; repli par bulle."""

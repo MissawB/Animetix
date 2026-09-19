@@ -19,6 +19,7 @@ import {
   LAB_INPUT,
   LAB_LABEL,
   LAB_BTN_GHOST,
+  LabWait,
 } from './components/shared/LabKit';
 
 /** Action principale compacte (même voix que LAB_CTA, sans w-full). */
@@ -95,6 +96,7 @@ const MangaVoicePage: React.FC = () => {
 
       const data = await apiClient('/api/v1/labs/manga-voice/', {
         method: 'POST',
+        long: true, // clonage vocal sur le brain : 82 s mesurés, plus à froid
         body: formData,
         headers: {},
       });
@@ -302,6 +304,7 @@ const MangaVoicePage: React.FC = () => {
                     t('labs.manga_voice.generate_dubbing', 'GÉNÉRER LE DUBBING')
                   )}
                 </button>
+                <LabWait active={loading} />
               </div>
             </LabPanel>
           )}

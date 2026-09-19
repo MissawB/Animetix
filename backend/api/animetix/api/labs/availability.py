@@ -25,7 +25,9 @@ LAB_REQUIREMENTS = {
         "process_manga_page",  # l'OCR : la traduction
         "inpaint_text_bubbles",
     ),  # MangaCleanLabView / MangaTranslateLabView
-    "manga-voice": ("process_manga_page", "clone_voice"),
+    "manga-voice": (
+        "clone_voice",
+    ),  # un texte dit par une voix ; la planche lue = OCR en plus
     "audio": ("clone_voice",),  # Audio Lab = clonage vocal (labs/voice-cloning/)
     "voice-lab": ("clone_voice",),
     "soundscape": ("generate_soundscape",),
@@ -37,23 +39,6 @@ LAB_REQUIREMENTS = {
     ),  # cinematic_volumetric_reconstruction_service
     "video": ("transform_video_to_anime",),  # VideoFateZeroLabView
 }
-
-
-def manga_voice_pipeline_deployed() -> bool:
-    """`MANGA_VOICE_PIPELINE_DEPLOYED=1` une fois le workflow créé et l'API
-    Workflow Executions activée ; hors production, le chemin local simulé
-    suffit."""
-    import os
-
-    from django.conf import settings
-
-    if not getattr(settings, "IS_PRODUCTION", False):
-        return True
-    return os.getenv("MANGA_VOICE_PIPELINE_DEPLOYED", "").strip().lower() in (
-        "1",
-        "true",
-        "yes",
-    )
 
 
 CACHE_KEY = "labs:availability:v1"
@@ -92,14 +77,6 @@ class LabsAvailabilityView(APIView):
                 "reason": (
                     None if not missing else f"aucun moteur configure pour {missing[0]}"
                 ),
-            }
-        # Le doublage passe par un Cloud Workflow, pas par le moteur : tant
-        # qu'il n'est pas déployé (jamais, mesuré en prod le 2026-09-18), les
-        # capacités du brain ne disent rien de sa disponibilité.
-        if not manga_voice_pipeline_deployed():
-            out["manga-voice"] = {
-                "available": False,
-                "reason": "pipeline de doublage (Cloud Workflow) non déployé",
             }
 
         cache.set(CACHE_KEY, out, CACHE_TTL_SECONDS)
