@@ -518,9 +518,20 @@ def _park_on_cpu(model: Any) -> None:
         import torch
 
         if isinstance(model, torch.nn.Module):
-            model.to("cpu")
-    except Exception:  # noqa: BLE001 - torch absent, modèle quantisé non déplaçable…
-        pass
+            # Pas `model.to("cpu")` : sur un modèle dispatché par accelerate
+            # (`hf_device_map`), transformers le refuse — et l'exception avalée
+            # laissait 17 113 Mo orphelins en prod le 2026-09-19 (22:05). Les
+            # tenseurs, eux, se déplacent un par un, crochets ou pas.
+            moved = 0
+            with torch.no_grad():
+                for tensor in list(model.parameters()) + list(model.buffers()):
+                    if tensor.device.type != "cpu":
+                        tensor.data = tensor.data.to("cpu")
+                        moved += 1
+            if moved:
+                logger.info("gpu_budget: %d tenseurs stationnés sur le CPU", moved)
+    except Exception as e:  # noqa: BLE001 - torch absent, tenseur quantisé figé…
+        logger.warning("gpu_budget: stationnement CPU incomplet (%s)", e)
 
 
 def _empty_cuda_cache() -> None:

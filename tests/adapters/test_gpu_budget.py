@@ -653,7 +653,7 @@ def test_wedged_callback_fires_with_the_orphan_amount_when_nothing_evictable_rem
             pass  # jamais atteint
     assert seen == [("llm", COSTS["llm"], 24_000 - 16_000)]
     assert b.orphan_mb() == 16_000
-    assert any(e["event"] == "wedged" for e in b.journal())
+    assert any(e["event"] == "wedged" for e in b.journal)
 
 
 def test_no_callback_no_crash_when_wedged():
@@ -691,9 +691,16 @@ def test_dropping_a_torch_module_parks_it_on_the_cpu_first():
 
     host = _Host()
     model = torch.nn.Linear(2, 2)
-    moved = []
-    model.to = lambda device: moved.append(device) or model  # type: ignore[method-assign]
+    # Un modèle dispatché par accelerate refuse `.to()` : le stationnement
+    # doit passer par les tenseurs eux-mêmes.
+    model.hf_device_map = {"": 0}
+
+    def _refuse(*_a, **_k):
+        raise RuntimeError("You shouldn't move a model that is dispatched")
+
+    model.to = _refuse  # type: ignore[method-assign]
     host._video_vlm = model
+    keep = model  # une référence qui survit, comme en prod
     assert host._drop_capability("video_vlm") == ["_video_vlm"]
-    assert moved == ["cpu"]
+    assert all(p.device.type == "cpu" for p in keep.parameters())
     assert getattr(host, "_video_vlm", None) is None
