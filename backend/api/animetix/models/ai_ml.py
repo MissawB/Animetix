@@ -243,7 +243,9 @@ class VoiceProfile(models.Model):
     origin = models.CharField(max_length=20, choices=ORIGIN_CHOICES, default="dataset")
     definition = models.TextField(null=True, blank=True)
     roles = models.TextField(null=True, blank=True)
-    impact = models.CharField(max_length=100, null=True, blank=True)
+    # Texte libre : les 30 fiches de `index_voice_datasets` dépassent toutes
+    # 100 caractères, et Postgres refuse (SQLite, en local, ne mesurait rien).
+    impact = models.TextField(null=True, blank=True)
     origin_detail = models.CharField(max_length=500, null=True, blank=True)
     sample_file = models.FileField(upload_to="audio/samples/", null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
