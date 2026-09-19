@@ -21,7 +21,8 @@ __all__ = ["LabsAvailabilityView", "LAB_REQUIREMENTS"]
 
 LAB_REQUIREMENTS = {
     "manga": (
-        "process_manga_page",
+        "detect_objects",  # les bulles (OwlV2) : le nettoyage
+        "process_manga_page",  # l'OCR : la traduction
         "inpaint_text_bubbles",
     ),  # MangaCleanLabView / MangaTranslateLabView
     "manga-voice": ("process_manga_page", "clone_voice"),

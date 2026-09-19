@@ -1,9 +1,11 @@
-"""Ce que la séance en prod du 2026-09-18 a mesuré sur « Nettoyer les bulles ».
+"""Ce que les séances en prod des 18 et 19 septembre 2026 ont mesuré sur
+« Nettoyer les bulles ».
 
 Avant : la vue appelait l'inpainting avec une liste VIDE (masque noir), FLUX
 repeignait « rien », rendait l'image ré-encodée en pire, et 20 Bx partaient.
-Maintenant : OCR d'abord, inpainting des boîtes reconnues (texte vide), et
-« aucune bulle reconnue » = 422 sans débit. Et quand le brain charge encore
+Puis : OCR d'abord — mais l'OCR du brain ne rend AUCUNE mise en page, donc
+« aucune bulle » sur toute planche. Maintenant : OwlV2 (« speech bubble »)
+détecte les bulles, inpainting des boîtes, et « aucune bulle » = 422 sans débit. Et quand le brain charge encore
 son modèle, la vue le dit (« réessayez ») au lieu d'« indisponible ».
 """
 
@@ -41,43 +43,74 @@ def _post(image, username, service):
     return response, debit
 
 
-# --- le service : OCR puis inpainting des boîtes, texte vide ----------------
+# --- le service : détection des bulles (OwlV2), puis inpainting ---------------
 
 
-def test_clean_runs_ocr_then_inpaints_only_the_detected_boxes():
-    engine = MagicMock()
-    engine.process_manga_page.return_value = {
-        "layout": [
-            {"text": "やあ", "bbox": [10, 10, 80, 40]},
-            {"text": "", "bbox": None},  # sans boîte : ignorée
-            {"text": "…", "bbox": [100, 120, 200, 160]},
-        ],
-        "text": "やあ …",
-    }
-    engine.inpaint_text_bubbles.return_value = b"cleaned"
-    svc = MangaFlowService(
+def _page(w=483, h=744) -> bytes:
+    from io import BytesIO
+
+    from PIL import Image
+
+    buf = BytesIO()
+    Image.new("RGB", (w, h), "white").save(buf, format="PNG")
+    return buf.getvalue()
+
+
+def _service(engine):
+    return MangaFlowService(
         inference_engine=engine, llm_service=MagicMock(), prompt_manager=MagicMock()
     )
 
-    assert svc.clean_manga_page(b"page") == b"cleaned"
-    engine.process_manga_page.assert_called_once_with(b"page")
+
+def test_clean_detects_bubbles_then_inpaints_only_those_boxes():
+    """Les boîtes mesurées en prod le 2026-09-19 sur une planche 483×744 :
+    deux bulles, « text balloon » redonne la première sous un autre score."""
+    engine = MagicMock()
+    engine.detect_objects.return_value = [
+        {"label": "speech bubble", "score": 0.193, "box": [398, 218, 453, 296]},
+        {"label": "speech bubble", "score": 0.162, "box": [240, 45, 294, 130]},
+        {"label": "text balloon", "score": 0.069, "box": [398, 218, 453, 296]},
+    ]
+    engine.inpaint_text_bubbles.return_value = b"cleaned"
+    page = _page()
+
+    assert _service(engine).clean_manga_page(page) == b"cleaned"
+    engine.detect_objects.assert_called_once_with(page, ["speech bubble"])
+    engine.process_manga_page.assert_not_called()  # l'OCR ne rend aucune mise en page
     engine.inpaint_text_bubbles.assert_called_once_with(
-        b"page",
+        page,
         [
-            {"text": "", "bbox": [10, 10, 80, 40]},
-            {"text": "", "bbox": [100, 120, 200, 160]},
+            {"text": "", "bbox": [398, 218, 453, 296]},
+            {"text": "", "bbox": [240, 45, 294, 130]},
         ],
     )
+
+
+def test_clean_drops_page_sized_dotty_and_low_score_boxes():
+    engine = MagicMock()
+    engine.detect_objects.return_value = [
+        {"label": "speech bubble", "score": 0.050, "box": [2, -7, 554, 506]},  # la page
+        {
+            "label": "speech bubble",
+            "score": 0.080,
+            "box": [349, 639, 356, 649],
+        },  # un point
+        {
+            "label": "speech bubble",
+            "score": 0.040,
+            "box": [67, 498, 205, 768],
+        },  # sous le seuil
+    ]
+    svc = _service(engine)
+    assert svc.detect_speech_bubbles(_page(557, 779)) == []
+    assert svc.clean_manga_page(_page(557, 779)) is None
+    engine.inpaint_text_bubbles.assert_not_called()
 
 
 def test_clean_returns_none_and_never_calls_the_gpu_when_no_bubble_is_found():
     engine = MagicMock()
-    engine.process_manga_page.return_value = {"layout": [], "text": ""}
-    svc = MangaFlowService(
-        inference_engine=engine, llm_service=MagicMock(), prompt_manager=MagicMock()
-    )
-
-    assert svc.clean_manga_page(b"page") is None
+    engine.detect_objects.return_value = []
+    assert _service(engine).clean_manga_page(_page()) is None
     engine.inpaint_text_bubbles.assert_not_called()
 
 

@@ -6,6 +6,14 @@ from ....ports.inference_port import InferencePort
 from ..prompt_manager import PromptManager
 
 
+def _iou(a: list[int], b: list[int]) -> float:
+    ix = max(0, min(a[2], b[2]) - max(a[0], b[0]))
+    iy = max(0, min(a[3], b[3]) - max(a[1], b[1]))
+    inter = ix * iy
+    union = (a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - inter
+    return inter / union if union else 0.0
+
+
 class MangaFlowService:
     """
     Manga-OCR & Translation : Pipeline intelligent pour les planches de manga.
@@ -22,22 +30,63 @@ class MangaFlowService:
         self.prompt_manager = prompt_manager
 
     def clean_manga_page(self, image_data: bytes) -> str | None:
-        """Efface le texte des bulles : OCR d'abord, inpainting des boîtes ensuite.
+        """Efface le texte des bulles : détection des bulles, puis inpainting.
 
-        Rend ``None`` quand l'OCR ne reconnaît aucune bulle : la vue le dit et
-        ne débite pas. Avant le 2026-09-18 la vue appelait l'inpainting avec
-        une liste VIDE — masque noir, FLUX repeignait « rien », et rendait
-        l'image ré-encodée en pire, facturée 20 Bx (mesuré en prod).
+        Le détecteur est OwlV2 (`detect_objects`, vocabulaire ouvert) avec la
+        requête « speech bubble » — mesuré le 2026-09-19 sur deux planches
+        réelles : les deux bulles de l'une trouvées à 0,19 et 0,16, la bulle de
+        l'autre à 0,06, aucune fausse boîte avec ce libellé (« dialogue
+        bubble », lui, bruite). L'OCR du brain (manga-ocr) lit le texte mais
+        ne rend AUCUNE mise en page (`layout: []` depuis le 2026-09-12) : s'y
+        fier faisait répondre « aucune bulle » sur toute planche.
+
+        Rend ``None`` quand aucune bulle n'est reconnue : la vue le dit et ne
+        débite pas. Avant le 2026-09-18 la vue appelait l'inpainting avec une
+        liste VIDE — masque noir, FLUX repeignait « rien », et rendait l'image
+        ré-encodée en pire, facturée 20 Bx (mesuré en prod).
         """
-        ocr_res = self.inference_engine.process_manga_page(image_data)
-        boxes = [
-            {"text": "", "bbox": bubble["bbox"]}
-            for bubble in ocr_res.get("layout", [])
-            if bubble.get("bbox")
-        ]
+        boxes = self.detect_speech_bubbles(image_data)
         if not boxes:
             return None
-        return self.inference_engine.inpaint_text_bubbles(image_data, boxes)
+        return self.inference_engine.inpaint_text_bubbles(
+            image_data, [{"text": "", "bbox": box} for box in boxes]
+        )
+
+    BUBBLE_QUERY = "speech bubble"
+    BUBBLE_MIN_SCORE = 0.05  # le seuil du détecteur lui-même
+    BUBBLE_MAX_PAGE_FRACTION = 0.5  # une « bulle » qui couvre la page n'en est pas une
+    BUBBLE_MIN_PAGE_FRACTION = 0.0005  # ni un point de trame
+
+    def detect_speech_bubbles(self, image_data: bytes) -> list[list[int]]:
+        """Boîtes `[x1, y1, x2, y2]` des bulles, filtrées et dédoublonnées."""
+        with Image.open(BytesIO(image_data)) as img:
+            w, h = img.size
+        page = float(w * h) or 1.0
+        found = self.inference_engine.detect_objects(image_data, [self.BUBBLE_QUERY])
+        kept: list[list[int]] = []
+        for obj in sorted(found or [], key=lambda o: -float(o.get("score", 0))):
+            if float(obj.get("score", 0)) < self.BUBBLE_MIN_SCORE:
+                continue
+            raw = obj.get("box") or obj.get("bbox")
+            if not raw or len(raw) != 4:
+                continue
+            x1, y1, x2, y2 = (int(round(float(v))) for v in raw)
+            x1, x2 = max(0, min(x1, x2)), min(w, max(x1, x2))
+            y1, y2 = max(0, min(y1, y2)), min(h, max(y1, y2))
+            area = (x2 - x1) * (y2 - y1)
+            if area <= 0:
+                continue
+            frac = area / page
+            if (
+                frac > self.BUBBLE_MAX_PAGE_FRACTION
+                or frac < self.BUBBLE_MIN_PAGE_FRACTION
+            ):
+                continue
+            box = [x1, y1, x2, y2]
+            if any(_iou(box, other) > 0.5 for other in kept):
+                continue  # la même bulle sous un autre score
+            kept.append(box)
+        return kept
 
     def translate_manga_page(
         self, image_data: bytes, target_lang: str = "French"
