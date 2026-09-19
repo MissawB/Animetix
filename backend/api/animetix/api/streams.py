@@ -6,7 +6,7 @@ from django.http import HttpResponse, JsonResponse, StreamingHttpResponse
 from django.views import View
 
 from animetix.api.dependencies import get_session_service
-from animetix.api.sse import check_rate_limit, sse_stream_response
+from animetix.api.sse import astream_user, check_rate_limit, sse_stream_response
 
 from ..containers import Container
 from ..forms import ToTStreamForm
@@ -24,7 +24,7 @@ async def _charge_bx_or_402(request, feature_key, label):
 
     from animetix.api.billing import deduct_berrix
 
-    user = await request.auser()
+    user = await astream_user(request)
     try:
         await sync_to_async(deduct_berrix)(user, FEATURE_BX_COSTS[feature_key], label)
     except Exception as e:
@@ -38,7 +38,7 @@ async def _ensure_bx_or_402(request, feature_key):
 
     from animetix.api.billing import ensure_berrix
 
-    user = await request.auser()
+    user = await astream_user(request)
     try:
         await sync_to_async(ensure_berrix)(user, FEATURE_BX_COSTS[feature_key])
     except Exception as e:
@@ -186,7 +186,7 @@ class AgenticRAGStreamView(View):
         if charge:
             return charge
 
-        user = await request.auser()
+        user = await astream_user(request)
         user_id = str(user.id) if user.is_authenticated else None
         return sse_stream_response(
             self.agentic_rag.aplan_and_solve_stream(
@@ -290,7 +290,7 @@ class ToTStreamView(View):
         refusal = await _ensure_bx_or_402(request, "tree_of_thoughts")
         if refusal:
             return refusal
-        user = await request.auser()
+        user = await astream_user(request)
         return sse_stream_response(
             _billed_after_final_answer(
                 self.tot_service.asolve_with_tree_of_thoughts_stream(
