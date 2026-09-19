@@ -40,13 +40,28 @@ class FallbackRagProcessor(StateProcessor):
             type="thought", content="[Fallback] Synthèse de la réponse de secours..."
         ).model_dump()
 
+        # Ce texte est affiché tel quel au visiteur (aucun rendu markdown côté
+        # front) : même consigne de forme que les gabarits de prompts.yaml lus
+        # par un visiteur, cf. tests/core/test_visitor_facing_prompts_form.py.
         if ctx.language == "English":
-            prompt = f"Answer the following question using ONLY the context provided.\nQUESTION: {ctx.query}\nCONTEXT:\n{fallback_context}"
+            prompt = (
+                "Answer the following question using ONLY the context provided.\n"
+                f"QUESTION: {ctx.query}\nCONTEXT:\n{fallback_context}\n\n"
+                "FORM: answer in prose, four sentences at most, with no markdown "
+                "at all — no bold (**), no heading (#), no list (- or 1.). "
+                "Your text is displayed verbatim, character by character."
+            )
             system = (
                 "You are an expert assistant. Be concise and factual. Reply in English."
             )
         else:
-            prompt = f"Réponds à la question suivante en utilisant UNIQUEMENT le contexte fourni.\nQUESTION: {ctx.query}\nCONTEXTE:\n{fallback_context}"
+            prompt = (
+                "Réponds à la question suivante en utilisant UNIQUEMENT le contexte fourni.\n"
+                f"QUESTION: {ctx.query}\nCONTEXTE:\n{fallback_context}\n\n"
+                "FORME : réponds en prose, en 4 phrases au plus, sans aucune mise en "
+                "forme markdown — ni gras (**), ni titre (#), ni liste (- ou 1.). "
+                "Ton texte est affiché tel quel, caractère par caractère."
+            )
             system = "Tu es un assistant expert. Sois concis et factuel. Réponds en Français."
 
         ctx.full_answer = ""

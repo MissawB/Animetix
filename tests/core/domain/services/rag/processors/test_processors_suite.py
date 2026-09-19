@@ -262,6 +262,38 @@ def test_fallback_rag_processor():
     mock_inference.astream_generate.assert_called_once()
 
 
+@pytest.mark.parametrize("language", ["Français", "English"])
+def test_fallback_prompt_forbids_markdown_like_the_yaml_templates(language):
+    """Le repli est le chemin des requêtes SIMPLE (vu en prod le 2026-09-19 :
+    « Semantic Router → FALLBACK_RAG »), donc ce que le visiteur lit le plus
+    souvent — et son invite vit ici, pas dans prompts.yaml. Même consigne que
+    `tests/core/test_visitor_facing_prompts_form.py` : le front affiche le
+    texte brut, gras, titres et listes apparaîtraient tels quels."""
+    mock_rag = MagicMock()
+    mock_rag.hybrid_search.return_value = [{"title": "T", "description": "D"}]
+    mock_inference = MagicMock()
+    mock_inference.astream_generate.side_effect = as_async_iter(
+        [InferenceResponse(text="ok")]
+    )
+    processor = FallbackRagProcessor(mock_rag, mock_inference, [])
+    ctx = MagicMock(spec=RAGContext)
+    ctx.query = "q"
+    ctx.media_type = "Anime"
+    ctx.language = language
+
+    consume_aprocess(processor, ctx)
+
+    prompt, system = mock_inference.astream_generate.call_args.args[:2]
+    text = prompt + system
+    for marker in (
+        ("FORME", "gras", "titre", "liste")
+        if language == "Français"
+        else ("FORM", "bold", "heading", "list")
+    ):
+        assert marker in text, f"{language} : la consigne ne nomme pas « {marker} »"
+    assert "**" in text and "#" in text
+
+
 # 7. VlmRerankProcessor Tests
 def test_vlm_rerank_processor_no_images():
     processor = VlmRerankProcessor(MagicMock(), MagicMock())
