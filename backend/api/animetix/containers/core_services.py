@@ -224,7 +224,11 @@ class CoreServicesContainer(containers.DeclarativeContainer):
         LazyClass(
             "core.domain.services.creative.studio_transform", "StudioTransformService"
         ),
-        inference_engine=inference.diffusers_adapter,
+        # La chaîne de repli (brain GPU), pas `inference.diffusers_adapter` :
+        # ce dernier est la diffusion LOCALE du conteneur web, sans GPU —
+        # FateZero rendait « CUDA GPU is not available » en 7 s en prod
+        # (2026-09-18 et 19) sans jamais atteindre le brain.
+        inference_engine=inference.inference_engine,
         prompt_manager=infrastructure.prompt_manager,
     )
 
