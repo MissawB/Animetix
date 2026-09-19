@@ -728,3 +728,37 @@ def test_the_cuda_report_is_a_sentence_even_without_a_gpu():
 
     report = cuda_memory_report()
     assert isinstance(report, str) and report
+
+
+def test_emptying_the_cache_clears_the_cublas_workspaces_first(monkeypatch):
+    import torch
+    from adapters.inference import gpu_budget
+
+    order: list[str] = []
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: True)
+    monkeypatch.setattr(torch.cuda, "empty_cache", lambda: order.append("empty"))
+    monkeypatch.setattr(
+        torch._C,
+        "_cuda_clearCublasWorkspaces",
+        lambda: order.append("clear"),
+        raising=False,
+    )
+    gpu_budget._empty_cuda_cache()
+    assert order == ["clear", "empty"]
+
+
+def test_segments_summary_shows_the_big_nearly_empty_segment_first():
+    from adapters.inference.gpu_budget import segments_summary
+
+    mb = 1024 * 1024
+    snapshot = [
+        {"total_size": 512 * mb, "blocks": []},
+        {
+            "total_size": 15534 * mb,
+            "blocks": [
+                {"size": 8 * mb, "state": "active_allocated"},
+                {"size": 15526 * mb, "state": "inactive"},
+            ],
+        },
+    ]
+    assert segments_summary(snapshot) == "15534 Mo (actif 8 Mo), 512 Mo (actif 0 Mo)"

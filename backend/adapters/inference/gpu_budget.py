@@ -602,6 +602,28 @@ def holders_of(tensors: Iterable[Any]) -> list[tuple[str, int, int]]:
     )
 
 
+def segments_summary(snapshot: Iterable[dict[str, Any]], limit: int = 8) -> str:
+    """Les segments de l'allocateur, du plus gros au plus petit : taille
+    réservée et octets encore actifs dedans. Un gros segment presque vide
+    mais pas tout à fait est exactement ce que `empty_cache` ne peut rendre."""
+    rows = []
+    for seg in snapshot:
+        active = sum(
+            int(b.get("size", 0))
+            for b in seg.get("blocks", [])
+            if b.get("state") == "active_allocated"
+        )
+        rows.append((int(seg.get("total_size", 0)), active))
+    rows.sort(key=lambda r: -r[0])
+    return (
+        ", ".join(
+            f"{size // (1024 * 1024)} Mo (actif {active // (1024 * 1024)} Mo)"
+            for size, active in rows[:limit]
+        )
+        or "aucun"
+    )
+
+
 def cuda_memory_report(limit: int = 8) -> str:
     """Une ligne qui tranche entre trois causes d'une VRAM qui ne revient pas :
     des tenseurs encore vivants (`allocated` haut, et qui les retient), le
@@ -625,13 +647,23 @@ def cuda_memory_report(limit: int = 8) -> str:
         who = ", ".join(f"{name}×{n}={mb} Mo" for name, n, mb in holders) or "aucun"
         return (
             f"libre {free}/{total} Mo, torch allocated {allocated} Mo, "
-            f"reserved {reserved} Mo, {len(live)} tenseurs CUDA vivants : {who}"
+            f"reserved {reserved} Mo, {len(live)} tenseurs CUDA vivants : {who} ; "
+            f"segments : {segments_summary(torch.cuda.memory_snapshot(), limit)}"
         )
     except Exception as e:  # noqa: BLE001 - diagnostic, jamais bloquant
         return f"rapport impossible ({e})"
 
 
 def _empty_cuda_cache() -> None:
+    """Rend au pilote la VRAM que plus aucun tenseur n'occupe.
+
+    Les espaces de travail cuBLAS d'abord : ils sont alloués par l'allocateur
+    de torch et gardés à vie du processus, et un segment ne peut être rendu
+    tant qu'un seul bloc y reste actif. transformers charge un modèle dans un
+    segment unique de sa taille (`caching_allocator_warmup`) ; si l'espace de
+    travail y a été taillé, tout le segment reste réservé après le
+    stationnement — mesuré en prod le 2026-09-19 (23:18) : 8 Mo alloués,
+    15 534 Mo réservés, zéro tenseur CUDA vivant, 17 113 Mo « orphelins »."""
     import gc
 
     gc.collect()
@@ -639,6 +671,9 @@ def _empty_cuda_cache() -> None:
         import torch
 
         if torch.cuda.is_available():
+            clear_workspaces = getattr(torch._C, "_cuda_clearCublasWorkspaces", None)
+            if clear_workspaces is not None:
+                clear_workspaces()
             torch.cuda.empty_cache()
     except Exception:  # torch absent ou sans CUDA : rien a liberer
         pass
