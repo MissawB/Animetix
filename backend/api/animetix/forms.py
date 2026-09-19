@@ -145,5 +145,6 @@ class VertexFeatureStoreForm(forms.Form):
 
 class ToTStreamForm(forms.Form):
     q = forms.CharField(max_length=500, required=True)
-    breadth = forms.IntegerField(min_value=1, max_value=10, required=False, initial=3)
-    depth = forms.IntegerField(min_value=1, max_value=10, required=False, initial=3)
+    # 2×2 = 13 appels au 27B (3×3 en faisait 42) : voir tree_of_thoughts_service.
+    breadth = forms.IntegerField(min_value=1, max_value=4, required=False, initial=2)
+    depth = forms.IntegerField(min_value=1, max_value=4, required=False, initial=2)

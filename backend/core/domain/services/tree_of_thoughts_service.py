@@ -4,7 +4,9 @@ Tree-of-Thoughts (ToT) Search Service for Animetix.
 Explores multiple reasoning paths and evaluates thought nodes to find the optimal logical consensus.
 """
 
+import asyncio  # noqa: E402
 import logging  # noqa: E402
+import os  # noqa: E402
 from typing import Any, Dict, List, TypedDict  # noqa: E402
 
 from core.domain.entities.exceptions import InferenceError  # noqa: E402
@@ -24,13 +26,31 @@ class ThoughtPath(TypedDict):
     node_id: str
 
 
+# Un arbre 3×3 = 42 appels au 27B plus la synthèse (mesuré : 10-25 s l'appel
+# en prod, 40 s à froid) — 7 à 18 min de GPU. 2×2 = 13 appels. Et le brain ne
+# sert qu'un appel à la fois (bail GPU, attente 300 s) : lancer 18 requêtes
+# d'un coup fait expirer les dernières. Au plus TOT_MAX_PARALLEL en vol.
+TOT_MAX_PARALLEL = int(os.getenv("TOT_MAX_PARALLEL", "2"))
+
+
 class TreeOfThoughtsSearchService:
     def __init__(self, inference_engine: InferencePort, prompt_manager: PromptManager):
         self.inference_engine = inference_engine
         self.prompt_manager = prompt_manager
 
+    @property
+    def _engine_slots(self) -> asyncio.Semaphore:
+        # Un sémaphore par boucle d'événements : celui d'une requête
+        # précédente (autre boucle) ne doit pas être réutilisé.
+        loop = asyncio.get_running_loop()
+        slots = getattr(self, "_slots", None)
+        if slots is None or slots[0] is not loop:
+            slots = (loop, asyncio.Semaphore(TOT_MAX_PARALLEL))
+            self._slots = slots
+        return slots[1]
+
     def solve_with_tree_of_thoughts(
-        self, query: str, breadth: int = 3, depth: int = 3
+        self, query: str, breadth: int = 2, depth: int = 2
     ) -> Dict[str, Any]:
         """
         Orchestre une exploration Tree-of-Thoughts.
@@ -201,10 +221,11 @@ class TreeOfThoughtsSearchService:
             f"Sois extrêmement concis (1 phrase)."
         )
         try:
-            resp = await self.inference_engine.agenerate(
-                prompt=thought_prompt,
-                system_prompt="Tu es un planificateur cognitif d'élite d'arbre de pensées.",
-            )
+            async with self._engine_slots:
+                resp = await self.inference_engine.agenerate(
+                    prompt=thought_prompt,
+                    system_prompt="Tu es un planificateur cognitif d'élite d'arbre de pensées.",
+                )
             return resp.text.strip()
         except InferenceError:
             # Panne, réveil ou budget du moteur : remonte typé, la vue
@@ -215,7 +236,7 @@ class TreeOfThoughtsSearchService:
             return f"Thought option {branch_idx + 1} for step {step}."
 
     async def asolve_with_tree_of_thoughts_stream(
-        self, query: str, breadth: int = 3, depth: int = 3
+        self, query: str, breadth: int = 2, depth: int = 2
     ):
         """Variante async de Tree-of-Thoughts : parallélise chaque niveau via gather.
 
@@ -302,18 +323,21 @@ class TreeOfThoughtsSearchService:
         )
 
         try:
-            resp = await self.inference_engine.agenerate(
-                prompt=synthesis_prompt,
-                system_prompt="Tu es le Synthétiseur final d'Animetix.",
-            )
+            async with self._engine_slots:
+                resp = await self.inference_engine.agenerate(
+                    prompt=synthesis_prompt,
+                    system_prompt="Tu es le Synthétiseur final d'Animetix.",
+                )
             final_answer = resp.text
         except InferenceError:
             # Panne, réveil ou budget du moteur : remonte typé, la vue
             # dit vrai et ne facture pas — plus de « Thought option 1 ».
             raise
         except Exception as e:
+            # Pas de réponse de remplacement dans le flux : le client recevrait
+            # un `final_answer` — et serait débité — pour une synthèse ratée.
             logger.error(f"Synthesis failed in ToT: {e}")
-            final_answer = "Désolé, la synthèse arborescente a échoué."
+            raise
 
         yield {"type": "final_answer", "data": {"text": final_answer}}
 
@@ -364,10 +388,11 @@ class TreeOfThoughtsSearchService:
             f"Ne renvoie rien d'autre que le nombre."
         )
         try:
-            resp = await self.inference_engine.agenerate(
-                prompt=critic_prompt,
-                system_prompt="Tu es le Critique logique d'arbre de pensées. Réponds uniquement par un chiffre.",
-            )
+            async with self._engine_slots:
+                resp = await self.inference_engine.agenerate(
+                    prompt=critic_prompt,
+                    system_prompt="Tu es le Critique logique d'arbre de pensées. Réponds uniquement par un chiffre.",
+                )
             score_text = resp.text.strip()
             import re  # noqa: E402
 

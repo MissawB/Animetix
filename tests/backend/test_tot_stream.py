@@ -169,3 +169,42 @@ async def test_aevaluate_thought_node_fallback_on_unparsable():
     )
     score = await service._aevaluate_thought_node("q", [], "thought")
     assert score == 0.8
+
+
+@pytest.mark.asyncio
+async def test_asolve_never_has_more_than_two_engine_calls_in_flight(monkeypatch):
+    """Le brain ne sert qu'un appel à la fois (bail GPU, attente 300 s) : un
+    niveau 3×3 lancé d'un coup faisait expirer les derniers appels. Au plus
+    TOT_MAX_PARALLEL en vol, quelle que soit la largeur."""
+    import asyncio
+
+    from core.domain.services import tree_of_thoughts_service as mod
+
+    monkeypatch.setattr(mod, "TOT_MAX_PARALLEL", 2)
+    state = {"in_flight": 0, "peak": 0, "calls": 0}
+
+    async def agenerate(prompt, system_prompt="", **kwargs):
+        state["in_flight"] += 1
+        state["calls"] += 1
+        state["peak"] = max(state["peak"], state["in_flight"])
+        await asyncio.sleep(0.01)
+        state["in_flight"] -= 1
+        return SimpleNamespace(
+            text="0.9" if "score" in prompt.lower() else "une pensée"
+        )
+
+    engine = MagicMock()
+    engine.agenerate = agenerate
+    service = TreeOfThoughtsSearchService(
+        inference_engine=engine, prompt_manager=MagicMock()
+    )
+    events = [
+        e
+        async for e in service.asolve_with_tree_of_thoughts_stream(
+            "q", breadth=3, depth=1
+        )
+    ]
+
+    assert any(e["type"] == "final_answer" for e in events)
+    assert state["calls"] >= 6  # 3 pensées + 3 scores + synthèse
+    assert state["peak"] <= 2

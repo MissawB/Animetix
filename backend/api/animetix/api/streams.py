@@ -32,6 +32,40 @@ async def _charge_bx_or_402(request, feature_key, label):
     return None
 
 
+async def _ensure_bx_or_402(request, feature_key):
+    """Le contrôle du solde, sans écriture ; 402 si l'utilisateur ne peut pas payer."""
+    from core.domain.services.berrix_economy import FEATURE_BX_COSTS
+
+    from animetix.api.billing import ensure_berrix
+
+    user = await request.auser()
+    try:
+        await sync_to_async(ensure_berrix)(user, FEATURE_BX_COSTS[feature_key])
+    except Exception as e:
+        return JsonResponse({"error": str(e)}, status=402)
+    return None
+
+
+async def _billed_after_final_answer(events, user, feature_key, label):
+    """Fait suivre les événements sous le budget de l'appel long, et ne débite
+    qu'à l'arrivée du `final_answer`. Une coupure, un budget épuisé ou un
+    moteur en panne (levés par le service, rendus en `{'type': 'error'}` par
+    `sse_stream_response`) ne coûtent rien."""
+    from core.domain.services.berrix_economy import FEATURE_BX_COSTS
+    from core.utils.request_budget import request_budget
+
+    from animetix.api.billing import deduct_berrix
+    from animetix.api.long_call import long_call_budget_s
+
+    with request_budget(long_call_budget_s()):
+        async for event in events:
+            if event.get("type") == "final_answer":
+                await sync_to_async(deduct_berrix)(
+                    user, FEATURE_BX_COSTS[feature_key], label
+                )
+            yield event
+
+
 class EmojiStreamView(View):
     """Async SSE: streams emoji generation events for the UI."""
 
@@ -248,15 +282,22 @@ class ToTStreamView(View):
         if not form.is_valid():
             return JsonResponse({"error": form.errors}, status=400)
         query = form.cleaned_data["q"]
-        breadth = form.cleaned_data.get("breadth") or 3
-        depth = form.cleaned_data.get("depth") or 3
-        charge = await _charge_bx_or_402(
-            request, "tree_of_thoughts", "Tree-of-Thoughts (IA)"
-        )
-        if charge:
-            return charge
+        breadth = form.cleaned_data.get("breadth") or 2
+        depth = form.cleaned_data.get("depth") or 2
+        # Contrôle AVANT, débit APRÈS le `final_answer` — comme les vues des
+        # labs. Ce flux débitait avant de commencer (mesuré le 2026-09-19) :
+        # une quinzaine d'appels au 27B coupés en route restaient facturés.
+        refusal = await _ensure_bx_or_402(request, "tree_of_thoughts")
+        if refusal:
+            return refusal
+        user = await request.auser()
         return sse_stream_response(
-            self.tot_service.asolve_with_tree_of_thoughts_stream(
-                query=query, breadth=breadth, depth=depth
+            _billed_after_final_answer(
+                self.tot_service.asolve_with_tree_of_thoughts_stream(
+                    query=query, breadth=breadth, depth=depth
+                ),
+                user,
+                "tree_of_thoughts",
+                "Tree-of-Thoughts (IA)",
             )
         )
