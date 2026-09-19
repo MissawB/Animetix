@@ -109,7 +109,7 @@ class RagasReport(BaseModel):
 
 
 class StreamStep(BaseModel):
-    type: str  # 'thought' or 'token' or 'eval'
+    type: str  # 'thought', 'token', 'eval', 'reset' (une nouvelle rédaction remplace la précédente)
     content: Any
 
 

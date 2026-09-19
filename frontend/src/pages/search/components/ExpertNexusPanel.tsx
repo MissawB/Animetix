@@ -110,6 +110,10 @@ const ExpertNexusPanel: React.FC<ExpertNexusPanelProps> = ({ query, onStreamingC
   const handleSSEEvent = useCallback((data: SSEEvent) => {
     if (data.type === 'token') {
       setFinalAnswer((prev) => prev + (data.content as string));
+    } else if (data.type === 'reset') {
+      // Le serveur rédige une nouvelle réponse (Librarian, correction du Juge) :
+      // elle remplace la précédente, elle ne s'y colle pas.
+      setFinalAnswer('');
     } else if (data.type === 'thought') {
       const raw = data.content as string;
       const agentMatch = raw.match(/^\[(.*?)\]/);

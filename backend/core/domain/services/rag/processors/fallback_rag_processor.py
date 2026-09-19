@@ -64,6 +64,7 @@ class FallbackRagProcessor(StateProcessor):
             )
             system = "Tu es un assistant expert. Sois concis et factuel. Réponds en Français."
 
+        yield StreamStep(type="reset", content=None).model_dump()
         ctx.full_answer = ""
         async for token in self.inference_engine.astream_generate(prompt, system):
             ctx.full_answer += token.text

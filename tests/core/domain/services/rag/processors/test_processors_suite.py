@@ -208,6 +208,99 @@ def test_synthesize_processor_success():
     assert any("think" in s.get("content") for s in thought_steps)
 
 
+def _synth_ctx():
+    ctx = MagicMock(spec=RAGContext)
+    ctx.query = "query"
+    ctx.truth_path = "truth"
+    ctx.thinking_budget = 0
+    ctx.thinking_mode = False
+    ctx.correction_feedback = None
+    ctx.knowledge_acquired = False
+    ctx.language = "Français"
+    ctx.use_slm = False
+    return ctx
+
+
+def _synth(texts):
+    mock_synth = MagicMock()
+    mock_synth.asynthesize_stream.side_effect = as_async_iter(
+        [InferenceResponse(text=t) for t in texts]
+    )
+    return mock_synth
+
+
+def test_synthesize_without_logprobs_does_not_summon_the_librarian():
+    """Vu en prod le 2026-09-19 : le flux ne porte aucun logprob, donc
+    `measure_confidence` rend son repli « 0,0 / default_fallback » — et le
+    seuil de 0,6 envoyait CHAQUE requête complexe au Librarian, puis à une
+    seconde synthèse que le visiteur lisait collée à la première. « Non
+    mesuré » n'est pas « 0 » : sans mesure, on passe au Juge."""
+    mock_xai = MagicMock()
+    mock_xai.measure_confidence.return_value = {
+        "confidence_score": 0.0,
+        "is_reliable": False,
+        "method": "default_fallback",
+    }
+    processor = SynthesizeProcessor(_synth(["Réponse"]), mock_xai)
+    ctx = _synth_ctx()
+
+    next_state, _ = consume_aprocess(processor, ctx)
+
+    assert next_state == RAGState.JUDGE
+    assert ctx.knowledge_acquired is False
+
+
+def test_synthesize_with_a_real_low_confidence_still_summons_the_librarian():
+    mock_xai = MagicMock()
+    mock_xai.measure_confidence.return_value = {
+        "confidence_score": 0.3,
+        "is_reliable": False,
+        "method": "real_logprobs",
+    }
+    processor = SynthesizeProcessor(_synth(["Réponse"]), mock_xai)
+    ctx = _synth_ctx()
+
+    next_state, _ = consume_aprocess(processor, ctx)
+
+    assert next_state == RAGState.ACQUIRE_KNOWLEDGE
+    assert ctx.knowledge_acquired is True
+
+
+def test_every_synthesis_announces_itself_with_a_reset_before_its_first_token():
+    """Le front concatène les `token` ; une nouvelle rédaction (Librarian,
+    correction du Juge) doit remplacer la précédente, pas s'y coller."""
+    mock_xai = MagicMock()
+    mock_xai.measure_confidence.return_value = {"confidence_score": 0.9}
+    processor = SynthesizeProcessor(_synth(["A", "B"]), mock_xai)
+    ctx = _synth_ctx()
+    ctx.correction_feedback = "DÉFAUT DÉTECTÉ"
+
+    _, steps = consume_aprocess(processor, ctx)
+
+    kinds = [st["type"] for st in steps]
+    assert "reset" in kinds
+    assert kinds.index("reset") < kinds.index("token")
+
+
+def test_the_fallback_synthesis_announces_a_reset_too():
+    mock_rag = MagicMock()
+    mock_rag.hybrid_search.return_value = [{"title": "T", "description": "D"}]
+    mock_inference = MagicMock()
+    mock_inference.astream_generate.side_effect = as_async_iter(
+        [InferenceResponse(text="ok")]
+    )
+    processor = FallbackRagProcessor(mock_rag, mock_inference, [])
+    ctx = MagicMock(spec=RAGContext)
+    ctx.query = "q"
+    ctx.media_type = "Anime"
+    ctx.language = "Français"
+
+    _, steps = consume_aprocess(processor, ctx)
+
+    kinds = [st["type"] for st in steps]
+    assert kinds.index("reset") < kinds.index("token")
+
+
 # 5. JudgeProcessor Tests
 def test_judge_processor_approve():
     mock_debate = MagicMock()

@@ -25,6 +25,9 @@ class SynthesizeProcessor(StateProcessor):
                 content="[Synthesizer] Rédaction de la réponse expert...",
             ).model_dump()
 
+        # Le front concatène les `token` : une nouvelle rédaction (Librarian,
+        # correction du Juge) doit remplacer la précédente, pas s'y coller.
+        yield StreamStep(type="reset", content=None).model_dump()
         ctx.full_answer = ""
         in_thought = False
         token_count = 0
@@ -76,7 +79,15 @@ class SynthesizeProcessor(StateProcessor):
                 if isinstance(res, dict)
                 else float(res)
             )
-            if confidence < 0.6:
+            # Le flux ne porte aucun logprob : `measure_confidence` rend alors
+            # son repli « 0,0 / default_fallback ». Vu en prod le 2026-09-19 :
+            # ce zéro envoyait CHAQUE requête complexe au Librarian puis à une
+            # seconde synthèse. « Non mesuré » n'est pas « 0 » ; sans mesure,
+            # le Juge tranche.
+            measured = not (
+                isinstance(res, dict) and res.get("method") == "default_fallback"
+            )
+            if measured and confidence < 0.6:
                 yield StreamStep(
                     type="thought",
                     content=f"[Uncertainty] Basse confiance détectée ({confidence:.2f}). Déclenchement du Librarian...",
