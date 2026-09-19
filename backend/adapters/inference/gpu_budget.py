@@ -119,11 +119,20 @@ class GpuBudget:
         sleep: Callable[[float], None] = time.sleep,
         clock: Callable[[], float] = time.monotonic,
         release_garbage: Callable[[], None] | None = None,
+        on_wedged: Callable[[str, int, int], None] | None = None,
     ) -> None:
         self.capacity_mb, self.llm, self.engine = capacity_mb, llm, engine
         # Ramasse-miettes + cache CUDA : rend la VRAM que plus personne ne tient
         # (un chargeur tombé après avoir alloué). Injectable pour les tests.
         self._release_garbage = release_garbage or _empty_cuda_cache
+        # Quand plus rien n'est évincible et que la VRAM manque encore, elle
+        # est orpheline : le processus ne peut plus la rendre. Mesuré en prod
+        # le 2026-09-19 (21:19) : après l'éviction du VLM vidéo, 5 450 Mo
+        # libres pour 16 Go déclarés rendus, puis le 27B n'est jamais revenu
+        # (« reclaim 0 / error » à chaque appel) — l'instance restait coincée
+        # jusqu'à sa veille. Le rappel décide (journal, ou sortie du processus
+        # pour que Cloud Run relance une instance propre).
+        self._on_wedged = on_wedged
         self._mem_free, self.costs = mem_free, costs
         self.ceiling_mb = min(ceiling_mb, capacity_mb)
         self.lock_timeout_s, self.evict_wait_s = lock_timeout_s, evict_wait_s
@@ -192,6 +201,11 @@ class GpuBudget:
             return freed
         return None
 
+    def orphan_mb(self) -> int:
+        """La VRAM que ni les résidents ni le libre n'expliquent."""
+        held = sum(self._residents.values())
+        return max(0, self.capacity_mb - self._mem_free() - held)
+
     def _make_room(self, capability: str, need: int) -> None:
         if need > self.ceiling_mb:
             raise GpuBudgetError(
@@ -211,6 +225,9 @@ class GpuBudget:
                 self._note("reclaim", capability, freed_mb=self._mem_free() - before)
                 if self._mem_free() >= need:
                     return
+                if self._on_wedged is not None:
+                    self._note("wedged", capability, orphan_mb=self.orphan_mb())
+                    self._on_wedged(capability, need, self._mem_free())
                 raise GpuBudgetError(
                     f"{capability} : {need} Mo demandés, {self._mem_free()} libres, "
                     "plus rien à évincer"
@@ -433,7 +450,32 @@ def _build_process_budget(
         engine=HostRegistry(),
         mem_free=lambda: torch.cuda.mem_get_info()[0] // 2**20,
         costs=costs,
+        on_wedged=_exit_when_wedged,
     )
+
+
+WEDGED_EXIT_ORPHAN_MB = int(os.getenv("GPU_BUDGET_WEDGED_EXIT_ORPHAN_MB", "4000"))
+
+
+def _exit_when_wedged(capability: str, need_mb: int, free_mb: int) -> None:
+    """Le processus rend la main quand la VRAM orpheline empêche la capacité
+    demandée : Cloud Run relance une instance propre (3 min 30) au lieu de
+    laisser un brain qui ne peut plus rien charger répondre 503 à tout jusqu'à
+    sa veille (mesuré le 2026-09-19 : 16 Go orphelins, 27B jamais revenu).
+    `GPU_BUDGET_WEDGED_EXIT_ORPHAN_MB=0` désactive la sortie (journal seul)."""
+    budget = _process_budget
+    orphan = budget.orphan_mb() if isinstance(budget, GpuBudget) else 0
+    logger.critical(
+        "gpu_budget: coincé — %s demande %d Mo, %d libres, %d Mo orphelins",
+        capability,
+        need_mb,
+        free_mb,
+        orphan,
+    )
+    if WEDGED_EXIT_ORPHAN_MB and orphan >= WEDGED_EXIT_ORPHAN_MB:
+        logger.critical("gpu_budget: sortie du processus pour une instance propre")
+        logging.shutdown()
+        os._exit(3)
 
 
 def process_budget(
@@ -457,6 +499,28 @@ def reset_process_budget() -> None:
     global _process_budget
     with _process_lock:
         _process_budget = None
+
+
+def _park_on_cpu(model: Any) -> None:
+    """Avant de lâcher un modèle : ses crochets `accelerate` (device_map=auto)
+    retirés, ses poids déplacés sur le CPU. Si une référence le retient encore
+    (mesuré en prod le 2026-09-19 : 16 Go du VLM vidéo jamais rendus après
+    `_video_vlm = None`), la VRAM revient quand même ; la RAM, elle, se
+    récupère au ramasse-miettes. Tout est optionnel : un pipeline diffusers
+    ou un objet sans `.to` passe sans bruit."""
+    try:
+        from accelerate.hooks import remove_hook_from_module
+
+        remove_hook_from_module(model, recurse=True)
+    except Exception:  # noqa: BLE001 - accelerate absent, ou pas un nn.Module
+        pass
+    try:
+        import torch
+
+        if isinstance(model, torch.nn.Module):
+            model.to("cpu")
+    except Exception:  # noqa: BLE001 - torch absent, modèle quantisé non déplaçable…
+        pass
 
 
 def _empty_cuda_cache() -> None:
@@ -528,7 +592,9 @@ class GpuLeaseMixin:
         (l'appelant le fait une fois). Rend les attributs vraiment liberes."""
         freed: list[str] = []
         for attr in self.MODEL_ATTRS_BY_CAPABILITY.get(capability, ()):
-            if getattr(self, attr, None) is not None:
+            model = getattr(self, attr, None)
+            if model is not None:
+                _park_on_cpu(model)
                 setattr(self, attr, None)
                 freed.append(attr)
         return freed

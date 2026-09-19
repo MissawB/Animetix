@@ -635,3 +635,65 @@ def test_reclaiming_nothing_is_still_a_budget_error():
     with pytest.raises(GpuBudgetError, match="plus rien à évincer"):
         with budget.lease("llm"):
             pass
+
+
+# --- VRAM orpheline : le bail sait qu'il est coincé et le dit ------------------
+
+
+def test_wedged_callback_fires_with_the_orphan_amount_when_nothing_evictable_remains():
+    """Prod, 2026-09-19 21:19 : après l'éviction du VLM vidéo, la VRAM libre
+    restait à 5 450 Mo (16 Go jamais rendus), puis le 27B ne revenait plus —
+    « reclaim 0 / error » à chaque appel, l'instance coincée jusqu'à sa veille."""
+    gpu = _Gpu(llm_loaded=False)
+    gpu.used["orphelin"] = 16_000  # de la VRAM que personne ne tient
+    seen = []
+    b = gpu.budget(on_wedged=lambda cap, need, free: seen.append((cap, need, free)))
+    with pytest.raises(GpuBudgetError):
+        with b.lease("llm"):
+            pass  # jamais atteint
+    assert seen == [("llm", COSTS["llm"], 24_000 - 16_000)]
+    assert b.orphan_mb() == 16_000
+    assert any(e["event"] == "wedged" for e in b.journal())
+
+
+def test_no_callback_no_crash_when_wedged():
+    gpu = _Gpu(llm_loaded=False)
+    gpu.used["orphelin"] = 16_000
+    b = gpu.budget()
+    with pytest.raises(GpuBudgetError):
+        with b.lease("llm"):
+            pass
+
+
+def test_the_process_exit_hook_only_exits_above_the_orphan_threshold(monkeypatch):
+    from adapters.inference import gpu_budget as mod
+
+    exits = []
+    monkeypatch.setattr(mod.os, "_exit", lambda code: exits.append(code))
+    monkeypatch.setattr(mod, "WEDGED_EXIT_ORPHAN_MB", 4_000)
+    gpu = _Gpu(llm_loaded=False)
+    gpu.used["orphelin"] = 500  # sous le seuil : journal seul
+    b = gpu.budget()
+    monkeypatch.setattr(mod, "_process_budget", b)
+    mod._exit_when_wedged("llm", COSTS["llm"], gpu.free())
+    assert exits == []
+    gpu.used["orphelin"] = 16_000
+    mod._exit_when_wedged("llm", COSTS["llm"], gpu.free())
+    assert exits == [3]
+
+
+def test_dropping_a_torch_module_parks_it_on_the_cpu_first():
+    import torch
+    from adapters.inference.gpu_budget import GpuLeaseMixin
+
+    class _Host(GpuLeaseMixin):
+        pass
+
+    host = _Host()
+    model = torch.nn.Linear(2, 2)
+    moved = []
+    model.to = lambda device: moved.append(device) or model  # type: ignore[method-assign]
+    host._video_vlm = model
+    assert host._drop_capability("video_vlm") == ["_video_vlm"]
+    assert moved == ["cpu"]
+    assert getattr(host, "_video_vlm", None) is None
