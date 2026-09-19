@@ -63,6 +63,16 @@ from core.utils.local_models import LLM_OLLAMA_MODEL  # noqa: E402
 
 logger = logging.getLogger("animetix.brain")
 
+# uvicorn ne configure que ses propres loggers : sans ceci, tout ce que le
+# code écrit en INFO (journal du bail VRAM, chargements de modèles) est perdu,
+# et seul WARNING et plus sort par le gestionnaire de dernier recours. Mesuré
+# en prod le 2026-09-19 : deux blocages du GPU sans une ligne `evict`/`wait`.
+if not logging.getLogger().handlers:
+    logging.basicConfig(
+        level=logging.WARNING, format="%(levelname)s %(name)s: %(message)s"
+    )
+logging.getLogger("animetix").setLevel(logging.INFO)
+
 # --- AUTHENTICATION ---
 API_KEY_NAME = "X-API-Key"
 api_key_header = APIKeyHeader(name=API_KEY_NAME, auto_error=False)

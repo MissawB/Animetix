@@ -21,7 +21,7 @@ import time
 import weakref
 from collections import OrderedDict
 from contextlib import contextmanager
-from typing import Any, Callable, Iterator, Protocol
+from typing import Any, Callable, Iterable, Iterator, Protocol
 
 from core.domain.exceptions import InferenceError
 from core.utils.local_models import (
@@ -472,6 +472,7 @@ def _exit_when_wedged(capability: str, need_mb: int, free_mb: int) -> None:
         free_mb,
         orphan,
     )
+    logger.critical("gpu_budget: état CUDA au blocage : %s", cuda_memory_report())
     if WEDGED_EXIT_ORPHAN_MB and orphan >= WEDGED_EXIT_ORPHAN_MB:
         logger.critical("gpu_budget: sortie du processus pour une instance propre")
         logging.shutdown()
@@ -507,7 +508,12 @@ def _park_on_cpu(model: Any) -> None:
     (mesuré en prod le 2026-09-19 : 16 Go du VLM vidéo jamais rendus après
     `_video_vlm = None`), la VRAM revient quand même ; la RAM, elle, se
     récupère au ramasse-miettes. Tout est optionnel : un pipeline diffusers
-    ou un objet sans `.to` passe sans bruit."""
+    ou un objet sans `.to` passe sans bruit.
+
+    La VRAM libre est mesurée avant et après : si le déplacement n'a rien
+    rendu, la ligne le dit (avertissement) avec le type du modèle et la carte
+    des périphériques — en prod le 2026-09-19 (22:39), 17 113 Mo restaient
+    orphelins après un déplacement sans erreur, et rien ne disait pourquoi."""
     try:
         from accelerate.hooks import remove_hook_from_module
 
@@ -518,6 +524,7 @@ def _park_on_cpu(model: Any) -> None:
         import torch
 
         if isinstance(model, torch.nn.Module):
+            free_before = _cuda_free_mb()
             # Pas `model.to("cpu")` : sur un modèle dispatché par accelerate
             # (`hf_device_map`), transformers le refuse — et l'exception avalée
             # laissait 17 113 Mo orphelins en prod le 2026-09-19 (22:05). Les
@@ -529,9 +536,99 @@ def _park_on_cpu(model: Any) -> None:
                         tensor.data = tensor.data.to("cpu")
                         moved += 1
             if moved:
-                logger.info("gpu_budget: %d tenseurs stationnés sur le CPU", moved)
+                _empty_cuda_cache()
+                free_after = _cuda_free_mb()
+                logger.info(
+                    "gpu_budget: %d tenseurs stationnés sur le CPU, VRAM libre %s → %s Mo",
+                    moved,
+                    free_before,
+                    free_after,
+                )
+                if free_after is not None and free_before is not None:
+                    if free_after - free_before < 256:
+                        logger.warning(
+                            "gpu_budget: stationnement sans effet sur la VRAM "
+                            "(%s, device_map=%s) : %s",
+                            type(model).__name__,
+                            getattr(model, "hf_device_map", None),
+                            cuda_memory_report(),
+                        )
     except Exception as e:  # noqa: BLE001 - torch absent, tenseur quantisé figé…
         logger.warning("gpu_budget: stationnement CPU incomplet (%s)", e)
+
+
+def _cuda_free_mb() -> int | None:
+    try:
+        import torch
+
+        if torch.cuda.is_available():
+            return int(torch.cuda.mem_get_info()[0] // (1024 * 1024))
+    except Exception:  # noqa: BLE001 - torch absent ou sans CUDA
+        pass
+    return None
+
+
+def holders_of(tensors: Iterable[Any]) -> list[tuple[str, int, int]]:
+    """Qui retient ces tenseurs : par type de l'objet qui les référence,
+    (type, nombre de tenseurs, Mo). Trié du plus lourd au plus léger. Le
+    référent immédiat d'un tenseur est souvent un dict (le `__dict__` ou les
+    `_parameters` d'un module) : on remonte alors d'un cran, pour nommer le
+    module ou l'objet, pas son dictionnaire."""
+    import gc
+
+    tally: dict[str, list[int]] = {}
+    for tensor in tensors:
+        nbytes = int(tensor.untyped_storage().nbytes())
+        names: set[str] = set()
+        for ref in gc.get_referrers(tensor):
+            if isinstance(ref, dict):
+                owners = [
+                    o
+                    for o in gc.get_referrers(ref)
+                    if not isinstance(o, (list, dict, tuple))
+                ]
+                names.update(type(o).__name__ for o in owners)
+                if not owners:
+                    names.add("dict")
+            elif not isinstance(ref, (list, tuple)):
+                names.add(type(ref).__name__)
+        for name in names or {"(aucun référent)"}:
+            count = tally.setdefault(name, [0, 0])
+            count[0] += 1
+            count[1] += nbytes
+    return sorted(
+        ((name, n, mb // (1024 * 1024)) for name, (n, mb) in tally.items()),
+        key=lambda item: -item[2],
+    )
+
+
+def cuda_memory_report(limit: int = 8) -> str:
+    """Une ligne qui tranche entre trois causes d'une VRAM qui ne revient pas :
+    des tenseurs encore vivants (`allocated` haut, et qui les retient), le
+    cache de l'allocateur (`reserved` haut, `allocated` bas) ou de la mémoire
+    hors torch (`mem_get_info` seul haut : un autre processus, Ollama)."""
+    try:
+        import gc
+
+        import torch
+
+        if not torch.cuda.is_available():
+            return "cuda absent"
+        gc.collect()
+        free, total = (v // (1024 * 1024) for v in torch.cuda.mem_get_info())
+        allocated = torch.cuda.memory_allocated() // (1024 * 1024)
+        reserved = torch.cuda.memory_reserved() // (1024 * 1024)
+        live = [
+            o for o in gc.get_objects() if isinstance(o, torch.Tensor) and o.is_cuda
+        ]
+        holders = holders_of(live)[:limit]
+        who = ", ".join(f"{name}×{n}={mb} Mo" for name, n, mb in holders) or "aucun"
+        return (
+            f"libre {free}/{total} Mo, torch allocated {allocated} Mo, "
+            f"reserved {reserved} Mo, {len(live)} tenseurs CUDA vivants : {who}"
+        )
+    except Exception as e:  # noqa: BLE001 - diagnostic, jamais bloquant
+        return f"rapport impossible ({e})"
 
 
 def _empty_cuda_cache() -> None:

@@ -704,3 +704,27 @@ def test_dropping_a_torch_module_parks_it_on_the_cpu_first():
     assert host._drop_capability("video_vlm") == ["_video_vlm"]
     assert all(p.device.type == "cpu" for p in keep.parameters())
     assert getattr(host, "_video_vlm", None) is None
+
+
+def test_holders_of_names_the_object_behind_the_dict_that_holds_a_tensor():
+    import torch
+    from adapters.inference.gpu_budget import holders_of
+
+    class _Owner:
+        def __init__(self):
+            self.weight = torch.zeros(1024, 1024)  # 4 Mo, dans le __dict__
+
+    owner = _Owner()
+    loose = {"cache": torch.zeros(256, 1024)}  # 1 Mo, un dict sans propriétaire nommé
+    holders = holders_of([owner.weight, loose["cache"]])
+    names = {name: (n, mb) for name, n, mb in holders}
+    assert names["_Owner"] == (1, 4)
+    assert names["dict"] == (1, 1)
+    assert holders[0][0] == "_Owner"  # le plus lourd d'abord
+
+
+def test_the_cuda_report_is_a_sentence_even_without_a_gpu():
+    from adapters.inference.gpu_budget import cuda_memory_report
+
+    report = cuda_memory_report()
+    assert isinstance(report, str) and report
