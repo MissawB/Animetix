@@ -75,7 +75,8 @@ const ExpertNexusPanel: React.FC<ExpertNexusPanelProps> = ({ query, onStreamingC
   const [xaiReport, setXaiReport] = useState<XaiReport | null>(null);
   // Refus/erreur signalé par un événement SSE `error` (le backend refuse parfois
   // APRÈS le début du flux). Sans ça, le panneau se fermait en silence.
-  const [sseError, setSseError] = useState(false);
+  // Message d'un événement `error` du flux (moteur froid, aucune réponse…).
+  const [sseError, setSseError] = useState<string | null>(null);
 
   const paymentMsg = t(
     'search.expert.payment_error',
@@ -182,7 +183,7 @@ const ExpertNexusPanel: React.FC<ExpertNexusPanelProps> = ({ query, onStreamingC
       }));
       lastNodeIdRef.current = newId;
     } else if (data.type === 'error') {
-      setSseError(true);
+      setSseError(typeof data.content === 'string' && data.content ? data.content : '');
       return 'close' as const;
     } else if (data.type === 'done') {
       return 'close' as const;
@@ -210,8 +211,11 @@ const ExpertNexusPanel: React.FC<ExpertNexusPanelProps> = ({ query, onStreamingC
   // Un refus/erreur qui n'est pas un problème d'auth est traité comme un souci de
   // Berrix (ce mode IA en consomme) : on affiche le même message clair que sur la
   // page Expert Nexus autonome, plutôt qu'un état muet ou générique.
-  const showError = !!error || sseError;
+  const showError = !!error || sseError !== null;
   const isAuthError = errorKind === 'auth';
+  // Un `error` du flux avec sa raison (brain froid, aucune réponse, rien débité)
+  // n'est ni un problème d'auth ni de solde : on montre la raison du serveur.
+  const isStreamError = !error && sseError !== null;
 
   useEffect(() => {
     onStreamingChange?.(isStreaming);
@@ -310,12 +314,22 @@ const ExpertNexusPanel: React.FC<ExpertNexusPanelProps> = ({ query, onStreamingC
                   <h4 className="mb-1 text-xl font-black uppercase italic">
                     {isAuthError
                       ? t('search.expert.auth_required', 'Connexion requise')
-                      : t('search.expert.insufficient_bx', 'Berrix insuffisants')}
+                      : isStreamError
+                        ? t('search.expert.no_answer', 'Le Nexus n’a pas répondu')
+                        : t('search.expert.insufficient_bx', 'Berrix insuffisants')}
                   </h4>
                   <p className="text-sm font-bold uppercase tracking-wide text-surface-text/80">
-                    {isAuthError ? error : paymentMsg}
+                    {isAuthError
+                      ? error
+                      : isStreamError
+                        ? sseError ||
+                          t(
+                            'search.expert.no_answer_desc',
+                            'Réessaie dans une minute. Rien n’a été débité.',
+                          )
+                        : paymentMsg}
                   </p>
-                  {isAuthError ? (
+                  {isStreamError ? null : isAuthError ? (
                     <Link to="/auth/login/">
                       <Button
                         variant="primary"

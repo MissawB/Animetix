@@ -57,4 +57,17 @@ describe('ExpertNexusPanel', () => {
     expect(screen.getByText('Seconde rédaction, la seule à lire.')).toBeInTheDocument();
     expect(screen.queryByText(/Première rédaction/)).not.toBeInTheDocument();
   });
+
+  it("an error event shows the server's reason, not « Berrix insuffisants »", () => {
+    // Vu en prod : brain froid, aucune réponse — le panneau affichait « Berrix
+    // insuffisants » à un visiteur qui avait du solde. Le serveur dit désormais
+    // pourquoi, et qu'il n'a rien débité.
+    emit({
+      type: 'error',
+      content: "Aucune réponse : le brain charge encore son modèle. Rien n'a été débité.",
+    });
+    expect(screen.getByText(/le brain charge encore son modèle/)).toBeInTheDocument();
+    expect(screen.queryByText(/Berrix insuffisants/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Recharger des Berrix/)).not.toBeInTheDocument();
+  });
 });

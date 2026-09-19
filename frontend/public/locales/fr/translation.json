@@ -3046,6 +3046,8 @@
   "search.expert.idle_desc": "L'IA de 5ème génération attend vos instructions.",
   "search.expert.idle_title": "Nexus en veille",
   "search.expert.insufficient_bx": "Berrix insuffisants",
+  "search.expert.no_answer": "Le Nexus n’a pas répondu",
+  "search.expert.no_answer_desc": "Réessaie dans une minute. Rien n’a été débité.",
   "search.expert.login_btn": "Se connecter",
   "search.expert.payment_error": "Analyse refusée. Vérifie ton solde de Berrix (ce mode IA en consomme) puis réessaie.",
   "search.expert.placeholder": "Posez une question profonde sur un univers, une relation ou un arc narratif...",

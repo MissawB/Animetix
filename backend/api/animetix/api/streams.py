@@ -66,6 +66,43 @@ async def _billed_after_final_answer(events, user, feature_key, label):
             yield event
 
 
+async def _billed_at_first_token(events, user, feature_key, label):
+    """Débite au premier `token` (une réponse commence), jamais avant.
+
+    Vu en prod le 2026-09-19 : le brain chargeait encore son 27B, le Planner
+    puis le repli ont échoué, l'orchestrateur a rendu deux pensées
+    « [Recovery] … » et aucun jeton — et le visiteur avait payé 6 Bx à l'entrée
+    pour une page vide. Un flux qui se termine sans réponse ne coûte rien et se
+    termine par un `error` qui le dit, avec la dernière raison de récupération.
+    """
+    from core.domain.services.berrix_economy import FEATURE_BX_COSTS
+
+    from animetix.api.billing import deduct_berrix
+
+    billed = False
+    last_recovery = None
+    async for event in events:
+        kind = event.get("type")
+        if kind == "token" and not billed:
+            billed = True
+            await sync_to_async(deduct_berrix)(
+                user, FEATURE_BX_COSTS[feature_key], label
+            )
+        elif kind == "thought" and "[Recovery]" in str(event.get("content", "")):
+            last_recovery = str(event["content"])
+        yield event
+    if not billed:
+        reason = (
+            last_recovery.split(":", 1)[-1].strip()
+            if last_recovery and ":" in last_recovery
+            else "le moteur IA n'a rendu aucune réponse"
+        )
+        yield {
+            "type": "error",
+            "content": f"Aucune réponse : {reason}. Rien n'a été débité, réessaie dans une minute.",
+        }
+
+
 class EmojiStreamView(View):
     """Async SSE: streams emoji generation events for the UI."""
 
@@ -179,18 +216,22 @@ class AgenticRAGStreamView(View):
         else:
             language = await sync_to_async(session.get)("language", "Français")
 
-        # GPU feature → always consume Bx (anonymous users are rejected).
-        charge = await _charge_bx_or_402(
-            request, "agentic_rag", "Agentic RAG / Chatbot"
-        )
-        if charge:
-            return charge
+        # GPU feature → Bx (anonymous users are rejected) : solde contrôlé à
+        # l'entrée, débit au premier jeton de réponse (`_billed_at_first_token`).
+        refusal = await _ensure_bx_or_402(request, "agentic_rag")
+        if refusal:
+            return refusal
 
         user = await astream_user(request)
         user_id = str(user.id) if user.is_authenticated else None
         return sse_stream_response(
-            self.agentic_rag.aplan_and_solve_stream(
-                query, media_type, user_id=user_id, language=language
+            _billed_at_first_token(
+                self.agentic_rag.aplan_and_solve_stream(
+                    query, media_type, user_id=user_id, language=language
+                ),
+                user,
+                "agentic_rag",
+                "Agentic RAG / Chatbot",
             )
         )
 

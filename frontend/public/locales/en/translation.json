@@ -3046,6 +3046,8 @@
   "search.expert.idle_desc": "The 5th generation AI is waiting for your instructions.",
   "search.expert.idle_title": "Nexus Idle",
   "search.expert.insufficient_bx": "Insufficient Berrix",
+  "search.expert.no_answer": "The Nexus did not answer",
+  "search.expert.no_answer_desc": "Try again in a minute. Nothing was charged.",
   "search.expert.login_btn": "Log in",
   "search.expert.payment_error": "Analysis denied. Please check your Berrix balance (this AI mode consumes them) and try again.",
   "search.expert.placeholder": "Ask a deep question about a universe, relationship, or story arc...",
