@@ -9,7 +9,7 @@ from core.domain.services.berrix_economy import (
 from core.domain.services.rewarded_ad_verifier import verify_rewarded_ad
 from django.conf import settings
 from django.core.cache import cache
-from django.db import transaction
+from django.db import InterfaceError, OperationalError, connection, transaction
 from rest_framework import permissions, status
 from rest_framework.exceptions import APIException
 from rest_framework.response import Response
@@ -64,6 +64,22 @@ def deduct_berrix(user, amount: int, description: str):
             "Vous devez être connecté pour utiliser cette fonctionnalité."
         )
 
+    # Le débit vient APRÈS le travail, et le travail d'un lab lourd dure des
+    # minutes : la connexion base du fil, ouverte au contrôle du solde puis
+    # inactive, a été fermée par Neon entre-temps (« SSL connection has been
+    # closed unexpectedly », prod 2026-09-19 : une traduction manga réussie en
+    # 13 min, 500 au débit, rien reçu, rien facturé, GPU perdu). Une connexion
+    # morte se rouvre d'elle-même au prochain accès si on la ferme d'abord.
+    connection.close_if_unusable_or_obsolete()
+    try:
+        _debiter(user, amount, description)
+    except (OperationalError, InterfaceError) as exc:
+        logger.warning("Débit : connexion base morte, on la rouvre (%s)", exc)
+        connection.close()
+        _debiter(user, amount, description)
+
+
+def _debiter(user, amount: int, description: str) -> None:
     with transaction.atomic():
         # Select for update to prevent race conditions
         profile = Profile.objects.select_for_update().get(user=user)
