@@ -289,3 +289,32 @@ def test_la_fiche_pdf_vient_de_la_base_et_404_sinon(api_client):
     _universe("***", "Cyberpunk")
     r = api_client.get(reverse("api_multiverse_export_pdf", args=["***"]))
     assert "wiki_multiverse_lore.pdf" in r["Content-Disposition"]
+
+
+def test_universe_schema_accepts_the_french_keys_the_model_actually_returns():
+    """Prod, 2026-09-19 : consigne en français, JSON valide aux clés `nom`,
+    `titre`, `numero`, `résumé` — sept erreurs de validation pour un univers
+    bien formé, 503 « rien débité » après 133 s de génération."""
+    from core.domain.services.domain_synthesizer import UniverseSchema
+
+    u = UniverseSchema.model_validate(
+        {
+            "description": "Une tour sans fin.",
+            "cosmologie": "La pluie ne s'arrête jamais.",
+            "factions": [{"nom": "Les Hydraulistes", "description": "Ils règnent."}],
+            "personnages": [
+                {"nom": "Ael", "rôle": "Gardienne"},
+                {"nom": "Brom", "rôle": "Ingénieur", "niveau": 4200},
+            ],
+            "épisodes": [
+                {"numéro": 1, "titre": "La Tour de Pluie", "résumé": "Tout commence."}
+            ],
+        }
+    )
+    assert u.cosmology.startswith("La pluie")
+    assert [c.name for c in u.characters] == ["Ael", "Brom"]
+    assert u.characters[1].power_level == 4200
+    assert u.episodes[0].title == "La Tour de Pluie"
+    assert (
+        u.model_dump()["episodes"][0]["summary"] == "Tout commence."
+    )  # clés anglaises en sortie

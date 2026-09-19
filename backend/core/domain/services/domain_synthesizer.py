@@ -11,7 +11,7 @@ from typing import Any, Dict, Optional  # noqa: E402
 
 from core.ports.gold_dataset_port import GoldDatasetPort  # noqa: E402
 from core.ports.inference_port import InferencePort  # noqa: E402
-from pydantic import BaseModel, Field  # noqa: E402
+from pydantic import AliasChoices, BaseModel, ConfigDict, Field  # noqa: E402
 
 logger = logging.getLogger("animetix.evolving.synthesizer")
 
@@ -20,31 +20,54 @@ class UniverseSynthesisError(RuntimeError):
     """Le modèle n'a pas rendu d'univers : rien à conserver, rien à facturer."""
 
 
+# Les alias français : la consigne est en français et le 27B a rendu, en prod
+# le 2026-09-19, un JSON valide aux clés `nom`, `titre`, `numero`, `résumé` —
+# sept erreurs de validation pour un univers parfaitement formé. La consigne
+# donne désormais la forme exacte du JSON ; les alias rattrapent le reste.
+
+
 class UniverseFaction(BaseModel):
-    name: str
-    description: str
+    model_config = ConfigDict(populate_by_name=True)
+
+    name: str = Field(validation_alias=AliasChoices("name", "nom"))
+    description: str = Field(validation_alias=AliasChoices("description", "desc"))
 
 
 class UniverseCharacter(BaseModel):
-    name: str
-    role: str
-    power_level: int = Field(default=5000, ge=0, le=10000)
+    model_config = ConfigDict(populate_by_name=True)
+
+    name: str = Field(validation_alias=AliasChoices("name", "nom"))
+    role: str = Field(validation_alias=AliasChoices("role", "rôle"))
+    power_level: int = Field(
+        default=5000,
+        ge=0,
+        le=10000,
+        validation_alias=AliasChoices("power_level", "niveau", "puissance"),
+    )
 
 
 class UniverseEpisode(BaseModel):
-    number: int
-    title: str
-    summary: str
+    model_config = ConfigDict(populate_by_name=True)
+
+    number: int = Field(validation_alias=AliasChoices("number", "numero", "numéro"))
+    title: str = Field(validation_alias=AliasChoices("title", "titre"))
+    summary: str = Field(validation_alias=AliasChoices("summary", "resume", "résumé"))
 
 
 class UniverseSchema(BaseModel):
     """Ce que le modèle doit rendre — et ce que la page affiche, sans ajout."""
 
+    model_config = ConfigDict(populate_by_name=True)
+
     description: str
-    cosmology: str
+    cosmology: str = Field(validation_alias=AliasChoices("cosmology", "cosmologie"))
     factions: list[UniverseFaction] = Field(min_length=1)
-    characters: list[UniverseCharacter] = Field(min_length=2)
-    episodes: list[UniverseEpisode] = Field(min_length=1)
+    characters: list[UniverseCharacter] = Field(
+        min_length=2, validation_alias=AliasChoices("characters", "personnages")
+    )
+    episodes: list[UniverseEpisode] = Field(
+        min_length=1, validation_alias=AliasChoices("episodes", "épisodes")
+    )
 
 
 class AutonomousDomainSynthesizer:
@@ -169,10 +192,12 @@ class AutonomousDomainSynthesizer:
             # longue (3-5 phrases par champ, jusqu'à 4 factions, 6 personnages,
             # 3 épisodes) dépassait mille jetons par réponse, à 17 jetons/s sur
             # le L4, avec jusqu'à trois relances — 14 min sans aboutir.
-            "Sois bref. Donne : une description (2 phrases), une cosmologie (les "
-            "lois du monde, 2 phrases), 2 factions (nom, description en une "
-            "phrase), 3 personnages (nom, rôle en une phrase, power_level entre "
-            "1 et 10000) et 1 épisode (numéro, titre, résumé en 2 phrases)."
+            "Sois bref : 2 phrases par texte, 2 factions, 3 personnages, 1 épisode. "
+            "Réponds avec exactement cette forme JSON, ces clés en anglais : "
+            '{"description": "...", "cosmology": "...", '
+            '"factions": [{"name": "...", "description": "..."}], '
+            '"characters": [{"name": "...", "role": "...", "power_level": 5000}], '
+            '"episodes": [{"number": 1, "title": "...", "summary": "..."}]}'
         )
         try:
             result = self.inference_engine.generate_structured(
