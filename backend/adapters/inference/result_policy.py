@@ -70,6 +70,12 @@ DEFAULT_WHEN_EXHAUSTED: Dict[str, Any] = {
 }
 
 # Le premier indice de l'opérateur quand toute la chaîne a échoué.
+# Un vide est une réponse (une page sans bulle), mais une PANNE de tous les
+# moteurs n'en est pas une : « brain injoignable » rendu comme « aucune bulle »
+# faisait dire 422 à la traduction manga pour un brain endormi (2026-09-19).
+# À l'épuisement avec une erreur, ces méthodes lèvent au lieu de combler.
+CRASH_IS_FAILURE: frozenset[str] = frozenset({"detect_objects"})
+
 FAILURE_HINT: Dict[str, str] = {
     "get_image_embedding": "impossible d'encoder cette image",
     "get_text_embedding": "impossible d'encoder ce texte",

@@ -10,6 +10,7 @@ from adapters.inference.fallback_capability_delegation import (
 )
 from adapters.inference.fallback_text_generation import FallbackTextGenerationMixin
 from adapters.inference.result_policy import (
+    CRASH_IS_FAILURE,
     EMPTY_IS_FAILURE,
     FAILURE_HINT,
     default_for,
@@ -490,7 +491,9 @@ class FallbackInferenceAdapter(
 
         if outcome.warming_up:
             raise EngineWarmingUpError(outcome.error or method_name)
-        if method_name in EMPTY_IS_FAILURE:
+        if method_name in EMPTY_IS_FAILURE or (
+            method_name in CRASH_IS_FAILURE and outcome.error
+        ):
             hint = FAILURE_HINT.get(method_name)
             raise InferenceError(
                 f"Aucun moteur d'inférence n'a servi {method_name}"

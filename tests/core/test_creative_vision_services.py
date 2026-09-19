@@ -114,8 +114,12 @@ def test_translate_manga_page(manga_service, mock_engine):
     img.save(buf, format="PNG")
     valid_image_data = buf.getvalue()
 
+    mock_engine.detect_objects.return_value = [
+        {"label": "speech bubble", "score": 0.3, "box": [10, 10, 60, 60]}
+    ]
     mock_engine.process_manga_page.return_value = {"text": "Hello", "layout": []}
     manga_service.llm_service.generate.return_value = "Salut"
-    mock_engine.inpaint_text_bubbles.return_value = "new_img_url"
 
-    assert manga_service.translate_manga_page(valid_image_data) == "new_img_url"
+    out = manga_service.translate_manga_page(valid_image_data)
+    assert isinstance(out, bytes) and out.startswith(bytes([0x89]) + b"PNG")
+    mock_engine.inpaint_text_bubbles.assert_not_called()  # réécrit, pas repeint

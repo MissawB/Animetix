@@ -956,3 +956,46 @@ def test_offline_adapter_never_tried_while_an_online_one_serves():
     fb = FallbackInferenceAdapter([offline, online])
     assert fb.get_text_embedding("hi") == [1.0]
     assert order == ["online"]
+
+
+def test_detect_objects_raises_when_every_engine_crashed_but_returns_empty_answers():
+    """Un vide RÉPONDU est une réponse (page sans bulle) ; un vide par défaut
+    après la panne de tous les moteurs n'en est pas une (2026-09-19 : « brain
+    injoignable » rendu comme « aucune bulle » par la traduction manga)."""
+    from core.domain.exceptions import InferenceError
+
+    class _Down(InferencePort):
+        def __init__(self):
+            super().__init__()
+
+        def health_check(self):
+            return {"status": "online"}
+
+        def generate(self, prompt, system_prompt="sys", **kwargs):  # pragma: no cover
+            raise NotImplementedError
+
+        def stream_generate(
+            self, prompt, system_prompt="sys", **kwargs
+        ):  # pragma: no cover
+            raise NotImplementedError
+
+        def get_text_embedding(self, text):  # pragma: no cover
+            raise NotImplementedError
+
+        def detect_objects(self, image_data, candidate_queries, model_id=None):
+            raise ConnectionError("brain unreachable")
+
+    class _Empty(_Down):
+        def detect_objects(self, image_data, candidate_queries, model_id=None):
+            return []
+
+    with pytest.raises(InferenceError):
+        FallbackInferenceAdapter([_Down()]).detect_objects(b"img", ["speech bubble"])
+    assert (
+        FallbackInferenceAdapter([_Empty()]).detect_objects(b"img", ["speech bubble"])
+        == []
+    )
+    assert (
+        FallbackInferenceAdapter([_Down(), _Empty()]).detect_objects(b"img", ["x"])
+        == []
+    )

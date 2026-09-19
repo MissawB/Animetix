@@ -22,6 +22,11 @@ class _UnreachableBrainAdapter:
     `CapabilityRegistry` détecte la surcharge par comparaison de fonctions,
     pas par héritage."""
 
+    def detect_objects(self, image_data, candidate_queries, model_id=None):
+        # Depuis le 2026-09-19 la traduction commence par les bulles (OwlV2) :
+        # un brain injoignable l'est pour cette capacité aussi.
+        raise ConnectionError("brain unreachable")
+
     def process_manga_page(self, image_data):
         raise ConnectionError("brain unreachable")
 

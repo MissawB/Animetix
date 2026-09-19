@@ -19,7 +19,7 @@ from __future__ import annotations
 from io import BytesIO
 from typing import Iterable, Sequence
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFont
 
 PAPER = 200  # niveau de gris au-dessus duquel c'est du papier
 INSIDE = 128  # marque de la région remplie
@@ -82,6 +82,87 @@ def clear_bubbles(image_data: bytes, boxes: Iterable[Sequence[int]]) -> bytes:
         mask = bubble_mask(img.crop((x1, y1, x2, y2)))
         if mask is not None:
             img.paste((255, 255, 255), (x1, y1, x2, y2), mask)
+    out = BytesIO()
+    img.save(out, format="PNG")
+    return out.getvalue()
+
+
+# --- écrire dans une bulle ------------------------------------------------------
+
+
+def _font(size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
+    for name in ("DejaVuSans.ttf", "Arial.ttf", "arial.ttf"):
+        try:
+            return ImageFont.truetype(name, size)
+        except OSError:
+            continue
+    # Pillow ≥ 10.1 embarque une police vectorielle quand `size` est donné.
+    return ImageFont.load_default(size=size)
+
+
+def _wrap(text: str, font, max_width: int, draw: ImageDraw.ImageDraw) -> list[str]:
+    lines: list[str] = []
+    for paragraph in text.split("\n"):
+        words = paragraph.split()
+        line = ""
+        for word in words:
+            trial = (line + " " + word).strip()
+            if draw.textlength(trial, font=font) <= max_width or not line:
+                line = trial
+            else:
+                lines.append(line)
+                line = word
+        lines.append(line)
+    return lines
+
+
+def write_in_bubble(
+    img: Image.Image, box: Sequence[int], mask: Image.Image, text: str
+) -> None:
+    """Écrit `text` centré dans l'intérieur blanchi d'une bulle, à la plus
+    grande taille qui tient (de 40 à 9 pt), en noir. L'intérieur est le
+    rectangle englobant du masque, réduit d'une marge."""
+    x1, y1, _, _ = (int(v) for v in box)
+    bbox = mask.getbbox()
+    if not bbox or not text.strip():
+        return
+    mx1, my1, mx2, my2 = bbox
+    inner_w, inner_h = mx2 - mx1, my2 - my1
+    margin_x, margin_y = max(2, inner_w // 8), max(2, inner_h // 8)
+    max_w, max_h = inner_w - 2 * margin_x, inner_h - 2 * margin_y
+    if max_w <= 4 or max_h <= 4:
+        return
+    draw = ImageDraw.Draw(img)
+    for size in range(40, 8, -1):
+        font = _font(size)
+        lines = _wrap(text, font, max_w, draw)
+        line_h = int(size * 1.2)
+        total_h = line_h * len(lines)
+        widest = max(draw.textlength(line, font=font) for line in lines)
+        if total_h <= max_h and widest <= max_w:
+            break
+    cx = x1 + mx1 + inner_w / 2
+    y = y1 + my1 + (inner_h - total_h) / 2
+    for line in lines:
+        w = draw.textlength(line, font=font)
+        draw.text((cx - w / 2, y), line, fill=(0, 0, 0), font=font)
+        y += line_h
+
+
+def rewrite_bubbles(
+    image_data: bytes, items: Iterable[tuple[Sequence[int], str]]
+) -> bytes:
+    """La page avec chaque bulle blanchie puis réécrite avec son texte, en PNG."""
+    img = Image.open(BytesIO(image_data)).convert("RGB")
+    for box, text in items:
+        x1, y1, x2, y2 = (int(v) for v in box)
+        if x2 <= x1 or y2 <= y1:
+            continue
+        mask = bubble_mask(img.crop((x1, y1, x2, y2)))
+        if mask is None:
+            continue
+        img.paste((255, 255, 255), (x1, y1, x2, y2), mask)
+        write_in_bubble(img, (x1, y1, x2, y2), mask, text)
     out = BytesIO()
     img.save(out, format="PNG")
     return out.getvalue()

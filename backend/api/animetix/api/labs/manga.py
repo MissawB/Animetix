@@ -331,6 +331,9 @@ class MangaTranslateLabView(APIView):
             translated_result = self.manga_flow_service.translate_manga_page(
                 image_bytes, target_lang
             )
+            if translated_result is None:
+                # Aucune bulle lisible : rien à traduire, rien débité.
+                return Response({"error": "no_bubbles_detected"}, status=422)
             # Encoder AVANT de débiter : si `translated_result` n'est ni bytes
             # ni str, `_to_raw_base64` lève ici -- dans le `try`, avant tout
             # débit -- au lieu de facturer 20 Bx pour un 500. C'est le même

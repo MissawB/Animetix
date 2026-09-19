@@ -1,10 +1,13 @@
+import re
 from io import BytesIO
 
 from PIL import Image
 
 from ....ports.inference_port import InferencePort
 from ..prompt_manager import PromptManager
-from .bubble_cleaner import clear_bubbles
+from .bubble_cleaner import clear_bubbles, rewrite_bubbles
+
+_NUMBERED = re.compile(r"^\s*(\d+)\s*[.):-]\s*(.+?)\s*$")
 
 
 def _iou(a: list[int], b: list[int]) -> float:
@@ -61,10 +64,14 @@ class MangaFlowService:
 
     def detect_speech_bubbles(self, image_data: bytes) -> list[list[int]]:
         """Boîtes `[x1, y1, x2, y2]` des bulles, filtrées et dédoublonnées."""
+        # Le moteur d'abord, l'image ensuite : un brain injoignable doit se
+        # dire « indisponible » (503) même si l'image envoyée est illisible.
+        found = self.inference_engine.detect_objects(image_data, [self.BUBBLE_QUERY])
+        if not found:
+            return []
         with Image.open(BytesIO(image_data)) as img:
             w, h = img.size
         page = float(w * h) or 1.0
-        found = self.inference_engine.detect_objects(image_data, [self.BUBBLE_QUERY])
         kept: list[list[int]] = []
         for obj in sorted(found or [], key=lambda o: -float(o.get("score", 0))):
             if float(obj.get("score", 0)) < self.BUBBLE_MIN_SCORE:
@@ -92,55 +99,65 @@ class MangaFlowService:
 
     def translate_manga_page(
         self, image_data: bytes, target_lang: str = "French"
-    ) -> str:
-        # 1. OCR SOTA
-        ocr_res = self.inference_engine.process_manga_page(image_data)
+    ) -> bytes | None:
+        """Traduit les bulles : détection, OCR par bulle, une traduction, réécriture.
 
-        layout = ocr_res.get("layout", [])
-        full_text = ocr_res.get("text", "")
-
-        # If no layout detected but we have text, use the whole image as a single bubble (fallback)
-        if not layout and full_text:
-            prompt, system_prompt = self.prompt_manager.get_prompt(
-                "manga_translation", target_lang=target_lang, original_text=full_text
-            )
-            translated_text = self.llm_service.generate(
-                prompt, system_prompt=system_prompt
-            )
-
-            with Image.open(BytesIO(image_data)) as img:
-                width, height = img.size
-
-            return self.inference_engine.inpaint_text_bubbles(
-                image_data, [{"text": translated_text, "bbox": [0, 0, width, height]}]
-            )
-
-        # If no layout and no text detected, fallback to empty inpainting (original image)
-        if not layout:
-            return self.inference_engine.inpaint_text_bubbles(image_data, [])
-
-        translated_bubbles = []
-
-        # 2. Translation & Inpainting
-        for bubble in layout:
-            original_text = bubble.get("text", "")
-            bbox = bubble.get("bbox")
-
-            if not original_text or not bbox:
-                continue
-
-            prompt, system_prompt = self.prompt_manager.get_prompt(
-                "manga_translation",
-                target_lang=target_lang,
-                original_text=original_text,
-            )
-
-            translated_text = self.llm_service.generate(
-                prompt, system_prompt=system_prompt
-            )
-
-            translated_bubbles.append({"text": translated_text, "bbox": bbox})
-
-        return self.inference_engine.inpaint_text_bubbles(
-            image_data, translated_bubbles
+        Avant le 2026-09-19 : OCR de la page entière (sans mise en page), puis
+        inpainting FLUX avec la PAGE ENTIÈRE pour boîte — la planche repeinte,
+        déformée en 1024×1024, et le texte traduit centré dessus. Maintenant :
+        OwlV2 trouve les bulles, manga-ocr lit chaque bulle (il est fait pour
+        une zone de texte), le 27B traduit toutes les bulles en un appel (lignes
+        numérotées ; un appel par bulle si la réponse ne se laisse pas lire),
+        et chaque bulle est blanchie puis réécrite (`bubble_cleaner`), sans
+        diffusion. `None` = aucune bulle lisible : la vue le dit, sans débit.
+        """
+        boxes = self.detect_speech_bubbles(image_data)
+        if not boxes:
+            return None
+        with Image.open(BytesIO(image_data)) as img:
+            page = img.convert("RGB")
+            readable: list[tuple[list[int], str]] = []
+            for box in boxes:
+                buf = BytesIO()
+                page.crop(tuple(box)).save(buf, format="PNG")
+                ocr = self.inference_engine.process_manga_page(buf.getvalue()) or {}
+                text = (ocr.get("text") or "").strip()
+                if text:
+                    readable.append((box, text))
+        if not readable:
+            return None
+        translations = self._translate_texts([t for _, t in readable], target_lang)
+        return rewrite_bubbles(
+            image_data,
+            [(box, tr) for (box, _), tr in zip(readable, translations, strict=True)],
         )
+
+    def _translate_texts(self, texts: list[str], target_lang: str) -> list[str]:
+        """Toutes les bulles en un appel, lignes numérotées ; repli par bulle."""
+        if len(texts) == 1:
+            return [self._translate_one(texts[0], target_lang)]
+        numbered = "\n".join(f"{i + 1}. {t}" for i, t in enumerate(texts))
+        prompt, system_prompt = self.prompt_manager.get_prompt(
+            "manga_translation", target_lang=target_lang, original_text=numbered
+        )
+        prompt += (
+            "\nRéponds avec exactement le même nombre de lignes, numérotées de la "
+            "même façon, une traduction par ligne, rien d'autre."
+        )
+        answer = str(self.llm_service.generate(prompt, system_prompt=system_prompt))
+        parsed: dict[int, str] = {}
+        for line in answer.splitlines():
+            m = _NUMBERED.match(line)
+            if m:
+                parsed[int(m.group(1))] = m.group(2).strip()
+        if all(i + 1 in parsed and parsed[i + 1] for i in range(len(texts))):
+            return [parsed[i + 1] for i in range(len(texts))]
+        return [self._translate_one(t, target_lang) for t in texts]
+
+    def _translate_one(self, text: str, target_lang: str) -> str:
+        prompt, system_prompt = self.prompt_manager.get_prompt(
+            "manga_translation", target_lang=target_lang, original_text=text
+        )
+        return str(
+            self.llm_service.generate(prompt, system_prompt=system_prompt)
+        ).strip()

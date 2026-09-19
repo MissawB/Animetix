@@ -40,11 +40,23 @@ def test_manga_flow_uses_prompt_manager(
         prompt_manager=mock_prompt_manager,
     )
 
-    mock_engine.process_manga_page.return_value = {
-        "layout": [{"text": "Original text", "bbox": [0, 0, 10, 10]}]
-    }
+    # Depuis le 2026-09-19 : OwlV2 trouve la bulle, manga-ocr lit la bulle.
+    from io import BytesIO
 
-    service.translate_manga_page(b"fake_image_data", target_lang="English")
+    from PIL import Image
+
+    buf = BytesIO()
+    Image.new("RGB", (100, 100), "white").save(buf, format="PNG")
+    mock_engine.detect_objects.return_value = [
+        {"label": "speech bubble", "score": 0.3, "box": [10, 10, 60, 60]}
+    ]
+    mock_engine.process_manga_page.return_value = {
+        "text": "Original text",
+        "layout": [],
+    }
+    mock_llm_service.generate.return_value = "Texte original"
+
+    service.translate_manga_page(buf.getvalue(), target_lang="English")
 
     mock_prompt_manager.get_prompt.assert_called_once_with(
         "manga_translation", target_lang="English", original_text="Original text"
