@@ -51,11 +51,16 @@ COLD_START_RETRY_S = float(os.getenv("BRAIN_COLD_START_RETRY_S", "30"))
 
 
 def _is_cold_start(response) -> bool:
-    """429 de Cloud Run lui-même : « The request was aborted because there was
-    no available instance » — l'instance unique démarre encore."""
-    return response.status_code == 429 and "no available instance" in (
-        response.text or ""
-    )
+    """429 de Cloud Run lui-même (« no available instance ») : l'instance
+    unique démarre encore. Le brain (FastAPI) ne rend jamais de 429 ; s'il en
+    rendait un, il porterait un `detail` JSON — on ne le confond donc pas."""
+    if response.status_code != 429:
+        return False
+    try:
+        body = response.json()
+    except Exception:  # noqa: BLE001 - corps texte ou vide : Cloud Run
+        return True
+    return not (isinstance(body, dict) and "detail" in body)
 
 
 def _is_gpu_wait(response) -> bool:
@@ -229,6 +234,9 @@ class BrainAPIAdapter(
                 # après 180 s d'attente). Sous un budget d'appel long on attend
                 # et on réessaie ; sinon c'est un réveil, dit comme tel.
                 left = remaining_seconds()
+                logger.warning(
+                    f"BrainAPI {what}: 429 sans instance ({(response.text or '')[:80]!r})"
+                )
                 if left is None or left < COLD_START_RETRY_S + 15:
                     raise EngineWarmingUpError(
                         f"{what}: le brain démarre (aucune instance prête)"

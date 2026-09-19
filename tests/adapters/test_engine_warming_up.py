@@ -180,3 +180,26 @@ def test_a_cold_start_429_with_a_budget_too_short_gives_up_typed(adapter, monkey
         with request_budget(20):  # moins qu'un essai de plus
             with pytest.raises(EngineWarmingUpError):
                 adapter.inpaint_text_bubbles(b"png", [])
+
+
+def test_a_429_carrying_a_fastapi_detail_is_not_a_cold_start(adapter):
+    body = {"detail": "throttled by the brain itself"}
+    with patch(
+        "adapters.inference.brain_api_adapter.safe_http_request",
+        return_value=_response(429, body),
+    ):
+        with pytest.raises(httpx.HTTPStatusError):
+            adapter.inpaint_text_bubbles(b"png", [])
+
+
+def test_a_bare_429_with_any_text_is_a_cold_start(adapter):
+    cold = httpx.Response(
+        429,
+        text="Rate exceeded.",
+        request=httpx.Request("POST", "http://brain.internal/x"),
+    )
+    with patch(
+        "adapters.inference.brain_api_adapter.safe_http_request", return_value=cold
+    ):
+        with pytest.raises(EngineWarmingUpError):
+            adapter.inpaint_text_bubbles(b"png", [])
