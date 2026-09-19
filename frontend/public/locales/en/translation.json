@@ -2634,6 +2634,10 @@
     },
     "voice_lab": {
       "unavailable_title": "Voice cloning — unavailable"
+    },
+    "wait": {
+      "elapsed": "Running for {{time}}",
+      "long": "The engine may be loading its model: up to several minutes on the first call. Nothing is charged until the result comes back."
     }
   },
   "labs.offline_manga.system_init": "Initializing system...",

@@ -17,6 +17,7 @@ import {
   LAB_INPUT,
   LAB_LABEL,
   LAB_CTA,
+  LabWait,
 } from './components/shared/LabKit';
 
 interface LabResponse {
@@ -314,6 +315,7 @@ const MangaLabPage: React.FC = () => {
                     aria-hidden="true"
                   />
                   <span className="text-[15px] text-surface-muted">{t('common.loading')}</span>
+                  <LabWait active />
                 </div>
               )}
               {previewUrl && (

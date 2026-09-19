@@ -171,6 +171,57 @@ export const LabEmpty: React.FC<LabEmptyProps> = ({ title, hint }) => (
   </div>
 );
 
+interface LabWaitProps {
+  /** Vrai tant que l'appel long est en cours. */
+  active: boolean;
+  className?: string;
+}
+
+const formatElapsed = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+
+/**
+ * Le temps qui passe pendant un appel long en flux. Mesuré en prod le
+ * 2026-09-19 : un lab lourd rend son résultat après 82 s, 273 s, 357 s ; un
+ * modèle jamais chargé peut demander plus de dix minutes. Un sablier muet
+ * pendant six minutes fait fermer l'onglet — et le travail continue sans
+ * personne pour le recevoir. Le compteur bouge chaque seconde sans annonce
+ * vocale ; la phrase d'explication, elle, est annoncée une fois, à la minute.
+ */
+export const LabWait: React.FC<LabWaitProps> = ({ active, className = '' }) => {
+  const { t } = useTranslation();
+  const [elapsed, setElapsed] = React.useState(0);
+  React.useEffect(() => {
+    if (!active) return undefined;
+    const startedAt = Date.now();
+    const id = window.setInterval(() => {
+      setElapsed(Math.floor((Date.now() - startedAt) / 1000));
+    }, 1000);
+    return () => {
+      window.clearInterval(id);
+      setElapsed(0);
+    };
+  }, [active]);
+  if (!active) return null;
+  return (
+    <div className={`mt-4 text-center ${className}`}>
+      <p className="text-[15px] tabular-nums text-surface-muted" aria-hidden="true">
+        {t('labs.wait.elapsed', 'En cours depuis {{time}}', { time: formatElapsed(elapsed) })}
+      </p>
+      <p
+        role="status"
+        className="mx-auto mt-2 max-w-[48ch] text-[15px] leading-[1.6] text-surface-muted"
+      >
+        {elapsed >= 60
+          ? t(
+              'labs.wait.long',
+              "Le moteur charge peut-être son modèle : jusqu'à plusieurs minutes au premier appel. Rien n'est débité tant que le résultat n'est pas rendu.",
+            )
+          : ''}
+      </p>
+    </div>
+  );
+};
+
 interface LabGuideStep {
   title: string;
   body: string;

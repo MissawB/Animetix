@@ -17,6 +17,7 @@ import {
   SHU,
   GOLD,
   AI_INDIGO,
+  LabWait,
 } from '../labs/components/shared/LabKit';
 
 interface DebateResult {
@@ -234,6 +235,7 @@ const AIDebateArenaPage: React.FC = () => {
                     'Les agents consultent le Knowledge Graph...',
                   )}
                 </p>
+                <LabWait active />
               </motion.div>
             ) : debateResult ? (
               <motion.div

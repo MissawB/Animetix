@@ -20,6 +20,7 @@ import {
   LAB_LABEL,
   LAB_CTA,
   LAB_BTN_GHOST,
+  LabWait,
 } from './components/shared/LabKit';
 
 interface VideoLabResult {
@@ -201,6 +202,7 @@ const VideoLabPage: React.FC = () => {
                   <p className="mt-3 text-[15px] font-semibold text-warning-ink">
                     Chaque image passe par le modèle de diffusion, l’une après l’autre.
                   </p>
+                  <LabWait active />
                   <p className="mt-8 text-[13px] text-surface-muted">
                     Ça prend du temps : la carte graphique travaille image par image.
                   </p>

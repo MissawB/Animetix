@@ -18,6 +18,7 @@ import {
   LabGuide,
   LAB_CTA,
   LAB_BTN_GHOST,
+  LabWait,
 } from './components/shared/LabKit';
 
 // three.js (~590 KB) is pulled in only by GLBViewer, which itself renders only
@@ -255,6 +256,7 @@ const SpatialLabPage: React.FC = () => {
                       )
                     : t('labs.spatial.analyzing_depth', 'Analyse IA Profondeur...')}
                 </span>
+                <LabWait active />
               </div>
             )}
 

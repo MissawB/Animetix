@@ -18,6 +18,7 @@ import {
   LAB_LABEL,
   LAB_CTA,
   LAB_BTN_GHOST,
+  LabWait,
 } from './components/shared/LabKit';
 
 const VoiceLabPage: React.FC = () => {
@@ -195,6 +196,7 @@ const VoiceLabPage: React.FC = () => {
                     </>
                   )}
                 </button>
+                <LabWait active={loading} />
               </div>
             </LabPanel>
           )}

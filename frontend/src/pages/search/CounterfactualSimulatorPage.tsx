@@ -13,6 +13,7 @@ import {
   LAB_INPUT,
   LAB_LABEL,
   LAB_CTA,
+  LabWait,
 } from '../labs/components/shared/LabKit';
 
 interface CounterfactualResult {
@@ -105,6 +106,7 @@ const CounterfactualSimulatorPage: React.FC = () => {
                   t('labs.counterfactual_simulator.branch_timeline')
                 )}
               </button>
+              <LabWait active={simulateMutation.isPending} />
             </form>
           </LabPanel>
         </div>

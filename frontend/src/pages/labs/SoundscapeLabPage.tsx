@@ -15,6 +15,7 @@ import {
   LabGuide,
   LAB_CTA,
   LAB_BTN_GHOST,
+  LabWait,
 } from './components/shared/LabKit';
 
 interface SoundscapeResult {
@@ -142,6 +143,7 @@ const SoundscapeLabPage: React.FC = () => {
                 <p className="text-[15px] text-surface-muted">
                   {t('labs.soundscape.synthesizing', 'Synthèse du spectre sonore latent…')}
                 </p>
+                <LabWait active />
               </div>
             )}
 

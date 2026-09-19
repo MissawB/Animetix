@@ -1,7 +1,7 @@
 import React from 'react';
 import { Loader2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { LAB_INPUT, LAB_LABEL, LAB_CTA, LAB_BTN_GHOST } from './shared/LabKit';
+import { LAB_INPUT, LAB_LABEL, LAB_CTA, LAB_BTN_GHOST, LabWait } from './shared/LabKit';
 
 interface ToTSidebarPanelProps {
   query: string;
@@ -71,6 +71,7 @@ export const ToTSidebarPanel: React.FC<ToTSidebarPanelProps> = ({
         >
           {isPending ? <Loader2 className="h-6 w-6 animate-spin" /> : "GÉNÉRER L'ARBRE"}
         </button>
+        <LabWait active={isPending} />
 
         <button
           type="button"

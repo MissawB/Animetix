@@ -16,6 +16,7 @@ import {
   LabGuide,
   LAB_LABEL,
   LAB_CTA,
+  LabWait,
 } from './components/shared/LabKit';
 
 interface DCSFrame {
@@ -224,6 +225,7 @@ const CinematicReconstructionPage: React.FC = () => {
                     'Génération de la volumétrie temporelle...',
                   )}
                 </p>
+                <LabWait active />
               </motion.div>
             ) : reconstructionResult ? (
               <motion.div
