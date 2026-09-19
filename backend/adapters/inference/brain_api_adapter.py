@@ -75,7 +75,11 @@ class BrainAPIAdapter(
         # l'adaptateur jetait chaque réponse (« The read operation timed
         # out » à 5,05 s) — seize générations payées sur le L4 pour zéro
         # résumé. Réglable sans redéployer.
-        self.generate_timeout = float(os.getenv("BRAIN_GENERATE_TIMEOUT_S", "180"))
+        # 600 s : mesuré le 2026-09-19, le brain recharge le 27B autour de chaque
+        # appel (15 Go, watchdog du runner, garde-fou 1,5B) — 3 à 4 min avant le
+        # premier jeton, pour 40 s de génération. Borné par le budget de la
+        # requête (110 s en JSON, 840 s en flux) ; les jobs l'ont entier.
+        self.generate_timeout = float(os.getenv("BRAIN_GENERATE_TIMEOUT_S", "600"))
         # Délai des routes de DONNÉES (vision, embeddings, audio) : du travail
         # GPU, secondes à dizaines de secondes. Mesuré le 2026-09-18 en prod
         # (manche Sketchix IA) : /vision/character/embedding a répondu 200 en

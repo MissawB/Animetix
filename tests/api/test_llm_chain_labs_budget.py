@@ -177,3 +177,57 @@ def test_counterfactual_still_charges_a_real_answer(client):
     assert r.status_code == 200, r.data
     assert "counterfactual_regret" in r.data
     assert _solde(user) == SOLDE - FEATURE_BX_COSTS["counterfactual"]
+
+
+# --- une réponse marquée en échec n'est pas une réponse -------------------------
+
+
+@pytest.mark.django_db
+def test_counterfactual_does_not_sell_a_failure_text_as_an_answer(client):
+    """Prod, 2026-09-19 07:20 : deux appels au 27B expirés, le simulateur a
+    rendu « Échec critique : tous les moteurs LLM ont échoué » comme
+    trajectoire, un regret calculé dessus, et 10 Bx débités."""
+    from core.domain.entities.ai_schemas import InferenceResponse
+
+    c, user = client
+    engine = MagicMock()
+    engine.generate.return_value = InferenceResponse.failure(
+        "Échec critique : Tous les moteurs LLM ont échoué. Dernière erreur: timed out"
+    )
+    service = CounterfactualConversationSimulator(inference_engine=engine)
+    provider = _override(get_container().core.counterfactual_simulator, service)
+    try:
+        r = c.post(
+            reverse("api_counterfactual"),
+            {"what_if": "Et si L avait survécu ?", "actual_context": []},
+            format="json",
+        )
+    finally:
+        provider.reset_last_overriding()
+
+    assert r.status_code == 503, r.data
+    assert r.data["error"] == "counterfactual_unavailable"
+    assert _solde(user) == SOLDE
+
+
+@pytest.mark.django_db
+def test_tot_does_not_sell_a_failure_text_as_an_answer(client):
+    from core.domain.entities.ai_schemas import InferenceResponse
+
+    c, user = client
+    engine = MagicMock()
+    engine.generate.return_value = InferenceResponse.failure(
+        "tous les moteurs ont échoué"
+    )
+    service = TreeOfThoughtsSearchService(
+        inference_engine=engine, prompt_manager=MagicMock()
+    )
+    provider = _override(get_container().core.tree_of_thoughts_service, service)
+    try:
+        r = c.post(reverse("api_tot_lab"), {"query": "Pourquoi ?"}, format="json")
+    finally:
+        provider.reset_last_overriding()
+
+    assert r.status_code == 503, r.data
+    assert r.data["error"] == "tot_unavailable"
+    assert _solde(user) == SOLDE

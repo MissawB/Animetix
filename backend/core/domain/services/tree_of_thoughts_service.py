@@ -8,6 +8,7 @@ import logging  # noqa: E402
 from typing import Any, Dict, List, TypedDict  # noqa: E402
 
 from core.domain.entities.exceptions import InferenceError  # noqa: E402
+from core.domain.services.inference_guard import answer_or_raise  # noqa: E402
 from core.domain.services.prompt_manager import PromptManager  # noqa: E402
 from core.ports.inference_port import InferencePort  # noqa: E402
 
@@ -74,9 +75,11 @@ class TreeOfThoughtsSearchService:
                     )
 
                     try:
-                        next_thought = self.inference_engine.generate(
-                            prompt=thought_prompt,
-                            system_prompt="Tu es un planificateur cognitif d'élite d'arbre de pensées.",
+                        next_thought = answer_or_raise(
+                            self.inference_engine.generate(
+                                prompt=thought_prompt,
+                                system_prompt="Tu es un planificateur cognitif d'élite d'arbre de pensées.",
+                            )
                         ).text.strip()
                     except InferenceError:
                         # Panne, réveil ou budget du moteur : remonte typé, la vue
@@ -150,9 +153,11 @@ class TreeOfThoughtsSearchService:
         )
 
         try:
-            final_answer = self.inference_engine.generate(
-                prompt=synthesis_prompt,
-                system_prompt="Tu es le Synthétiseur final d'Animetix.",
+            final_answer = answer_or_raise(
+                self.inference_engine.generate(
+                    prompt=synthesis_prompt,
+                    system_prompt="Tu es le Synthétiseur final d'Animetix.",
+                )
             ).text
         except InferenceError:
             # Panne, réveil ou budget du moteur : remonte typé, la vue
@@ -327,9 +332,11 @@ class TreeOfThoughtsSearchService:
         )
 
         try:
-            score_text = self.inference_engine.generate(
-                prompt=critic_prompt,
-                system_prompt="Tu es le Critique logique d'arbre de pensées. Réponds uniquement par un chiffre.",
+            score_text = answer_or_raise(
+                self.inference_engine.generate(
+                    prompt=critic_prompt,
+                    system_prompt="Tu es le Critique logique d'arbre de pensées. Réponds uniquement par un chiffre.",
+                )
             ).text.strip()
             # Nettoyage et conversion
             import re  # noqa: E402

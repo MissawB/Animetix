@@ -8,6 +8,7 @@ import logging  # noqa: E402
 from typing import Any, Dict, List  # noqa: E402
 
 from core.domain.entities.exceptions import InferenceError  # noqa: E402
+from core.domain.services.inference_guard import answer_or_raise  # noqa: E402
 from core.ports.inference_port import InferencePort  # noqa: E402
 
 logger = logging.getLogger("animetix.counterfactual.simulator")
@@ -36,9 +37,11 @@ class CounterfactualConversationSimulator:
         )
 
         try:
-            inference_res = self.inference_engine.generate(
-                prompt=simulated_prompt,
-                system_prompt="Tu es le Simulateur de Dialogue Contrefactuel.",
+            inference_res = answer_or_raise(
+                self.inference_engine.generate(
+                    prompt=simulated_prompt,
+                    system_prompt="Tu es le Simulateur de Dialogue Contrefactuel.",
+                )
             )
             alternative_response = inference_res.text
         except InferenceError:
@@ -62,9 +65,11 @@ class CounterfactualConversationSimulator:
         )
 
         try:
-            inference_res_judge = self.inference_engine.generate(
-                prompt=judge_prompt,
-                system_prompt="Tu es l'Évaluateur d'Utilité Contrefactuelle.",
+            inference_res_judge = answer_or_raise(
+                self.inference_engine.generate(
+                    prompt=judge_prompt,
+                    system_prompt="Tu es l'Évaluateur d'Utilité Contrefactuelle.",
+                )
             )
             score_text = inference_res_judge.text.strip()
             import re  # noqa: E402
