@@ -117,9 +117,39 @@ def test_translate_manga_page(manga_service, mock_engine):
     mock_engine.detect_objects.return_value = [
         {"label": "speech bubble", "score": 0.3, "box": [10, 10, 60, 60]}
     ]
-    mock_engine.process_manga_page.return_value = {"text": "Hello", "layout": []}
-    manga_service.llm_service.generate.return_value = "Salut"
+    # manga-ocr rend les caractères espacés (tokenizer par caractère) :
+    # recollés avant la traduction, comme la bibliothèque d'origine le fait.
+    mock_engine.process_manga_page.return_value = {"text": "お 前 …", "layout": []}
+    manga_service.llm_service.generate.return_value = "Toi…"
 
     out = manga_service.translate_manga_page(valid_image_data)
+    prompt_call = manga_service.prompt_manager.get_prompt.call_args
+    assert prompt_call.kwargs["original_text"] == "お前…"
     assert isinstance(out, bytes) and out.startswith(bytes([0x89]) + b"PNG")
     mock_engine.inpaint_text_bubbles.assert_not_called()  # réécrit, pas repeint
+
+
+def test_translate_reports_a_failed_ocr_as_an_engine_failure(
+    manga_service, mock_engine
+):
+    """Prod, 2026-09-19 : l'OCR du brain rendait `{"text": "", "status": "error"}`
+    (modèle absent du bucket) et la traduction disait « aucune bulle »."""
+    from io import BytesIO
+
+    import pytest
+    from core.domain.entities.exceptions import InferenceError
+    from PIL import Image
+
+    buf = BytesIO()
+    Image.new("RGB", (100, 100), "white").save(buf, format="PNG")
+    mock_engine.detect_objects.return_value = [
+        {"label": "speech bubble", "score": 0.3, "box": [10, 10, 60, 60]}
+    ]
+    mock_engine.process_manga_page.return_value = {
+        "text": "",
+        "layout": [],
+        "status": "error",
+        "message": "Unrecognized model in /mnt/models/manga-ocr",
+    }
+    with pytest.raises(InferenceError):
+        manga_service.translate_manga_page(buf.getvalue())

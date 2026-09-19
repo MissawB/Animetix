@@ -4,10 +4,22 @@ from io import BytesIO
 from PIL import Image
 
 from ....ports.inference_port import InferencePort
+from ...entities.exceptions import InferenceError
 from ..prompt_manager import PromptManager
 from .bubble_cleaner import clear_bubbles, rewrite_bubbles
 
 _NUMBERED = re.compile(r"^\s*(\d+)\s*[.):-]\s*(.+?)\s*$")
+
+
+def _joined_if_spelled_out(text: str) -> str:
+    """Le tokenizer par caractère de manga-ocr rend « k i m e d » ou « お 前 »
+    espacés ; la bibliothèque d'origine retire toute espace (le japonais n'en
+    a pas). Ici on ne recolle que si le texte n'est qu'une suite de caractères
+    isolés, pour laisser leurs espaces à d'éventuels mots latins entiers."""
+    tokens = text.split()
+    if len(tokens) >= 2 and all(len(t) == 1 for t in tokens):
+        return "".join(tokens)
+    return text
 
 
 def _iou(a: list[int], b: list[int]) -> float:
@@ -121,7 +133,15 @@ class MangaFlowService:
                 buf = BytesIO()
                 page.crop(tuple(box)).save(buf, format="PNG")
                 ocr = self.inference_engine.process_manga_page(buf.getvalue()) or {}
-                text = (ocr.get("text") or "").strip()
+                if ocr.get("status") == "error":
+                    # Le composant OCR du brain avale ses exceptions et rend un
+                    # texte vide avec `status: error` (prod, 2026-09-19 :
+                    # « Unrecognized model in /mnt/models/manga-ocr » lu comme
+                    # « rien à traduire », 422 pour une panne).
+                    raise InferenceError(
+                        f"OCR indisponible : {ocr.get('message') or 'échec du moteur'}"
+                    )
+                text = _joined_if_spelled_out((ocr.get("text") or "").strip())
                 if text:
                     readable.append((box, text))
         if not readable:
