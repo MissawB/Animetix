@@ -97,12 +97,16 @@ Trois gestes, aucun rebuild, réversibles à l'identique :
 
 ```text
 gcloud run services update animetix-brain --region europe-west1 \
+  --image europe-west9-docker.pkg.dev/animetix/animetix-repo/brain:otaku27b-lease \
   --update-env-vars LLM_MODEL_NAME=qwen3.8:27b,OLLAMA_MODEL=qwen3.8:27b
 gcloud run services update animetix-web --region europe-west9 \
   --update-env-vars LLM_MODEL_NAME=qwen3.8:27b
 ```
 
-puis `deploy/Dockerfile.brain-otaku:108-109` sur `qwen3.8:27b` (sinon le
+(`--image` obligatoire : le gabarit du service pointe sur une étiquette purgée,
+`lease-eval-5`, et tout `services update` sans image échoue ; depuis PowerShell,
+Git Bash abîme les arguments), puis `deploy/Dockerfile.brain-otaku:108-109` sur
+`qwen3.8:27b` (sinon le
 prochain rebuild ramène le fine-tune), smoke test du brain (`/health` liste les
 deux tags, une génération), et une consigne de forme (« prose, sans markdown »,
 plafond) sur les invites lues par un visiteur — `CompanionChatPage`,
