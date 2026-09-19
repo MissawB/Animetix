@@ -6,8 +6,13 @@ quoi. La consigne écrite disait même l'inverse : « `LLM_MODEL_NAME` doit rest
 sur la base tant que le choix n'est pas fait ». Cette page consigne l'état, les
 mesures, et la décision qui en découle.
 
-**Statut : recommandation posée le 2026-09-19, à trancher par le propriétaire.**
-Tant qu'elle n'est pas tranchée, la production reste telle qu'elle est.
+**Statut : TRANCHÉ le 2026-09-19 par le propriétaire — le fine-tune est GARDÉ.**
+La recommandation ci-dessous (revenir à la base) a été lue et n'a pas été
+retenue ; aucune raison n'a été formulée au-delà du choix lui-même, et cette
+page n'en invente pas. La production reste sur `otaku-qwen3.8:27b`, ce qui est
+désormais une décision et non plus un état de fait. Ce qui en découle : la
+consigne « doit rester sur la base » est retirée de `TODO.md`, et la consigne
+de forme (§ ci-dessous) reste à poser, parce qu'elle vaut pour les deux modèles.
 
 ## Ce que la production fait, exactement
 
@@ -91,7 +96,7 @@ public sur `MissawB/otaku-qwen38-27b-adapter`, Space en ligne, zéro corruption
 sur 77 réponses). Il reste servable en une commande le jour où un jeu de test
 indépendant lui donne raison.
 
-### Si « revenir à la base » est retenu
+### Si « revenir à la base » — non retenu ; procédure conservée pour le jour où
 
 Trois gestes, aucun rebuild, réversibles à l'identique :
 
@@ -112,9 +117,10 @@ deux tags, une génération), et une consigne de forme (« prose, sans markdown 
 plafond) sur les invites lues par un visiteur — `CompanionChatPage`,
 `ExpertNexusPanel` — vérifiée par une mesure sur dix questions.
 
-### Si « garder le fine-tune » est retenu
+### « Garder le fine-tune » — RETENU le 2026-09-19
 
-Aucun geste en production. Écrire ici la raison retenue (registre, coût du
-changement, autre), retirer de `TODO.md` la consigne « doit rester sur la base »,
-et poser la même consigne de forme sur les invites lues par un visiteur, parce
-que le markdown qu'il émet en production est le même problème.
+Aucun geste en production. La consigne « doit rester sur la base » est retirée
+de `TODO.md`. Reste la consigne de forme sur les invites lues par un visiteur
+(`CompanionChatPage`, `ExpertNexusPanel`), parce que le markdown que le
+fine-tune émet en production sans plafond est le même problème que celui de la
+base — c'est un item à part dans `TODO.md`.
