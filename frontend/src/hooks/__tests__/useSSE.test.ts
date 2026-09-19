@@ -136,6 +136,22 @@ describe('useSSE', () => {
     expect((init.headers as Record<string, string>).Authorization).toBeUndefined();
   });
 
+  it('ignores SSE comment frames (the server keepalive) without breaking the stream', async () => {
+    fetchMock.mockResolvedValue(
+      respond(
+        200,
+        sseBody([': keepalive\n\n', ': keepalive\n\ndata: {"type":"token","content":"x"}\n\n']),
+      ),
+    );
+    const events: SSEEvent[] = [];
+    const { result } = renderHook(() => useSSE({ url: '/s', onEvent: (e) => void events.push(e) }));
+
+    await act(async () => result.current.start());
+    await waitFor(() => expect(result.current.isStreaming).toBe(false));
+    expect(events).toEqual([{ type: 'token', content: 'x' }]);
+    expect(result.current.error).toBeNull();
+  });
+
   it('a network failure before any event is a generic error', async () => {
     fetchMock.mockRejectedValue(new TypeError('Failed to fetch'));
     const { result } = renderHook(() => useSSE({ url: '/s', onEvent: () => undefined }));

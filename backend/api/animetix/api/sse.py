@@ -1,5 +1,6 @@
 """Shared helpers for native async Server-Sent-Events (SSE) views."""
 
+import asyncio
 import json
 
 from asgiref.sync import sync_to_async
@@ -48,16 +49,63 @@ async def check_rate_limit(request, group, rate="5/m"):
         raise Ratelimited()
 
 
-def sse_stream_response(event_aiter):
-    """Wrap an async iterator of JSON-serializable dict events into an SSE
-    StreamingHttpResponse, with a {'type':'error'} fallback frame on exception."""
+KEEPALIVE_S = 20.0
 
-    async def _gen():
+
+def sse_stream_response(event_aiter, keepalive_s: float = KEEPALIVE_S):
+    """Wrap an async iterator of JSON-serializable dict events into an SSE
+    StreamingHttpResponse, with a {'type':'error'} fallback frame on exception.
+
+    Un commentaire SSE (`: keepalive`) part dès l'ouverture puis à chaque
+    silence de `keepalive_s`. Mesuré en prod le 2026-09-19/20 : derrière
+    Cloudflare, 100 s sans un octet — avant le premier événement (garde-fou,
+    routeur et complexité sur un brain qui recharge son 27B) ou entre deux —
+    et le flux meurt en 524, page vide côté visiteur. L'attente de l'événement
+    suivant n'est jamais annulée (annuler = tuer l'appel LLM en cours) : on
+    attend la même tâche par tranches.
+    """
+
+    # Le producteur vit dans UNE tâche : une tâche par `__anext__` copierait le
+    # contexte à chaque pas, et un `ContextVar` posé dans le flux (le budget de
+    # `request_budget`) ne pourrait plus être rendu (« token created in a
+    # different Context »).
+    _END = object()
+
+    async def _produce(queue: asyncio.Queue):
         try:
             async for event in event_aiter:
-                yield f"data: {json.dumps(event)}\n\n"
-        except Exception as e:
-            yield f"data: {json.dumps({'type': 'error', 'content': str(e)})}\n\n"
+                await queue.put(event)
+        except Exception as e:  # rendu en cadre d'erreur par le consommateur
+            await queue.put(e)
+        finally:
+            await queue.put(_END)
+
+    async def _gen():
+        yield ": keepalive\n\n"
+        queue: asyncio.Queue = asyncio.Queue()
+        producer = asyncio.ensure_future(_produce(queue))
+        pending = None
+        try:
+            while True:
+                if pending is None:
+                    pending = asyncio.ensure_future(queue.get())
+                done, _ = await asyncio.wait({pending}, timeout=keepalive_s)
+                if not done:
+                    yield ": keepalive\n\n"
+                    continue
+                item = pending.result()
+                pending = None
+                if item is _END:
+                    return
+                if isinstance(item, Exception):
+                    yield f"data: {json.dumps({'type': 'error', 'content': str(item)})}\n\n"
+                    return
+                yield f"data: {json.dumps(item)}\n\n"
+        finally:
+            if pending is not None and not pending.done():
+                pending.cancel()
+            if not producer.done():
+                producer.cancel()
 
     response = StreamingHttpResponse(_gen(), content_type="text/event-stream")
     response["Cache-Control"] = "no-cache"
