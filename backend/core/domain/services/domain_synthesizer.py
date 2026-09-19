@@ -165,10 +165,14 @@ class AutonomousDomainSynthesizer:
             f"Invente un univers d'anime inédit intitulé « {universe_name} », "
             f"de genre {primary_genre}. Écris en français, dans un style de fiche "
             "d'encyclopédie, sans citer d'œuvre existante ni de personnage connu. "
-            "Donne : une description (3 à 5 phrases), une cosmologie (les lois du "
-            "monde, 3 à 5 phrases), 2 à 4 factions (nom, description), 3 à 6 "
-            "personnages (nom, rôle en une phrase, power_level entre 1 et 10000) "
-            "et 2 à 3 épisodes (numéro, titre, résumé de 2 à 3 phrases)."
+            # Court, et pour cause : mesuré en prod le 2026-09-19, la fiche
+            # longue (3-5 phrases par champ, jusqu'à 4 factions, 6 personnages,
+            # 3 épisodes) dépassait mille jetons par réponse, à 17 jetons/s sur
+            # le L4, avec jusqu'à trois relances — 14 min sans aboutir.
+            "Sois bref. Donne : une description (2 phrases), une cosmologie (les "
+            "lois du monde, 2 phrases), 2 factions (nom, description en une "
+            "phrase), 3 personnages (nom, rôle en une phrase, power_level entre "
+            "1 et 10000) et 1 épisode (numéro, titre, résumé en 2 phrases)."
         )
         try:
             result = self.inference_engine.generate_structured(
@@ -176,8 +180,10 @@ class AutonomousDomainSynthesizer:
                 UniverseSchema,
                 system_prompt=(
                     "Tu es un scénariste d'anime. Tu réponds uniquement par un "
-                    "objet JSON valide conforme au schéma demandé."
+                    "objet JSON valide conforme au schéma demandé, sans rien "
+                    "d'autre, et tu restes bref."
                 ),
+                max_retries=2,
             )
         except Exception as exc:
             raise UniverseSynthesisError(
