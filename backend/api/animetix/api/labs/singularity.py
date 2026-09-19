@@ -103,6 +103,7 @@ class SingularityLabDataView(APIView):
             }
         )
 
+    @long_call
     def post(self, request):
         action = request.data.get("action", "")
 

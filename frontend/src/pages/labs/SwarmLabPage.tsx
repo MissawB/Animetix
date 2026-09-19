@@ -64,6 +64,7 @@ const SwarmLabPage: React.FC = () => {
     mutationFn: (body: { action: string; fact: string; media: string }) =>
       apiClient('/api/v1/singularity-lab/', {
         method: 'POST',
+        long: true, // plusieurs appels au 27B : l'appel long en flux
         body: JSON.stringify(body),
       }),
     onSuccess: (data) => setSwarmResult(data),

@@ -76,6 +76,7 @@ const MultiverseStudioPage: React.FC = () => {
     mutationFn: () =>
       apiClient('/api/v1/singularity-lab/', {
         method: 'POST',
+        long: true, // plusieurs appels au 27B : l'appel long en flux
         body: JSON.stringify({
           action: 'synthesize',
           universe_name: name.trim(),

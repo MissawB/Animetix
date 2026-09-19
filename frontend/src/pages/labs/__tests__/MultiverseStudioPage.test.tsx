@@ -114,6 +114,7 @@ describe('MultiverseStudioPage', () => {
     await waitFor(() =>
       expect(mockApi).toHaveBeenCalledWith('/api/v1/singularity-lab/', {
         method: 'POST',
+        long: true,
         body: JSON.stringify({
           action: 'synthesize',
           universe_name: 'La Tour de Pluie',
