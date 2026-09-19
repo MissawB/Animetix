@@ -4,6 +4,7 @@ from PIL import Image
 
 from ....ports.inference_port import InferencePort
 from ..prompt_manager import PromptManager
+from .bubble_cleaner import clear_bubbles
 
 
 def _iou(a: list[int], b: list[int]) -> float:
@@ -29,8 +30,8 @@ class MangaFlowService:
         self.llm_service = llm_service
         self.prompt_manager = prompt_manager
 
-    def clean_manga_page(self, image_data: bytes) -> str | None:
-        """Efface le texte des bulles : détection des bulles, puis inpainting.
+    def clean_manga_page(self, image_data: bytes) -> bytes | None:
+        """Efface le texte des bulles : détection des bulles, puis blanchiment.
 
         Le détecteur est OwlV2 (`detect_objects`, vocabulaire ouvert) avec la
         requête « speech bubble » — mesuré le 2026-09-19 sur deux planches
@@ -48,9 +49,10 @@ class MangaFlowService:
         boxes = self.detect_speech_bubbles(image_data)
         if not boxes:
             return None
-        return self.inference_engine.inpaint_text_bubbles(
-            image_data, [{"text": "", "bbox": box} for box in boxes]
-        )
+        # Blanchir, pas repeindre : l'inpainting FLUX rendait la page en
+        # 1024×1024 et inventait du texte dans les bulles (prod, 2026-09-19),
+        # après 9 min de chargement. Voir `bubble_cleaner`.
+        return clear_bubbles(image_data, boxes)
 
     BUBBLE_QUERY = "speech bubble"
     BUBBLE_MIN_SCORE = 0.05  # le seuil du détecteur lui-même

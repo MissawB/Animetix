@@ -22,6 +22,8 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import RequestFactory
 from rest_framework.test import force_authenticate
 
+PNG_SIGNATURE = bytes([0x89]) + b"PNG" + bytes([0x0D, 0x0A, 0x1A, 0x0A])
+
 
 @pytest.fixture
 def image():
@@ -62,7 +64,7 @@ def _service(engine):
     )
 
 
-def test_clean_detects_bubbles_then_inpaints_only_those_boxes():
+def test_clean_detects_bubbles_then_whitens_them_without_the_gpu():
     """Les boîtes mesurées en prod le 2026-09-19 sur une planche 483×744 :
     deux bulles, « text balloon » redonne la première sous un autre score."""
     engine = MagicMock()
@@ -71,19 +73,22 @@ def test_clean_detects_bubbles_then_inpaints_only_those_boxes():
         {"label": "speech bubble", "score": 0.162, "box": [240, 45, 294, 130]},
         {"label": "text balloon", "score": 0.069, "box": [398, 218, 453, 296]},
     ]
-    engine.inpaint_text_bubbles.return_value = b"cleaned"
     page = _page()
+    svc = _service(engine)
 
-    assert _service(engine).clean_manga_page(page) == b"cleaned"
-    engine.detect_objects.assert_called_once_with(page, ["speech bubble"])
+    assert svc.detect_speech_bubbles(page) == [
+        [398, 218, 453, 296],
+        [240, 45, 294, 130],
+    ]
+    cleaned = svc.clean_manga_page(page)
+    assert isinstance(cleaned, bytes) and cleaned.startswith(PNG_SIGNATURE)
+    # deux appels : `detect_speech_bubbles` ci-dessus, puis `clean_manga_page`
+    assert engine.detect_objects.call_args_list == [
+        ((page, ["speech bubble"]),),
+        ((page, ["speech bubble"]),),
+    ]
     engine.process_manga_page.assert_not_called()  # l'OCR ne rend aucune mise en page
-    engine.inpaint_text_bubbles.assert_called_once_with(
-        page,
-        [
-            {"text": "", "bbox": [398, 218, 453, 296]},
-            {"text": "", "bbox": [240, 45, 294, 130]},
-        ],
-    )
+    engine.inpaint_text_bubbles.assert_not_called()  # on blanchit, on ne repeint pas
 
 
 def test_clean_drops_page_sized_dotty_and_low_score_boxes():
