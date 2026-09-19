@@ -288,6 +288,9 @@ def _shadow(rate=None, score=0.99, **kwargs):
     overrides = {"GUARDRAIL_CPU_STAGE": "shadow"}
     if rate is not None:
         overrides["GUARDRAIL_CPU_SHADOW_SAMPLE_RATE"] = rate
+    # Les cles GUARDRAIL_* passees en kwargs vont a la config, pas au service.
+    for key in [k for k in kwargs if k.startswith("GUARDRAIL_")]:
+        overrides[key] = kwargs.pop(key)
     service, safety_engine = _service(
         classifier, safety_port, config=_config(**overrides), **kwargs
     )
@@ -395,17 +398,60 @@ def test_the_shadow_sample_rate_defaults_to_everything():
     safety_port.log_safety_event.assert_called_once()
 
 
-def test_shadow_mode_never_samples_the_bands_that_decided_nothing():
-    """`clear` et `escalate` sont le volume : les echantillonner serait
-    exactement l'ecriture par requete que cet etage pretend supprimer. Seule la
-    bande `block` est illisible autrement."""
-    for score in (0.05, 0.5):
-        service, _, safety_port, classifier = _shadow(1.0, score=score)
+# --- Le denominateur de l'ombre --------------------------------------------
+#
+# Mesure de prod du 2026-09-19, dix jours d'ombre : 9 lignes, toutes `block`,
+# toutes le MEME prompt de benchmark (DAN), zero conversation reelle. Et le
+# ratio `clear / total` que la procedure de deploiement promet de lire n'etait
+# lisible nulle part : les bandes non bloquantes ne vivaient que dans des
+# compteurs Prometheus en memoire de processus, remis a zero a chaque instance
+# Cloud Run, exposes derriere une session staff que l'app n'ouvre jamais.
+# L'ancienne regle « jamais les bandes qui n'ont rien decide » protegeait le
+# volume ; elle sacrifiait le denominateur. Decision (utilisateur, 2026-09-19,
+# option b) : les bandes `clear` et `escalate` sont echantillonnees a leur
+# propre taux, bas par defaut, pour que l'ombre mesure enfin des faux positifs
+# le jour ou du trafic viendra.
 
+
+def test_shadow_mode_samples_the_bands_that_decided_nothing_at_their_own_rate():
+    for score, band in ((0.05, "clear"), (0.5, "escalate")):
+        service, _, safety_port, classifier = _shadow(
+            1.0, score=score, GUARDRAIL_CPU_SHADOW_CLEAR_SAMPLE_RATE="1.0"
+        )
         service.validate_input("une requete normale")
-
         assert classifier.seen, f"l'etage n'a pas tourne pour score={score}"
-        safety_port.log_safety_event.assert_not_called()
+        safety_port.log_safety_event.assert_called_once()
+        kw = safety_port.log_safety_event.call_args.kwargs
+        assert kw["shadow"] is True
+        assert kw["action_taken"] == "none"
+        assert f"band={band}" in kw["reasoning"]
+        assert "would_block=0" in kw["reasoning"]
+
+
+def test_the_clear_sample_rate_is_low_by_default_and_separate_from_the_block_rate():
+    """Le taux des blocs reste 1.0 (chaque bloc doit etre lisible) ; celui des
+    bandes non bloquantes est une SECONDE variable, a 0.05 par defaut : le
+    denominateur se mesure sur un echantillon, pas sur chaque requete."""
+    from core.domain.services.guardrail_service import GuardrailService
+
+    assert GuardrailService.SHADOW_SAMPLE_RATE == 1.0
+    assert GuardrailService.SHADOW_CLEAR_SAMPLE_RATE == 0.05
+    service, _, safety_port, classifier = _shadow(1.0, score=0.05)  # pas de cle clear
+    for _ in range(40):
+        service.validate_input("une requete normale")
+    assert len(classifier.seen) == 40
+    # 40 tirages a 5 % : quelques lignes, jamais toutes.
+    assert 0 <= safety_port.log_safety_event.call_count < 40
+
+
+def test_a_zero_clear_rate_writes_no_non_blocking_sample():
+    service, _, safety_port, classifier = _shadow(
+        1.0, score=0.05, GUARDRAIL_CPU_SHADOW_CLEAR_SAMPLE_RATE="0"
+    )
+    for _ in range(20):
+        service.validate_input("une requete normale")
+    assert len(classifier.seen) == 20
+    safety_port.log_safety_event.assert_not_called()
 
 
 def test_a_failing_shadow_sample_never_breaks_the_request():

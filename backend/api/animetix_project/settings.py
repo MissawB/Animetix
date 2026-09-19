@@ -897,6 +897,15 @@ GUARDRAIL_CPU_SEARCH_BLOCK_AT = env.float(
 GUARDRAIL_CPU_SHADOW_SAMPLE_RATE = env.float(
     "GUARDRAIL_CPU_SHADOW_SAMPLE_RATE", default=1.0
 )
+# Taux des bandes NON bloquantes en ombre (`clear`, `escalate`), lu par le
+# service comme la precedente. Ajoute le 2026-09-19 : dix jours d'ombre en
+# prod n'avaient produit que 9 `block` du meme prompt de benchmark, et le
+# ratio `clear / total` ne vivait que dans des compteurs Prometheus en memoire
+# de processus -- sans denominateur, l'ombre ne mesure aucun faux positif.
+# 5 % par defaut : un echantillon, pas une ecriture par requete.
+GUARDRAIL_CPU_SHADOW_CLEAR_SAMPLE_RATE = env.float(
+    "GUARDRAIL_CPU_SHADOW_CLEAR_SAMPLE_RATE", default=0.05
+)
 
 # CHAINE DE CONFIANCE DE L'ARTEFACT (contrainte globale 11). `joblib.load`
 # deserialise du pickle, donc EXECUTE DU CODE ARBITRAIRE. Le chemin ci-dessous

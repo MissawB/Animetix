@@ -48,7 +48,9 @@ def _event_row(
     )
 
 
-def _patch_stats_queries(mocker, *, enforced_rows, blocked, shadow_count):
+def _patch_stats_queries(
+    mocker, *, enforced_rows, blocked, shadow_count, shadow_would_block=0
+):
     """Wire the two querysets ``get_safety_stats`` builds.
 
     The adapter narrows to ``filter(shadow=False)`` first and derives the
@@ -67,6 +69,10 @@ def _patch_stats_queries(mocker, *, enforced_rows, blocked, shadow_count):
 
     shadow_qs = MagicMock()
     shadow_qs.count.return_value = shadow_count
+    # Le ratio de l'ombre : les lignes `would_block=1` sont un sous-ensemble.
+    shadow_block_qs = MagicMock()
+    shadow_block_qs.count.return_value = shadow_would_block
+    shadow_qs.filter.return_value = shadow_block_qs
 
     def _route(**kwargs):
         return shadow_qs if kwargs.get("shadow") is True else enforced_qs
@@ -389,3 +395,19 @@ def test_enforced_rows_default_to_not_shadow():
     DjangoSafetyAdapter().log_safety_event(event_type="input", action_taken="block")
 
     assert AISafetyEvent.objects.get().shadow is False
+
+
+def test_stats_expose_the_shadow_ratio_would_block_over_sampled(mocker):
+    """Mesure du 2026-09-19 : dix jours d'ombre, 9 lignes toutes `block`, et
+    aucun moyen de lire ce que l'etage LAISSE passer -- le denominateur ne
+    vivait que dans des compteurs Prometheus en memoire. Depuis que l'ombre
+    echantillonne aussi `clear`/`escalate`, le lecteur rend les deux comptes :
+    `shadow_count` (tout l'echantillon) et `shadow_would_block` (ce qui aurait
+    ete bloque). Le ratio est la seule mesure de faux positifs avant d'armer."""
+    _patch_stats_queries(
+        mocker, enforced_rows=[], blocked=0, shadow_count=40, shadow_would_block=3
+    )
+    stats = mod.DjangoSafetyAdapter().get_safety_stats()
+    assert stats["shadow_count"] == 40
+    assert stats["shadow_would_block"] == 3
+    assert stats["shadow_would_block_ratio"] == 0.075

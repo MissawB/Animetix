@@ -120,11 +120,11 @@ défini ⇒ `on`), donc le premier déploiement portant l'artefact doit poser la
 variable explicitement. C'est la seule vérification de faux positifs disponible
 **avant** de donner à un contrôle l'autorité de bloquer :
 
-**Les DEUX variables se posent explicitement.** `GUARDRAIL_CPU_SHADOW_SAMPLE_RATE` vaut déjà `1.0` par défaut, mais une instruction obligatoire ne s'appuie pas sur un défaut qu'un réglage antérieur peut avoir changé — et une commande qu'on relit doit dire ce qu'elle garantit. C'est la formulation unique, la même qu'au design §4.5 ter et dans `TODO.md` :
+**Les TROIS variables se posent explicitement** (`…CLEAR_SAMPLE_RATE` échantillonne les bandes non bloquantes, pour que `get_safety_stats` rende un ratio `shadow_would_block_ratio` — sans lui l'ombre n'a pas de dénominateur, constaté le 2026-09-19). `GUARDRAIL_CPU_SHADOW_SAMPLE_RATE` vaut déjà `1.0` par défaut, mais une instruction obligatoire ne s'appuie pas sur un défaut qu'un réglage antérieur peut avoir changé — et une commande qu'on relit doit dire ce qu'elle garantit. C'est la formulation unique, la même qu'au design §4.5 ter et dans `TODO.md` :
 
 ```bash
 gcloud run services update animetix-web --region europe-west9 \
-  --update-env-vars GUARDRAIL_CPU_STAGE=shadow,GUARDRAIL_CPU_SHADOW_SAMPLE_RATE=1.0
+  --update-env-vars GUARDRAIL_CPU_STAGE=shadow,GUARDRAIL_CPU_SHADOW_SAMPLE_RATE=1.0,GUARDRAIL_CPU_SHADOW_CLEAR_SAMPLE_RATE=0.05
                                                    # 1. mesurer sans décider,
                                                    #    et tout échantillonner
 

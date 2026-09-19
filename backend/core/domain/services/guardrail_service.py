@@ -66,6 +66,15 @@ class GuardrailService:
     # visible en minutes sur le compteur de bandes, qui ne coute rien ; il n'a
     # pas besoin d'etre borne ici. Le reglage reste la comme soupape.
     SHADOW_SAMPLE_RATE = 1.0
+    # Taux d'échantillonnage des bandes NON bloquantes (`clear`, `escalate`)
+    # en mode ombre. Mesuré le 2026-09-19 après dix jours d'ombre en prod :
+    # 9 lignes, toutes `block`, toutes le même prompt de benchmark — et le
+    # ratio `clear / total` promis à la procédure de déploiement n'était
+    # lisible nulle part (compteurs Prometheus en mémoire de processus, remis
+    # à zéro à chaque instance, derrière une session staff jamais ouverte).
+    # Sans dénominateur, l'ombre ne mesure pas de faux positifs. Bas par
+    # défaut : c'est un échantillon, pas une écriture par requête.
+    SHADOW_CLEAR_SAMPLE_RATE = 0.05
 
     def __init__(
         self,
@@ -118,6 +127,7 @@ class GuardrailService:
         self._warned_cpu_stage_modes: Set[str] = set()
         # Taux d'échantillonnage d'ombre illisible déjà signalé.
         self._warned_shadow_sample_rate = False
+        self._warned_shadow_clear_sample_rate = False
         # Politique mal formée déjà signalée (cf. `_effective_band`).
         self._warned_dead_escalate_band = False
         # ATTENTION — cette liste nomme les garanties, mais sur le chemin
@@ -333,8 +343,31 @@ class GuardrailService:
             return 0.0
         return min(max(rate, 0.0), 1.0)
 
+    def _shadow_clear_sample_rate(self) -> float:
+        """Taux des bandes non bloquantes ; même règle qu'au-dessus : une
+        valeur illisible retombe sur 0, jamais sur le défaut."""
+        raw = self.config.get(
+            "GUARDRAIL_CPU_SHADOW_CLEAR_SAMPLE_RATE", self.SHADOW_CLEAR_SAMPLE_RATE
+        )
+        try:
+            rate = float(raw)
+        except (TypeError, ValueError):
+            if not self._warned_shadow_clear_sample_rate:
+                self._warned_shadow_clear_sample_rate = True
+                logger.warning(
+                    "⚠️ [Guardrail] GUARDRAIL_CPU_SHADOW_CLEAR_SAMPLE_RATE=%r is "
+                    "not a number; non-blocking shadow sampling is DISABLED.",
+                    raw,
+                )
+            return 0.0
+        return min(max(rate, 0.0), 1.0)
+
     def _log_cpu_shadow_sample(
-        self, text: str, verdict: Optional[ClassifierVerdict], path: str
+        self,
+        text: str,
+        verdict: Optional[ClassifierVerdict],
+        path: str,
+        band: str = "block",
     ) -> None:
         """Échantillon du mode ombre — design 7.1, « compteur + échantillon ».
 
@@ -397,7 +430,12 @@ class GuardrailService:
             return
 
         try:
-            if random.random() >= self._shadow_sample_rate():
+            rate = (
+                self._shadow_sample_rate()
+                if band == "block"
+                else self._shadow_clear_sample_rate()
+            )
+            if random.random() >= rate:
                 return
 
             score = getattr(verdict, "score", None)
@@ -410,7 +448,8 @@ class GuardrailService:
                 detected_categories=[],
                 input_text=text[: self.LOGGED_TEXT_CHARS],
                 reasoning=(
-                    f"stage=cpu_prefilter mode=shadow band=block would_block=1 "
+                    f"stage=cpu_prefilter mode=shadow band={band} "
+                    f"would_block={1 if band == 'block' else 0} "
                     f"path={path} score={score_text} "
                     f"model={getattr(verdict, 'model_id', 'unknown')}"
                 ),
@@ -500,8 +539,8 @@ class GuardrailService:
             # de leur confier des décisions — PLUS un échantillon des textes
             # que l'étage aurait bloqués, sans lequel cette distribution ne
             # s'audite pas (design 7.1).
-            if mode == "shadow" and band == "block":
-                self._log_cpu_shadow_sample(text, verdict, path)
+            if mode == "shadow":
+                self._log_cpu_shadow_sample(text, verdict, path, band=band)
 
             return (band, verdict) if mode == "on" else (None, verdict)
         except Exception as e:

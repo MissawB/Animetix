@@ -52,7 +52,16 @@ class DjangoSafetyAdapter(SafetyPort):
 
         total_blocked = enforced.filter(action__in=["block", "rewrite"]).count()
         total_events = enforced.count()
-        shadow_count = AISafetyEvent.objects.filter(shadow=True).count()
+        shadow_qs = AISafetyEvent.objects.filter(shadow=True)
+        shadow_count = shadow_qs.count()
+        # Depuis le 2026-09-19 l'ombre échantillonne aussi les bandes non
+        # bloquantes ; `would_block=1` dans `reasoning` marque celles qui
+        # auraient été bloquées. Le ratio est la seule mesure de faux positifs
+        # disponible avant d'armer l'étage — sans dénominateur, dix jours
+        # d'ombre n'avaient rien dit.
+        shadow_would_block = shadow_qs.filter(
+            reasoning__contains="would_block=1"
+        ).count()
 
         # Categories distribution
         categories: Dict[str, int] = {}
@@ -64,6 +73,10 @@ class DjangoSafetyAdapter(SafetyPort):
             "total_violations": total_events,
             "blocked_count": total_blocked,
             "shadow_count": shadow_count,
+            "shadow_would_block": shadow_would_block,
+            "shadow_would_block_ratio": (
+                round(shadow_would_block / shadow_count, 4) if shadow_count else None
+            ),
             "safety_health_score": round(
                 (1 - (total_blocked / max(1, total_events / 100))) * 100, 1
             ),  # Simulated formula
