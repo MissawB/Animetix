@@ -61,6 +61,7 @@ export async function translatePage(pageUrl: string, targetLang = 'French'): Pro
   let payload: TranslateResponse;
   try {
     payload = await apiClient('/api/v1/labs/manga-lab/translate/', {
+      long: true,
       method: 'POST',
       body,
       headers: {},

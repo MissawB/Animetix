@@ -2,7 +2,7 @@
 
 # backend/core/utils
 
-Couche **backend** - 11 fichiers, 1484 lignes.
+Couche **backend** - 12 fichiers, 1567 lignes.
 
 ## Fichiers
 
@@ -14,6 +14,7 @@ Couche **backend** - 11 fichiers, 1484 lignes.
 - `backend/core/utils/local_models.py` (107 l.)
 - `backend/core/utils/model_registry.py` (306 l.)
 - `backend/core/utils/radix_cache.py` (75 l.)
+- `backend/core/utils/request_budget.py` (83 l.)
 - `backend/core/utils/scrubbing.py` (75 l.)
 - `backend/core/utils/security.py` (434 l.)
 - `backend/core/utils/video_frames.py` (58 l.)
@@ -22,12 +23,14 @@ Couche **backend** - 11 fichiers, 1484 lignes.
 
 - [[backend-core]]
 - [[backend-core-domain]]
+- [[backend-core-domain-entities]]
 
 ## Utilise par
 
 - [[backend-adapters-inference]]
 - [[backend-adapters-inference-components]]
 - [[backend-adapters-persistence]]
+- [[backend-api-animetix-api]]
 - [[backend-api-animetix-api-core]]
 - [[backend-api-animetix-api-games]]
 - [[backend-api-animetix-api-labs]]

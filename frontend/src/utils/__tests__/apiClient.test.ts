@@ -246,4 +246,91 @@ describe('apiClient — un corps FormData ne doit jamais partir en application/j
       window.removeEventListener('animetix:charged', charged);
     }
   });
+
+  describe('appel long en flux (`long: true`)', () => {
+    // Le serveur (`@long_call`) répond en SSE : `: open`, des battements, puis
+    // UN événement `result` qui porte le statut et le corps de la vue. Le
+    // domaine coupe une requête muette à 125 s ; un flux qui bat passe.
+    const stream = (chunks: string[]) =>
+      new ReadableStream<Uint8Array>({
+        start(controller) {
+          for (const c of chunks) controller.enqueue(new TextEncoder().encode(c));
+          controller.close();
+        },
+      });
+    const mockStream = (chunks: string[]) =>
+      mockFetch({
+        ok: true,
+        status: 200,
+        json: async () => null,
+        headers: new Headers({ 'Content-Type': 'text/event-stream' }),
+        body: stream(chunks),
+      } as FetchResponse);
+
+    it('annonce le flux ET le JSON, et rend le corps du résultat', async () => {
+      const fetchFn = mockStream([
+        ': open\n\n',
+        ': keepalive\n\n',
+        'event: result\ndata: {"status": 200, "body": {"image": "AAA="}}\n\n',
+      ]);
+      const data = await apiClient('/api/v1/labs/manga-lab/clean/', {
+        method: 'POST',
+        long: true,
+      });
+      expect(data).toEqual({ image: 'AAA=' });
+      const headers = fetchFn.mock.calls[0][1].headers as Record<string, string>;
+      expect(headers['Accept']).toBe('text/event-stream, application/json;q=0.9');
+    });
+
+    it('rejoint le chemin ordinaire : `animetix:charged` sur un succès facturé', async () => {
+      const charged = vi.fn();
+      window.addEventListener('animetix:charged', charged);
+      try {
+        mockStream(['event: result\ndata: {"status": 200, "body": {"ok": true}}\n\n']);
+        await apiClient('/api/v1/labs/spatial/depth/', { method: 'POST', long: true });
+        expect(charged).toHaveBeenCalledTimes(1);
+      } finally {
+        window.removeEventListener('animetix:charged', charged);
+      }
+    });
+
+    it("une erreur dans l'événement final garde statut, code, message et toast", async () => {
+      mockStream([
+        ': open\n\n',
+        'event: result\ndata: {"status": 503, "body": {"error": "budget_exceeded", "message": "Trop long. Rien débité."}}\n\n',
+      ]);
+      await expect(
+        apiClient('/api/v1/labs/tot/', { method: 'POST', long: true }),
+      ).rejects.toMatchObject({
+        status: 503,
+        code: 'budget_exceeded',
+        message: 'Trop long. Rien débité.',
+      });
+      expect(useToastStore.getState().addToast).toHaveBeenCalledWith(
+        'Trop long. Rien débité.',
+        'error',
+      );
+    });
+
+    it('un événement `result` coupé en deux morceaux est recollé', async () => {
+      mockStream(['event: result\ndata: {"status": 200, "bo', 'dy": {"n": 1}}\n\n']);
+      await expect(apiClient('/api/v1/labs/tot/', { method: 'POST', long: true })).resolves.toEqual(
+        { n: 1 },
+      );
+    });
+
+    it('un flux qui se termine sans résultat est une erreur réseau, pas un succès vide', async () => {
+      mockStream([': open\n\n', ': keepalive\n\n']);
+      await expect(
+        apiClient('/api/v1/labs/tot/', { method: 'POST', long: true, skipToast: true }),
+      ).rejects.toBeInstanceOf(TypeError);
+    });
+
+    it("une réponse qui n'est pas un flux (401, 402 avant la vue) suit le chemin normal", async () => {
+      mockFetch({ ok: false, status: 402, json: async () => ({ error: 'insufficient_funds' }) });
+      await expect(
+        apiClient('/api/v1/labs/tot/', { method: 'POST', long: true, skipToast: true }),
+      ).rejects.toMatchObject({ status: 402, code: 'insufficient_funds' });
+    });
+  });
 });

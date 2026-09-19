@@ -2,7 +2,7 @@
 
 # frontend/src/pages/labs/components
 
-Couche **frontend** - 19 fichiers, 2035 lignes.
+Couche **frontend** - 19 fichiers, 2036 lignes.
 
 ## Fichiers
 
@@ -18,8 +18,8 @@ Couche **frontend** - 19 fichiers, 2035 lignes.
 - `frontend/src/pages/labs/components/SeiyuuGuideProtocolSection.tsx` (42 l.)
 - `frontend/src/pages/labs/components/SeiyuuIngestFormPanel.tsx` (183 l.)
 - `frontend/src/pages/labs/components/SeiyuuProfileCard.tsx` (99 l.)
-- `frontend/src/pages/labs/components/SeiyuuResultCard.tsx` (125 l.)
-- `frontend/src/pages/labs/components/SeiyuuSearchFiltersPanel.tsx` (124 l.)
+- `frontend/src/pages/labs/components/SeiyuuResultCard.tsx` (121 l.)
+- `frontend/src/pages/labs/components/SeiyuuSearchFiltersPanel.tsx` (129 l.)
 - `frontend/src/pages/labs/components/SwarmSentinelPanel.tsx` (128 l.)
 - `frontend/src/pages/labs/components/ThemeCombobox.tsx` (110 l.)
 - `frontend/src/pages/labs/components/ToTGuideProtocolSection.tsx` (26 l.)

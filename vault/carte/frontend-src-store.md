@@ -2,12 +2,12 @@
 
 # frontend/src/store
 
-Couche **frontend** - 7 fichiers, 644 lignes.
+Couche **frontend** - 7 fichiers, 649 lignes.
 
 ## Fichiers
 
 - `frontend/src/store/adPreferenceStore.ts` (15 l.)
-- `frontend/src/store/authStore.ts` (226 l.)
+- `frontend/src/store/authStore.ts` (231 l.)
 - `frontend/src/store/notificationStore.ts` (152 l.)
 - `frontend/src/store/passiveMiningStore.ts` (42 l.)
 - `frontend/src/store/personalizationStore.ts` (97 l.)

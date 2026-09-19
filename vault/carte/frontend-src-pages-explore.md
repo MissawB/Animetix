@@ -2,12 +2,12 @@
 
 # frontend/src/pages/explore
 
-Couche **frontend** - 4 fichiers, 1076 lignes.
+Couche **frontend** - 4 fichiers, 1074 lignes.
 
 ## Fichiers
 
 - `frontend/src/pages/explore/ExplorePage.tsx` (182 l.)
-- `frontend/src/pages/explore/MarketWikiPage.tsx` (225 l.)
+- `frontend/src/pages/explore/MarketWikiPage.tsx` (223 l.)
 - `frontend/src/pages/explore/SeichijunreiMapPage.tsx` (311 l.)
 - `frontend/src/pages/explore/TachideskExplorerPage.tsx` (358 l.)
 

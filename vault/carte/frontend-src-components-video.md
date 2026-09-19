@@ -2,12 +2,12 @@
 
 # frontend/src/components/video
 
-Couche **frontend** - 3 fichiers, 379 lignes.
+Couche **frontend** - 3 fichiers, 377 lignes.
 
 ## Fichiers
 
 - `frontend/src/components/video/Inspector.tsx` (171 l.)
-- `frontend/src/components/video/Timeline.tsx` (93 l.)
+- `frontend/src/components/video/Timeline.tsx` (91 l.)
 - `frontend/src/components/video/VideoIndexing.tsx` (115 l.)
 
 ## Depend de

@@ -2,13 +2,13 @@
 
 # backend/api/animetix/management/commands
 
-Couche **backend** - 26 fichiers, 2961 lignes.
+Couche **backend** - 26 fichiers, 2971 lignes.
 
 ## Fichiers
 
 - `backend/api/animetix/management/commands/__init__.py` (1 l.)
 - `backend/api/animetix/management/commands/backfill_akinetix_attributes.py` (155 l.)
-- `backend/api/animetix/management/commands/build_sketchix_subjects.py` (164 l.)
+- `backend/api/animetix/management/commands/build_sketchix_subjects.py` (174 l.)
 - `backend/api/animetix/management/commands/build_text_index.py` (126 l.)
 - `backend/api/animetix/management/commands/build_visual_index.py` (188 l.)
 - `backend/api/animetix/management/commands/check_db_status.py` (86 l.)

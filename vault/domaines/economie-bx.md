@@ -67,7 +67,7 @@ un jeton signé, vérifié côté serveur. Tout est écrit dans
   — la vérification SSV, aujourd'hui non implémentée et *fail-closed*.
 - [`frontend/src/features/billing/`](../../frontend/src/features/billing/) — `AdSlot.tsx`,
   `PassiveAdMiner.tsx`, `rewarded/rewardedAdProvider.ts`, `services/billingService.ts`.
-- [`frontend/src/pages/billing/PowerStationPage.tsx`](../../frontend/src/pages/billing/PowerStationPage.tsx)
+- [`frontend/src/pages/billing/BerrixPage.tsx`](../../frontend/src/pages/billing/BerrixPage.tsx)
   — la page où l'on voit son solde et où l'on recharge.
 - [`scripts/deploy/cloudflare/animetix-proxy/src/index.js`](../../scripts/deploy/cloudflare/animetix-proxy/src/index.js)
   — c'est le Worker, pas Django, qui sert `ads.txt`.
@@ -156,7 +156,7 @@ profile.save()
 ```
 
 Ce n'est ni un vestige ni un chemin d'administration : elle est appelée par une page publique
-([`PricingPage.tsx:23`](../../frontend/src/pages/billing/PricingPage.tsx), route
+([`BerrixPage.tsx:78`](../../frontend/src/pages/billing/BerrixPage.tsx), route
 `/api/v1/profiles/refill_quota/`) et déclarée dans le contrat OpenAPI
 ([`schema.yaml`](../../schema.yaml), et le type généré `api.d.ts`). Le décorateur `@action` ne pose
 que `permission_classes` : les seules bornes sont donc les plafonds DRF par défaut,

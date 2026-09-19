@@ -34,6 +34,7 @@ const MangaLabPage: React.FC = () => {
       const formData = new FormData();
       formData.append('image', file);
       return apiClient('/api/v1/labs/manga-lab/clean/', {
+        long: true,
         method: 'POST',
         body: formData,
         headers: {},
@@ -59,6 +60,7 @@ const MangaLabPage: React.FC = () => {
       formData.append('image', file);
       formData.append('target_lang', targetLang);
       return apiClient('/api/v1/labs/manga-lab/translate/', {
+        long: true,
         method: 'POST',
         body: formData,
         headers: {},

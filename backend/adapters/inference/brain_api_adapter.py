@@ -89,8 +89,10 @@ class BrainAPIAdapter(
         # coupe la requête web à 300 s. À 60 s, le web abandonnait un
         # inpainting que le brain a fini de servir (200 à 15:23:43 le
         # 2026-09-18, personne ne l'a reçu) : « indisponible » pour un
-        # moteur qui travaillait. 240 s laisse la marge de la réponse.
-        self.heavy_timeout = float(os.getenv("BRAIN_HEAVY_TIMEOUT_S", "240"))
+        # moteur qui travaillait. Depuis l'appel long en flux (`long_call`),
+        # une requête a un budget qui borne ce délai (110 s en JSON, 840 s en
+        # flux) : le défaut suit le flux ; les jobs, sans budget, l'ont entier.
+        self.heavy_timeout = float(os.getenv("BRAIN_HEAVY_TIMEOUT_S", "840"))
         self.moderation_timeout = float(os.getenv("BRAIN_MODERATION_TIMEOUT_S", "5"))
         # Revue 1 (2026-08-26) : le repli d'environnement visait BRAIN_API_URL.
         # Le conteneur passe déjà api_url=os.getenv("LLM_API_URL", "") -- une

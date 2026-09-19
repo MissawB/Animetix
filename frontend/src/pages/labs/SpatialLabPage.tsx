@@ -59,6 +59,7 @@ const SpatialLabPage: React.FC = () => {
       if (imageFile) formData.append('image', imageFile);
 
       return apiClient('/api/v1/labs/spatial/depth/', {
+        long: true,
         method: 'POST',
         body: formData,
         headers: {},
@@ -83,6 +84,7 @@ const SpatialLabPage: React.FC = () => {
       }
 
       return apiClient('/api/v1/labs/spatial/generate-3d/', {
+        long: true,
         method: 'POST',
         body: formData,
         headers: {},

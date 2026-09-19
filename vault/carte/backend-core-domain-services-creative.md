@@ -2,13 +2,13 @@
 
 # backend/core/domain/services/creative
 
-Couche **backend** - 8 fichiers, 873 lignes.
+Couche **backend** - 8 fichiers, 891 lignes.
 
 ## Fichiers
 
 - `backend/core/domain/services/creative/__init__.py` (11 l.)
 - `backend/core/domain/services/creative/fusion_service.py` (74 l.)
-- `backend/core/domain/services/creative/manga_flow.py` (77 l.)
+- `backend/core/domain/services/creative/manga_flow.py` (95 l.)
 - `backend/core/domain/services/creative/soundscape.py` (59 l.)
 - `backend/core/domain/services/creative/studio_transform.py` (49 l.)
 - `backend/core/domain/services/creative/video_quest.py` (90 l.)

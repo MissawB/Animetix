@@ -35,6 +35,7 @@ const CounterfactualSimulatorPage: React.FC = () => {
   const simulateMutation = useMutation<CounterfactualResult, Error>({
     mutationFn: async () => {
       return apiClient('/api/v1/cognition/counterfactual/', {
+        long: true,
         method: 'POST',
         body: JSON.stringify({
           what_if: whatIf,

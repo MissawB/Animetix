@@ -2,7 +2,7 @@
 
 # frontend/src/components/ui
 
-Couche **frontend** - 14 fichiers, 837 lignes.
+Couche **frontend** - 14 fichiers, 833 lignes.
 
 ## Fichiers
 
@@ -18,7 +18,7 @@ Couche **frontend** - 14 fichiers, 837 lignes.
 - `frontend/src/components/ui/Modal.tsx` (188 l.)
 - `frontend/src/components/ui/Select.tsx` (48 l.)
 - `frontend/src/components/ui/Skeleton.tsx` (36 l.)
-- `frontend/src/components/ui/ToastContainer.tsx` (34 l.)
+- `frontend/src/components/ui/ToastContainer.tsx` (30 l.)
 - `frontend/src/components/ui/animations.ts` (64 l.)
 
 ## Depend de

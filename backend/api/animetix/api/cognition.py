@@ -14,6 +14,7 @@ from rest_framework.response import Response  # noqa: E402
 
 from animetix.api.billing import deduct_berrix, ensure_berrix  # noqa: E402
 from animetix.api.engine_errors import engine_unavailable  # noqa: E402
+from animetix.api.long_call import long_call  # noqa: E402
 from animetix.api.throttles import scoped_on_top_of_defaults  # noqa: E402
 
 from ..containers import Container  # noqa: E402
@@ -118,6 +119,7 @@ class AIDebateArenaView(APIView):
         super().__init__(**kwargs)
         self.debate_service = debate_service
 
+    @long_call
     def post(self, request):
         serializer = AIDebateSerializer(data=request.data)
         if not serializer.is_valid():
@@ -270,6 +272,7 @@ class CounterfactualSimulatorView(APIView):
         super().__init__(**kwargs)
         self.simulator = simulator
 
+    @long_call
     def post(self, request):
         serializer = CounterfactualSerializer(data=request.data)
         if not serializer.is_valid():

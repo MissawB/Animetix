@@ -131,6 +131,7 @@ const TreeOfThoughtsPage: React.FC = () => {
   const totMutation = useMutation<ToTResponse, Error, { query: string }>({
     mutationFn: (body: { query: string }) =>
       apiClient('/api/v1/labs/tot/', {
+        long: true,
         method: 'POST',
         body: JSON.stringify(body),
       }),

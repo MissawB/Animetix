@@ -25,6 +25,7 @@ from core.utils.request_budget import request_budget  # noqa: E402
 
 from animetix.api.billing import deduct_berrix, ensure_berrix  # noqa: E402
 from animetix.api.engine_errors import engine_unavailable  # noqa: E402
+from animetix.api.long_call import long_call  # noqa: E402
 
 
 class SingularityLabDataView(APIView):
@@ -418,6 +419,7 @@ class TreeOfThoughtsLabView(APIView):
         super().__init__(**kwargs)
         self.tot_service = tot_service
 
+    @long_call
     def post(self, request):
         query = request.data.get("query")
         if not query:

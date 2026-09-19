@@ -2,7 +2,7 @@
 
 # backend/core/domain/entities
 
-Couche **backend** - 7 fichiers, 714 lignes.
+Couche **backend** - 7 fichiers, 743 lignes.
 
 ## Fichiers
 
@@ -10,7 +10,7 @@ Couche **backend** - 7 fichiers, 714 lignes.
 - `backend/core/domain/entities/achievement.py` (27 l.)
 - `backend/core/domain/entities/ai_schemas.py` (363 l.)
 - `backend/core/domain/entities/akinetix.py` (52 l.)
-- `backend/core/domain/entities/exceptions.py` (131 l.)
+- `backend/core/domain/entities/exceptions.py` (160 l.)
 - `backend/core/domain/entities/personalization.py` (96 l.)
 - `backend/core/domain/entities/user.py` (44 l.)
 
@@ -33,3 +33,4 @@ Couche **backend** - 7 fichiers, 714 lignes.
 - [[backend-core-domain-services-rag-agents]]
 - [[backend-core-domain-services-rag-processors]]
 - [[backend-core-ports]]
+- [[backend-core-utils]]

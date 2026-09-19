@@ -52,6 +52,7 @@ const VideoLabPage: React.FC = () => {
       formData.append('studio_style', studioStyle);
 
       return apiClient('/api/v1/labs/video/fatezero/', {
+        long: true,
         method: 'POST',
         body: formData,
         headers: {},

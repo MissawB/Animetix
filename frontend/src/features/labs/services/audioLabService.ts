@@ -37,7 +37,12 @@ export const audioLabService = {
 
     const reponse = await apiClient<{ status?: string; audio_data?: string }>(
       '/api/v1/labs/voice-cloning/',
-      { method: 'POST', body: formData, isFormData: true },
+      {
+        long: true,
+        method: 'POST',
+        body: formData,
+        isFormData: true,
+      },
     );
     // La vue rend `audio_data` (une data-URI), la page joue `audio_url`.
     return { status: reponse.status, audio_url: reponse.audio_data };

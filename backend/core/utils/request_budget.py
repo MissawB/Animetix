@@ -35,11 +35,23 @@ def default_budget_s() -> float:
 
 @contextlib.contextmanager
 def request_budget(seconds: Optional[float] = None) -> Iterator[float]:
-    """Pose l'échéance pour la durée du bloc et rend le budget en secondes."""
-    budget = default_budget_s() if seconds is None else float(seconds)
-    token = _deadline.set(time.monotonic() + budget)
+    """Pose l'échéance pour la durée du bloc et rend le budget en secondes.
+
+    Imbriqué : sans argument, le bloc HÉRITE d'une échéance déjà posée (une vue
+    à chaîne sous l'appel long en flux garde les 840 s de l'enveloppeur, pas
+    ses 110 s par défaut) ; un budget explicite ne peut que raccourcir.
+    """
+    outer = _deadline.get()
+    now = time.monotonic()
+    if seconds is None:
+        deadline = outer if outer is not None else now + default_budget_s()
+    else:
+        deadline = now + float(seconds)
+        if outer is not None:
+            deadline = min(deadline, outer)
+    token = _deadline.set(deadline)
     try:
-        yield budget
+        yield max(0.0, deadline - now)
     finally:
         _deadline.reset(token)
 

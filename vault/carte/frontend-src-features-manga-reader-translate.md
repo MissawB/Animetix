@@ -2,11 +2,11 @@
 
 # frontend/src/features/manga-reader/translate
 
-Couche **frontend** - 1 fichiers, 98 lignes.
+Couche **frontend** - 1 fichiers, 99 lignes.
 
 ## Fichiers
 
-- `frontend/src/features/manga-reader/translate/translatePage.ts` (98 l.)
+- `frontend/src/features/manga-reader/translate/translatePage.ts` (99 l.)
 
 ## Depend de
 

@@ -39,6 +39,7 @@ const CinematicReconstructionPage: React.FC = () => {
   const mutation = useMutation<DCSResult, Error, FormData>({
     mutationFn: (formData: FormData) =>
       apiClient('/api/v1/labs/spatial/cinematic/', {
+        long: true,
         method: 'POST',
         body: formData,
         isFormData: true,

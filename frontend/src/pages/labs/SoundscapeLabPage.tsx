@@ -37,6 +37,7 @@ const SoundscapeLabPage: React.FC = () => {
       formData.append('video_file', videoFile);
 
       return apiClient('/api/v1/labs/soundscape/', {
+        long: true,
         method: 'POST',
         body: formData,
         headers: {},

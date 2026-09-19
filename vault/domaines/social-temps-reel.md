@@ -95,7 +95,7 @@ crédite **1000 Bx par requête POST**. Ses seules protections sont `IsAuthentic
 décorateur et le nom de la méthode — **il n'y a donc aucune logique de cooldown**.
 
 L'action est câblée sur un bouton de
-[`PricingPage.tsx:23`](../../frontend/src/pages/billing/PricingPage.tsx) et publiée dans le
+[`BerrixPage.tsx:78`](../../frontend/src/pages/billing/BerrixPage.tsx) et publiée dans le
 contrat OpenAPI ([`api.d.ts:3668`](../../frontend/src/types/api.d.ts)). Détail chiffré et
 conséquences dans [[economie-bx]].
 

@@ -2,17 +2,17 @@
 
 # frontend/src/pages/games/components/sketchix
 
-Couche **frontend** - 8 fichiers, 1090 lignes.
+Couche **frontend** - 8 fichiers, 1212 lignes.
 
 ## Fichiers
 
-- `frontend/src/pages/games/components/sketchix/SketchCanvas.tsx` (211 l.)
+- `frontend/src/pages/games/components/sketchix/SketchCanvas.tsx` (262 l.)
 - `frontend/src/pages/games/components/sketchix/SketchixLobbySetup.tsx` (264 l.)
 - `frontend/src/pages/games/components/sketchix/SketchixReference.tsx` (34 l.)
 - `frontend/src/pages/games/components/sketchix/SketchixResults.tsx` (217 l.)
 - `frontend/src/pages/games/components/sketchix/SketchixTimer.tsx` (63 l.)
 - `frontend/src/pages/games/components/sketchix/SketchixVote.tsx` (116 l.)
-- `frontend/src/pages/games/components/sketchix/sketchEngine.ts` (100 l.)
+- `frontend/src/pages/games/components/sketchix/sketchEngine.ts` (171 l.)
 - `frontend/src/pages/games/components/sketchix/sketchixTypes.ts` (85 l.)
 
 ## Depend de

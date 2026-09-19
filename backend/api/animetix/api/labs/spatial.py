@@ -21,6 +21,7 @@ from core.domain.services.berrix_economy import FEATURE_BX_COSTS  # noqa: E402
 
 from animetix.api.billing import deduct_berrix, ensure_berrix  # noqa: E402
 from animetix.api.engine_errors import engine_unavailable  # noqa: E402
+from animetix.api.long_call import long_call  # noqa: E402
 
 
 class SpatialLabDataView(APIView):
@@ -73,6 +74,7 @@ class DepthEstimationView(APIView):
         super().__init__(**kwargs)
         self.spatial_service = spatial_service
 
+    @long_call
     def post(self, request):
         image_file = request.FILES.get("image")
 
@@ -157,6 +159,7 @@ class Generate3DDataView(APIView):
         super().__init__(**kwargs)
         self.spatial_service = spatial_service
 
+    @long_call
     def post(self, request):
         image_file = request.FILES.get("image")
         title = request.data.get("title", "Poster 3D")
@@ -225,6 +228,7 @@ class CinematicReconstructionView(APIView):
         super().__init__(**kwargs)
         self.cinematic_service = cinematic_service
 
+    @long_call
     def post(self, request):
         video_file = request.FILES.get("video")
         title = request.data.get("title", "Cinematic 3D")

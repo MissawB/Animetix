@@ -78,7 +78,7 @@ def test_heavy_capabilities_wait_heavy_timeout_not_request_timeout(adapter):
         adapter.transform_video_to_anime(b"mp4", "ufotable")
     timeouts = {call.kwargs["timeout"] for call in req.call_args_list}
     assert timeouts == {adapter.heavy_timeout}
-    assert adapter.heavy_timeout == 240.0 > adapter.request_timeout
+    assert adapter.heavy_timeout == 840.0 > adapter.request_timeout
 
 
 def test_heavy_timeout_is_tunable_without_a_deploy(monkeypatch):

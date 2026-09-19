@@ -2,21 +2,23 @@
 
 # backend/api/animetix/api
 
-Couche **backend** - 19 fichiers, 3293 lignes.
+Couche **backend** - 21 fichiers, 3485 lignes.
 
 ## Fichiers
 
 - `backend/api/animetix/api/__init__.py` (1 l.)
-- `backend/api/animetix/api/admin_api.py` (378 l.)
+- `backend/api/animetix/api/admin_api.py` (364 l.)
 - `backend/api/animetix/api/billing.py` (370 l.)
-- `backend/api/animetix/api/cognition.py` (369 l.)
+- `backend/api/animetix/api/cognition.py` (400 l.)
 - `backend/api/animetix/api/companion.py` (138 l.)
 - `backend/api/animetix/api/dependencies.py` (19 l.)
 - `backend/api/animetix/api/developer.py` (153 l.)
+- `backend/api/animetix/api/engine_errors.py` (46 l.)
 - `backend/api/animetix/api/exception_handlers.py` (43 l.)
 - `backend/api/animetix/api/explore.py` (166 l.)
 - `backend/api/animetix/api/forge_vn.py` (211 l.)
 - `backend/api/animetix/api/graph.py` (161 l.)
+- `backend/api/animetix/api/long_call.py` (129 l.)
 - `backend/api/animetix/api/mlops.py` (529 l.)
 - `backend/api/animetix/api/monitoring.py` (104 l.)
 - `backend/api/animetix/api/multiverse.py` (130 l.)
@@ -36,6 +38,7 @@ Couche **backend** - 19 fichiers, 3293 lignes.
 - [[backend-core-domain-entities]]
 - [[backend-core-domain-services]]
 - [[backend-core-ports]]
+- [[backend-core-utils]]
 - [[backend-pipeline-mlops]]
 
 ## Utilise par

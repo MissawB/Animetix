@@ -496,8 +496,13 @@ jobs:
           --image "$PROD_IMAGE:${{ github.sha }}" \
           --update-env-vars=DJANGO_DB_USE_IAM=false,SWARM_SENTINEL_JOURNAL=/tmp/swarm_sentinel.jsonl,LLM_API_URL=https://animetix-brain-zhwkba45ta-ew.a.run.app,GUARDRAIL_MODEL_NAME=qwen2.5:7b-instruct,GS_BUCKET_NAME=animetix-media \
           --update-secrets=LLM_API_KEY=LLM_API_KEY:latest \
+          --timeout=900 \
           --no-traffic \
           --tag candidate
+      # --timeout=900 : l'appel long en flux des labs lourds (@long_call,
+      # budget 840 s) doit tenir sous le délai du service ; à 300 s, Cloud Run
+      # coupait le premier chargement d'un modèle sur le L4 (mesuré le
+      # 2026-09-18). Le manifeste Knative du chemin manuel porte la même valeur.
     - name: Smoke-test the candidate revision
       # Hits /healthz/ on the tagged revision URL (bypasses the Cloudflare
       # custom-domain worker). First request cold-starts the container, which

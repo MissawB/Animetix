@@ -74,6 +74,7 @@ describe('TreeOfThoughtsPage', () => {
       expect(mockedApiClient).toHaveBeenCalledWith('/api/v1/labs/tot/', {
         method: 'POST',
         body: JSON.stringify({ query: 'How to optimize quantum circuit synthesis?' }),
+        long: true, // une quinzaine d'appels au 27B : l'appel long en flux
       });
     });
   });

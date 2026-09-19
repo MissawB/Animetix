@@ -2,21 +2,21 @@
 
 # frontend/src/pages/games
 
-Couche **frontend** - 30 fichiers, 8779 lignes.
+Couche **frontend** - 30 fichiers, 8789 lignes.
 
 ## Fichiers
 
 - `frontend/src/pages/games/AkinetixLobbyPage.tsx` (237 l.)
 - `frontend/src/pages/games/AkinetixPage.tsx` (349 l.)
 - `frontend/src/pages/games/AkinetixRLPage.tsx` (385 l.)
-- `frontend/src/pages/games/AniminatorPage.tsx` (246 l.)
+- `frontend/src/pages/games/AniminatorPage.tsx` (257 l.)
 - `frontend/src/pages/games/BlindtestLobbyPage.tsx` (349 l.)
 - `frontend/src/pages/games/BlindtestPage.tsx` (421 l.)
 - `frontend/src/pages/games/ClassicGamePage.tsx` (375 l.)
 - `frontend/src/pages/games/ClassicLobbyPage.tsx` (255 l.)
 - `frontend/src/pages/games/CodeMangaEntry.tsx` (146 l.)
 - `frontend/src/pages/games/CodeMangaRoom.tsx` (366 l.)
-- `frontend/src/pages/games/CovertestLobbyPage.tsx` (355 l.)
+- `frontend/src/pages/games/CovertestLobbyPage.tsx` (353 l.)
 - `frontend/src/pages/games/CovertestPage.tsx` (289 l.)
 - `frontend/src/pages/games/DuelArenaPage.tsx` (315 l.)
 - `frontend/src/pages/games/DuelLobbyPage.tsx` (167 l.)
@@ -28,7 +28,7 @@ Couche **frontend** - 30 fichiers, 8779 lignes.
 - `frontend/src/pages/games/QuiEstCePage.tsx` (303 l.)
 - `frontend/src/pages/games/QuizWhoDuelArenaPage.tsx` (436 l.)
 - `frontend/src/pages/games/QuizWhoDuelLobbyPage.tsx` (128 l.)
-- `frontend/src/pages/games/SketchixEntry.tsx` (352 l.)
+- `frontend/src/pages/games/SketchixEntry.tsx` (353 l.)
 - `frontend/src/pages/games/SketchixRoom.tsx` (227 l.)
 - `frontend/src/pages/games/TheaterPage.tsx` (193 l.)
 - `frontend/src/pages/games/UndercoverEntry.tsx` (251 l.)

@@ -92,6 +92,7 @@ const AIDebateArenaPage: React.FC = () => {
   const mutation = useMutation({
     mutationFn: (data: { media_title: string; topic: string }) =>
       apiClient('/api/v1/cognition/debate-arena/', {
+        long: true,
         method: 'POST',
         body: JSON.stringify(data),
       }),

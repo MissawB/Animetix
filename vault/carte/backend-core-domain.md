@@ -2,12 +2,12 @@
 
 # backend/core/domain
 
-Couche **backend** - 3 fichiers, 108 lignes.
+Couche **backend** - 3 fichiers, 112 lignes.
 
 ## Fichiers
 
 - `backend/core/domain/__init__.py` (1 l.)
-- `backend/core/domain/exceptions.py` (55 l.)
+- `backend/core/domain/exceptions.py` (59 l.)
 - `backend/core/domain/title_matching.py` (52 l.)
 
 ## Depend de

@@ -8,6 +8,52 @@ import { auth } from './firebase';
 const CHARGED_ROUTE =
   /\/api\/v1\/(labs|singularity-lab|cognition|manga|companion|forge|game\/(vsbattle|sketchix|world-boss)|multiverse)\//;
 
+/** Un appel long en flux (`@long_call` côté serveur) : le serveur répond en
+ *  SSE — `: open` tout de suite, `: keepalive` toutes les 10 s, puis UN
+ *  événement `result` qui porte le statut HTTP et le corps JSON de la vue. Le
+ *  domaine coupe toute requête muette à 125 s (mesuré le 2026-09-18), un flux
+ *  qui bat passe. On reconstruit un `Response` réel à partir de l'événement
+ *  final pour rejoindre le chemin ordinaire (erreurs typées, toast, solde). */
+const readLongCall = async (response: Response): Promise<Response> => {
+  const reader = response.body?.getReader();
+  if (!reader) throw new TypeError('Flux vide');
+  const decoder = new TextDecoder();
+  let buffer = '';
+  let result: { status: number; body: unknown } | null = null;
+  while (result === null) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    let cut = buffer.indexOf('\n\n');
+    while (cut !== -1 && result === null) {
+      const block = buffer.slice(0, cut);
+      buffer = buffer.slice(cut + 2);
+      cut = buffer.indexOf('\n\n');
+      if (block.startsWith(':')) continue; // commentaire : open / keepalive
+      const lines = block.split('\n');
+      const event = lines
+        .find((l) => l.startsWith('event:'))
+        ?.slice(6)
+        .trim();
+      const data = lines
+        .filter((l) => l.startsWith('data:'))
+        .map((l) => l.slice(5).trimStart())
+        .join('\n');
+      if (event === 'result') result = JSON.parse(data);
+    }
+  }
+  if (result === null) {
+    // Le flux s'est terminé sans verdict : une coupure, pas une réponse.
+    throw new TypeError('Flux interrompu avant le résultat');
+  }
+  const headers = new Headers({ 'Content-Type': 'application/json' });
+  const status = result.status === 204 ? 204 : result.status;
+  return new Response(status === 204 ? null : JSON.stringify(result.body ?? null), {
+    status,
+    headers,
+  });
+};
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const apiClient = async <T = any>(
   url: string,
@@ -15,12 +61,19 @@ export const apiClient = async <T = any>(
     skipToast?: boolean;
     isFormData?: boolean;
     responseType?: 'json' | 'blob';
+    /** Appel long en flux (voir `readLongCall`). */
+    long?: boolean;
   } = {},
 ): Promise<T> => {
-  const { skipToast, isFormData, responseType = 'json', ...fetchOptions } = options;
+  const { skipToast, isFormData, responseType = 'json', long, ...fetchOptions } = options;
   const defaultHeaders: Record<string, string> = {
     'X-Requested-With': 'XMLHttpRequest',
   };
+  if (long) {
+    // JSON annoncé aussi : DRF n'a pas de renderer SSE et rendrait 406 ; la
+    // négociation retombe sur JSON, l'enveloppeur voit la demande de flux.
+    defaultHeaders['Accept'] = 'text/event-stream, application/json;q=0.9';
+  }
 
   // Le corps est inspecté en plus du drapeau, et ce n'est pas de la ceinture
   // et bretelles : poser `Content-Type: application/json` sur un `FormData`
@@ -68,7 +121,10 @@ export const apiClient = async <T = any>(
   };
 
   try {
-    const response = await fetch(url, config);
+    let response = await fetch(url, config);
+    if (long && response.headers?.get('content-type')?.includes('text/event-stream')) {
+      response = await readLongCall(response);
+    }
 
     if (!response.ok) {
       const errorData = await response.json().catch(() => null);

@@ -2,15 +2,15 @@
 
 # backend/adapters/inference
 
-Couche **backend** - 40 fichiers, 9086 lignes.
+Couche **backend** - 40 fichiers, 9205 lignes.
 
 ## Fichiers
 
 - `backend/adapters/inference/__init__.py` (1 l.)
 - `backend/adapters/inference/audio_mixin.py` (303 l.)
 - `backend/adapters/inference/audio_transformers_adapter.py` (66 l.)
-- `backend/adapters/inference/brain_api_adapter.py` (425 l.)
-- `backend/adapters/inference/brain_api_capabilities.py` (397 l.)
+- `backend/adapters/inference/brain_api_adapter.py` (492 l.)
+- `backend/adapters/inference/brain_api_capabilities.py` (415 l.)
 - `backend/adapters/inference/brain_schemas.py` (162 l.)
 - `backend/adapters/inference/brain_service.py` (589 l.)
 - `backend/adapters/inference/call_conventions.py` (62 l.)
@@ -22,9 +22,9 @@ Couche **backend** - 40 fichiers, 9086 lignes.
 - `backend/adapters/inference/depth_estimation.py` (237 l.)
 - `backend/adapters/inference/diffusers_adapter.py` (78 l.)
 - `backend/adapters/inference/embedding_prompt_classifier.py` (105 l.)
-- `backend/adapters/inference/fallback_adapter.py` (560 l.)
+- `backend/adapters/inference/fallback_adapter.py` (583 l.)
 - `backend/adapters/inference/fallback_capability_delegation.py` (216 l.)
-- `backend/adapters/inference/fallback_text_generation.py` (365 l.)
+- `backend/adapters/inference/fallback_text_generation.py` (376 l.)
 - `backend/adapters/inference/google_genai_adapter.py` (486 l.)
 - `backend/adapters/inference/google_genai_video.py` (135 l.)
 - `backend/adapters/inference/google_genai_vision.py` (305 l.)

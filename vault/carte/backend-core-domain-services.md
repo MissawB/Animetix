@@ -2,7 +2,7 @@
 
 # backend/core/domain/services
 
-Couche **backend** - 96 fichiers, 16264 lignes.
+Couche **backend** - 96 fichiers, 16304 lignes.
 
 ## Fichiers
 
@@ -25,7 +25,7 @@ Couche **backend** - 96 fichiers, 16264 lignes.
 - `backend/core/domain/services/cinematic_volumetric_reconstruction_service.py` (120 l.)
 - `backend/core/domain/services/companion_service.py` (193 l.)
 - `backend/core/domain/services/complexity_analyser.py` (107 l.)
-- `backend/core/domain/services/counterfactual_simulator.py` (89 l.)
+- `backend/core/domain/services/counterfactual_simulator.py` (98 l.)
 - `backend/core/domain/services/cove_oracle_service.py` (198 l.)
 - `backend/core/domain/services/cover_test_service.py` (136 l.)
 - `backend/core/domain/services/distillation_pipeline.py` (197 l.)
@@ -81,7 +81,7 @@ Couche **backend** - 96 fichiers, 16264 lignes.
 - `backend/core/domain/services/similarity_service.py` (100 l.)
 - `backend/core/domain/services/sketchix_filters.py` (163 l.)
 - `backend/core/domain/services/sketchix_room.py` (368 l.)
-- `backend/core/domain/services/sketchix_scoring.py` (217 l.)
+- `backend/core/domain/services/sketchix_scoring.py` (231 l.)
 - `backend/core/domain/services/source_activation_service.py` (130 l.)
 - `backend/core/domain/services/source_count_service.py` (109 l.)
 - `backend/core/domain/services/source_discovery_service.py` (216 l.)
@@ -94,7 +94,7 @@ Couche **backend** - 96 fichiers, 16264 lignes.
 - `backend/core/domain/services/synthetic_promotion_service.py` (83 l.)
 - `backend/core/domain/services/text_index.py` (129 l.)
 - `backend/core/domain/services/translation_service.py` (54 l.)
-- `backend/core/domain/services/tree_of_thoughts_service.py` (359 l.)
+- `backend/core/domain/services/tree_of_thoughts_service.py` (376 l.)
 - `backend/core/domain/services/undercover_service.py` (443 l.)
 - `backend/core/domain/services/validation_gate.py` (143 l.)
 - `backend/core/domain/services/vision_quest_service.py` (46 l.)

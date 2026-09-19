@@ -15,6 +15,7 @@ from core.domain.exceptions import EngineWarmingUpError, InferenceError  # noqa:
 from core.domain.services.berrix_economy import FEATURE_BX_COSTS  # noqa: E402
 
 from animetix.api.billing import deduct_berrix, ensure_berrix  # noqa: E402
+from animetix.api.long_call import long_call  # noqa: E402
 
 
 class VideoFateZeroLabView(APIView):
@@ -33,6 +34,7 @@ class VideoFateZeroLabView(APIView):
         super().__init__(**kwargs)
         self.studio_transform_service = studio_transform_service
 
+    @long_call
     def post(self, request):
         video_file = request.FILES.get("video")
         studio_style = request.data.get("studio_style", "Ufotable")

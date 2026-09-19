@@ -24,6 +24,7 @@ from core.domain.services.berrix_economy import FEATURE_BX_COSTS  # noqa: E402
 
 from animetix.api.billing import deduct_berrix, ensure_berrix  # noqa: E402
 from animetix.api.engine_errors import engine_unavailable  # noqa: E402
+from animetix.api.long_call import long_call  # noqa: E402
 
 
 class AudioLabDataView(APIView):
@@ -213,6 +214,7 @@ class SoundscapeGenerationView(APIView):
         super().__init__(**kwargs)
         self.soundscape_service = soundscape_service
 
+    @long_call
     def post(self, request):
         video_file = request.FILES.get("video_file") or request.FILES.get("video")
 
@@ -269,6 +271,7 @@ class SpeechToSpeechLabView(APIView):
         super().__init__(**kwargs)
         self.native_speech_llm_service = native_speech_llm_service
 
+    @long_call
     def post(self, request):
         audio_file = request.FILES.get("audio_file") or request.FILES.get("audio")
         persona = request.data.get("persona", "Standard")
@@ -328,6 +331,7 @@ class VoiceCloningLabView(APIView):
         super().__init__(**kwargs)
         self.voice_cloning_service = voice_cloning_service
 
+    @long_call
     def post(self, request):
         target_text = request.data.get("target_text")
         ref_audio_file = request.FILES.get("reference_audio")

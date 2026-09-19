@@ -2,11 +2,11 @@
 
 # frontend/src/features/labs/services
 
-Couche **frontend** - 3 fichiers, 171 lignes.
+Couche **frontend** - 3 fichiers, 176 lignes.
 
 ## Fichiers
 
-- `frontend/src/features/labs/services/audioLabService.ts` (63 l.)
+- `frontend/src/features/labs/services/audioLabService.ts` (68 l.)
 - `frontend/src/features/labs/services/forgeService.ts` (42 l.)
 - `frontend/src/features/labs/services/labService.ts` (66 l.)
 

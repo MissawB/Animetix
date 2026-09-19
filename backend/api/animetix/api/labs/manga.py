@@ -28,6 +28,7 @@ from animetix.api.billing import (  # noqa: E402
     ensure_berrix,
     marqueur_tache,
 )  # noqa: E402
+from animetix.api.long_call import long_call  # noqa: E402
 
 
 def _to_raw_base64(image_result) -> str:
@@ -235,6 +236,7 @@ class MangaCleanLabView(APIView):
         super().__init__(**kwargs)
         self.manga_flow_service = manga_flow_service
 
+    @long_call
     def post(self, request):
         image_file = request.FILES.get("image")
 
@@ -308,6 +310,7 @@ class MangaTranslateLabView(APIView):
         super().__init__(**kwargs)
         self.manga_flow_service = manga_flow_service
 
+    @long_call
     def post(self, request):
         image_file = request.FILES.get("image")
         target_lang = request.data.get("target_lang", "French")

@@ -21,9 +21,10 @@ from __future__ import annotations
 import argparse
 import base64
 import dataclasses
+import json
 import sys
 from pathlib import Path
-from typing import Callable
+from typing import Any, Callable
 
 from scripts.probe.labs_fixtures import ensure_fixtures
 
@@ -466,6 +467,24 @@ def _gpu_budget(base: str, s) -> dict | None:
         return None
 
 
+def _read_outcome(r) -> tuple[int, Any]:
+    """Statut et corps d'une réponse — JSON, ou l'événement `result` d'un appel
+    long en flux (`@long_call`, demandé par `--stream`) : le transport est 200,
+    le verdict est dans l'événement."""
+    ctype = getattr(r, "headers", {}).get("content-type", "")
+    if not ctype.startswith("text/event-stream"):
+        return r.status_code, (r.json() if r.content else {})
+    for block in r.text.split("\n\n"):
+        lines = block.splitlines()
+        if any(line.strip() == "event: result" for line in lines):
+            data = "".join(
+                line[5:].lstrip() for line in lines if line.startswith("data:")
+            )
+            outcome = json.loads(data)
+            return int(outcome["status"]), outcome.get("body") or {}
+    return 0, {"error": "flux termine sans evenement result"}
+
+
 def run(base, s, probes, fixtures, release: bool = False) -> list[Result]:
     """Lance les lignes dans l'ordre. `release` (défaut désactivé) rappelle
     `release-models/` après chaque ligne C : le bail du moteur évince lui-même
@@ -515,7 +534,7 @@ def run(base, s, probes, fixtures, release: bool = False) -> list[Result]:
                         json=data or None,
                         timeout=900,
                     )
-                status, body = r.status_code, (r.json() if r.content else {})
+                status, body = _read_outcome(r)
             except Exception as e:  # serveur tombé, timeout
                 status, body = None, {"error": str(e)}
             latency = time.perf_counter() - t0
@@ -751,6 +770,12 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--user", default="probe", help="Nom d'utilisateur de la sonde")
     parser.add_argument(
+        "--stream",
+        action="store_true",
+        help="Demander l'appel long en flux (Accept: text/event-stream) : "
+        "le chemin des pages, qui passe sous la coupure du domaine",
+    )
+    parser.add_argument(
         "--secret",
         default=None,
         help="Secret de la clé API de la sonde (défaut : généré et affiché)",
@@ -812,6 +837,8 @@ def main(argv: list[str] | None = None) -> int:
     raw_key = _prepare_probe_user(args.user, secret)
     session = requests.Session()
     session.headers["X-API-Key"] = raw_key
+    if args.stream:
+        session.headers["Accept"] = "text/event-stream, application/json;q=0.9"
 
     results = run(args.base, session, probes, fixtures, release=args.release)
     gpu_budget = _gpu_budget(args.base, session)
