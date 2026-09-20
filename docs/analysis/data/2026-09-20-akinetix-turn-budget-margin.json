@@ -1,0 +1,153 @@
+[
+  {
+    "substrate": "Anime/Impossible (json, n=2000)",
+    "source": "json",
+    "media_type": "Anime",
+    "difficulty": "Impossible",
+    "pool_items": 2000,
+    "pool_attributes": 522,
+    "oracle": "noisy+dk0.2",
+    "games": 200,
+    "seed": 42,
+    "max_steps": 32,
+    "max_guesses": 3,
+    "policies": {
+      "eig+resume!32": {
+        "win_rate": 0.755,
+        "mean_turns": 23.4,
+        "mean_guesses": 1.2,
+        "modes": {
+          "guesses_spent": 0.005,
+          "turns_spent": 0.24,
+          "won": 0.755
+        }
+      },
+      "eig+resume!36": {
+        "win_rate": 0.835,
+        "mean_turns": 24.395,
+        "mean_guesses": 1.205,
+        "modes": {
+          "guesses_spent": 0.005,
+          "turns_spent": 0.16,
+          "won": 0.835
+        }
+      },
+      "eig+resume!39": {
+        "win_rate": 0.84,
+        "mean_turns": 25.005,
+        "mean_guesses": 1.225,
+        "modes": {
+          "guesses_spent": 0.005,
+          "turns_spent": 0.155,
+          "won": 0.84
+        }
+      },
+      "eig+resume!45": {
+        "win_rate": 0.875,
+        "mean_turns": 26.025,
+        "mean_guesses": 1.23,
+        "modes": {
+          "guesses_spent": 0.005,
+          "turns_spent": 0.12,
+          "won": 0.875
+        }
+      },
+      "eig+resume!52": {
+        "win_rate": 0.92,
+        "mean_turns": 26.86,
+        "mean_guesses": 1.24,
+        "modes": {
+          "guesses_spent": 0.005,
+          "turns_spent": 0.075,
+          "won": 0.92
+        }
+      }
+    },
+    "comparisons": [
+      {
+        "baseline": "eig+resume!32",
+        "candidate": "eig+resume!52",
+        "mcnemar": {
+          "b10": 0,
+          "b01": 33,
+          "n_discordant": 33,
+          "p_value": 2.3283064365386963e-10
+        },
+        "wilcoxon_turns": {
+          "statistic": 0.0,
+          "p_value": 2.724441081060477e-10,
+          "n_nonzero": 52
+        },
+        "turns_diff_ci": {
+          "diff": -3.46,
+          "lo": -4.400274560137735,
+          "hi": -2.519725439862265,
+          "stderr": 0.4797319184376199
+        }
+      },
+      {
+        "baseline": "eig+resume!36",
+        "candidate": "eig+resume!52",
+        "mcnemar": {
+          "b10": 1,
+          "b01": 18,
+          "n_discordant": 19,
+          "p_value": 7.62939453125e-05
+        },
+        "wilcoxon_turns": {
+          "statistic": 0.0,
+          "p_value": 5.352998169962887e-09,
+          "n_nonzero": 44
+        },
+        "turns_diff_ci": {
+          "diff": -2.465,
+          "lo": -3.201238648085438,
+          "hi": -1.728761351914562,
+          "stderr": 0.3756319633088969
+        }
+      },
+      {
+        "baseline": "eig+resume!39",
+        "candidate": "eig+resume!52",
+        "mcnemar": {
+          "b10": 1,
+          "b01": 17,
+          "n_discordant": 18,
+          "p_value": 0.00014495849609375
+        },
+        "wilcoxon_turns": {
+          "statistic": 0.0,
+          "p_value": 9.897442296817212e-08,
+          "n_nonzero": 36
+        },
+        "turns_diff_ci": {
+          "diff": -1.855,
+          "lo": -2.4415861645506234,
+          "hi": -1.2684138354493766,
+          "stderr": 0.2992786553829711
+        }
+      },
+      {
+        "baseline": "eig+resume!45",
+        "candidate": "eig+resume!52",
+        "mcnemar": {
+          "b10": 1,
+          "b01": 10,
+          "n_discordant": 11,
+          "p_value": 0.01171875
+        },
+        "wilcoxon_turns": {
+          "statistic": 0.0,
+          "p_value": 1.5398303258842038e-06,
+          "n_nonzero": 28
+        },
+        "turns_diff_ci": {
+          "diff": -0.835,
+          "lo": -1.1338929359079575,
+          "hi": -0.5361070640920425,
+          "stderr": 0.1524963958714069
+        }
+      }
+    ]
+  }
+]
