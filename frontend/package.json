@@ -16,6 +16,7 @@
     "test:coverage": "vitest run --project unit --coverage",
     "test:e2e": "playwright test --grep @e2e",
     "test:vrt": "playwright test --grep @vrt",
+    "test:a11y-admin": "playwright test --grep @a11y-admin",
     "test:vrt:update": "playwright test --grep @vrt --update-snapshots",
     "test:storybook": "vitest run --project storybook",
     "check-types": "tsc --noEmit",

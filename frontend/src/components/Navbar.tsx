@@ -78,8 +78,7 @@ const Navbar: React.FC = () => {
             >
               <Zap className="h-3.5 w-3.5 fill-current text-warning-ink transition-transform group-hover:scale-110" />
               <span className="font-manga text-[11px] font-black italic text-warning-ink">
-                {user.wallet_balance?.toLocaleString() || 0}{' '}
-                <span className="text-[8px] opacity-70">Bx</span>
+                {user.wallet_balance?.toLocaleString() || 0} <span className="text-[8px]">Bx</span>
               </span>
             </Link>
 

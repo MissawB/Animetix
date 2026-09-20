@@ -116,6 +116,20 @@ export const useAuthStore = create<AuthState>((set) => {
       // utils/firebase). Sans ce garde, onAuthStateChanged(null) throw et
       // isLoading reste true pour toujours : tous les boutons d'auth restent
       // gelés sur « Chargement... » (vécu en prod le 2026-07-10).
+      // Crochet de test, en développement seulement : la garde a11y
+      // (Playwright) pose un utilisateur sur `window.__ANIMETIX_E2E_USER__`
+      // pour auditer les écrans derrière `RequireStaff`, que la page 403
+      // masquait à chaque fois. Il prime sur Firebase — le poste de dev a une
+      // config Firebase, la CI n'en a pas, le harnais doit marcher des deux
+      // côtés. Absent du bundle de production.
+      const e2eUser = import.meta.env.DEV
+        ? (window as unknown as { __ANIMETIX_E2E_USER__?: User }).__ANIMETIX_E2E_USER__
+        : undefined;
+      if (e2eUser) {
+        set({ user: e2eUser, isAuthenticated: true, isLoading: false });
+        return;
+      }
+
       if (!auth) {
         set({ user: null, isAuthenticated: false, isLoading: false });
         return;
