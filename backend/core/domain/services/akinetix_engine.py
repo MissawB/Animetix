@@ -170,8 +170,12 @@ class AkinetixEngine:
         n_items = len(items)
         probs = np.full(n_items, 1.0 / n_items) if n_items > 0 else np.array([])
 
-        # Initial question
-        next_attr = self._propose_classical_question(items, attributes, probs, set())
+        # Initial question — avec les attributs fins, comme tous les tours
+        # suivants : sans eux, l'ouverture était choisie sur un pool amputé de
+        # l'espace `fine:` (asymétrie relevée le 2026-08-16, corrigée le 2026-09-20).
+        next_attr = self._propose_classical_question(
+            items, attributes, probs, set(), fine_attrs
+        )
 
         return AkinetixGameState(
             history=[],

@@ -212,3 +212,26 @@ class TestAucuneQuestionVideNAtteintLeJoueur:
     def test_an_rl_game_asks_a_real_question(self, engine, sample_db):
         state = engine.start_game(sample_db, mode="rl")
         assert isinstance(state.current_q, str) and state.current_q
+
+
+def test_the_opening_question_can_use_fine_attributes(mock_catalog_service):
+    """Asymétrie notée dans le TODO (2026-08-16) : `_start_classical_game`
+    appelait `_propose_classical_question(items, attributes, probs, set())`
+    SANS `fine_attributes`, alors que tous les tours suivants les passent —
+    l'ouverture était choisie sur un pool amputé de l'espace `fine:`. Ici les
+    deux œuvres ne se distinguent QUE par un attribut fin : la seule question
+    qui partage le catalogue est `fine:has_mecha`, et l'ouverture doit pouvoir
+    la poser."""
+    mock_catalog_service.get_akinetix_attributes.return_value = {
+        "1": {"has_mecha": True},
+        "2": {"has_mecha": False},
+    }
+    engine = AkinetixEngine(mock_catalog_service)
+    db = [
+        {"id": "1", "title": "Gundam", "genres": ["Action"]},
+        {"id": "2", "title": "Baki", "genres": ["Action"]},
+    ]
+
+    state = engine.start_game(db, mode="classical")
+
+    assert state.current_attr == "fine:has_mecha"
