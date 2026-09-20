@@ -235,3 +235,40 @@ def test_une_categorie_dont_le_pool_est_injoignable_ne_casse_pas_la_partie(
 
     assert res, "la panne d'une categorie a emporte toute la partie"
     assert res["civil_word"] in ANIMES and res["undercover_word"] in ANIMES
+
+
+# --- Le pool VGChar vient d'un artefact, pas du catalogue ---------------------
+
+
+def test_vg_chars_are_read_from_the_lookup_artifact_under_project_root(
+    tmp_path, mock_catalog_service, mock_similarity_service
+):
+    """`_load_vg_chars` n'avait pas de test : la racine vient de
+    `repository.project_root` (ou de `sql_repository` à défaut) et le fichier
+    est `data/artifacts/vg_char_data_for_lookup.json`. Un changement de nom ou
+    de racine tuerait la catégorie VGChar en silence."""
+    artifacts = tmp_path / "data" / "artifacts"
+    artifacts.mkdir(parents=True)
+    (artifacts / "vg_char_data_for_lookup.json").write_text(
+        '[{"name": "Cloud Strife", "image": "cloud.png"}, {"name": "Tifa", "image": "tifa.png"}]',
+        encoding="utf-8",
+    )
+    mock_catalog_service.repository.project_root = str(tmp_path)
+    service = UndercoverService(mock_catalog_service, mock_similarity_service)
+
+    chars = service._load_vg_chars()
+
+    assert [c["name"] for c in chars] == ["Cloud Strife", "Tifa"]
+
+
+def test_vg_chars_fall_back_to_the_sql_repository_root(
+    tmp_path, mock_catalog_service, mock_similarity_service
+):
+    artifacts = tmp_path / "data" / "artifacts"
+    artifacts.mkdir(parents=True)
+    (artifacts / "vg_char_data_for_lookup.json").write_text("[]", encoding="utf-8")
+    mock_catalog_service.repository.project_root = ""
+    mock_catalog_service.sql_repository.project_root = str(tmp_path)
+    service = UndercoverService(mock_catalog_service, mock_similarity_service)
+
+    assert service._load_vg_chars() == []

@@ -108,6 +108,9 @@ class MarketWikiView(views.APIView):
     permission_classes = [permissions.AllowAny]
 
     def get(self, request):
+        # Une seule importation : l'ancien `except ImportError` refaisait
+        # exactement le même import « au cas où le chemin diffère », un repli
+        # qui ne pouvait réussir que si le premier avait réussi.
         try:
             from pipeline.mlops.french_market_db import (  # noqa: E402
                 FRENCH_ANIME_DISTRIBUTORS,
@@ -117,50 +120,21 @@ class MarketWikiView(views.APIView):
                 JAPANESE_ANIME_DISTRIBUTORS,
                 JAPANESE_MANGA_PUBLISHERS,
             )
-
-            return response.Response(
-                {
-                    "japanese": {
-                        "publishers": JAPANESE_MANGA_PUBLISHERS,
-                        "distributors": JAPANESE_ANIME_DISTRIBUTORS,
-                    },
-                    "french": {
-                        "publishers": FRENCH_MANGA_PUBLISHERS,
-                        "distributors": FRENCH_ANIME_DISTRIBUTORS,
-                    },
-                }
-            )
-        except ImportError:
-            # Fallback if path is different (depends on how it's executed)
-            try:
-                from pipeline.mlops.french_market_db import (  # noqa: E402
-                    FRENCH_ANIME_DISTRIBUTORS,
-                    FRENCH_MANGA_PUBLISHERS,
-                )
-                from pipeline.mlops.japanese_market_db import (  # noqa: E402
-                    JAPANESE_ANIME_DISTRIBUTORS,
-                    JAPANESE_MANGA_PUBLISHERS,
-                )
-
-                return response.Response(
-                    {
-                        "japanese": {
-                            "publishers": JAPANESE_MANGA_PUBLISHERS,
-                            "distributors": JAPANESE_ANIME_DISTRIBUTORS,
-                        },
-                        "french": {
-                            "publishers": FRENCH_MANGA_PUBLISHERS,
-                            "distributors": FRENCH_ANIME_DISTRIBUTORS,
-                        },
-                    }
-                )
-            except Exception as e:
-                return response.Response(
-                    {"error": f"Data not found: {str(e)}"}, status=404
-                )
+        except ImportError as e:
+            return response.Response({"error": f"Data not found: {e}"}, status=404)
         except Exception:
             logger.exception("Error in MarketWikiView")
             return response.Response({"error": "Internal server error"}, status=500)
 
-
-# MarketListingViewSet has been removed
+        return response.Response(
+            {
+                "japanese": {
+                    "publishers": JAPANESE_MANGA_PUBLISHERS,
+                    "distributors": JAPANESE_ANIME_DISTRIBUTORS,
+                },
+                "french": {
+                    "publishers": FRENCH_MANGA_PUBLISHERS,
+                    "distributors": FRENCH_ANIME_DISTRIBUTORS,
+                },
+            }
+        )
