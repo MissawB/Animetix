@@ -82,7 +82,14 @@ class LlmResident:
             return []
 
     def is_loaded(self) -> bool:
-        """Vrai dès qu'Ollama tient un modèle, quel qu'il soit."""
+        """Vrai si Ollama liste le modèle SERVI. Pas « un modèle quelconque » :
+        avec cette lecture-là (code-2/3, 2026-09-20), le 7B du garde-fou seul
+        faisait croire le 27B chargé, le bail n'évinçait rien pour lui, et
+        Ollama le posait à moitié sur le CPU (modération à 11-19 s)."""
+        return any(m.get("name") == self.model_name for m in self.loaded())
+
+    def holds_anything(self) -> bool:
+        """Vrai dès qu'Ollama tient un modèle, quel qu'il soit (garde-fou)."""
         return bool(self.loaded())
 
     def resident_mb(self) -> int:
@@ -272,6 +279,9 @@ class GpuBudget:
         while self._mem_free() < need:
             free_before = self._mem_free()
             freed = self._evict_oldest(keep=capability)
+            if freed is None and self._unload_stray_ollama_models(capability):
+                self._settle(capability, need, free_before)
+                continue
             if freed is None:
                 # Plus aucun résident à évincer et toujours court : la VRAM
                 # restante n'appartient à personne (chargement tombé après
@@ -292,6 +302,18 @@ class GpuBudget:
             if not freed:
                 continue  # fantôme : rien n'était en VRAM, rien à attendre
             self._settle(capability, need, free_before)
+
+    def _unload_stray_ollama_models(self, capability: str) -> bool:
+        """Le modèle servi n'est pas chargé (donc « llm » n'est pas résident),
+        mais Ollama tient encore d'autres modèles — le garde-fou (1.5B, 7B :
+        5 640 Mo mesurés le 2026-09-20). Ils sont déchargés avant de conclure
+        qu'il n'y a plus rien à évincer. Vrai si un ordre a été envoyé."""
+        if self.llm is None or self._llm_unloading or not self.llm.holds_anything():
+            return False
+        self.llm.unload()
+        self._note("unload_llm", capability, stray=True)
+        self._llm_unloading = True
+        return True
 
     def _settle(self, capability: str, need: int, free_before: int) -> None:
         """Attend que la VRAM d'une éviction revienne, sans attendre pour rien.

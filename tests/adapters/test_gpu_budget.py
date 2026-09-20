@@ -52,12 +52,15 @@ def test_llm_resident_counts_every_model_ollama_holds():
     assert llm.resident_mb() == 6_000
 
 
-def test_llm_resident_is_loaded_when_ollama_lists_only_another_model():
+def test_llm_resident_is_not_loaded_when_ollama_lists_only_another_model():
+    # Le garde-fou seul en VRAM ne fait pas un 27B chargé (régression code-2/3 :
+    # le bail n'évinçait rien pour le 27B, Ollama le posait à moitié sur CPU).
     request = MagicMock(return_value=_resp({"models": [{"name": "llama3:latest"}]}))
     llm = LlmResident(
         "http://localhost:11434/v1", "qwen2.5:7b-instruct", request=request
     )
-    assert llm.is_loaded() is True
+    assert llm.is_loaded() is False
+    assert llm.holds_anything() is True
     # Sans `size_vram`, le repli est le coût de la table du modèle servi.
     assert llm.resident_mb() == llm.cost_mb
 
@@ -68,6 +71,7 @@ def test_llm_resident_is_not_loaded_when_ollama_lists_nothing():
         "http://localhost:11434/v1", "qwen2.5:7b-instruct", request=request
     )
     assert llm.is_loaded() is False
+    assert llm.holds_anything() is False
     assert llm.resident_mb() == 0
 
 
@@ -183,6 +187,10 @@ class _Gpu:
             self.used.get("llm", 0),
         )[1]
         self.llm.is_loaded.side_effect = lambda: (self.free(), "llm" in self.used)[1]
+        self.llm.holds_anything.side_effect = lambda: (
+            self.free(),
+            "llm" in self.used or "guardrail" in self.used,
+        )[1]
         self.llm.unload.side_effect = self._unload_llm
         if llm_loaded:
             self.used["llm"] = COSTS["llm"]
@@ -847,3 +855,26 @@ def test_vram_ollama_still_declares_is_not_orphan():
     # en cours) : rien d'orphelin.
     budget._residents.clear()
     assert budget.orphan_mb() == 0
+
+
+def test_stray_ollama_models_are_unloaded_when_nothing_else_can_be_evicted():
+    """Le 27B n'est pas chargé, mais le garde-fou (7B + 1.5B) tient 5 640 Mo
+    dans Ollama : un modèle qui a besoin de cette place les fait décharger au
+    lieu de conclure « plus rien à évincer » (prod, 2026-09-20)."""
+    gpu = _Gpu(capacity=20_000, llm_loaded=False)
+    gpu.used["guardrail"] = 5_640  # tenu par Ollama, hors bail : 14 360 libres
+
+    def _unload_all():
+        gpu.used.pop("llm", None)
+        gpu.used.pop("guardrail", None)
+
+    gpu.llm.unload.side_effect = _unload_all
+    b = gpu.budget()
+    with b.lease("vlm"):  # 16 000 Mo : le garde-fou doit partir
+        gpu.load("vlm")
+    gpu.llm.unload.assert_called_once()
+    assert "guardrail" not in gpu.used and gpu.used["vlm"] == COSTS["vlm"]
+    assert [e["event"] for e in b.journal if e["event"] == "unload_llm"] == [
+        "unload_llm"
+    ]
+    assert not any(e["event"] in ("reclaim", "wedged") for e in b.journal)
