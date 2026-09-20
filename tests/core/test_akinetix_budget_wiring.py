@@ -56,7 +56,7 @@ def _db(size: int):
 def test_start_game_freezes_the_budget_of_its_pool(catalog_service):
     engine = AkinetixEngine(catalog_service)
     state = engine.start_game(_db(500), mode="classical")
-    assert state.max_steps == max_steps_for(500) == 26
+    assert state.max_steps == max_steps_for(500) == 42
 
 
 def test_a_bigger_pool_starts_with_a_bigger_budget(catalog_service):
@@ -64,7 +64,7 @@ def test_a_bigger_pool_starts_with_a_bigger_budget(catalog_service):
     small = engine.start_game(_db(150), mode="classical")
     large = engine.start_game(_db(1200), mode="classical")
     assert large.max_steps > small.max_steps
-    assert (small.max_steps, large.max_steps) == (25, 30)
+    assert (small.max_steps, large.max_steps) == (34, 48)
 
 
 def test_a_tiny_pool_still_gets_the_floor(catalog_service):

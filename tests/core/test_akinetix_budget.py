@@ -83,10 +83,17 @@ def test_rejects_a_rate_outside_the_unit_interval():
 
 @pytest.mark.parametrize(
     "difficulty,expected",
-    [("Easy", 25), ("Normal", 26), ("Hard", 30), ("Impossible", 32)],
+    [("Easy", 34), ("Normal", 42), ("Hard", 48), ("Impossible", 52)],
 )
 def test_the_served_budgets(difficulty, expected):
     """Les quatre valeurs decidees, epinglees.
+
+    Marge 2,0 depuis le 2026-09-20 (avant : 1,25 -> 25 / 26 / 30 / 32),
+    decision prise sur deux balayages apparies de 200 parties sous 20 %
+    d'ignorance : a Impossible 75,5 -> 92,0 % de reussite pour +3,5 tours en
+    moyenne, a Hard 85,5 -> 97,0 % pour +2,0 tours, et pas UNE partie gagnee
+    devenue perdue d'un cran a l'autre. Le budget est un plafond : seules les
+    parties qui mouraient de `turns_spent` le consomment.
 
     Un test qui recalculerait la formule ne verifierait rien : il repeterait
     l'implementation. Ces nombres sont le CHOIX, et une formule qui cesserait

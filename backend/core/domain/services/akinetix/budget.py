@@ -49,10 +49,17 @@ FLOOR_MAX_STEPS = 25
 # des questions que presque personne ne pose.
 REFERENCE_DONT_KNOW_RATE = 0.2
 
-# Marge au-dessus de la borne. Calée sur le seul point de fonctionnement
-# mesuré : à Normal, 25 tours pour une borne de 21,1 (×1,18) donnent 82 % de
-# réussite sous bruit. On garde ce rapport, arrondi vers le haut.
-SAFETY_MARGIN = 1.25
+# Marge au-dessus de la borne. 1,25 du 2026-08-16 (calée sur Normal : 25 tours
+# pour une borne de 21,1 donnaient 82 %) ; **2,0 depuis le 2026-09-20**, sur
+# deux balayages appariés de 200 parties sous 20 % d'ignorance (bras !N du
+# banc, données dans docs/analysis/data/2026-09-20-akinetix-turn-budget-*.json) :
+# à Impossible 32 → 52 tours fait passer la réussite de 75,5 à 92,0 % pour
+# +3,5 tours en moyenne, à Hard 30 → 48 de 85,5 à 97,0 % pour +2,0 tours, et
+# d'un cran à l'autre pas UNE partie gagnée n'est devenue perdue. Le budget est
+# un plafond : seules les parties qui mouraient de `turns_spent` le consomment,
+# les autres finissent au même tour qu'avant. Pas de plateau observé jusqu'à
+# 2,0 ; au-delà, non mesuré.
+SAFETY_MARGIN = 2.0
 
 # Finesse de la recherche de la masse optimale. 4001 points donnent la capacité
 # à 1e-7 près, très en deçà de ce que cette borne prétend dire.
@@ -117,8 +124,8 @@ def minimum_turns(
 def max_steps_for(n_items: int) -> int:
     """Budget de questions servi pour un vivier de ``n_items`` œuvres.
 
-    Rend, pour les quatre viviers servis : **Easy 25, Normal 26, Hard 30,
-    Impossible 32**. Ces valeurs sont le choix, la formule n'en est que le
+    Rend, pour les quatre viviers servis : **Easy 34, Normal 42, Hard 48,
+    Impossible 52**. Ces valeurs sont le choix, la formule n'en est que le
     véhicule — elles sont épinglées par ``test_the_served_budgets``.
     """
     needed = minimum_turns(n_items, dont_know_rate=REFERENCE_DONT_KNOW_RATE)
