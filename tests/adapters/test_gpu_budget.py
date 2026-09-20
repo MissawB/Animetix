@@ -878,3 +878,17 @@ def test_stray_ollama_models_are_unloaded_when_nothing_else_can_be_evicted():
         "unload_llm"
     ]
     assert not any(e["event"] in ("reclaim", "wedged") for e in b.journal)
+
+
+def test_a_llm_lease_trusts_ollama_over_a_stale_resident_entry():
+    """Une modération 7B a posé « llm » résident ; le 27B servi n'est pas
+    chargé : le bail doit faire de la place pour lui, pas le croire chargé."""
+    gpu = _Gpu(capacity=24_000, llm_loaded=False)
+    b = gpu.budget()
+    gpu.used["vlm"] = COSTS["vlm"]  # 16 000 résidents (un lab vision)
+    b._residents["vlm"] = COSTS["vlm"]
+    b._residents["llm"] = 4_528  # posé par le 7B, qu'Ollama ne liste plus
+    with b.lease("llm"):
+        gpu.used["llm"] = COSTS["llm"]
+    gpu.engine.release.assert_called_once_with("vlm")
+    assert b.residents() == ["llm"]

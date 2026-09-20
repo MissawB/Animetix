@@ -221,7 +221,14 @@ class GpuBudget:
             # Rafraîchi à chaque synchro : la VRAM d'Ollama bouge sans le bail
             # (garde-fou chargé à côté du modèle servi).
             self._residents["llm"] = self.llm.resident_mb()
-        if not loaded and "llm" in self._residents and not self._held.get("llm"):
+        # Un résident « llm » que le modèle servi n'explique plus est retiré,
+        # sauf si un bail plus profond le tient encore (Ollama peut ne pas
+        # lister un modèle en cours de chargement). À l'entrée de `lease("llm")`
+        # le compteur vaut déjà 1 : c'est le nôtre, la vérité d'Ollama prime —
+        # sinon le « llm » posé par une modération 7B faisait croire le 27B
+        # chargé, rien n'était évincé, et Ollama le posait à moitié sur CPU
+        # (20 s par appel, prod 2026-09-20 15:33).
+        if not loaded and "llm" in self._residents and self._held.get("llm", 0) <= 1:
             del self._residents["llm"]
 
     def _evict_oldest(self, keep: str) -> bool | None:
