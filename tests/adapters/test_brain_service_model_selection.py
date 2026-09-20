@@ -16,6 +16,10 @@ from fastapi import HTTPException
 # `setdefault` n'écrase pas une vraie clé venue de l'environnement / des secrets CI.
 # (Même préambule que tests/adapters/test_brain_service_routes.py.)
 os.environ.setdefault("BRAIN_API_KEY", "test-env-key-12345")
+# `SERVES_TEXT` est lu à l'import : sans lui, ce module importe brain_service en
+# mode « vision seule » et `tests/adapters/test_brain_service_routes.py`, s'il
+# passe après, voit /generate rendre 503 (pollution d'ordre vue le 2026-09-20).
+os.environ.setdefault("SERVES_TEXT", "1")
 
 import adapters.inference.brain_service as bs  # noqa: E402
 
@@ -89,3 +93,45 @@ def test_an_unreadable_model_list_is_not_cached(svc):
         return_value=_health([{"name": "small:1.5b"}]),
     ):
         assert svc.engine_for("small:1.5b").model_name == "small:1.5b"
+
+
+def test_concurrent_first_requests_on_the_same_tag_build_one_engine(svc):
+    """Suivi de la revue de l'étage SLM : sans verrou, deux premières requêtes
+    concurrentes sur le même tag construisaient deux adaptateurs. Sans impact
+    sécurité (la validation précède la mise en cache), mais un moteur en
+    double par tag, à chaque démarrage d'instance."""
+    import threading
+    import time
+
+    built = []
+    barrier = threading.Barrier(4)  # les quatre appels partent ensemble
+
+    class _Slow:
+        def __init__(self, api_base=None, model_name=None):
+            time.sleep(0.2)  # fenêtre de course large
+            built.append(model_name)
+            self.model_name = model_name
+
+    engines = []
+
+    def _call():
+        barrier.wait(timeout=5)
+        engines.append(svc.engine_for("small:1.5b"))
+
+    with (
+        patch.object(svc, "UnifiedInferenceAdapter", _Slow),
+        patch.object(
+            svc.brain_engine,
+            "health_check",
+            return_value=_health([{"name": svc.model_name}, {"name": "small:1.5b"}]),
+        ),
+    ):
+        threads = [threading.Thread(target=_call) for _ in range(4)]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join(timeout=10)
+
+    assert len(engines) == 4
+    assert len({id(e) for e in engines}) == 1, "un seul moteur pour le tag"
+    assert built == ["small:1.5b"]

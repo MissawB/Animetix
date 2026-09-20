@@ -76,3 +76,51 @@ def test_stream_generate_yields_inference_response(brain_adapter):
 
         assert isinstance(response, InferenceResponse)
         assert response.text == "Hello world"
+
+
+# --- Suivis de la revue de l'étage SLM (2026-09-20) --------------------------
+
+
+def test_the_pinned_role_model_wins_over_a_caller_supplied_model():
+    """Le garde-fou est épinglé sur `qwen2.5:7b-instruct` par construction du
+    conteneur ; un `model=` glissé par un appelant ne doit pas pouvoir dérouter
+    la modération vers un autre tag."""
+    adapter = BrainAPIAdapter(
+        api_url="http://brain-api:5000", api_key="k", model="qwen2.5:7b-instruct"
+    )
+    with patch("adapters.inference.brain_api_adapter.safe_http_request") as req:
+        res = MagicMock()
+        res.json.return_value = {"text": "ok"}
+        res.status_code = 200
+        req.return_value = res
+        adapter.generate("Hi", model="otaku-qwen3.8:27b")
+
+    assert req.call_args.kwargs["json"]["model"] == "qwen2.5:7b-instruct"
+
+
+def test_without_a_pin_the_caller_model_passes_through():
+    adapter = BrainAPIAdapter(api_url="http://brain-api:5000", api_key="k")
+    with patch("adapters.inference.brain_api_adapter.safe_http_request") as req:
+        res = MagicMock()
+        res.json.return_value = {"text": "ok"}
+        res.status_code = 200
+        req.return_value = res
+        adapter.generate("Hi", model="small:1.5b")
+
+    assert req.call_args.kwargs["json"]["model"] == "small:1.5b"
+
+
+def test_a_degraded_remote_engine_says_why_in_the_health_payload(brain_adapter):
+    """La branche « joignable mais dégradé » sortait l'adaptateur de la rotation
+    sans un `error` qui dise pourquoi : un tableau de bord n'y voyait qu'un
+    statut."""
+    with patch("adapters.inference.brain_api_adapter.httpx.get") as get:
+        res = MagicMock()
+        res.json.return_value = {"status": "degraded", "engine": "Ollama/Unified"}
+        res.status_code = 200
+        get.return_value = res
+        health = brain_adapter.health_check()
+
+    assert health["status"] == "degraded"
+    assert "degraded" in health.get("error", "")
+    assert "remote_status" not in health

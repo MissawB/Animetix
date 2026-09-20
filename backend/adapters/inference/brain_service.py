@@ -14,6 +14,7 @@ import base64
 import logging
 import os
 import sys
+import threading
 from typing import Optional
 
 from fastapi import Depends, FastAPI, HTTPException, Request, status
@@ -154,6 +155,9 @@ def _require_text_serving() -> None:
 # bakés dans l'image, donc la liste ne bouge pas de la vie du process.
 _engines: dict[str, UnifiedInferenceAdapter] = {model_name: brain_engine}
 _served_models_cache: Optional[set[str]] = None
+# Un moteur par tag : sans verrou, deux premières requêtes concurrentes sur le
+# même tag en construisaient deux (suivi de la revue de l'étage SLM).
+_engines_lock = threading.Lock()
 
 
 def _served_models() -> set[str]:
@@ -201,7 +205,11 @@ def engine_for(model: Optional[str]) -> UnifiedInferenceAdapter:
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail=f"Model '{model}' is not served by this brain.",
             )
-        _engines[model] = UnifiedInferenceAdapter(api_base=api_base, model_name=model)
+        with _engines_lock:
+            if model not in _engines:
+                _engines[model] = UnifiedInferenceAdapter(
+                    api_base=api_base, model_name=model
+                )
     return _engines[model]
 
 

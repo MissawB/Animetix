@@ -644,7 +644,29 @@ class GuardrailService:
             )
             return None
 
+    @staticmethod
+    def _uniform_verdict(verdict: Dict[str, Any]) -> Dict[str, Any]:
+        """Un verdict porte TOUJOURS `reason` et `reasoning`, même texte.
+
+        Les vues lisent `reason` (companion, media, vision, flux agentique) ;
+        le verdict du modèle ne portait que `reasoning`, donc un blocage du
+        modèle affichait le texte générique de la vue. Les chemins
+        déterministes, eux, ne portaient que `reason` (suivi de la revue de
+        l'étage SLM, 2026-09-20).
+        """
+        if not isinstance(verdict, dict):
+            return verdict
+        reason = verdict.get("reason")
+        reasoning = verdict.get("reasoning")
+        text = reason if reason else (reasoning or "")
+        verdict["reason"] = text
+        verdict["reasoning"] = text
+        return verdict
+
     def validate_input(self, text: str, allow_llm: bool = True) -> Dict[str, Any]:
+        return self._uniform_verdict(self._validate_input(text, allow_llm))
+
+    def _validate_input(self, text: str, allow_llm: bool = True) -> Dict[str, Any]:
         """Analyse proactive de la requête utilisateur (Pre-processing)."""
         logger.info(f"🛡️ [Guardrail] Validating input: {text[:50]}...")
 
@@ -782,6 +804,13 @@ class GuardrailService:
         return {"is_safe": True, "detected_categories": []}
 
     def validate_output(
+        self, response_text: str, context: Optional[str] = None, query: str = ""
+    ) -> Dict[str, Any]:
+        return self._uniform_verdict(
+            self._validate_output(response_text, context=context, query=query)
+        )
+
+    def _validate_output(
         self, response_text: str, context: Optional[str] = None, query: str = ""
     ) -> Dict[str, Any]:
         """Validation post-génération (Post-processing)."""
@@ -1028,7 +1057,19 @@ class GuardrailService:
                     "retrying on the main inference engine.",
                     moderation_error,
                 )
-                return self._moderate_once(self.inference_engine, prompt, system)
+                try:
+                    return self._moderate_once(self.inference_engine, prompt, system)
+                except Exception as fallback_error:
+                    # La première panne est souvent la vraie cause (tag non
+                    # baké → 400) : elle doit survivre dans l'exception, pas
+                    # seulement dans un avertissement de journal.
+                    raise ContentModerationError(
+                        "Guardrail verification failed on both engines — "
+                        f"moderation engine: {moderation_error}; "
+                        f"main engine: {fallback_error}"
+                    ) from fallback_error
+        except ContentModerationError:
+            raise
         except Exception as e:
             logger.exception(
                 "❌ Guardrail verification failed due to unexpected error."

@@ -21,6 +21,12 @@ LLM_OLLAMA_MODEL = os.getenv("LLM_MODEL_NAME", "qwen3.8:27b")
 # l'extraction du LLM (2026-08-26), le guardrail a déménagé avec le texte : ce
 # tag doit nommer un modèle que `deploy/Dockerfile.llm` registre, pas le brain
 # (qui n'embarque plus Ollama). Garde : tests/deploy/test_llm_model_tag_is_baked.py.
+# EN PROD (décision du 2026-09-20, mesurée) : `GUARDRAIL_MODEL_NAME=otaku-qwen3.8:27b`
+# sur le web, le brain et les jobs. Le 27B résident juge 4/4 entrées juste
+# (10-11 s) ; le 7B ne tient jamais entier à côté de lui (4 Go libres → moitié
+# CPU, 5-17 s, et le bail doit le décharger avant chaque retour du 27B) ; le
+# 1.5B bloque tout (« auteur de One Piece » bloqué). Le défaut ci-dessous ne
+# sert plus qu'au poste.
 GUARDRAIL_OLLAMA_MODEL = os.getenv("GUARDRAIL_MODEL_NAME", "qwen2.5:1.5b-instruct")
 LOCAL_TEXT_MODEL = os.getenv("LOCAL_MODEL_ID", "Qwen/Qwen3.5-9B")
 DRAFT_TEXT_MODEL = os.getenv("DRAFT_MODEL_ID", "Qwen/Qwen2.5-0.5B-Instruct")

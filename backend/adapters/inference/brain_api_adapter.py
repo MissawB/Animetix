@@ -286,7 +286,10 @@ class BrainAPIAdapter(
             **kwargs,
         }
 
-        if self.model and "model" not in payload:
+        # Le rôle épinglé gagne : un `model=` glissé par un appelant ne déroute
+        # pas la modération (7B) vers un autre tag. Sans épinglage, le choix de
+        # l'appelant passe.
+        if self.model:
             payload["model"] = self.model
 
         # _post journalise déjà "BrainAPI Generation failed" et relève tel
@@ -515,8 +518,13 @@ class BrainAPIAdapter(
                 "BrainAPI reachable but reports %s -- taking it out of rotation.",
                 remote,
             )
+            extra = {
+                k: v for k, v in probe.items() if k not in ("status", "remote_status")
+            }
             return self._health_status(
-                remote, **{k: v for k, v in probe.items() if k != "status"}
+                remote,
+                error=f"remote engine reports '{remote}' (service reachable)",
+                **extra,
             )
         return probe
 
