@@ -74,9 +74,7 @@ describe('AdminGoldDatasetPage', () => {
     getList.mockResolvedValue([]);
     renderPage();
     await waitFor(() => {
-      expect(
-        screen.getByText(/Aucune donnée Gold en attente de curation/i),
-      ).toBeInTheDocument();
+      expect(screen.getByText(/Aucune donnée Gold en attente de curation/i)).toBeInTheDocument();
     });
   });
 
@@ -112,9 +110,7 @@ describe('AdminGoldDatasetPage', () => {
     syncPositiveFeedback.mockResolvedValue({});
     renderPage();
 
-    await waitFor(() =>
-      expect(screen.getByText(/Sync Positive Feedback/i)).toBeInTheDocument(),
-    );
+    await waitFor(() => expect(screen.getByText(/Sync Positive Feedback/i)).toBeInTheDocument());
     fireEvent.click(screen.getByText(/Sync Positive Feedback/i));
     await waitFor(() => expect(syncPositiveFeedback).toHaveBeenCalled());
   });

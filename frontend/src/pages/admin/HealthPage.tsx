@@ -55,10 +55,10 @@ const HealthPage: React.FC = () => {
           <header className="mb-16 flex flex-col md:flex-row justify-between items-end gap-6">
             <div>
               <h1 className="text-6xl font-black italic manga-font tracking-tighter flex items-center gap-4 uppercase">
-                <Activity className="w-12 h-12 text-blue-500" /> System{' '}
-                <span className="text-blue-500">Core</span>
+                <Activity className="w-12 h-12 text-info-ink" /> System{' '}
+                <span className="text-info-ink">Core</span>
               </h1>
-              <p className="text-xl font-bold opacity-30 uppercase tracking-[0.3em] mt-2">
+              <p className="text-xl font-bold text-surface-muted uppercase tracking-[0.3em] mt-2">
                 {t('admin.health.subtitle', 'Monitoring en temps réel et pilotage des pipelines.')}
               </p>
             </div>
@@ -124,10 +124,10 @@ const HealthPage: React.FC = () => {
                 padding="lg"
                 className="border-surface-text/5 shadow-2xl rounded-[3rem] overflow-hidden"
               >
-                <h3 className="text-xs font-black uppercase tracking-widest flex items-center gap-2 opacity-40 mb-6">
-                  <Terminal className="w-4 h-4 text-blue-500" /> Output Stream (Pipeline)
+                <h3 className="text-xs font-black uppercase tracking-widest flex items-center gap-2 text-surface-muted mb-6">
+                  <Terminal className="w-4 h-4 text-info-ink" /> Output Stream (Pipeline)
                 </h3>
-                <div className="font-mono text-[10px] text-blue-500/60 space-y-2 max-h-48 overflow-y-auto custom-scrollbar italic leading-relaxed">
+                <div className="font-mono text-[10px] text-surface-muted space-y-2 max-h-48 overflow-y-auto custom-scrollbar italic leading-relaxed">
                   <p>[{new Date().toLocaleTimeString()}] CRON: scheduled_sync_neo4j ... OK</p>
                   <p>
                     [{new Date().toLocaleTimeString()}] worker_1: task_id=7782 started
@@ -148,8 +148,8 @@ const HealthPage: React.FC = () => {
                 padding="lg"
                 className="bg-surface-card border-none shadow-2xl rounded-[3rem] sticky top-32"
               >
-                <h3 className="text-xs font-black uppercase tracking-widest flex items-center gap-2 opacity-40 mb-8">
-                  <Play className="w-4 h-4 text-emerald-500" /> Pipeline Control
+                <h3 className="text-xs font-black uppercase tracking-widest flex items-center gap-2 text-surface-muted mb-8">
+                  <Play className="w-4 h-4 text-green-800 dark:text-green-400" /> Pipeline Control
                 </h3>
 
                 <div className="space-y-6">
@@ -184,7 +184,7 @@ const HealthPage: React.FC = () => {
                 </div>
 
                 <div className="mt-12 pt-8 border-t border-surface-text/5">
-                  <div className="flex items-center gap-3 text-emerald-500/40 text-[9px] font-black uppercase tracking-widest italic">
+                  <div className="flex items-center gap-3 text-surface-muted text-[9px] font-black uppercase tracking-widest italic">
                     <ShieldCheck size={14} />
                     <span>{t('admin.health.staff_only', 'Accès restreint au staff')}</span>
                   </div>
@@ -261,16 +261,16 @@ const ControlButton: React.FC<ControlButtonProps> = ({
     className="w-full text-left group p-4 rounded-2xl hover:bg-gray-50 dark:hover:bg-white/[0.03] transition-all border border-transparent hover:border-surface-text/5 dark:hover:border-surface-text/5 relative overflow-hidden"
   >
     <div className="flex justify-between items-center mb-1">
-      <span className="text-[11px] font-black uppercase tracking-widest text-surface-text group-hover:text-blue-500 transition-colors">
+      <span className="text-[11px] font-black uppercase tracking-widest text-surface-text group-hover:text-info-ink transition-colors">
         {label}
       </span>
       {loading ? (
-        <RefreshCw className="w-3 h-3 animate-spin text-blue-500" />
+        <RefreshCw className="w-3 h-3 animate-spin text-info-ink" />
       ) : (
-        <Icon className="w-3 h-3 opacity-20 group-hover:opacity-100 group-hover:text-blue-500 transition-all" />
+        <Icon className="w-3 h-3 opacity-20 group-hover:opacity-100 group-hover:text-info-ink transition-all" />
       )}
     </div>
-    <p className="text-[9px] font-bold opacity-30 uppercase tracking-wider">{desc}</p>
+    <p className="text-[9px] font-bold text-surface-muted uppercase tracking-wider">{desc}</p>
     {loading && (
       <div className="absolute bottom-0 left-0 h-0.5 bg-blue-500 animate-progress-indefinite w-full" />
     )}

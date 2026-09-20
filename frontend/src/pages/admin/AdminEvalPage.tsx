@@ -32,10 +32,10 @@ const AdminEvalPage: React.FC = () => {
     return (
       <div className="flex justify-center items-center py-20 px-6">
         <Card className="text-center border-red-500/50 max-w-md">
-          <h2 className="text-2xl font-black text-red-500 mb-4 italic uppercase">
+          <h2 className="text-2xl font-black text-accent-ink mb-4 italic uppercase">
             {t('common.error')}
           </h2>
-          <p className="opacity-60 font-bold mb-6">{t('admin.eval.error')}</p>
+          <p className="text-surface-muted font-bold mb-6">{t('admin.eval.error')}</p>
         </Card>
       </div>
     );
@@ -49,14 +49,14 @@ const AdminEvalPage: React.FC = () => {
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-16 text-surface-text">
             <div>
               <h1 className="text-5xl font-black italic manga-font tracking-tighter uppercase mb-2">
-                IA <span className="text-blue-500">QUALITY</span> CONTROL
+                IA <span className="text-info-ink">QUALITY</span> CONTROL
               </h1>
-              <p className="text-xs font-black opacity-30 uppercase tracking-[0.3em]">
+              <p className="text-xs font-black text-surface-muted uppercase tracking-[0.3em]">
                 {t('admin.eval.title')}
               </p>
             </div>
             <div className="bg-surface-card px-6 py-3 rounded-2xl border border-surface-text/5 shadow-xl">
-              <span className="text-[10px] font-black opacity-40 uppercase tracking-widest block mb-1">
+              <span className="text-[10px] font-black text-surface-muted uppercase tracking-widest block mb-1">
                 Total Evals
               </span>
               <span className="text-2xl font-black italic">{stats.total}</span>
@@ -115,7 +115,7 @@ const StatCard: React.FC<StatCardProps> = ({ title, value, icon, color }) => {
         >
           {icon}
         </div>
-        <div className="text-[10px] font-black opacity-20 uppercase tracking-widest group-hover:opacity-40 transition-opacity text-surface-text">
+        <div className="text-[10px] font-black uppercase tracking-widest text-surface-muted group-hover:text-surface-text transition-colors">
           {t('admin.eval.average_score', 'Score Moyen')}
         </div>
       </div>
@@ -124,7 +124,7 @@ const StatCard: React.FC<StatCardProps> = ({ title, value, icon, color }) => {
       </h3>
       <div className="flex items-baseline gap-2 text-surface-text">
         <span className="text-5xl font-black italic">{value.toFixed(3)}</span>
-        <span className="text-sm font-black opacity-30">/ 1.000</span>
+        <span className="text-sm font-black text-surface-muted">/ 1.000</span>
       </div>
       <div className="mt-6 w-full h-1 bg-gray-100 dark:bg-black/40 rounded-full overflow-hidden">
         <div

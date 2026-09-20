@@ -143,13 +143,13 @@ const MLOpsDashboard: React.FC = () => {
       <div className="max-w-7xl mx-auto px-6 py-16">
         <header className="mb-16 flex flex-col md:flex-row justify-between items-end gap-6">
           <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/20 text-[10px] font-black uppercase tracking-widest text-cyan-500 mb-4">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/20 text-[10px] font-black uppercase tracking-widest text-surface-text mb-4">
               <Terminal className="w-3 h-3" /> Command Center v4.0
             </div>
             <h1 className="text-7xl font-black italic manga-font tracking-tighter uppercase mb-2">
-              MLOPS <span className="text-cyan-500 text-glow">DASHBOARD</span>
+              MLOPS <span className="text-info-ink text-glow">DASHBOARD</span>
             </h1>
-            <p className="text-xl font-bold opacity-30 uppercase tracking-[0.3em] leading-relaxed">
+            <p className="text-xl font-bold text-surface-muted uppercase tracking-[0.3em] leading-relaxed">
               {t(
                 'admin.mlops.subtitle',
                 "Pilotage de l'infrastructure neuronale et alignement éthique.",
@@ -159,10 +159,12 @@ const MLOpsDashboard: React.FC = () => {
 
           <div className="flex gap-4">
             <div className="text-right">
-              <p className="text-[10px] font-black uppercase opacity-40 mb-1">Inference Cluster</p>
+              <p className="text-[10px] font-black uppercase text-surface-muted mb-1">
+                Inference Cluster
+              </p>
               <Badge
                 variant="success"
-                className="bg-emerald-500/10 text-emerald-500 border-emerald-500/20"
+                className="bg-emerald-500/10 text-green-800 dark:text-green-400 border-emerald-500/20"
               >
                 H100 x 8 ONLINE
               </Badge>
@@ -187,17 +189,17 @@ const MLOpsDashboard: React.FC = () => {
                     {m.status}
                   </Badge>
                 </div>
-                <h3 className="text-lg font-black italic manga-font uppercase mb-2 group-hover:text-cyan-400 transition-colors">
+                <h3 className="text-lg font-black italic manga-font uppercase mb-2 group-hover:text-info-ink transition-colors">
                   {t(m.titleKey, m.titleDefault)}
                 </h3>
-                <p className="text-[10px] font-bold opacity-40 uppercase leading-relaxed tracking-wider mb-6">
+                <p className="text-[10px] font-bold text-surface-muted uppercase leading-relaxed tracking-wider mb-6">
                   {t(m.descKey, m.descDefault)}
                 </p>
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-1 text-cyan-500 text-[10px] font-black uppercase tracking-widest opacity-0 group-hover:opacity-100 transition-opacity">
+                  <div className="flex items-center gap-1 text-info-ink text-[10px] font-black uppercase tracking-widest opacity-0 group-hover:opacity-100 transition-opacity">
                     {t('common.access', 'Accéder')} <ArrowRight className="w-3 h-3" />
                   </div>
-                  {m.count && <span className="text-xs font-black text-red-500">{m.count}</span>}
+                  {m.count && <span className="text-xs font-black text-accent-ink">{m.count}</span>}
                 </div>
               </Card>
             </Link>
@@ -212,45 +214,45 @@ const MLOpsDashboard: React.FC = () => {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           {/* Quick Metrics */}
           <Card padding="lg" className="lg:col-span-2 border-surface-text/10 shadow-2xl">
-            <h3 className="text-xs font-black uppercase opacity-40 mb-8 tracking-widest flex items-center gap-2">
-              <Activity className="w-4 h-4 text-cyan-400" />{' '}
+            <h3 className="text-xs font-black uppercase text-surface-muted mb-8 tracking-widest flex items-center gap-2">
+              <Activity className="w-4 h-4 text-info-ink" />{' '}
               {t('admin.mlops.inf_metrics_title', "Métriques d'Inférence (Global)")}
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
               <div className="space-y-2">
-                <p className="text-[10px] font-black uppercase opacity-30">
+                <p className="text-[10px] font-black uppercase text-surface-muted">
                   {t('admin.mlops.metric_latency', 'Latence Moyenne')}
                 </p>
                 <div className="flex items-end gap-2">
                   <span className="text-4xl font-black italic manga-font text-surface-text">
                     420
                   </span>
-                  <span className="text-xs font-black opacity-30 mb-1">ms</span>
+                  <span className="text-xs font-black text-surface-muted mb-1">ms</span>
                 </div>
                 <div className="w-full h-1 bg-surface-text/5 rounded-full overflow-hidden">
                   <div className="w-[40%] h-full bg-cyan-500" />
                 </div>
               </div>
               <div className="space-y-2">
-                <p className="text-[10px] font-black uppercase opacity-30">
+                <p className="text-[10px] font-black uppercase text-surface-muted">
                   {t('admin.mlops.metric_hallucination', 'Taux de Hallucination')}
                 </p>
                 <div className="flex items-end gap-2">
-                  <span className="text-4xl font-black italic manga-font text-emerald-400">
+                  <span className="text-4xl font-black italic manga-font text-green-800 dark:text-green-400">
                     0.8
                   </span>
-                  <span className="text-xs font-black opacity-30 mb-1">%</span>
+                  <span className="text-xs font-black text-surface-muted mb-1">%</span>
                 </div>
                 <div className="w-full h-1 bg-surface-text/5 rounded-full overflow-hidden">
                   <div className="w-[15%] h-full bg-emerald-500" />
                 </div>
               </div>
               <div className="space-y-2">
-                <p className="text-[10px] font-black uppercase opacity-30">
+                <p className="text-[10px] font-black uppercase text-surface-muted">
                   {t('admin.mlops.metric_calls', 'Appels / min')}
                 </p>
                 <div className="flex items-end gap-2">
-                  <span className="text-4xl font-black italic manga-font text-amber-400">
+                  <span className="text-4xl font-black italic manga-font text-warning-ink">
                     12.5k
                   </span>
                 </div>
@@ -271,7 +273,7 @@ const MLOpsDashboard: React.FC = () => {
               <h3 className="text-2xl font-black italic manga-font uppercase mb-4 leading-tight">
                 {t('admin.mlops.singularity_status', 'État de la Singularité')}
               </h3>
-              <p className="text-sm font-bold italic opacity-90 leading-relaxed uppercase">
+              <p className="text-sm font-bold italic text-surface-muted leading-relaxed uppercase">
                 {t(
                   'admin.mlops.singularity_desc',
                   'Les poids synaptiques globaux sont stables. Le cluster DPO a ingéré 4.2k corrections cette semaine, augmentant la précision sémantique de 12%.',
@@ -279,7 +281,7 @@ const MLOpsDashboard: React.FC = () => {
               </p>
             </div>
             <div className="mt-8 pt-8 border-t border-surface-text/20 flex justify-between items-center">
-              <span className="text-[10px] font-black uppercase tracking-widest opacity-60">
+              <span className="text-[10px] font-black uppercase tracking-widest text-surface-muted">
                 IA Trust Score
               </span>
               <span className="text-4xl font-black italic manga-font font-glow">98.4%</span>

@@ -62,7 +62,7 @@ const AdminGoldDatasetPage: React.FC = () => {
           <header className="mb-16 flex flex-col md:flex-row justify-between items-end gap-8">
             <div>
               <h1 className="text-6xl font-black italic manga-font tracking-tighter uppercase mb-2 text-surface-text">
-                GOLD <span className="text-amber-500 text-glow">DATASET</span>
+                GOLD <span className="text-warning-ink text-glow">DATASET</span>
               </h1>
               <p className="text-xl font-bold uppercase tracking-[0.3em] text-surface-text">
                 {t(
@@ -77,7 +77,7 @@ const AdminGoldDatasetPage: React.FC = () => {
                 onClick={() => syncMutation.mutate()}
                 disabled={syncMutation.isPending}
                 variant="outline"
-                className="border-amber-500/20 text-amber-500 hover:bg-amber-500/10 px-8 rounded-2xl font-black italic uppercase"
+                className="border-amber-500/20 text-warning-ink hover:bg-amber-500/10 px-8 rounded-2xl font-black italic uppercase"
               >
                 <RefreshCw
                   className={`w-4 h-4 mr-2 ${syncMutation.isPending ? 'animate-spin' : ''}`}
@@ -105,7 +105,7 @@ const AdminGoldDatasetPage: React.FC = () => {
                   <div className="p-8 grid grid-cols-1 lg:grid-cols-12 gap-8 text-surface-text">
                     {/* Metadata */}
                     <div className="lg:col-span-2 space-y-4">
-                      <div className="flex items-center gap-2 text-[10px] font-black opacity-30 uppercase tracking-widest">
+                      <div className="flex items-center gap-2 text-[10px] font-black text-surface-muted uppercase tracking-widest">
                         <Clock className="w-3 h-3" />{' '}
                         {new Date(entry.created_at).toLocaleDateString()}
                       </div>
@@ -115,23 +115,25 @@ const AdminGoldDatasetPage: React.FC = () => {
                           : t('admin.gold.status_pending', 'À CURER')}
                       </Badge>
                       <div className="pt-4 border-t border-surface-text/5">
-                        <p className="text-[8px] font-black uppercase opacity-20 mb-1">Entry ID</p>
-                        <code className="text-[10px] text-amber-500/50">#G-{entry.id}</code>
+                        <p className="text-[8px] font-black uppercase text-surface-muted mb-1">
+                          Entry ID
+                        </p>
+                        <code className="text-[10px] text-warning-ink/50">#G-{entry.id}</code>
                       </div>
                     </div>
 
                     {/* Content */}
                     <div className="lg:col-span-8 space-y-6">
                       <div>
-                        <h4 className="text-[10px] font-black uppercase text-blue-500 mb-2 tracking-widest flex items-center gap-2">
+                        <h4 className="text-[10px] font-black uppercase text-info-ink mb-2 tracking-widest flex items-center gap-2">
                           <ChevronRight className="w-3 h-3" /> Context / Input
                         </h4>
-                        <div className="p-4 bg-gray-50 dark:bg-black/20 rounded-xl border border-surface-text/5 text-xs font-medium opacity-80 leading-relaxed italic">
+                        <div className="p-4 bg-gray-50 dark:bg-black/20 rounded-xl border border-surface-text/5 text-xs font-medium text-surface-muted leading-relaxed italic">
                           {entry.context || entry.instruction}
                         </div>
                       </div>
                       <div>
-                        <h4 className="text-[10px] font-black uppercase text-emerald-500 mb-2 tracking-widest flex items-center gap-2">
+                        <h4 className="text-[10px] font-black uppercase text-green-800 dark:text-green-400 mb-2 tracking-widest flex items-center gap-2">
                           <Sparkles className="w-3 h-3" /> Ideal Response
                         </h4>
                         <div className="p-6 bg-emerald-500/5 rounded-2xl border border-emerald-500/10 text-sm font-bold leading-relaxed">
@@ -161,7 +163,7 @@ const AdminGoldDatasetPage: React.FC = () => {
                         disabled={deleteMutation.isPending}
                         variant="outline"
                         fullWidth
-                        className="border-red-500/20 text-red-500 hover:bg-red-500/10 rounded-xl py-4 text-[10px]"
+                        className="border-red-500/20 text-accent-ink hover:bg-red-500/10 rounded-xl py-4 text-[10px]"
                       >
                         <Trash2 className="w-4 h-4" /> {t('common.delete', 'SUPPRIMER')}
                       </Button>
@@ -181,7 +183,7 @@ const AdminGoldDatasetPage: React.FC = () => {
               <h4 className="text-3xl font-black italic manga-font uppercase mb-4 tracking-tighter">
                 Nexus Gold Pipeline v1.0
               </h4>
-              <p className="text-sm font-bold opacity-40 uppercase leading-relaxed max-w-3xl italic text-justify">
+              <p className="text-sm font-bold text-surface-muted uppercase leading-relaxed max-w-3xl italic text-justify">
                 {t(
                   'admin.gold.legend_desc',
                   "Les entrées validées ici sont injectées dans le pipeline de fine-tuning LoRA. L'IA apprend ainsi des interactions humaines parfaites, réduisant drastiquement les hallucinations sémantiques dans les prochains cycles d'inférence.",

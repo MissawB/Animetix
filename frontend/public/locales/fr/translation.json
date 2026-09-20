@@ -3046,6 +3046,7 @@
   "search.expert.idle_desc": "L'IA de 5ème génération attend vos instructions.",
   "search.expert.idle_title": "Nexus en veille",
   "search.expert.insufficient_bx": "Berrix insuffisants",
+  "admin.users.refresh": "Rafraîchir la liste",
   "search.expert.no_answer": "Le Nexus n’a pas répondu",
   "search.expert.no_answer_desc": "Réessaie dans une minute. Rien n’a été débité.",
   "search.expert.login_btn": "Se connecter",

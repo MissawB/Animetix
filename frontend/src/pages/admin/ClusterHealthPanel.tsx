@@ -37,19 +37,19 @@ const ClusterHealthPanel: React.FC = () => {
     return (
       <Card padding="lg" className="border-red-500/20">
         <div className="flex items-center gap-4">
-          <WifiOff className="w-8 h-8 text-red-400" />
+          <WifiOff className="w-8 h-8 text-accent-ink" />
           <div>
-            <h3 className="text-lg font-black italic manga-font uppercase text-red-400">
+            <h3 className="text-lg font-black italic manga-font uppercase text-accent-ink">
               Cluster Unreachable
             </h3>
-            <p className="text-[10px] font-bold uppercase opacity-40 mt-1">{error}</p>
+            <p className="text-[10px] font-bold uppercase text-surface-muted mt-1">{error}</p>
           </div>
           <button
             onClick={refresh}
             aria-label={t('admin.cluster.refresh', 'Rafraîchir')}
             className="ml-auto p-3 rounded-xl bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 transition-all"
           >
-            <RefreshCw className="w-4 h-4 text-red-400" />
+            <RefreshCw className="w-4 h-4 text-accent-ink" />
           </button>
         </div>
       </Card>
@@ -74,7 +74,7 @@ const ClusterHealthPanel: React.FC = () => {
             <h2 className="text-3xl font-black italic manga-font uppercase tracking-tight">
               Cluster <span className={gStatus.color}>Status</span>
             </h2>
-            <p className="text-[10px] font-bold uppercase opacity-30 tracking-widest mt-0.5">
+            <p className="text-[10px] font-bold uppercase text-surface-muted tracking-widest mt-0.5">
               {t(
                 'admin.cluster.status_summary',
                 '{{online}}/{{total}} systèmes opérationnels • {{percentage}}% disponibilité',
@@ -93,7 +93,7 @@ const ClusterHealthPanel: React.FC = () => {
 
         <div className="flex items-center gap-3">
           {lastRefresh && (
-            <span className="text-[9px] font-bold uppercase opacity-20 tracking-wider">
+            <span className="text-[9px] font-bold uppercase text-surface-muted tracking-wider">
               {t('admin.cluster.updated_at', 'MAJ')} {lastRefresh.toLocaleTimeString('fr-FR')}
             </span>
           )}
@@ -101,7 +101,7 @@ const ClusterHealthPanel: React.FC = () => {
             onClick={refresh}
             disabled={isRefreshing}
             aria-label={t('admin.cluster.refresh', 'Refresh')}
-            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-surface-text/5 hover:bg-surface-text/10 border border-surface-text/10 hover:border-surface-text/20 transition-all text-[10px] font-black uppercase tracking-widest disabled:opacity-30"
+            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-surface-text/5 hover:bg-surface-text/10 border border-surface-text/10 hover:border-surface-text/20 transition-all text-[10px] font-black uppercase tracking-widest disabled: text-surface-muted"
           >
             {isRefreshing ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -124,8 +124,8 @@ const ClusterHealthPanel: React.FC = () => {
       {gpuNode?.gpus && gpuNode.gpus.length > 0 && (
         <Card padding="lg" className="border-surface-text/5">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="text-xs font-black uppercase opacity-40 tracking-widest flex items-center gap-2">
-              <Cpu className="w-4 h-4 text-green-400" /> GPU Instance Detail
+            <h3 className="text-xs font-black uppercase text-surface-muted tracking-widest flex items-center gap-2">
+              <Cpu className="w-4 h-4 text-green-800 dark:text-green-400" /> GPU Instance Detail
             </h3>
             <div className="flex items-center gap-4 text-[9px] font-bold uppercase opacity-25 tracking-wider">
               <span className="flex items-center gap-1">

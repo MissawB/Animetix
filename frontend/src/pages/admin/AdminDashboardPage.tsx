@@ -26,7 +26,7 @@ const AdminDashboardPage: React.FC = () => {
       title: 'User Management',
       descKey: 'admin.dashboard.module_users_desc',
       descDefault: 'Gérer les comptes, les droits admin et les accès.',
-      icon: <Users className="w-8 h-8 text-blue-500" />,
+      icon: <Users className="w-8 h-8 text-info-ink" />,
       path: '/admin/users/',
       color: 'blue',
     },
@@ -34,7 +34,7 @@ const AdminDashboardPage: React.FC = () => {
       title: 'AI Quality Control',
       descKey: 'admin.dashboard.module_eval_desc',
       descDefault: "Surveiller la précision et les hallucinations de l'IA.",
-      icon: <Brain className="w-8 h-8 text-purple-500" />,
+      icon: <Brain className="w-8 h-8 text-info-ink" />,
       path: '/admin/eval/',
       color: 'purple',
     },
@@ -42,7 +42,7 @@ const AdminDashboardPage: React.FC = () => {
       title: 'System Health',
       descKey: 'admin.dashboard.module_health_desc',
       descDefault: 'État des services, latence et performances.',
-      icon: <Activity className="w-8 h-8 text-emerald-500" />,
+      icon: <Activity className="w-8 h-8 text-green-800 dark:text-green-400" />,
       path: '/admin/health/',
       color: 'emerald',
     },
@@ -50,7 +50,7 @@ const AdminDashboardPage: React.FC = () => {
       title: 'Data Curation',
       descKey: 'admin.dashboard.module_gold_desc',
       descDefault: 'Valider et corriger les données du graphe.',
-      icon: <Database className="w-8 h-8 text-cyan-500" />,
+      icon: <Database className="w-8 h-8 text-info-ink" />,
       path: '/admin/gold-dataset/',
       color: 'cyan',
     },
@@ -58,7 +58,7 @@ const AdminDashboardPage: React.FC = () => {
       title: 'TTC Monitoring',
       descKey: 'admin.dashboard.module_ttc_desc',
       descDefault: "Budget de tokens et efficacité de l'inférence.",
-      icon: <Clock className="w-8 h-8 text-orange-500" />,
+      icon: <Clock className="w-8 h-8 text-warning-ink" />,
       path: '/admin/ttc-monitoring/',
       color: 'orange',
     },
@@ -66,7 +66,7 @@ const AdminDashboardPage: React.FC = () => {
       title: 'MLOps Dashboard',
       descKey: 'admin.dashboard.module_mlops_desc',
       descDefault: "Supervision des pipelines d'entraînement et déploiement.",
-      icon: <Workflow className="w-8 h-8 text-indigo-500" />,
+      icon: <Workflow className="w-8 h-8 text-info-ink" />,
       path: '/admin/mlops/',
       color: 'indigo',
     },
@@ -74,7 +74,7 @@ const AdminDashboardPage: React.FC = () => {
       title: 'Observability Console',
       descKey: 'admin.dashboard.module_observability_desc',
       descDefault: "Analyser le drift d'archétype et ajuster les guardrails.",
-      icon: <Activity className="w-8 h-8 text-purple-500" />,
+      icon: <Activity className="w-8 h-8 text-info-ink" />,
       path: '/admin/observability/',
       color: 'purple',
     },
@@ -82,7 +82,7 @@ const AdminDashboardPage: React.FC = () => {
       title: 'DSPy Optimizer',
       descKey: 'admin.dashboard.module_dspy_desc',
       descDefault: 'Optimisation automatique des prompts via DSPy.',
-      icon: <Target className="w-8 h-8 text-red-500" />,
+      icon: <Target className="w-8 h-8 text-accent-ink" />,
       path: '/admin/dspy/',
       color: 'red',
     },
@@ -90,7 +90,7 @@ const AdminDashboardPage: React.FC = () => {
       title: 'Graph Debugger',
       descKey: 'admin.dashboard.module_graph_debugger_desc',
       descDefault: 'Inspection visuelle et débogage du graphe Neo4j.',
-      icon: <Network className="w-8 h-8 text-emerald-400" />,
+      icon: <Network className="w-8 h-8 text-green-800 dark:text-green-400" />,
       path: '/admin/graph-debugger/',
       color: 'emerald',
     },
@@ -98,7 +98,7 @@ const AdminDashboardPage: React.FC = () => {
       title: 'Admin Curation',
       descKey: 'admin.dashboard.module_curation_desc',
       descDefault: 'Interface avancée de validation humaine (RLHF).',
-      icon: <ListChecks className="w-8 h-8 text-amber-500" />,
+      icon: <ListChecks className="w-8 h-8 text-warning-ink" />,
       path: '/admin/curation/',
       color: 'amber',
     },
@@ -106,7 +106,7 @@ const AdminDashboardPage: React.FC = () => {
       title: 'Financial Dashboard',
       descKey: 'admin.dashboard.module_financials_desc',
       descDefault: 'Calculer les coûts IA et égaliser avec les pubs/dons.',
-      icon: <Coins className="w-8 h-8 text-yellow-500" />,
+      icon: <Coins className="w-8 h-8 text-warning-ink" />,
       path: '/admin/financials/',
       color: 'yellow',
     },
@@ -114,7 +114,7 @@ const AdminDashboardPage: React.FC = () => {
       title: t('admin.dashboard.module_economics_title', 'Economic Audit'),
       descKey: 'admin.dashboard.module_economics_desc',
       descDefault: "Analyse de la masse monétaire et de l'inflation des Berrix.",
-      icon: <TrendingUp className="w-8 h-8 text-emerald-500" />,
+      icon: <TrendingUp className="w-8 h-8 text-green-800 dark:text-green-400" />,
       path: '/admin/economics/',
       color: 'emerald',
     },
@@ -125,12 +125,12 @@ const AdminDashboardPage: React.FC = () => {
       <div className="min-h-[calc(100vh-64px)] bg-surface-bg transition-colors duration-500 bg-manga-overlay">
         <div className="max-w-7xl mx-auto px-6 py-16">
           <div className="mb-16">
-            <div className="flex items-center gap-3 text-blue-600 dark:text-blue-400 font-black uppercase tracking-widest text-xs mb-4">
+            <div className="flex items-center gap-3 text-info-ink font-black uppercase tracking-widest text-xs mb-4">
               <Shield size={20} />{' '}
               {t('admin.dashboard.secure_access', 'Accès Administrateur Sécurisé')}
             </div>
             <h1 className="text-6xl font-black italic manga-font tracking-tighter uppercase text-surface-text leading-none">
-              COMMAND <span className="text-blue-600 dark:text-blue-400">CENTER</span>
+              COMMAND <span className="text-info-ink">CENTER</span>
             </h1>
             <p className="text-surface-muted font-bold uppercase tracking-widest mt-4">
               {t(
@@ -155,7 +155,7 @@ const AdminDashboardPage: React.FC = () => {
                     {module.icon}
                   </div>
 
-                  <h3 className="text-2xl font-black italic manga-font uppercase mb-3 text-surface-text group-hover:text-blue-600 transition-colors">
+                  <h3 className="text-2xl font-black italic manga-font uppercase mb-3 text-surface-text group-hover:text-info-ink transition-colors">
                     {module.title}
                   </h3>
 
@@ -163,7 +163,7 @@ const AdminDashboardPage: React.FC = () => {
                     {t(module.descKey, module.descDefault)}
                   </p>
 
-                  <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-blue-600 dark:text-blue-400 opacity-0 group-hover:opacity-100 transition-opacity">
+                  <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-info-ink opacity-0 group-hover:opacity-100 transition-opacity">
                     {t('admin.dashboard.access_module', 'Accéder au module')}{' '}
                     <ArrowRight size={12} />
                   </div>
@@ -175,7 +175,7 @@ const AdminDashboardPage: React.FC = () => {
           <div className="mt-16 pt-12 border-t border-gray-100 dark:border-surface-text/5 text-center">
             <p className="text-[10px] font-black uppercase tracking-[0.4em] text-surface-muted">
               Animetix Admin Engine v2.4.0 • Node Status:{' '}
-              <span className="text-green-700 dark:text-green-400">Optimal</span>
+              <span className="text-green-800 dark:text-green-400">Optimal</span>
             </p>
           </div>
         </div>

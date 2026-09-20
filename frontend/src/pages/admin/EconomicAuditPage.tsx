@@ -52,13 +52,13 @@ const EconomicAuditPage: React.FC = () => {
           {/* Header */}
           <header className="mb-20 relative">
             <div className="absolute -top-24 -left-24 w-96 h-96 bg-amber-500/10 blur-[120px] rounded-full -z-10" />
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/20 text-[10px] font-black uppercase tracking-widest text-amber-600 dark:text-amber-500 mb-6">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/20 text-[10px] font-black uppercase tracking-widest text-warning-ink mb-6">
               <Coins className="w-3 h-3" /> Macro-Economic Supervision Hub
             </div>
             <h1 className="text-7xl font-black italic manga-font tracking-tighter uppercase mb-4 leading-none">
-              BERRIX <span className="text-amber-500 text-glow">ECONOMY</span>
+              BERRIX <span className="text-warning-ink text-glow">ECONOMY</span>
             </h1>
-            <p className="text-xl font-bold opacity-30 uppercase tracking-[0.3em] max-w-2xl leading-relaxed">
+            <p className="text-xl font-bold text-surface-muted uppercase tracking-[0.3em] max-w-2xl leading-relaxed">
               {t(
                 'admin.economics.subtitle',
                 "Surveillance de la masse monétaire, de l'inflation et de la vélocité des jetons.",
@@ -68,7 +68,7 @@ const EconomicAuditPage: React.FC = () => {
 
           {isLoading ? (
             <div className="py-32 text-center">
-              <RefreshCw className="w-12 h-12 animate-spin mx-auto opacity-20 text-amber-500" />
+              <RefreshCw className="w-12 h-12 animate-spin mx-auto opacity-20 text-warning-ink" />
             </div>
           ) : data ? (
             <div className="space-y-12">
@@ -113,11 +113,11 @@ const EconomicAuditPage: React.FC = () => {
                     className="bg-surface-card dark:bg-navy-950/40 border-none shadow-2xl rounded-[3rem] relative overflow-hidden group"
                   >
                     <div className="absolute top-0 right-0 p-12 opacity-5 pointer-events-none group-hover:opacity-10 transition-opacity">
-                      <BarChart3 className="w-48 h-48 text-amber-500" />
+                      <BarChart3 className="w-48 h-48 text-warning-ink" />
                     </div>
 
-                    <h3 className="text-xs font-black uppercase tracking-widest flex items-center gap-2 opacity-40 mb-10">
-                      <TrendingUp className="w-4 h-4 text-amber-500" />{' '}
+                    <h3 className="text-xs font-black uppercase tracking-widest flex items-center gap-2 text-surface-muted mb-10">
+                      <TrendingUp className="w-4 h-4 text-warning-ink" />{' '}
                       {t(
                         'admin.economics.historical_flux_repartition',
                         'Répartition des Flux Historiques',
@@ -128,7 +128,7 @@ const EconomicAuditPage: React.FC = () => {
                       {Object.entries(data.repartition).map(([type, amount]) => (
                         <div key={type} className="group/item">
                           <div className="flex justify-between items-end mb-2">
-                            <span className="text-[10px] font-black uppercase tracking-widest opacity-40">
+                            <span className="text-[10px] font-black uppercase tracking-widest text-surface-muted">
                               {type.replace('_', ' ')}
                             </span>
                             <span
@@ -158,11 +158,11 @@ const EconomicAuditPage: React.FC = () => {
                     className="text-surface-text border-none shadow-2xl rounded-[3rem] flex flex-col justify-between min-h-[250px]"
                   >
                     <div>
-                      <ShieldCheck className="w-12 h-12 mb-8 opacity-40" />
+                      <ShieldCheck className="w-12 h-12 mb-8 text-surface-muted" />
                       <h3 className="text-3xl font-black italic manga-font uppercase mb-4 leading-tight">
                         Berrix Policy Engine
                       </h3>
-                      <p className="text-sm font-bold italic opacity-90 leading-relaxed uppercase">
+                      <p className="text-sm font-bold italic text-surface-muted leading-relaxed uppercase">
                         {t(
                           'admin.economics.policy_engine_desc',
                           "Le taux d'inflation actuel ({{inflation}}) indique un écosystème {{status}}. {{detail}}",
@@ -183,7 +183,7 @@ const EconomicAuditPage: React.FC = () => {
                         )}
                       </p>
                     </div>
-                    <div className="mt-8 flex justify-between items-center text-[10px] font-black uppercase tracking-widest opacity-60">
+                    <div className="mt-8 flex justify-between items-center text-[10px] font-black uppercase tracking-widest text-surface-muted">
                       <span>Protocol Standard v2.1</span>
                       <span>Verified on-chain (Simulated)</span>
                     </div>
@@ -196,21 +196,21 @@ const EconomicAuditPage: React.FC = () => {
                     padding="lg"
                     className="bg-surface-card dark:bg-navy-950 border-none shadow-2xl rounded-[3rem] h-full"
                   >
-                    <h3 className="text-xs font-black uppercase tracking-widest flex items-center gap-2 opacity-40 mb-10">
-                      <Zap className="w-4 h-4 text-amber-500" />{' '}
+                    <h3 className="text-xs font-black uppercase tracking-widest flex items-center gap-2 text-surface-muted mb-10">
+                      <Zap className="w-4 h-4 text-warning-ink" />{' '}
                       {t('admin.economics.flux_24h_live', 'Flux 24h (Live)')}
                     </h3>
 
                     <div className="space-y-12">
                       <div className="flex items-center gap-8">
                         <div className="w-16 h-16 rounded-3xl bg-emerald-500/10 flex items-center justify-center shrink-0">
-                          <ArrowUpRight className="w-8 h-8 text-emerald-500" />
+                          <ArrowUpRight className="w-8 h-8 text-green-800 dark:text-green-400" />
                         </div>
                         <div>
-                          <p className="text-[10px] font-black uppercase opacity-30 tracking-widest mb-1">
+                          <p className="text-[10px] font-black uppercase text-surface-muted tracking-widest mb-1">
                             Berrix Minted
                           </p>
-                          <p className="text-4xl font-black italic manga-font text-emerald-500">
+                          <p className="text-4xl font-black italic manga-font text-green-800 dark:text-green-400">
                             +{data.flux_24h.minted.toLocaleString()}
                           </p>
                         </div>
@@ -218,13 +218,13 @@ const EconomicAuditPage: React.FC = () => {
 
                       <div className="flex items-center gap-8">
                         <div className="w-16 h-16 rounded-3xl bg-red-500/10 flex items-center justify-center shrink-0">
-                          <ArrowDownRight className="w-8 h-8 text-red-500" />
+                          <ArrowDownRight className="w-8 h-8 text-accent-ink" />
                         </div>
                         <div>
-                          <p className="text-[10px] font-black uppercase opacity-30 tracking-widest mb-1">
+                          <p className="text-[10px] font-black uppercase text-surface-muted tracking-widest mb-1">
                             Berrix Burned
                           </p>
-                          <p className="text-4xl font-black italic manga-font text-red-500">
+                          <p className="text-4xl font-black italic manga-font text-accent-ink">
                             -{data.flux_24h.burned.toLocaleString()}
                           </p>
                         </div>
@@ -233,12 +233,12 @@ const EconomicAuditPage: React.FC = () => {
                       <div className="pt-12 border-t border-surface-text/5">
                         <div className="p-8 bg-gray-50 dark:bg-white/[0.03] rounded-[2.5rem] border border-surface-text/5">
                           <div className="flex justify-between items-center mb-4">
-                            <span className="text-[10px] font-black uppercase tracking-widest opacity-30">
+                            <span className="text-[10px] font-black uppercase tracking-widest text-surface-muted">
                               {t('admin.economics.wealth_ceiling', 'Plafond de Richesse')}
                             </span>
                             <Badge
                               variant="neutral"
-                              className="bg-amber-500/10 text-amber-600 dark:text-amber-500 border-none text-[8px] font-black italic"
+                              className="bg-amber-500/10 text-warning-ink border-none text-[8px] font-black italic"
                             >
                               TOP_WHALE
                             </Badge>
@@ -246,7 +246,7 @@ const EconomicAuditPage: React.FC = () => {
                           <p className="text-2xl font-black italic manga-font">
                             {data.max_balance.toLocaleString()} Bx
                           </p>
-                          <p className="text-[8px] font-bold opacity-30 uppercase mt-2">
+                          <p className="text-[8px] font-bold text-surface-muted uppercase mt-2">
                             {t(
                               'admin.economics.largest_wallet',
                               "Plus gros portefeuille de l'écosystème",
@@ -262,13 +262,13 @@ const EconomicAuditPage: React.FC = () => {
               {/* Warning Footer */}
               <div className="mt-20 p-12 bg-black text-surface-text rounded-[4rem] border border-surface-text/5 flex flex-col md:flex-row items-center gap-12 text-center md:text-left">
                 <div className="w-20 h-20 rounded-full bg-amber-500/10 flex items-center justify-center shrink-0">
-                  <Info className="w-10 h-10 text-amber-500" />
+                  <Info className="w-10 h-10 text-warning-ink" />
                 </div>
                 <div className="flex-grow">
                   <h4 className="text-xl font-black italic manga-font uppercase mb-2">
                     {t('admin.economics.intrinsic_value_note', 'Note sur la Valeur Intrinsèque')}
                   </h4>
-                  <p className="text-[10px] font-bold opacity-40 uppercase leading-relaxed max-w-3xl">
+                  <p className="text-[10px] font-bold text-surface-muted uppercase leading-relaxed max-w-3xl">
                     {t(
                       'admin.economics.intrinsic_value_desc',
                       "Le Berrix (Bx) est un jeton utilitaire de plateforme sans valeur monétaire externe. Les flux macro-économiques sont ajustés via les algorithmes de la Power Station pour garantir l'accès gratuit aux services IA via le visionnage publicitaire.",
@@ -284,7 +284,7 @@ const EconomicAuditPage: React.FC = () => {
               </div>
             </div>
           ) : (
-            <div className="py-32 text-center opacity-20">
+            <div className="py-32 text-center text-surface-muted">
               {t('admin.economics.load_error', 'Erreur de chargement des données.')}
             </div>
           )}
@@ -316,11 +316,15 @@ const EconomicMetricCard: React.FC<EconomicMetricCardProps> = ({
     <div className={`absolute -right-2 -bottom-2 opacity-5 ${color}`}>
       <Icon size={64} />
     </div>
-    <p className="text-[8px] font-black uppercase opacity-30 tracking-[0.2em] mb-2">{label}</p>
+    <p className="text-[8px] font-black uppercase text-surface-muted tracking-[0.2em] mb-2">
+      {label}
+    </p>
     <p className={`text-3xl font-black italic manga-font mb-4 ${color}`}>{value}</p>
     <div className="flex items-center gap-2">
       <div className={`w-1 h-1 rounded-full bg-current ${color}`} />
-      <span className="text-[9px] font-bold opacity-40 uppercase tracking-wider">{desc}</span>
+      <span className="text-[9px] font-bold text-surface-muted uppercase tracking-wider">
+        {desc}
+      </span>
     </div>
   </Card>
 );

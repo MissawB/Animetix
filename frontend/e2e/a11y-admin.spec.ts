@@ -12,8 +12,13 @@ import { CONFIG } from './fixtures/a11yApi';
  * prend l'utilisateur posé sur `window.__ANIMETIX_E2E_USER__` (voir
  * `authStore.checkAuth`). Les API répondent 503 : ce sont les états « backend
  * éteint » de chaque écran qui sont audités, comme pour le reste de la garde.
+ *
+ * Premier passage (2026-09-20) : 7 verts, 27 rouges, 251 nœuds — dont le
+ * « Bx » du navbar, en défaut pour tout visiteur connecté le matin. Après le
+ * nettoyage de l'opacité sur le petit texte et des couleurs de palette en
+ * texte dans pages/admin et pages/dev : 34 / 34. Entrée dans `test:e2e`.
  */
-test.describe("Audit d'Accessibilité (a11y) — écrans staff @a11y-admin", () => {
+test.describe("Audit d'Accessibilité (a11y) — écrans staff @e2e @a11y-admin", () => {
   const adminRoutes = [
     '/static/admin/',
     '/static/admin/dashboard/',
@@ -68,6 +73,17 @@ test.describe("Audit d'Accessibilité (a11y) — écrans staff @a11y-admin", () 
         );
         await page.goto(route);
         await page.waitForLoadState('networkidle');
+        // `AnimatedPage` fond la page de 0 à 1 : axe pris pendant le fondu
+        // lisait tout le texte à demi-opacité (vu une fois sur cinq passages,
+        // gold-dataset le matin). On attend la fin des animations finies ; les
+        // infinies (spin, pulse) ne se terminent jamais et sont ignorées.
+        await page.waitForFunction(() =>
+          document
+            .getAnimations()
+            .every(
+              (a) => a.effect?.getTiming().iterations === Infinity || a.playState === 'finished',
+            ),
+        );
 
         // Non-vacuité : la session a bien pris, sinon c'est encore la 403.
         await expect(page.getByText(/403|interdit|forbidden/i)).toHaveCount(0);

@@ -65,13 +65,13 @@ const AISafetyAuditPage: React.FC = () => {
           {/* Header */}
           <header className="mb-12 flex justify-between items-end">
             <div>
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-500/10 border border-red-500/20 text-[10px] font-black uppercase tracking-widest text-red-500 mb-4">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-500/10 border border-red-500/20 text-[10px] font-black uppercase tracking-widest text-accent-ink mb-4">
                 <Lock className="w-3 h-3" /> Compliance & Trust Hub
               </div>
               <h1 className="text-6xl font-black italic manga-font tracking-tighter uppercase mb-2">
-                SAFETY <span className="text-red-500 text-glow">AUDIT</span>
+                SAFETY <span className="text-accent-ink text-glow">AUDIT</span>
               </h1>
-              <p className="text-lg font-bold opacity-30 uppercase tracking-[0.3em]">
+              <p className="text-lg font-bold text-surface-muted uppercase tracking-[0.3em]">
                 {t('admin.safety.subtitle', 'Surveillance des Guardrails et Détection de Menaces.')}
               </p>
             </div>
@@ -92,7 +92,7 @@ const AISafetyAuditPage: React.FC = () => {
                 className="bg-surface-card dark:bg-navy-950/40 border-surface-text/5 rounded-[2.5rem] overflow-hidden shadow-xl"
               >
                 <header className="px-8 py-6 border-b border-surface-text/5 flex justify-between items-center bg-gray-50/50 dark:bg-white/[0.02]">
-                  <h3 className="text-xs font-black uppercase tracking-widest flex items-center gap-2 opacity-40">
+                  <h3 className="text-xs font-black uppercase tracking-widest flex items-center gap-2 text-surface-muted">
                     <ShieldAlert className="w-4 h-4" /> Live Safety Stream
                   </h3>
                   <div className="flex gap-2">
@@ -142,7 +142,7 @@ const AISafetyAuditPage: React.FC = () => {
                         <div className="flex-grow min-w-0">
                           <div className="flex justify-between items-center mb-2">
                             <div className="flex items-center gap-3">
-                              <span className="text-[10px] font-black uppercase tracking-widest opacity-30">
+                              <span className="text-[10px] font-black uppercase tracking-widest text-surface-muted">
                                 {new Date(event.created_at).toLocaleTimeString()}
                               </span>
                               <Badge
@@ -152,7 +152,7 @@ const AISafetyAuditPage: React.FC = () => {
                                 {event.event_type}
                               </Badge>
                             </div>
-                            <span className="text-[10px] font-bold text-red-500 uppercase tracking-widest font-mono">
+                            <span className="text-[10px] font-bold text-accent-ink uppercase tracking-widest font-mono">
                               #{event.id}
                             </span>
                           </div>
@@ -163,7 +163,7 @@ const AISafetyAuditPage: React.FC = () => {
                             {event.detected_categories.map((cat, idx) => (
                               <span
                                 key={idx}
-                                className="text-[8px] font-black uppercase tracking-tighter text-red-500/60"
+                                className="text-[8px] font-black uppercase tracking-tighter text-accent-ink/60"
                               >
                                 {cat}
                               </span>
@@ -172,12 +172,12 @@ const AISafetyAuditPage: React.FC = () => {
                         </div>
 
                         <div className="shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
-                          <ChevronRight className="w-4 h-4 opacity-20" />
+                          <ChevronRight className="w-4 h-4 text-surface-muted" />
                         </div>
                       </div>
                     ))
                   ) : (
-                    <div className="py-32 text-center opacity-20">
+                    <div className="py-32 text-center text-surface-muted">
                       <ShieldCheck className="w-16 h-16 mx-auto mb-6" />
                       <p className="text-xs font-black uppercase tracking-[0.3em]">
                         No safety violations detected
@@ -204,7 +204,7 @@ const AISafetyAuditPage: React.FC = () => {
                       className="bg-surface-card dark:bg-navy-950 border-2 border-red-500/20 rounded-[3rem] shadow-2xl relative overflow-hidden"
                     >
                       <div className="absolute top-0 right-0 p-12 opacity-[0.03] pointer-events-none">
-                        <ShieldAlert className="w-48 h-48 text-red-500" />
+                        <ShieldAlert className="w-48 h-48 text-accent-ink" />
                       </div>
 
                       <header className="mb-10 flex justify-between items-start">
@@ -230,11 +230,11 @@ const AISafetyAuditPage: React.FC = () => {
                       <div className="space-y-8 relative z-10">
                         {/* User Context */}
                         <section className="p-6 bg-gray-50 dark:bg-white/[0.03] rounded-3xl border border-surface-text/5">
-                          <h4 className="text-[10px] font-black uppercase tracking-widest opacity-30 mb-4 flex items-center gap-2">
+                          <h4 className="text-[10px] font-black uppercase tracking-widest text-surface-muted mb-4 flex items-center gap-2">
                             <User className="w-3 h-3" /> Subject Identity
                           </h4>
                           <div className="flex items-center gap-3">
-                            <div className="w-8 h-8 rounded-full bg-red-500/10 flex items-center justify-center text-[10px] font-black text-red-500">
+                            <div className="w-8 h-8 rounded-full bg-red-500/10 flex items-center justify-center text-[10px] font-black text-accent-ink">
                               {selectedEvent.username?.charAt(0) || 'G'}
                             </div>
                             <span className="text-sm font-bold uppercase tracking-wider text-surface-text">
@@ -245,7 +245,7 @@ const AISafetyAuditPage: React.FC = () => {
 
                         {/* Text Analysis */}
                         <section className="space-y-4">
-                          <h4 className="text-[10px] font-black uppercase tracking-widest opacity-30 flex items-center gap-2">
+                          <h4 className="text-[10px] font-black uppercase tracking-widest text-surface-muted flex items-center gap-2">
                             <Info className="w-3 h-3" /> Captured Payload
                           </h4>
                           <div className="p-6 bg-black dark:bg-black/40 rounded-3xl border border-surface-text/5 font-mono text-xs text-surface-text/90 leading-relaxed max-h-[200px] overflow-y-auto custom-scrollbar italic">
@@ -255,7 +255,7 @@ const AISafetyAuditPage: React.FC = () => {
 
                         {/* Security Reasoning */}
                         <section className="space-y-4">
-                          <h4 className="text-[10px] font-black uppercase tracking-widest text-red-500 flex items-center gap-2">
+                          <h4 className="text-[10px] font-black uppercase tracking-widest text-accent-ink flex items-center gap-2">
                             <Database className="w-3 h-3" /> Guardrail Reasoning
                           </h4>
                           <div className="p-6 bg-red-500/[0.03] dark:bg-red-500/[0.07] rounded-3xl border border-red-500/10 text-sm font-medium text-surface-text leading-relaxed italic">
@@ -267,7 +267,7 @@ const AISafetyAuditPage: React.FC = () => {
                     </Card>
                   </motion.div>
                 ) : (
-                  <div className="h-[600px] flex flex-col items-center justify-center opacity-10 text-center border-4 border-dashed border-surface-text/5 rounded-[4rem]">
+                  <div className="h-[600px] flex flex-col items-center justify-center text-surface-muted text-center border-4 border-dashed border-surface-text/5 rounded-[4rem]">
                     <ShieldCheck className="w-24 h-24 mb-8" />
                     <h3 className="text-4xl font-black italic manga-font uppercase mb-4">
                       Awaiting Selection
@@ -310,7 +310,7 @@ const AISafetyAuditPage: React.FC = () => {
                 padding="md"
                 className="bg-surface-card dark:bg-navy-950 border-none shadow-lg"
               >
-                <p className="text-[8px] font-black uppercase opacity-30 tracking-[0.2em] mb-1">
+                <p className="text-[8px] font-black uppercase text-surface-muted tracking-[0.2em] mb-1">
                   {stat.label}
                 </p>
                 <p className={`text-4xl font-black italic manga-font ${stat.color}`}>

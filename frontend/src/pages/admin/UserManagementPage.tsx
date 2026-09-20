@@ -57,9 +57,9 @@ const UserManagementPage: React.FC = () => {
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-16">
             <div>
               <h1 className="text-5xl font-black italic manga-font tracking-tighter uppercase mb-2">
-                USER <span className="text-blue-500">MANAGEMENT</span>
+                USER <span className="text-info-ink">MANAGEMENT</span>
               </h1>
-              <p className="text-xs font-black opacity-30 uppercase tracking-[0.3em]">
+              <p className="text-xs font-black text-surface-muted uppercase tracking-[0.3em]">
                 {t('admin.users.subtitle', 'Contrôle des accès et permissions du système')}
               </p>
             </div>
@@ -76,8 +76,16 @@ const UserManagementPage: React.FC = () => {
                   className="bg-surface-card dark:bg-black/20 border border-gray-100 dark:border-surface-text/10 rounded-xl pl-12 pr-6 py-3 text-sm outline-none focus:ring-2 focus:ring-blue-500/20 w-64 transition-all"
                 />
               </div>
-              <Button variant="outline" onClick={() => refetch()} className="p-3">
-                <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
+              <Button
+                variant="outline"
+                onClick={() => refetch()}
+                className="p-3"
+                aria-label={t('admin.users.refresh', 'Rafraîchir la liste')}
+              >
+                <RefreshCw
+                  className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`}
+                  aria-hidden="true"
+                />
               </Button>
             </div>
           </div>
@@ -103,7 +111,7 @@ const UserManagementPage: React.FC = () => {
                     <tr>
                       <td
                         colSpan={5}
-                        className="px-8 py-20 text-center font-black italic opacity-20 uppercase tracking-[0.5em]"
+                        className="px-8 py-20 text-center font-black italic text-surface-muted uppercase tracking-[0.5em]"
                       >
                         {t('admin.users.loading_archives', 'Chargement des archives...')}
                       </td>
@@ -112,7 +120,7 @@ const UserManagementPage: React.FC = () => {
                     <tr>
                       <td
                         colSpan={5}
-                        className="px-8 py-20 text-center font-black italic opacity-20 uppercase tracking-[0.5em]"
+                        className="px-8 py-20 text-center font-black italic text-surface-muted uppercase tracking-[0.5em]"
                       >
                         {t('admin.users.no_users_found', 'Aucun utilisateur trouvé')}
                       </td>
@@ -146,21 +154,21 @@ const UserManagementPage: React.FC = () => {
                             {user.is_staff && (
                               <Badge
                                 variant="primary"
-                                className="bg-blue-600/20 text-blue-500 border-blue-500/30"
+                                className="bg-blue-600/20 text-info-ink border-blue-500/30"
                               >
                                 <Shield className="w-3 h-3" /> Admin
                               </Badge>
                             )}
                             <Badge
                               variant="neutral"
-                              className="bg-yellow-400/20 text-yellow-600 dark:text-yellow-400 border-yellow-400/30"
+                              className="bg-yellow-400/20 text-warning-ink border-yellow-400/30"
                             >
                               <Star className="w-3 h-3 fill-current" /> {user.tier.toUpperCase()}
                             </Badge>
                             {!user.is_active && (
                               <Badge
                                 variant="danger"
-                                className="bg-red-500/20 text-red-500 border-red-500/30"
+                                className="bg-red-500/20 text-accent-ink border-red-500/30"
                               >
                                 {t('admin.users.banned', 'Banni')}
                               </Badge>
@@ -238,7 +246,7 @@ const UserManagementPage: React.FC = () => {
                 <div className="w-2 h-2 rounded-full bg-yellow-400"></div>{' '}
                 {t('admin.users.legend_premium', 'Utilisateur Premium')}
               </div>
-              <div className="flex items-center gap-2 text-red-500">
+              <div className="flex items-center gap-2 text-accent-ink">
                 <div className="w-2 h-2 rounded-full bg-red-500"></div>{' '}
                 {t('admin.users.legend_deactivated', 'Compte Désactivé')}
               </div>

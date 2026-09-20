@@ -44,7 +44,7 @@ export const NodeCard: React.FC<{ node: ClusterNode }> = ({ node }) => {
       <h3 className="text-lg font-black italic manga-font uppercase mb-1 relative z-10">
         {node.name}
       </h3>
-      <p className="text-[10px] font-bold uppercase opacity-30 tracking-wider mb-6 relative z-10">
+      <p className="text-[10px] font-bold uppercase text-surface-muted tracking-wider mb-6 relative z-10">
         {node.type === 'gpu'
           ? 'Compute Cluster'
           : node.type === 'inference'
@@ -55,8 +55,8 @@ export const NodeCard: React.FC<{ node: ClusterNode }> = ({ node }) => {
       {/* Latency */}
       {node.latency_ms !== null && (
         <div className="flex items-center gap-2 mb-4 relative z-10">
-          <Clock className="w-3 h-3 opacity-30" />
-          <span className="text-[10px] font-bold uppercase opacity-40">
+          <Clock className="w-3 h-3 text-surface-muted" />
+          <span className="text-[10px] font-bold uppercase text-surface-muted">
             {t('admin.cluster.latency', 'Latence')}
           </span>
           <span
@@ -79,7 +79,7 @@ export const NodeCard: React.FC<{ node: ClusterNode }> = ({ node }) => {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <p className="text-[9px] font-black uppercase opacity-25 mb-1">GPUs</p>
-              <p className="text-2xl font-black italic manga-font text-green-400">
+              <p className="text-2xl font-black italic manga-font text-green-800 dark:text-green-400">
                 {node.details.gpu_count}
               </p>
             </div>
@@ -87,7 +87,7 @@ export const NodeCard: React.FC<{ node: ClusterNode }> = ({ node }) => {
               <p className="text-[9px] font-black uppercase opacity-25 mb-1">VRAM Total</p>
               <p className="text-2xl font-black italic manga-font">
                 {node.details.total_vram_gb}
-                <span className="text-xs opacity-40">GB</span>
+                <span className="text-xs text-surface-muted">GB</span>
               </p>
             </div>
           </div>
@@ -112,7 +112,7 @@ export const NodeCard: React.FC<{ node: ClusterNode }> = ({ node }) => {
               <p className="text-[9px] font-black uppercase opacity-25 mb-1">
                 {t('admin.cluster.util_avg', 'Util. Moy.')}
               </p>
-              <p className="text-lg font-black text-cyan-400">
+              <p className="text-lg font-black text-info-ink">
                 {node.details.avg_utilization_pct}%
               </p>
             </div>
@@ -132,7 +132,7 @@ export const NodeCard: React.FC<{ node: ClusterNode }> = ({ node }) => {
         <div className="space-y-3 relative z-10">
           <div>
             <p className="text-[9px] font-black uppercase opacity-25 mb-1">Engine</p>
-            <p className="text-sm font-black text-cyan-400">{node.details.engine}</p>
+            <p className="text-sm font-black text-info-ink">{node.details.engine}</p>
           </div>
           {node.details.loaded_models && node.details.loaded_models.length > 0 && (
             <div>
@@ -143,13 +143,13 @@ export const NodeCard: React.FC<{ node: ClusterNode }> = ({ node }) => {
                 {node.details.loaded_models.slice(0, 6).map((m: string, i: number) => (
                   <span
                     key={i}
-                    className="px-2 py-0.5 rounded-md bg-cyan-500/10 border border-cyan-500/20 text-[9px] font-bold text-cyan-400 uppercase"
+                    className="px-2 py-0.5 rounded-md bg-cyan-500/10 border border-cyan-500/20 text-[9px] font-bold text-info-ink uppercase"
                   >
                     {m}
                   </span>
                 ))}
                 {node.details.loaded_models.length > 6 && (
-                  <span className="px-2 py-0.5 text-[9px] font-bold opacity-30">
+                  <span className="px-2 py-0.5 text-[9px] font-bold text-surface-muted">
                     +{node.details.loaded_models.length - 6}
                   </span>
                 )}
@@ -158,8 +158,8 @@ export const NodeCard: React.FC<{ node: ClusterNode }> = ({ node }) => {
           )}
           {node.details.error && (
             <div className="flex items-center gap-2 p-2 rounded-lg bg-red-500/10 border border-red-500/20">
-              <AlertTriangle className="w-3 h-3 text-red-400 shrink-0" />
-              <span className="text-[9px] font-bold text-red-400 uppercase break-all">
+              <AlertTriangle className="w-3 h-3 text-accent-ink shrink-0" />
+              <span className="text-[9px] font-bold text-accent-ink uppercase break-all">
                 {node.details.error}
               </span>
             </div>
@@ -172,13 +172,13 @@ export const NodeCard: React.FC<{ node: ClusterNode }> = ({ node }) => {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <p className="text-[9px] font-black uppercase opacity-25 mb-1">Nœuds</p>
-              <p className="text-2xl font-black italic manga-font text-purple-400">
+              <p className="text-2xl font-black italic manga-font text-info-ink">
                 {(node.details.node_count || 0).toLocaleString('fr-FR')}
               </p>
             </div>
             <div>
               <p className="text-[9px] font-black uppercase opacity-25 mb-1">Relations</p>
-              <p className="text-2xl font-black italic manga-font text-purple-300">
+              <p className="text-2xl font-black italic manga-font text-info-ink">
                 {(node.details.relationship_count || 0).toLocaleString('fr-FR')}
               </p>
             </div>
@@ -190,8 +190,8 @@ export const NodeCard: React.FC<{ node: ClusterNode }> = ({ node }) => {
           </div>
           {node.details.error && (
             <div className="flex items-center gap-2 p-2 rounded-lg bg-red-500/10 border border-red-500/20">
-              <AlertTriangle className="w-3 h-3 text-red-400 shrink-0" />
-              <span className="text-[9px] font-bold text-red-400 uppercase break-all">
+              <AlertTriangle className="w-3 h-3 text-accent-ink shrink-0" />
+              <span className="text-[9px] font-bold text-accent-ink uppercase break-all">
                 {node.details.error}
               </span>
             </div>
@@ -206,7 +206,7 @@ export const NodeCard: React.FC<{ node: ClusterNode }> = ({ node }) => {
               <p className="text-[9px] font-black uppercase opacity-25 mb-1">
                 {t('admin.cluster.queue_length', "File d'attente")}
               </p>
-              <p className="text-2xl font-black italic manga-font text-pink-400">
+              <p className="text-2xl font-black italic manga-font text-accent-ink">
                 {node.details.queue_length || 0}
               </p>
             </div>

@@ -47,7 +47,7 @@ const MLOpsConsolePage: React.FC = () => {
           {/* DPO Feedback Loop */}
           <Card padding="lg" className="border-surface-text/10 rounded-xl shadow-2xl">
             <h2 className="text-xl font-bold mb-4 flex items-center gap-2">
-              <List className="w-5 h-5 text-purple-400" /> DPO Feedback Loop
+              <List className="w-5 h-5 text-info-ink" /> DPO Feedback Loop
             </h2>
             <p>
               {t('common.status', 'Statut')}:{' '}
@@ -100,7 +100,7 @@ const MLOpsConsolePage: React.FC = () => {
           {/* Adapters Management */}
           <Card padding="lg" className="border-surface-text/10 rounded-xl shadow-2xl">
             <h2 className="text-xl font-bold mb-4 flex items-center gap-2">
-              <List className="w-5 h-5 text-blue-400" />{' '}
+              <List className="w-5 h-5 text-info-ink" />{' '}
               {t('dev.mlops.adapters_mgmt', 'Gestion des Adaptateurs')}
             </h2>
             {Object.entries(
@@ -109,7 +109,10 @@ const MLOpsConsolePage: React.FC = () => {
               <div key={type} className="mb-4">
                 <h3 className="text-lg font-semibold capitalize">{type} Adapters:</h3>
                 <p>
-                  Active: <span className="font-bold text-green-400">{adapterInfo.active}</span>
+                  Active:{' '}
+                  <span className="font-bold text-green-800 dark:text-green-400">
+                    {adapterInfo.active}
+                  </span>
                 </p>
                 <p>Available: {adapterInfo.available?.join(', ') || 'N/A'}</p>
               </div>
@@ -120,7 +123,7 @@ const MLOpsConsolePage: React.FC = () => {
         {/* Placeholder for Logs */}
         <Card padding="lg" className="border-surface-text/10 rounded-xl shadow-2xl mt-8">
           <h2 className="text-xl font-bold mb-4 flex items-center gap-2">
-            <List className="w-5 h-5 text-yellow-400" />{' '}
+            <List className="w-5 h-5 text-warning-ink" />{' '}
             {t('dev.mlops.training_logs', 'Logs de Training')}
           </h2>
           <div className="h-64 bg-black p-4 rounded-md overflow-auto text-sm font-mono text-surface-muted">

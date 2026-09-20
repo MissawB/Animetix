@@ -58,19 +58,19 @@ const TTCMonitoringPage: React.FC = () => {
             {t('admin.common.back_admin', 'Retour Administration')}
           </Link>
           <h1 className="text-4xl font-black italic manga-font uppercase mb-12 text-surface-text">
-            DYNAMIC <span className="text-blue-500">BUDGET</span> TTC
+            DYNAMIC <span className="text-info-ink">BUDGET</span> TTC
           </h1>
 
           {/* KPI Cards */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-12 text-surface-text">
             <Card padding="lg" className="bg-surface-card border-none shadow-xl">
-              <p className="text-[10px] font-black uppercase opacity-40 mb-2">
+              <p className="text-[10px] font-black uppercase text-surface-muted mb-2">
                 {t('admin.ttc.budget_allocated', 'Budget Alloué (24h)')}
               </p>
               <p className="text-4xl font-black italic">{summary.total_allocated}</p>
             </Card>
             <Card padding="lg" className="bg-surface-card border-none shadow-xl">
-              <p className="text-[10px] font-black uppercase opacity-40 mb-2">
+              <p className="text-[10px] font-black uppercase text-surface-muted mb-2">
                 {t('admin.ttc.actual_consumed', 'Consommation Réelle')}
               </p>
               <p className="text-4xl font-black italic">{summary.total_consumed}</p>
@@ -106,18 +106,18 @@ const TTCMonitoringPage: React.FC = () => {
                         key={log.id}
                         className="hover:bg-gray-50/50 dark:hover:bg-surface-text/5 transition-colors"
                       >
-                        <td className="p-6 font-mono text-[10px] font-black uppercase text-blue-500">
+                        <td className="p-6 font-mono text-[10px] font-black uppercase text-info-ink">
                           {log.engine}
                         </td>
                         <td className="p-6 font-black italic">{log.allocated}</td>
                         <td className="p-6 font-black italic">{log.consumed}</td>
                         <td className="p-6 text-right">
                           {overBudget ? (
-                            <span className="inline-flex items-center gap-2 bg-red-500/10 text-red-500 px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-widest border border-red-500/20">
+                            <span className="inline-flex items-center gap-2 bg-red-500/10 text-accent-ink px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-widest border border-red-500/20">
                               <AlertTriangle className="w-3 h-3" /> Over Budget
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-2 bg-emerald-500/10 text-emerald-500 px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-widest border border-emerald-500/20">
+                            <span className="inline-flex items-center gap-2 bg-emerald-500/10 text-green-800 dark:text-green-400 px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-widest border border-emerald-500/20">
                               <CheckCircle className="w-3 h-3" /> Optimal
                             </span>
                           )}

@@ -44,7 +44,7 @@ const FinancialDashboardPage: React.FC = () => {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center min-h-[500px] bg-surface-card">
-        <RefreshCw className="w-8 h-8 text-blue-500 animate-spin" />
+        <RefreshCw className="w-8 h-8 text-info-ink animate-spin" />
       </div>
     );
   }
@@ -52,8 +52,8 @@ const FinancialDashboardPage: React.FC = () => {
   if (error || !data) {
     return (
       <div className="max-w-4xl mx-auto p-8 mt-12 bg-red-500/10 border border-red-500/30 rounded-2xl text-center">
-        <AlertTriangle className="w-12 h-12 text-red-500 mx-auto mb-4" />
-        <h3 className="text-xl font-bold text-red-500">
+        <AlertTriangle className="w-12 h-12 text-accent-ink mx-auto mb-4" />
+        <h3 className="text-xl font-bold text-accent-ink">
           {t(
             'admin.financials.fetch_error',
             'Erreur lors de la récupération des données financières',
@@ -62,7 +62,7 @@ const FinancialDashboardPage: React.FC = () => {
         <p className="text-surface-muted mt-2">{error?.message}</p>
         <button
           onClick={() => refetch()}
-          className="mt-6 px-4 py-2 bg-red-500 text-white rounded-xl font-bold text-xs uppercase"
+          className="mt-6 px-4 py-2 bg-shu text-on-accent rounded-xl font-bold text-xs uppercase"
         >
           {t('common.retry', 'Réessayer')}
         </button>
@@ -91,11 +91,11 @@ const FinancialDashboardPage: React.FC = () => {
         <div className="max-w-7xl mx-auto px-6 py-12">
           {/* Header */}
           <div className="mb-12">
-            <div className="flex items-center gap-3 text-blue-500 font-black uppercase tracking-widest text-xs mb-3">
+            <div className="flex items-center gap-3 text-info-ink font-black uppercase tracking-widest text-xs mb-3">
               <Shield size={16} /> {t('admin.financials.header_tag', 'Dashboard Financier Admin')}
             </div>
             <h1 className="text-5xl font-black italic manga-font tracking-tighter uppercase text-surface-text leading-none">
-              EQUILIBRE <span className="text-blue-500">FINANCIER</span>
+              EQUILIBRE <span className="text-info-ink">FINANCIER</span>
             </h1>
             <p className="text-surface-muted font-bold uppercase tracking-widest mt-2 text-xs">
               {t(
@@ -113,11 +113,11 @@ const FinancialDashboardPage: React.FC = () => {
                   <p className="text-[10px] font-black uppercase tracking-wider text-surface-muted mb-1">
                     {t('admin.financials.total_ai_cost', 'Coût Total IA')}
                   </p>
-                  <h3 className="text-3xl font-black text-red-500">
+                  <h3 className="text-3xl font-black text-accent-ink">
                     ${data.total_ai_cost.toFixed(2)}
                   </h3>
                 </div>
-                <Coins className="text-red-500 w-5 h-5" />
+                <Coins className="text-accent-ink w-5 h-5" />
               </div>
               <p className="text-[10px] text-surface-muted mt-3 font-mono">
                 {t('admin.financials.cumulative_consumption', 'Consommation cumulée des API')}
@@ -130,9 +130,11 @@ const FinancialDashboardPage: React.FC = () => {
                   <p className="text-[10px] font-black uppercase tracking-wider text-surface-muted mb-1">
                     {t('admin.financials.simulated_ad_revenue', 'Revenus Pubs (Simulés)')}
                   </p>
-                  <h3 className="text-3xl font-black text-green-500">${simAdRevenue.toFixed(2)}</h3>
+                  <h3 className="text-3xl font-black text-green-800 dark:text-green-400">
+                    ${simAdRevenue.toFixed(2)}
+                  </h3>
                 </div>
-                <TrendingUp className="text-green-500 w-5 h-5" />
+                <TrendingUp className="text-green-800 dark:text-green-400 w-5 h-5" />
               </div>
               <p className="text-[10px] text-surface-muted mt-3 font-mono">
                 {t('admin.financials.ad_stats_summary', '{{videos}} videos • {{clicks}} clics', {
@@ -177,7 +179,7 @@ const FinancialDashboardPage: React.FC = () => {
             <div className="lg:col-span-2 space-y-6">
               <Card padding="lg" className="bg-surface-card">
                 <h3 className="text-xl font-black italic uppercase text-surface-text mb-6 flex items-center gap-2">
-                  <BarChart2 className="w-5 h-5 text-blue-500" />{' '}
+                  <BarChart2 className="w-5 h-5 text-info-ink" />{' '}
                   {t(
                     'admin.financials.interactive_equalizer_title',
                     "CONSOLE D'ÉGALISATION INTERACTIVE",
@@ -191,7 +193,7 @@ const FinancialDashboardPage: React.FC = () => {
                       <span>
                         {t('admin.financials.video_cpm_label', 'CPM Vidéo (pour 1000 vues)')}
                       </span>
-                      <span className="text-blue-500 font-mono">${videoCpm.toFixed(2)}</span>
+                      <span className="text-info-ink font-mono">${videoCpm.toFixed(2)}</span>
                     </div>
                     <input
                       type="range"
@@ -211,7 +213,7 @@ const FinancialDashboardPage: React.FC = () => {
                       <span>
                         {t('admin.financials.banner_cpm_label', 'CPM Bannière (pour 1000 vues)')}
                       </span>
-                      <span className="text-blue-500 font-mono">${bannerCpm.toFixed(2)}</span>
+                      <span className="text-info-ink font-mono">${bannerCpm.toFixed(2)}</span>
                     </div>
                     <input
                       type="range"
@@ -229,7 +231,7 @@ const FinancialDashboardPage: React.FC = () => {
                   <div>
                     <div className="flex justify-between text-xs font-bold uppercase tracking-wider text-surface-muted mb-2">
                       <span>{t('admin.financials.cpc_label', 'CPC (Revenu par clic pub)')}</span>
-                      <span className="text-blue-500 font-mono">${cpc.toFixed(2)}</span>
+                      <span className="text-info-ink font-mono">${cpc.toFixed(2)}</span>
                     </div>
                     <input
                       type="range"
@@ -252,7 +254,7 @@ const FinancialDashboardPage: React.FC = () => {
                 padding="lg"
                 className="bg-surface-card text-surface-text border border-blue-500/20"
               >
-                <h3 className="text-md font-black italic uppercase text-yellow-500 mb-4 flex items-center gap-1.5">
+                <h3 className="text-md font-black italic uppercase text-warning-ink mb-4 flex items-center gap-1.5">
                   <AlertTriangle className="w-4 h-4" />{' '}
                   {t('admin.financials.breakeven_title', 'SEUIL DE RENTABILITÉ')}
                 </h3>
@@ -271,7 +273,7 @@ const FinancialDashboardPage: React.FC = () => {
                         <span className="text-surface-muted">
                           {t('admin.financials.video_views_needed', 'Vues Vidéo Recom. :')}
                         </span>
-                        <span className="text-yellow-400 font-bold">
+                        <span className="text-warning-ink font-bold">
                           {neededVideoImpressions.toLocaleString()}
                         </span>
                       </div>
@@ -279,14 +281,14 @@ const FinancialDashboardPage: React.FC = () => {
                         <span className="text-surface-muted">
                           {t('admin.financials.ad_clicks_needed', 'OU Clics Pubs :')}
                         </span>
-                        <span className="text-yellow-400 font-bold">
+                        <span className="text-warning-ink font-bold">
                           {neededClicks.toLocaleString()}
                         </span>
                       </div>
                     </div>
                   </div>
                 ) : (
-                  <div className="bg-green-500/10 border border-green-500/30 p-4 rounded-xl text-green-400 text-xs leading-relaxed font-mono font-bold">
+                  <div className="bg-green-500/10 border border-green-500/30 p-4 rounded-xl text-green-800 dark:text-green-400 text-xs leading-relaxed font-mono font-bold">
                     {t(
                       'admin.financials.profit_message',
                       "Félicitations ! Les paramètres actuels permettent de dégager un bénéfice de {{profit}}. Aucun trafic publicitaire supplémentaire n'est nécessaire pour combler les coûts.",
@@ -297,7 +299,7 @@ const FinancialDashboardPage: React.FC = () => {
               </Card>
 
               <Card padding="lg" className="bg-surface-card">
-                <h3 className="text-md font-black italic uppercase text-blue-500 mb-4 flex items-center gap-1.5">
+                <h3 className="text-md font-black italic uppercase text-info-ink mb-4 flex items-center gap-1.5">
                   <HelpCircle className="w-4 h-4" />{' '}
                   {t('admin.financials.recommendation_title', 'RECOMMANDATION GLOBALE')}
                 </h3>

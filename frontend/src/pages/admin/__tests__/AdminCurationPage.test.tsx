@@ -18,13 +18,11 @@ describe('AdminCurationPage', () => {
         <MemoryRouter>
           <AdminCurationPage />
         </MemoryRouter>
-      </QueryClientProvider>
+      </QueryClientProvider>,
     );
     // Target the page heading specifically: /CURATION/i also matches raw i18n
     // keys elsewhere (the test i18n mock returns keys verbatim).
-    expect(
-      screen.getByRole('heading', { name: /CURATION CENTER/i }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /CURATION CENTER/i })).toBeInTheDocument();
   });
 
   it('renders the tab buttons', () => {
@@ -33,7 +31,7 @@ describe('AdminCurationPage', () => {
         <MemoryRouter>
           <AdminCurationPage />
         </MemoryRouter>
-      </QueryClientProvider>
+      </QueryClientProvider>,
     );
     expect(screen.getByText(/DPO Feedback/i)).toBeInTheDocument();
     expect(screen.getByText(/Graph Healer/i)).toBeInTheDocument();

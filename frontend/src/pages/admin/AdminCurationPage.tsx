@@ -57,7 +57,7 @@ const AdminCurationPage: React.FC = () => {
           <div className="flex flex-col md:flex-row items-center justify-between mb-12 gap-8">
             <div>
               <h1 className="text-6xl font-black italic manga-font tracking-tighter uppercase mb-2 text-surface-text">
-                CURATION <span className="text-red-500 text-glow">CENTER</span>
+                CURATION <span className="text-accent-ink text-glow">CENTER</span>
               </h1>
               <p className="text-xs font-black uppercase tracking-[0.3em] text-surface-text">
                 {t(
@@ -70,7 +70,7 @@ const AdminCurationPage: React.FC = () => {
             <div className="flex bg-black/5 dark:bg-surface-text/5 p-1 rounded-3xl border border-surface-text/5 shadow-inner">
               <button
                 onClick={() => setActiveTab('dpo')}
-                className={`px-8 py-3 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all ${activeTab === 'dpo' ? 'bg-red-500 text-white shadow-lg' : 'text-surface-muted hover:text-black dark:hover:text-surface-text'}`}
+                className={`px-8 py-3 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all ${activeTab === 'dpo' ? 'bg-shu text-on-accent shadow-lg' : 'text-surface-muted hover:text-black dark:hover:text-surface-text'}`}
               >
                 DPO Feedback ({feedbacks.length})
               </button>
@@ -109,7 +109,7 @@ const AdminCurationPage: React.FC = () => {
                       <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 text-surface-text">
                         <div className="space-y-6">
                           <div>
-                            <h4 className="text-[10px] font-black uppercase opacity-30 mb-3 flex items-center gap-2">
+                            <h4 className="text-[10px] font-black uppercase text-surface-muted mb-3 flex items-center gap-2">
                               <Info className="w-3 h-3" />{' '}
                               {t('admin.curation.user_context', 'Contexte Utilisateur')}
                             </h4>
@@ -118,10 +118,10 @@ const AdminCurationPage: React.FC = () => {
                             </div>
                           </div>
                           <div>
-                            <h4 className="text-[10px] font-black uppercase text-red-500/50 mb-3">
+                            <h4 className="text-[10px] font-black uppercase text-accent-ink/50 mb-3">
                               {t('admin.curation.rejected_response', 'Réponse Rejetée')}
                             </h4>
-                            <div className="bg-red-500/5 p-5 rounded-2xl text-xs font-bold border border-red-500/10 text-red-600 dark:text-red-400">
+                            <div className="bg-red-500/5 p-5 rounded-2xl text-xs font-bold border border-red-500/10 text-accent-ink">
                               {fb.output_text}
                             </div>
                           </div>
@@ -133,7 +133,7 @@ const AdminCurationPage: React.FC = () => {
                               onSubmit={handleSubmit((d) => onDPOSubmit(d, fb.id))}
                               className="space-y-4"
                             >
-                              <h4 className="text-[10px] font-black uppercase text-green-500/50">
+                              <h4 className="text-[10px] font-black uppercase text-green-800 dark:text-green-400/50">
                                 {t('admin.curation.ideal_response', 'Réponse Idéale (Chosen)')}
                               </h4>
                               <textarea
@@ -164,7 +164,7 @@ const AdminCurationPage: React.FC = () => {
                             </form>
                           ) : (
                             <div className="text-center py-8 space-y-6">
-                              <div className="w-16 h-16 bg-red-500/10 text-red-500 rounded-full flex items-center justify-center mx-auto shadow-inner">
+                              <div className="w-16 h-16 bg-red-500/10 text-accent-ink rounded-full flex items-center justify-center mx-auto shadow-inner">
                                 <ShieldAlert className="w-8 h-8" />
                               </div>
                               <Button variant="primary" onClick={() => setEditingDPOId(fb.id)}>
@@ -179,7 +179,7 @@ const AdminCurationPage: React.FC = () => {
                   ))}
 
                   {feedbacks.length === 0 && (
-                    <div className="text-center py-24 opacity-20 uppercase font-black tracking-widest animate-pulse italic text-surface-text">
+                    <div className="text-center py-24 uppercase font-black tracking-widest animate-pulse italic text-surface-muted">
                       <Check className="w-20 h-20 mx-auto mb-4" />
                       {t(
                         'admin.curation.dpo_clean',
@@ -288,7 +288,7 @@ const AdminCurationPage: React.FC = () => {
 
                           <div className="p-8 space-y-8 text-surface-text">
                             <section>
-                              <h4 className="text-[10px] font-black uppercase tracking-widest text-cyan-500 mb-4 flex items-center gap-2">
+                              <h4 className="text-[10px] font-black uppercase tracking-widest text-info-ink mb-4 flex items-center gap-2">
                                 <AlertCircle size={14} />{' '}
                                 {t(
                                   'admin.curation.contradiction_report',
@@ -302,18 +302,18 @@ const AdminCurationPage: React.FC = () => {
 
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                               <section>
-                                <h4 className="text-[10px] font-black uppercase tracking-widest opacity-30 mb-4 flex items-center gap-2">
+                                <h4 className="text-[10px] font-black uppercase tracking-widest text-surface-muted mb-4 flex items-center gap-2">
                                   <Database size={14} /> PostgreSQL Source
                                 </h4>
-                                <pre className="bg-gray-50 dark:bg-black/60 p-5 rounded-2xl text-[10px] font-mono opacity-60 overflow-x-auto max-h-60 border border-surface-text/5">
+                                <pre className="bg-gray-50 dark:bg-black/60 p-5 rounded-2xl text-[10px] font-mono text-surface-muted overflow-x-auto max-h-60 border border-surface-text/5">
                                   {JSON.stringify(selectedTicket.source_pg, null, 2)}
                                 </pre>
                               </section>
                               <section>
-                                <h4 className="text-[10px] font-black uppercase tracking-widest opacity-30 mb-4 flex items-center gap-2">
+                                <h4 className="text-[10px] font-black uppercase tracking-widest text-surface-muted mb-4 flex items-center gap-2">
                                   <Network size={14} /> Neo4j Source
                                 </h4>
-                                <pre className="bg-gray-50 dark:bg-black/60 p-5 rounded-2xl text-[10px] font-mono opacity-60 overflow-x-auto max-h-60 border border-surface-text/5">
+                                <pre className="bg-gray-50 dark:bg-black/60 p-5 rounded-2xl text-[10px] font-mono text-surface-muted overflow-x-auto max-h-60 border border-surface-text/5">
                                   {JSON.stringify(selectedTicket.source_neo4j, null, 2)}
                                 </pre>
                               </section>
@@ -322,7 +322,7 @@ const AdminCurationPage: React.FC = () => {
                         </motion.div>
                       ) : (
                         <div className="h-full min-h-[500px] border-4 border-dashed border-surface-text/5 rounded-[4rem] flex flex-col items-center justify-center text-center p-12">
-                          <div className="w-24 h-24 bg-cyan-500/10 text-cyan-500 rounded-full flex items-center justify-center mb-8 shadow-inner">
+                          <div className="w-24 h-24 bg-cyan-500/10 text-info-ink rounded-full flex items-center justify-center mb-8 shadow-inner">
                             <Database size={40} />
                           </div>
                           <h3 className="text-2xl font-black italic uppercase text-surface-muted">
@@ -353,7 +353,7 @@ const AdminCurationPage: React.FC = () => {
                 <h4 className="text-2xl font-black italic manga-font uppercase tracking-tighter">
                   Curation System v4.2
                 </h4>
-                <p className="text-[10px] font-bold opacity-30 uppercase tracking-[0.3em]">
+                <p className="text-[10px] font-bold text-surface-muted uppercase tracking-[0.3em]">
                   {t('admin.curation.supervision_module', 'Module de Supervision Cognitive')}
                 </p>
               </div>
@@ -361,18 +361,18 @@ const AdminCurationPage: React.FC = () => {
 
             <div className="flex gap-12">
               <div className="text-center">
-                <p className="text-[10px] font-black uppercase opacity-30 mb-2">
+                <p className="text-[10px] font-black uppercase text-surface-muted mb-2">
                   {t('admin.curation.graph_health', 'Santé du Graphe')}
                 </p>
-                <p className="text-4xl font-black italic manga-font text-cyan-500">
+                <p className="text-4xl font-black italic manga-font text-info-ink">
                   {graphStats?.health_score || 0}%
                 </p>
               </div>
               <div className="text-center">
-                <p className="text-[10px] font-black uppercase opacity-30 mb-2">
+                <p className="text-[10px] font-black uppercase text-surface-muted mb-2">
                   {t('admin.curation.dpo_alignment', 'Alignement DPO')}
                 </p>
-                <p className="text-4xl font-black italic manga-font text-red-500">
+                <p className="text-4xl font-black italic manga-font text-accent-ink">
                   {feedbacks.length === 0 ? 'STABLE' : 'DRIFT'}
                 </p>
               </div>

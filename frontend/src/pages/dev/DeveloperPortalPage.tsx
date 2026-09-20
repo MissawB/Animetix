@@ -64,7 +64,7 @@ const DeveloperPortalPage: React.FC = () => {
 
   if (isLoading)
     return (
-      <div className="min-h-screen bg-surface-bg flex items-center justify-center text-blue-500 font-black animate-pulse">
+      <div className="min-h-screen bg-surface-bg flex items-center justify-center text-info-ink font-black animate-pulse">
         {t('dev.portal.loading', 'ACCÈS AU TERMINAL DÉVELOPPEUR...')}
       </div>
     );
@@ -77,11 +77,11 @@ const DeveloperPortalPage: React.FC = () => {
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-blue-900/10 via-transparent to-transparent" />
           <div className="max-w-7xl mx-auto px-6 relative z-10 flex flex-col md:flex-row md:items-end justify-between gap-8">
             <div className="text-left">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-blue-500/10 border border-blue-500/20 text-blue-400 text-[9px] font-black uppercase tracking-widest mb-6">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-blue-500/10 border border-blue-500/20 text-info-ink text-[9px] font-black uppercase tracking-widest mb-6">
                 <Terminal className="w-3 h-3" /> Animetix Developer Portal v1.2
               </div>
               <h1 className="text-7xl font-black italic manga-font tracking-tighter uppercase leading-none mb-4">
-                BUILD THE <span className="text-blue-500">FUTURE</span>
+                BUILD THE <span className="text-info-ink">FUTURE</span>
               </h1>
               <p className="text-surface-muted font-bold uppercase tracking-widest text-xs italic">
                 {t(
@@ -105,7 +105,7 @@ const DeveloperPortalPage: React.FC = () => {
                 variant="neutral"
                 className="bg-surface-text/5 border-surface-text/10 px-4 py-2 uppercase text-[10px] font-black italic"
               >
-                Status: <span className="text-emerald-500">ONLINE</span>
+                Status: <span className="text-green-800 dark:text-green-400">ONLINE</span>
               </Badge>
             </div>
           </div>
@@ -117,18 +117,18 @@ const DeveloperPortalPage: React.FC = () => {
             <div className="lg:col-span-8 space-y-16">
               {/* API Key Management */}
               <section>
-                <h3 className="text-xs font-black uppercase opacity-40 mb-8 tracking-[0.2em] flex items-center gap-2">
-                  <Key className="w-4 h-4 text-blue-500" /> Authentification API
+                <h3 className="text-xs font-black uppercase text-surface-muted mb-8 tracking-[0.2em] flex items-center gap-2">
+                  <Key className="w-4 h-4 text-info-ink" /> Authentification API
                 </h3>
 
                 <Card className="border-surface-text/5 p-10 overflow-hidden relative group">
                   <div className="absolute top-0 right-0 p-8 opacity-5 group-hover:opacity-10 transition-opacity">
-                    <Lock className="w-32 h-32 text-blue-500" />
+                    <Lock className="w-32 h-32 text-info-ink" />
                   </div>
 
                   {apiData?.tier !== 'pro' ? (
                     <div className="text-center py-10 space-y-8">
-                      <ShieldAlert className="w-16 h-16 text-yellow-500 mx-auto opacity-40" />
+                      <ShieldAlert className="w-16 h-16 text-warning-ink mx-auto" />
                       <div>
                         <h4 className="text-2xl font-black italic uppercase mb-2">
                           {t('dev.portal.restricted_access', 'Accès Restreint')}
@@ -138,7 +138,7 @@ const DeveloperPortalPage: React.FC = () => {
                             'dev.portal.restricted_desc',
                             'La génération de clés API est réservée aux développeurs du tier',
                           )}{' '}
-                          <span className="text-blue-400">PRO</span>.
+                          <span className="text-info-ink">PRO</span>.
                         </p>
                       </div>
                       <Button
@@ -153,11 +153,11 @@ const DeveloperPortalPage: React.FC = () => {
                   ) : (
                     <div className="space-y-10">
                       <div>
-                        <p className="text-[10px] font-black opacity-30 uppercase mb-4 tracking-widest">
+                        <p className="text-[10px] font-black text-surface-muted uppercase mb-4 tracking-widest">
                           {t('dev.portal.active_key', 'Clé API Active')}
                         </p>
                         <div className="flex items-center gap-4 bg-black/40 border border-surface-text/10 p-5 rounded-2xl font-mono text-sm group/key">
-                          <span className="flex-grow opacity-60">
+                          <span className="flex-grow text-surface-muted">
                             {apiData.has_api_key
                               ? 'ax_pro_********************************'
                               : t('dev.portal.no_key', 'AUCUNE CLÉ GÉNÉRÉE')}
@@ -165,10 +165,10 @@ const DeveloperPortalPage: React.FC = () => {
                           {apiData.has_api_key && (
                             <button
                               onClick={() => handleCopy('ax_pro_...')}
-                              className="p-2 hover:bg-surface-text/5 rounded-lg transition-colors text-blue-400"
+                              className="p-2 hover:bg-surface-text/5 rounded-lg transition-colors text-info-ink"
                             >
                               {copySuccess ? (
-                                <CheckCircle2 className="w-5 h-5 text-emerald-500" />
+                                <CheckCircle2 className="w-5 h-5 text-green-800 dark:text-green-400" />
                               ) : (
                                 <Copy className="w-5 h-5" />
                               )}
@@ -193,15 +193,15 @@ const DeveloperPortalPage: React.FC = () => {
                         </Button>
                         <Button
                           variant="outline"
-                          className="border-red-500/20 text-red-500 hover:bg-red-500/10"
+                          className="border-red-500/20 text-accent-ink hover:bg-red-500/10"
                         >
                           {t('dev.portal.revoke_all_access', "RÉVOQUER TOUT L'ACCÈS")}
                         </Button>
                       </div>
 
                       <div className="flex items-start gap-4 p-5 rounded-2xl bg-yellow-500/5 border border-yellow-500/10">
-                        <ShieldAlert className="w-5 h-5 text-yellow-500 flex-shrink-0 mt-0.5" />
-                        <p className="text-[10px] text-yellow-500/60 font-bold uppercase leading-relaxed">
+                        <ShieldAlert className="w-5 h-5 text-warning-ink flex-shrink-0 mt-0.5" />
+                        <p className="text-[10px] text-warning-ink/60 font-bold uppercase leading-relaxed">
                           {t(
                             'dev.portal.key_warning',
                             "Attention: Votre clé API permet un accès direct à vos Berrix (Bx). Ne la partagez jamais et ne l'exposez pas dans du code frontend public.",
@@ -215,8 +215,8 @@ const DeveloperPortalPage: React.FC = () => {
 
               {/* Quick Documentation (Snippet) */}
               <section>
-                <h3 className="text-xs font-black uppercase opacity-40 mb-8 tracking-[0.2em] flex items-center gap-2">
-                  <Book className="w-4 h-4 text-purple-500" /> Documentation Rapide
+                <h3 className="text-xs font-black uppercase text-surface-muted mb-8 tracking-[0.2em] flex items-center gap-2">
+                  <Book className="w-4 h-4 text-info-ink" /> Documentation Rapide
                 </h3>
 
                 <div className="space-y-6">
@@ -228,7 +228,7 @@ const DeveloperPortalPage: React.FC = () => {
                       </h4>
                       <Badge
                         variant="neutral"
-                        className="bg-surface-text/5 border-surface-text/10 opacity-40"
+                        className="bg-surface-text/5 border-surface-text/10 text-surface-muted"
                       >
                         100 Bx / request
                       </Badge>
@@ -240,7 +240,7 @@ const DeveloperPortalPage: React.FC = () => {
                       )}
                     </p>
                     <div className="bg-black/60 rounded-2xl p-6 font-mono text-[11px] text-surface-muted leading-relaxed border border-surface-text/5 my-4">
-                      <p className="text-blue-400 mb-2">// Requête cURL</p>
+                      <p className="text-info-ink mb-2">// Requête cURL</p>
                       curl -X POST https://animetix.com/api/v1/developer/rag/ \<br />
                       &nbsp;&nbsp;-H "X-API-Key: YOUR_API_KEY" \<br />
                       &nbsp;&nbsp;-H "Content-Type: application/json" \<br />
@@ -267,8 +267,8 @@ const DeveloperPortalPage: React.FC = () => {
             <div className="lg:col-span-4 space-y-12">
               {/* Monitoring */}
               <section>
-                <h3 className="text-xs font-black uppercase opacity-40 mb-8 tracking-[0.2em] flex items-center gap-2">
-                  <Activity className="w-4 h-4 text-emerald-500" /> System Health
+                <h3 className="text-xs font-black uppercase text-surface-muted mb-8 tracking-[0.2em] flex items-center gap-2">
+                  <Activity className="w-4 h-4 text-green-800 dark:text-green-400" /> System Health
                 </h3>
                 <Card className="border-surface-text/5 p-8 space-y-8">
                   <HealthMetric label="API Latency" value="124ms" status="optimal" />
@@ -277,13 +277,13 @@ const DeveloperPortalPage: React.FC = () => {
 
                   <div className="pt-6 border-t border-surface-text/5">
                     <div className="flex flex-col gap-2">
-                      <span className="text-[10px] font-black opacity-30 uppercase tracking-widest">
+                      <span className="text-[10px] font-black text-surface-muted uppercase tracking-widest">
                         Consumption (24h)
                       </span>
                       <div className="w-full h-1.5 bg-surface-text/5 rounded-full overflow-hidden">
                         <div className="h-full bg-blue-500 w-1/3 shadow-[0_0_10px_rgba(59,130,246,0.5)]" />
                       </div>
-                      <div className="flex justify-between text-[9px] font-black italic text-blue-400 uppercase mt-1">
+                      <div className="flex justify-between text-[9px] font-black italic text-info-ink uppercase mt-1">
                         <span>1.2K Tokens used</span>
                         <span>5K Limit</span>
                       </div>
@@ -294,23 +294,23 @@ const DeveloperPortalPage: React.FC = () => {
 
               {/* SDKs & Tools */}
               <section>
-                <h3 className="text-xs font-black uppercase opacity-40 mb-8 tracking-[0.2em] flex items-center gap-2">
-                  <Code2 className="w-4 h-4 text-yellow-500" /> SDKs & Resources
+                <h3 className="text-xs font-black uppercase text-surface-muted mb-8 tracking-[0.2em] flex items-center gap-2">
+                  <Code2 className="w-4 h-4 text-warning-ink" /> SDKs & Resources
                 </h3>
                 <div className="space-y-4">
                   <SDKCard
                     label="Python Client"
-                    icon={<Cpu className="w-5 h-5 text-blue-400" />}
+                    icon={<Cpu className="w-5 h-5 text-info-ink" />}
                     version="v0.9.2"
                   />
                   <SDKCard
                     label="Node.js SDK"
-                    icon={<Zap className="w-5 h-5 text-yellow-400" />}
+                    icon={<Zap className="w-5 h-5 text-warning-ink" />}
                     version="v1.0.1"
                   />
                   <SDKCard
                     label="React Hooks"
-                    icon={<Code2 className="w-5 h-5 text-purple-400" />}
+                    icon={<Code2 className="w-5 h-5 text-info-ink" />}
                     version="v2.4.0"
                   />
                 </div>
@@ -356,7 +356,9 @@ const HealthMetric = ({
 }) => (
   <div className="flex items-center justify-between">
     <div>
-      <p className="text-[10px] font-black opacity-30 uppercase mb-1 tracking-widest">{label}</p>
+      <p className="text-[10px] font-black text-surface-muted uppercase mb-1 tracking-widest">
+        {label}
+      </p>
       <p className="text-xl font-black italic manga-font">{value}</p>
     </div>
     <div
@@ -379,7 +381,7 @@ const SDKCard = ({
       <div className="p-3 bg-black/40 rounded-xl">{icon}</div>
       <div>
         <h4 className="text-xs font-black uppercase tracking-widest">{label}</h4>
-        <p className="text-[9px] opacity-30 font-bold uppercase">{version}</p>
+        <p className="text-[9px] text-surface-muted font-bold uppercase">{version}</p>
       </div>
     </div>
     <ChevronRight className="w-4 h-4 opacity-0 group-hover:opacity-100 translate-x-[-10px] group-hover:translate-x-0 transition-all" />

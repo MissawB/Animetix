@@ -56,13 +56,13 @@ const ObservabilityConsolePage: React.FC = () => {
           {/* Header */}
           <header className="mb-20 relative">
             <div className="absolute -top-24 -left-24 w-96 h-96 bg-purple-500/10 blur-[120px] rounded-full -z-10" />
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-500/10 border border-purple-500/20 text-[10px] font-black uppercase tracking-widest text-purple-500 mb-6">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-500/10 border border-purple-500/20 text-[10px] font-black uppercase tracking-widest text-info-ink mb-6">
               <Activity className="w-3 h-3" /> Neural Observability & Drift Analysis
             </div>
             <h1 className="text-7xl font-black italic manga-font tracking-tighter uppercase mb-4 leading-none">
-              OBSERVABILITY <span className="text-purple-500 text-glow">CONSOLE</span>
+              OBSERVABILITY <span className="text-info-ink text-glow">CONSOLE</span>
             </h1>
-            <p className="text-xl font-bold opacity-30 uppercase tracking-[0.3em] max-w-2xl leading-relaxed">
+            <p className="text-xl font-bold text-surface-muted uppercase tracking-[0.3em] max-w-2xl leading-relaxed">
               {t(
                 'admin.observability.subtitle',
                 "Surveillez l'intégrité des modèles et ajustez les barrières cognitives en temps réel.",
@@ -78,11 +78,11 @@ const ObservabilityConsolePage: React.FC = () => {
                 className="bg-surface-card dark:bg-navy-950/40 border-none shadow-2xl rounded-[3rem] relative overflow-hidden group"
               >
                 <div className="absolute top-0 right-0 p-12 opacity-5 pointer-events-none group-hover:opacity-10 transition-opacity">
-                  <Fingerprint className="w-48 h-48 text-purple-500" />
+                  <Fingerprint className="w-48 h-48 text-info-ink" />
                 </div>
 
-                <h3 className="text-xs font-black uppercase tracking-widest flex items-center gap-2 opacity-40 mb-10">
-                  <Target className="w-4 h-4 text-purple-500" /> Archetype Drift Analysis
+                <h3 className="text-xs font-black uppercase tracking-widest flex items-center gap-2 text-surface-muted mb-10">
+                  <Target className="w-4 h-4 text-info-ink" /> Archetype Drift Analysis
                 </h3>
 
                 {isLoading ? (
@@ -93,16 +93,16 @@ const ObservabilityConsolePage: React.FC = () => {
                   <div className="space-y-10 relative z-10">
                     <div className="flex items-end justify-between border-b border-surface-text/5 pb-8">
                       <div>
-                        <p className="text-[10px] font-black uppercase opacity-30 tracking-widest mb-1">
+                        <p className="text-[10px] font-black uppercase text-surface-muted tracking-widest mb-1">
                           Global Stability Score
                         </p>
-                        <p className="text-6xl font-black italic manga-font text-emerald-500">
+                        <p className="text-6xl font-black italic manga-font text-green-800 dark:text-green-400">
                           94.2%
                         </p>
                       </div>
                       <Badge
                         variant="success"
-                        className="bg-emerald-500/10 text-emerald-500 border-none px-4 py-1.5 uppercase font-black italic"
+                        className="bg-emerald-500/10 text-green-800 dark:text-green-400 border-none px-4 py-1.5 uppercase font-black italic"
                       >
                         NOMINAL
                       </Badge>
@@ -110,8 +110,8 @@ const ObservabilityConsolePage: React.FC = () => {
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                       <div className="p-6 bg-gray-50 dark:bg-white/[0.03] rounded-3xl border border-surface-text/5">
-                        <p className="text-[9px] font-black uppercase opacity-30 mb-4 tracking-widest flex items-center gap-2">
-                          <Zap className="w-3 h-3 text-amber-500" /> Latent Shift
+                        <p className="text-[9px] font-black uppercase text-surface-muted mb-4 tracking-widest flex items-center gap-2">
+                          <Zap className="w-3 h-3 text-warning-ink" /> Latent Shift
                         </p>
                         <p className="text-sm font-bold text-surface-text leading-relaxed italic">
                           "
@@ -121,12 +121,12 @@ const ObservabilityConsolePage: React.FC = () => {
                         </p>
                       </div>
                       <div className="p-6 bg-gray-50 dark:bg-white/[0.03] rounded-3xl border border-surface-text/5">
-                        <p className="text-[9px] font-black uppercase opacity-30 mb-4 tracking-widest flex items-center gap-2">
-                          <Brain className="w-3 h-3 text-blue-500" /> Semantic Consistency
+                        <p className="text-[9px] font-black uppercase text-surface-muted mb-4 tracking-widest flex items-center gap-2">
+                          <Brain className="w-3 h-3 text-info-ink" /> Semantic Consistency
                         </p>
                         <p className="text-sm font-bold text-surface-text">
                           {t('admin.observability.last_check', 'Dernier contrôle : ')}
-                          <span className="text-blue-500 italic">
+                          <span className="text-info-ink italic">
                             {t('admin.observability.five_min_ago', 'Il y a 5 min')}
                           </span>
                         </p>
@@ -152,8 +152,8 @@ const ObservabilityConsolePage: React.FC = () => {
               >
                 <div className="absolute inset-0 bg-gradient-to-br from-purple-950/20 to-transparent" />
                 <div className="relative z-10 text-center space-y-6">
-                  <Layers className="w-16 h-16 text-purple-500/40 mx-auto animate-pulse" />
-                  <p className="text-[10px] font-black uppercase tracking-[0.4em] text-purple-500/60">
+                  <Layers className="w-16 h-16 text-info-ink/40 mx-auto animate-pulse" />
+                  <p className="text-[10px] font-black uppercase tracking-[0.4em] text-info-ink/60">
                     Latent Space Mapping
                   </p>
                   <div className="flex gap-4 justify-center">
@@ -175,8 +175,8 @@ const ObservabilityConsolePage: React.FC = () => {
                 padding="lg"
                 className="bg-surface-card dark:bg-navy-950 border-none shadow-2xl rounded-[3rem] sticky top-32"
               >
-                <h3 className="text-xs font-black uppercase tracking-widest flex items-center gap-2 opacity-40 mb-10">
-                  <Sliders className="w-4 h-4 text-purple-500" /> Guardrail Thresholds
+                <h3 className="text-xs font-black uppercase tracking-widest flex items-center gap-2 text-surface-muted mb-10">
+                  <Sliders className="w-4 h-4 text-info-ink" /> Guardrail Thresholds
                 </h3>
 
                 <div className="space-y-10">
@@ -185,11 +185,11 @@ const ObservabilityConsolePage: React.FC = () => {
                       <div className="flex justify-between items-end">
                         <label
                           htmlFor={`${cat}-filter`}
-                          className="text-[10px] font-black uppercase tracking-widest opacity-40"
+                          className="text-[10px] font-black uppercase tracking-widest text-surface-muted"
                         >
                           {cat.replace('_', ' ')} Filter
                         </label>
-                        <span className="text-sm font-black italic manga-font text-purple-500">
+                        <span className="text-sm font-black italic manga-font text-info-ink">
                           {(val * 100).toFixed(0)}%
                         </span>
                       </div>
@@ -205,7 +205,7 @@ const ObservabilityConsolePage: React.FC = () => {
                           onChange={(e) => handleThresholdChange(cat, parseFloat(e.target.value))}
                           className="w-full h-1.5 bg-black/5 dark:bg-surface-text/10 rounded-full appearance-none cursor-pointer accent-purple-500"
                         />
-                        <div className="absolute -bottom-6 left-0 right-0 flex justify-between text-[7px] font-black uppercase opacity-20 tracking-tighter">
+                        <div className="absolute -bottom-6 left-0 right-0 flex justify-between text-[7px] font-black uppercase text-surface-muted tracking-tighter">
                           <span>Aggressive</span>
                           <span>Permissive</span>
                         </div>
@@ -215,7 +215,7 @@ const ObservabilityConsolePage: React.FC = () => {
                 </div>
 
                 <div className="mt-16 p-8 bg-purple-500/5 border border-purple-500/10 rounded-[2rem] space-y-4">
-                  <h4 className="text-[10px] font-black uppercase tracking-widest text-purple-500 flex items-center gap-2">
+                  <h4 className="text-[10px] font-black uppercase tracking-widest text-info-ink flex items-center gap-2">
                     <ShieldAlert className="w-3 h-3" /> Security Impact
                   </h4>
                   <p className="text-[10px] font-bold text-surface-muted uppercase leading-relaxed italic">
@@ -228,8 +228,8 @@ const ObservabilityConsolePage: React.FC = () => {
 
                 <div className="mt-12 pt-8 border-t border-surface-text/5 flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-500" />
-                    <span className="text-[9px] font-black uppercase tracking-widest opacity-40">
+                    <CheckCircle2 className="w-4 h-4 text-green-800 dark:text-green-400" />
+                    <span className="text-[9px] font-black uppercase tracking-widest text-surface-muted">
                       System Synchronized
                     </span>
                   </div>
@@ -265,7 +265,7 @@ const ObservabilityConsolePage: React.FC = () => {
                   <stat.icon className="w-6 h-6" />
                 </div>
                 <div>
-                  <p className="text-[8px] font-black uppercase opacity-30 tracking-[0.2em] mb-1">
+                  <p className="text-[8px] font-black uppercase text-surface-muted tracking-[0.2em] mb-1">
                     {stat.label}
                   </p>
                   <p className="text-3xl font-black italic manga-font">{stat.value}</p>
