@@ -148,3 +148,78 @@ def test_rrf_uses_external_id_fallback_and_skips_missing_ids():
 
 def test_rrf_empty_inputs():
     assert HybridSearchIndex.reciprocal_rank_fusion([], []) == []
+
+
+# --- Le titre cité dans la question doit gagner --------------------------------
+#
+# Vu en prod le 2026-09-20 : « Pourquoi Monster d'Urasawa est-il considéré comme
+# un chef-d'œuvre ? » — le TF-IDF sur titre + synopsis anglais rendait Monster
+# Musume, Re:Monster, Pocket Monsters (le mot « monster » y revient sans cesse)
+# et jamais MONSTER, dont le synopsis ne répète pas son titre. Le contexte disait
+# « aucune donnée sur cette œuvre » et la synthèse répondait à côté. Un titre
+# entier présent dans la question est un signal plus fort que n'importe quelle
+# fréquence de mot.
+
+
+def _monster_items():
+    return [
+        {
+            "id": 1,
+            "title": "MONSTER",
+            "description": "A brilliant surgeon saves a boy who grows into a killer.",
+            "genres": ["Drama"],
+        },
+        {
+            "id": 2,
+            "title": "Monster Musume no Iru Nichijou",
+            "description": "Monster girls live with humans; a monster here, a monster there, monster everywhere.",
+            "genres": ["Comedy"],
+        },
+        {
+            "id": 3,
+            "title": "Re:Monster",
+            "description": "Reincarnated as a monster, he eats monsters to become a stronger monster.",
+            "genres": ["Fantasy"],
+        },
+    ]
+
+
+def test_a_title_quoted_in_the_question_ranks_first_over_word_frequency():
+    idx = HybridSearchIndex()
+    idx.initialize(_monster_items(), media_type="anime")
+
+    results = idx.search(
+        "Pourquoi Monster d'Urasawa est-il considéré comme un chef-d'œuvre ?", limit=3
+    )
+
+    assert results[0]["title"] == "MONSTER"
+
+
+def test_the_longest_matching_title_wins_when_several_titles_fit():
+    idx = HybridSearchIndex()
+    idx.initialize(_monster_items(), media_type="anime")
+
+    results = idx.search("de quoi parle Monster Musume no Iru Nichijou ?", limit=3)
+
+    assert results[0]["title"] == "Monster Musume no Iru Nichijou"
+
+
+def test_without_a_title_in_the_question_the_ranking_is_pure_tfidf():
+    idx = HybridSearchIndex()
+    idx.initialize(_monster_items(), media_type="anime")
+
+    results = idx.search("a surgeon saves a boy", limit=3)
+
+    assert results[0]["title"] == "MONSTER"
+    results = idx.search("reincarnated eats monsters", limit=3)
+    assert results[0]["title"] == "Re:Monster"
+
+
+def test_search_with_scores_carries_the_same_title_bonus():
+    idx = HybridSearchIndex()
+    idx.initialize(_monster_items(), media_type="anime")
+
+    scored = idx.search_with_scores("Monster d'Urasawa", limit=3)
+
+    assert scored[0][0]["title"] == "MONSTER"
+    assert scored[0][1] > scored[1][1]

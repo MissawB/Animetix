@@ -1,3 +1,4 @@
+import re
 from typing import Dict, List
 
 import numpy as np
@@ -6,6 +7,12 @@ from core.utils.lazy_import import lazy_import
 # Lazy import for sklearn's TfidfVectorizer
 sklearn_text = lazy_import("sklearn.feature_extraction.text")
 TfidfVectorizer = sklearn_text.TfidfVectorizer
+
+
+def _normalize(text: str) -> str:
+    """Minuscules, tout ce qui n'est pas lettre ou chiffre devient un espace :
+    « Monster d'Urasawa » → « monster d urasawa », « Re:Monster » → « re monster »."""
+    return " ".join(re.sub(r"[^\w]+", " ", text.lower()).split())
 
 
 class HybridSearchIndex:
@@ -20,6 +27,7 @@ class HybridSearchIndex:
         self.chunks = []
         self.parent_child_map = {}
         self._context_headers = {}
+        self._chunk_titles: List[str] = []  # titre normalisé, aligné sur chunks
 
     def is_initialized(self) -> bool:
         return self.matrix is not None
@@ -39,18 +47,40 @@ class HybridSearchIndex:
                 contextual_chunk = (context_header + chunk).lower()
                 self.parent_child_map[contextual_chunk] = item
                 documents.append(contextual_chunk)
+                self._chunk_titles.append(_normalize(title))
 
         if documents:
             self.matrix = self.vectorizer.fit_transform(documents)
             self.chunks = documents
+
+    # Vu en prod le 2026-09-20 : « Pourquoi Monster d'Urasawa est-il un
+    # chef-d'œuvre ? » rendait Monster Musume, Re:Monster, Pocket Monsters —
+    # le mot « monster » y revient sans cesse — et jamais MONSTER, dont le
+    # synopsis ne répète pas son titre. Un titre ENTIER cité dans la question
+    # pèse plus que n'importe quelle fréquence de mot : bonus au-dessus de tout
+    # score TF-IDF (borné par 1), croissant avec la longueur du titre pour que
+    # « Monster Musume no Iru Nichijou » l'emporte sur « Monster » quand les
+    # deux sont cités.
+    TITLE_BONUS = 1.0
+    TITLE_BONUS_PER_TOKEN = 0.01
+
+    def _scores(self, query: str) -> np.ndarray:
+        query_vec = self.vectorizer.transform([query.lower()])
+        scores = (self.matrix * query_vec.T).toarray().flatten()
+        padded = f" {_normalize(query)} "
+        for i, title in enumerate(self._chunk_titles):
+            if title and f" {title} " in padded:
+                scores[i] += self.TITLE_BONUS + self.TITLE_BONUS_PER_TOKEN * len(
+                    title.split()
+                )
+        return scores
 
     def search(self, query: str, limit: int = 10) -> List[Dict]:
         """Exécute une recherche lexicale et retourne les parents uniques."""
         if not self.is_initialized():
             return []
 
-        query_vec = self.vectorizer.transform([query.lower()])
-        scores = (self.matrix * query_vec.T).toarray().flatten()
+        scores = self._scores(query)
 
         top_indices = np.argsort(scores)[::-1][: limit * 2]
 
@@ -74,8 +104,7 @@ class HybridSearchIndex:
         if not self.is_initialized():
             return []
 
-        query_vec = self.vectorizer.transform([query.lower()])
-        scores = (self.matrix * query_vec.T).toarray().flatten()
+        scores = self._scores(query)
 
         top_indices = np.argsort(scores)[::-1][: limit * 2]
 
