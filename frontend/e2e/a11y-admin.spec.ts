@@ -37,6 +37,13 @@ test.describe("Audit d'Accessibilité (a11y) — écrans staff @e2e @a11y-admin"
     '/static/admin/ttc-monitoring/',
     '/static/admin/financials/',
     '/static/admin/users/',
+    // Les consoles « propriétaire » de LabRoutes : publiques, mais laissées
+    // hors de la garde principale avec les admin. Même session, même juge.
+    '/static/developer/',
+    '/static/dev/api-hub/',
+    '/static/dev/monitoring/',
+    '/static/dev/observability/',
+    '/static/dev/mlops/',
   ];
 
   const staff = {

@@ -21,8 +21,12 @@ export const Button: React.FC<ButtonProps> = ({
     'font-black rounded-token-button transition-all shadow-xl flex items-center justify-center gap-2 hover:scale-[1.02] active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed';
 
   const variants = {
-    primary: 'bg-brand-primary hover:bg-brand-primary/90 text-surface-text',
-    secondary: 'bg-brand-secondary hover:bg-brand-secondary/90 text-surface-text',
+    // Mesuré par la garde a11y des consoles le 2026-09-20 : l'encre du jour
+    // (22,21,15) sur le bleu primaire (37,99,235) fait 3,5:1, sur le gris
+    // secondaire (107,114,128) 4,05:1 — le blanc y fait 5,2 et 4,8. Les
+    // variantes danger et success gardent l'encre sombre (4,6 et 6,3).
+    primary: 'bg-brand-primary hover:bg-brand-primary/90 text-white',
+    secondary: 'bg-brand-secondary hover:bg-brand-secondary/90 text-white',
     danger: 'bg-brand-danger hover:bg-brand-danger/90 text-surface-text',
     success: 'bg-brand-success hover:bg-brand-success/90 text-surface-text',
     outline:

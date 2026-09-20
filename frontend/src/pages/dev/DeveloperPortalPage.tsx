@@ -64,7 +64,7 @@ const DeveloperPortalPage: React.FC = () => {
 
   if (isLoading)
     return (
-      <div className="min-h-screen bg-surface-bg flex items-center justify-center text-info-ink font-black animate-pulse">
+      <div className="min-h-screen bg-surface-bg flex items-center justify-center text-surface-text font-black animate-pulse">
         {t('dev.portal.loading', 'ACCÈS AU TERMINAL DÉVELOPPEUR...')}
       </div>
     );

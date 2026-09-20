@@ -126,7 +126,7 @@ const MLOpsConsolePage: React.FC = () => {
             <List className="w-5 h-5 text-warning-ink" />{' '}
             {t('dev.mlops.training_logs', 'Logs de Training')}
           </h2>
-          <div className="h-64 bg-black p-4 rounded-md overflow-auto text-sm font-mono text-surface-muted">
+          <div className="h-64 bg-black p-4 rounded-md overflow-auto text-sm font-mono text-gray-200">
             <p>Log line 1...</p>
             <p>Log line 2...</p>
             <p>Log line 3...</p>
