@@ -70,12 +70,9 @@ function countArbitraryHex(): Record<string, number> {
  *  garde-fou ne se relâche pas en silence après un nettoyage. */
 const FROZEN_HEX: Record<string, number> = {
   'features/home/components/CreativeForge.tsx': 2,
-  // `@apply ... text-[#d97706] dark:text-[#fdb913]` — la même paire écrite à
-  // la main que celle de `features/research`, mais dans une classe de
-  // composant. Elle n'est PAS une définition de token : à convertir comme les
-  // autres, elle n'est ici que parce que le fichier a par ailleurs le droit
-  // de contenir des hex (c'est lui qui définit la palette).
-  'index.css': 1,
+  // `index.css` n'y figure plus : ses trois classes `.badge-correct|wrong|partial`
+  // (dont `text-[#d97706] dark:text-[#fdb913]`) n'avaient aucun utilisateur
+  // depuis le premier commit — supprimées le 2026-09-20, pas converties.
   'pages/games/CodeMangaRoom.tsx': 2,
   'pages/games/QuizWhoDuelArenaPage.tsx': 2,
 };
