@@ -32,27 +32,84 @@ def test_llm_resident_reads_ollama_ps_for_the_served_model():
     assert request.call_args.args[:2] == ("GET", "http://localhost:11434/api/ps")
 
 
-def test_llm_resident_is_not_loaded_when_ollama_lists_another_model():
-    request = MagicMock(return_value=_resp({"models": [{"name": "llama3:latest"}]}))
-    assert (
-        LlmResident(
-            "http://localhost:11434/v1", "qwen2.5:7b-instruct", request=request
-        ).is_loaded()
-        is False
+def test_llm_resident_counts_every_model_ollama_holds():
+    # Le garde-fou charge un 1.5B et un 7B à côté du modèle servi (prod,
+    # 2026-09-20) : leur VRAM est celle d'Ollama, le bail doit la voir.
+    request = MagicMock(
+        return_value=_resp(
+            {
+                "models": [
+                    {"name": "qwen2.5:7b-instruct", "size_vram": 5_000 * 1024 * 1024},
+                    {"name": "qwen2.5:1.5b-instruct", "size_vram": 1_000 * 1024 * 1024},
+                ]
+            }
+        )
     )
+    llm = LlmResident(
+        "http://localhost:11434/v1", "qwen2.5:7b-instruct", request=request
+    )
+    assert llm.is_loaded() is True
+    assert llm.resident_mb() == 6_000
 
 
-def test_llm_resident_unloads_with_keep_alive_zero():
-    request = MagicMock(return_value=_resp({"done": True}))
+def test_llm_resident_is_loaded_when_ollama_lists_only_another_model():
+    request = MagicMock(return_value=_resp({"models": [{"name": "llama3:latest"}]}))
+    llm = LlmResident(
+        "http://localhost:11434/v1", "qwen2.5:7b-instruct", request=request
+    )
+    assert llm.is_loaded() is True
+    # Sans `size_vram`, le repli est le coût de la table du modèle servi.
+    assert llm.resident_mb() == llm.cost_mb
+
+
+def test_llm_resident_is_not_loaded_when_ollama_lists_nothing():
+    request = MagicMock(return_value=_resp({"models": []}))
+    llm = LlmResident(
+        "http://localhost:11434/v1", "qwen2.5:7b-instruct", request=request
+    )
+    assert llm.is_loaded() is False
+    assert llm.resident_mb() == 0
+
+
+def test_llm_resident_unloads_every_loaded_model_with_keep_alive_zero():
+    def _answer(method, url, **kwargs):
+        if url.endswith("/api/ps"):
+            return _resp(
+                {
+                    "models": [
+                        {"name": "qwen2.5:7b-instruct"},
+                        {"name": "qwen2.5:1.5b-instruct"},
+                    ]
+                }
+            )
+        return _resp({"done": True})
+
+    request = MagicMock(side_effect=_answer)
     LlmResident(
         "http://localhost:11434/v1", "qwen2.5:7b-instruct", request=request
     ).unload()
-    method, url = request.call_args.args[:2]
-    assert (method, url) == ("POST", "http://localhost:11434/api/generate")
-    assert request.call_args.kwargs["json"] == {
-        "model": "qwen2.5:7b-instruct",
-        "keep_alive": 0,
-    }
+    posts = [c for c in request.call_args_list if c.args[0] == "POST"]
+    assert [c.args[1] for c in posts] == ["http://localhost:11434/api/generate"] * 2
+    assert [c.kwargs["json"] for c in posts] == [
+        {"model": "qwen2.5:7b-instruct", "keep_alive": 0},
+        {"model": "qwen2.5:1.5b-instruct", "keep_alive": 0},
+    ]
+
+
+def test_llm_resident_unloads_the_served_model_when_ps_lists_nothing():
+    def _answer(method, url, **kwargs):
+        if url.endswith("/api/ps"):
+            return _resp({"models": []})
+        return _resp({"done": True})
+
+    request = MagicMock(side_effect=_answer)
+    LlmResident(
+        "http://localhost:11434/v1", "qwen2.5:7b-instruct", request=request
+    ).unload()
+    posts = [c for c in request.call_args_list if c.args[0] == "POST"]
+    assert [c.kwargs["json"] for c in posts] == [
+        {"model": "qwen2.5:7b-instruct", "keep_alive": 0}
+    ]
 
 
 def test_llm_resident_knows_its_cost():
@@ -119,6 +176,7 @@ class _Gpu:
         self._llm_back_at = None
         self.llm = MagicMock()
         self.llm.cost_mb = COSTS["llm"]
+        self.llm.resident_mb.side_effect = lambda: COSTS["llm"]
         self.llm.is_loaded.side_effect = lambda: self.used.get("llm") is not None
         self.llm.unload.side_effect = self._unload_llm
         if llm_loaded:

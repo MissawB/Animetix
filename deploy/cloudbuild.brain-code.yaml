@@ -1,0 +1,33 @@
+# Construit `brain:<_TAG>` = code du dépôt sur `brain:<_BASE_TAG>` (poids cuits).
+# Depuis un arbre propre :
+#
+#   gcloud builds submit --config deploy/cloudbuild.brain-code.yaml \
+#       --substitutions=_TAG=code-1,_BASE_TAG=baked-1 .
+substitutions:
+  _TAG: code
+  _BASE_TAG: baked-1
+
+options:
+  logging: CLOUD_LOGGING_ONLY
+  machineType: 'E2_HIGHCPU_8'
+  diskSizeGb: '200'
+
+timeout: 3600s
+
+steps:
+  - name: 'gcr.io/cloud-builders/docker'
+    id: 'build-brain-code'
+    args:
+      - 'build'
+      - '--build-arg'
+      - 'BASE_TAG=${_BASE_TAG}'
+      - '-t'
+      - 'europe-west9-docker.pkg.dev/animetix/animetix-repo/brain:${_TAG}'
+      - '-f'
+      - 'deploy/Dockerfile.brain-code'
+      - '.'
+  - name: 'gcr.io/cloud-builders/docker'
+    id: 'push-brain-code'
+    args:
+      - 'push'
+      - 'europe-west9-docker.pkg.dev/animetix/animetix-repo/brain:${_TAG}'

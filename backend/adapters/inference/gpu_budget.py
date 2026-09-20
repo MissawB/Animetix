@@ -47,7 +47,15 @@ class GpuBudgetError(InferenceError):
 
 
 class LlmResident:
-    """Ce que le bail sait d'Ollama : est-il chargé, et comment le décharger."""
+    """Ce que le bail sait d'Ollama : ce qu'il tient en VRAM, et comment le décharger.
+
+    TOUT ce qu'Ollama a chargé compte, pas seulement le modèle servi : le
+    garde-fou à deux étages charge un 1.5B puis un 7B à côté du 27B (mesuré en
+    prod le 2026-09-20 : 1 Go puis 2,4 Go sur GPU, le 7B à moitié sur CPU),
+    et un bail qui ne voyait que le 27B les comptait en VRAM orpheline et ne
+    les déchargeait jamais. `/api/ps` publie `size_vram` par modèle : c'est la
+    mesure, la table des coûts n'est plus qu'un repli.
+    """
 
     def __init__(
         self,
@@ -62,32 +70,48 @@ class LlmResident:
         self._request = request
         self.cost_mb = gpu_cost_mb(model_name)
 
-    def is_loaded(self) -> bool:
-        """Vrai si Ollama liste le modèle servi dans /api/ps (la seule vérité)."""
+    def loaded(self) -> list[dict[str, Any]]:
+        """Les modèles qu'Ollama liste dans /api/ps (la seule vérité)."""
         try:
             r = self._request(
                 "GET", f"{self.native}/api/ps", timeout=5, allow_internal=True
             )
-            models = r.json().get("models", [])
+            return list(r.json().get("models", []))
         except Exception as e:  # Ollama absent = rien de chargé
             logger.debug("gpu_budget: /api/ps injoignable (%s)", e)
-            return False
-        return any(m.get("name") == self.model_name for m in models)
+            return []
+
+    def is_loaded(self) -> bool:
+        """Vrai dès qu'Ollama tient un modèle, quel qu'il soit."""
+        return bool(self.loaded())
+
+    def resident_mb(self) -> int:
+        """La VRAM qu'Ollama tient, mesurée (`size_vram`) ; à défaut, le coût
+        de la table pour le modèle servi."""
+        models = self.loaded()
+        measured = sum(int(m.get("size_vram") or 0) for m in models)
+        if measured > 0:
+            return measured // (1024 * 1024)
+        return self.cost_mb if models else 0
 
     def unload(self) -> None:
-        """keep_alive à 0 : Ollama libère la VRAM du modèle sans l'oublier.
+        """keep_alive à 0 pour chaque modèle chargé : Ollama libère la VRAM
+        sans les oublier. Rien de listé : on décharge le modèle servi quand
+        même (Ollama a pu ne pas répondre à /api/ps).
 
         Un statut d'erreur remonte : safe_http_request ne le vérifie pas, et le
         bail ne doit pas croire déchargé un LLM qu'Ollama a refusé de lâcher.
         """
-        r = self._request(
-            "POST",
-            f"{self.native}/api/generate",
-            json={"model": self.model_name, "keep_alive": 0},
-            timeout=30,
-            allow_internal=True,
-        )
-        r.raise_for_status()
+        names = [m.get("name") for m in self.loaded() if m.get("name")]
+        for name in names or [self.model_name]:
+            r = self._request(
+                "POST",
+                f"{self.native}/api/generate",
+                json={"model": name, "keep_alive": 0},
+                timeout=30,
+                allow_internal=True,
+            )
+            r.raise_for_status()
 
 
 class Engine(Protocol):
@@ -175,8 +199,10 @@ class GpuBudget:
         if self.llm is None:
             return
         loaded = self.llm.is_loaded()
-        if loaded and "llm" not in self._residents:
-            self._residents["llm"] = self.llm.cost_mb
+        if loaded:
+            # Rafraîchi à chaque synchro : la VRAM d'Ollama bouge sans le bail
+            # (garde-fou chargé à côté du modèle servi).
+            self._residents["llm"] = self.llm.resident_mb()
         if not loaded and "llm" in self._residents and not self._held.get("llm"):
             del self._residents["llm"]
 

@@ -1,0 +1,10 @@
+# Le code du dépôt posé sur une image du brain qui a DÉJÀ ses poids
+# (`brain:baked-<n>`, deploy/Dockerfile.brain-baked) : build en minutes, poids
+# et ENV hérités. C'est le chemin normal pour livrer une évolution du code du
+# brain ; `Dockerfile.brain-baked` ne se relance que pour changer les poids.
+ARG BASE_TAG=baked-1
+FROM europe-west9-docker.pkg.dev/animetix/animetix-repo/brain:${BASE_TAG}
+
+USER root
+COPY --chown=appuser:appuser backend/ /app/backend/
+USER appuser
