@@ -1,0 +1,50 @@
+# Image du brain avec les POIDS DANS L'IMAGE (sauf FLUX et sdxl-turbo).
+#
+# Pourquoi : lus depuis le montage gcsfuse (`/mnt/models`), les poids
+# arrivent à ~60 Mo/s quelle que soit la taille de lecture (mesuré le
+# 2026-09-20 : 76 s par shard de 4,4 Go, 4 min 34 pour le VLM vidéo,
+# `sequential-read-size-mb=1024` sans effet ; Cloud Run n'accepte ni lecture
+# bufferisée ni cache fichier hors mémoire d'instance). Depuis l'image, Ollama
+# lit les 15 Go du 27B en 12 s. Le soundscape passait 10 de ses 13 minutes à
+# lire des shards.
+#
+# Ce qui est cuit (≈ 28 Go, `deploy/cloudbuild.brain-baked.yaml` les copie du
+# bucket dans `hf/hub/` avant le build) : Qwen3-VL-8B (16,3), SmolVLM (4,2),
+# STT Kyutai (2,5), sd-turbo (2,4), AudioLDM (1,6), OwlV2 (0,6), CCIP et
+# profondeur (0,2). FLUX.1-schnell (31,4 Go bf16 pour 4,5 Go nf4 en VRAM) et
+# sdxl-turbo (6,5) restent sur le montage : leurs dossiers de cache sont des
+# liens vers `/mnt/models`, résolus à l'exécution — même `HF_HOME` pour tous.
+#
+# Le bucket stocke les liens du cache Hugging Face comme objets « symlink »
+# gcsfuse : `gsutil cp` les rend en fichiers texte de 76 octets contenant
+# `../../blobs/<sha>`. Le RUN ci-dessous les reconvertit en liens ; les blobs
+# eux-mêmes ne bougent pas (une seule couche de 28 Go).
+#
+# Le reste est celui de `Dockerfile.brain-lease-eval` (base servie
+# `brain:otaku27b` + code du dépôt), voir ses commentaires.
+FROM europe-west9-docker.pkg.dev/animetix/animetix-repo/brain:otaku27b
+
+USER root
+RUN /opt/venv/bin/pip install --no-cache-dir imageio-ffmpeg==0.6.0 torchaudio==2.5.1 sentencepiece==0.2.1
+COPY --chown=appuser:appuser backend/ /app/backend/
+
+COPY --chown=appuser:appuser hf/hub/ /opt/hf/hub/
+RUN set -e; cd /opt/hf/hub; \
+    find . -path '*/snapshots/*' -type f -size -200c | while read -r f; do \
+        t="$(cat "$f")"; \
+        case "$t" in ../*blobs/*) ln -sfn "$t" "$f";; esac; \
+    done; \
+    ln -s /mnt/models/huggingface/hub/models--black-forest-labs--FLUX.1-schnell /opt/hf/hub/; \
+    ln -s /mnt/models/huggingface/hub/models--stabilityai--sdxl-turbo /opt/hf/hub/; \
+    chown -h appuser:appuser /opt/hf/hub/models--*; \
+    find . -path '*/snapshots/*' -type l | wc -l; du -sh /opt/hf/hub/* || true
+
+ENV LOCAL_DIFFUSION_MODEL=black-forest-labs/FLUX.1-schnell     DIFFUSION_QUANT=nf4     LOCAL_VIDEO_DIFFUSION_MODEL=stabilityai/sdxl-turbo
+
+ENV SERVES_TEXT=1 \
+    HF_HOME=/opt/hf \
+    TORCH_HOME=/mnt/models/torch \
+    TORCHDYNAMO_DISABLE=1 \
+    COQUI_TOS_AGREED=1
+
+USER appuser

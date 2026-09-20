@@ -1,0 +1,54 @@
+# Construit `brain:<_TAG>` avec les poids DANS l'image (deploy/Dockerfile.brain-baked).
+# Étape 1 : les dossiers de cache Hugging Face retenus sont copiés du bucket
+# `animetix-models` dans `hf/hub/` (≈ 28 Go) ; étape 2 : build ; étape 3 : push.
+# Ne touche ni `brain:latest` ni `brain:otaku27b`. Depuis un arbre propre :
+#
+#   gcloud builds submit --config deploy/cloudbuild.brain-baked.yaml \
+#       --substitutions=_TAG=baked-1 .
+substitutions:
+  _TAG: baked
+  _MODELS: >-
+    models--Qwen--Qwen3-VL-8B-Instruct
+    models--HuggingFaceTB--SmolVLM-Instruct
+    models--google--owlv2-base-patch16-ensemble
+    models--cvssp--audioldm-s-full-v2
+    models--kyutai--stt-1b-en_fr-trfs
+    models--stabilityai--sd-turbo
+    models--LiheYoung--depth-anything-small-hf
+    models--deepghs--ccip_onnx
+
+options:
+  logging: CLOUD_LOGGING_ONLY
+  machineType: 'E2_HIGHCPU_8'
+  diskSizeGb: '300'
+
+timeout: 7200s
+
+steps:
+  - name: 'gcr.io/cloud-builders/gsutil'
+    id: 'fetch-weights'
+    entrypoint: 'bash'
+    args:
+      - '-c'
+      - |
+        set -e
+        mkdir -p hf/hub
+        for m in ${_MODELS}; do
+          echo "== $m"
+          gsutil -m -q cp -r "gs://animetix-models/huggingface/hub/$m" hf/hub/
+        done
+        du -sh hf/hub/*
+  - name: 'gcr.io/cloud-builders/docker'
+    id: 'build-brain-baked'
+    args:
+      - 'build'
+      - '-t'
+      - 'europe-west9-docker.pkg.dev/animetix/animetix-repo/brain:${_TAG}'
+      - '-f'
+      - 'deploy/Dockerfile.brain-baked'
+      - '.'
+  - name: 'gcr.io/cloud-builders/docker'
+    id: 'push-brain-baked'
+    args:
+      - 'push'
+      - 'europe-west9-docker.pkg.dev/animetix/animetix-repo/brain:${_TAG}'
