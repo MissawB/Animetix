@@ -163,6 +163,7 @@ class GpuBudget:
         # Après une éviction : plafond d'attente (`evict_wait_s`) et arrêt
         # anticipé dès que la VRAM libre n'a plus bougé depuis `settle_s`.
         self.settle_s = settle_s
+        self._llm_unloading = False
         self._sleep, self._clock = sleep, clock
         self._lock = threading.RLock()
         self._residents: OrderedDict[str, int] = OrderedDict()  # plus ancien en premier
@@ -229,6 +230,7 @@ class GpuBudget:
             if cap == "llm" and self.llm is not None:
                 self.llm.unload()
                 self._note("unload_llm", cap)
+                self._llm_unloading = True
                 freed = True
             else:
                 freed = bool(self.engine.release(cap))
@@ -237,9 +239,28 @@ class GpuBudget:
             return freed
         return None
 
+    def _ollama_still_unloading(self) -> bool:
+        """Ollama décharge ses modèles l'un après l'autre, en arrière-plan :
+        avec le garde-fou chargé à côté du 27B, le petit est rendu en 2 s et le
+        gros n'a pas encore commencé — la règle « plus rien ne bouge » de
+        `_settle` concluait à 18 594 Mo orphelins et tuait un brain sain
+        (prod, 2026-09-20 14:11). Tant que /api/ps liste un modèle après un
+        `unload_llm`, on continue d'attendre (dans la limite d'`evict_wait_s`)."""
+        if not self._llm_unloading or self.llm is None:
+            return False
+        if self.llm.is_loaded():
+            return True
+        self._llm_unloading = False
+        return False
+
     def orphan_mb(self) -> int:
-        """La VRAM que ni les résidents ni le libre n'expliquent."""
+        """La VRAM que ni les résidents, ni le libre, ni Ollama n'expliquent.
+        Ce qu'Ollama déclare tenir (`/api/ps`) n'est jamais orphelin, même
+        quand le bail ne le compte plus parmi ses résidents : un déchargement
+        en cours, c'est de la VRAM qui revient."""
         held = sum(self._residents.values())
+        if "llm" not in self._residents and self.llm is not None:
+            held += self.llm.resident_mb()
         return max(0, self.capacity_mb - self._mem_free() - held)
 
     def _make_room(self, capability: str, need: int) -> None:
@@ -288,7 +309,10 @@ class GpuBudget:
         deadline = start + self.evict_wait_s
         last_free, last_change = self._mem_free(), start
         while last_free < need and self._clock() < deadline:
-            if self._clock() - last_change >= self.settle_s:
+            if (
+                self._clock() - last_change >= self.settle_s
+                and not self._ollama_still_unloading()
+            ):
                 break  # plus rien ne bouge : cette VRAM ne reviendra pas
             self._sleep(0.5)
             free = self._mem_free()

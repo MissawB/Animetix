@@ -176,8 +176,13 @@ class _Gpu:
         self._llm_back_at = None
         self.llm = MagicMock()
         self.llm.cost_mb = COSTS["llm"]
-        self.llm.resident_mb.side_effect = lambda: COSTS["llm"]
-        self.llm.is_loaded.side_effect = lambda: self.used.get("llm") is not None
+        # /api/ps et size_vram suivent la VRAM réelle (après `free()`, qui
+        # applique le retard de déchargement).
+        self.llm.resident_mb.side_effect = lambda: (
+            self.free(),
+            self.used.get("llm", 0),
+        )[1]
+        self.llm.is_loaded.side_effect = lambda: (self.free(), "llm" in self.used)[1]
         self.llm.unload.side_effect = self._unload_llm
         if llm_loaded:
             self.used["llm"] = COSTS["llm"]
@@ -820,3 +825,25 @@ def test_segments_summary_shows_the_big_nearly_empty_segment_first():
         },
     ]
     assert segments_summary(snapshot) == "15534 Mo (actif 8 Mo), 512 Mo (actif 0 Mo)"
+
+
+def test_the_lease_waits_for_ollama_to_finish_unloading_before_measuring():
+    """Ollama décharge en arrière-plan, gros modèle en dernier : mesurer la VRAM
+    2 s après l'ordre disait « orphelin » et tuait le brain (prod, 2026-09-20)."""
+    gpu = _Gpu(llm_loaded=True, unload_delay_s=6.0)
+    budget = gpu.budget(settle_s=2.0, evict_wait_s=30.0)
+    with budget.lease("vlm"):
+        gpu.load("vlm")
+    assert budget.residents() == ["vlm"]
+    assert not any(e["event"] in ("wedged", "reclaim") for e in budget.journal)
+    # Attendu ~6 s (Ollama), pas 30 (le plafond).
+    assert 6.0 <= gpu.clock.t < 12.0
+
+
+def test_vram_ollama_still_declares_is_not_orphan():
+    gpu = _Gpu(llm_loaded=True)
+    budget = gpu.budget()
+    # Le bail ne compte plus le LLM, mais Ollama le liste encore (déchargement
+    # en cours) : rien d'orphelin.
+    budget._residents.clear()
+    assert budget.orphan_mb() == 0
