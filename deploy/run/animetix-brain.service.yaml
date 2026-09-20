@@ -1,0 +1,114 @@
+# Manifeste Knative du service `animetix-brain` (europe-west1) TEL QUE SERVI le
+# 2026-09-20 (révision 00035-jitcache2). C'est la référence de l'environnement
+# du brain — la CI ne le déploie pas, et `gcloud run services update` sur ce
+# service échoue depuis que l'étiquette de son ancien gabarit a été purgée.
+#
+# Déployer une révision (chemin manuel, prouvé) :
+#   1. `template.metadata.name` : un nom neuf (`animetix-brain-000NN-<mot>`) ;
+#   2. `image` : `brain:code-N` (code sur `baked-1`, `deploy/cloudbuild.brain-code.yaml`)
+#      ou `brain:baked-N` (poids recuits, `deploy/cloudbuild.brain-baked.yaml`) ;
+#   3. `traffic` : la révision servie à 100, la nouvelle à 0 avec le tag `candidate` ;
+#   4. `gcloud run services replace deploy/run/animetix-brain.service.yaml --region europe-west1`
+#      (bloque ~3 min ; ~10 min de plus la première fois qu'une image de 46 Go est importée) ;
+#   5. tester sur `https://candidate---animetix-brain-zhwkba45ta-ew.a.run.app`
+#      (jeton OIDC par emprunt du compte de service, AUDIENCE = l'URL principale) ;
+#   6. `gcloud run services update-traffic animetix-brain --region europe-west1 --to-revisions <nom>=100`.
+#
+# Ce que chaque variable règle (mesuré) :
+#   LLM_TIMEOUT_S=600        plafond d'UNE génération Ollama (90 s coupait un tour de débat) ;
+#   GUARDRAIL_MODEL(_NAME)   le 27B modère lui-même (7B jamais entier sur GPU à côté, 1.5B bloque tout) ;
+#   CUDA_CACHE_PATH          cache JIT CUDA sur le bucket : démarrage 1 min 30 au lieu de 3 min 18 ;
+#   maxScale 1               un seul L4 ; le bail VRAM partage le GPU entre les capacités.
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  annotations:
+    run.googleapis.com/client-name: gcloud
+    run.googleapis.com/ingress: all
+    run.googleapis.com/maxScale: '3'
+    serving.knative.dev/creator: missaw.redfox@gmail.com
+  labels:
+    cloud.googleapis.com/location: europe-west1
+  name: animetix-brain
+  namespace: '836616987676'
+spec:
+  template:
+    metadata:
+      annotations:
+        autoscaling.knative.dev/maxScale: '1'
+        run.googleapis.com/client-name: gcloud
+        run.googleapis.com/client-version: 573.0.0
+        run.googleapis.com/cpu-throttling: 'false'
+        run.googleapis.com/gpu-zonal-redundancy-disabled: 'true'
+        run.googleapis.com/network-interfaces: '[{"network":"default","subnetwork":"default"}]'
+        run.googleapis.com/startup-cpu-boost: 'true'
+        run.googleapis.com/vpc-access-egress: private-ranges-only
+      labels:
+        client.knative.dev/nonce: yrzyxgqhoj
+        run.googleapis.com/startupProbeType: Custom
+      name: animetix-brain-00035-jitcache2
+    spec:
+      containerConcurrency: 80
+      containers:
+      - env:
+        - name: DJANGO_ENV
+          value: production
+        - name: LLM_API_BASE
+          value: http://localhost:11434/v1
+        - name: GCP_MODELS_MOUNT_PATH
+          value: /mnt/models
+        - name: BRAIN_API_KEY
+          valueFrom:
+            secretKeyRef:
+              key: latest
+              name: BRAIN_API_KEY
+        - name: HF_TOKEN
+          valueFrom:
+            secretKeyRef:
+              key: latest
+              name: HF_TOKEN
+        - name: LLM_TIMEOUT_S
+          value: '600'
+        - name: GUARDRAIL_MODEL
+          value: otaku-qwen3.8:27b
+        - name: GUARDRAIL_MODEL_NAME
+          value: otaku-qwen3.8:27b
+        - name: CUDA_CACHE_PATH
+          value: /mnt/models/cuda-cache
+        - name: CUDA_CACHE_MAXSIZE
+          value: '1073741824'
+        image: europe-west9-docker.pkg.dev/animetix/animetix-repo/brain:code-5
+        ports:
+        - containerPort: 7861
+          name: http1
+        resources:
+          limits:
+            cpu: '8'
+            memory: 32Gi
+            nvidia.com/gpu: '1'
+        startupProbe:
+          failureThreshold: 3
+          periodSeconds: 240
+          tcpSocket:
+            port: 7861
+          timeoutSeconds: 240
+        volumeMounts:
+        - mountPath: /mnt/models
+          name: models-vol
+      nodeSelector:
+        run.googleapis.com/accelerator: nvidia-l4
+      serviceAccountName: 836616987676-compute@developer.gserviceaccount.com
+      timeoutSeconds: 1800
+      volumes:
+      - csi:
+          driver: gcsfuse.run.googleapis.com
+          volumeAttributes:
+            bucketName: animetix-models
+            mountOptions: uid=1000,gid=1000,file-mode=0644,dir-mode=0755
+        name: models-vol
+  traffic:
+  - revisionName: animetix-brain-00033-guard27b
+    percent: 100
+  - revisionName: animetix-brain-00035-jitcache2
+    percent: 0
+    tag: candidate
