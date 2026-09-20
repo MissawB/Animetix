@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { MigrationDialog } from '../MigrationDialog';
@@ -41,8 +41,13 @@ const sections = [
   },
 ];
 
+// `run` est un espion PARTAGÉ pour pouvoir affirmer qu'il est appelé — ou
+// non. Un mock qu'on ne lit jamais ne prouve rien (angle mort noté le
+// 2026-09-18 : `if (sources.length > 0) run(work.title)` n'était couvert par
+// aucune assertion).
+const { run } = vi.hoisted(() => ({ run: vi.fn() }));
 vi.mock('../../../../pages/explore/tachidesk/globalSearch/useGlobalSearch', () => ({
-  useGlobalSearch: () => ({ sections, run: vi.fn(), reset: vi.fn() }),
+  useGlobalSearch: () => ({ sections, run, reset: vi.fn() }),
 }));
 
 describe('MigrationDialog', () => {
@@ -154,6 +159,18 @@ describe('MigrationDialog', () => {
     expect(await screen.findByText(/aucune source/i)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Berserk/ })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /annuler/i })).toBeEnabled();
+    // Et la recherche globale n'est PAS lancée sans source : rien à chercher.
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it('launches the global search with the work title once sources are known', async () => {
+    render(<MigrationDialog work={WORK} onClose={vi.fn()} />);
+
+    // Les candidats (mockés) s'affichent avant que `sources` soit résolu ; la
+    // recherche part quand les sources arrivent — d'où l'attente. Le cas
+    // « aucune source » ci-dessus prouve l'autre branche (jamais appelé).
+    await waitFor(() => expect(run).toHaveBeenCalledWith(WORK.title));
+    expect(run).toHaveBeenCalledTimes(1);
   });
 
   it('always mentions the offline files, even when nothing was left unmatched', async () => {

@@ -357,3 +357,46 @@ def test_get_sources_still_returns_an_empty_list_on_query_failure():
         return_value=_post({"errors": [{"message": "boom"}]}),
     ):
         assert adapter.get_sources() == []
+
+
+def test_get_sources_or_raise_retries_without_extension_when_the_first_answer_is_empty():
+    """La branche `else` : le PREMIER essai réussit (pas d'erreur GraphQL) mais
+    ne rend PAS de `sources` (clé absente ou `null`) — c'est ce qu'un schéma
+    qui ignore silencieusement le champ `extension` peut produire. Le repli
+    sans `extension` doit être rejoué, et ses sources rendues. Angle mort noté
+    le 2026-09-18 (et mal localisé : c'est ici, pas dans `library_backup`).
+    Précision apportée par ce test : une liste `nodes` VIDE n'est pas ce cas —
+    c'est « zéro source installée », voir le test suivant."""
+    adapter = SuwayomiAdapter()
+    responses = [
+        _post({"data": {"sources": None}}),
+        _post(
+            {
+                "data": {
+                    "sources": {"nodes": [{"id": "7", "name": "Guya", "lang": "en"}]}
+                }
+            }
+        ),
+    ]
+    with patch("httpx.Client.post", side_effect=responses) as mock_post:
+        sources = adapter.get_sources_or_raise()
+
+    assert sources == [{"id": "7", "name": "Guya", "lang": "en", "pkg": None}]
+    assert mock_post.call_count == 2
+    # Le second essai est bien la requête SANS le champ `extension`.
+    second_query = (
+        mock_post.call_args_list[1].kwargs.get("json")
+        or mock_post.call_args_list[1].args[-1]
+    )
+    assert "extension" not in str(second_query)
+
+
+def test_get_sources_or_raise_reads_an_empty_node_list_as_no_source_without_retry():
+    """Une réponse saine avec zéro nœud = zéro source installée, pas un schéma
+    dérivé : la liste vide sort, sans second essai ni exception."""
+    adapter = SuwayomiAdapter()
+    with patch(
+        "httpx.Client.post", return_value=_post({"data": {"sources": {"nodes": []}}})
+    ) as mock_post:
+        assert adapter.get_sources_or_raise() == []
+    assert mock_post.call_count == 1
