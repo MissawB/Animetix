@@ -282,6 +282,62 @@ def test_every_synthesis_announces_itself_with_a_reset_before_its_first_token():
     assert kinds.index("reset") < kinds.index("token")
 
 
+def test_an_answer_written_entirely_inside_the_thought_tag_is_still_shown():
+    """Vu en prod le 2026-09-20 (score 2 → thinking_mode, 903 s) : le modèle
+    a ouvert `<thought>` et y a mis toute sa réponse, sans rien après la
+    balise fermante ; le processeur cachait tout et le visiteur lisait une page
+    vide. Ce que le modèle a écrit vaut mieux que rien : à défaut de texte hors
+    balise, le contenu de la balise devient la réponse."""
+    mock_xai = MagicMock()
+    mock_xai.measure_confidence.return_value = {"confidence_score": 0.9}
+    processor = SynthesizeProcessor(
+        _synth(
+            ["<thought>", "Monster est un manga ", "de Naoki Urasawa.", "</thought>"]
+        ),
+        mock_xai,
+    )
+    ctx = _synth_ctx()
+    ctx.thinking_mode = True
+
+    next_state, steps = consume_aprocess(processor, ctx)
+
+    assert ctx.full_answer == "Monster est un manga de Naoki Urasawa."
+    tokens = "".join(st["content"] for st in steps if st["type"] == "token")
+    assert tokens == "Monster est un manga de Naoki Urasawa."
+    assert next_state == RAGState.JUDGE
+
+
+def test_an_unclosed_thought_tag_is_shown_too():
+    mock_xai = MagicMock()
+    mock_xai.measure_confidence.return_value = {"confidence_score": 0.9}
+    processor = SynthesizeProcessor(
+        _synth(["<thought>", "Réponse ", "sans fin"]), mock_xai
+    )
+    ctx = _synth_ctx()
+    ctx.thinking_mode = True
+
+    consume_aprocess(processor, ctx)
+
+    assert ctx.full_answer == "Réponse sans fin"
+
+
+def test_a_real_answer_after_the_closing_tag_keeps_the_thought_hidden():
+    mock_xai = MagicMock()
+    mock_xai.measure_confidence.return_value = {"confidence_score": 0.9}
+    processor = SynthesizeProcessor(
+        _synth(["<thought>", "je réfléchis", "</thought>", "Réponse."]), mock_xai
+    )
+    ctx = _synth_ctx()
+    ctx.thinking_mode = True
+
+    _, steps = consume_aprocess(processor, ctx)
+
+    assert ctx.full_answer == "Réponse."
+    assert "je réfléchis" not in "".join(
+        st["content"] for st in steps if st["type"] == "token"
+    )
+
+
 def test_the_fallback_synthesis_announces_a_reset_too():
     mock_rag = MagicMock()
     mock_rag.hybrid_search.return_value = [{"title": "T", "description": "D"}]

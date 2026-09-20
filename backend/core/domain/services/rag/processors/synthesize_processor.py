@@ -31,6 +31,7 @@ class SynthesizeProcessor(StateProcessor):
         ctx.full_answer = ""
         in_thought = False
         token_count = 0
+        thought_text = ""  # ce que le modèle a écrit DANS la balise
 
         async for token in self.synthesizer.asynthesize_stream(
             ctx.query,
@@ -51,24 +52,35 @@ class SynthesizeProcessor(StateProcessor):
                     ctx.full_answer += parts[0]
                     yield StreamStep(type="token", content=parts[0]).model_dump()
                 if parts[1]:
+                    thought_text += parts[1]
                     yield StreamStep(type="thought", content=parts[1]).model_dump()
                 continue
             if "</thought>" in token_text and in_thought:
                 in_thought = False
                 parts = token_text.split("</thought>", 1)
                 if parts[0]:
+                    thought_text += parts[0]
                     yield StreamStep(type="thought", content=parts[0]).model_dump()
                 if parts[1]:
                     ctx.full_answer += parts[1]
                     yield StreamStep(type="token", content=parts[1]).model_dump()
                 continue
             if in_thought:
+                thought_text += token_text
                 if ctx.thinking_budget > 0 and token_count > ctx.thinking_budget:
                     continue
                 yield StreamStep(type="thought", content=token_text).model_dump()
             else:
                 ctx.full_answer += token_text
                 yield StreamStep(type="token", content=token_text).model_dump()
+
+        # Vu en prod le 2026-09-20 (score 2 → thinking_mode) : le modèle a mis
+        # toute sa réponse DANS la balise, rien après — page vide. Ce qu'il a
+        # écrit vaut mieux que rien : à défaut de texte hors balise, le contenu
+        # de la balise devient la réponse.
+        if not ctx.full_answer.strip() and thought_text.strip():
+            ctx.full_answer = thought_text.strip()
+            yield StreamStep(type="token", content=ctx.full_answer).model_dump()
 
         if not ctx.knowledge_acquired:
             res = await asyncio.to_thread(
