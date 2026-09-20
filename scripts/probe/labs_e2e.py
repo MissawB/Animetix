@@ -203,16 +203,20 @@ PROBES: list[Probe] = [
         "C",
         "labs/manga-voice/",
         "POST",
+        # Vue synchrone depuis le 2026-09-19 : un texte (ou une planche lue et
+        # traduite) + l'échantillon de voix en multipart, le WAV en retour.
         lambda fx: (
+            {"text": "Je ne perdrai pas.", "target_lang": "French"},
             {
-                "target_lang": "French",
-                "image": _b64("manga_page.png")(fx),
-                "reference_audio": _b64("voice.wav")(fx),
+                "reference_audio": (
+                    "voice.wav",
+                    fx["voice.wav"].read_bytes(),
+                    "audio/wav",
+                )
             },
-            {},
         ),
-        "task_id",
-        ("manga_page.png", "voice.wav"),
+        "audio_data",
+        ("voice.wav",),
     ),
     Probe(
         "voice-cloning",
