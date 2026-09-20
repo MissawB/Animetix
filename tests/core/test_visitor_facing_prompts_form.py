@@ -48,10 +48,18 @@ VISITOR_FACING = {
         user_msg="u", context="c", history="h", memories="m", persona="p"
     ),
     "synthesizer_final": dict(
-        query="q", context="c", feedback=None, language="Français"
+        query="q",
+        context="c",
+        feedback=None,
+        language="Français",
+        thinking_instruction="",
     ),
     "synthesizer_correction": dict(
-        query="q", context="c", feedback="f", language="Français"
+        query="q",
+        context="c",
+        feedback="f",
+        language="Français",
+        thinking_instruction="",
     ),
 }
 
@@ -88,10 +96,16 @@ def test_synthesizer_no_longer_asks_for_a_json_envelope(pm, key):
     assert '"answer"' not in prompt
 
 
-def test_synthesizer_keeps_the_thought_tag_the_processor_strips(pm):
-    """`SynthesizeProcessor` sépare `<thought>…</thought>` du texte affiché :
-    la consigne de raisonnement reste, seule l'enveloppe JSON part."""
-    prompt, _ = pm.get_prompt(
-        "synthesizer_final", **VISITOR_FACING["synthesizer_final"]
-    )
+@pytest.mark.parametrize("key", ["synthesizer_final", "synthesizer_correction"])
+def test_the_thought_tag_is_a_slot_filled_only_in_thinking_mode(pm, key):
+    """Vu en prod le 2026-09-20 : « Si `thinking_mode` est activé, commence par
+    `<thought>` » en dur dans le gabarit — le modèle ne sait pas si le mode est
+    actif ; quand il mettait toute sa réponse dans la balise, le processeur la
+    cachait et le visiteur voyait une page vide. Hors thinking_mode, aucune
+    balise n'est demandée ; en thinking_mode, la consigne est injectée."""
+    kwargs = dict(VISITOR_FACING[key])
+    prompt, _ = pm.get_prompt(key, **kwargs)
+    assert "<thought>" not in prompt
+    kwargs["thinking_instruction"] = "PENSE D'ABORD entre <thought> et </thought>."
+    prompt, _ = pm.get_prompt(key, **kwargs)
     assert "<thought>" in prompt

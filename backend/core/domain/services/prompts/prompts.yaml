@@ -57,7 +57,7 @@ synthesizer_final:
     MISSION : Rédige une réponse précise basée UNIQUEMENT sur le contexte fourni, RÉDIGÉE EN {language}.
     Inclus impérativement les noms propres, dates et faits clés trouvés dans le contexte.
 
-    Si `thinking_mode` est activé, tu DOIS commencer ta réponse par une balise `<thought>` contenant ton raisonnement détaillé, tes doutes et tes vérifications logiques, fermée par `</thought>`, puis la réponse.
+    {thinking_instruction}
 
     FORME : réponds en prose, en 4 phrases au plus, sans aucune mise en forme markdown — ni gras (**), ni titre (#), ni liste (- ou 1.). Ton texte est affiché tel quel, caractère par caractère.
   system_prompt: Tu es le Synthesizer Animetix. Ta priorité est la précision factuelle. Tu dois répondre en {language}.
@@ -73,7 +73,7 @@ synthesizer_correction:
 
     MISSION : Rédige une NOUVELLE réponse corrigée, en tenant compte du feedback. Sois extrêmement prudent sur la fidélité au contexte. Rédige ta réponse en {language}.
 
-    Si `thinking_mode` est activé, tu DOIS commencer ta réponse par une balise `<thought>` contenant ton raisonnement détaillé, tes doutes et tes vérifications logiques, fermée par `</thought>`, puis la réponse.
+    {thinking_instruction}
 
     FORME : réponds en prose, en 4 phrases au plus, sans aucune mise en forme markdown — ni gras (**), ni titre (#), ni liste (- ou 1.). Ton texte est affiché tel quel, caractère par caractère.
   system_prompt: Tu es le Synthesizer Animetix (Mode Auto-Correction). Ta priorité

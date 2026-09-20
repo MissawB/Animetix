@@ -556,4 +556,30 @@ async def test_response_synthesizer_respects_language():
         context="context",
         feedback=None,
         language="English",
+        thinking_instruction="",
     )
+
+
+@pytest.mark.asyncio
+async def test_synthesizer_asks_for_a_thought_tag_only_in_thinking_mode():
+    """Vu en prod le 2026-09-20 : le gabarit disait « Si `thinking_mode` est
+    activé, commence par `<thought>` » — le modèle ne sait pas si le mode est
+    activé, le fine-tune obéissait une fois sur trois, et quand il mettait toute
+    sa réponse dans la balise, le processeur la cachait : page vide. La consigne
+    n'est envoyée que si le mode est réellement actif."""
+    from core.domain.services.rag.agents.synthesizer import ResponseSynthesizer
+
+    mock_engine = MagicMock()
+    mock_engine.astream_generate.side_effect = as_async_iter([])
+    mock_prompt_mgr = MagicMock()
+    mock_prompt_mgr.get_prompt.return_value = ("p", "s")
+    synthesizer = ResponseSynthesizer(mock_engine, mock_prompt_mgr)
+
+    async for _ in synthesizer.asynthesize_stream("q", "c", thinking_mode=True):
+        pass
+    sent = mock_prompt_mgr.get_prompt.call_args.kwargs["thinking_instruction"]
+    assert "<thought>" in sent and "</thought>" in sent
+
+    async for _ in synthesizer.asynthesize_stream("q", "c", thinking_mode=False):
+        pass
+    assert mock_prompt_mgr.get_prompt.call_args.kwargs["thinking_instruction"] == ""
