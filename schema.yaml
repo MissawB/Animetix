@@ -1706,30 +1706,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/CreativeFusion'
           description: ''
-  /api/v1/game/akinetix-rl/answer/:
-    post:
-      operationId: api_v1_game_akinetix_rl_answer_create
-      tags:
-      - api
-      responses:
-        '200':
-          description: No response body
-  /api/v1/game/akinetix-rl/start/:
-    post:
-      operationId: api_v1_game_akinetix_rl_start_create
-      tags:
-      - api
-      responses:
-        '200':
-          description: No response body
-  /api/v1/game/akinetix-rl/state/:
-    get:
-      operationId: api_v1_game_akinetix_rl_state_retrieve
-      tags:
-      - api
-      responses:
-        '200':
-          description: No response body
   /api/v1/game/akinetix/answer/:
     post:
       operationId: api_v1_game_akinetix_answer_create
@@ -2446,7 +2422,17 @@ paths:
   /api/v1/labs/manga-voice/:
     post:
       operationId: api_v1_labs_manga_voice_create
-      description: Traduction de manga + synthèse vocale orchestrée via GCP Workflows.
+      description: |-
+        Doublage : un texte (ou une planche, lue et traduite) dit par une voix.
+
+        La page envoie `text`, `character` et `reference_audio` (un échantillon,
+        souvent celui d'une fiche Seiyuu) et attend `audio_data` tout de suite.
+        Jusqu'au 2026-09-19 la vue attendait une `image`, déclenchait un Cloud
+        Workflow (jamais déployé, API jamais activée) et rendait un `task_id` que
+        la page n'interrogeait pas : les deux ne se sont jamais parlé. Désormais,
+        synchrone sous l'appel long : le texte fourni, ou la planche lue bulle par
+        bulle et traduite (`MangaFlowService.read_page`), puis le clonage vocal
+        (XTTS sur le brain) — les briques qui, chacune, marchent en prod.
       tags:
       - api
       responses:

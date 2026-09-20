@@ -5,7 +5,7 @@ sont AllowAny (jouables sans compte, aucune conso Bx/GPU) mais throttlés par
 minute via CpuGameThrottle. Ce couple `permission_classes` + `throttle_classes`
 était recopié sur ~33 vues ; il vit désormais ici (audit dette 2026-07-19).
 
-NB : réservé aux jeux CPU. Les vues Bx/GPU (paradox, vs_battle, akinetix_rl…)
+NB : réservé aux jeux CPU. Les vues Bx/GPU (paradox, vs_battle…)
 gardent leur propre `permission_classes = [IsAuthenticated]` — ne PAS les faire
 hériter de cette base.
 """

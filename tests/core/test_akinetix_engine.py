@@ -65,20 +65,6 @@ def test_process_classical_answer_survives_catalog_growth(engine, sample_db):
     assert abs(sum(new_state.probs) - 1.0) < 1e-9
 
 
-def test_start_rl_game(engine, sample_db):
-    state = engine.start_game(sample_db, mode="rl")
-    assert isinstance(state, AkinetixGameState)
-    assert state.game_over is False
-    assert state.current_attr is not None
-
-
-def test_process_rl_answer(engine, sample_db):
-    state = engine.start_game(sample_db, mode="rl")
-    new_state = engine.process_answer(sample_db, state, "OUI", mode="rl")
-    assert len(new_state.history) == 1
-    assert new_state.current_q is not None
-
-
 _BAD_TAG = "aucune unité de calcul d'IA n'est disponible (Ollama/HF)."
 
 
@@ -200,16 +186,11 @@ class TestAucuneQuestionVideNAtteintLeJoueur:
         state = engine.start_game(mute_db, mode="classical")
         assert isinstance(state.current_q, str) and state.current_q
 
-    def test_the_rl_action_space_holds_only_askable_attributes(self, sample_db):
-        """Le mode RL construit son espace d'action à part : même exigence."""
-        from core.domain.services.akinetix import lexicon
-        from core.domain.services.akinetix_rl_env import AkinetixRLEnvironment
-
-        env = AkinetixRLEnvironment(sample_db)
-        for attribute in env.attributes:
-            assert lexicon.is_askable(attribute), attribute
-
-    def test_an_rl_game_asks_a_real_question(self, engine, sample_db):
+    def test_an_unknown_mode_falls_back_to_the_classical_engine(
+        self, engine, sample_db
+    ):
+        """Le mode « rl » a été retiré le 2026-09-20 ; un appelant qui le
+        demanderait encore joue au classique, il ne casse pas."""
         state = engine.start_game(sample_db, mode="rl")
         assert isinstance(state.current_q, str) and state.current_q
 

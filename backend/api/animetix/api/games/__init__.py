@@ -1,5 +1,4 @@
 from .akinetix import *  # noqa: F401, F403
-from .akinetix_rl import *  # noqa: F401, F403
 from .animinator import *  # noqa: F401, F403
 from .archetypist import *  # noqa: F401, F403
 from .blindtest import *  # noqa: F401, F403

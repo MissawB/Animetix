@@ -1454,54 +1454,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/game/akinetix-rl/answer/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["api_v1_game_akinetix_rl_answer_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/game/akinetix-rl/start/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["api_v1_game_akinetix_rl_start_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/game/akinetix-rl/state/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["api_v1_game_akinetix_rl_state_retrieve"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/game/akinetix/answer/": {
         parameters: {
             query?: never;
@@ -2649,7 +2601,18 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Traduction de manga + synthèse vocale orchestrée via GCP Workflows. */
+        /**
+         * @description Doublage : un texte (ou une planche, lue et traduite) dit par une voix.
+         *
+         *     La page envoie `text`, `character` et `reference_audio` (un échantillon,
+         *     souvent celui d'une fiche Seiyuu) et attend `audio_data` tout de suite.
+         *     Jusqu'au 2026-09-19 la vue attendait une `image`, déclenchait un Cloud
+         *     Workflow (jamais déployé, API jamais activée) et rendait un `task_id` que
+         *     la page n'interrogeait pas : les deux ne se sont jamais parlé. Désormais,
+         *     synchrone sous l'appel long : le texte fourni, ou la planche lue bulle par
+         *     bulle et traduite (`MangaFlowService.read_page`), puis le clonage vocal
+         *     (XTTS sur le brain) — les briques qui, chacune, marchent en prod.
+         */
         post: operations["api_v1_labs_manga_voice_create"];
         delete?: never;
         options?: never;
@@ -7360,60 +7323,6 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["CreativeFusion"];
                 };
-            };
-        };
-    };
-    api_v1_game_akinetix_rl_answer_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No response body */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    api_v1_game_akinetix_rl_start_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No response body */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    api_v1_game_akinetix_rl_state_retrieve: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No response body */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
         };
     };

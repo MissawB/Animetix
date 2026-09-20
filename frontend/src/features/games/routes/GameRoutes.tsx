@@ -1,4 +1,4 @@
-import { Route } from 'react-router-dom';
+import { Navigate, Route } from 'react-router-dom';
 import { lazy } from 'react';
 
 const AkinetixPage = lazy(() => import('../../../pages/games/AkinetixPage'));
@@ -24,7 +24,6 @@ const VisionPage = lazy(() => import('../../../pages/games/VisionPage'));
 const EmojiPage = lazy(() => import('../../../pages/games/EmojiPage'));
 const ForgePage = lazy(() => import('../../../pages/games/ForgePage'));
 const ForgeVNPage = lazy(() => import('../../../pages/games/ForgeVNPage'));
-const AkinetixRLPage = lazy(() => import('../../../pages/games/AkinetixRLPage'));
 const VsBattlePage = lazy(() => import('../../../pages/games/VsBattlePage'));
 const GamesHubPage = lazy(() => import('../../../pages/games/GamesHubPage'));
 const TheaterPage = lazy(() => import('../../../pages/games/TheaterPage'));
@@ -49,7 +48,11 @@ export const GameRoutes = () => (
     <Route path="/quiz-who/" element={<QuiEstCePage />} />
     <Route path="/game/quiz-who/lobby/" element={<QuizWhoDuelLobbyPage />} />
     <Route path="/game/quiz-who/arena/:roomCode/" element={<QuizWhoDuelArenaPage />} />
-    <Route path="/akinetix-expert/" element={<AkinetixRLPage />} />
+    {/* « Akinetix Expert » retiré le 2026-09-20 : derrière la page, un simulateur
+        d'entraînement sans politique apprise, qui ne rétrécissait pas le vivier
+        et devinait la première œuvre du catalogue ; le mode classique servait
+        déjà la partie. Les liens et favoris atterrissent sur Akinetix. */}
+    <Route path="/akinetix-expert/" element={<Navigate to="/akinetix/" replace />} />
     <Route path="/emoji/" element={<EmojiPage />} />
     <Route path="/blindtest/" element={<BlindtestLobbyPage />} />
     <Route path="/blindtest/play/" element={<BlindtestPage />} />

@@ -93,21 +93,6 @@ urlpatterns = [
         name="api_quiz_who_guess",
     ),
     path(
-        "game/akinetix-rl/state/",
-        api_views.AkinetixRLStateView.as_view(),
-        name="api_akinetix_rl_state",
-    ),
-    path(
-        "game/akinetix-rl/start/",
-        api_views.AkinetixRLStartView.as_view(),
-        name="api_akinetix_rl_start",
-    ),
-    path(
-        "game/akinetix-rl/answer/",
-        api_views.AkinetixRLAnswerView.as_view(),
-        name="api_akinetix_rl_answer",
-    ),
-    path(
         "game/animinator/ask/",
         api_views.AniminatorAskView.as_view(),
         name="api_animinator_ask",

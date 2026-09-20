@@ -82,10 +82,8 @@ The graph database maps structural relationships:
     2.  **SAT Solver:** The **Z3 Solver** processes these predicates to mathematically prove which item is the intruder.
     3.  **Narrative Rendering:** The LLM translates the logical contradiction into a riddle.
 
-### 2. Akinetix RL (Reinforcement Learning)
-*   **Engine:** ⚠️ **No trained policy exists or is served.** `AkinetixRLService` initialises with `_model = None` and `_is_ready = False`; a PPO training script exists (`backend/scripts/train_akinetix_rl.py`) but has never produced a served policy.
-*   **What actually runs:** the mode is an **alternate front-end over the classical Bayesian guessing engine**, themed as an agent narrowing its candidate set. The neural telemetry displayed on the page is decorative.
-*   **Intended workflow (unbuilt):** train an agent in the simulated Gym environment to select questions maximizing information gain, guessing in minimal turns. *Note that the classical Akinetix engine already computes exact closed-form EIG — so the RL variant would have to beat an optimal-per-turn baseline, which is worth deciding before spending on it.*
+### 2. Akinetix RL — removed (2026-09-20)
+*   The mode was retired: behind the page lived a training simulator with no learned policy (`_model = None`), whose `process_answer` never narrowed the candidate pool and guessed the first catalogue entry. `/akinetix-expert/` redirects to Akinetix, whose classical engine already computes exact closed-form EIG per turn — the bar any RL variant would have had to beat.
 
 ### 3. The Forge (Multimedia Generation)
 *   **Engine:** Stable Diffusion XL + IP-Adapter + ControlNet.

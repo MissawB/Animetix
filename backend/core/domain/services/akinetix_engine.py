@@ -1,6 +1,6 @@
 import logging
 import random
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Dict, List, Optional, Tuple
 
 import numpy as np
 
@@ -9,7 +9,6 @@ from .akinetix import eig
 from .akinetix.attributes import item_attribute_set, item_era, item_tags
 from .akinetix.budget import FLOOR_MAX_STEPS, max_steps_for
 from .akinetix.question_formatter import QuestionFormatter
-from .akinetix_rl_env import AkinetixRLEnvironment
 from .catalog_service import CatalogService
 
 logger = logging.getLogger("animetix.akinetix.engine")
@@ -84,8 +83,9 @@ class AkinetixEngine:
         """Starts a new game with the chosen mode."""
         logger.info(f"Starting new Akinetix game session (mode: {mode}).")
 
-        if mode == "rl":
-            return self._start_rl_game(catalog_db)
+        # Le mode « rl » a été retiré le 2026-09-20 : ce qu'il servait était un
+        # simulateur d'entraînement sans politique apprise, qui ne rétrécissait
+        # pas le vivier et devinait la première œuvre du catalogue.
         return self._start_classical_game(catalog_db)
 
     def process_answer(
@@ -96,8 +96,6 @@ class AkinetixEngine:
         mode: str = "classical",
     ) -> AkinetixGameState:
         """Processes an answer and moves to the next state."""
-        if mode == "rl":
-            return self._process_rl_answer(catalog_db, state, raw_answer)
         return self._process_classical_answer(catalog_db, state, raw_answer)
 
     def reject_guess(
@@ -417,124 +415,3 @@ class AkinetixEngine:
                 reactive = float(np.sqrt(max(0.0, min(1.0, info_gained))))
 
         return float(min(1.0, max(reactive, threshold_progress)))
-
-    # --- RL Strategy Implementation ---
-
-    def _start_rl_game(self, catalog_db: List[Dict]) -> AkinetixGameState:
-        env = AkinetixRLEnvironment(catalog_db)
-        # Simulation d'une action initiale (gain d'info max)
-        action_idx = self._rl_get_best_action(env)
-        next_attr = env.attributes[action_idx]
-
-        return AkinetixGameState(
-            history=[],
-            current_q=self._rl_format_question(next_attr),
-            current_attr=next_attr,
-            game_over=False,
-            ai_guess=None,
-            probs=[],
-            asked_attrs=[],
-        )
-
-    def _process_rl_answer(
-        self, catalog_db: List[Dict], state: AkinetixGameState, raw_answer: str
-    ) -> AkinetixGameState:
-        # Simplification: l'env RL est stateless ici, on simule le filtrage
-        asked_attrs = state.asked_attrs
-        if state.current_attr:
-            asked_attrs.append(state.current_attr)
-
-        state.history.append(
-            AkinetixQuestion(q=state.current_q, a=raw_answer, attr=state.current_attr)
-        )
-        steps = len(state.history)
-
-        # Reconstruire un env partiel pour la décision
-        env = AkinetixRLEnvironment(catalog_db)
-        # On réduit le pool de candidats manuellement pour l'heuristique
-        filtered_candidates = self._rl_filter_candidates(
-            catalog_db, state.history, asked_attrs
-        )
-        env.active_candidates = filtered_candidates
-
-        pool_size = len(filtered_candidates)
-
-        if pool_size <= 1 or steps >= 20:
-            best_match = (
-                filtered_candidates[0] if filtered_candidates else catalog_db[0]
-            )
-            state.current_q = f"L'IA prédictive pense à : {best_match['title']}"
-            state.ai_guess = best_match["title"]
-            state.game_over = True
-        else:
-            action_idx = self._rl_get_best_action(env)
-            next_attr = env.attributes[action_idx]
-            state.current_q = self._rl_format_question(next_attr)
-            state.current_attr = next_attr
-            state.asked_attrs = asked_attrs
-
-        return state
-
-    def _rl_get_best_action(self, env: AkinetixRLEnvironment) -> int:
-        best_action = 0
-        max_gain = -1.0
-        sample_size = min(20, len(env.attributes))
-        indices = np.random.choice(len(env.attributes), sample_size, replace=False)
-        for idx in indices:
-            gain = self._rl_simulate_info_gain(env, idx)
-            if gain > max_gain:
-                max_gain = gain
-                best_action = idx
-        return best_action
-
-    def _rl_simulate_info_gain(
-        self, env: AkinetixRLEnvironment, action_idx: int
-    ) -> float:
-        attr = env.attributes[action_idx]
-        attr_type, attr_val = attr.split(":", 1)
-        count = sum(
-            1
-            for item in env.active_candidates
-            if self._rl_check_attr(item, attr_type, attr_val)
-        )
-        ratio = count / len(env.active_candidates) if env.active_candidates else 0
-        return 1.0 - abs(0.5 - ratio)
-
-    def _rl_check_attr(self, item, attr_type, attr_val):
-        if attr_type == "genre":
-            return attr_val in item.get("genres", [])
-        if attr_type == "tag":
-            return attr_val in item.get("micro_tags", [])
-        if attr_type == "studio":
-            return attr_val in item.get("studios", [])
-        return False
-
-    def _rl_filter_candidates(
-        self, db: List[Dict], history: List[Any], asked_attrs: List[str]
-    ) -> List[Dict]:
-        # Filtrage réel basé sur l'historique des réponses utilisateur
-        candidates = db
-        for i, question_obj in enumerate(history):
-            if i >= len(asked_attrs):
-                break
-            attr = asked_attrs[i]
-            if ":" not in attr:
-                continue
-            attr_type, attr_val = attr.split(":", 1)
-            raw_ans = question_obj.a.upper()
-
-            if raw_ans == "OUI":
-                candidates = [
-                    c for c in candidates if self._rl_check_attr(c, attr_type, attr_val)
-                ]
-            elif raw_ans == "NON":
-                candidates = [
-                    c
-                    for c in candidates
-                    if not self._rl_check_attr(c, attr_type, attr_val)
-                ]
-
-        return candidates if candidates else db[:1]
-
-    def _rl_format_question(self, attribute: str) -> str:
-        return self._question_for(attribute)

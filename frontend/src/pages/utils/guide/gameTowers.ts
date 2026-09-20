@@ -10,35 +10,11 @@ export const buildTowers = (t: TFunction): Tower[] => {
     costs: t('guide.games.terms.costs', 'Coûte'),
   };
   const catalog = t('guide.games.common.catalog', 'le catalogue, sans IA');
-  const free = t('guide.games.common.free', 'rien');
   const freeNoAccount = t('guide.games.common.free_no_account', 'rien, sans compte');
   const berrix = t('guide.games.common.berrix', 'un compte et des Berrix');
   const gpu = t('guide.games.common.gpu', 'le modèle du site, sur son GPU');
 
   const towers: Tower[] = [
-    {
-      key: 'expert',
-      landmark: 'bridge',
-      x: 20,
-      w: 300,
-      h: 150,
-      stamp: '橋',
-      name: 'Akinetix Expert',
-      to: '/akinetix-expert/',
-      lede: t(
-        'guide.games.expert.lede',
-        'Le même moteur qu’Akinetix. Un agent entraîné par renforcement existe dans le code pour ce mode, mais il n’est relié à rien : aujourd’hui, c’est le moteur classique qui joue.',
-      ),
-      rows: [
-        { term: terms.you, detail: t('guide.games.expert.you', 'répondez, comme dans Akinetix') },
-        {
-          term: terms.machine,
-          detail: t('guide.games.expert.machine', 'le moteur classique, par gain d’information'),
-        },
-        { term: terms.runs, detail: t('guide.games.expert.runs', 'le processeur du serveur') },
-        { term: terms.costs, detail: free },
-      ],
-    },
     {
       key: 'akinetix',
       landmark: 'skytree',

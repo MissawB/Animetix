@@ -94,7 +94,6 @@ FEATURE_COMPUTE_USD: dict[str, float] = {
     "sketchix_score": 0.002,  # single CCIP forward pass (drawing embedding)
     "paradox": 0.003,  # one LLM reasoning + scenario generation
     "vs_battle": 0.004,  # battle reasoning generation
-    "akinetix_rl": 0.004,  # RL agent rollout
     # GPU-backed SSE streams (per generation)
     "emoji_stream": 0.002,  # emoji hint generation
     "animinator": 0.002,  # oracle Q&A turn
@@ -136,7 +135,6 @@ FEATURE_BX_COSTS: dict[str, int] = {
     "sketchix_score": 6,
     "paradox": 8,
     "vs_battle": 12,
-    "akinetix_rl": 12,
     # GPU-backed SSE streams
     "emoji_stream": 6,
     "animinator": 6,

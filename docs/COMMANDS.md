@@ -120,7 +120,6 @@ Model training, distillation, agent alignment (RLHF/DPO), and benchmarks.
 | `python backend/pipeline/mlops/dpo_feedback_loop.py` | Root | Collects user interactions and corrections to compile a local DPO dataset. |
 | `python scripts/curation/curate_dpo_dataset.py` | Root | Filters and cleans the interaction database to export formatted DPO fine-tuning datasets. |
 | `python backend/scripts/run_self_play_debate.py` | Root | Simulates multi-agent debates to generate high-quality synthetic "Gold" data. |
-| `python backend/scripts/train_akinetix_rl.py` | Root | Trains the Akinetix RL agent inside its custom simulated environment. |
 
 ### Fine-Tuning, Distillation & Embeddings
 | Command | Directory | Description |

@@ -258,11 +258,6 @@ class CoreServicesContainer(containers.DeclarativeContainer):
         prompt_manager=infrastructure.prompt_manager,
     )
 
-    akinetix_rl_env_service = providers.Singleton(
-        LazyClass("core.domain.services.akinetix_rl_service", "AkinetixRLService"),
-        catalog_service=catalog_service,
-    )
-
     self_play_debate_service = providers.Singleton(
         LazyClass(
             "core.domain.services.self_play_debate_service", "SelfPlayDebateService"

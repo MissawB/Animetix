@@ -1,7 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import {
-  Brain,
   Zap,
   Eye,
   Music,
@@ -56,17 +55,6 @@ const GamesHubPage: React.FC = () => {
       path: '/game/duel/lobby/',
       difficulty: t('games.hub.list.duel.difficulty', 'Compétitif'),
       reward: '600 XP',
-    },
-    {
-      title: 'Akinetix Expert',
-      desc: t(
-        'games.hub.list.akinetix_expert.desc',
-        "L'IA tente de deviner votre personnage pendant que vous l'entraînez par RL.",
-      ),
-      icon: Brain,
-      path: '/akinetix-expert/',
-      difficulty: t('games.hub.list.akinetix_expert.difficulty', 'Mental'),
-      reward: '450 XP',
     },
     {
       title: 'Daily Challenge',

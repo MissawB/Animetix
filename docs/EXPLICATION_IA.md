@@ -38,7 +38,6 @@ flowchart TD
     end
 
     subgraph Phase 5: Interactive & Multimodal Playgrounds
-        D3 --> E1[Akinetix RL - PPO]
         D3 --> E2[Paradox Quest - Z3 Solver]
         D3 --> E3[The Forge - SDXL & Voice Cloning]
     end
@@ -118,7 +117,7 @@ Animetix's domain services orchestrate multiple advanced game engines:
 Akinetix attempts to guess the character or work the user has in mind.
 - **What runs:** an exact, closed-form **expected information gain** computation. Every attribute in the pool is scored each turn, and the engine asks within a variety band of the best question — this is the real, deployed algorithm, and it is optimal per turn.
 - **The question pool is bounded by a lexicon, not by the catalogue.** Since 2026-08-27 an attribute with no entry in `lexicon.py` is never asked. Adding a new tag source without also translating it changes nothing the player sees.
-- ⚠️ **No trained RL agent exists.** `AkinetixRLService` initialises with `_model = None` / `_is_ready = False`. A PPO training script exists but has never produced a served policy; "Akinetix RL" is an alternate front-end over the same Bayesian engine, and its neural telemetry is decorative.
+- **The "Akinetix RL" mode was removed on 2026-09-20.** What lived behind it was a training simulator with no learned policy (`_model = None`), whose `process_answer` never narrowed the candidate pool and guessed the first catalogue entry; the page now redirects to Akinetix, which already computes exact per-turn information gain.
 
 ### B. Paradox Quest (Neuro-Symbolic Logic)
 The user must identify a thematic "intruder" among three titles.

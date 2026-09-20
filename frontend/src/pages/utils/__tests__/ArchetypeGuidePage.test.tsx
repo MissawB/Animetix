@@ -22,10 +22,10 @@ const renderPage = () =>
   );
 
 describe('ArchetypeGuidePage', () => {
-  it('dessine douze tours, chacune un bouton nommé comme son jeu', () => {
+  it('dessine onze tours, chacune un bouton nommé comme son jeu', () => {
     renderPage();
     const towers = screen.getAllByRole('button');
-    expect(towers).toHaveLength(12);
+    expect(towers).toHaveLength(11);
     const names = towers.map((b) => b.getAttribute('aria-label'));
     expect(names).toEqual(
       expect.arrayContaining(['Akinetix', 'Le Paradoxe', 'La Forge', 'Vision Quest', 'Code Manga']),

@@ -30,7 +30,6 @@ class AnimetixConfig(AppConfig):
                 "animetix.api.games.sketchix",
                 "animetix.api.games.blindtest",
                 "animetix.api.games.covertest",
-                "animetix.api.games.akinetix_rl",
                 "animetix.api.games.archetypist",
                 "animetix.api.games.duel",
                 "animetix.api.games.world_boss",
