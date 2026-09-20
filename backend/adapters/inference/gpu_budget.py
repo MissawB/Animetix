@@ -173,6 +173,16 @@ class GpuBudget:
         """Capacités chargées, du plus ancien au plus récent."""
         return list(self._residents)
 
+    def held_mb(self) -> dict[str, int]:
+        """La VRAM que le bail attribue à chaque résident (instantané, sans
+        prendre le verrou : un bail tenu par une génération en cours ne doit
+        pas bloquer une lecture). `ollama_mb()` donne la mesure fraîche."""
+        return dict(self._residents)
+
+    def ollama_mb(self) -> int:
+        """Ce qu'Ollama tient maintenant, d'après /api/ps (0 sans Ollama)."""
+        return self.llm.resident_mb() if self.llm is not None else 0
+
     def _note(self, event: str, capability: str, **extra: Any) -> None:
         entry: dict[str, Any] = {
             "t": time.time(),

@@ -318,9 +318,17 @@ def gpu_budget():
     lisent les coûts réels par modèle (`free_mb` avant/après chaque `load`).
     """
     budget = getattr(brain_engine, "gpu_budget", None)
+    if budget is None:
+        return {"residents": [], "journal": []}
+    held = budget.held_mb() if hasattr(budget, "held_mb") else {}
+    mem_free = getattr(budget, "_mem_free", None)
     return {
-        "residents": list(budget.residents()) if budget is not None else [],
-        "journal": list(getattr(budget, "journal", [])) if budget is not None else [],
+        "residents": list(budget.residents()),
+        "held_mb": held,
+        "ollama_mb": budget.ollama_mb() if hasattr(budget, "ollama_mb") else None,
+        "free_mb": mem_free() if callable(mem_free) else None,
+        "orphan_mb": budget.orphan_mb() if hasattr(budget, "orphan_mb") else None,
+        "journal": list(getattr(budget, "journal", [])),
     }
 
 

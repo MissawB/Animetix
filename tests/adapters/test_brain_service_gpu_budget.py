@@ -60,6 +60,18 @@ class _FakeBudget:
     def residents(self):
         return ["llm", "vlm"]
 
+    def held_mb(self):
+        return {"llm": 17_700, "vlm": 5_700}
+
+    def ollama_mb(self):
+        return 18_600  # le garde-fou chargé à côté du 27B : mesuré, pas la table
+
+    def orphan_mb(self):
+        return 0
+
+    def _mem_free(self):
+        return 7_028
+
 
 def test_the_brain_exposes_its_lease_residents_and_journal(client, monkeypatch):
     """Les logs du brain ne portent pas les INFO du bail : la route est le seul
@@ -69,6 +81,10 @@ def test_the_brain_exposes_its_lease_residents_and_journal(client, monkeypatch):
     assert r.status_code == 200
     assert r.json() == {
         "residents": ["llm", "vlm"],
+        "held_mb": {"llm": 17_700, "vlm": 5_700},
+        "ollama_mb": 18_600,
+        "free_mb": 7_028,
+        "orphan_mb": 0,
         "journal": [{"t": 1.0, "event": "load", "capability": "vlm", "free_mb": 7028}],
     }
 
