@@ -223,3 +223,59 @@ def test_search_with_scores_carries_the_same_title_bonus():
 
     assert scored[0][0]["title"] == "MONSTER"
     assert scored[0][1] > scored[1][1]
+
+
+# --- Ce que le catalogue sait vraiment ----------------------------------------
+#
+# Mesuré le 2026-09-20 sur data/processed : aucun auteur ni studio dans les
+# fiches (« Urasawa » ne peut pas être indexé sans changer le pipeline), mais un
+# `title_english` différent du titre sur 1 573 animes / 2 181 et 2 724 mangas /
+# 4 542, et des `tags` AniList sur 2 159 / 2 181 et 4 182 / 4 542. Un visiteur
+# écrit « Fullmetal Alchemist Brotherhood », pas « Hagane no Renkinjutsushi ».
+
+
+def _fma_items():
+    return [
+        {
+            "id": 10,
+            "title": "Hagane no Renkinjutsushi: FULLMETAL ALCHEMIST",
+            "title_english": "Fullmetal Alchemist: Brotherhood",
+            "description": "Two brothers search for a Philosopher's Stone.",
+            "genres": ["Action"],
+            "tags": ["Coming of Age", "Philosophy", "Alchemy"],
+        },
+        {
+            "id": 11,
+            "title": "Brotherhood of the Wolf",
+            "description": "A brotherhood of hunters chases a beast; the brotherhood is torn.",
+            "genres": ["Action"],
+        },
+        {
+            "id": 12,
+            "title": "Alchemist Diaries",
+            "description": "An alchemist writes about alchemy every day, alchemist and alchemy.",
+            "genres": ["Slice of Life"],
+        },
+    ]
+
+
+def test_the_english_title_counts_as_a_quoted_title_too():
+    idx = HybridSearchIndex()
+    idx.initialize(_fma_items(), media_type="anime")
+
+    results = idx.search(
+        "pourquoi Fullmetal Alchemist: Brotherhood est-il si bien noté ?", limit=3
+    )
+
+    assert results[0]["title"].startswith("Hagane no Renkinjutsushi")
+
+
+def test_tags_are_part_of_the_indexed_context():
+    """« Philosophy » n'est ni dans le titre ni dans le synopsis de la fiche :
+    seul l'en-tête de contexte peut le porter."""
+    idx = HybridSearchIndex()
+    idx.initialize(_fma_items(), media_type="anime")
+
+    results = idx.search("philosophy", limit=3)
+
+    assert results and results[0]["id"] == 10

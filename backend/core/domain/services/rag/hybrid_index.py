@@ -9,6 +9,16 @@ sklearn_text = lazy_import("sklearn.feature_extraction.text")
 TfidfVectorizer = sklearn_text.TfidfVectorizer
 
 
+def _titles_of(item: Dict) -> List[str]:
+    """Les formes du titre qu'un visiteur peut citer, normalisées et dédoublonnées."""
+    seen: List[str] = []
+    for key in ("title", "name", "title_english"):
+        value = _normalize(str(item.get(key) or ""))
+        if value and value not in seen:
+            seen.append(value)
+    return seen
+
+
 def _normalize(text: str) -> str:
     """Minuscules, tout ce qui n'est pas lettre ou chiffre devient un espace :
     « Monster d'Urasawa » → « monster d urasawa », « Re:Monster » → « re monster »."""
@@ -27,7 +37,10 @@ class HybridSearchIndex:
         self.chunks = []
         self.parent_child_map = {}
         self._context_headers = {}
-        self._chunk_titles: List[str] = []  # titre normalisé, aligné sur chunks
+        # Titres normalisés (titre + titre anglais), alignés sur chunks : un
+        # visiteur écrit « Fullmetal Alchemist Brotherhood », pas « Hagane no
+        # Renkinjutsushi » (1 573 animes sur 2 181 ont un titre anglais distinct).
+        self._chunk_titles: List[List[str]] = []
 
     def is_initialized(self) -> bool:
         return self.matrix is not None
@@ -47,7 +60,7 @@ class HybridSearchIndex:
                 contextual_chunk = (context_header + chunk).lower()
                 self.parent_child_map[contextual_chunk] = item
                 documents.append(contextual_chunk)
-                self._chunk_titles.append(_normalize(title))
+                self._chunk_titles.append(_titles_of(item))
 
         if documents:
             self.matrix = self.vectorizer.fit_transform(documents)
@@ -68,11 +81,13 @@ class HybridSearchIndex:
         query_vec = self.vectorizer.transform([query.lower()])
         scores = (self.matrix * query_vec.T).toarray().flatten()
         padded = f" {_normalize(query)} "
-        for i, title in enumerate(self._chunk_titles):
-            if title and f" {title} " in padded:
-                scores[i] += self.TITLE_BONUS + self.TITLE_BONUS_PER_TOKEN * len(
-                    title.split()
-                )
+        for i, titles in enumerate(self._chunk_titles):
+            hit = max(
+                (len(t.split()) for t in titles if t and f" {t} " in padded),
+                default=0,
+            )
+            if hit:
+                scores[i] += self.TITLE_BONUS + self.TITLE_BONUS_PER_TOKEN * hit
         return scores
 
     def search(self, query: str, limit: int = 10) -> List[Dict]:
@@ -162,6 +177,16 @@ class HybridSearchIndex:
         genres = item.get("genres", [])[:2]
         if genres:
             context += f"Genre: {', '.join(genres)}. "
+        # Les tags AniList (« Philosophy », « Medicine », « Police »…) portent
+        # le thème que ni le titre ni le synopsis ne nomment ; présents sur
+        # 2 159 animes sur 2 181 et 4 182 mangas sur 4 542 (mesuré 2026-09-20).
+        tags = [
+            t if isinstance(t, str) else str((t or {}).get("name") or "")
+            for t in (item.get("tags") or [])[:6]
+        ]
+        tags = [t for t in tags if t]
+        if tags:
+            context += f"Tags: {', '.join(tags)}. "
 
         self._context_headers[key] = context
         return context
