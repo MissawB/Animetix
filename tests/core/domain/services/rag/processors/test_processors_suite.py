@@ -338,6 +338,50 @@ def test_a_real_answer_after_the_closing_tag_keeps_the_thought_hidden():
     )
 
 
+def test_thought_tags_split_across_tokens_are_still_recognised():
+    """Vu en prod le 2026-09-20 (révision 00146) : Ollama a rendu `</thought>`
+    en plusieurs jetons (« </ », « thought », « > ») ; le processeur ne cherchait
+    la balise que dans un jeton entier, restait « dans la pensée », et le
+    visiteur a lu le raisonnement, un `</thought>` littéral, puis la réponse."""
+    mock_xai = MagicMock()
+    mock_xai.measure_confidence.return_value = {"confidence_score": 0.9}
+    processor = SynthesizeProcessor(
+        _synth(
+            ["<th", "ought>", "je ré", "fléchis", "</", "thought", ">", "Rép", "onse."]
+        ),
+        mock_xai,
+    )
+    ctx = _synth_ctx()
+    ctx.thinking_mode = True
+
+    _, steps = consume_aprocess(processor, ctx)
+
+    tokens = "".join(st["content"] for st in steps if st["type"] == "token")
+    thoughts = "".join(
+        st["content"]
+        for st in steps
+        if st["type"] == "thought" and not st["content"].startswith("[")
+    )
+    assert ctx.full_answer == "Réponse."
+    assert tokens == "Réponse."
+    assert "thought" not in tokens
+    assert "je réfléchis" in thoughts
+
+
+def test_text_before_and_after_the_tags_is_kept_whole():
+    mock_xai = MagicMock()
+    mock_xai.measure_confidence.return_value = {"confidence_score": 0.9}
+    processor = SynthesizeProcessor(
+        _synth(["Avant <thou", "ght>x</thought> après", " et fin."]), mock_xai
+    )
+    ctx = _synth_ctx()
+    ctx.thinking_mode = True
+
+    consume_aprocess(processor, ctx)
+
+    assert ctx.full_answer == "Avant  après et fin."
+
+
 def test_the_fallback_synthesis_announces_a_reset_too():
     mock_rag = MagicMock()
     mock_rag.hybrid_search.return_value = [{"title": "T", "description": "D"}]
