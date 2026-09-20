@@ -80,10 +80,17 @@ class UnifiedInferenceAdapter(
         model_name: Optional[str] = None,
         api_key: Optional[str] = None,
         max_retries: int = 3,
-        timeout: int = 90,
+        timeout: int | None = None,
         usage_port: Optional[Any] = None,
     ):
         super().__init__(usage_port=usage_port)
+        # Plafond d'UNE génération. 90 s convenait au poste ; sur le brain, un
+        # tour de débat du 27B (adaptateur LoRA, prompt long, cache froid)
+        # l'a dépassé le 2026-09-20 après un réveil, et les deux réessais ont
+        # fait la queue derrière la génération toujours en cours dans Ollama :
+        # 3 × 90 s pour un 500. Le web, lui, attend jusqu'à 600 s (`LLM_TIMEOUT_S`).
+        if timeout is None:
+            timeout = int(os.getenv("LLM_TIMEOUT_S", "90"))
         # Default to local Ollama OpenAI-compatible endpoint
         self.api_base = (
             api_base or os.getenv("LLM_API_BASE") or "http://localhost:11434/v1"
@@ -387,6 +394,16 @@ class UnifiedInferenceAdapter(
                             logprobs=parsed_logprobs, usage=usage
                         ),
                     )
+                except httpx.TimeoutException as e:
+                    # Ollama sert une requête à la fois : la génération continue
+                    # après notre abandon, un réessai ferait la queue derrière
+                    # elle. On rend la main tout de suite.
+                    last_error = e
+                    logger.error(
+                        f"Inference timed out after {self.timeout}s "
+                        f"(attempt {attempt + 1}, no retry)"
+                    )
+                    break
                 except httpx.RequestError as e:
                     last_error = e
                     logger.error(

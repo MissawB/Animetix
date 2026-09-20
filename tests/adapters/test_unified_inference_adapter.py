@@ -544,3 +544,28 @@ def test_init_default_localhost_is_accepted(monkeypatch):
     monkeypatch.delenv("LLM_API_BASE", raising=False)
     adapter = UnifiedInferenceAdapter()
     assert adapter.api_base == "http://localhost:11434/v1"
+
+
+def test_generate_does_not_retry_after_a_timeout(adapter):
+    # Ollama sert une requête à la fois : la génération continue après notre
+    # abandon, un réessai ferait la queue derrière elle (3 × 90 s en prod le
+    # 2026-09-20 pour un seul 500).
+    with patch(REQ, side_effect=httpx.ReadTimeout("slow")) as req:
+        with pytest.raises(InferenceError, match="slow"):
+            adapter.generate("p")
+    assert req.call_count == 1
+
+
+def test_timeout_comes_from_the_environment(monkeypatch):
+    monkeypatch.setenv("LLM_TIMEOUT_S", "600")
+    assert (
+        UnifiedInferenceAdapter(api_base="http://x/v1", model_name="m").timeout == 600
+    )
+    monkeypatch.delenv("LLM_TIMEOUT_S")
+    assert UnifiedInferenceAdapter(api_base="http://x/v1", model_name="m").timeout == 90
+    assert (
+        UnifiedInferenceAdapter(
+            api_base="http://x/v1", model_name="m", timeout=5
+        ).timeout
+        == 5
+    )
