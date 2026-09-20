@@ -44,8 +44,9 @@ class WalletTransaction(models.Model):
         ("daily_grant", "Daily Grant"),
         ("welcome_bonus", "Welcome Bonus"),
         # Restitution d'un debit pour un service qui n'a finalement PAS ete
-        # rendu -- typiquement un workflow GCP asynchrone accepte puis echoue
-        # (cf. `refund_task_charge`). Un type distinct, et non un `ai_usage`
+        # rendu (aucun code ne l'emet plus depuis le retrait du pipeline
+        # Workflow le 2026-09-20 ; le type reste pour l'historique). Un type
+        # distinct, et non un `ai_usage`
         # positif : l'historique doit dire « on vous a rendu » et non
         # « consommation IA +200 », et toute somme par type resterait juste.
         ("refund", "Refund"),

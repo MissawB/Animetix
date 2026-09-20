@@ -2,11 +2,11 @@
 
 # frontend/src/pages/search
 
-Couche **frontend** - 3 fichiers, 742 lignes.
+Couche **frontend** - 3 fichiers, 744 lignes.
 
 ## Fichiers
 
-- `frontend/src/pages/search/CounterfactualSimulatorPage.tsx` (244 l.)
+- `frontend/src/pages/search/CounterfactualSimulatorPage.tsx` (246 l.)
 - `frontend/src/pages/search/ExpertNexusPage.tsx` (18 l.)
 - `frontend/src/pages/search/UniversalSearchHubPage.tsx` (480 l.)
 

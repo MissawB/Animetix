@@ -67,11 +67,8 @@ def test_they_authenticate_with_llm_api_key():
 
 
 def test_vision_consumers_are_left_alone():
-    """PipelineSyncAdapter et workflows_client parlent au brain pour la synchro et
-    la vision, qui y restent. Les repointer casserait la vision."""
-    for path in (
-        "backend/adapters/persistence/pipeline_sync_adapter.py",
-        "backend/adapters/inference/workflows_client.py",
-    ):
+    """PipelineSyncAdapter parle au brain pour la synchro et la vision, qui y
+    restent. Le repointer casserait la vision."""
+    for path in ("backend/adapters/persistence/pipeline_sync_adapter.py",):
         text = (ROOT / path).read_text(encoding="utf-8")
         assert "LLM_API_URL" not in text

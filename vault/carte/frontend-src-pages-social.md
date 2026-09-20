@@ -2,11 +2,11 @@
 
 # frontend/src/pages/social
 
-Couche **frontend** - 16 fichiers, 4593 lignes.
+Couche **frontend** - 16 fichiers, 4595 lignes.
 
 ## Fichiers
 
-- `frontend/src/pages/social/AIDebateArenaPage.tsx` (415 l.)
+- `frontend/src/pages/social/AIDebateArenaPage.tsx` (417 l.)
 - `frontend/src/pages/social/AIFeedbackHistoryPage.tsx` (179 l.)
 - `frontend/src/pages/social/AchievementsPage.tsx` (119 l.)
 - `frontend/src/pages/social/ArchetypeNexusPage.tsx` (474 l.)

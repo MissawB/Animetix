@@ -28,7 +28,6 @@ from animetix.api.labs import (
     LatentSpaceDataView,
     LiquidNeuralNetworkLabView,
     MangaLabDataView,
-    MangaVoiceLabView,
     SingularityLabDataView,
     TreeOfThoughtsLabView,
     VideoRAGIndexView,
@@ -399,105 +398,6 @@ def test_manga_lab_data_view():
     assert response.data["status"] == "active"
     ids = {t["id"] for t in response.data["tools"]}
     assert {"clean", "translate", "voice"} <= ids
-
-
-# --------------------------------------------------------------------------- #
-# MangaVoiceLabView
-# --------------------------------------------------------------------------- #
-def test_manga_voice_missing_payload():
-    request = factory.post(
-        "/api/v1/labs/manga-voice/",
-        json.dumps({"image": "x"}),
-        content_type="application/json",
-    )
-    force_authenticate(request, user=MagicMock(id=1))
-    view = MangaVoiceLabView.as_view(permission_classes=[])
-    response = view(request)
-    assert response.status_code == 400
-    assert "Missing image or reference_audio" in response.data["error"]
-
-
-def test_manga_voice_local_fallback():
-    """Non-production path returns 202 with a task_id and seeds the cache."""
-    request = factory.post(
-        "/api/v1/labs/manga-voice/",
-        json.dumps(
-            {"image": "img-b64", "reference_audio": "aud-b64", "target_lang": "English"}
-        ),
-        content_type="application/json",
-    )
-    force_authenticate(request, user=MagicMock(id=1))
-    with (
-        patch("animetix.api.labs.manga.deduct_berrix"),
-        # `ensure_berrix` : controle de solde ajoute le 2026-09-10 quand le debit
-        # est passe APRES l'acceptation de la tache. Sans ce patch il interroge le
-        # Profile d'un `MagicMock` et le test echoue sur la plomberie.
-        patch("animetix.api.labs.manga.ensure_berrix"),
-        patch("django.core.cache.cache.set") as mock_cache_set,
-        patch("animetix.api.labs.manga.settings") as mock_settings,
-    ):
-        mock_settings.IS_PRODUCTION = False
-        view = MangaVoiceLabView.as_view(permission_classes=[])
-        response = view(request)
-    assert response.status_code == 202
-    assert "task_id" in response.data
-    # cache seeded at least once (pending init + success result on the local path)
-    assert mock_cache_set.called
-
-
-def test_manga_voice_production_success():
-    request = factory.post(
-        "/api/v1/labs/manga-voice/",
-        json.dumps({"image": "img", "reference_audio": "aud"}),
-        content_type="application/json",
-    )
-    force_authenticate(request, user=MagicMock(id=1))
-    with (
-        patch("animetix.api.labs.manga.deduct_berrix"),
-        # `ensure_berrix` : controle de solde ajoute le 2026-09-10 quand le debit
-        # est passe APRES l'acceptation de la tache. Sans ce patch il interroge le
-        # Profile d'un `MagicMock` et le test echoue sur la plomberie.
-        patch("animetix.api.labs.manga.ensure_berrix"),
-        patch("django.core.cache.cache.set"),
-        patch("animetix.api.labs.manga.settings") as mock_settings,
-        patch("animetix.api.labs.manga.GCPWorkflowsClient") as mock_client_cls,
-    ):
-        mock_settings.IS_PRODUCTION = True
-        client = mock_client_cls.return_value
-        client.trigger_pipeline.return_value = "exec-123"
-        view = MangaVoiceLabView.as_view(permission_classes=[])
-        response = view(request)
-    assert response.status_code == 202
-    assert "task_id" in response.data
-    client.trigger_pipeline.assert_called_once()
-    client.enqueue_polling_task.assert_called_once()
-
-
-def test_manga_voice_production_error():
-    request = factory.post(
-        "/api/v1/labs/manga-voice/",
-        json.dumps({"image": "img", "reference_audio": "aud"}),
-        content_type="application/json",
-    )
-    force_authenticate(request, user=MagicMock(id=1))
-    with (
-        patch("animetix.api.labs.manga.deduct_berrix"),
-        # `ensure_berrix` : controle de solde ajoute le 2026-09-10 quand le debit
-        # est passe APRES l'acceptation de la tache. Sans ce patch il interroge le
-        # Profile d'un `MagicMock` et le test echoue sur la plomberie.
-        patch("animetix.api.labs.manga.ensure_berrix"),
-        patch("django.core.cache.cache.set"),
-        patch("animetix.api.labs.manga.settings") as mock_settings,
-        patch("animetix.api.labs.manga.GCPWorkflowsClient") as mock_client_cls,
-    ):
-        mock_settings.IS_PRODUCTION = True
-        mock_client_cls.return_value.trigger_pipeline.side_effect = Exception(
-            "gcp boom"
-        )
-        view = MangaVoiceLabView.as_view(permission_classes=[])
-        response = view(request)
-    assert response.status_code == 500
-    assert "Failed to start workflow" in response.data["error"]
 
 
 # --------------------------------------------------------------------------- #

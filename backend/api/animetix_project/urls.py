@@ -3,7 +3,6 @@ from animetix.api.monitoring import ClusterHealthView, PipelineControlView
 from animetix.api.observability import ObservabilityView  # noqa: E402
 from animetix.tasks_views import (
     eventarc_gcs_upload_view,  # noqa: E402
-    poll_workflow_view,
     run_task_view,
 )
 from django.conf.urls.i18n import i18n_patterns
@@ -135,7 +134,6 @@ urlpatterns = [
         name="cluster-health",
     ),
     path("api/tasks/run/", run_task_view, name="run_task_view"),
-    path("api/tasks/poll-workflow/", poll_workflow_view, name="poll-workflow"),
     path(
         "api/events/gcs-upload/", eventarc_gcs_upload_view, name="eventarc-gcs-upload"
     ),

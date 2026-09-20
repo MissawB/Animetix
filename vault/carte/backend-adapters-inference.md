@@ -2,17 +2,17 @@
 
 # backend/adapters/inference
 
-Couche **backend** - 40 fichiers, 9205 lignes.
+Couche **backend** - 39 fichiers, 9367 lignes.
 
 ## Fichiers
 
 - `backend/adapters/inference/__init__.py` (1 l.)
 - `backend/adapters/inference/audio_mixin.py` (303 l.)
 - `backend/adapters/inference/audio_transformers_adapter.py` (66 l.)
-- `backend/adapters/inference/brain_api_adapter.py` (492 l.)
+- `backend/adapters/inference/brain_api_adapter.py` (538 l.)
 - `backend/adapters/inference/brain_api_capabilities.py` (415 l.)
 - `backend/adapters/inference/brain_schemas.py` (162 l.)
-- `backend/adapters/inference/brain_service.py` (589 l.)
+- `backend/adapters/inference/brain_service.py` (599 l.)
 - `backend/adapters/inference/call_conventions.py` (62 l.)
 - `backend/adapters/inference/capability_registry.py` (67 l.)
 - `backend/adapters/inference/ccip_vision.py` (175 l.)
@@ -22,13 +22,13 @@ Couche **backend** - 40 fichiers, 9205 lignes.
 - `backend/adapters/inference/depth_estimation.py` (237 l.)
 - `backend/adapters/inference/diffusers_adapter.py` (78 l.)
 - `backend/adapters/inference/embedding_prompt_classifier.py` (105 l.)
-- `backend/adapters/inference/fallback_adapter.py` (583 l.)
+- `backend/adapters/inference/fallback_adapter.py` (586 l.)
 - `backend/adapters/inference/fallback_capability_delegation.py` (216 l.)
 - `backend/adapters/inference/fallback_text_generation.py` (376 l.)
 - `backend/adapters/inference/google_genai_adapter.py` (486 l.)
 - `backend/adapters/inference/google_genai_video.py` (135 l.)
 - `backend/adapters/inference/google_genai_vision.py` (305 l.)
-- `backend/adapters/inference/gpu_budget.py` (543 l.)
+- `backend/adapters/inference/gpu_budget.py` (752 l.)
 - `backend/adapters/inference/image_gen_mixin.py` (432 l.)
 - `backend/adapters/inference/lazy_load_mixin.py` (63 l.)
 - `backend/adapters/inference/lazy_local_model_adapter.py` (44 l.)
@@ -40,12 +40,11 @@ Couche **backend** - 40 fichiers, 9205 lignes.
 - `backend/adapters/inference/moondream_adapter.py` (123 l.)
 - `backend/adapters/inference/qwen3_vl_adapter.py` (214 l.)
 - `backend/adapters/inference/reachability_health_mixin.py` (70 l.)
-- `backend/adapters/inference/result_policy.py` (101 l.)
+- `backend/adapters/inference/result_policy.py` (107 l.)
 - `backend/adapters/inference/unified_inference_adapter.py` (919 l.)
 - `backend/adapters/inference/video_analysis.py` (318 l.)
 - `backend/adapters/inference/vision_transformers_adapter.py` (78 l.)
 - `backend/adapters/inference/vlm_mixin.py` (179 l.)
-- `backend/adapters/inference/workflows_client.py` (112 l.)
 
 ## Depend de
 
@@ -60,5 +59,3 @@ Couche **backend** - 40 fichiers, 9205 lignes.
 ## Utilise par
 
 - [[backend-adapters-inference-components]]
-- [[backend-api-animetix]]
-- [[backend-api-animetix-api-labs]]

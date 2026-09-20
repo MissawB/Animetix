@@ -2,7 +2,7 @@
 
 # backend/api/animetix
 
-Couche **backend** - 27 fichiers, 3513 lignes.
+Couche **backend** - 27 fichiers, 3417 lignes.
 
 ## Fichiers
 
@@ -15,7 +15,7 @@ Couche **backend** - 27 fichiers, 3513 lignes.
 - `backend/api/animetix/containers.py` (1 l.)
 - `backend/api/animetix/context_processors.py` (40 l.)
 - `backend/api/animetix/creative_tasks.py` (218 l.)
-- `backend/api/animetix/forms.py` (149 l.)
+- `backend/api/animetix/forms.py` (150 l.)
 - `backend/api/animetix/logging_config.py` (13 l.)
 - `backend/api/animetix/metrics.py` (88 l.)
 - `backend/api/animetix/middleware.py` (314 l.)
@@ -29,14 +29,13 @@ Couche **backend** - 27 fichiers, 3513 lignes.
 - `backend/api/animetix/sitemaps.py` (309 l.)
 - `backend/api/animetix/tasks_client.py` (112 l.)
 - `backend/api/animetix/tasks_registry.py` (15 l.)
-- `backend/api/animetix/tasks_views.py` (258 l.)
+- `backend/api/animetix/tasks_views.py` (161 l.)
 - `backend/api/animetix/telemetry.py` (69 l.)
 - `backend/api/animetix/tests.py` (1 l.)
 - `backend/api/animetix/ws_auth.py` (70 l.)
 
 ## Depend de
 
-- [[backend-adapters-inference]]
 - [[backend-adapters-infrastructure]]
 - [[backend-api-animetix-api]]
 - [[backend-api-animetix-api-core]]

@@ -2,11 +2,11 @@
 
 # frontend/src/pages/labs/components/shared
 
-Couche **frontend** - 1 fichiers, 229 lignes.
+Couche **frontend** - 1 fichiers, 280 lignes.
 
 ## Fichiers
 
-- `frontend/src/pages/labs/components/shared/LabKit.tsx` (229 l.)
+- `frontend/src/pages/labs/components/shared/LabKit.tsx` (280 l.)
 
 ## Depend de
 

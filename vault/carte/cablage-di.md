@@ -237,6 +237,7 @@
 | `backend/api/animetix/api/labs/audio.py` | `core.voice_ingestion_service` |
 | `backend/api/animetix/api/labs/availability.py` | `inference.inference_engine` |
 | `backend/api/animetix/api/labs/manga.py` | `core.manga_flow_service` |
+| `backend/api/animetix/api/labs/manga.py` | `core.voice_cloning_service` |
 | `backend/api/animetix/api/labs/singularity.py` | `agentic.llm_service` |
 | `backend/api/animetix/api/labs/singularity.py` | `core.archetype_drift_service` |
 | `backend/api/animetix/api/labs/singularity.py` | `core.liquid_neural_network` |

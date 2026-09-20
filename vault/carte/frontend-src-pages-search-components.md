@@ -2,11 +2,11 @@
 
 # frontend/src/pages/search/components
 
-Couche **frontend** - 1 fichiers, 395 lignes.
+Couche **frontend** - 1 fichiers, 413 lignes.
 
 ## Fichiers
 
-- `frontend/src/pages/search/components/ExpertNexusPanel.tsx` (395 l.)
+- `frontend/src/pages/search/components/ExpertNexusPanel.tsx` (413 l.)
 
 ## Depend de
 

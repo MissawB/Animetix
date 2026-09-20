@@ -2,7 +2,7 @@
 
 # backend/core/domain/services
 
-Couche **backend** - 96 fichiers, 16304 lignes.
+Couche **backend** - 97 fichiers, 16444 lignes.
 
 ## Fichiers
 
@@ -25,11 +25,11 @@ Couche **backend** - 96 fichiers, 16304 lignes.
 - `backend/core/domain/services/cinematic_volumetric_reconstruction_service.py` (120 l.)
 - `backend/core/domain/services/companion_service.py` (193 l.)
 - `backend/core/domain/services/complexity_analyser.py` (107 l.)
-- `backend/core/domain/services/counterfactual_simulator.py` (98 l.)
+- `backend/core/domain/services/counterfactual_simulator.py` (103 l.)
 - `backend/core/domain/services/cove_oracle_service.py` (198 l.)
 - `backend/core/domain/services/cover_test_service.py` (136 l.)
 - `backend/core/domain/services/distillation_pipeline.py` (197 l.)
-- `backend/core/domain/services/domain_synthesizer.py` (325 l.)
+- `backend/core/domain/services/domain_synthesizer.py` (356 l.)
 - `backend/core/domain/services/dpo_feedback_loop.py` (413 l.)
 - `backend/core/domain/services/drift_service.py` (98 l.)
 - `backend/core/domain/services/dspy_prompt_optimizer.py` (124 l.)
@@ -43,9 +43,10 @@ Couche **backend** - 96 fichiers, 16304 lignes.
 - `backend/core/domain/services/graph_healer_service.py` (208 l.)
 - `backend/core/domain/services/graph_health.py` (32 l.)
 - `backend/core/domain/services/guardrail_band_policy.py` (44 l.)
-- `backend/core/domain/services/guardrail_service.py` (1031 l.)
+- `backend/core/domain/services/guardrail_service.py` (1070 l.)
 - `backend/core/domain/services/health_dashboard_service.py` (350 l.)
 - `backend/core/domain/services/hierarchical_graph_rag.py` (80 l.)
+- `backend/core/domain/services/inference_guard.py` (28 l.)
 - `backend/core/domain/services/liquid_neural_network.py` (83 l.)
 - `backend/core/domain/services/llm_service.py` (419 l.)
 - `backend/core/domain/services/long_context_service.py` (92 l.)
@@ -94,8 +95,8 @@ Couche **backend** - 96 fichiers, 16304 lignes.
 - `backend/core/domain/services/synthetic_promotion_service.py` (83 l.)
 - `backend/core/domain/services/text_index.py` (129 l.)
 - `backend/core/domain/services/translation_service.py` (54 l.)
-- `backend/core/domain/services/tree_of_thoughts_service.py` (376 l.)
-- `backend/core/domain/services/undercover_service.py` (443 l.)
+- `backend/core/domain/services/tree_of_thoughts_service.py` (408 l.)
+- `backend/core/domain/services/undercover_service.py` (448 l.)
 - `backend/core/domain/services/validation_gate.py` (143 l.)
 - `backend/core/domain/services/vision_quest_service.py` (46 l.)
 - `backend/core/domain/services/visual_index.py` (219 l.)

@@ -2,7 +2,7 @@
 
 # frontend/src/pages/labs/components
 
-Couche **frontend** - 19 fichiers, 2036 lignes.
+Couche **frontend** - 19 fichiers, 2037 lignes.
 
 ## Fichiers
 
@@ -24,7 +24,7 @@ Couche **frontend** - 19 fichiers, 2036 lignes.
 - `frontend/src/pages/labs/components/ThemeCombobox.tsx` (110 l.)
 - `frontend/src/pages/labs/components/ToTGuideProtocolSection.tsx` (26 l.)
 - `frontend/src/pages/labs/components/ToTNodeInspectionModal.tsx` (127 l.)
-- `frontend/src/pages/labs/components/ToTSidebarPanel.tsx` (150 l.)
+- `frontend/src/pages/labs/components/ToTSidebarPanel.tsx` (151 l.)
 
 ## Depend de
 
