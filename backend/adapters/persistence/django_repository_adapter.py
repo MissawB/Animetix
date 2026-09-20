@@ -107,14 +107,22 @@ class DjangoRepositoryAdapter(RepositoryPort):
         )
         if not points.exists():
             return None
+        # `LatentSpacePage` lit image / year / category / name au PREMIER
+        # niveau ; ils sont aussi laissés sous `metadata` pour les autres
+        # lecteurs. Sans cet aplatissement, un espace écrit s'affichait sans
+        # images ni couleurs (2026-09-20).
         return [
             {
                 "x": p.x,
                 "y": p.y,
                 "z": p.z,
                 "title": p.title,
+                "name": (p.metadata or {}).get("name") or p.title,
                 "external_id": p.external_id,
                 "cluster": p.cluster,
+                "image": (p.metadata or {}).get("image", ""),
+                "year": (p.metadata or {}).get("year", ""),
+                "category": (p.metadata or {}).get("category", ""),
                 "metadata": p.metadata,
             }
             for p in points
