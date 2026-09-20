@@ -74,3 +74,19 @@ def test_generate_advanced_report(xai_service, mock_inference_engine):
     assert report.final_confidence > 0
     assert len(report.agent_trace) == 1
     assert report.agent_trace[0]["agent"] == "RAG_Expert"
+
+
+def test_advanced_report_accepts_integer_document_ids(xai_service):
+    """Vu en prod le 2026-09-20 (journal web, fin de chaque flux Expert Nexus) :
+    « 1 validation error for DocumentAttribution — document_id: Input should be
+    a valid string, input_value=5114 ». Les documents rapportés par la recherche
+    portent l'id entier de la base ; le rapport XAI levait, était avalé par
+    l'orchestrateur, et n'arrivait jamais au panneau."""
+    response = InferenceResponse(text="Monster est un manga de Naoki Urasawa.")
+    collector = XaiCollector()
+    collector.log_intent("information_retrieval")
+    collector.log_retrieval([{"id": 5114, "title": "Monster", "score": 0.8}])
+
+    report = xai_service.generate_advanced_report("Monster ?", response, collector)
+
+    assert report.retrieval_attribution[0].document_id == "5114"

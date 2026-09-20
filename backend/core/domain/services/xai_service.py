@@ -234,7 +234,7 @@ class XaiDiagnosticService:
 
             attributions.append(
                 DocumentAttribution(
-                    document_id=doc.get("id", "unknown"),
+                    document_id=str(doc.get("id", "unknown")),
                     title=doc.get("title", "Untitled"),
                     relevance_score=float(score),
                     contribution_weight=float(weight),
