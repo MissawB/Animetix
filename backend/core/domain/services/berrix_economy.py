@@ -54,7 +54,13 @@ def ad_reward_bx() -> int:
 # ---------------------------------------------------------------------------
 # Feature cost table
 # ---------------------------------------------------------------------------
-# FEATURE_COMPUTE_USD: estimated real-compute cost (USD) per feature invocation.
+# FEATURE_COMPUTE_USD: real-compute cost (USD) per feature invocation.
+#   Labs (2026-09-20) : MESURÉ en prod, brain chaud, secondes × 0,00018 $/s — le L4
+#   de Cloud Run est facturé à l'instance (~0,65 $/h d'après la facture d'août),
+#   du démarrage à l'extinction ~15 min après le dernier appel. Un réveil (≈ 1 min 30
+#   + 15 min d'inactivité ≈ 0,18 $ ≈ 470 Bx au plancher) n'est facturable à aucun
+#   appel : le ×2 des prix des labs en amortit une partie, le reste est de l'hébergement.
+#   Les autres lignes sont des estimations d'avant les mesures.
 # FEATURE_BX_COSTS:    how many Bx we actually charge — always >= bx_cost_for_usd(usd),
 #                      so the margin floor is guaranteed on every call.
 #
@@ -69,22 +75,21 @@ FEATURE_COMPUTE_USD: dict[str, float] = {
     "video_rag": 0.002,  # vector/RAG search over indexed video embeddings
     "vn_script": 0.02,
     "creative_fusion": 0.03,
-    "singularity_basic": 0.004,  # kernel / plasticity / quantum
-    "singularity_mid": 0.008,  # llm-evolution / swarm
-    "multiverse_synth": 0.02,
-    "manga_voice": 0.05,
-    "style_transfer": 0.15,
+    "singularity_basic": 0.0011,  # 1-6 s (compiler, quantum, synaptique)
+    "singularity_mid": 0.0076,  # 42 s (swarm)
+    "multiverse_synth": 0.0580,  # 322 s, mesure du 19/09
+    "manga_voice": 0.0151,  # 84 s : lecture + 27B + XTTS
+    "style_transfer": 0.0918,  # 510 s : sdxl-turbo depuis gcsfuse, mesure du 19/09
     "voice_ingest": 0.005,
-    "soundscape": 0.01,
-    "speech_to_speech": 0.003,
+    "soundscape": 0.0106,  # 59 s : VLM vidéo + VLM image + 27B + AudioLDM
+    "speech_to_speech": 0.0091,  # 50 s : STT + 27B + XTTS
     "s2s_live": 0.004,  # Gemini Multimodal Live streaming session (flat, per-session)
-    "manga_clean": 0.004,
-    "manga_translate": 0.004,
-    "voice_clone": 0.005,
-    "depth_estimation": 0.005,  # one Depth-Anything-small forward pass
-    "image_to_3d": 0.04,
-    "cinematic_3d": 0.15,
-    # GPU-backed games (inference per round)
+    "manga_clean": 0.0011,  # 6 s
+    "manga_translate": 0.0110,  # 61 s : OCR + 27B + réécriture
+    "voice_clone": 0.0006,  # 3 s
+    "depth_estimation": 0.0006,  # 3 s
+    "image_to_3d": 0.0002,  # 1 s, profondeur chaude
+    "cinematic_3d": 0.0014,  # 8 s : profondeur + nuage de points
     "vision_clip": 0.002,  # single CLIP forward pass
     "sketchix_score": 0.002,  # single CCIP forward pass (drawing embedding)
     "paradox": 0.003,  # one LLM reasoning + scenario generation
@@ -93,12 +98,12 @@ FEATURE_COMPUTE_USD: dict[str, float] = {
     # GPU-backed SSE streams (per generation)
     "emoji_stream": 0.002,  # emoji hint generation
     "animinator": 0.002,  # oracle Q&A turn
-    "tree_of_thoughts": 0.01,  # multi-node ToT search (breadth x depth LLM calls)
+    "tree_of_thoughts": 0.0266,  # 148 s : 2×2, deux appels en parallèle
     # GPU-backed cognition labs
-    "neural_diagnostics": 0.003,  # single LLM generate + XAI report
-    "ai_debate": 0.008,  # multi-agent self-play debate (several LLM turns)
-    "cove_oracle": 0.005,  # chain-of-verification (decompose + verify LLM calls)
-    "counterfactual": 0.003,  # alternative-timeline LLM generation
+    "neural_diagnostics": 0.0005,  # 3 s
+    "ai_debate": 0.0589,  # 327 s : ~6 tours du 27B
+    "cove_oracle": 0.0050,  # 28 s
+    "counterfactual": 0.0118,  # 65 s
 }
 
 FEATURE_BX_COSTS: dict[str, int] = {
@@ -107,44 +112,37 @@ FEATURE_BX_COSTS: dict[str, int] = {
     "companion": 6,
     # Graph & speech quick ops
     "knowledge_graph": 10,
-    "speech_to_speech": 10,
+    "speech_to_speech": 50,
     "video_rag": 6,  # RAG/vector search over indexed video embeddings
     "s2s_live": 12,  # Gemini Multimodal Live session (flat per-session charge)
-    # Medium inference — depth_estimation floor is 13
-    "depth_estimation": 15,
-    "singularity_basic": 20,
-    "manga_clean": 20,
-    "manga_translate": 20,
-    # Voice ingestion
+    # Labs (grille du 2026-09-20 : 2× le plancher mesuré, 10 Bx minimum)
+    "depth_estimation": 10,
+    "singularity_basic": 10,
+    "manga_clean": 10,
+    "manga_translate": 60,
     "voice_ingest": 30,
-    # Heavy multi-step — creative_fusion bumped to 78 (brand premium above floor 50)
+    # creative_fusion bumped to 78 (brand premium above floor 50)
     "creative_fusion": 78,
-    "soundscape": 50,
-    "singularity_mid": 50,
-    # GPU-intensive
+    "soundscape": 60,
+    "singularity_mid": 40,
     "vn_script": 100,
-    "multiverse_synth": 100,
-    "voice_clone": 100,
-    # Very heavy
-    "image_to_3d": 150,
-    # Flagship
-    "manga_voice": 200,
-    # Full-resolution 3-D / style-transfer
+    "multiverse_synth": 300,
+    "voice_clone": 10,
+    "image_to_3d": 10,
+    "manga_voice": 80,
     "style_transfer": 500,
-    "cinematic_3d": 500,
-    # GPU-backed games — floors: vision 6, paradox 8, vs_battle/akinetix_rl 11
+    "cinematic_3d": 10,
     "vision_clip": 6,
     "sketchix_score": 6,
     "paradox": 8,
     "vs_battle": 12,
     "akinetix_rl": 12,
-    # GPU-backed SSE streams — floors: emoji/animinator 6, ToT 26
+    # GPU-backed SSE streams
     "emoji_stream": 6,
     "animinator": 6,
-    "tree_of_thoughts": 30,
-    # GPU-backed cognition labs — floors: diag/counterfactual 8, cove 13, debate 21
+    "tree_of_thoughts": 150,
     "neural_diagnostics": 10,
-    "ai_debate": 30,
-    "cove_oracle": 20,
-    "counterfactual": 10,
+    "ai_debate": 300,
+    "cove_oracle": 30,
+    "counterfactual": 60,
 }

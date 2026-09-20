@@ -64,3 +64,36 @@ def test_known_underfloor_features_were_bumped():
     assert econ.FEATURE_BX_COSTS["companion"] == 6
     assert econ.FEATURE_BX_COSTS["agentic_rag"] == 6
     assert econ.FEATURE_BX_COSTS["creative_fusion"] == 78
+
+
+def test_lab_prices_follow_the_measured_grid_of_2026_09_20():
+    """Grille du 2026-09-20 : ancres USD = secondes mesurées à chaud en prod ×
+    0,00018 $/s, prix = 2× le plancher de marge arrondi, 10 Bx minimum. Un prix
+    qui bouge doit venir avec sa mesure — pas d'estimation à la main."""
+    grid = {
+        "manga_clean": 10,
+        "manga_translate": 60,
+        "manga_voice": 80,
+        "voice_clone": 10,
+        "speech_to_speech": 50,
+        "soundscape": 60,
+        "depth_estimation": 10,
+        "image_to_3d": 10,
+        "cinematic_3d": 10,
+        "style_transfer": 500,
+        "ai_debate": 300,
+        "counterfactual": 60,
+        "tree_of_thoughts": 150,
+        "cove_oracle": 30,
+        "singularity_mid": 40,
+        "singularity_basic": 10,
+        "multiverse_synth": 300,
+        "neural_diagnostics": 10,
+    }
+    for key, charged in grid.items():
+        assert econ.FEATURE_BX_COSTS[key] == charged, key
+        floor = econ.bx_cost_for_usd(econ.FEATURE_COMPUTE_USD[key])
+        assert charged >= max(10, floor), key
+        # Jamais plus de 2× le plancher (arrondi et minimum compris) : la grille
+        # n'est pas une prime de marque.
+        assert charged <= max(10, 2 * floor + 25), key  # arrondi à 5/10/50 près
