@@ -76,21 +76,27 @@ async def _billed_at_first_token(events, user, feature_key, label):
     termine par un `error` qui le dit, avec la dernière raison de récupération.
     """
     from core.domain.services.berrix_economy import FEATURE_BX_COSTS
+    from core.utils.request_budget import request_budget
 
     from animetix.api.billing import deduct_berrix
+    from animetix.api.long_call import long_call_budget_s
 
     billed = False
     last_recovery = None
-    async for event in events:
-        kind = event.get("type")
-        if kind == "token" and not billed:
-            billed = True
-            await sync_to_async(deduct_berrix)(
-                user, FEATURE_BX_COSTS[feature_key], label
-            )
-        elif kind == "thought" and "[Recovery]" in str(event.get("content", "")):
-            last_recovery = str(event["content"])
-        yield event
+    # Sous le budget de l'appel long (840 s < 900 s du service) : le Juge lit
+    # le temps restant et livre la réponse en main plutôt que de relancer un
+    # cycle que le délai de requête couperait.
+    with request_budget(long_call_budget_s()):
+        async for event in events:
+            kind = event.get("type")
+            if kind == "token" and not billed:
+                billed = True
+                await sync_to_async(deduct_berrix)(
+                    user, FEATURE_BX_COSTS[feature_key], label
+                )
+            elif kind == "thought" and "[Recovery]" in str(event.get("content", "")):
+                last_recovery = str(event["content"])
+            yield event
     if not billed:
         reason = (
             last_recovery.split(":", 1)[-1].strip()

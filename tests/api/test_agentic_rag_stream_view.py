@@ -175,3 +175,31 @@ async def test_agentic_rag_refuses_before_streaming_when_the_balance_is_short():
 
     assert resp.status_code == 402
     agent.aplan_and_solve_stream.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_agentic_rag_streams_under_the_long_call_budget():
+    """Le Juge lit `remaining_seconds()` pour livrer la réponse en main quand
+    un nouveau cycle n'aurait pas le temps de finir : le flux doit donc tourner
+    sous un budget, celui de l'appel long (840 s < 900 s du service)."""
+    from core.utils.request_budget import remaining_seconds
+
+    request, _ = _authed_request()
+    seen = {}
+
+    async def _agen(query, media_type, user_id=None, language="Français"):
+        seen["left"] = remaining_seconds()
+        yield {"type": "token", "content": "x"}
+
+    with (
+        patch.object(streams_mod, "check_rate_limit", new=AsyncMock(return_value=None)),
+        patch.object(
+            streams_mod, "_ensure_bx_or_402", new=AsyncMock(return_value=None)
+        ),
+        patch("animetix.api.billing.deduct_berrix"),
+        patch.object(streams_mod, "get_session_service", return_value=_session()),
+    ):
+        resp = await _view_with(_agen).get(request)
+        await _sse_events(resp)
+
+    assert seen["left"] is not None and 0 < seen["left"] <= 840

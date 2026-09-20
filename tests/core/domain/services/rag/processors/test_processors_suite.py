@@ -1,4 +1,4 @@
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 import pytest
 from core.domain.entities.ai_schemas import (
@@ -378,6 +378,76 @@ def test_judge_processor_approve():
 
     assert next_state == RAGState.FINALIZE
     assert ctx.debate_outcome == outcome
+
+
+def _judge_ctx(answer="answer"):
+    ctx = MagicMock(spec=RAGContext)
+    ctx.query = "query"
+    ctx.truth_path = "x" * 300
+    ctx.full_answer = answer
+    ctx.thinking_budget = 0
+    ctx.thinking_mode = False
+    ctx.knowledge_acquired = False
+    ctx.iteration = 1
+    return ctx
+
+
+def _judge(action):
+    mock_debate = MagicMock()
+    mock_debate.conduct_debate.return_value = DebateOutcome(
+        consensus_action=action, final_reasoning="r", critiques={}
+    )
+    return JudgeProcessor(mock_debate)
+
+
+@pytest.mark.parametrize("action", [JudgeAction.RESEARCH_MORE, JudgeAction.REWRITE])
+def test_judge_delivers_the_answer_in_hand_when_no_time_is_left_for_another_cycle(
+    action,
+):
+    """Vu en prod le 2026-09-20 : Juge → RESEARCH_MORE → recherche → seconde
+    synthèse, coupé à 903 s par le délai de requête (900 s), page vide, alors
+    qu'une réponse était rédigée depuis la 8e minute. Sous budget, quand il ne
+    reste pas de quoi payer un cycle recherche + synthèse du 27B, la réponse
+    en main est livrée, et la pensée le dit."""
+    from core.domain.services.rag.processors import judge_processor as jp
+
+    with patch.object(jp, "remaining_seconds", return_value=120.0):
+        next_state, steps = consume_aprocess(_judge(action), _judge_ctx())
+
+    assert next_state == RAGState.FINALIZE
+    assert any(
+        st["type"] == "thought" and "temps" in st["content"].lower() for st in steps
+    )
+
+
+def test_judge_still_loops_when_time_allows():
+    from core.domain.services.rag.processors import judge_processor as jp
+
+    with patch.object(jp, "remaining_seconds", return_value=600.0):
+        next_state, _ = consume_aprocess(
+            _judge(JudgeAction.RESEARCH_MORE), _judge_ctx()
+        )
+    assert next_state == RAGState.RESEARCH
+
+
+def test_judge_keeps_its_old_behaviour_outside_any_budget():
+    from core.domain.services.rag.processors import judge_processor as jp
+
+    with patch.object(jp, "remaining_seconds", return_value=None):
+        next_state, _ = consume_aprocess(
+            _judge(JudgeAction.RESEARCH_MORE), _judge_ctx()
+        )
+    assert next_state == RAGState.RESEARCH
+
+
+def test_judge_does_not_deliver_an_empty_answer_even_when_time_is_short():
+    from core.domain.services.rag.processors import judge_processor as jp
+
+    with patch.object(jp, "remaining_seconds", return_value=120.0):
+        next_state, _ = consume_aprocess(
+            _judge(JudgeAction.RESEARCH_MORE), _judge_ctx(answer="   ")
+        )
+    assert next_state == RAGState.RESEARCH
 
 
 # 6. FallbackRagProcessor Tests

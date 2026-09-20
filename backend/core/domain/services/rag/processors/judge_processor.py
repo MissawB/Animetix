@@ -8,8 +8,15 @@ from core.domain.entities.ai_schemas import (
     StreamStep,
 )
 from core.domain.services.rag.processors.base import StateProcessor
+from core.utils.request_budget import remaining_seconds
 
 logger = logging.getLogger("animetix.rag_workflow")
+
+# Ce qu'un cycle « recherche + synthèse du 27B » coûte sur le L4 partagé,
+# mesuré le 2026-09-20 (Ollama recharge le modèle autour de chaque appel) :
+# 5 à 6 minutes. En dessous, relancer un cycle, c'est perdre la réponse déjà
+# rédigée quand le délai de requête (900 s) tombera.
+MIN_SECONDS_FOR_ANOTHER_CYCLE = 300.0
 
 
 class JudgeProcessor(StateProcessor):
@@ -43,6 +50,32 @@ class JudgeProcessor(StateProcessor):
         yield StreamStep(type="eval", content=outcome.model_dump()).model_dump()
 
         action = outcome.consensus_action
+        wants_more = action in (
+            JudgeAction.REWRITE,
+            JudgeAction.RESEARCH_MORE,
+            JudgeAction.REPLAN,
+        )
+        left = remaining_seconds()
+        if (
+            wants_more
+            and left is not None
+            and left < MIN_SECONDS_FOR_ANOTHER_CYCLE
+            and (ctx.full_answer or "").strip()
+        ):
+            # Vu en prod le 2026-09-20 : Juge → RESEARCH_MORE → recherche →
+            # seconde synthèse, coupé à 903 s, page vide — alors qu'une réponse
+            # était rédigée depuis la 8e minute. Une réponse en main vaut mieux
+            # qu'un cycle qui n'a pas le temps de finir.
+            yield StreamStep(
+                type="thought",
+                content=(
+                    f"[Judge] Plus assez de temps pour un nouveau cycle "
+                    f"({left:.0f} s restantes) : réponse rendue telle quelle."
+                ),
+            ).model_dump()
+            ctx.next_state = RAGState.FINALIZE
+            return
+
         if ctx.iteration >= 10 and action == JudgeAction.REWRITE:
             yield StreamStep(
                 type="thought",
