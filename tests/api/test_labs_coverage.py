@@ -45,43 +45,72 @@ factory = RequestFactory()
 # --------------------------------------------------------------------------- #
 # LatentSpaceDataView
 # --------------------------------------------------------------------------- #
-def test_latent_space_data_view_404_when_missing(tmp_path):
-    """No artifact files -> 404 with empty list body."""
-    request = factory.get("/api/v1/latent-space/?media=anime&type=thematic")
-    view = LatentSpaceDataView.as_view()
-    with patch("animetix.api.labs.dashboards.os.path.exists", return_value=False):
-        response = view(request)
+# Le 2026-09-21, la vue lisait les artefacts JSON de `data/artifacts/`
+# directement — un TROISIÈME chemin, qui ignorait la table `LatentSpacePoint`
+# que `build_latent_space` venait de remplir (anime 2 181, manga 4 537) : la
+# page servait encore de vieux fichiers figés à 1 000 points. La vue passe par
+# le dépôt (`load_latent_space` : la base d'abord, les artefacts en repli).
+
+
+def _view_with(repository):
+    """Instance construite à la main avec le dépôt mocké, appelée avec une
+    requête DRF (comme les tests de `LatentSpaceAPIView`) : `as_view` ne
+    prend pas d'argument DI."""
+    from rest_framework.test import APIRequestFactory
+
+    view = LatentSpaceDataView(repository=repository)
+
+    def _call(path):
+        query = {}
+        if "?" in path:
+            for pair in path.split("?", 1)[1].split("&"):
+                k, v = pair.split("=", 1)
+                query[k] = v
+        return view.get(APIRequestFactory().get("/", query))
+
+    return _call
+
+
+def test_latent_space_data_view_serves_the_database_first():
+    rows = [
+        {
+            "x": 1.0,
+            "y": 2.0,
+            "z": 3.0,
+            "title": "Monster",
+            "name": "Monster",
+            "cluster": 4,
+            "image": "/m.png",
+            "year": "2004",
+            "category": "Anime",
+            "external_id": "anime:1",
+            "metadata": {},
+        }
+    ]
+    repository = MagicMock()
+    repository.load_latent_space.return_value = rows
+    response = _view_with(repository)("/api/v1/latent-space/?media=Anime&type=Thematic")
+
+    assert response.status_code == 200
+    assert response.data == rows
+    repository.load_latent_space.assert_called_once_with("anime", "thematic")
+
+
+def test_latent_space_data_view_404_when_nothing_is_known():
+    """Ni table ni artefact -> 404 avec une liste vide, comme avant."""
+    repository = MagicMock()
+    repository.load_latent_space.return_value = None
+    response = _view_with(repository)("/api/v1/latent-space/?media=anime&type=scenario")
+
     assert response.status_code == 404
     assert response.data == []
 
 
-def test_latent_space_data_view_success(tmp_path):
-    """Existing artifact file is read and returned verbatim."""
-    payload = [{"x": 1, "y": 2, "z": 3, "label": "Naruto"}]
-    request = factory.get("/api/v1/latent-space/?media=manga&type=visual")
-    view = LatentSpaceDataView.as_view()
-
-    m = MagicMock()
-    m.read.return_value = json.dumps(payload)
-    with (
-        patch("animetix.api.labs.dashboards.os.path.exists", return_value=True),
-        patch("animetix.api.labs.dashboards.json.load", return_value=payload),
-        patch("builtins.open", MagicMock()),
-    ):
-        response = view(request)
-    assert response.status_code == 200
-    assert response.data == payload
-
-
 def test_latent_space_data_view_read_error():
-    """Exception while reading the file -> 500 with error message."""
-    request = factory.get("/api/v1/latent-space/")
-    view = LatentSpaceDataView.as_view()
-    with (
-        patch("animetix.api.labs.dashboards.os.path.exists", return_value=True),
-        patch("builtins.open", side_effect=OSError("disk gone")),
-    ):
-        response = view(request)
+    repository = MagicMock()
+    repository.load_latent_space.side_effect = OSError("disk gone")
+    response = _view_with(repository)("/api/v1/latent-space/")
+
     assert response.status_code == 500
     assert response.data["error"] == "Internal server error"
 

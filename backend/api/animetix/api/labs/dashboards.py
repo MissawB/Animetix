@@ -1,15 +1,15 @@
 """Labs dashboards: daily challenge hub and latent-space explorer data."""
 
 import datetime
-import json
-import os
 
 from animetix_project.logging_config import get_logger
-from django.conf import settings
+from core.ports.repository_port import RepositoryPort
+from dependency_injector.wiring import Provide, inject
 from rest_framework import permissions, status, viewsets
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from ...containers import Container
 from ...models import DailyChallenge  # noqa: E402
 from ...serializers import DailyChallengeSerializer  # noqa: E402
 
@@ -23,35 +23,37 @@ class DailyChallengeViewSet(viewsets.ReadOnlyModelViewSet):
 
 
 class LatentSpaceDataView(APIView):
+    """L'espace latent que `/lab/latent/` affiche.
+
+    Jusqu'au 2026-09-21 cette vue lisait les artefacts JSON de
+    `data/artifacts/` directement — un troisième chemin, qui ignorait la table
+    `LatentSpacePoint` que `build_latent_space` remplit : la page servait de
+    vieux fichiers figés à 1 000 points. Elle passe par le dépôt, dont
+    `load_latent_space` lit la base d'abord et retombe sur les artefacts.
+    """
+
     permission_classes = [permissions.AllowAny]
 
+    @inject
+    def __init__(
+        self,
+        repository: RepositoryPort = Provide[Container.persistence.repository],
+        **kwargs,
+    ):
+        super().__init__(**kwargs)
+        self.repository = repository
+
     def get(self, request):
-        media = request.query_params.get("media", "anime").lower()
-        type_param = request.query_params.get("type", "thematic").lower()
-        mapping = {
-            ("anime", "thematic"): "latent_space_anime_thematic.json",
-            ("anime", "visual"): "latent_space_anime_visual_vibe.json",
-            ("anime", "scenario"): "latent_space_anime_plot.json",
-            ("manga", "thematic"): "latent_space_manga_thematic.json",
-            ("manga", "visual"): "latent_space_manga_visual_vibe.json",
-            ("manga", "scenario"): "latent_space_manga_plot.json",
-            ("character", "thematic"): "latent_space_character_vibe.json",
-            ("character", "visual"): "latent_space_character_visual_vibe.json",
-        }
-        filename = mapping.get((media, type_param), "latent_space_3d.json")
-        project_root = settings.BASE_DIR.parent.parent
-        file_path = project_root / "data" / "artifacts" / filename
-        if not os.path.exists(file_path):
-            file_path = project_root / "data" / "artifacts" / "latent_space_3d.json"
-            if not os.path.exists(file_path):
-                return Response([], status=status.HTTP_404_NOT_FOUND)
+        media = request.GET.get("media", "anime").lower()
+        type_param = request.GET.get("type", "thematic").lower()
         try:
-            with open(file_path, "r", encoding="utf-8") as f:
-                data = json.load(f)
-            return Response(data)
+            data = self.repository.load_latent_space(media, type_param)
         except Exception:
-            logger.exception("Error loading latent space artifact")
+            logger.exception("Error loading latent space")
             return Response({"error": "Internal server error"}, status=500)
+        if not data:
+            return Response([], status=status.HTTP_404_NOT_FOUND)
+        return Response(data)
 
 
 class DailyChallengeDataView(APIView):

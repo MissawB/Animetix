@@ -18,6 +18,7 @@ import time
 
 from core.domain.services.latent_space import LATENT_SPACES, project_points
 from django.core.management.base import BaseCommand
+from django.db import close_old_connections
 
 logger = logging.getLogger("animetix.latent_space")
 
@@ -83,6 +84,12 @@ class Command(BaseCommand):
             except ValueError as exc:
                 self.stderr.write(f"{label} : {exc} (`{space.collection}`), sauté")
                 continue
+            # Vu en prod le 2026-09-21 : la connexion Neon, muette pendant la
+            # projection, était fermée côté serveur quand l'écriture arrivait
+            # (« SSL connection has been closed unexpectedly »). Une commande
+            # n'a pas de frontière de requête où Django vérifie ses
+            # connexions : on le fait ici, avant chaque écriture.
+            close_old_connections()
             count = repository.sync_latent_space(
                 space.media_type, space.vibe_type, points
             )
@@ -90,3 +97,4 @@ class Command(BaseCommand):
                 f"{label} : {count} points depuis `{space.collection}` "
                 f"en {time.monotonic() - started:.0f} s"
             )
+            self.stdout.flush()  # Cloud Logging lit au fil de l'eau, pas à la fin
