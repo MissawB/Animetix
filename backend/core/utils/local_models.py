@@ -83,6 +83,10 @@ GPU_COSTS_MB: dict[str, int] = {
     # nf4 : ≈ 4 536 Mo au repos sur le L4 (2026-09-17, journal du bail, offload
     # CPU) ; 12 000 couvre le calcul en bf16 et reste la réservation.
     "black-forest-labs/FLUX.1-schnell@nf4": 12_000,
+    # Essai comparatif du 2026-09-21 (bf16 + offload CPU : un composant à la
+    # fois en VRAM ; pics à 1024² à mesurer sur le L4).
+    "black-forest-labs/FLUX.2-klein-4B": 14_000,
+    "Tongyi-MAI/Z-Image-Turbo": 16_000,
     "stabilityai/sdxl-turbo": 7_000,
     "stabilityai/sd-turbo": 2_500,
     # petits

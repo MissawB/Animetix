@@ -31,6 +31,38 @@ import logging  # noqa: E402
 logger = logging.getLogger("animetix.inference.image_gen_mixin")
 
 
+def diffusion_family(model_id: str) -> str:
+    """« dit » pour les transformeurs de flux récents (FLUX.2 [klein], Z-Image,
+    Qwen-Image) : bf16 natif, pas de variante fp16, chargés par la classe de
+    leur `model_index.json` ; « turbo » pour SD/SDXL-Turbo ; « flux1 » pour
+    FLUX.1 ; « sd » sinon. Essai comparatif du 2026-09-21 (klein 4B et
+    Z-Image-Turbo, tous deux Apache-2.0 et présents dans diffusers 0.39)."""
+    low = model_id.lower()
+    if any(k in low for k in ("flux.2", "z-image", "qwen-image")):
+        return "dit"
+    if "turbo" in low:
+        return "turbo"
+    if "flux" in low:
+        return "flux1"
+    return "sd"
+
+
+def sampling_for(model_id: str) -> tuple[int, float]:
+    """(pas, guidance) par modèle, tels que leurs cartes les donnent :
+    FLUX.2 [klein] 4 pas à guidance 1,0 ; Z-Image-Turbo 9 pas sans CFG ;
+    FLUX.1-schnell 4 pas sans CFG ; SD/SDXL-Turbo 1 pas ; sinon 30 pas à 7,5."""
+    low = model_id.lower()
+    if "klein" in low:
+        return 4, 1.0
+    if "z-image-turbo" in low:
+        return 9, 0.0
+    if "schnell" in low:
+        return 4, 0.0
+    if "turbo" in low:
+        return 1, 0.0
+    return 30, 7.5
+
+
 class CrossFrameAttentionProcessor:
     """Attention inter-images (FateZero « lite ») : chaque image attend aussi
     sur la première du lot, pour garder une apparence stable d'une image à
@@ -102,6 +134,12 @@ class ImageGenMixin(LazyLoadMixin):
         le L4 qu'avec `transformer` et `text_encoder_2` (T5-XXL) quantifies
         en 4 bits par bitsandbytes ; le calcul reste en bf16 et le `variant`
         fp16 n'a plus de sens sur des poids quantifies."""
+        model_id = getattr(self, "model_id", LOCAL_DIFFUSION_MODEL_ID)
+        family = diffusion_family(model_id)
+        if family == "dit" and DIFFUSION_QUANT != "nf4":
+            # bf16 natif, aucune variante fp16 publiée ; klein 4B tient en
+            # ~13 Go avec l'offload CPU, Z-Image-Turbo en ~13 Go de pic.
+            return {"torch_dtype": torch.bfloat16}
         if DIFFUSION_QUANT != "nf4":
             return {"torch_dtype": self._get_dtype(), "variant": self._get_variant()}
         from diffusers import PipelineQuantizationConfig  # noqa: E402
@@ -115,7 +153,13 @@ class ImageGenMixin(LazyLoadMixin):
                     "bnb_4bit_quant_type": "nf4",
                     "bnb_4bit_compute_dtype": torch.bfloat16,
                 },
-                components_to_quantize=["transformer", "text_encoder_2"],
+                # FLUX.1 : T5-XXL est `text_encoder_2` ; les DiT récents n'ont
+                # qu'un encodeur (Qwen3), `text_encoder`.
+                components_to_quantize=(
+                    ["transformer", "text_encoder"]
+                    if family == "dit"
+                    else ["transformer", "text_encoder_2"]
+                ),
             ),
         }
 
@@ -126,8 +170,12 @@ class ImageGenMixin(LazyLoadMixin):
         `PipelineUtils.to()` ne sait les deplacer qu'a condition de versions
         (accelerate >= 1.1, transformers > 4.44) -- on s'en passe : l'offload
         CPU place chaque composant a la demande, quantifie ou non."""
-        if DIFFUSION_QUANT != "nf4":
+        model_id = getattr(self, "model_id", LOCAL_DIFFUSION_MODEL_ID)
+        if DIFFUSION_QUANT != "nf4" and diffusion_family(model_id) != "dit":
             pipe.to("cuda")
+        # Famille dit : jamais `.to("cuda")` d'abord — Z-Image-Turbo en bf16
+        # (12 Go de DiT + 8 Go d'encodeur) ne tient sur le L4 qu'un composant
+        # à la fois ; l'offload CPU place chacun à la demande.
         pipe.enable_model_cpu_offload()
 
     def _existing_diffusion_pipe(self):
@@ -161,7 +209,15 @@ class ImageGenMixin(LazyLoadMixin):
             self.pipe.enable_vae_tiling()
             return
         logger.info(f"🏗️ Loading Txt2Img: {model_id}")
-        self.pipe = AutoPipelineForText2Image.from_pretrained(
+        loader = AutoPipelineForText2Image
+        if diffusion_family(model_id) == "dit":
+            # `AutoPipelineForText2Image` ne connaît pas toutes les classes
+            # récentes ; `DiffusionPipeline` prend celle du `model_index.json`
+            # (Flux2KleinPipeline, ZImagePipeline).
+            from diffusers import DiffusionPipeline  # noqa: E402
+
+            loader = DiffusionPipeline
+        self.pipe = loader.from_pretrained(
             model_id,
             trust_remote_code=resolve_trust_remote_code(model_id),
             revision=trusted_revision(model_id) or "main",
@@ -249,16 +305,7 @@ class ImageGenMixin(LazyLoadMixin):
             self._load_txt2img()
             try:
                 model_id = getattr(self, "model_id", LOCAL_DIFFUSION_MODEL_ID)
-                num_steps = (
-                    4
-                    if "schnell" in model_id.lower()
-                    else 1 if "turbo" in model_id.lower() else 30
-                )
-                guidance_scale = (
-                    0.0
-                    if "schnell" in model_id.lower() or "turbo" in model_id.lower()
-                    else 7.5
-                )
+                num_steps, guidance_scale = sampling_for(model_id)
                 image = self.pipe(
                     prompt=f"{prompt}, {style}",
                     num_inference_steps=num_steps,
