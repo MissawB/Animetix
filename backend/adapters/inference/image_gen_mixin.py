@@ -31,6 +31,15 @@ import logging  # noqa: E402
 logger = logging.getLogger("animetix.inference.image_gen_mixin")
 
 
+def _enable_vae_tiling(pipe) -> None:
+    """Le tuilage du VAE quand le pipeline le propose. `Flux2KleinPipeline`
+    ne l'a pas : mesuré le 2026-09-21, l'AttributeError faisait échouer le
+    premier chargement (419 s pour la première image au lieu de 20)."""
+    tile = getattr(pipe, "enable_vae_tiling", None)
+    if callable(tile):
+        tile()
+
+
 def diffusion_family(model_id: str) -> str:
     """« dit » pour les transformeurs de flux récents (FLUX.2 [klein], Z-Image,
     Qwen-Image) : bf16 natif, pas de variante fp16, chargés par la classe de
@@ -206,7 +215,7 @@ class ImageGenMixin(LazyLoadMixin):
         if shared is not None:
             logger.info(f"🏗️ Txt2Img depuis les composants déjà chargés ({model_id})")
             self.pipe = AutoPipelineForText2Image.from_pipe(shared)
-            self.pipe.enable_vae_tiling()
+            _enable_vae_tiling(self.pipe)
             return
         logger.info(f"🏗️ Loading Txt2Img: {model_id}")
         loader = AutoPipelineForText2Image
@@ -224,7 +233,7 @@ class ImageGenMixin(LazyLoadMixin):
             **self._diffusion_load_kwargs(),
         )
         self._place_diffusion_pipe(self.pipe)
-        self.pipe.enable_vae_tiling()
+        _enable_vae_tiling(self.pipe)
 
     def _load_img2img(self):
         if not torch.cuda.is_available():

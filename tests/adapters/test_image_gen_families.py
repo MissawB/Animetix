@@ -25,3 +25,14 @@ def test_both_trial_models_have_a_vram_cost_before_being_loaded():
     # Sans ligne dans GPU_COSTS_MB, le bail lève KeyError au premier chargement.
     assert gpu_cost_mb("black-forest-labs/FLUX.2-klein-4B") == 14_000
     assert gpu_cost_mb("Tongyi-MAI/Z-Image-Turbo") == 16_000
+
+
+def test_vae_tiling_is_optional():
+    from types import SimpleNamespace
+
+    from adapters.inference.image_gen_mixin import _enable_vae_tiling
+
+    calls = []
+    _enable_vae_tiling(SimpleNamespace(enable_vae_tiling=lambda: calls.append(1)))
+    _enable_vae_tiling(SimpleNamespace())  # Flux2KleinPipeline : rien, pas d'erreur
+    assert calls == [1]
