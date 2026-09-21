@@ -1,4 +1,4 @@
-# Image du brain avec TOUS les poids DANS L'IMAGE (≈ 66 Go de cache HF + le 27B).
+# Image du brain avec TOUS les poids DANS L'IMAGE (≈ 50 Go de cache HF + le 27B).
 #
 # Pourquoi : lus depuis le montage gcsfuse (`/mnt/models`), les poids
 # arrivent à ~60 Mo/s quelle que soit la taille de lecture (mesuré le
@@ -46,7 +46,11 @@ RUN set -e; cd /opt/hf/hub; \
     chown -h appuser:appuser /opt/hf/hub/models--*; \
     find . -path '*/snapshots/*' -type l | wc -l; du -sh /opt/hf/hub/* || true
 
-ENV LOCAL_DIFFUSION_MODEL=black-forest-labs/FLUX.1-schnell     DIFFUSION_QUANT=nf4     LOCAL_VIDEO_DIFFUSION_MODEL=stabilityai/sdxl-turbo
+# Génération d'image : FLUX.2 [klein] 4B depuis baked-3 (2026-09-21, décision
+# utilisateur après essai : 4 images en ~20 s, texte rendu exactement ;
+# Apache-2.0, 15 Go, bf16 sans quantification). FLUX.1-schnell (31 Go) n'est
+# plus cuit. DIFFUSION_QUANT vide = bf16 (`diffusion_family` « dit »).
+ENV LOCAL_DIFFUSION_MODEL=black-forest-labs/FLUX.2-klein-4B     DIFFUSION_QUANT=     LOCAL_VIDEO_DIFFUSION_MODEL=stabilityai/sdxl-turbo
 
 ENV SERVES_TEXT=1 \
     HF_HOME=/opt/hf \

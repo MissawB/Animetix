@@ -244,6 +244,12 @@ class ImageGenMixin(LazyLoadMixin):
         from diffusers import AutoPipelineForImage2Image  # noqa: E402
 
         model_id = getattr(self, "model_id", LOCAL_DIFFUSION_MODEL_ID)
+        if diffusion_family(model_id) == "dit":
+            # FLUX.2 [klein] génère ET édite avec le même pipeline (`image=`
+            # références) : pas de classe img2img à part, pas de `strength`.
+            self._load_txt2img()
+            self._img2img_pipe = self.pipe
+            return
         shared = self._existing_diffusion_pipe()
         if shared is not None:
             logger.info(f"🏗️ Img2Img depuis les composants déjà chargés ({model_id})")
@@ -348,12 +354,21 @@ class ImageGenMixin(LazyLoadMixin):
                 pil_img = (
                     Image.open(BytesIO(image_data)).convert("RGB").resize((512, 512))
                 )
-                res = self._img2img_pipe(
-                    prompt=f"anime style, {studio_style}, {prompt}",
-                    image=pil_img,
-                    strength=0.5,
-                    num_inference_steps=2 if "turbo" in model_id.lower() else 20,
-                ).images[0]
+                if diffusion_family(model_id) == "dit":
+                    steps, guidance = sampling_for(model_id)
+                    res = self._img2img_pipe(
+                        prompt=f"anime style, {studio_style}, {prompt}",
+                        image=[pil_img],
+                        num_inference_steps=steps,
+                        guidance_scale=guidance,
+                    ).images[0]
+                else:
+                    res = self._img2img_pipe(
+                        prompt=f"anime style, {studio_style}, {prompt}",
+                        image=pil_img,
+                        strength=0.5,
+                        num_inference_steps=2 if "turbo" in model_id.lower() else 20,
+                    ).images[0]
                 self._log_usage(engine=f"diffusers:{model_id}:img2img", units=1)
                 buf = BytesIO()
                 res.save(buf, format="JPEG")

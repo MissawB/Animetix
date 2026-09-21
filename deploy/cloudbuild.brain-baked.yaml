@@ -1,7 +1,8 @@
 # Construit `brain:<_TAG>` avec les poids DANS l'image (deploy/Dockerfile.brain-baked).
 # Étape 1 : les dossiers de cache Hugging Face retenus sont copiés du bucket
-# `animetix-models` dans `hf/hub/` (≈ 66 Go) ; étape 2 : build ; étape 3 : push.
-# baked-1 (28 Go) : 53 min ; baked-2 (66 Go) : compter le double.
+# `animetix-models` dans `hf/hub/` (≈ 50 Go) ; étape 2 : build ; étape 3 : push.
+# baked-1 (28 Go) : 53 min ; baked-2 (66 Go) : 1 h 37 ; baked-3 (50 Go, klein à la
+# place de FLUX.1-schnell).
 # Ne touche ni `brain:latest` ni `brain:otaku27b`. Depuis un arbre propre :
 #
 #   gcloud builds submit --config deploy/cloudbuild.brain-baked.yaml \
@@ -17,8 +18,8 @@ substitutions:
     models--stabilityai--sd-turbo
     models--LiheYoung--depth-anything-small-hf
     models--deepghs--ccip_onnx
-    models--black-forest-labs--FLUX.1-schnell
     models--stabilityai--sdxl-turbo
+    models--black-forest-labs--FLUX.2-klein-4B
 
 options:
   logging: CLOUD_LOGGING_ONLY
