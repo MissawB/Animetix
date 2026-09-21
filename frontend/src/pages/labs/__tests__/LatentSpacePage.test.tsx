@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
@@ -11,7 +11,28 @@ vi.mock('../../../utils/apiClient', () => ({
 }));
 
 vi.mock('../../../components/LazyPlot', () => ({
-  default: () => <div>Mocked 3D Latent Plot</div>,
+  // Le tracé est un canvas WebGL : le mock rend un bouton par point pour que
+  // le clic « Plotly » (customdata) soit reproductible en test.
+  default: ({
+    data,
+    onClick,
+  }: {
+    data: Array<{ customdata?: unknown[] }>;
+    onClick?: (e: unknown) => void;
+  }) => (
+    <div>
+      Mocked 3D Latent Plot
+      {(data?.[0]?.customdata ?? []).map((item, i) => (
+        <button
+          key={i}
+          type="button"
+          onClick={() => onClick?.({ points: [{ customdata: item, pointNumber: i }] })}
+        >
+          point {i}
+        </button>
+      ))}
+    </div>
+  ),
 }));
 
 const renderPage = () => {
@@ -56,5 +77,27 @@ describe('LatentSpacePage', () => {
     expect(screen.queryByRole('option', { name: /sc[ée]nario/i })).not.toBeInTheDocument();
     expect(screen.getByRole('option', { name: /th[ée]matique|thematic/i })).toBeInTheDocument();
     expect(screen.getByRole('option', { name: /visuel|visual/i })).toBeInTheDocument();
+  });
+
+  it('shows the synopsis of the selected point', async () => {
+    // « il manque encore les synopsis » (2026-09-21) : le point porte un
+    // extrait de sa description depuis la base ; la fiche du point l'affiche.
+    vi.mocked(apiClient).mockResolvedValue([
+      {
+        x: 1,
+        y: 2,
+        z: 3,
+        title: 'Monster',
+        category: 'Anime',
+        description: 'Un chirurgien sauve un enfant qui deviendra un monstre.',
+      },
+    ]);
+
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'point 0' }));
+
+    expect(
+      await screen.findByText('Un chirurgien sauve un enfant qui deviendra un monstre.'),
+    ).toBeInTheDocument();
   });
 });

@@ -22,6 +22,8 @@ from typing import Any, Dict, List, Mapping, Optional, Sequence
 import numpy as np
 
 MIN_POINTS = 5
+# Un point n'est pas une fiche : le synopsis affiché sous le point est un extrait.
+SYNOPSIS_CHARS = 400
 
 
 @dataclass(frozen=True)
@@ -45,10 +47,20 @@ LATENT_SPACES: Sequence[LatentSpace] = (
 )
 
 
-def _point_metadata(meta: Mapping[str, Any]) -> Dict[str, Any]:
-    """Ce que la page affiche : image, année, catégorie, nom. Les clés des
-    vecteurs (`image_url`, `release_year`, `media_type`) sont traduites ici,
-    une fois, plutôt que dans le lecteur."""
+def _excerpt(text: Optional[str]) -> str:
+    text = " ".join(str(text or "").split())
+    if len(text) <= SYNOPSIS_CHARS:
+        return text
+    cut = text[:SYNOPSIS_CHARS].rsplit(" ", 1)[0]
+    return cut + "…"
+
+
+def _point_metadata(meta: Mapping[str, Any], document: Optional[str]) -> Dict[str, Any]:
+    """Ce que la page affiche : image, année, catégorie, nom, synopsis. Les
+    clés des vecteurs (`image_url`, `release_year`, `media_type`) sont
+    traduites ici, une fois, plutôt que dans le lecteur. Le synopsis vient du
+    texte embarqué (les collections thématiques embarquent la description) ;
+    sans document, de `description` en métadonnée ; sinon vide."""
     title = meta.get("title") or meta.get("name") or ""
     year = meta.get("year") or meta.get("release_year")
     return {
@@ -56,6 +68,7 @@ def _point_metadata(meta: Mapping[str, Any]) -> Dict[str, Any]:
         "year": str(year) if year not in (None, "") else "",
         "category": meta.get("category") or meta.get("media_type") or "",
         "name": title,
+        "description": _excerpt(document or meta.get("description")),
     }
 
 
@@ -65,6 +78,7 @@ def project_points(
     *,
     n_clusters: int = 12,
     seed: int = 42,
+    documents: Optional[Sequence[Optional[str]]] = None,
 ) -> List[Dict[str, Any]]:
     """Projette `embeddings` en 3D et rend une ligne par vecteur, prête pour
     `sync_latent_space`. Refuse moins de `MIN_POINTS` vecteurs : t-SNE y
@@ -80,6 +94,8 @@ def project_points(
         )
     if len(metadatas) != matrix.shape[0]:
         raise ValueError("autant de métadonnées que de vecteurs, pas moins")
+    if documents is not None and len(documents) != matrix.shape[0]:
+        raise ValueError("autant de documents que de vecteurs, pas moins")
 
     norms = np.linalg.norm(matrix, axis=1, keepdims=True)
     matrix = matrix / (norms + 1e-9)
@@ -107,7 +123,9 @@ def project_points(
                 "y": float(coords[i][1]),
                 "z": float(coords[i][2]),
                 "cluster": int(labels[i]),
-                "metadata": _point_metadata(meta),
+                "metadata": _point_metadata(
+                    meta, documents[i] if documents is not None else None
+                ),
             }
         )
     return points

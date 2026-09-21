@@ -30,6 +30,7 @@ def test_sync_then_load_round_trips_the_points_with_display_fields_on_top():
                     "year": "2004",
                     "category": "Anime",
                     "name": "Monster",
+                    "description": "Un chirurgien sauve un enfant.",
                 },
             }
         ],
@@ -47,6 +48,7 @@ def test_sync_then_load_round_trips_the_points_with_display_fields_on_top():
     assert p["year"] == "2004"
     assert p["category"] == "Anime"
     assert p["name"] == "Monster"
+    assert p["description"] == "Un chirurgien sauve un enfant."
     assert p["metadata"]["image"] == "/m.png"  # conservé pour les autres lecteurs
 
 

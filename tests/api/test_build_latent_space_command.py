@@ -14,6 +14,7 @@ def _collection(n, dim=8, media_type="Anime"):
     coll = MagicMock()
     coll.get.return_value = {
         "ids": [str(i) for i in range(n)],
+        "documents": [f"Synopsis {i}" for i in range(n)],
         "embeddings": rng.normal(size=(n, dim)).tolist(),
         "metadatas": [
             {
@@ -60,6 +61,8 @@ def test_the_command_projects_every_space_and_writes_it_through_sync_latent_spac
     }
     sample = written[("anime", "thematic")]
     assert len(sample) == 12
+    # le texte embarqué est demandé à la collection et devient le synopsis
+    assert sample[0]["metadata"]["description"].startswith("Synopsis ")
     assert {"external_id", "title", "x", "y", "z", "cluster", "metadata"} <= set(
         sample[0]
     )

@@ -82,6 +82,7 @@ def test_project_points_gives_each_vector_coordinates_a_cluster_and_its_identity
         "year": "2000",
         "category": "Anime",
         "name": "T0",
+        "description": "",
     }
 
 
@@ -100,3 +101,23 @@ def test_too_few_points_is_refused_rather_than_projected_into_noise():
     metas = [{"title": str(i), "external_id": str(i)} for i in range(4)]
     with pytest.raises(ValueError):
         project_points(emb, metas, n_clusters=2, seed=1)
+
+
+def test_project_points_carries_a_synopsis_excerpt_from_the_embedded_document():
+    """Le texte embarqué d'une collection thématique EST le synopsis ; la page
+    l'affiche sous la fiche. Tronqué à SYNOPSIS_CHARS : un point n'est pas une
+    fiche. Sans document (espaces visuels), on tente `description` des
+    métadonnées, sinon vide."""
+    from core.domain.services.latent_space import SYNOPSIS_CHARS
+
+    emb = _cloud(10, 8, seed=2)
+    metas = [{"title": str(i), "external_id": str(i)} for i in range(10)]
+    metas[1]["description"] = "Depuis les métadonnées."
+    docs = ["Un chirurgien sauve un enfant. " * 40] + [""] * 9
+
+    points = project_points(emb, metas, n_clusters=2, seed=1, documents=docs)
+
+    assert points[0]["metadata"]["description"].startswith("Un chirurgien sauve")
+    assert len(points[0]["metadata"]["description"]) <= SYNOPSIS_CHARS
+    assert points[1]["metadata"]["description"] == "Depuis les métadonnées."
+    assert points[2]["metadata"]["description"] == ""

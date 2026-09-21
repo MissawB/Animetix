@@ -63,7 +63,7 @@ class Command(BaseCommand):
             try:
                 collection = manager.get_collection(space.collection)
                 res = collection.get(
-                    include=["embeddings", "metadatas"],
+                    include=["embeddings", "metadatas", "documents"],
                     where=dict(space.where) if space.where else None,
                 )
             except Exception as exc:  # collection absente, base injoignable
@@ -74,12 +74,14 @@ class Command(BaseCommand):
                 continue
             embeddings = res.get("embeddings") or []
             metadatas = res.get("metadatas") or []
+            documents = res.get("documents") or None
             try:
                 points = project_points(
                     embeddings,
                     metadatas,
                     n_clusters=options["clusters"],
                     seed=options["seed"],
+                    documents=documents,
                 )
             except ValueError as exc:
                 self.stderr.write(f"{label} : {exc} (`{space.collection}`), sauté")

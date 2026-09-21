@@ -244,6 +244,16 @@ const LatentSpacePage: React.FC = () => {
                   </div>
 
                   <div className="space-y-6">
+                    {selectedItem.description && (
+                      <div>
+                        <h4 className="mb-4 text-[15px] font-semibold text-surface-text">
+                          {t('labs.latent.synopsis', 'Synopsis')}
+                        </h4>
+                        <p className="text-sm leading-relaxed text-surface-text/90">
+                          {selectedItem.description}
+                        </p>
+                      </div>
+                    )}
                     <div>
                       <h4 className="mb-4 flex items-center gap-2 text-[15px] font-semibold text-surface-text">
                         <Info className="h-3 w-3" aria-hidden="true" />{' '}

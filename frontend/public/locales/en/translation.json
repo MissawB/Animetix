@@ -2270,6 +2270,7 @@
       "guide_title": "Latent Space Guide",
       "ia_vector": "AI Vector",
       "loading_projection": "Dimensional Projection...",
+      "synopsis": "Synopsis",
       "proximity_analysis": "Its neighbours",
       "proximity_desc": "Its place comes from the model: its neighbours are the works it deems closest on the {{type}} axis. Two close dots look alike, according to it.",
       "ready_explore": "Ready to explore?",

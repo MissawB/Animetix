@@ -123,6 +123,7 @@ class DjangoRepositoryAdapter(RepositoryPort):
                 "image": (p.metadata or {}).get("image", ""),
                 "year": (p.metadata or {}).get("year", ""),
                 "category": (p.metadata or {}).get("category", ""),
+                "description": (p.metadata or {}).get("description", ""),
                 "metadata": p.metadata,
             }
             for p in points

@@ -2270,6 +2270,7 @@
       "guide_title": "Guide de l'Espace Latent",
       "ia_vector": "Vecteur IA",
       "loading_projection": "Projection Dimensionnelle...",
+      "synopsis": "Synopsis",
       "proximity_analysis": "Ses voisins",
       "proximity_desc": "Sa place vient du modèle : ses voisins sont les œuvres qu’il juge les plus proches sur l’axe {{type}}. Deux points proches se ressemblent, selon lui.",
       "ready_explore": "Prêt pour l'exploration ?",
