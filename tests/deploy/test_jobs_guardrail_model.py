@@ -52,8 +52,10 @@ def test_deploy_jobs_reads_the_guardrail_model_from_the_live_web():
 def test_the_web_deploy_declares_the_guardrail_model():
     """La valeur du web n'existait que sur le service, posee a la main. Le
     deploiement doit la porter, sinon elle ne survit qu'a la bienveillance
-    de `gcloud run deploy` (qui conserve l'env existant) et n'a aucune source."""
-    assert "GUARDRAIL_MODEL_NAME=qwen2.5:7b-instruct" in CI
+    de `gcloud run deploy` (qui conserve l'env existant) et n'a aucune source.
+    Depuis le 2026-09-20 le modérateur est le 27B servi lui-même (mesuré : le 7B
+    ne tient jamais entier sur le GPU à côté du 27B, le 1.5B bloque tout)."""
+    assert "GUARDRAIL_MODEL_NAME=otaku-qwen3.8:27b" in CI
 
 
 def test_the_jobs_guard_now_requires_the_guardrail_model():

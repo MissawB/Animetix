@@ -22,8 +22,15 @@
 # `../../blobs/<sha>`. Le RUN ci-dessous les reconvertit en liens ; les blobs
 # eux-mêmes ne bougent pas (une seule couche de 28 Go).
 #
-# Le reste est celui de `Dockerfile.brain-lease-eval` (base servie
-# `brain:otaku27b` + code du dépôt), voir ses commentaires.
+# La base est l'image servie `brain:otaku27b` (Ollama + le 27B cuits, 18 Go) :
+# `Dockerfile.brain` du source ne cuit plus de serveur de modèles, et une
+# reconstruction depuis lui perdrait le texte (SERVES_TEXT, cf.
+# verify_text_serving.py). torchaudio manquait au lock (extra de coqui-tts :
+# XTTS et le S2S tombaient en 500 sans lui) ; les ENV de diffusion redisent ce
+# que l'image de base n'a pas (sans eux : FLUX fp16 à 34 000 Mo, refusé par le
+# bail). TORCHDYNAMO_DISABLE : pas de compilateur C dans l'image runtime ;
+# COQUI_TOS_AGREED : XTTS demande sa licence par `input()`, impossible sous
+# uvicorn. SERVES_TEXT=1 : le code refuse `/generate` sans ce drapeau.
 FROM europe-west9-docker.pkg.dev/animetix/animetix-repo/brain:otaku27b
 
 USER root

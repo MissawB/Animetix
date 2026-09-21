@@ -32,17 +32,16 @@ gcp_services:
     secrets:
       - "BRAIN_API_KEY=BRAIN_API_KEY:latest"
       - "HF_TOKEN=HF_TOKEN:latest"
-    # IMAGE SERVIE depuis le 2026-09-18 (révision animetix-brain-00018-nmz) :
-    # `brain:otaku27b-lease` (= `brain:lease-eval-5`), construite par
-    # deploy/cloudbuild.brain-lease-eval.yaml depuis deploy/Dockerfile.brain-lease-eval
-    # -- l'image `otaku27b` (Ollama + 27B cuits) plus le code du dépôt, torchaudio,
-    # sentencepiece, les ENV de diffusion, SERVES_TEXT=1 et HF_HOME sur le bucket.
-    # Promue par manifeste (`gcloud run services replace`), pas par ce fichier :
-    # ce manifeste décrit l'intention (cf. deployments-yaml ≠ la prod), la révision
-    # servie se lit par `gcloud run services describe`. Deux réglages posés sur la
-    # révision et absents des clés ci-dessous : délai de requête 1 800 s (un
-    # premier chargement FLUX dure ~11 min par gcsfuse) et sonde de démarrage à
-    # 3 échecs (le réchauffement du 27B frôle 4 min).
+    # IMAGE SERVIE depuis le 2026-09-21 (révision animetix-brain-00036-baked2) :
+    # `brain:baked-2`, construite par deploy/cloudbuild.brain-baked.yaml depuis
+    # deploy/Dockerfile.brain-baked -- l'image `otaku27b` (Ollama + 27B cuits) plus
+    # le code du dépôt et TOUS les poids Hugging Face (85 Go ; gcsfuse plafonnait
+    # à 60 Mo/s). Le code seul se livre par deploy/cloudbuild.brain-code.yaml
+    # (FROM baked-N). Promue par manifeste : deploy/run/animetix-brain.service.yaml
+    # est la référence de l'environnement (LLM_TIMEOUT_S, garde-fou = 27B,
+    # CUDA_CACHE_PATH sur le bucket, maxScale 1) -- ce fichier-ci décrit
+    # l'intention (cf. deployments-yaml ≠ la prod), la révision servie se lit
+    # par `gcloud run services describe`.
     env_vars:
       DJANGO_ENV: "production"
       # LLM_API_BASE est posé sur la révision servie (http://localhost:11434/v1) :
