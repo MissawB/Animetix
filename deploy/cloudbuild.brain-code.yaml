@@ -9,8 +9,10 @@ substitutions:
 
 options:
   logging: CLOUD_LOGGING_ONLY
-  machineType: 'E2_HIGHCPU_8'
-  diskSizeGb: '200'
+  # Le pull de la base (85 Go compressés + décompressés) a tué deux builders à
+  # 200 Go (INTERNAL_ERROR après 58 min, 2026-09-21) : disque large, machine large.
+  machineType: 'E2_HIGHCPU_32'
+  diskSizeGb: '500'
 
 timeout: 3600s
 
