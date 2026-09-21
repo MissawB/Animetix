@@ -47,4 +47,14 @@ describe('LatentSpacePage', () => {
       expect(screen.getByText('Mocked 3D Latent Plot')).toBeInTheDocument();
     });
   });
+
+  it('does not offer an axis that has no collection behind it', async () => {
+    // « Scénario » servait l'artefact d'un AUTRE espace (2026-09-21) : aucune
+    // collection `*_plot` n'existe. L'axe n'est proposé que s'il a des données.
+    renderPage();
+    await screen.findByRole('combobox', { name: /axe|axis/i });
+    expect(screen.queryByRole('option', { name: /sc[ée]nario/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('option', { name: /th[ée]matique|thematic/i })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: /visuel|visual/i })).toBeInTheDocument();
+  });
 });

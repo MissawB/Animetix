@@ -134,7 +134,6 @@ const LatentSpacePage: React.FC = () => {
                   >
                     <option value="thematic">{t('labs.latent.thematic', 'Thématique')}</option>
                     <option value="visual">{t('labs.latent.visual', 'Visuel')}</option>
-                    <option value="scenario">{t('labs.latent.scenario', 'Scénario')}</option>
                   </select>
                 </div>
               </div>

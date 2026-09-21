@@ -96,6 +96,38 @@ def test_latent_space_data_view_serves_the_database_first():
     repository.load_latent_space.assert_called_once_with("anime", "thematic")
 
 
+def _rows(n):
+    return [
+        {"x": float(i), "y": 0.0, "z": 0.0, "title": f"T{i}", "cluster": i % 3}
+        for i in range(n)
+    ]
+
+
+def test_latent_space_data_view_caps_the_payload_by_sampling_at_a_constant_stride():
+    """L'espace des personnages fait 35 292 points, 15 Mo de JSON, que la page
+    rend en 3D d'un bloc. Au-delà de la limite, la vue garde un point sur k à
+    pas constant — la forme du nuage survit, le poids non."""
+    repository = MagicMock()
+    repository.load_latent_space.return_value = _rows(35_292)
+
+    response = _view_with(repository)(
+        "/api/v1/latent-space/?media=character&type=thematic"
+    )
+
+    assert response.status_code == 200
+    assert len(response.data) <= LatentSpaceDataView.DEFAULT_LIMIT
+    assert len(response.data) > LatentSpaceDataView.DEFAULT_LIMIT * 0.8
+    xs = [p["x"] for p in response.data]
+    assert xs == sorted(xs) and xs[0] == 0.0 and xs[-1] > 35_000  # tout l'étendue
+
+
+def test_latent_space_data_view_honours_an_explicit_limit_and_never_samples_a_small_space():
+    repository = MagicMock()
+    repository.load_latent_space.return_value = _rows(100)
+    assert len(_view_with(repository)("/api/v1/latent-space/?limit=10").data) == 10
+    assert len(_view_with(repository)("/api/v1/latent-space/").data) == 100
+
+
 def test_latent_space_data_view_404_when_nothing_is_known():
     """Ni table ni artefact -> 404 avec une liste vide, comme avant."""
     repository = MagicMock()

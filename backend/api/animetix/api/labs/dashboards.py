@@ -34,6 +34,12 @@ class LatentSpaceDataView(APIView):
 
     permission_classes = [permissions.AllowAny]
 
+    # L'espace des personnages fait 35 292 points, 15 Mo de JSON, que la page
+    # rend en 3D d'un bloc (mesuré le 2026-09-21). Au-delà, un point sur k à
+    # pas constant : la forme du nuage survit, le poids non. `?limit=` pour
+    # en demander plus ou moins.
+    DEFAULT_LIMIT = 6000
+
     @inject
     def __init__(
         self,
@@ -47,12 +53,19 @@ class LatentSpaceDataView(APIView):
         media = request.GET.get("media", "anime").lower()
         type_param = request.GET.get("type", "thematic").lower()
         try:
+            limit = max(1, int(request.GET.get("limit", self.DEFAULT_LIMIT)))
+        except (TypeError, ValueError):
+            limit = self.DEFAULT_LIMIT
+        try:
             data = self.repository.load_latent_space(media, type_param)
         except Exception:
             logger.exception("Error loading latent space")
             return Response({"error": "Internal server error"}, status=500)
         if not data:
             return Response([], status=status.HTTP_404_NOT_FOUND)
+        if len(data) > limit:
+            stride = -(-len(data) // limit)  # plafond entier
+            data = data[::stride]
         return Response(data)
 
 
