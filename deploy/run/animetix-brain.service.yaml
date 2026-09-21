@@ -1,15 +1,15 @@
 # Manifeste Knative du service `animetix-brain` (europe-west1) TEL QUE SERVI le
-# 2026-09-20 (révision 00035-jitcache2). C'est la référence de l'environnement
+# 2026-09-21 (révision 00036-baked2, image `brain:baked-2` : TOUS les poids dans l'image). C'est la référence de l'environnement
 # du brain — la CI ne le déploie pas, et `gcloud run services update` sur ce
 # service échoue depuis que l'étiquette de son ancien gabarit a été purgée.
 #
 # Déployer une révision (chemin manuel, prouvé) :
 #   1. `template.metadata.name` : un nom neuf (`animetix-brain-000NN-<mot>`) ;
-#   2. `image` : `brain:code-N` (code sur `baked-1`, `deploy/cloudbuild.brain-code.yaml`)
+#   2. `image` : `brain:code-N` (code sur `baked-2`, `deploy/cloudbuild.brain-code.yaml`)
 #      ou `brain:baked-N` (poids recuits, `deploy/cloudbuild.brain-baked.yaml`) ;
 #   3. `traffic` : la révision servie à 100, la nouvelle à 0 avec le tag `candidate` ;
 #   4. `gcloud run services replace deploy/run/animetix-brain.service.yaml --region europe-west1`
-#      (bloque ~3 min ; ~10 min de plus la première fois qu'une image de 46 Go est importée) ;
+#      (bloque ~3 min ; ~24 min de plus la première fois qu'une image de 85 Go est importée) ;
 #   5. tester sur `https://candidate---animetix-brain-zhwkba45ta-ew.a.run.app`
 #      (jeton OIDC par emprunt du compte de service, AUDIENCE = l'URL principale) ;
 #   6. `gcloud run services update-traffic animetix-brain --region europe-west1 --to-revisions <nom>=100`.
@@ -46,7 +46,7 @@ spec:
       labels:
         client.knative.dev/nonce: yrzyxgqhoj
         run.googleapis.com/startupProbeType: Custom
-      name: animetix-brain-00035-jitcache2
+      name: animetix-brain-00036-baked2
     spec:
       containerConcurrency: 80
       containers:
@@ -77,7 +77,7 @@ spec:
           value: /mnt/models/cuda-cache
         - name: CUDA_CACHE_MAXSIZE
           value: '1073741824'
-        image: europe-west9-docker.pkg.dev/animetix/animetix-repo/brain:code-5
+        image: europe-west9-docker.pkg.dev/animetix/animetix-repo/brain:baked-2
         ports:
         - containerPort: 7861
           name: http1
@@ -107,8 +107,5 @@ spec:
             mountOptions: uid=1000,gid=1000,file-mode=0644,dir-mode=0755
         name: models-vol
   traffic:
-  - revisionName: animetix-brain-00033-guard27b
+  - revisionName: animetix-brain-00036-baked2
     percent: 100
-  - revisionName: animetix-brain-00035-jitcache2
-    percent: 0
-    tag: candidate
