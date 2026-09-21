@@ -48,6 +48,29 @@ async def test_aplan_and_solve_stream_complex_delegates():
 
 
 @pytest.mark.asyncio
+async def test_the_judge_cycle_cap_reaches_the_context_and_is_unlimited_by_default():
+    """La vue en direct plafonne le Juge à un cycle (tranché le 2026-09-21) ;
+    les jobs (benchmark de régression, red teaming) gardent la boucle entière.
+    Le plafond voyage donc par un paramètre explicite, pas par un réglage
+    global."""
+    seen = {}
+
+    async def _run(ctx, xai_collector=None):
+        seen["cap"] = ctx.max_judge_cycles
+        ctx.full_answer = "a"
+        yield StreamStep(type="token", content="a").model_dump()
+
+    service = _build_service()
+    service.orchestrator.arun_workflow.side_effect = _run
+
+    [e async for e in service.aplan_and_solve_stream("q", "Anime", max_judge_cycles=1)]
+    assert seen["cap"] == 1
+
+    [e async for e in service.aplan_and_solve_stream("q", "Anime")]
+    assert seen["cap"] is None
+
+
+@pytest.mark.asyncio
 async def test_aplan_and_solve_stream_simple_routes_fallback():
     service = _build_service()
     service.semantic_router.classify = MagicMock(return_value="SIMPLE")

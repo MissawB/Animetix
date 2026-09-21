@@ -290,9 +290,14 @@ class AgenticRAGService:
         media_type: str,
         user_id: Optional[str] = None,
         language: str = "Français",
+        max_judge_cycles: Optional[int] = None,
     ):
         """Boucle principale orchestrée via RAGOrchestrator (unique implémentation,
-        async ; I/O bloquante off-loop via asyncio.to_thread)."""
+        async ; I/O bloquante off-loop via asyncio.to_thread).
+
+        `max_judge_cycles` : plafond des cycles du Juge (débat → nouvelle
+        synthèse). La vue en direct pose 1 (tranché le 2026-09-21 : un cycle
+        du 27B coûte 5 à 6 min ici) ; les jobs laissent `None`."""
         import asyncio  # noqa: E402
 
         start_time = time.time()
@@ -405,6 +410,7 @@ class AgenticRAGService:
             ),
             truth_path=user_context,
             language=language,
+            max_judge_cycles=max_judge_cycles,
         )
 
         xai_collector = XaiCollector()

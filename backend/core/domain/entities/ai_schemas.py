@@ -152,6 +152,11 @@ class RAGContext(BaseModel):
     correction_feedback: Optional[str] = None
     iteration: int = 0
     max_iterations: int = 10
+    # Cycles du Juge (débat → REWRITE / RESEARCH_MORE / REPLAN → nouvelle
+    # synthèse). `None` = sans plafond (jobs) ; la vue en direct pose 1 : sur
+    # ce L4 un cycle coûte 5 à 6 min, un second dépasse ce qu'un visiteur attend.
+    max_judge_cycles: Optional[int] = None
+    judge_cycles: int = 0
     knowledge_acquired: bool = False
     saga_name: Optional[str] = None
     current_state: RAGState = RAGState.ANALYZE

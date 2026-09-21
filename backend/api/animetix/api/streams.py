@@ -233,7 +233,15 @@ class AgenticRAGStreamView(View):
         return sse_stream_response(
             _billed_at_first_token(
                 self.agentic_rag.aplan_and_solve_stream(
-                    query, media_type, user_id=user_id, language=language
+                    query,
+                    media_type,
+                    user_id=user_id,
+                    language=language,
+                    # Tranché le 2026-09-21 : en direct, un seul cycle Juge. Un
+                    # cycle (recherche + synthèse du 27B) coûte 5 à 6 min sur
+                    # ce L4 ; le second n'a jamais montré de gain mesuré et
+                    # portait la réponse au-delà de ce qu'un visiteur attend.
+                    max_judge_cycles=1,
                 ),
                 user,
                 "agentic_rag",

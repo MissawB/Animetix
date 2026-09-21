@@ -55,6 +55,29 @@ class JudgeProcessor(StateProcessor):
             JudgeAction.RESEARCH_MORE,
             JudgeAction.REPLAN,
         )
+        ctx.judge_cycles += 1
+        answer_in_hand = bool((ctx.full_answer or "").strip())
+        if (
+            wants_more
+            and answer_in_hand
+            and ctx.max_judge_cycles is not None
+            and ctx.judge_cycles >= ctx.max_judge_cycles
+        ):
+            # Tranché le 2026-09-21 : en direct, un seul cycle. Une question
+            # « score 2 » coûte ici deux synthèses du 27B plus un débat (10 à
+            # 15 min) et le second cycle n'a jamais montré de gain mesuré ;
+            # le visiteur reçoit la première rédaction, et la pensée le dit.
+            yield StreamStep(
+                type="thought",
+                content=(
+                    f"[Judge] Le flux en direct s'arrête à "
+                    f"{ctx.max_judge_cycles} cycle(s) : le Juge demandait "
+                    f"{action.value}, la réponse est rendue telle quelle."
+                ),
+            ).model_dump()
+            ctx.next_state = RAGState.FINALIZE
+            return
+
         left = remaining_seconds()
         if (
             wants_more

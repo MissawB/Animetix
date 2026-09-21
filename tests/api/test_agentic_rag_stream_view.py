@@ -27,7 +27,7 @@ async def test_agentic_rag_async_stream_serializes_events():
     session.get_current_mode.return_value = "Anime"
     session.get.return_value = "Français"
 
-    async def _agen(query, media_type, user_id=None, language="Français"):
+    async def _agen(query, media_type, user_id=None, language="Français", **kw):
         yield {"type": "thought", "content": "..."}
         yield {"type": "token", "content": "hi"}
 
@@ -98,7 +98,7 @@ async def test_agentic_rag_bills_once_at_the_first_answer_token():
     request, user = _authed_request()
     seen = []
 
-    async def _agen(query, media_type, user_id=None, language="Français"):
+    async def _agen(query, media_type, user_id=None, language="Français", **kw):
         seen.append("thought")
         yield {"type": "thought", "content": "[Planner] ..."}
         seen.append("token")
@@ -130,7 +130,7 @@ async def test_agentic_rag_charges_nothing_and_says_so_when_no_answer_comes():
     request, _ = _authed_request()
     seen = []
 
-    async def _agen(query, media_type, user_id=None, language="Français"):
+    async def _agen(query, media_type, user_id=None, language="Français", **kw):
         yield {"type": "thought", "content": "[Planner] Établissement du plan..."}
         yield {
             "type": "thought",
@@ -187,7 +187,7 @@ async def test_agentic_rag_streams_under_the_long_call_budget():
     request, _ = _authed_request()
     seen = {}
 
-    async def _agen(query, media_type, user_id=None, language="Français"):
+    async def _agen(query, media_type, user_id=None, language="Français", **kw):
         seen["left"] = remaining_seconds()
         yield {"type": "token", "content": "x"}
 
@@ -203,3 +203,30 @@ async def test_agentic_rag_streams_under_the_long_call_budget():
         await _sse_events(resp)
 
     assert seen["left"] is not None and 0 < seen["left"] <= 840
+
+
+@pytest.mark.asyncio
+async def test_agentic_rag_live_stream_caps_the_judge_to_one_cycle():
+    """Tranché le 2026-09-21 : en direct, un seul cycle Juge. Une question
+    « score 2 » coûte ici 10 à 15 min avec deux cycles ; le visiteur reçoit la
+    première rédaction vers la 6e minute. Les jobs, eux, appellent le service
+    sans ce plafond."""
+    request, _ = _authed_request()
+    seen = {}
+
+    async def _agen(query, media_type, user_id=None, language="Français", **kw):
+        seen.update(kw)
+        yield {"type": "token", "content": "x"}
+
+    with (
+        patch.object(streams_mod, "check_rate_limit", new=AsyncMock(return_value=None)),
+        patch.object(
+            streams_mod, "_ensure_bx_or_402", new=AsyncMock(return_value=None)
+        ),
+        patch("animetix.api.billing.deduct_berrix"),
+        patch.object(streams_mod, "get_session_service", return_value=_session()),
+    ):
+        resp = await _view_with(_agen).get(request)
+        await _sse_events(resp)
+
+    assert seen.get("max_judge_cycles") == 1

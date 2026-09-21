@@ -417,6 +417,8 @@ def test_judge_processor_approve():
     ctx.thinking_budget = 100
     ctx.thinking_mode = "fast"
     ctx.iteration = 1
+    ctx.max_judge_cycles = None
+    ctx.judge_cycles = 0
 
     next_state, _ = consume_aprocess(processor, ctx)
 
@@ -433,6 +435,8 @@ def _judge_ctx(answer="answer"):
     ctx.thinking_mode = False
     ctx.knowledge_acquired = False
     ctx.iteration = 1
+    ctx.max_judge_cycles = None
+    ctx.judge_cycles = 0
     return ctx
 
 
@@ -491,6 +495,50 @@ def test_judge_does_not_deliver_an_empty_answer_even_when_time_is_short():
         next_state, _ = consume_aprocess(
             _judge(JudgeAction.RESEARCH_MORE), _judge_ctx(answer="   ")
         )
+    assert next_state == RAGState.RESEARCH
+
+
+@pytest.mark.parametrize(
+    "action", [JudgeAction.RESEARCH_MORE, JudgeAction.REWRITE, JudgeAction.REPLAN]
+)
+def test_judge_delivers_after_its_only_cycle_when_the_flow_is_capped(action):
+    """Tranché le 2026-09-21 : en direct, un seul cycle Juge. Sur ce L4 une
+    question « score 2 » coûte deux synthèses du 27B plus un débat, 10 à
+    15 min ; le second cycle n'a jamais montré de gain mesuré. Quand la vue
+    plafonne à un cycle, la réponse en main est livrée telle quelle, avec la
+    pensée qui le dit — même s'il reste tout le temps du monde."""
+    from core.domain.services.rag.processors import judge_processor as jp
+
+    ctx = _judge_ctx()
+    ctx.max_judge_cycles = 1
+    with patch.object(jp, "remaining_seconds", return_value=800.0):
+        next_state, steps = consume_aprocess(_judge(action), ctx)
+
+    assert next_state == RAGState.FINALIZE
+    assert ctx.judge_cycles == 1
+    assert any(
+        st["type"] == "thought" and "cycle" in st["content"].lower() for st in steps
+    )
+
+
+def test_judge_counts_its_cycles_and_loops_below_the_cap():
+    from core.domain.services.rag.processors import judge_processor as jp
+
+    ctx = _judge_ctx()
+    ctx.max_judge_cycles = 2
+    with patch.object(jp, "remaining_seconds", return_value=800.0):
+        next_state, _ = consume_aprocess(_judge(JudgeAction.RESEARCH_MORE), ctx)
+    assert next_state == RAGState.RESEARCH
+    assert ctx.judge_cycles == 1
+
+
+def test_judge_keeps_looking_when_capped_but_no_answer_is_in_hand():
+    from core.domain.services.rag.processors import judge_processor as jp
+
+    ctx = _judge_ctx(answer="   ")
+    ctx.max_judge_cycles = 1
+    with patch.object(jp, "remaining_seconds", return_value=800.0):
+        next_state, _ = consume_aprocess(_judge(JudgeAction.RESEARCH_MORE), ctx)
     assert next_state == RAGState.RESEARCH
 
 
