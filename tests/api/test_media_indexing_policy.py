@@ -53,6 +53,26 @@ def une_oeuvre(db):
     )
 
 
+@pytest.fixture
+def une_oeuvre_riche(db):
+    """Depuis le refus du 2026-09-24, le drapeau n'ouvre que les fiches riches
+    (`seo.media.is_rich`) : 60 mots de synopsis dans la langue, trois sections."""
+    from animetix.models.catalog import MediaItem
+
+    return MediaItem.objects.create(
+        external_id="21",
+        media_type="Anime",
+        title="One Piece",
+        synopsis_fr=" ".join(["mot"] * 70),
+        synopsis_en=" ".join(["word"] * 70),
+        image_url="https://cdn.example.org/onepiece.jpg",
+        metadata={
+            "tags": ["Adventure"],
+            "neighbours": [{"id": "9", "media_type": "Anime", "title": "Naruto"}],
+        },
+    )
+
+
 # --- Le défaut, c'est-à-dire le correctif ----------------------------------
 
 
@@ -104,7 +124,9 @@ def test_les_pages_statiques_restent_proposees(client):
 
 
 @pytest.mark.django_db
-def test_le_drapeau_rend_les_fiches_a_l_index(client, spa_shell, une_oeuvre, settings):
+def test_le_drapeau_rend_les_fiches_a_l_index(
+    client, spa_shell, une_oeuvre_riche, settings
+):
     settings.MEDIA_PAGES_INDEXABLE = True
     body = client.get("/fr/media/Anime/21/").content.decode()
     assert 'name="robots" content="index,follow"' in body
@@ -124,7 +146,7 @@ def test_le_reglage_est_lu_a_chaque_requete_pas_a_l_import(client, settings):
 
 @pytest.mark.django_db
 def test_basculer_le_drapeau_ne_depend_pas_de_l_expiration_du_cache(
-    client, spa_shell, une_oeuvre, settings
+    client, spa_shell, une_oeuvre_riche, settings
 ):
     """Le `robots` est posé APRÈS le cache. Sans ça, la première réponse mise en
     cache figerait la politique pour une heure — et en Redis partagé, la
@@ -153,8 +175,13 @@ def test_aucune_section_publiee_ne_sert_du_noindex(
     contradictoire qui a coûté la validation AdSense."""
     settings.MEDIA_PAGES_INDEXABLE = indexable
     publiees = set(get_sitemaps())
+    annoncee = bool(publiees & set(MEDIA_SECTIONS)) and (
+        "/fr/media/Anime/21/" in client.get("/sitemap-anime.xml").content.decode()
+    )
 
     reponse = client.get("/fr/media/Anime/21/").content.decode()
     servie_en_index = 'name="robots" content="index,follow"' in reponse
 
-    assert servie_en_index == bool(publiees & set(MEDIA_SECTIONS))
+    # Fiche mince : ni annoncée ni indexée, drapeau ou pas (étape C du
+    # 2026-09-24 — le drapeau n'ouvre plus que les fiches riches).
+    assert servie_en_index == annoncee

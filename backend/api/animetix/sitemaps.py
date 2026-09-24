@@ -250,12 +250,16 @@ class MediaSitemap(BaseSitemap):
         # noindex est un signal de qualité contradictoire.
         if not media_pages_indexable():
             return []
+        from .seo.media import is_rich
+
         limit = getattr(settings, "SITEMAP_MEDIA_LIMIT", 2000)
-        return (
-            MediaItem.objects.filter(media_type=self.media_type)
-            .only("external_id", "media_type", "updated_at")
-            .order_by("-popularity", "external_id")[:limit]
-        )
+        candidates = MediaItem.objects.filter(media_type=self.media_type).order_by(
+            "-popularity", "external_id"
+        )[:limit]
+        # Le sitemap annonce les DEUX langues de chaque fiche : elle n'y entre
+        # que riche dans les deux, sinon une des URL annoncées serait servie
+        # en noindex (`is_rich`, le même prédicat que le `robots`).
+        return [i for i in candidates if is_rich(i, "fr") and is_rich(i, "en")]
 
     def location(self, item):
         return f"/{get_language()}/media/{item.media_type}/{item.external_id}/"

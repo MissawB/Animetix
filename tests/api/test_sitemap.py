@@ -28,6 +28,18 @@ def _clear_sitemap_cache():
     cache.clear()
 
 
+# Une fiche RICHE (étape C, refus AdSense du 2026-09-24) : synopsis de 60 mots
+# et plus dans les deux langues, et trois sections au-delà du synopsis.
+_RICH = dict(
+    synopsis_fr=" ".join(["mot"] * 70),
+    synopsis_en=" ".join(["word"] * 70),
+    metadata={
+        "tags": ["Drama"],
+        "neighbours": [{"id": "x", "media_type": "Anime", "title": "X"}],
+    },
+)
+
+
 def _locs(body: str) -> list[str]:
     return re.findall(r"<loc>([^<]+)</loc>", body)
 
@@ -137,9 +149,10 @@ def test_media_section_is_ordered_by_popularity_and_capped():
             media_type="Anime",
             title=f"Anime {i}",
             popularity=float(i),
+            **_RICH,
         )
     MediaItem.objects.create(
-        external_id="m1", media_type="Manga", title="Manga", popularity=99.0
+        external_id="m1", media_type="Manga", title="Manga", popularity=99.0, **_RICH
     )
 
     with override_settings(SITEMAP_MEDIA_LIMIT=3, MEDIA_PAGES_INDEXABLE=True):
@@ -160,7 +173,7 @@ def test_media_section_is_ordered_by_popularity_and_capped():
 @override_settings(MEDIA_PAGES_INDEXABLE=True)
 def test_media_section_publishes_lastmod(client):
     MediaItem.objects.create(
-        external_id="a1", media_type="Anime", title="A", popularity=1.0
+        external_id="a1", media_type="Anime", title="A", popularity=1.0, **_RICH
     )
 
     body = client.get("/sitemap-anime.xml").content.decode()

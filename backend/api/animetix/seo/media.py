@@ -323,6 +323,8 @@ def _build(media_type: str, external_id: str, lang: str):
             "description",
             "image_url",
             "release_year",
+            "rating",
+            "popularity",
             "metadata",
         )
         .first()
@@ -330,6 +332,7 @@ def _build(media_type: str, external_id: str, lang: str):
     if item is None:
         return None
 
+    sections = _sections(item, lang)
     title = _titles(item, lang)
     description = _descriptions(item, lang)
     path = PERSON_PATHS.get(media_type, "/media/{type}/{id}/").format(
@@ -350,8 +353,40 @@ def _build(media_type: str, external_id: str, lang: str):
         og_type=OG_TYPES.get(media_type, "website"),
         jsonld=_jsonld(item, title, description, canonical, lang),
         heading=title,
-        sections=_sections(item, lang),
+        sections=sections,
+        indexable=is_rich(item, lang, sections=sections),
     )
+
+
+# --- Étape C : une fiche n'est indexable que si elle est riche --------------
+#
+# Deux refus AdSense pour « contenu à faible valeur » (06/09 puis 24/09/2026).
+# Le premier a sorti toutes les fiches de l'index ; on les rouvre une par une.
+# Spec : docs/specs/2026-09-24-adsense-fiches-enrichies-design.md.
+MIN_SYNOPSIS_WORDS = 60
+MIN_EXTRA_SECTIONS = 3
+
+
+def _own_synopsis(item, lang: str) -> str:
+    """Le synopsis DANS la langue servie, sans repli : un texte anglais sous
+    une interface française ne rend pas la page française riche."""
+    raw = item.synopsis_fr if lang == "fr" else (item.synopsis_en or item.description)
+    return clean_synopsis(raw or "", limit=100_000)
+
+
+def is_rich(item, lang: str, sections=None) -> bool:
+    """Synopsis d'au moins 60 mots dans la langue servie, et au moins trois
+    sections au-delà du synopsis (fiche technique, personnages, thèmes,
+    voisins). Un seul prédicat pour le `robots` et pour le sitemap."""
+    if item.media_type in PERSON_PATHS:
+        return False
+    if len(_own_synopsis(item, lang).split()) < MIN_SYNOPSIS_WORDS:
+        return False
+    labels = SECTION_LABELS.get(lang, SECTION_LABELS["fr"])
+    if sections is None:
+        sections = _sections(item, lang)
+    extra = [s for s in sections if s.get("heading") != labels["synopsis"]]
+    return len(extra) >= MIN_EXTRA_SECTIONS
 
 
 def _build_chapter(external_id: str, chapter: str, lang: str):
@@ -419,7 +454,7 @@ def _with_indexing_policy(meta: PageMetadata) -> PageMetadata:
     """
     from animetix.sitemaps import media_pages_indexable
 
-    if media_pages_indexable():
+    if media_pages_indexable() and meta.indexable:
         return meta
     # `follow` et non `nofollow` : la page sort de l'index, mais ses liens
     # continuent d'irriguer le crawl des pages qu'on veut, elles, indexées.

@@ -32,6 +32,11 @@ class PageMetadata:
     # Le rendu vit dans `seo/body.py`.
     heading: str = ""
     sections: list = field(default_factory=list)
+    # Le CONTENU permet-il l'index ? Vrai pour une page statique (le sitemap
+    # en décide), calculé par `seo.media.is_rich` pour une fiche. Stable pour
+    # un contenu donné, donc mis en cache avec lui ; le drapeau
+    # `MEDIA_PAGES_INDEXABLE`, lui, est relu à chaque requête.
+    indexable: bool = True
 
 
 def absolute_url(path: str) -> str:
