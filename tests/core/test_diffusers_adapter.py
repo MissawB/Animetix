@@ -32,7 +32,22 @@ def _mock_heavy_modules(monkeypatch):
 
 @pytest.fixture(autouse=True)
 def mock_cuda_available():
-    with patch("torch.cuda.is_available", return_value=True):
+    """`is_available()` forcé à vrai fait construire un bail VRAM RÉEL par
+    `process_budget()`. Seul, `mem_get_info()` échoue et le bail se désactive ;
+    en suite, un test précédent a initialisé la vraie carte du poste (8 Go) et
+    le bail refuse FLUX (34 000 Mo) — `GpuBudgetError`, 2 échecs en suite, 0
+    seul (mesuré le 2026-09-24). Ces tests portent sur l'adaptateur, pas sur
+    le bail : il est neutralisé, quel que soit le GPU de la machine."""
+    from adapters.inference import gpu_budget
+
+    with (
+        patch("torch.cuda.is_available", return_value=True),
+        patch.object(
+            gpu_budget,
+            "_build_process_budget",
+            lambda *a, **k: gpu_budget.NoopGpuBudget(),
+        ),
+    ):
         yield
 
 
