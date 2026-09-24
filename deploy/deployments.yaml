@@ -32,8 +32,8 @@ gcp_services:
     secrets:
       - "BRAIN_API_KEY=BRAIN_API_KEY:latest"
       - "HF_TOKEN=HF_TOKEN:latest"
-    # IMAGE SERVIE depuis le 2026-09-21 (révision animetix-brain-00036-baked2) :
-    # `brain:baked-2`, construite par deploy/cloudbuild.brain-baked.yaml depuis
+    # IMAGE SERVIE depuis le 2026-09-24 (révision animetix-brain-00039-baked3) :
+    # `brain:baked-3`, construite par deploy/cloudbuild.brain-baked.yaml depuis
     # deploy/Dockerfile.brain-baked -- l'image `otaku27b` (Ollama + 27B cuits) plus
     # le code du dépôt et TOUS les poids Hugging Face (85 Go ; gcsfuse plafonnait
     # à 60 Mo/s). Le code seul se livre par deploy/cloudbuild.brain-code.yaml

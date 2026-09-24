@@ -2,10 +2,10 @@
 # Depuis un arbre propre :
 #
 #   gcloud builds submit --config deploy/cloudbuild.brain-code.yaml \
-#       --substitutions=_TAG=code-1,_BASE_TAG=baked-2 .
+#       --substitutions=_TAG=code-1,_BASE_TAG=baked-3 .
 substitutions:
   _TAG: code
-  _BASE_TAG: baked-2
+  _BASE_TAG: baked-3
 
 options:
   logging: CLOUD_LOGGING_ONLY
