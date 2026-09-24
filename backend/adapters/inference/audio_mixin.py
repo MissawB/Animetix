@@ -83,7 +83,13 @@ class AudioMixin(LazyLoadMixin):
             )
             self._tts_model = TTS(model_path=local_model_path)
         else:
-            logger.info(f"🎙️ Loading XTTS Model from Hugging Face: {XTTS_MODEL_ID}")
+            # Depuis le 2026-09-24 le modèle est cuit sous TTS_HOME (/opt/tts) :
+            # coqui le trouve sans rien télécharger. Sans TTS_HOME, il le
+            # retélécharge dans le disque en mémoire à chaque démarrage.
+            logger.info(
+                f"🎙️ Loading XTTS {XTTS_MODEL_ID} (coqui, TTS_HOME="
+                f"{os.getenv('TTS_HOME', 'non défini : téléchargement')})"
+            )
             self._tts_model = TTS(XTTS_MODEL_ID)
 
         if torch.cuda.is_available():

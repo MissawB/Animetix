@@ -35,6 +35,13 @@ FROM europe-west9-docker.pkg.dev/animetix/animetix-repo/brain:otaku27b
 
 USER root
 RUN /opt/venv/bin/pip install --no-cache-dir imageio-ffmpeg==0.6.0 torchaudio==2.5.1 sentencepiece==0.2.1
+# XTTS-v2 (clonage vocal, S2S, doublage) cuit dans l'image, sous TTS_HOME.
+# Le dossier `xtts_v2/` du bucket ne contient qu'un `dummy.txt` : le code
+# retombait sur `TTS(xtts_v2)`, qui RETÉLÉCHARGEAIT ~1,8 Go dans le disque en
+# mémoire du conteneur à chaque chargement à froid (80 s de chargement mesurées
+# le 2026-09-24). Même `TTS_HOME` au build et à l'exécution : coqui le trouve.
+ENV TTS_HOME=/opt/tts
+RUN mkdir -p /opt/tts     && COQUI_TOS_AGREED=1 /opt/venv/bin/python -c "from TTS.utils.manage import ModelManager; ModelManager().download_model('tts_models/multilingual/multi-dataset/xtts_v2')"     && chown -R appuser:appuser /opt/tts && du -sh /opt/tts/tts/*
 COPY --chown=appuser:appuser backend/ /app/backend/
 
 COPY --chown=appuser:appuser hf/hub/ /opt/hf/hub/
