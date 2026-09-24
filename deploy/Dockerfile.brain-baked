@@ -46,7 +46,7 @@ RUN /opt/venv/bin/pip install --no-cache-dir imageio-ffmpeg==0.6.0 torchaudio==2
 # '__o_fold': no locator available », XTTS ne se chargeait plus (candidate
 # code-9, 2026-09-24).
 ENV TTS_HOME=/opt/tts NUMBA_CACHE_DIR=/tmp/numba_cache
-RUN mkdir -p /opt/tts     && COQUI_TOS_AGREED=1 /opt/venv/bin/python -c "from TTS.utils.manage import ModelManager; ModelManager().download_model('tts_models/multilingual/multi-dataset/xtts_v2')"     && chown -R appuser:appuser /opt/tts && du -sh /opt/tts/tts/*
+RUN mkdir -p /opt/tts     && COQUI_TOS_AGREED=1 /opt/venv/bin/python -c "from TTS.utils.manage import ModelManager; ModelManager().download_model('tts_models/multilingual/multi-dataset/xtts_v2')"     && chown -R appuser:appuser /opt/tts && du -sh /opt/tts/tts/* && rm -rf /tmp/numba_cache
 COPY --chown=appuser:appuser backend/ /app/backend/
 
 COPY --chown=appuser:appuser hf/hub/ /opt/hf/hub/
