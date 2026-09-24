@@ -7,6 +7,8 @@ Exercises the Creative Fusion (Forge) endpoints:
 DI services (catalog / guardrail / usage_port) are overridden on the real
 dependency_injector container; the wallet deduction and the Celery enqueue are
 patched out so the tests stay hermetic (no redis / broker / wallet balance).
+Since 2026-09-24 the fusion runs synchronously: the LLM and the image service
+are overridden on the container instead of patching a task enqueue.
 """
 
 from unittest.mock import MagicMock, patch
@@ -38,6 +40,23 @@ def catalog_data():
             "Bleach": {"title": "Bleach", "image": "http://b.jpg"},
         },
     }
+
+
+def _engines(scenario="Un scénario de fusion.", image=None, scenario_exc=None):
+    """Le 27B (scénario) et le service d'image, surchargés sur le conteneur."""
+    llm = MagicMock()
+    if scenario_exc is not None:
+        llm.generate_fusion_scenario.side_effect = scenario_exc
+    else:
+        llm.generate_fusion_scenario.return_value = scenario
+    fusion = MagicMock()
+    fusion.generate_fusion_image.return_value = image
+    return (
+        llm,
+        fusion,
+        container.agentic.llm_service.override(providers.Object(llm)),
+        container.core.fusion_service.override(providers.Object(fusion)),
+    )
 
 
 def _guardrail(is_safe=True, reason=""):
@@ -166,12 +185,12 @@ def test_start_success(api_client, user, catalog_data):
     cat.load_data.return_value = catalog_data
     guard = _guardrail(is_safe=True)
     usage = MagicMock()
+    llm, img, llm_ov, img_ov = _engines()
 
     with (
         patch("animetix.api.games.archetypist.deduct_berrix") as mock_deduct,
-        patch(
-            "animetix.tasks_client.enqueue_task", return_value="task-123"
-        ) as mock_enqueue,
+        llm_ov,
+        img_ov,
         container.core.catalog_service.override(providers.Object(cat)),
         container.core.guardrail_service.override(providers.Object(guard)),
         container.infrastructure.usage_port.override(providers.Object(usage)),
@@ -189,14 +208,22 @@ def test_start_success(api_client, user, catalog_data):
         )
     assert resp.status_code == 200
     data = resp.json()
-    assert data["task_id"] == "task-123"
     assert data["title_a"] == "Naruto"
     assert data["title_b"] == "Bleach"
     assert data["item_a_image"] == "http://a.jpg"
-    assert CreativeFusion.objects.filter(id=data["fusion_id"]).exists()
+    assert data["scenario"] == "Un scénario de fusion."
+    assert data["completed"] is True
+    fusion = CreativeFusion.objects.get(id=data["fusion_id"])
+    assert fusion.scenario_text == "Un scénario de fusion."
     mock_deduct.assert_called_once()
-    mock_enqueue.assert_called_once()
     usage.log_usage.assert_called_once()
+    # Le statut rend le résultat enregistré, sans tâche en file.
+    st = api_client.get(
+        reverse("api_archetypist_status"),
+        {"task_id": data["task_id"], "fusion_id": data["fusion_id"]},
+    ).json()
+    assert st["state"] == "SUCCESS" and st["completed"] is True
+    assert st["scenario"] == "Un scénario de fusion."
 
 
 @pytest.mark.django_db
@@ -209,10 +236,12 @@ def test_start_random_titles_when_omitted(api_client, user, catalog_data):
     cat.load_data.return_value = catalog_data
     guard = _guardrail(is_safe=True)
     usage = MagicMock()
+    llm, img, llm_ov, img_ov = _engines()
 
     with (
         patch("animetix.api.games.archetypist.deduct_berrix"),
-        patch("animetix.tasks_client.enqueue_task", return_value="trand"),
+        llm_ov,
+        img_ov,
         patch(
             "animetix.api.games.archetypist.random.choice",
             side_effect=["Naruto", "Bleach"],
@@ -246,10 +275,12 @@ def test_start_success_with_parent(api_client, user, catalog_data):
     cat.load_data.return_value = catalog_data
     guard = _guardrail(is_safe=True)
     usage = MagicMock()
+    llm, img, llm_ov, img_ov = _engines()
 
     with (
         patch("animetix.api.games.archetypist.deduct_berrix"),
-        patch("animetix.tasks_client.enqueue_task", return_value="t2"),
+        llm_ov,
+        img_ov,
         container.core.catalog_service.override(providers.Object(cat)),
         container.core.guardrail_service.override(providers.Object(guard)),
         container.infrastructure.usage_port.override(providers.Object(usage)),
@@ -272,10 +303,12 @@ def test_start_bad_parent_id_handled(api_client, user, catalog_data):
     cat.load_data.return_value = catalog_data
     guard = _guardrail(is_safe=True)
     usage = MagicMock()
+    llm, img, llm_ov, img_ov = _engines()
 
     with (
         patch("animetix.api.games.archetypist.deduct_berrix"),
-        patch("animetix.tasks_client.enqueue_task", return_value="t3"),
+        llm_ov,
+        img_ov,
         container.core.catalog_service.override(providers.Object(cat)),
         container.core.guardrail_service.override(providers.Object(guard)),
         container.infrastructure.usage_port.override(providers.Object(usage)),
@@ -286,6 +319,85 @@ def test_start_bad_parent_id_handled(api_client, user, catalog_data):
             format="json",
         )
     assert resp.status_code == 200
+
+
+@pytest.mark.django_db
+def test_start_engine_failure_charges_nothing_and_leaves_no_fusion(
+    api_client, user, catalog_data
+):
+    """Mesuré en prod le 2026-09-24 : 78 Bx débités pour une tâche jamais
+    exécutée. Le moteur en panne : 503 typé, aucun débit, aucune fusion vide."""
+    from animetix.models import CreativeFusion
+    from core.domain.entities.exceptions import InferenceError
+
+    api_client.force_authenticate(user=user)
+    cat = MagicMock()
+    cat.load_data.return_value = catalog_data
+    llm, img, llm_ov, img_ov = _engines(scenario_exc=InferenceError("brain down"))
+    with (
+        patch("animetix.api.games.archetypist.deduct_berrix") as mock_deduct,
+        llm_ov,
+        img_ov,
+        container.core.catalog_service.override(providers.Object(cat)),
+        container.core.guardrail_service.override(
+            providers.Object(_guardrail(is_safe=True))
+        ),
+        container.infrastructure.usage_port.override(providers.Object(MagicMock())),
+    ):
+        resp = api_client.post(
+            reverse("api_archetypist_start"),
+            {"title_A": "Naruto", "title_B": "Bleach"},
+            format="json",
+        )
+    assert resp.status_code == 503
+    assert resp.json()["error"] == "fusion_unavailable"
+    mock_deduct.assert_not_called()
+    img.generate_fusion_image.assert_not_called()
+    assert not CreativeFusion.objects.filter(
+        title_a="Naruto", title_b="Bleach"
+    ).exists()
+
+
+@pytest.mark.django_db
+def test_start_stores_the_generated_image(api_client, user, catalog_data):
+    from animetix.models import CreativeFusion
+
+    api_client.force_authenticate(user=user)
+    cat = MagicMock()
+    cat.load_data.return_value = catalog_data
+    llm, img, llm_ov, img_ov = _engines(image="https://cdn/fusion.png")
+    with (
+        patch("animetix.api.games.archetypist.deduct_berrix") as mock_deduct,
+        llm_ov,
+        img_ov,
+        container.core.catalog_service.override(providers.Object(cat)),
+        container.core.guardrail_service.override(
+            providers.Object(_guardrail(is_safe=True))
+        ),
+        container.infrastructure.usage_port.override(providers.Object(MagicMock())),
+    ):
+        resp = api_client.post(
+            reverse("api_archetypist_start"),
+            {"title_A": "Naruto", "title_B": "Bleach", "art_style": "Ghibli"},
+            format="json",
+        )
+    assert resp.status_code == 200
+    assert resp.json()["image_url"] == "https://cdn/fusion.png"
+    fusion = CreativeFusion.objects.get(id=resp.json()["fusion_id"])
+    assert fusion.image_url == "https://cdn/fusion.png"
+    img.generate_fusion_image.assert_called_once()
+    assert img.generate_fusion_image.call_args.kwargs["art_style"] == "Ghibli"
+    mock_deduct.assert_called_once()
+
+
+def test_the_fusion_no_longer_goes_through_cloud_tasks():
+    """Cloud Tasks est désactivé sur le projet : la vue ne doit plus enfiler."""
+    import inspect
+
+    from animetix.api.games import archetypist
+
+    src = inspect.getsource(archetypist.ArchetypistStartFusionView)
+    assert "enqueue_task" not in src
 
 
 # ---------------------------------------------------------------------------

@@ -18,6 +18,10 @@ export interface FusionResponse {
   title_b: string;
   item_a_image?: string;
   item_b_image?: string;
+  // Depuis le 2026-09-24 la fusion est synchrone : le démarrage rend le résultat.
+  scenario?: string;
+  image_url?: string;
+  completed?: boolean;
 }
 
 export interface FusionStatus {
@@ -30,9 +34,12 @@ export interface FusionStatus {
 
 export const forgeService = {
   startFusion: async (params: FusionRequest): Promise<FusionResponse> => {
+    // Appel long : scénario (27B) puis image (klein) dans la requête — plus
+    // de 2 min au réveil du brain, au-delà de la coupure du domaine sans flux.
     return apiClient('/api/v1/archetypist/start/', {
       method: 'POST',
       body: JSON.stringify(params),
+      long: true,
     });
   },
 

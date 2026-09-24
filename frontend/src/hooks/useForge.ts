@@ -50,6 +50,18 @@ export function useForge() {
         art_style: artStyle,
       });
       setFusionData(res);
+      if (res.completed) {
+        // Résultat déjà là : pas d'interrogation du statut.
+        setStatus({
+          state: 'SUCCESS',
+          status: '',
+          completed: true,
+          scenario: res.scenario,
+          image_url: res.image_url,
+        });
+        setIsLoading(false);
+        setShowConfetti(true);
+      }
     } catch (err) {
       const httpStatus = (err as { status?: number }).status;
       if (httpStatus === 401 || httpStatus === 403) {

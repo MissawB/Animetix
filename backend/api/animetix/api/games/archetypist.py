@@ -1,9 +1,11 @@
 import random
+import uuid
 
 from animetix_project.logging_config import get_logger
 from core.domain.services.guardrail_service import GuardrailService
 from core.ports.usage_port import UsagePort
 from dependency_injector.wiring import Provide, inject
+from django.core.cache import cache
 from rest_framework import permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -16,9 +18,13 @@ from .base import CpuGameAPIView
 
 logger = get_logger("animetix." + __name__)
 
+from core.domain.entities.exceptions import InfrastructureError  # noqa: E402
 from core.domain.services.berrix_economy import FEATURE_BX_COSTS  # noqa: E402
+from core.utils.request_budget import request_budget  # noqa: E402
 
 from animetix.api.billing import deduct_berrix, ensure_berrix  # noqa: E402
+from animetix.api.engine_errors import engine_unavailable  # noqa: E402
+from animetix.api.long_call import long_call  # noqa: E402
 from animetix.api.throttles import scoped_on_top_of_defaults  # noqa: E402
 
 from ...serializers import ArchetypistFusionSerializer  # noqa: E402
@@ -36,6 +42,7 @@ class ArchetypistStartFusionView(APIView):
     throttle_scope = "gpu"
     throttle_classes = scoped_on_top_of_defaults()
 
+    @long_call
     @inject
     def post(
         self,
@@ -43,6 +50,8 @@ class ArchetypistStartFusionView(APIView):
         catalog_service=Provide[Container.core.catalog_service],
         guardrail_service: GuardrailService = Provide[Container.core.guardrail_service],
         usage_port: UsagePort = Provide[Container.infrastructure.usage_port],
+        llm_service=Provide[Container.agentic.llm_service],
+        fusion_service=Provide[Container.core.fusion_service],
     ):
 
         serializer = ArchetypistFusionSerializer(data=request.data)
@@ -59,9 +68,10 @@ class ArchetypistStartFusionView(APIView):
         # found ». `ensure_berrix` lève 402 sans rien écrire, donc un solde
         # insuffisant est toujours refusé d'emblée.
         #
-        # Le travail lui-même est asynchrone (`enqueue_task`) : le point de
-        # facturation est donc l'ACCEPTATION de la requête — la fusion créée et
-        # la tâche mise en file — et non la fin de la génération.
+        # Depuis le 2026-09-24 le travail est synchrone (appel long) : le débit
+        # vient APRÈS le scénario écrit, comme pour les labs. Facturer à
+        # l'acceptation d'une tâche en file coûtait 78 Bx pour rien en prod,
+        # la file n'ayant jamais tourné.
         cout = FEATURE_BX_COSTS["creative_fusion"]
         ensure_berrix(request.user, cout)
 
@@ -144,27 +154,69 @@ class ArchetypistStartFusionView(APIView):
             parent=parent_fusion,
             scenario_text="Génération en cours...",
         )
-        from animetix.tasks_client import enqueue_task  # noqa: E402
-
         language = port.get("language", "Français")
 
-        task_id = enqueue_task(
-            "generate_fusion_flow_task",
-            media_type,
-            item1,
-            item2,
-            language,
-            chaos_level=chaos_level,
-            universe_balance=universe_balance,
-            art_style=art_style,
+        # Synchrone sous l'appel long (2026-09-24). La fusion passait par une
+        # tâche Cloud Tasks : l'API Cloud Tasks est désactivée sur le projet et
+        # `google-cloud-tasks` absent de l'image web, donc chaque fusion était
+        # « SKIPPED » à l'enqueue — et débitée quand même (78 Bx pour rien,
+        # mesuré en prod). Scénario (27B) puis image (FLUX.2 [klein]) ici même ;
+        # la page suit l'appel long en flux, `status/` rend le résultat stocké.
+        try:
+            with request_budget() as budget:
+                scenario = llm_service.generate_fusion_scenario(
+                    media_type,
+                    item1,
+                    item2,
+                    language,
+                    chaos_level=chaos_level,
+                    universe_balance=universe_balance,
+                    art_style=art_style,
+                )
+        except InfrastructureError as exc:
+            logger.warning("Fusion sans moteur : %s", exc)
+            fusion.delete()
+            return engine_unavailable(
+                exc,
+                code="fusion_unavailable",
+                message="Le moteur de fusion n'a pas répondu. Rien n'a été débité.",
+                budget_s=budget,
+            )
+        scenario = (scenario or "").strip()
+        if not scenario:
+            fusion.delete()
+            return Response(
+                {
+                    "error": "fusion_unavailable",
+                    "message": "Le moteur de fusion n'a rien écrit. Rien n'a été débité.",
+                },
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
+
+        # L'image est un bonus : `generate_fusion_image` rend None sur panne,
+        # et le scénario reste livré.
+        image = fusion_service.generate_fusion_image(item1, item2, art_style=art_style)
+        fusion.scenario_text = scenario
+        if image:
+            fusion.image_url = store_fusion_image(fusion.id, image)
+        fusion.save()
+
+        task_id = str(uuid.uuid4())
+        cache.set(
+            f"task_result:{task_id}",
+            {
+                "ready": True,
+                "state": "SUCCESS",
+                "result": {"scenario": scenario, "fusion_image": fusion.image_url},
+            },
+            timeout=86400,
         )
 
-        # Log Usage (Heavy task trigger)
         usage_port.log_usage(
             engine="archetypist-fusion-engine", units=30, user_id=request.user.id
         )
-
-        # La requête est acceptée : la fusion existe et la tâche est en file.
+        # Le scénario est écrit et la fusion enregistrée : c'est ici, et pas
+        # avant, que le service est rendu.
         deduct_berrix(request.user, cout, "Forge de Creative Fusion")
 
         return Response(
@@ -175,8 +227,35 @@ class ArchetypistStartFusionView(APIView):
                 "title_b": t2,
                 "item_a_image": item1.get("image"),
                 "item_b_image": item2.get("image"),
+                "scenario": fusion.scenario_text,
+                "image_url": fusion.image_url,
+                "completed": True,
             }
         )
+
+
+def store_fusion_image(fusion_id: int, value: str) -> str:
+    """Une image de fusion en data URL part dans le stockage média ; une URL
+    reste telle quelle. Sur échec du stockage, la valeur tronquée (comme avant)."""
+    if not value.startswith("data:image/"):
+        return value
+    try:
+        import base64  # noqa: E402
+        import time  # noqa: E402
+
+        from django.core.files.base import ContentFile  # noqa: E402
+        from django.core.files.storage import default_storage  # noqa: E402
+
+        header, base64_data = value.split(";base64,")
+        ext = header.split("/")[-1]
+        file_name = f"fusions/fusion_{fusion_id}_{int(time.time())}.{ext}"
+        saved_path = default_storage.save(
+            file_name, ContentFile(base64.b64decode(base64_data))
+        )
+        return default_storage.url(saved_path)
+    except Exception as upload_err:
+        logger.error(f"Failed to upload fusion image to storage: {upload_err}")
+        return value[:500]
 
 
 class ArchetypistTaskStatusView(CpuGameAPIView):
@@ -189,8 +268,6 @@ class ArchetypistTaskStatusView(CpuGameAPIView):
                 {"error": "task_id and fusion_id required"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
-
-        from django.core.cache import cache  # noqa: E402
 
         task_data = cache.get(f"task_result:{task_id}")
 
@@ -233,36 +310,9 @@ class ArchetypistTaskStatusView(CpuGameAPIView):
                             fusion.scenario_text = scenario
 
                         if image_url_val:
-                            if image_url_val.startswith("data:image/"):
-                                try:
-                                    import base64  # noqa: E402
-                                    import time  # noqa: E402
-
-                                    from django.core.files.base import (  # noqa: E402
-                                        ContentFile,
-                                    )
-                                    from django.core.files.storage import (  # noqa: E402
-                                        default_storage,
-                                    )
-
-                                    header, base64_data = image_url_val.split(
-                                        ";base64,"
-                                    )
-                                    ext = header.split("/")[-1]
-                                    image_bytes = base64.b64decode(base64_data)
-
-                                    file_name = f"fusions/fusion_{fusion_id}_{int(time.time())}.{ext}"
-                                    saved_path = default_storage.save(
-                                        file_name, ContentFile(image_bytes)
-                                    )
-                                    fusion.image_url = default_storage.url(saved_path)
-                                except Exception as upload_err:
-                                    logger.error(
-                                        f"Failed to upload fusion image to storage: {upload_err}"
-                                    )
-                                    fusion.image_url = image_url_val[:500]
-                            else:
-                                fusion.image_url = image_url_val
+                            fusion.image_url = store_fusion_image(
+                                int(fusion_id), image_url_val
+                            )
 
                         fusion.save()
 

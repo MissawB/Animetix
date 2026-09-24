@@ -130,6 +130,37 @@ describe('useForge hook', () => {
     expect(result.current.status).toEqual(mockStatusComplete);
   });
 
+  it('shows a synchronous fusion result at once, without polling', async () => {
+    // Depuis le 2026-09-24 le démarrage rend le scénario et l'image (la file
+    // Cloud Tasks n'a jamais tourné en prod).
+    vi.mocked(useAuthStore).mockImplementation((selector: AuthStoreSelector) =>
+      selector({ isAuthenticated: true, user: { wallet_balance: 150 } } as AuthStoreState),
+    );
+    vi.mocked(forgeService.startFusion).mockResolvedValue({
+      task_id: 'task-9',
+      fusion_id: 9,
+      title_a: 'Naruto',
+      title_b: 'Bleach',
+      scenario: 'Un scénario.',
+      image_url: 'https://cdn/f.png',
+      completed: true,
+    } as FusionResponse);
+
+    const { result } = renderHook(() => useForge());
+    await act(async () => {
+      await result.current.handleStartFusion();
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(9000);
+    });
+
+    expect(result.current.isGenerating).toBe(false);
+    expect(result.current.showConfetti).toBe(true);
+    expect(result.current.status?.scenario).toBe('Un scénario.');
+    expect(result.current.status?.image_url).toBe('https://cdn/f.png');
+    expect(forgeService.getFusionStatus).not.toHaveBeenCalled();
+  });
+
   it('should reset all states on resetForge', () => {
     vi.mocked(useAuthStore).mockImplementation((selector: AuthStoreSelector) =>
       selector({ isAuthenticated: true, user: { wallet_balance: 150 } } as AuthStoreState),
