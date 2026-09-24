@@ -923,3 +923,25 @@ def test_a_resident_that_holds_its_vram_is_not_re_reserved():
     with b.lease("xtts"):
         pass
     gpu.llm.unload.assert_not_called()
+
+
+def test_evicting_a_small_model_after_the_llm_came_back_does_not_wait_for_ollama():
+    """Un déchargement du 27B passé, puis son retour : l'éviction d'un petit
+    modèle ne doit pas attendre qu'Ollama « finisse de décharger » un 27B
+    qui est en service (30 s perdues sur le S2S en prod, 2026-09-24)."""
+    gpu = _Gpu(capacity=24_000, llm_loaded=True)
+    b = gpu.budget(settle_s=2.0, evict_wait_s=30.0)
+    with b.lease("vlm"):  # évince le 27B (indicateur levé)
+        gpu.load("vlm")
+    with b.lease("llm"):  # le 27B revient, le VLM part
+        gpu.used["llm"] = COSTS["llm"]
+    with b.lease("xtts"):  # tient à côté : rien
+        gpu.load("xtts")
+    assert b.llm.is_loaded()  # le 27B est en service
+    b._residents.move_to_end("llm")  # XTTS devient le plus ancien : c'est lui qui part
+    t0 = gpu.clock.t
+    gpu.engine.release.side_effect = lambda cap: [cap]  # rendu sans VRAM qui bouge
+    assert b._evict_oldest(keep="depth") is True
+    assert "xtts" not in b.residents() and "llm" in b.residents()
+    b._settle("depth", 10**9, gpu.free())
+    assert gpu.clock.t - t0 < 5.0

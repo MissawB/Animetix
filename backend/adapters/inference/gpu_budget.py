@@ -256,6 +256,12 @@ class GpuBudget:
                 self._llm_unloading = True
                 freed = True
             else:
+                # L'attente « Ollama décharge encore » ne vaut que pour une
+                # éviction du LLM : levé par un déchargement passé puis resté
+                # tel quel après le retour du 27B, l'indicateur faisait
+                # attendre 30 s pleines l'éviction de l'OCR (182 Mo) — S2S à
+                # 120 s au lieu de 90, mesuré en prod le 2026-09-24.
+                self._llm_unloading = False
                 freed = bool(self.engine.release(cap))
                 self._note("evict", cap)
             del self._residents[cap]
@@ -390,6 +396,8 @@ class GpuBudget:
                     self._make_room(capability, need)
                     self._residents[capability] = need
                     fresh = True
+                    if capability == "llm":
+                        self._llm_unloading = False  # le 27B revient : fini
                     self._note("load", capability)
             except GpuBudgetError:
                 # Échec avant le chargement : rien n'est en VRAM pour elle.
