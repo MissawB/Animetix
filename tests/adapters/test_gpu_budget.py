@@ -892,3 +892,34 @@ def test_a_llm_lease_trusts_ollama_over_a_stale_resident_entry():
         gpu.used["llm"] = COSTS["llm"]
     gpu.engine.release.assert_called_once_with("vlm")
     assert b.residents() == ["llm"]
+
+
+def test_an_offloaded_resident_makes_room_again_when_the_llm_came_back():
+    """klein (offload CPU) est résident mais ne garde rien en VRAM ; le 27B est
+    rechargé à côté (scénario), puis l'image demande la place : le bail doit
+    décharger le 27B au lieu de laisser l'inférence finir en CUDA OOM (prod,
+    2026-09-24)."""
+    gpu = _Gpu(capacity=24_000, llm_loaded=False)
+    b = gpu.budget()
+    with b.lease("flux"):
+        gpu.load("flux")
+    gpu.used.pop("flux")  # offload : rien en VRAM au repos
+    with b.lease("llm"):
+        gpu.used["llm"] = COSTS["llm"]
+    assert b.residents() == ["flux", "llm"]
+    with b.lease("flux"):
+        pass
+    gpu.llm.unload.assert_called_once()
+    assert "llm" not in gpu.used
+    assert any(e["event"] == "reclaim_offloaded" for e in b.journal)
+
+
+def test_a_resident_that_holds_its_vram_is_not_re_reserved():
+    """Un résident qui garde sa VRAM (VLM sur GPU) n'est pas concerné."""
+    gpu = _Gpu(capacity=24_000, llm_loaded=True)
+    b = gpu.budget()
+    with b.lease("xtts"):
+        gpu.load("xtts")
+    with b.lease("xtts"):
+        pass
+    gpu.llm.unload.assert_not_called()

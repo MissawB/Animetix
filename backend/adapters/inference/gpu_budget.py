@@ -151,8 +151,17 @@ class GpuBudget:
         clock: Callable[[], float] = time.monotonic,
         release_garbage: Callable[[], None] | None = None,
         on_wedged: Callable[[str, int, int], None] | None = None,
+        offloaded: frozenset[str] = frozenset({"flux", "sdxl_turbo"}),
     ) -> None:
         self.capacity_mb, self.llm, self.engine = capacity_mb, llm, engine
+        # Capacités dont le pipeline tourne avec `enable_model_cpu_offload` :
+        # résidentes pour le bail, elles ne gardent AUCUNE VRAM au repos et en
+        # reprennent à chaque inférence. Mesuré en prod le 2026-09-24 : klein
+        # « résident », le 27B rechargé à côté pour un scénario de fusion, puis
+        # l'image de la même fusion en CUDA OOM (34 Mo libres) — le bail ne
+        # refaisait pas de place pour un résident. Leur bail vérifie donc la
+        # place libre à chaque fois.
+        self.offloaded = offloaded
         # Ramasse-miettes + cache CUDA : rend la VRAM que plus personne ne tient
         # (un chargeur tombé après avoir alloué). Injectable pour les tests.
         self._release_garbage = release_garbage or _empty_cuda_cache
@@ -372,6 +381,10 @@ class GpuBudget:
                 self._sync_llm()
                 if capability in self._residents:
                     self._residents.move_to_end(capability)
+                    need = self._need(capability)
+                    if capability in self.offloaded and self._mem_free() < need:
+                        self._note("reclaim_offloaded", capability)
+                        self._make_room(capability, need)
                 else:
                     need = self._need(capability)
                     self._make_room(capability, need)
