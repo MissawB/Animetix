@@ -188,7 +188,7 @@ def _colophon(item, labels: dict, lang: str) -> list:
         faits.append(f"{labels['author']} : {metadata['author']}")
     if item.popularity is not None:
         faits.append(
-            f"{labels['popularity']} : {int(item.popularity):,}".replace(",", " ")
+            f"{labels['popularity']} : {int(item.popularity):,}".replace(",", "\u202f")
         )
     return faits
 
