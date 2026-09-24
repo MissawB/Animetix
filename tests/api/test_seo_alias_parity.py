@@ -15,7 +15,7 @@ from pathlib import Path
 
 from animetix.seo.media import MEDIA_PATH_RE
 from animetix.seo.resolver import ALIASES
-from animetix.sitemaps import STATIC_PATHS
+from animetix.sitemaps import PUBLIC_PATHS
 
 RESOLVE_TS = (
     Path(__file__).resolve().parents[2] / "frontend" / "src" / "seo" / "resolve.ts"
@@ -101,5 +101,5 @@ def test_ts_media_shaped_static_paths_match_the_ones_that_actually_collide():
     Python est donc calculée ici — pas recopiée — pour ne jamais se périmer
     si une nouvelle page statique en forme de fiche apparaît dans
     STATIC_PATHS sans que quiconque touche cette garde."""
-    collides_in_python = {path for path in STATIC_PATHS if MEDIA_PATH_RE.match(path)}
+    collides_in_python = {path for path in PUBLIC_PATHS if MEDIA_PATH_RE.match(path)}
     assert _ts_static_paths_shaped_like_media() == collides_in_python

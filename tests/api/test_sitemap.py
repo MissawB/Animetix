@@ -103,8 +103,8 @@ def test_static_section_serves_both_locales_with_alternates(client):
     body = client.get("/sitemap-static.xml").content.decode()
     urls = _locs(body)
 
-    assert "https://animetix.xyz/fr/explore/" in urls
-    assert "https://animetix.xyz/en/explore/" in urls
+    assert "https://animetix.xyz/fr/about/" in urls
+    assert "https://animetix.xyz/en/about/" in urls
     assert 'hreflang="en"' in body
     assert 'hreflang="x-default"' in body
 
@@ -208,7 +208,9 @@ def test_no_public_route_is_silently_absent_from_the_sitemap():
     """Toute route publique nouvelle doit atterrir dans STATIC_PATHS ou dans
     EXCLUDED_PATHS *avec sa raison*. C'est le seul mécanisme qui empêche la liste
     Python de se périmer à la prochaine page ajoutée."""
-    declared = set(STATIC_PATHS) | set(EXCLUDED_PATHS)
+    from animetix.sitemaps import PUBLIC_PATHS
+
+    declared = set(PUBLIC_PATHS) | set(EXCLUDED_PATHS)
     unclassified = sorted(
         path
         for path in _declared_react_routes() - declared
@@ -225,12 +227,66 @@ def test_sitemap_lists_no_route_the_router_does_not_serve():
     """L'inverse : une entrée qui ne correspond à aucune route servirait un 404
     aux robots. ``/`` est déclarée par AppRouter lui-même, hors dossier routes."""
     routed = _declared_react_routes() | {"/"}
-    dangling = sorted(set(STATIC_PATHS) - routed)
+    from animetix.sitemaps import PUBLIC_PATHS
+
+    dangling = sorted(set(PUBLIC_PATHS) - routed)
 
     assert not dangling, dangling
 
 
 def test_no_path_is_both_declared_and_excluded():
-    overlap = sorted(set(STATIC_PATHS) & set(EXCLUDED_PATHS))
+    from animetix.sitemaps import PUBLIC_PATHS
+
+    overlap = sorted(set(PUBLIC_PATHS) & set(EXCLUDED_PATHS))
 
     assert not overlap, overlap
+
+
+# --- Indexable = a un corps rendu côté serveur ------------------------------
+#
+# Refus AdSense du 2026-09-24, « contenu à faible valeur informative ». Mesuré
+# le même jour en Googlebot sur les 71 URL /fr/ du sitemap : médiane 74 mots,
+# 55 pages sous 100, presque toutes le même gabarit de 69 mots (« <Nom>
+# Animetix explore l'animation japonaise par le jeu… ») pour un outil qui
+# exige un compte. On les soumettait à l'index. Désormais une page n'est
+# indexable — donc au sitemap et en `index,follow` — que si elle a un corps
+# serveur déclaré dans `seo/content.py`. Y revenir = y déclarer son contenu.
+
+
+def test_every_indexable_page_has_a_server_rendered_body():
+    from animetix.seo.content import PAGE_CONTENT
+
+    bare = sorted(p for p in STATIC_PATHS if p not in PAGE_CONTENT)
+    assert not bare, f"pages indexables sans corps serveur : {bare}"
+
+
+@pytest.mark.django_db
+def test_a_public_page_without_a_body_leaves_the_sitemap(client):
+    from animetix.seo.content import PAGE_CONTENT
+    from animetix.sitemaps import PUBLIC_PATHS
+
+    assert "/forge/" in PUBLIC_PATHS and "/forge/" not in PAGE_CONTENT
+    body = client.get("/sitemap-static.xml").content.decode()
+    assert "/fr/forge/" not in body
+    assert "/fr/about/" in body
+
+
+def test_a_public_page_without_a_body_is_served_noindex_as_itself():
+    from animetix.seo.resolver import resolve
+
+    meta = resolve("/fr/forge/", "fr")
+    assert meta.robots == "noindex,follow"
+    assert meta.canonical.endswith("/fr/forge/")
+
+
+def test_a_bodyless_page_shaped_like_a_media_url_is_still_not_a_media_page():
+    """`/media/manga/library/` a la forme d'une fiche : le résolveur la classe
+    comme page publique AVANT le motif de fiche, même hors de l'index — la
+    base n'est jamais interrogée pour un media_type « manga »."""
+    from unittest.mock import patch
+
+    from animetix.seo import resolver
+
+    with patch.object(resolver, "resolve_media", side_effect=AssertionError):
+        meta = resolver.resolve("/fr/media/manga/library/", "fr")
+    assert meta.robots == "noindex,follow"

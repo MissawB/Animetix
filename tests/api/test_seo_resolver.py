@@ -18,9 +18,9 @@ def test_the_language_prefix_is_split_off_the_path(given, expected):
 
 
 def test_a_declared_page_is_indexable_and_canonical_to_itself():
-    meta = resolve("/fr/explore/", "fr")
+    meta = resolve("/fr/about/", "fr")
     assert meta.robots == "index,follow"
-    assert meta.canonical == "https://animetix.xyz/fr/explore/"
+    assert meta.canonical == "https://animetix.xyz/fr/about/"
 
 
 def test_both_languages_are_declared_as_alternates_with_x_default_on_french():
@@ -60,7 +60,9 @@ def test_a_static_path_shaped_like_a_media_page_is_resolved_without_touching_the
     with django_assert_num_queries(0):
         meta = resolve("/fr/media/manga/library/", "fr")
     assert meta.title == expected_title
-    assert meta.robots == "index,follow"
+    # Sans corps serveur, la page reste hors de l'index (refus AdSense du
+    # 2026-09-24) — mais toujours résolue comme page, jamais comme fiche.
+    assert meta.robots == "noindex,follow"
 
 
 def test_an_alias_points_its_canonical_at_the_real_page():
@@ -71,9 +73,18 @@ def test_an_alias_points_its_canonical_at_the_real_page():
 
 
 def test_alias_targets_are_real_pages_and_aliases_are_known_exclusions():
+    from animetix.sitemaps import PUBLIC_PATHS
+
     for alias, target in ALIASES.items():
-        assert target in STATIC_PATHS, alias
+        assert target in PUBLIC_PATHS, alias
         assert alias in EXCLUDED_PATHS, alias
+
+
+def test_an_alias_follows_the_index_decision_of_its_target():
+    """`/lab/tot/` pointe vers une page sans corps serveur : il est donc en
+    noindex comme elle ; `/power-station/` pointe vers `/pricing/`, indexable."""
+    assert resolve("/fr/lab/tot/", "fr").robots == "noindex,follow"
+    assert resolve("/fr/power-station/", "fr").robots == "index,follow"
 
 
 def test_an_unknown_path_still_returns_usable_metadata():

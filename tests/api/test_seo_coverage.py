@@ -4,7 +4,7 @@ import pathlib
 import pytest
 from animetix.seo.resolver import resolve
 from animetix.seo.table import load_table
-from animetix.sitemaps import STATIC_PATHS
+from animetix.sitemaps import PUBLIC_PATHS
 
 FIXTURE = (
     pathlib.Path(__file__).resolve().parents[1] / "fixtures" / "seo_expectations.json"
@@ -22,7 +22,7 @@ def test_every_seo_key_is_a_declared_static_path(lang):
     # régression. Même arbitrage que NAMESPACES dans
     # translationCompleteness.test.ts.
     keys = {key for key in load_table(lang) if not key.startswith("_")}
-    assert keys - set(STATIC_PATHS) == set()
+    assert keys - set(PUBLIC_PATHS) == set()
 
 
 @pytest.mark.parametrize("lang", ["fr", "en"])

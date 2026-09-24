@@ -40,8 +40,19 @@ def media_pages_indexable() -> bool:
 
 # --- Pages statiques -------------------------------------------------------
 #
+# PUBLIC_PATHS : toutes les routes publiques connues du routeur React (la garde
+# anti-dérive les exige ici ou dans EXCLUDED_PATHS). STATIC_PATHS : celles qui
+# sont INDEXABLES — au sitemap et en `index,follow` — parce qu'elles ont un
+# corps rendu côté serveur (`seo/content.py`).
+#
+# Refus AdSense du 2026-09-24 (« contenu à faible valeur informative ») :
+# mesuré en Googlebot, 55 des 71 URL /fr/ soumises faisaient moins de 100 mots,
+# presque toutes le même gabarit de 69 mots pour un outil qui exige un compte.
+# Une page sans corps serveur reste servie, en `noindex,follow` ; pour qu'elle
+# revienne dans l'index, on déclare son contenu dans `seo/content.py`.
+#
 # Priorité par défaut 0.6 ; les exceptions sont dans PRIORITIES ci-dessous.
-STATIC_PATHS = [
+PUBLIC_PATHS = [
     # Institutionnel
     "/",
     "/about/",
@@ -120,6 +131,15 @@ STATIC_PATHS = [
     "/guide/archetypes/",
     "/developer/",
 ]
+
+
+def _indexable(paths: list[str]) -> list[str]:
+    from .seo.content import PAGE_CONTENT
+
+    return [p for p in paths if p in PAGE_CONTENT]
+
+
+STATIC_PATHS = _indexable(PUBLIC_PATHS)
 
 # Chaque route publique connue du routeur React qui n'est PAS déclarée doit
 # figurer ici avec sa raison. La garde anti-dérive échoue sur toute route absente

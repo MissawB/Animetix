@@ -1,7 +1,8 @@
 """``chemin + langue -> PageMetadata``.
 
-Liste blanche : seuls ``STATIC_PATHS``, les fiches et les alias sont indexables.
-Tout le reste part en ``noindex``. C'est le sens sûr, et il tient parce que la
+Liste blanche : seuls ``STATIC_PATHS`` (les pages publiques qui ont un corps
+rendu côté serveur), les fiches et les alias sont indexables. Tout le reste part
+en ``noindex``. C'est le sens sûr, et il tient parce que la
 garde anti-dérive du sitemap oblige déjà toute route nouvelle à être classée.
 """
 
@@ -49,7 +50,7 @@ def _alternates(canonical_path: str) -> dict:
 
 
 def resolve(path: str, lang: str) -> PageMetadata:
-    from animetix.sitemaps import STATIC_PATHS
+    from animetix.sitemaps import PUBLIC_PATHS, STATIC_PATHS
 
     _, canonical_path = split_language(path)
 
@@ -61,6 +62,9 @@ def resolve(path: str, lang: str) -> PageMetadata:
             description=description,
             canonical=absolute_url(f"/{lang}{target}"),
             alternates=_alternates(target),
+            # L'alias suit l'index de sa cible : un canonical vers une page
+            # servie en noindex, sur une URL indexable, serait contradictoire.
+            robots="index,follow" if target in STATIC_PATHS else "noindex,follow",
             sections=sections_for(target, lang),
         )
 
@@ -74,17 +78,20 @@ def resolve(path: str, lang: str) -> PageMetadata:
     # justesse dépendrait alors d'une collation, pas de la logique : sur un
     # moteur en collation insensible à la casse, "manga" matcherait une
     # œuvre réelle et la page statique servirait son titre/JSON-LD au hasard.
-    # Aucune fiche réelle ne figure dans STATIC_PATHS, donc classer ces
+    # Aucune fiche réelle ne figure dans PUBLIC_PATHS, donc classer ces
     # chemins avant resolve_media est toujours correct et ne coûte jamais
-    # une fiche légitime.
-    if canonical_path in STATIC_PATHS:
+    # une fiche légitime. C'est PUBLIC_PATHS qui décide « page statique » ;
+    # STATIC_PATHS (celles qui ont un corps serveur) décide de l'index.
+    if canonical_path in PUBLIC_PATHS:
         title, description = lookup(canonical_path, lang)
         return PageMetadata(
             title=title,
             description=description,
             canonical=absolute_url(f"/{lang}{canonical_path}"),
             alternates=_alternates(canonical_path),
-            robots="index,follow",
+            robots=(
+                "index,follow" if canonical_path in STATIC_PATHS else "noindex,follow"
+            ),
             sections=sections_for(canonical_path, lang),
         )
 

@@ -5,14 +5,14 @@
       "path": "/lab/liquid-neural-networks/",
       "lang": "fr",
       "title": "Liquid Neural Networks — Animetix",
-      "robots": "index,follow",
+      "robots": "noindex,follow",
       "fallback_section": "lab"
     },
     {
       "path": "/lab/quantum/",
       "lang": "en",
       "title": "Quantum — Animetix",
-      "robots": "index,follow",
+      "robots": "noindex,follow",
       "fallback_section": "lab"
     },
     {
