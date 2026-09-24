@@ -1,6 +1,6 @@
 # Manifeste Knative du service `animetix-brain` (europe-west1) TEL QUE SERVI le
-# 2026-09-24 (révision 00039-baked3, image `brain:baked-3` : TOUS les poids dans l'image,
-# FLUX.2 [klein] 4B pour la génération d'image). C'est la référence de l'environnement
+# 2026-09-24 (révision 00040-code7, image `brain:code-7` = code sur `baked-3` : TOUS les
+# poids dans l'image, FLUX.2 [klein] 4B pour la génération d'image). C'est la référence de l'environnement
 # du brain — la CI ne le déploie pas, et `gcloud run services update` sur ce
 # service échoue depuis que l'étiquette de son ancien gabarit a été purgée.
 #
@@ -47,7 +47,7 @@ spec:
       labels:
         client.knative.dev/nonce: yrzyxgqhoj
         run.googleapis.com/startupProbeType: Custom
-      name: animetix-brain-00039-baked3
+      name: animetix-brain-00040-code7
     spec:
       containerConcurrency: 80
       containers:
@@ -78,7 +78,7 @@ spec:
           value: /mnt/models/cuda-cache
         - name: CUDA_CACHE_MAXSIZE
           value: '1073741824'
-        image: europe-west9-docker.pkg.dev/animetix/animetix-repo/brain:baked-3
+        image: europe-west9-docker.pkg.dev/animetix/animetix-repo/brain:code-7
         ports:
         - containerPort: 7861
           name: http1
@@ -108,5 +108,5 @@ spec:
             mountOptions: uid=1000,gid=1000,file-mode=0644,dir-mode=0755
         name: models-vol
   traffic:
-  - revisionName: animetix-brain-00039-baked3
+  - revisionName: animetix-brain-00040-code7
     percent: 100
