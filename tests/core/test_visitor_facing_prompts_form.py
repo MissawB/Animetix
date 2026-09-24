@@ -109,3 +109,17 @@ def test_the_thought_tag_is_a_slot_filled_only_in_thinking_mode(pm, key):
     kwargs["thinking_instruction"] = "PENSE D'ABORD entre <thought> et </thought>."
     prompt, _ = pm.get_prompt(key, **kwargs)
     assert "<thought>" in prompt
+
+
+@pytest.mark.parametrize("key", ["synthesizer_final", "synthesizer_correction"])
+def test_the_synthesizer_may_complete_with_its_own_knowledge_and_says_so(pm, key):
+    """Tranché le 2026-09-24 : sur une question d'analyse (« en quoi Evangelion
+    a-t-il changé… »), le catalogue n'a que des synopsis ; avec « UNIQUEMENT le
+    contexte », le 27B refusait poliment et le visiteur payait 6 Bx pour un
+    refus. Le contexte passe d'abord ; le savoir général du modèle le complète,
+    et le visiteur le voit dit en toutes lettres."""
+    prompt, _ = pm.get_prompt(key, **VISITOR_FACING[key])
+    assert "UNIQUEMENT sur le contexte" not in prompt
+    assert "d'abord" in prompt  # le contexte reste la première source
+    assert "connaissances" in prompt  # le savoir du modèle est permis
+    assert "au-delà du catalogue" in prompt  # et signalé au visiteur

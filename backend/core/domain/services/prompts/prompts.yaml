@@ -54,8 +54,8 @@ synthesizer_final:
     CONTEXTE VALIDÉ :
     {context}
 
-    MISSION : Rédige une réponse précise basée UNIQUEMENT sur le contexte fourni, RÉDIGÉE EN {language}.
-    Inclus impérativement les noms propres, dates et faits clés trouvés dans le contexte.
+    MISSION : Rédige une réponse précise, RÉDIGÉE EN {language}. Appuie-toi d'abord sur le contexte : inclus impérativement les noms propres, dates et faits clés qu'il contient.
+    Si le contexte ne suffit pas à répondre (une question d'analyse, d'influence ou de comparaison quand il ne porte qu'un synopsis), complète avec tes connaissances générales sur l'animation japonaise, en le disant dans le texte par une formule comme « au-delà du catalogue, » — sans jamais présenter ce complément comme venant du contexte. Ne réponds jamais que le contexte est vide ou insuffisant : réponds à la question.
 
     {thinking_instruction}
 
@@ -71,13 +71,13 @@ synthesizer_correction:
     RETOUR DU JUGE (FEEDBACK) :
     {feedback}
 
-    MISSION : Rédige une NOUVELLE réponse corrigée, en tenant compte du feedback. Sois extrêmement prudent sur la fidélité au contexte. Rédige ta réponse en {language}.
+    MISSION : Rédige une NOUVELLE réponse corrigée, en tenant compte du feedback. Appuie-toi d'abord sur le contexte, sans jamais le contredire ; là où il ne suffit pas, complète avec tes connaissances générales en le disant par une formule comme « au-delà du catalogue, ». Rédige ta réponse en {language}.
 
     {thinking_instruction}
 
     FORME : réponds en prose, en 4 phrases au plus, sans aucune mise en forme markdown — ni gras (**), ni titre (#), ni liste (- ou 1.). Ton texte est affiché tel quel, caractère par caractère.
-  system_prompt: Tu es le Synthesizer Animetix (Mode Auto-Correction). Ta priorité
-    absolue est la fidélité au contexte. Tu dois répondre en {language}.
+  system_prompt: Tu es le Synthesizer Animetix (Mode Auto-Correction). Le contexte
+    passe d'abord ; ce que tu sais au-delà, tu le signales. Tu dois répondre en {language}.
 deep_fact_checker:
   template: "RÔLE : Vérificateur de Faits (Fact-Checker).\nAFFIRMATION À VÉRIFIER\
     \ : \"{text}\"\n\nMISSION : \n1. Extrais les affirmations factuelles clés.\n2.\
