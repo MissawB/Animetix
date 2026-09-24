@@ -71,6 +71,10 @@ export interface MediaDetail extends MediaItem {
   studios?: string[];
   author?: string;
   micro_tags?: string[];
+  /** Tags AniList, dans leur rang (les premiers sont les plus saillants). */
+  tags?: string[];
+  /** Voisins dans l'espace vectoriel d'Animetix (`build_media_neighbours`). */
+  neighbours?: Array<{ id: string; media_type: string; title: string }>;
   related_items?: RelatedItem[];
   metadata?: Record<string, unknown>;
   title_native?: string;

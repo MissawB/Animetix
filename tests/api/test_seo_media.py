@@ -158,3 +158,43 @@ def test_the_prerender_and_the_api_list_the_same_characters(work, client):
     section = _section(resolve_media("/media/Anime/21/", "fr"), "Personnages")
 
     assert section["items"] == [c["name"] for c in api["characters"]]
+
+
+# --- Étape B : Thèmes et « Proches selon Animetix » ------------------------
+
+
+def test_the_themes_are_the_first_ten_tags_in_anilist_rank_order(work):
+    tags = [f"Tag {i}" for i in range(14)]
+    work.metadata = {"tags": tags}
+    work.save()
+
+    section = _section(resolve_media("/media/Anime/21/", "fr"), "Thèmes")
+
+    assert section["items"] == tags[:10]
+
+
+def test_the_neighbours_computed_by_animetix_are_prerendered(work):
+    work.metadata = {
+        "neighbours": [
+            {"id": "5", "media_type": "Anime", "title": "Naruto"},
+            {"id": "6", "media_type": "Anime", "title": "Bleach"},
+        ]
+    }
+    work.save()
+
+    fr = _section(resolve_media("/media/Anime/21/", "fr"), "Proches selon Animetix")
+    en = _section(resolve_media("/media/Anime/21/", "en"), "Close to it, by Animetix")
+
+    assert fr["items"] == ["Naruto", "Bleach"]
+    assert en["items"] == ["Naruto", "Bleach"]
+
+
+def test_the_detail_api_serves_the_neighbours_the_page_shows(work, client):
+    work.metadata = {
+        "neighbours": [{"id": "5", "media_type": "Anime", "title": "Naruto"}]
+    }
+    work.save()
+
+    data = client.get("/api/v1/media/Anime/21/").json()
+
+    assert data["neighbours"] == [{"id": "5", "media_type": "Anime", "title": "Naruto"}]

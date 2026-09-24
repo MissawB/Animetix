@@ -21,6 +21,8 @@ class MediaItemSerializer(serializers.Serializer):
     studios = serializers.ListField(child=serializers.CharField(), required=False)
     author = serializers.CharField(required=False, allow_null=True)
     related_items = serializers.ListField(child=serializers.DictField(), required=False)
+    # Voisins dans l'espace vectoriel d'Animetix (`build_media_neighbours`).
+    neighbours = serializers.ListField(child=serializers.DictField(), required=False)
     streaming_platforms = serializers.ListField(
         child=serializers.DictField(), required=False
     )
@@ -63,6 +65,7 @@ class MediaItemSerializer(serializers.Serializer):
                 "studios": manga_metadata.get("studios", []),
                 "author": manga_metadata.get("author", None),
                 "related_items": manga_metadata.get("related_items", []),
+                "neighbours": manga_metadata.get("neighbours") or [],
                 "streaming_platforms": manga_metadata.get("streaming_platforms") or [],
             }
             instance = mapped_instance

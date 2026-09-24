@@ -75,6 +75,9 @@ const Colophon: React.FC<{ item: MediaDetail }> = ({ item }) => {
 };
 
 const CHARACTERS_PAGE_SIZE = 18;
+// Même plafond que `MAX_THEMES` dans `backend/api/animetix/seo/media.py` : le
+// serveur pré-rend exactement ce que la page affiche.
+const MAX_THEMES = 10;
 
 const normalize = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 
@@ -303,6 +306,46 @@ const MediaDetailPage: React.FC = () => {
             <section>
               <SectionHeader title={t('media.detail.seiyuu', 'Seiyuu')} />
               <SeiyuuGrid seiyuu={item.seiyuu} />
+            </section>
+          )}
+
+          {item.tags && item.tags.length > 0 && (
+            <section>
+              <SectionHeader title={t('media.detail.themes', 'Thèmes')} />
+              <ul className="flex flex-wrap gap-2">
+                {item.tags.slice(0, MAX_THEMES).map((tag: string) => (
+                  <li
+                    key={tag}
+                    className="rounded-sm border border-surface-text/15 px-2.5 py-1 text-xs font-semibold text-surface-text"
+                  >
+                    {tag}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {item.neighbours && item.neighbours.length > 0 && (
+            <section>
+              <SectionHeader title={t('media.detail.neighbours', 'Proches selon Animetix')} />
+              <p className="mb-4 text-sm text-surface-muted">
+                {t(
+                  'media.detail.neighbours_hint',
+                  'Les œuvres dont le synopsis est le plus proche de celui-ci dans notre espace vectoriel.',
+                )}
+              </p>
+              <ul className="flex flex-wrap gap-2">
+                {item.neighbours.map((n) => (
+                  <li key={`${n.media_type}-${n.id}`}>
+                    <Link
+                      to={`/media/${n.media_type}/${n.id}/`}
+                      className="inline-block rounded-sm border border-surface-text/15 px-3 py-1.5 text-sm font-semibold text-surface-text underline-offset-4 hover:underline"
+                    >
+                      {n.title}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
             </section>
           )}
 

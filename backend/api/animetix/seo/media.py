@@ -84,6 +84,8 @@ SECTION_LABELS = {
         "studio": "Studio",
         "author": "Auteur",
         "popularity": "Popularité",
+        "themes": "Thèmes",
+        "neighbours": "Proches selon Animetix",
     },
     "en": {
         "synopsis": "Synopsis",
@@ -97,6 +99,8 @@ SECTION_LABELS = {
         "studio": "Studio",
         "author": "Author",
         "popularity": "Popularity",
+        "themes": "Themes",
+        "neighbours": "Close to it, by Animetix",
     },
 }
 MEDIA_TYPE_LABELS = {
@@ -117,6 +121,9 @@ MEDIA_TYPE_LABELS = {
 }
 YEAR_LABELS = {"fr": "Année de sortie", "en": "Release year"}
 TYPE_LABELS = {"fr": "Type", "en": "Type"}
+# Les thèmes affichés par la fiche : les premiers tags AniList, dans leur rang.
+# Même plafond que `MAX_THEMES` dans `MediaDetailPage.tsx`.
+MAX_THEMES = 10
 
 
 def _full_synopsis(item, lang: str) -> str:
@@ -168,6 +175,19 @@ def _sections(item, lang: str) -> list:
     characters = _main_characters(item)
     if characters:
         sections.append({"heading": labels["characters"], "items": characters})
+
+    metadata = item.metadata or {}
+    themes = [str(t) for t in (metadata.get("tags") or []) if t][:MAX_THEMES]
+    if themes:
+        sections.append({"heading": labels["themes"], "items": themes})
+
+    neighbours = [
+        str(n.get("title"))
+        for n in (metadata.get("neighbours") or [])
+        if n.get("title")
+    ]
+    if neighbours:
+        sections.append({"heading": labels["neighbours"], "items": neighbours})
 
     return sections
 

@@ -390,3 +390,45 @@ describe('MediaDetailPage — personnes', () => {
     expect(screen.getByText('fiche acteur')).toBeInTheDocument();
   });
 });
+
+// Étape B de la spec « fiches enrichies » (refus AdSense du 2026-09-24) : le
+// serveur pré-rend ces deux sections (`seo/media.py`) ; la page doit les
+// afficher aussi, sinon le robot lirait un contenu absent de la page.
+describe('themes and Animetix neighbours', () => {
+  const withData = (extra: Record<string, unknown>) =>
+    mockedUseMediaDetail.mockReturnValue({
+      data: { ...item, ...extra },
+      isLoading: false,
+      isError: false,
+    } as unknown as ReturnType<typeof useMediaDetail>);
+
+  it('shows the first ten tags as themes, in their rank order', () => {
+    withData({ tags: Array.from({ length: 14 }, (_, i) => `Tag ${i}`) });
+    renderPage();
+    expect(screen.getByRole('heading', { name: 'Thèmes' })).toBeInTheDocument();
+    expect(screen.getByText('Tag 9')).toBeInTheDocument();
+    expect(screen.queryByText('Tag 10')).toBeNull();
+  });
+
+  it('links each neighbour computed by Animetix to its own page', () => {
+    withData({
+      neighbours: [
+        { id: '5', media_type: 'Anime', title: 'Pluto' },
+        { id: '7', media_type: 'Anime', title: 'Monster' },
+      ],
+    });
+    renderPage();
+    expect(screen.getByRole('heading', { name: 'Proches selon Animetix' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Pluto' })).toHaveAttribute('href', '/media/Anime/5/');
+    expect(screen.getByRole('link', { name: 'Monster' })).toHaveAttribute(
+      'href',
+      '/media/Anime/7/',
+    );
+  });
+
+  it('shows neither section when the work has no tags and no neighbours', () => {
+    renderPage();
+    expect(screen.queryByRole('heading', { name: 'Thèmes' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Proches selon Animetix' })).toBeNull();
+  });
+});
