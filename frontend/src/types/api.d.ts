@@ -2841,6 +2841,15 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * @description L'espace latent que `/lab/latent/` affiche.
+         *
+         *     Jusqu'au 2026-09-21 cette vue lisait les artefacts JSON de
+         *     `data/artifacts/` directement — un troisième chemin, qui ignorait la table
+         *     `LatentSpacePoint` que `build_latent_space` remplit : la page servait de
+         *     vieux fichiers figés à 1 000 points. Elle passe par le dépôt, dont
+         *     `load_latent_space` lit la base d'abord et retombe sur les artefacts.
+         */
         get: operations["api_v1_latent_space_retrieve"];
         put?: never;
         post?: never;
@@ -4680,8 +4689,7 @@ export interface components {
             media_type_a: string;
             media_type_b: string;
             scenario_text: string;
-            /** Format: uri */
-            image_url?: string | null;
+            readonly image_url: string | null;
             /** Format: int64 */
             chaos_level?: number;
             /** Format: int64 */
@@ -4979,8 +4987,7 @@ export interface components {
             media_type_a?: string;
             media_type_b?: string;
             scenario_text?: string;
-            /** Format: uri */
-            image_url?: string | null;
+            readonly image_url?: string | null;
             /** Format: int64 */
             chaos_level?: number;
             /** Format: int64 */

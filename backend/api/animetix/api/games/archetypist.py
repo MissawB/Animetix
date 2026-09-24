@@ -198,8 +198,9 @@ class ArchetypistStartFusionView(APIView):
         image = fusion_service.generate_fusion_image(item1, item2, art_style=art_style)
         fusion.scenario_text = scenario
         if image:
-            fusion.image_url = store_fusion_image(fusion.id, image)
+            fusion.image_url = store_fusion_image(fusion.id, image) or None
         fusion.save()
+        image_url = fusion_image_url(fusion.image_url)
 
         task_id = str(uuid.uuid4())
         cache.set(
@@ -228,15 +229,19 @@ class ArchetypistStartFusionView(APIView):
                 "item_a_image": item1.get("image"),
                 "item_b_image": item2.get("image"),
                 "scenario": fusion.scenario_text,
-                "image_url": fusion.image_url,
+                "image_url": image_url,
                 "completed": True,
             }
         )
 
 
 def store_fusion_image(fusion_id: int, value: str) -> str:
-    """Une image de fusion en data URL part dans le stockage média ; une URL
-    reste telle quelle. Sur échec du stockage, la valeur tronquée (comme avant)."""
+    """Une image en data URL part dans le stockage média ; c'est son NOM qui
+    va en base (`fusions/fusion_<id>_<t>.<ext>`), l'URL signée étant produite
+    à la lecture par `fusion_image_url`. Le bucket est privé : son URL signée
+    fait plus de 500 caractères (le champ `image_url`) et expire — mesuré en
+    prod le 2026-09-24, `DataError: value too long`. Une URL http reste telle
+    quelle. Sur échec du stockage : rien (le scénario reste livré)."""
     if not value.startswith("data:image/"):
         return value
     try:
@@ -249,13 +254,28 @@ def store_fusion_image(fusion_id: int, value: str) -> str:
         header, base64_data = value.split(";base64,")
         ext = header.split("/")[-1]
         file_name = f"fusions/fusion_{fusion_id}_{int(time.time())}.{ext}"
-        saved_path = default_storage.save(
+        return default_storage.save(
             file_name, ContentFile(base64.b64decode(base64_data))
         )
-        return default_storage.url(saved_path)
     except Exception as upload_err:
         logger.error(f"Failed to upload fusion image to storage: {upload_err}")
-        return value[:500]
+        return ""
+
+
+def fusion_image_url(value: str | None) -> str | None:
+    """L'URL à servir pour une image de fusion : une URL (http, data) telle
+    quelle, un nom de fichier du stockage signé à la volée."""
+    if not value:
+        return None
+    if value.startswith(("http://", "https://", "data:")):
+        return value
+    from django.core.files.storage import default_storage  # noqa: E402
+
+    try:
+        return default_storage.url(value)
+    except Exception as sign_err:
+        logger.error(f"Failed to sign fusion image URL: {sign_err}")
+        return None
 
 
 class ArchetypistTaskStatusView(CpuGameAPIView):
@@ -310,14 +330,15 @@ class ArchetypistTaskStatusView(CpuGameAPIView):
                             fusion.scenario_text = scenario
 
                         if image_url_val:
-                            fusion.image_url = store_fusion_image(
-                                int(fusion_id), image_url_val
+                            fusion.image_url = (
+                                store_fusion_image(int(fusion_id), image_url_val)
+                                or None
                             )
 
                         fusion.save()
 
                 response_data["scenario"] = fusion.scenario_text
-                response_data["image_url"] = fusion.image_url
+                response_data["image_url"] = fusion_image_url(fusion.image_url)
                 response_data["completed"] = True
             except CreativeFusion.DoesNotExist:
                 return Response(

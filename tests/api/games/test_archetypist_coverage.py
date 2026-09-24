@@ -543,11 +543,16 @@ def test_status_ready_base64_image_uploaded(api_client):
     assert data["scenario"] == "Nested scenario"
     assert data["image_url"] == "http://media/fusions/x.png"
     mock_save.assert_called_once()
+    # En base : le NOM du fichier, pas l'URL signée (> 500 caractères en prod
+    # sur le bucket privé, et elle expire) — signée à chaque lecture.
+    fusion.refresh_from_db()
+    assert fusion.image_url == "fusions/x.png"
 
 
 @pytest.mark.django_db
 def test_status_ready_base64_upload_failure_fallback(api_client):
-    """If storage.save raises, the view falls back to a truncated raw data URI."""
+    """If storage.save raises, no image is kept — the scenario is still served
+    (a truncated data URI was never a displayable image)."""
     import base64
 
     from animetix.models import CreativeFusion
@@ -579,5 +584,43 @@ def test_status_ready_base64_upload_failure_fallback(api_client):
         )
     assert resp.status_code == 200
     fusion.refresh_from_db()
-    # Falls back to the (truncated) raw data URI.
-    assert fusion.image_url.startswith("data:image/png;base64,")
+    assert fusion.scenario_text == "s"
+    assert not fusion.image_url
+    assert resp.json()["image_url"] is None
+
+
+@pytest.mark.django_db
+def test_a_stored_fusion_image_is_signed_on_every_read():
+    """Le sérialiseur (théâtre, profil) signe le nom de fichier à la lecture ;
+    une URL http déjà publique passe telle quelle."""
+    from animetix.models import CreativeFusion
+    from animetix.serializers.games import CreativeFusionSerializer
+
+    stored = CreativeFusion.objects.create(
+        title_a="A",
+        title_b="B",
+        media_type_a="Anime",
+        media_type_b="Anime",
+        scenario_text="s",
+        image_url="fusions/fusion_1_1.png",
+    )
+    public = CreativeFusion.objects.create(
+        title_a="C",
+        title_b="D",
+        media_type_a="Anime",
+        media_type_b="Anime",
+        scenario_text="s",
+        image_url="https://cdn/public.png",
+    )
+    with patch(
+        "django.core.files.storage.default_storage.url",
+        return_value="https://storage.googleapis.com/signed?X-Goog-Signature=x",
+    ) as mock_url:
+        assert (
+            CreativeFusionSerializer(stored).data["image_url"]
+            == "https://storage.googleapis.com/signed?X-Goog-Signature=x"
+        )
+        assert CreativeFusionSerializer(public).data["image_url"] == (
+            "https://cdn/public.png"
+        )
+    mock_url.assert_called_once_with("fusions/fusion_1_1.png")

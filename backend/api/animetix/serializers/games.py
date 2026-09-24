@@ -57,6 +57,9 @@ class VsBattleResultSerializer(serializers.Serializer):
 
 class CreativeFusionSerializer(serializers.ModelSerializer):
     creator_name = serializers.ReadOnlyField(source="creator.username")
+    # En base : une URL, ou le nom du fichier dans le stockage média privé
+    # (signé à la lecture, voir `fusion_image_url`).
+    image_url = serializers.SerializerMethodField()
     likes_count = serializers.SerializerMethodField()
     is_liked = serializers.SerializerMethodField()
 
@@ -82,6 +85,11 @@ class CreativeFusionSerializer(serializers.ModelSerializer):
             "likes_count",
             "is_liked",
         ]
+
+    def get_image_url(self, obj) -> str | None:
+        from animetix.api.games.archetypist import fusion_image_url  # noqa: E402
+
+        return fusion_image_url(obj.image_url)
 
     def get_likes_count(self, obj) -> int:
         if hasattr(obj, "likes_count"):

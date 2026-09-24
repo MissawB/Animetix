@@ -2561,6 +2561,14 @@ paths:
   /api/v1/latent-space/:
     get:
       operationId: api_v1_latent_space_retrieve
+      description: |-
+        L'espace latent que `/lab/latent/` affiche.
+
+        Jusqu'au 2026-09-21 cette vue lisait les artefacts JSON de
+        `data/artifacts/` directement — un troisième chemin, qui ignorait la table
+        `LatentSpacePoint` que `build_latent_space` remplit : la page servait de
+        vieux fichiers figés à 1 000 points. Elle passe par le dépôt, dont
+        `load_latent_space` lit la base d'abord et retombe sur les artefacts.
       tags:
       - api
       security:
@@ -4703,9 +4711,8 @@ components:
           type: string
         image_url:
           type: string
-          format: uri
           nullable: true
-          maxLength: 500
+          readOnly: true
         chaos_level:
           type: integer
           maximum: 9223372036854775807
@@ -4749,6 +4756,7 @@ components:
       - created_at
       - creator_name
       - id
+      - image_url
       - is_liked
       - likes_count
       - media_type_a
@@ -5289,9 +5297,8 @@ components:
           type: string
         image_url:
           type: string
-          format: uri
           nullable: true
-          maxLength: 500
+          readOnly: true
         chaos_level:
           type: integer
           maximum: 9223372036854775807
