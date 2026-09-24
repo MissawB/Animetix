@@ -16,7 +16,11 @@ USER root
 # (appuser) numba ne trouvait plus où cacher — « cannot cache function
 # '__o_fold': no locator available », XTTS ne se chargeait plus (candidate
 # code-9, 2026-09-24).
-ENV TTS_HOME=/opt/tts NUMBA_CACHE_DIR=/tmp/numba_cache
-RUN mkdir -p /opt/tts     && COQUI_TOS_AGREED=1 /opt/venv/bin/python -c "from TTS.utils.manage import ModelManager; ModelManager().download_model('tts_models/multilingual/multi-dataset/xtts_v2')"     && chown -R appuser:appuser /opt/tts && du -sh /opt/tts/tts/* && rm -rf /tmp/numba_cache
+# Le cache numba est lui-même cuit (import de coqui au build, puis chown) :
+# sans lui, chaque instance recompile les fonctions de librosa à l'import
+# (30 s mesurées le 2026-09-24 sur un clonage à froid de 59 s). Un CPU
+# différent au runtime le fait simplement recompiler.
+ENV TTS_HOME=/opt/tts NUMBA_CACHE_DIR=/opt/numba_cache
+RUN mkdir -p /opt/tts /opt/numba_cache     && COQUI_TOS_AGREED=1 /opt/venv/bin/python -c "from TTS.utils.manage import ModelManager; ModelManager().download_model('tts_models/multilingual/multi-dataset/xtts_v2')"     && /opt/venv/bin/python -c "import TTS.api, librosa, librosa.core.notation" && chown -R appuser:appuser /opt/tts /opt/numba_cache && du -sh /opt/tts/tts/* /opt/numba_cache
 COPY --chown=appuser:appuser backend/ /app/backend/
 USER appuser
