@@ -79,6 +79,11 @@ SECTION_LABELS = {
         "portrait": "Portrait",
         "appears_in": "Apparaît dans",
         "known_for": "Connu pour",
+        "characters": "Personnages",
+        "rating": "Note",
+        "studio": "Studio",
+        "author": "Auteur",
+        "popularity": "Popularité",
     },
     "en": {
         "synopsis": "Synopsis",
@@ -87,6 +92,11 @@ SECTION_LABELS = {
         "portrait": "Portrait",
         "appears_in": "Appears in",
         "known_for": "Known for",
+        "characters": "Characters",
+        "rating": "Rating",
+        "studio": "Studio",
+        "author": "Author",
+        "popularity": "Popularity",
     },
 }
 MEDIA_TYPE_LABELS = {
@@ -151,10 +161,43 @@ def _sections(item, lang: str) -> list:
     genres = [str(g) for g in ((item.metadata or {}).get("genres") or []) if g]
     if genres:
         faits.append(f"{labels['genres']} : {', '.join(genres)}")
+    faits.extend(_colophon(item, labels, lang))
     if faits:
         sections.append({"heading": labels["facts"], "items": faits})
 
+    characters = _main_characters(item)
+    if characters:
+        sections.append({"heading": labels["characters"], "items": characters})
+
     return sections
+
+
+def _colophon(item, labels: dict, lang: str) -> list:
+    """Le colophon de la fiche React (`MediaDetailPage.tsx`, `Colophon`) :
+    note sur 100 à une décimale, premier studio, auteur, popularité au format
+    `toLocaleString('fr-FR')` (espace fine insécable). L'année y figure aussi,
+    elle est déjà dans la fiche technique ci-dessus."""
+    metadata = item.metadata or {}
+    faits = []
+    if item.rating is not None:
+        faits.append(f"{labels['rating']} : {float(item.rating):.1f} / 100")
+    studio = next(iter(dict.fromkeys(metadata.get("studios") or [])), None)
+    if studio:
+        faits.append(f"{labels['studio']} : {studio}")
+    if metadata.get("author"):
+        faits.append(f"{labels['author']} : {metadata['author']}")
+    if item.popularity is not None:
+        faits.append(
+            f"{labels['popularity']} : {int(item.popularity):,}".replace(",", " ")
+        )
+    return faits
+
+
+def _main_characters(item) -> list:
+    """Le casting principal, tel que la grille de la fiche l'affiche d'abord."""
+    from animetix.people import MAIN_CHARACTERS, characters_of
+
+    return [c.title for c in characters_of(item)[:MAIN_CHARACTERS]]
 
 
 def _person_sections(item, labels: dict, lang: str) -> list:

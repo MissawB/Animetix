@@ -327,11 +327,8 @@ class MediaCharactersView(APIView):
     permission_classes = [permissions.AllowAny]
 
     def get(self, request, media_type, item_id):
-        import re
-
-        from django.db.models import F
-
         from ...models import MediaItem
+        from ...people import MAIN_CHARACTERS, characters_of
 
         try:
             item = MediaItem.objects.filter(
@@ -340,28 +337,19 @@ class MediaCharactersView(APIView):
             if item is None:
                 return Response({"error": "Item not found"}, status=404)
 
-            # Le match exact sur le titre ratait le casting principal des
-            # rééditions : les héros de HUNTER×HUNTER portent origin
-            # "HUNTER×HUNTER" alors que la fiche 2011 s'intitule
-            # "HUNTER×HUNTER (2011)". On matche donc aussi le titre sans
-            # suffixe d'année.
-            base_title = re.sub(r"\s*\(\d{4}\)$", "", item.title)
-            qs = MediaItem.objects.filter(
-                media_type="Character",
-                metadata__origin__in=list({item.title, base_title}),
-            )
+            qs = characters_of(item)
 
             # 18 par défaut (le casting principal) ; ?limit= permet au bouton
             # "Voir les N personnages" de la fiche de tout charger, borné pour
             # que l'endpoint AllowAny ne serve pas 35k lignes.
             try:
-                limit = int(request.query_params.get("limit", 18))
+                limit = int(request.query_params.get("limit", MAIN_CHARACTERS))
             except (TypeError, ValueError):
-                limit = 18
+                limit = MAIN_CHARACTERS
             limit = max(1, min(limit, 500))
 
             total = qs.count()
-            characters = qs.order_by(F("popularity").desc(nulls_last=True))[:limit]
+            characters = qs[:limit]
 
             return Response(
                 {

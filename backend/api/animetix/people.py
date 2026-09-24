@@ -24,6 +24,28 @@ WORK_TYPES = ("Anime", "Manga", "Movie")
 YEAR_SUFFIX_RE = re.compile(r"\s*\(\d{4}\)$")
 MAX_WORKS = 6
 MAX_KNOWN_FOR = 10
+# Le casting principal que la fiche affiche d'abord (`CHARACTERS_PAGE_SIZE`
+# côté React) : c'est aussi ce que le pré-rendu serveur en montre.
+MAIN_CHARACTERS = 18
+
+
+def characters_of(work):
+    """Les personnages d'une œuvre, du plus populaire au moins populaire.
+
+    Une seule requête pour l'API de la fiche (`MediaCharactersView`) et pour son
+    pré-rendu serveur : les deux ne peuvent pas diverger sur QUI est affiché.
+    Le match porte aussi sur le titre sans suffixe d'année — les héros de
+    HUNTER×HUNTER portent origin « HUNTER×HUNTER », la fiche 2011 s'intitule
+    « HUNTER×HUNTER (2011) »."""
+    from django.db.models import F
+
+    from .models import MediaItem
+
+    base_title = YEAR_SUFFIX_RE.sub("", work.title)
+    return MediaItem.objects.filter(
+        media_type="Character",
+        metadata__origin__in=list({work.title, base_title}),
+    ).order_by(F("popularity").desc(nulls_last=True))
 
 
 def appears_in(character) -> list[dict]:

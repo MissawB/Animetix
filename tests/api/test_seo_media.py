@@ -99,3 +99,62 @@ def test_the_resolution_is_cached_per_path_and_language(
     resolve_media("/media/Anime/21/", "fr")
     with django_assert_num_queries(0):
         resolve_media("/media/Anime/21/", "fr")
+
+
+# --- Parité avec la fiche React (refus AdSense du 2026-09-24) --------------
+#
+# La page montre un colophon (note, année, studio, auteur, popularité) et les
+# personnages ; le robot ne recevait que synopsis, type, année et genres. Le
+# pré-rendu reprend ce que la page affiche, et rien d'autre.
+
+
+def _section(meta, heading):
+    return next((s for s in meta.sections if s.get("heading") == heading), None)
+
+
+def test_the_colophon_facts_are_prerendered_as_the_page_shows_them(work):
+    work.metadata = {"genres": ["Action"], "studios": ["Toei", "Toei"]}
+    work.save()
+
+    facts = _section(resolve_media("/media/Anime/21/", "fr"), "Fiche technique")
+
+    assert "Note : 87.0 / 100" in facts["items"]
+    assert "Studio : Toei" in facts["items"]  # le premier, dédoublonné
+    assert "Popularité : 1\u202f200" in facts["items"]  # toLocaleString('fr-FR')
+
+
+def test_the_main_characters_are_prerendered_in_popularity_order(work):
+    for name, pop in (("Usopp", 10), ("Luffy", 30), ("Zoro", 20)):
+        MediaItem.objects.create(
+            external_id=f"c-{name}",
+            media_type="Character",
+            title=name,
+            popularity=pop,
+            metadata={"origin": "One Piece"},
+        )
+
+    section = _section(resolve_media("/media/Anime/21/", "fr"), "Personnages")
+
+    assert section["items"] == ["Luffy", "Zoro", "Usopp"]
+
+
+def test_the_characters_section_is_absent_when_none_is_known(work):
+    assert _section(resolve_media("/media/Anime/21/", "fr"), "Personnages") is None
+
+
+def test_the_prerender_and_the_api_list_the_same_characters(work, client):
+    """Une seule requête pour les deux : la vue et le pré-rendu ne peuvent pas
+    diverger sur QUI est affiché."""
+    for i in range(25):
+        MediaItem.objects.create(
+            external_id=f"c{i}",
+            media_type="Character",
+            title=f"Perso {i:02d}",
+            popularity=i,
+            metadata={"origin": "One Piece"},
+        )
+
+    api = client.get("/api/v1/media/Anime/21/characters/").json()
+    section = _section(resolve_media("/media/Anime/21/", "fr"), "Personnages")
+
+    assert section["items"] == [c["name"] for c in api["characters"]]
