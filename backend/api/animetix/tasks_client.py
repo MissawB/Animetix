@@ -100,9 +100,14 @@ def enqueue_task(task_name, *args, **kwargs):
             )
             client.create_task(request={"parent": parent, "task": task})
         except Exception as e:
-            logger.warning(
-                f"Cloud Tasks enqueue skipped for {task_name} "
-                f"({type(e).__name__}: {e}) — row persisted, async follow-up not scheduled."
+            # ERREUR, pas avertissement : au 2026-09-24 Cloud Tasks n'a JAMAIS
+            # tourné en prod (API désactivée, dépendance absente de l'image).
+            # Chaque tâche mise en file était perdue sans bruit — une fusion
+            # facturée 78 Bx n'a jamais été générée. Qui appelle ceci en prod
+            # doit savoir que rien ne s'exécutera.
+            logger.error(
+                f"Cloud Tasks enqueue FAILED for {task_name} "
+                f"({type(e).__name__}: {e}) — the task will NOT run."
             )
             cache.set(
                 f"task_result:{task_id}",

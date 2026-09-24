@@ -14,7 +14,6 @@ from .models import (
     Friendship,
     GlobalBoss,
     GoldDatasetEntry,
-    MediaItem,
     Notification,
     Profile,
 )
@@ -122,42 +121,18 @@ def broadcast_boss_phase(sender, instance, created, **kwargs):
         )
 
 
-@receiver(post_save, sender=MediaItem)
-def sync_media_on_save(sender, instance, created, **kwargs):
-    """
-    Signal pour synchroniser automatiquement pgvector et Neo4j
-    lorsqu'un MediaItem est créé ou modifié (Asynchrone via Celery).
-    """
-    from animetix.tasks_client import enqueue_task  # noqa: E402
-
-    # Préparation des données pour le domaine
-    data = {
-        "id": instance.external_id,
-        "title": instance.title,
-        "title_english": instance.title_english,
-        "title_native": instance.title_native,
-        "description": instance.description,
-        "image": instance.image_url,
-        "year": instance.release_year,
-        "popularity": instance.popularity,
-        "genres": instance.metadata.get("genres", []),
-        "tags": instance.metadata.get("tags", []),
-        "metadata": instance.metadata,
-    }
-
-    # Lancement de la tâche asynchrone via Cloud Tasks
-    enqueue_task(
-        "sync_media_item_task", instance.media_type, instance.external_id, data
-    )
+# Plus de synchronisation Neo4j + pgvector PAR FICHE à l'enregistrement
+# (retirée le 2026-09-24). Elle passait par Cloud Tasks, qui n'a jamais tourné
+# en prod (API désactivée, dépendance absente) ; l'activer aurait lancé une
+# tâche par fiche à chaque passage de `sync_catalog` (~45 000), dont la moitié
+# vecteurs appelle `/v1/embeddings`, que le brain ne sert pas. Le graphe et
+# l'index se reconstruisent EN LOT par les jobs `sync_graph` et
+# `build_text_index`.
 
 
 @receiver(post_save, sender=ArchetypeDriftSnapshot)
 def trigger_drift_telemetry(sender, instance, created, **kwargs):
     if created:
-        from animetix.tasks_client import enqueue_task  # noqa: E402
-
-        enqueue_task("ingest_drift_telemetry", instance.id)
-
         # Publish to Pub/Sub
         from animetix.pubsub_service import PubSubPublisherService  # noqa: E402
 
@@ -180,10 +155,6 @@ def trigger_drift_telemetry(sender, instance, created, **kwargs):
 @receiver(post_save, sender=DuelRoom)
 def trigger_duel_telemetry(sender, instance, created, **kwargs):
     if instance.is_finished:
-        from animetix.tasks_client import enqueue_task  # noqa: E402
-
-        enqueue_task("ingest_duel_telemetry", instance.id)
-
         # Publish to Pub/Sub
         from animetix.pubsub_service import PubSubPublisherService  # noqa: E402
 

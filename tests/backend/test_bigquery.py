@@ -1,4 +1,4 @@
-from unittest.mock import ANY, patch
+from unittest.mock import patch
 
 import pytest
 from animetix.bigquery_service import BigQueryTelemetryService
@@ -40,7 +40,9 @@ def test_signals_trigger_tasks():
             logic_consistency=0.75,
         )
 
-        mock_enqueue.assert_any_call("ingest_drift_telemetry", ANY)
+        # BigQuery n'a aucun dataset dans le projet et Cloud Tasks n'a jamais
+        # tourné : plus de mise en file vers nulle part (2026-09-24).
+        mock_enqueue.assert_not_called()
 
     with patch("animetix.tasks_client.enqueue_task") as mock_enqueue:
         # Create unfinished DuelRoom (should not trigger telemetry task)
@@ -52,7 +54,7 @@ def test_signals_trigger_tasks():
         # Mark finished
         room.is_finished = True
         room.save()
-        mock_enqueue.assert_called_once_with("ingest_duel_telemetry", room.id)
+        mock_enqueue.assert_not_called()
 
 
 @pytest.mark.django_db
@@ -77,3 +79,16 @@ def test_sync_recommendations_command():
     rec = UserRecommendation.objects.get(user=user, media_item=media)
     assert rec.rank == 1
     assert rec.score == 4.5
+
+
+@pytest.mark.django_db
+def test_saving_a_media_item_queues_no_per_item_sync():
+    """~45 000 fiches par passage du catalogue : la synchro graphe/vecteurs se
+    fait en lot par les jobs, plus par une tâche par fiche (2026-09-24)."""
+    from animetix.models import MediaItem  # noqa: E402
+
+    with patch("animetix.tasks_client.enqueue_task") as mock_enqueue:
+        MediaItem.objects.create(
+            media_type="Anime", external_id="sig-1", title="Sig", metadata={}
+        )
+    mock_enqueue.assert_not_called()

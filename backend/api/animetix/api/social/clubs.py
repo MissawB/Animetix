@@ -120,9 +120,13 @@ class ClubViewSet(viewsets.ModelViewSet):
             )
 
         event_id = request.data.get("event_id")
-        from animetix.tasks_client import enqueue_task  # noqa: E402
+        # Envoi DIRECT aux membres (un `group_send` WebSocket, quelques ms).
+        # Il passait par une tâche Cloud Tasks : l'API est désactivée sur le
+        # projet et la dépendance absente de l'image web, donc aucun membre
+        # n'a jamais été prévenu en prod (mesuré le 2026-09-24).
+        from animetix.tasks import trigger_club_event  # noqa: E402
 
-        enqueue_task("trigger_club_event", club.id, event_id)
+        trigger_club_event(club.id, event_id)
         return Response({"status": "event triggered"})
 
 

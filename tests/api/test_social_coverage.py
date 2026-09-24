@@ -7,7 +7,7 @@ forced to local memory because CI sets REDIS_URL, which would otherwise make
 DRF throttling connect to a real redis instance.
 """
 
-from unittest.mock import patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from animetix.models import (
@@ -167,13 +167,23 @@ def _dispatch_club_action(action_map, user, club_id, data=None):
 def test_club_trigger_event_officer(user):
     club = DiscoveryClub.objects.create(name="TrigClub", description="d", creator=user)
     ClubMembership.objects.create(user=user, club=club, role="Officer")
-    with patch("animetix.tasks_client.enqueue_task") as mock_task:
+    # Envoi DIRECT aux membres depuis le 2026-09-24 : la mise en file Cloud
+    # Tasks n'a jamais tourné en prod, aucun membre n'était prévenu.
+    layer = MagicMock()
+    layer.group_send = AsyncMock()
+    with (
+        patch("animetix.tasks_client.enqueue_task") as mock_task,
+        patch("channels.layers.get_channel_layer", return_value=layer),
+    ):
         resp = _dispatch_club_action(
             {"post": "trigger_event"}, user, club.id, {"event_id": 5}
         )
     assert resp.status_code == 200
     assert resp.data["status"] == "event triggered"
-    mock_task.assert_called_once()
+    mock_task.assert_not_called()
+    layer.group_send.assert_called_once()
+    group, message = layer.group_send.call_args.args
+    assert group == f"club_{club.id}" and message["event_id"] == 5
 
 
 def test_club_trigger_event_non_officer(user):

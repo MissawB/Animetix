@@ -12,12 +12,13 @@ class MlopsAdapter(MlopsPort):
     def log_dpo_preference(
         self, query: str, chosen: str, rejected: str, project_root: str
     ):
-        """
-        Appelle la tâche Celery pour journaliser les préférences DPO de manière asynchrone.
-        """
-        from animetix.tasks_client import enqueue_task  # noqa: E402
-
-        enqueue_task("log_dpo_preference_task", query, chosen, rejected, project_root)
+        """Pas branché : la tâche `log_dpo_preference_task` n'a jamais été
+        enregistrée, aucun code n'appelle cette méthode, et la file Cloud Tasks
+        n'a jamais tourné en prod (constaté le 2026-09-24). Échoue bruyamment
+        plutôt que de mettre en file vers nulle part."""
+        raise NotImplementedError(
+            "log_dpo_preference n'est pas branché (ni tâche, ni file)."
+        )
 
     def trigger_dpo_pipeline(self, min_samples: int = 100) -> dict:
         from pipeline.mlops.vertex_pipelines import dpo_retraining_pipeline

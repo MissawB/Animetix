@@ -842,7 +842,7 @@ def test_remaining_delegated_methods_raise_when_all_fail_and_empty_is_a_failure(
         fb.transform_image_to_anime(b"i", "s")
 
 
-# === generate_image: paid chain + self-hosted worker failover ================
+# === generate_image: engine chain only (worker failover removed 2026-09-24) ===
 
 
 def test_generate_image_uses_paid_chain_when_budget_ok():
@@ -857,83 +857,6 @@ def test_generate_image_uses_paid_chain_when_budget_ok():
         cache.get.return_value = False  # budget NOT exceeded
         out = fb.generate_image("a cat", "ghibli")
     assert out == "paid-image.png"
-
-
-def test_generate_image_routes_to_worker_when_budget_exceeded():
-    from unittest.mock import patch
-
-    class A(BaseFake):
-        def generate_image(self, prompt, style=""):  # pragma: no cover
-            raise AssertionError("paid chain must be skipped when budget exceeded")
-
-    fb = FallbackInferenceAdapter([A("A")])
-
-    # Cache returns True for budget flag; worker task completes immediately.
-    cache_store = {"paid_api_budget_exceeded": True}
-
-    def cache_get(key, default=None):
-        if key == "paid_api_budget_exceeded":
-            return True
-        if key.startswith("task_result:"):
-            return {"ready": True, "state": "SUCCESS", "result": "worker-image.png"}
-        return cache_store.get(key, default if default is not None else 0)
-
-    with (
-        patch("django.core.cache.cache") as cache,
-        patch("animetix.tasks_client.enqueue_task", return_value="task-123") as enqueue,
-    ):
-        cache.get.side_effect = cache_get
-        out = fb.generate_image("a dog", "cel")
-
-    assert out == "worker-image.png"
-    enqueue.assert_called_once()
-
-
-def test_generate_image_failover_to_worker_on_paid_failure():
-    from unittest.mock import patch
-
-    class A(BaseFake):
-        def generate_image(self, prompt, style=""):
-            raise RuntimeError("paid api down")
-
-    fb = FallbackInferenceAdapter([A("A")])
-
-    def cache_get(key, default=None):
-        if key == "paid_api_budget_exceeded":
-            return False  # budget ok, so it tries paid first (which raises)
-        if key.startswith("task_result:"):
-            return {"ready": True, "state": "SUCCESS", "result": "fallback.png"}
-        return default if default is not None else 0
-
-    with (
-        patch("django.core.cache.cache") as cache,
-        patch("animetix.tasks_client.enqueue_task", return_value="t-1"),
-    ):
-        cache.get.side_effect = cache_get
-        out = fb.generate_image("x")
-
-    assert out == "fallback.png"
-
-
-def test_generate_image_worker_raises_on_task_failure():
-    from unittest.mock import patch
-
-    fb = FallbackInferenceAdapter([])  # no paid adapters -> goes straight to worker
-
-    def cache_get(key, default=None):
-        if key == "paid_api_budget_exceeded":
-            return True
-        if key.startswith("task_result:"):
-            return {"ready": True, "state": "FAILURE", "result": {"error": "gpu oom"}}
-        return default if default is not None else 0
-
-    with (
-        patch("django.core.cache.cache") as cache,
-        patch("animetix.tasks_client.enqueue_task", return_value="t-2"),
-    ):
-        cache.get.side_effect = cache_get
-        with pytest.raises(Exception, match="gpu oom"):
-            fb.generate_image("x")
 
 
 def test_offline_adapter_never_tried_while_an_online_one_serves():
