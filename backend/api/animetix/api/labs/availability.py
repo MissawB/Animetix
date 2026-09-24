@@ -23,7 +23,9 @@ LAB_REQUIREMENTS = {
     "manga": (
         "detect_objects",  # les bulles (OwlV2) : le nettoyage
         "process_manga_page",  # l'OCR : la traduction
-        "inpaint_text_bubbles",
+        # Plus d'`inpaint_text_bubbles` : depuis le 2026-09-19 les bulles sont
+        # blanchies par `bubble_cleaner` (PIL), et l'inpainting par masque ne
+        # se charge plus depuis FLUX.2 [klein] (mesuré le 2026-09-24).
     ),  # MangaCleanLabView / MangaTranslateLabView
     "manga-voice": (
         "clone_voice",
