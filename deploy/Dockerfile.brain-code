@@ -11,7 +11,12 @@ USER root
 # retombait sur `TTS(xtts_v2)`, qui RETÉLÉCHARGEAIT ~1,8 Go dans le disque en
 # mémoire du conteneur à chaque chargement à froid (80 s de chargement mesurées
 # le 2026-09-24). Même `TTS_HOME` au build et à l'exécution : coqui le trouve.
-ENV TTS_HOME=/opt/tts
+# NUMBA_CACHE_DIR avant tout import de coqui : l'importer au build (root)
+# écrivait le cache numba de librosa dans site-packages, et à l'exécution
+# (appuser) numba ne trouvait plus où cacher — « cannot cache function
+# '__o_fold': no locator available », XTTS ne se chargeait plus (candidate
+# code-9, 2026-09-24).
+ENV TTS_HOME=/opt/tts NUMBA_CACHE_DIR=/tmp/numba_cache
 RUN mkdir -p /opt/tts     && COQUI_TOS_AGREED=1 /opt/venv/bin/python -c "from TTS.utils.manage import ModelManager; ModelManager().download_model('tts_models/multilingual/multi-dataset/xtts_v2')"     && chown -R appuser:appuser /opt/tts && du -sh /opt/tts/tts/*
 COPY --chown=appuser:appuser backend/ /app/backend/
 USER appuser
