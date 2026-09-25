@@ -33,6 +33,17 @@ export interface MigrationReport {
 export const fetchOrphans = (): Promise<OrphansReport> =>
   apiClient('/api/v1/library/orphans/', { skipToast: true });
 
+/** `alive` : la source rend des chapitres ; `empty` : elle a répondu sans
+ *  aucun ; `unknown` : pas pu vérifier. Voir `SourceHealthNotice`. */
+export type SourceHealthState = 'alive' | 'empty' | 'unknown';
+
+// `skipToast` : une œuvre hors bibliothèque rend 404, une source en panne un
+// `unknown` — ni l'un ni l'autre n'est une erreur à crier à l'utilisateur.
+export const probeSourceHealth = (externalId: string): Promise<{ state: SourceHealthState }> =>
+  apiClient(`/api/v1/library/source-health/?external_id=${encodeURIComponent(externalId)}`, {
+    skipToast: true,
+  });
+
 export const migrateWork = (from: string, to: string): Promise<MigrationReport> =>
   apiClient('/api/v1/library/migrate/', {
     method: 'POST',

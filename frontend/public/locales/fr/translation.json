@@ -2881,7 +2881,12 @@
     "tab_completed": "Terminés",
     "tab_plan": "À lire",
     "tab_reading": "En cours",
-    "title": "Bibliothèque Manga"
+    "title": "Bibliothèque Manga",
+    "source_health_checking": "Vérification de la source…",
+    "source_health_alive": "La source vient de rendre des chapitres : rouvrez la fiche pour les voir.",
+    "source_health_unknown": "Impossible de vérifier la source pour le moment.",
+    "source_health_empty": "Cette source ne sert plus cette œuvre.",
+    "source_health_migrate": "Chercher une autre source"
   },
   "maintenance": {
     "title": "Animetix ne paraît pas pour le moment.",

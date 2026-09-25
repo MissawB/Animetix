@@ -14,7 +14,6 @@ _Chaque item ouvert ci-dessous a été relu contre le code et la prod ; ceux qui
 **Travail que je peux mener**
 - Expert Nexus : fusionner routeur et modération en un seul appel au 27B (−1 appel avant chaque réponse ; à mesurer sur les verdicts).
 - Vision lente après éviction du 27B : 227 s sur la candidate code-13 contre 14 s mesurées le 20/09 — à remesurer, brain au repos.
-- Sonde de santé d'une source manga : route et verrou existent, manque le branchement dans la fiche (item 🟡).
 - Mode traduction manga : une vraie progression (aujourd'hui un appel synchrone) (item 🟡).
 - Dette front : 27 couleurs hex hors tests, garde a11y (routes non couvertes), mode clair, reliquats de tokenisation (items 🟡).
 - Reliquats de la preuve locale des labos, pages propriétaire (DSPy, MLOps…) : mineurs.
@@ -150,6 +149,7 @@ Méthode : les 125 pages passées au crible (jargon « Nexus / Protocole », cou
 ### Import Suwayomi cassé côté service — camelCase contre snake_case _(trouvé et corrigé 2026-08-07)_
 
 - [/] **La sonde de santé d'une source n'a aucun point d'entrée dans l'interface — sa CONDITION PRÉALABLE est levée le 2026-09-08**
+  - **✅ Branchée le 2026-09-25** : `SourceHealthNotice` dans la fiche (`MangaDetailModal`, branche « Aucun chapitre ») pour une œuvre SUIVIE seulement ; `empty` → « Cette source ne sert plus cette œuvre » + « Chercher une autre source » (le `MigrationDialog` des orphelines, `onMigrated` ferme la fiche) ; `alive` → rouvrir la fiche ; `unknown` et échec de la sonde → aucune migration proposée. Tests : 4 sur le composant (dont la mutation « unknown propose une migration » qui fait tomber 2 tests) + 3 sur le point de montage. **Non vu en prod** : il faudrait une œuvre suivie dont la source s'est vidée.
   - **Relu le 2026-09-18** : la route `library/source-health/` → `MangaSourceHealthView` existe (`manga_urls.py:98`), les tests de l'adaptateur affirment la mutation `fetchChapters` ; **aucun appelant côté front** (seul un commentaire dans `OrphanedSourcesBanner.tsx:49`) — l'item reste exactement ce qu'il dit.
   - **Le verrou que cet item exigeait avant tout branchement existe déjà, et il mord.** L'item demandait de « verrouiller par un test que la sonde émet bien la mutation `fetchChapters` et non la lecture de cache ». C'est fait dans `tests/adapters/test_suwayomi_adapter.py` (deux tests asservissent `mock_post.call_args.kwargs["json"]["query"]`). **Prouvé par mutation** : en basculant `probe_manga_chapters` vers `manga(id){chapters}`, **2 tests d'adaptateur tombent** — et les **22 tests d'API restent verts**, ce qui est normal, ils patchent l'indirection `_probe` et ne peuvent pas voir la requête.
   - **Correction de la rédaction d'origine** : « les trois tests actuels ignorent la requête envoyée » est vrai des tests d'API, mais passe à côté des tests d'ADAPTATEUR, qui sont le bon niveau pour cet invariant. La distinction compte, parce qu'elle dit où écrire le prochain garde de ce genre.

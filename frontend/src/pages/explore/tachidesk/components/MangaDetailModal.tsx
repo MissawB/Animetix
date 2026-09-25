@@ -9,6 +9,7 @@ import { useDownloadQueue } from '../../../../features/manga-reader/offline/useD
 import { useAuthStore } from '../../../../store/authStore';
 import { useServerEnqueue } from '../../../../features/manga-reader/offline/useServerEnqueue';
 import { exploreService } from '../../../../features/explore/services/exploreService';
+import { SourceHealthNotice } from '../../../../features/media/library/SourceHealthNotice';
 
 interface MangaDetailModalProps {
   isOpen: boolean;
@@ -373,6 +374,16 @@ const MangaDetailModalComponent: React.FC<MangaDetailModalProps> = ({
           ) : chapters.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-surface-text/10 py-12 text-center text-xs font-semibold text-surface-muted">
               Aucun chapitre indexé pour ce manga.
+              {/* Œuvre SUIVIE sans chapitre : sa source la sert-elle encore ?
+                  La sonde est bornée aux œuvres de la bibliothèque côté API. */}
+              {isFavorited && progressMediaId && mangaSource && selectedManga && (
+                <SourceHealthNotice
+                  externalId={progressMediaId}
+                  title={selectedManga.title}
+                  sourceId={mangaSource}
+                  onMigrated={onClose}
+                />
+              )}
             </div>
           ) : (
             <ChapterSelection

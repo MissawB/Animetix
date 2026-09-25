@@ -2881,7 +2881,12 @@
     "tab_completed": "Completed",
     "tab_plan": "To read",
     "tab_reading": "Reading",
-    "title": "Manga Library"
+    "title": "Manga Library",
+    "source_health_checking": "Checking the source…",
+    "source_health_alive": "The source just returned chapters: reopen this page to see them.",
+    "source_health_unknown": "The source can't be checked right now.",
+    "source_health_empty": "This source no longer serves this title.",
+    "source_health_migrate": "Find another source"
   },
   "maintenance": {
     "title": "Animetix is not being published right now.",
