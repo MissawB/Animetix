@@ -200,17 +200,38 @@ def test_data_route_timeout_is_configurable_from_the_environment(monkeypatch):
     assert req.call_args.kwargs["timeout"] == 42.0
 
 
-def test_moderation_keeps_a_short_timeout_so_chat_stays_fail_open(adapter, monkeypatch):
-    """La moderation est sur le chemin d'une conversation : un brain froid
-    (3 min) ne doit pas bloquer l'utilisateur 60 s. Elle garde son delai
-    court et son fail-open, independamment des routes de donnees."""
+def test_moderation_waits_for_its_verdict_instead_of_redoing_it(monkeypatch):
+    """Mesuré le 2026-09-25 : /moderate met 41 s en moyenne sur le 27B, 22
+    appels sur 72 sous 5 s. À 5 s, le web abandonnait puis REFAISAIT la même
+    modération par /generate (le repli du garde-fou n'est jamais coupé) : deux
+    appels au 27B au lieu d'un, pour une conversation pas plus rapide."""
     monkeypatch.delenv("BRAIN_MODERATION_TIMEOUT_S", raising=False)
+    a = BrainAPIAdapter(api_url="http://brain:5000", api_key="k")
     with patch("adapters.inference.brain_api_adapter.safe_http_request") as req:
         req.return_value = MagicMock(
             json=MagicMock(return_value={"moderation": {"flagged": False}})
         )
-        adapter.moderate_content("bonjour", ["hate"])
-    assert req.call_args.kwargs["timeout"] <= 10
+        a.moderate_content("bonjour", ["hate"])
+    assert req.call_args.kwargs["timeout"] >= 60
+
+
+def test_no_guardrail_caller_disables_the_llm_fallback():
+    """Le délai long n'est juste QUE si chaque appelant se replie sur le LLM :
+    un appelant sans repli (`allow_llm=False`) voudrait, lui, un fail-open
+    rapide. Si un tel appelant apparaît, il faut revoir ce délai."""
+    import re
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[2] / "backend"
+    offenders = [
+        str(p)
+        for p in root.rglob("*.py")
+        if re.search(
+            r"validate_input\([^)]*allow_llm\s*=\s*False",
+            p.read_text(encoding="utf-8", errors="ignore"),
+        )
+    ]
+    assert offenders == []
 
 
 # --- stream_generate ---------------------------------------------------------

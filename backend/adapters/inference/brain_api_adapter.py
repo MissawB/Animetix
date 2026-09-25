@@ -118,7 +118,15 @@ class BrainAPIAdapter(
         # une requête a un budget qui borne ce délai (110 s en JSON, 840 s en
         # flux) : le défaut suit le flux ; les jobs, sans budget, l'ont entier.
         self.heavy_timeout = float(os.getenv("BRAIN_HEAVY_TIMEOUT_S", "840"))
-        self.moderation_timeout = float(os.getenv("BRAIN_MODERATION_TIMEOUT_S", "5"))
+        # La modération ATTEND son verdict (90 s), comme le repli qui la suit.
+        # À 5 s, mesuré sur 7 jours au 2026-09-25 : 72 appels /moderate, 22
+        # seulement sous 5 s, 41 s en moyenne sur le 27B. Les deux autres fois
+        # sur trois, le web abandonnait un travail que le brain finissait
+        # quand même, puis `GuardrailService._llm_moderate` refaisait la MÊME
+        # modération par /generate — en file derrière l'appel abandonné. Aucun
+        # appelant ne coupe ce repli (`allow_llm`), donc le délai court ne
+        # rendait jamais la conversation plus rapide : il doublait le travail.
+        self.moderation_timeout = float(os.getenv("BRAIN_MODERATION_TIMEOUT_S", "90"))
         # Revue 1 (2026-08-26) : le repli d'environnement visait BRAIN_API_URL.
         # Le conteneur passe déjà api_url=os.getenv("LLM_API_URL", "") -- une
         # chaîne VIDE si la variable manque -- donc ce repli composait
