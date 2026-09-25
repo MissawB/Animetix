@@ -3116,7 +3116,12 @@
       "plan_event": "Plan Event",
       "scheduled_events": "Scheduled Events",
       "syncing": "Syncing with club...",
-      "view_details": "View Details"
+      "view_details": "View Details",
+      "join": "Join the club",
+      "leave": "Leave the club",
+      "joined": "Welcome to the club!",
+      "left": "You left the club.",
+      "membership_error": "Membership could not be changed."
     },
     "club_event": {
       "action_error": "Action not possible. Are you a member of the club?",

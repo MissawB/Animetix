@@ -32,9 +32,43 @@ const ClubDashboard: React.FC = () => {
   const [newEventDescription, setNewEventDescription] = useState('');
   const [newEventDate, setNewEventDate] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isChangingMembership, setIsChangingMembership] = useState(false);
 
   // Le serializer ne sert que le compte des membres, pas leurs noms.
   const membersCount = club?.members_count ?? 0;
+
+  // Adhésion : au plus 3 clubs rejoints par semaine (règle du serveur, dont le
+  // message s'affiche tel quel). Le fondateur (Officer) ne quitte pas son club.
+  const myRole = club?.my_role ?? null;
+  const handleMembership = async () => {
+    setIsChangingMembership(true);
+    try {
+      if (myRole) {
+        await socialService.leaveClub(clubId);
+        useToastStore
+          .getState()
+          .addToast(t('social.club.left', 'Vous avez quitté le club.'), 'success');
+      } else {
+        await socialService.joinClub(clubId);
+        useToastStore
+          .getState()
+          .addToast(t('social.club.joined', 'Bienvenue dans le club !'), 'success');
+      }
+      queryClient.invalidateQueries({ queryKey: ['club', clubId] });
+    } catch (err) {
+      const error = err as { error?: string; message?: string };
+      useToastStore
+        .getState()
+        .addToast(
+          error?.error ||
+            error?.message ||
+            t('social.club.membership_error', "L'adhésion n'a pas pu être modifiée."),
+          'error',
+        );
+    } finally {
+      setIsChangingMembership(false);
+    }
+  };
 
   const handleCreateEvent = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -117,6 +151,21 @@ const ClubDashboard: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-2">
+          {myRole !== 'Officer' && club && (
+            <button
+              onClick={handleMembership}
+              disabled={isChangingMembership}
+              className={`rounded-xl px-4 py-2 text-[10px] font-black uppercase tracking-widest transition-colors cursor-pointer disabled:opacity-60 ${
+                myRole
+                  ? 'border border-surface-text/15 bg-transparent text-surface-muted hover:text-surface-text'
+                  : 'border-none bg-shu text-on-accent hover:bg-shu-bright'
+              }`}
+            >
+              {myRole
+                ? t('social.club.leave', 'Quitter le club')
+                : t('social.club.join', 'Rejoindre le club')}
+            </button>
+          )}
           {/* Tabs Selector */}
           <div className="mr-4 flex rounded-xl border border-surface-text/10 bg-surface-card p-1">
             <button

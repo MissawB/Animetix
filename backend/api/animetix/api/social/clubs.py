@@ -1,5 +1,8 @@
 """Clubs et evenements de club."""
 
+from datetime import timedelta
+
+from django.utils import timezone
 from rest_framework import permissions, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -14,6 +17,10 @@ from ...serializers import (
     DiscoveryClubSerializer,
 )
 from .helpers import IsCreatorOrReadOnly
+
+# Adhésions à des clubs : au plus JOINS_PER_WINDOW par JOIN_WINDOW_DAYS jours.
+JOINS_PER_WINDOW = 3
+JOIN_WINDOW_DAYS = 7
 
 
 class ClubViewSet(viewsets.ModelViewSet):
@@ -70,13 +77,24 @@ class ClubViewSet(viewsets.ModelViewSet):
     def join(self, request, pk=None):
         club = self.get_object()
 
-        # Limite de 3 clubs pour les comptes gratuits
-        if (
-            request.user.profile.tier == "free"
-            and request.user.club_memberships.count() >= 3
-        ):
+        # 3 adhésions par membre sur 7 jours glissants (décision du 2026-09-25 ;
+        # c'était « 3 clubs au total pour les comptes gratuits », un reste de
+        # l'offre Premium retirée). Les clubs qu'on a fondés ne comptent pas.
+        since = timezone.now() - timedelta(days=JOIN_WINDOW_DAYS)
+        recent = (
+            request.user.club_memberships.filter(joined_at__gte=since)
+            .exclude(club__creator=request.user)
+            .count()
+        )
+        if recent >= JOINS_PER_WINDOW:
             return Response(
-                {"error": "Limite de 3 clubs atteinte pour les comptes gratuits."},
+                {
+                    "error": (
+                        f"Vous avez déjà rejoint {JOINS_PER_WINDOW} clubs cette "
+                        "semaine. Réessayez dans quelques jours."
+                    ),
+                    "code": "weekly_join_limit",
+                },
                 status=status.HTTP_400_BAD_REQUEST,
             )
 

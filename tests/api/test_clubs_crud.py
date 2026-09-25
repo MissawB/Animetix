@@ -54,31 +54,51 @@ class TestClubsCRUD:
             user=free_user, club=club, role="Officer"
         ).exists()
 
-    def test_join_club_limit_free_user(self, api_client, free_user, premium_user):
-        # Create 4 clubs
-        clubs = []
-        for i in range(4):
-            club = DiscoveryClub.objects.create(
-                name=f"Club {i}",
-                description=f"Desc {i}",
-                theme="Theme",
-                creator=premium_user,
+    def _clubs(self, owner, n):
+        return [
+            DiscoveryClub.objects.create(
+                name=f"Club {i}", description="d", theme="T", creator=owner
             )
-            clubs.append(club)
+            for i in range(n)
+        ]
 
+    def test_three_joins_per_week(self, api_client, free_user, premium_user):
+        clubs = self._clubs(premium_user, 4)
         api_client.force_authenticate(user=free_user)
-
-        # Join 3 clubs
-        for i in range(3):
-            url = reverse("api-club-join", kwargs={"pk": clubs[i].id})
-            response = api_client.post(url)
-            assert response.status_code == status.HTTP_200_OK
-
-        # Try to join 4th club
-        url = reverse("api-club-join", kwargs={"pk": clubs[3].id})
-        response = api_client.post(url)
+        for club in clubs[:3]:
+            url = reverse("api-club-join", kwargs={"pk": club.id})
+            assert api_client.post(url).status_code == status.HTTP_200_OK
+        response = api_client.post(reverse("api-club-join", kwargs={"pk": clubs[3].id}))
         assert response.status_code == status.HTTP_400_BAD_REQUEST
-        assert "Limite de 3 clubs" in response.data["error"]
+        assert response.data["code"] == "weekly_join_limit"
+        assert "cette semaine" in response.data["error"]
+
+    def test_the_limit_resets_after_seven_days(
+        self, api_client, free_user, premium_user
+    ):
+        from datetime import timedelta
+
+        from django.utils import timezone
+
+        clubs = self._clubs(premium_user, 4)
+        for club in clubs[:3]:
+            ClubMembership.objects.create(user=free_user, club=club)
+        ClubMembership.objects.filter(user=free_user).update(
+            joined_at=timezone.now() - timedelta(days=8)
+        )
+        api_client.force_authenticate(user=free_user)
+        response = api_client.post(reverse("api-club-join", kwargs={"pk": clubs[3].id}))
+        assert response.status_code == status.HTTP_200_OK
+
+    def test_founded_clubs_do_not_count(self, api_client, free_user, premium_user):
+        for club in self._clubs(free_user, 3):
+            ClubMembership.objects.create(user=free_user, club=club, role="Officer")
+        other = DiscoveryClub.objects.create(
+            name="Other", description="d", theme="T", creator=premium_user
+        )
+        api_client.force_authenticate(user=free_user)
+        response = api_client.post(reverse("api-club-join", kwargs={"pk": other.id}))
+        assert response.status_code == status.HTTP_200_OK
 
     def test_leave_club(self, api_client, free_user, premium_user):
         club = DiscoveryClub.objects.create(

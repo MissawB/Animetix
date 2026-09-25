@@ -126,8 +126,8 @@ def test_club_join_already_member(auth_client, user, other_user):
     assert resp.data["status"] == "already member"
 
 
-def test_club_join_free_limit(auth_client, user, other_user):
-    # free tier capped at 3 clubs
+def test_club_join_weekly_limit(auth_client, user, other_user):
+    # 3 adhésions par semaine glissante (2026-09-25)
     for i in range(3):
         c = DiscoveryClub.objects.create(
             name=f"C{i}", description="d", creator=other_user
@@ -138,7 +138,7 @@ def test_club_join_free_limit(auth_client, user, other_user):
     )
     resp = auth_client.post(reverse("api-club-join", args=[target.id]))
     assert resp.status_code == 400
-    assert "Limite" in resp.data["error"]
+    assert resp.data["code"] == "weekly_join_limit"
 
 
 def test_club_leave(auth_client, user, other_user):

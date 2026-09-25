@@ -3116,7 +3116,12 @@
       "plan_event": "Planifier un événement",
       "scheduled_events": "Événements programmés",
       "syncing": "Synchronisation avec le club...",
-      "view_details": "Voir les détails"
+      "view_details": "Voir les détails",
+      "join": "Rejoindre le club",
+      "leave": "Quitter le club",
+      "joined": "Bienvenue dans le club !",
+      "left": "Vous avez quitté le club.",
+      "membership_error": "L'adhésion n'a pas pu être modifiée."
     },
     "club_event": {
       "action_error": "Action impossible. Êtes-vous membre du club ?",
