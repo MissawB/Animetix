@@ -99,13 +99,6 @@ class UnifiedInferenceAdapter(
         self.api_key = api_key or os.getenv("LLM_API_KEY") or "ollama"
         self.max_retries = max_retries
         self.timeout = timeout
-        # Plafond de jetons PRODUITS par une génération. Sans lui, Ollama suit
-        # `num_predict = -1` : il génère jusqu'au bout du contexte (num_ctx 4096
-        # pour le 27B) puis le DÉCALE et continue — un modèle qui boucle tenait
-        # le GPU jusqu'au délai de 600 s. 2 048 jetons ≈ 1 500 mots, bien au-delà
-        # des « 4 phrases au plus » des gabarits ; un appelant peut baisser le
-        # plafond (`max_tokens=`), jamais le dépasser.
-        self.max_tokens_cap = int(os.getenv("LLM_MAX_TOKENS", "2048"))
 
         # Cache for diagnostics & advanced uncertainty
         self._last_completion: str = ""
@@ -251,24 +244,6 @@ class UnifiedInferenceAdapter(
             headers["Authorization"] = f"Bearer {self.api_key}"
         return headers
 
-    def _max_tokens(self, requested: Any = None, thinking_budget: Any = 0) -> int:
-        """Le plafond effectif : celui de l'appelant s'il est plus bas.
-
-        Le budget de réflexion s'y AJOUTE : le fine-tune écrit sa réflexion
-        dans le texte (`<thought>`), et une réflexion de 2 000 jetons (budget
-        maximal du Juge de complexité) ne doit pas couper la réponse qui suit.
-        """
-        try:
-            extra = max(0, int(thinking_budget or 0))
-        except (TypeError, ValueError):
-            extra = 0
-        cap = self.max_tokens_cap + extra
-        try:
-            wanted = int(requested) if requested else cap
-        except (TypeError, ValueError):
-            wanted = cap
-        return max(1, min(wanted, cap))
-
     def get_text_embedding(self, text: str) -> List[float]:
         """Génère un embedding vectoriel pour un texte donné."""
         try:
@@ -328,7 +303,6 @@ class UnifiedInferenceAdapter(
                 {"role": "user", "content": prompt},
             ],
             "temperature": 0.2 if json_mode else 0.7,
-            "max_tokens": self._max_tokens(kwargs.get("max_tokens"), thinking_budget),
         }
 
         if json_mode:
@@ -559,10 +533,7 @@ class UnifiedInferenceAdapter(
                     ],
                     "format": schema,
                     "stream": False,
-                    "options": {
-                        "temperature": 0.2,
-                        "num_predict": self._max_tokens(kwargs.get("max_tokens")),
-                    },
+                    "options": {"temperature": 0.2},
                     "keep_alive": os.getenv("OLLAMA_KEEP_ALIVE", "1h"),
                 }
                 res = safe_http_request(
@@ -665,7 +636,6 @@ class UnifiedInferenceAdapter(
             ],
             "temperature": 0.7,
             "stream": True,
-            "max_tokens": self._max_tokens(kwargs.get("max_tokens"), thinking_budget),
         }
 
         if thinking_mode or thinking_budget > 0:
@@ -754,7 +724,6 @@ class UnifiedInferenceAdapter(
             ],
             "temperature": 0.7,
             "stream": True,
-            "max_tokens": self._max_tokens(kwargs.get("max_tokens"), thinking_budget),
         }
 
         if thinking_mode or thinking_budget > 0:

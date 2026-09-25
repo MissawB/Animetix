@@ -354,7 +354,6 @@ def generate(req: GenerateRequest):
         thinking_mode=req.thinking_mode,
         include_logprobs=req.include_logprobs,
         json_mode=req.json_mode,
-        max_tokens=req.max_tokens,
     )
     return {
         "text": res.text,
@@ -428,7 +427,6 @@ def stream_generate(req: GenerateRequest):
         thinking_budget=req.thinking_budget,
         thinking_mode=req.thinking_mode,
         include_logprobs=req.include_logprobs,
-        max_tokens=req.max_tokens,
     )
     # Premier morceau tiré ICI, avant l'envoi des en-têtes : un bail refusé ou
     # un Ollama en panne rend encore un vrai 503/500 (le client bascule sur

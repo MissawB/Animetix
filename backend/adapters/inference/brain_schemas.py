@@ -25,8 +25,6 @@ from pydantic import BaseModel
 
 class GenerateRequest(BaseModel):
     prompt: str
-    # Plafond de jetons produits ; le brain le borne à `LLM_MAX_TOKENS`.
-    max_tokens: Optional[int] = None
     system_prompt: str = "Tu es un expert en Anime, Manga et culture Otaku."
     thinking_budget: int = 0
     thinking_mode: bool = False
