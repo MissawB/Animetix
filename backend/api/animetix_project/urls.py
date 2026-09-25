@@ -1,10 +1,7 @@
 from animetix import api_views
 from animetix.api.monitoring import ClusterHealthView, PipelineControlView
 from animetix.api.observability import ObservabilityView  # noqa: E402
-from animetix.tasks_views import (
-    eventarc_gcs_upload_view,  # noqa: E402
-    run_task_view,
-)
+from animetix.tasks_views import run_task_view
 from django.conf.urls.i18n import i18n_patterns
 from django.contrib import admin
 from django.urls import include, path
@@ -134,9 +131,9 @@ urlpatterns = [
         name="cluster-health",
     ),
     path("api/tasks/run/", run_task_view, name="run_task_view"),
-    path(
-        "api/events/gcs-upload/", eventarc_gcs_upload_view, name="eventarc-gcs-upload"
-    ),
+    # `api/events/gcs-upload/` (Eventarc) retiré le 2026-09-25 : l'API
+    # Eventarc est désactivée sur le projet, aucun déclencheur n'y a jamais
+    # envoyé d'événement.
     # --- BILLING ENDPOINTS ---
     path(
         "billing/log_ad_event/",

@@ -70,15 +70,10 @@ class StarReasonerService:
             logger.info(
                 f"✅ STaR: Found {len(successful_paths)} correct reasoning paths. Traces saved for human validation."
             )
-
-            # Déclenchement automatique de la boucle MLOps (via Cloud Tasks)
-            try:
-                from animetix.tasks_client import enqueue_task  # noqa: E402
-
-                # On déclenche la tâche si on vient d'ajouter des traces
-                enqueue_task("run_star_training_cycle_task")
-            except Exception as e:
-                logger.warning(f"Failed to enqueue run_star_training_cycle_task: {e}")
+            # Plus de déclenchement automatique de l'entraînement (retiré le
+            # 2026-09-25) : il partait par Cloud Tasks, désactivé sur le projet,
+            # vers un fine-tuning Vertex dont les quotas GPU sont à zéro. Les
+            # traces restent en base pour un entraînement lancé à la main.
         else:
             logger.info("❌ STaR: Failed to find the correct answer in all attempts.")
 

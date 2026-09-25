@@ -8,8 +8,12 @@ def test_gcp_workflows_settings():
     assert settings.GCP_LOCATION == "europe-west1"
 
 
-def test_eventarc_settings():
-    assert hasattr(settings, "EVENTARC_RECEIVER_URL")
-    assert (
-        settings.EVENTARC_RECEIVER_URL == "http://localhost:8000/api/events/gcs-upload/"
-    )
+def test_the_eventarc_receiver_is_gone():
+    """Retiré le 2026-09-25 : l'API Eventarc est désactivée sur le projet,
+    aucun événement n'est jamais arrivé sur `api/events/gcs-upload/`."""
+    import pytest
+    from django.urls import NoReverseMatch, reverse
+
+    assert not hasattr(settings, "EVENTARC_RECEIVER_URL")
+    with pytest.raises(NoReverseMatch):
+        reverse("eventarc-gcs-upload")

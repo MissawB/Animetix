@@ -304,12 +304,13 @@ def test_gold_sensor_triggers_when_threshold_met(mocker):
     )
     cache = mocker.patch("django.core.cache.cache")
     cache.get.return_value = 0  # last_count
-    enqueue = mocker.patch.object(pt, "enqueue_task")
+    enqueue = mocker.patch("animetix.tasks_client.enqueue_task")
 
     assert pt.check_gold_dataset_sensor_task() == "TRIGGERED"
-    # New count persisted and training enqueued.
+    # New count persisted; training is NOT queued (Cloud Tasks never ran,
+    # Vertex GPU quotas are zero — removed 2026-09-25).
     cache.set.assert_called_once_with("auto_lora_last_count", 150)
-    enqueue.assert_called_once_with("run_star_training_cycle_task")
+    enqueue.assert_not_called()
 
 
 def test_gold_sensor_no_trigger_below_threshold(mocker):
@@ -321,26 +322,11 @@ def test_gold_sensor_no_trigger_below_threshold(mocker):
     )
     cache = mocker.patch("django.core.cache.cache")
     cache.get.return_value = 0
-    enqueue = mocker.patch.object(pt, "enqueue_task")
+    enqueue = mocker.patch("animetix.tasks_client.enqueue_task")
 
     assert pt.check_gold_dataset_sensor_task() == "NO_TRIGGER"
     cache.set.assert_not_called()
     enqueue.assert_not_called()
-
-
-def test_gold_sensor_swallows_enqueue_error(mocker):
-    gold = MagicMock()
-    gold.objects.filter.return_value.count.return_value = 200
-    mocker.patch.dict(
-        sys.modules,
-        {"animetix.models": _fake_module("animetix.models", GoldDatasetEntry=gold)},
-    )
-    cache = mocker.patch("django.core.cache.cache")
-    cache.get.return_value = 0
-    mocker.patch.object(pt, "enqueue_task", side_effect=RuntimeError("queue down"))
-
-    # Trigger still returned; enqueue error is caught.
-    assert pt.check_gold_dataset_sensor_task() == "TRIGGERED"
 
 
 # --- check_dpo_feedback_sensor_task -------------------------------------

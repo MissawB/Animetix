@@ -505,7 +505,6 @@ def print_out_of_scope():
         "\n--- NOT provisioned by this script (create/manage manually) ---\n"
         "  - Cloud SQL / AlloyDB instance (DATABASE_URL)\n"
         "  - Memorystore Redis (REDIS_URL)\n"
-        "  - Eventarc trigger (GCS upload -> Django webhook)\n"
         "  - Cloud Armor attachment to a backend service\n"
         "  - VPC network / subnets\n"
         "  - Vertex AI Feature Store / Vector Search (flagged/simulated in code)\n"

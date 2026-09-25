@@ -8,6 +8,9 @@
 #   1. `template.metadata.name` : un nom neuf (`animetix-brain-000NN-<mot>`) ;
 #   2. `image` : `brain:code-N` (code sur `baked-3`, `deploy/cloudbuild.brain-code.yaml`)
 #      ou `brain:baked-N` (poids recuits, `deploy/cloudbuild.brain-baked.yaml`) ;
+#      TOUJOURS par digest (`brain@sha256:…`, lu par `gcloud artifacts docker images
+#      describe …/brain:code-N --format='value(image_summary.digest)'`) : juste après
+#      le push, Cloud Run ne résolvait pas encore la balise, et une balise se déplace ;
 #   3. `traffic` : la révision servie à 100, la nouvelle à 0 avec le tag `candidate` ;
 #   4. `gcloud run services replace deploy/run/animetix-brain.service.yaml --region europe-west1`
 #      (bloque ~3 min ; ~24 min de plus la première fois qu'une image de 85 Go est importée) ;

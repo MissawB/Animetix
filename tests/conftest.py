@@ -106,7 +106,7 @@ def _preload_urlconf():
     que le résolveur d'URLs Django (persistant) garde les fonctions de
     l'ancienne instance. Un ``patch("animetix.xxx.yyy")`` ultérieur ré-importe
     une seconde instance et patche la mauvaise (split-brain) — vu en CI le
-    2026-07-10 sur test_eventarc_gcs_upload_endpoint_success.
+    2026-07-10 sur un test de la vue Eventarc (retirée depuis).
     """
     from django.urls import get_resolver
 

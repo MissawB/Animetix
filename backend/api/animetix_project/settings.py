@@ -749,14 +749,10 @@ GCP_IAP_AUDIENCE = env("GCP_IAP_AUDIENCE", default=None)
 IAP_APPROVED_ADMIN_EMAILS = env.list("IAP_APPROVED_ADMIN_EMAILS", default=[])
 FIREBASE_AUTH_EMULATOR_HOST = env("FIREBASE_AUTH_EMULATOR_HOST", default=None)
 
-# GCP Workflows & Eventarc Configuration
+# GCP Workflows Configuration
 GCP_WORKFLOW_ID = env("GCP_WORKFLOW_ID", default="manga-voice-pipeline")
 GCP_LOCATION = env("GCP_LOCATION", default="europe-west1")
 GCS_MEDIA_BUCKET = env("GCS_MEDIA_BUCKET", default="animetix-media-bucket")
-EVENTARC_RECEIVER_URL = env(
-    "EVENTARC_RECEIVER_URL",
-    default=f"{SERVICE_PUBLIC_BASE_URL}/api/events/gcs-upload/",
-)
 GCP_WORKFLOW_POLL_URL = env(
     "GCP_WORKFLOW_POLL_URL",
     default=f"{SERVICE_PUBLIC_BASE_URL}/api/tasks/workflow/poll/",

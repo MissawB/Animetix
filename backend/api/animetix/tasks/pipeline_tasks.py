@@ -9,7 +9,6 @@ from pathlib import Path  # noqa: E402
 
 from animetix_project.logging_config import get_logger  # noqa: E402
 
-from animetix.tasks_client import enqueue_task  # noqa: E402
 from animetix.tasks_registry import register_task  # noqa: E402
 
 logger = get_logger("animetix." + __name__)
@@ -374,13 +373,13 @@ def check_gold_dataset_sensor_task():
             f"🚀 LoRA Trigger condition met: {validated_count} validated, last count was {last_count}."
         )
         cache.set("auto_lora_last_count", validated_count)
-
-        # Déclenche l'entraînement
-        try:
-            enqueue_task("run_star_training_cycle_task")
-            logger.info("✅ LoRA training task queued via Cloud Tasks.")
-        except Exception as e:
-            logger.error(f"❌ Error triggering training from sensor: {e}")
+        # Signalé, pas lancé (2026-09-25) : la mise en file partait vers Cloud
+        # Tasks, désactivé sur le projet, pour un fine-tuning Vertex dont les
+        # quotas GPU sont à zéro. L'entraînement se lance à la main.
+        logger.warning(
+            "LoRA threshold met (%s validated): launch the training by hand.",
+            validated_count,
+        )
         return "TRIGGERED"
 
     logger.info(

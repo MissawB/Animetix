@@ -97,6 +97,18 @@ ensuite : Cloud Build avec `_BUILD_TARGET=web` et l'image taguée par le SHA du 
 candidate` → test de fumée sur `/healthz/` (30 tentatives espacées de 10 s) → `update-traffic
 --to-latest`. Le brain a son propre bouton (`-f deploy_brain=true`) et son propre job.
 
+**Chemin manuel, tant que GitHub Actions est bloqué par la facturation (depuis le 2026-09-09).**
+Prouvé le 2026-09-13 et utilisé depuis : `gcloud builds submit --config cloudbuild.yaml
+--substitutions=_TAG=<sha>,_BUILD_TARGET=web` (depuis PowerShell, substitutions entre
+guillemets), puis `gcloud run deploy animetix-web --no-traffic --tag candidate`, test sur l'URL
+`candidate---…`, puis `update-traffic`. **L'image se désigne par son digest**
+(`…/web@sha256:<digest>`, lu par `gcloud artifacts docker images describe …/web:<sha>
+--format='value(image_summary.digest)'`), jamais par la balise : juste après le push, Cloud Run
+ne trouvait pas l'image par sa balise et la révision échouait (00110-tasks, 2026-09-24). Même
+règle pour le brain, dont le manifeste de référence
+([`deploy/run/animetix-brain.service.yaml`](../../deploy/run/animetix-brain.service.yaml)) décrit
+les étapes.
+
 **Depuis le 2026-09-11, plus rien ne part sur `push`.**
 [`deploy_to_hf.yml`](../../.github/workflows/deploy_to_hf.yml) se déclenchait sur `push: branches:
 [main]` filtré par chemins (`backend/**`, `frontend/**`, `requirements*.txt`, `deploy/**`) et

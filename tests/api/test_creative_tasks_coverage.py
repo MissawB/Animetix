@@ -11,17 +11,12 @@ We patch ``animetix.containers.get_container`` (the symbol the task imports
 locally via ``from .containers import get_container``) and assert the service
 method is called with the decoded bytes and that the return value is wrapped
 as the task documents.
-
-``process_gcs_upload_task`` has dev/prod branches and several failure paths;
-those are covered with ``override_settings`` and patched GCS storage.
 """
 
 import base64
 from unittest.mock import MagicMock, patch
 
-import pytest
 from animetix import creative_tasks as ct
-from django.test import override_settings
 
 PAYLOAD = base64.b64encode(b"raw-binary-data").decode()
 
@@ -173,146 +168,3 @@ def test_generate_fusion_image_custom_style():
     service.generate_fusion_image.assert_called_once_with(
         "A", "B", art_style="Watercolor"
     )
-
-
-# --------------------------------------------------------------------------- #
-# process_gcs_upload_task — dev branch (IS_PRODUCTION False)
-# --------------------------------------------------------------------------- #
-@override_settings(IS_PRODUCTION=False)
-def test_process_gcs_upload_dev_success():
-    container = MagicMock()
-    manga = MagicMock()
-    # A valid data URI; the task strips the header and decodes the payload.
-    manga.translate_manga_page.return_value = (
-        "data:image/jpeg;base64," + base64.b64encode(b"out").decode()
-    )
-    container.core.manga_flow_service.return_value = manga
-
-    with patch("animetix.containers.get_container", return_value=container):
-        result = ct.process_gcs_upload_task("bucket", "raw-manga/page.jpg")
-
-    # raw-manga/ is rewritten to translated-manga/
-    assert result["status"] == "success"
-    assert result["processed_path"] == "translated-manga/page.jpg"
-    # In dev the input bytes come from a synthesised PIL image (non-empty).
-    args, kwargs = manga.translate_manga_page.call_args
-    assert isinstance(args[0], (bytes, bytearray)) and len(args[0]) > 0
-    assert kwargs["target_lang"] == "French"
-
-
-@override_settings(IS_PRODUCTION=False)
-def test_process_gcs_upload_dev_processed_name_fallback():
-    """A name with no known prefix falls back to processed/<basename>."""
-    container = MagicMock()
-    manga = MagicMock()
-    manga.translate_manga_page.return_value = (
-        "data:image/png;base64," + base64.b64encode(b"out").decode()
-    )
-    container.core.manga_flow_service.return_value = manga
-
-    with patch("animetix.containers.get_container", return_value=container):
-        result = ct.process_gcs_upload_task("bucket", "manga/cover.png")
-
-    assert result["processed_path"] == "processed/cover.png"
-
-
-@override_settings(IS_PRODUCTION=False)
-def test_process_gcs_upload_invalid_output_format():
-    container = MagicMock()
-    manga = MagicMock()
-    manga.translate_manga_page.return_value = "not-a-data-uri"
-    container.core.manga_flow_service.return_value = manga
-
-    with patch("animetix.containers.get_container", return_value=container):
-        with pytest.raises(ValueError, match="Invalid output format"):
-            ct.process_gcs_upload_task("bucket", "raw-manga/page.jpg")
-
-
-# --------------------------------------------------------------------------- #
-# process_gcs_upload_task — prod branch (IS_PRODUCTION True)
-# --------------------------------------------------------------------------- #
-@override_settings(IS_PRODUCTION=True)
-def test_process_gcs_upload_prod_success():
-    container = MagicMock()
-    manga = MagicMock()
-    manga.translate_manga_page.return_value = (
-        "data:image/jpeg;base64," + base64.b64encode(b"processed").decode()
-    )
-    container.core.manga_flow_service.return_value = manga
-
-    storage = MagicMock()
-    opened = MagicMock()
-    opened.read.return_value = b"downloaded-bytes"
-    storage.open.return_value.__enter__.return_value = opened
-
-    with (
-        patch("animetix.containers.get_container", return_value=container),
-        patch("storages.backends.gcloud.GoogleCloudStorage", return_value=storage),
-    ):
-        result = ct.process_gcs_upload_task("bkt", "raw/page.jpg")
-
-    assert result["status"] == "success"
-    # raw/ -> processed/
-    assert result["processed_path"] == "processed/page.jpg"
-    manga.translate_manga_page.assert_called_once_with(
-        b"downloaded-bytes", target_lang="French"
-    )
-    storage.save.assert_called_once()
-
-
-@override_settings(IS_PRODUCTION=True)
-def test_process_gcs_upload_prod_download_failure():
-    container = MagicMock()
-    container.core.manga_flow_service.return_value = MagicMock()
-    storage = MagicMock()
-    storage.open.side_effect = OSError("not found")
-
-    with (
-        patch("animetix.containers.get_container", return_value=container),
-        patch("storages.backends.gcloud.GoogleCloudStorage", return_value=storage),
-    ):
-        with pytest.raises(OSError, match="not found"):
-            ct.process_gcs_upload_task("bkt", "raw/page.jpg")
-
-
-@override_settings(IS_PRODUCTION=True)
-def test_process_gcs_upload_prod_translate_failure():
-    container = MagicMock()
-    manga = MagicMock()
-    manga.translate_manga_page.side_effect = RuntimeError("model down")
-    container.core.manga_flow_service.return_value = manga
-
-    storage = MagicMock()
-    opened = MagicMock()
-    opened.read.return_value = b"bytes"
-    storage.open.return_value.__enter__.return_value = opened
-
-    with (
-        patch("animetix.containers.get_container", return_value=container),
-        patch("storages.backends.gcloud.GoogleCloudStorage", return_value=storage),
-    ):
-        with pytest.raises(RuntimeError, match="model down"):
-            ct.process_gcs_upload_task("bkt", "raw/page.jpg")
-
-
-@override_settings(IS_PRODUCTION=True)
-def test_process_gcs_upload_prod_upload_failure():
-    container = MagicMock()
-    manga = MagicMock()
-    manga.translate_manga_page.return_value = (
-        "data:image/jpeg;base64," + base64.b64encode(b"x").decode()
-    )
-    container.core.manga_flow_service.return_value = manga
-
-    storage = MagicMock()
-    opened = MagicMock()
-    opened.read.return_value = b"bytes"
-    storage.open.return_value.__enter__.return_value = opened
-    storage.save.side_effect = RuntimeError("upload failed")
-
-    with (
-        patch("animetix.containers.get_container", return_value=container),
-        patch("storages.backends.gcloud.GoogleCloudStorage", return_value=storage),
-    ):
-        with pytest.raises(RuntimeError, match="upload failed"):
-            ct.process_gcs_upload_task("bkt", "raw/page.jpg")
