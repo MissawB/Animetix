@@ -43,9 +43,20 @@ class FallbackRagProcessor(StateProcessor):
         # Ce texte est affiché tel quel au visiteur (aucun rendu markdown côté
         # front) : même consigne de forme que les gabarits de prompts.yaml lus
         # par un visiteur, cf. tests/core/test_visitor_facing_prompts_form.py.
+        # Même règle de fond que `synthesizer_final` (décision utilisateur du
+        # 2026-09-25) : le contexte d'abord, et quand il se tait, les
+        # connaissances générales du modèle, signalées. Une question « simple »
+        # (« Qui a réalisé Perfect Blue ? ») passe par ICI, pas par le
+        # Synthétiseur : avec « UNIQUEMENT le contexte », le 27B répondait « je
+        # ne sais pas » — la fiche n'a pas de réalisateur — et le visiteur payait.
         if ctx.language == "English":
             prompt = (
-                "Answer the following question using ONLY the context provided.\n"
+                "Answer the following question. Rely on the context first and "
+                "keep its names, dates and facts. Where it does not answer, "
+                "complete with your general knowledge of Japanese animation and "
+                "say so in the text with a phrase like 'beyond the catalogue,' "
+                "— never present that as coming from the context. Never answer "
+                "that the context is empty or insufficient: answer the question.\n"
                 f"QUESTION: {ctx.query}\nCONTEXT:\n{fallback_context}\n\n"
                 "FORM: answer in prose, four sentences at most, with no markdown "
                 "at all — no bold (**), no heading (#), no list (- or 1.). "
@@ -56,7 +67,13 @@ class FallbackRagProcessor(StateProcessor):
             )
         else:
             prompt = (
-                "Réponds à la question suivante en utilisant UNIQUEMENT le contexte fourni.\n"
+                "Réponds à la question suivante. Appuie-toi d'abord sur le contexte "
+                "et garde ses noms propres, dates et faits. Là où il ne répond pas, "
+                "complète avec tes connaissances générales sur l'animation japonaise "
+                "en le disant dans le texte par une formule comme « au-delà du "
+                "catalogue, » — sans jamais présenter ce complément comme venant du "
+                "contexte. Ne réponds jamais que le contexte est vide ou "
+                "insuffisant : réponds à la question.\n"
                 f"QUESTION: {ctx.query}\nCONTEXTE:\n{fallback_context}\n\n"
                 "FORME : réponds en prose, en 4 phrases au plus, sans aucune mise en "
                 "forme markdown — ni gras (**), ni titre (#), ni liste (- ou 1.). "
