@@ -91,3 +91,26 @@ def test_fallback_lets_the_model_complete_the_context_and_say_so(language, signa
     prompt = proc.inference_engine.astream_generate.call_args.args[0]
     assert "UNIQUEMENT" not in prompt and "ONLY" not in prompt
     assert signal in prompt
+
+
+def test_the_simple_path_skips_hidden_reasoning():
+    """Mesuré le 2026-09-25 : 49 s sans réflexion contre 70 s avec sur 4
+    questions simples, mêmes faits. Le Synthétiseur (questions complexes)
+    n'est pas concerné."""
+    rag_service = MagicMock()
+    rag_service.hybrid_search.return_value = []
+    proc = FallbackRagProcessor(
+        rag_service=rag_service, inference_engine=MagicMock(), expert_facts=[]
+    )
+    proc.inference_engine.astream_generate.side_effect = as_async_iter(
+        [InferenceResponse(text="ok")]
+    )
+    ctx = SimpleNamespace(
+        query="Qui a réalisé Akira ?",
+        media_type="Anime",
+        language="Français",
+        full_answer="",
+    )
+    collect_async(proc.aprocess(ctx))
+    prompt = proc.inference_engine.astream_generate.call_args.args[0]
+    assert prompt.endswith("/no_think")

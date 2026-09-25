@@ -6,6 +6,10 @@ from core.domain.services.rag.processors.base import StateProcessor
 
 logger = logging.getLogger("animetix.rag_workflow")
 
+# Interrupteur de réflexion du modèle servi (famille Qwen) : sans lui, le 27B
+# réfléchit en silence avant d'écrire, ce que rien n'affiche.
+NO_THINK_SUFFIX = "\n/no_think"
+
 
 class FallbackRagProcessor(StateProcessor):
     def __init__(self, rag_service, inference_engine, expert_facts):
@@ -80,6 +84,14 @@ class FallbackRagProcessor(StateProcessor):
                 "Ton texte est affiché tel quel, caractère par caractère."
             )
             system = "Tu es un assistant expert. Sois concis et factuel. Réponds en Français."
+
+        # Pas de réflexion cachée sur ce chemin (questions « simples » : auteur,
+        # studio, date). Mesuré le 2026-09-25 sur le 27B chaud, 4 questions avec
+        # la vraie consigne et les vraies fiches : 49 s sans contre 70 s avec,
+        # mêmes faits dans les deux cas (Satoshi Kon, Sunrise, 1988, Light
+        # Yagami). `/no_think` est l'interrupteur du modèle servi ; les questions
+        # complexes passent par le Synthétiseur et gardent leur réflexion.
+        prompt += NO_THINK_SUFFIX
 
         yield StreamStep(type="reset", content=None).model_dump()
         ctx.full_answer = ""
