@@ -39,6 +39,12 @@ class GenerateRequest(BaseModel):
     json_mode: bool = False
 
 
+class TextEmbeddingRequest(BaseModel):
+    """Corps de `/v1/embeddings` -- la forme qu'envoie `BrainAPIAdapter`."""
+
+    text: str
+
+
 class SimilarityRequest(BaseModel):
     query: str
     item_id: str

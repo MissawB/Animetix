@@ -17,10 +17,17 @@ class SemanticCacheService:
         self,
         inference_engine: Optional[InferencePort] = None,
         cache_port: Optional[SemanticCachePort] = None,
+        similarity_threshold: Optional[float] = None,
     ):
         self.inference_engine = inference_engine
         self.cache_port = cache_port
-        self.similarity_threshold = 0.92
+        # None = correspondance EXACTE seulement (défaut depuis le 2026-09-25).
+        # Mesuré sur des questions françaises : aucun encodeur ne sépare une
+        # paraphrase d'une question voisine. « Recommande-moi un MANGA comme
+        # Steins;Gate » cote 0,902 contre sa version ANIME, au-dessus de vraies
+        # paraphrases (0,852) ; les e5 multilingues montent à 0,991. Avec un
+        # seuil, le cache servirait la réponse d'une AUTRE question.
+        self.similarity_threshold = similarity_threshold
 
     def get_cached_response(self, query: str) -> Optional[str]:
         """Cherche une réponse en cache via correspondance exacte ou similarité sémantique."""
@@ -34,9 +41,11 @@ class SemanticCacheService:
                 logger.info(f"⚡ [Cache] Exact hit for: {query[:50]}...")
                 return exact
 
-            # 2. Si on a un moteur d'inférence pour les embeddings, on tente le vectoriel
-            if self.inference_engine and hasattr(
-                self.inference_engine, "get_text_embedding"
+            # 2. Vectoriel, seulement si un seuil a été choisi explicitement
+            if (
+                self.similarity_threshold is not None
+                and self.inference_engine
+                and hasattr(self.inference_engine, "get_text_embedding")
             ):
                 emb = self.inference_engine.get_text_embedding(query)
                 res = self.cache_port.get_semantic(emb, self.similarity_threshold)
@@ -56,8 +65,10 @@ class SemanticCacheService:
 
         try:
             emb = []
-            if self.inference_engine and hasattr(
-                self.inference_engine, "get_text_embedding"
+            if (
+                self.similarity_threshold is not None
+                and self.inference_engine
+                and hasattr(self.inference_engine, "get_text_embedding")
             ):
                 emb = self.inference_engine.get_text_embedding(query)
 

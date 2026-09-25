@@ -24,7 +24,11 @@ def engine():
 
 @pytest.fixture
 def service(engine, cache_port):
-    return SemanticCacheService(inference_engine=engine, cache_port=cache_port)
+    # Branche vectorielle activée explicitement : c'est elle que ces tests
+    # décrivent. Le défaut (exact seulement) a son propre test plus bas.
+    return SemanticCacheService(
+        inference_engine=engine, cache_port=cache_port, similarity_threshold=0.92
+    )
 
 
 def test_no_cache_port_returns_none_and_set_is_noop(engine):
@@ -74,7 +78,9 @@ def test_set_stores_query_embedding_and_response(service, cache_port, engine):
 
 def test_set_without_embedding_support_stores_empty_vector(cache_port):
     engine = MagicMock(spec=[])
-    svc = SemanticCacheService(inference_engine=engine, cache_port=cache_port)
+    svc = SemanticCacheService(
+        inference_engine=engine, cache_port=cache_port, similarity_threshold=0.92
+    )
 
     svc.set_cached_response("q", "r")
     cache_port.set.assert_called_once_with("q", [], "r")
@@ -83,3 +89,14 @@ def test_set_without_embedding_support_stores_empty_vector(cache_port):
 def test_storage_error_is_swallowed(service, cache_port):
     cache_port.set.side_effect = RuntimeError("redis down")
     service.set_cached_response("q", "r")  # must not raise
+
+
+def test_default_is_exact_match_only(engine, cache_port):
+    """Sans seuil choisi, jamais de réponse servie pour une question VOISINE
+    (anime/manga, épisodes/tomes : aucun encodeur ne les sépare, 2026-09-25)."""
+    svc = SemanticCacheService(inference_engine=engine, cache_port=cache_port)
+    assert svc.get_cached_response("Un manga comme Steins;Gate ?") is None
+    svc.set_cached_response("q", "r")
+    engine.get_text_embedding.assert_not_called()
+    cache_port.get_semantic.assert_not_called()
+    cache_port.set.assert_called_once_with("q", [], "r")

@@ -18,5 +18,9 @@ USER root
 # code-9, 2026-09-24).
 ENV TTS_HOME=/opt/tts NUMBA_CACHE_DIR=/tmp/numba_cache
 RUN mkdir -p /opt/tts     && COQUI_TOS_AGREED=1 /opt/venv/bin/python -c "from TTS.utils.manage import ModelManager; ModelManager().download_model('tts_models/multilingual/multi-dataset/xtts_v2')"     && chown -R appuser:appuser /opt/tts && du -sh /opt/tts/tts/* && rm -rf /tmp/numba_cache
+# Encodeur de phrases de `/v1/embeddings` (souvenirs des visiteurs), sur CPU,
+# 470 Mo, cuit sous HF_HOME=/opt/hf (hérité de baked-N) : sinon il se
+# téléchargerait dans le disque en mémoire du conteneur à chaque démarrage.
+RUN /opt/venv/bin/python -c "from sentence_transformers import SentenceTransformer; m = SentenceTransformer('sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2', device='cpu'); print('dim', m.get_sentence_embedding_dimension())"     && chown -R appuser:appuser /opt/hf/hub/models--sentence-transformers--paraphrase-multilingual-MiniLM-L12-v2
 COPY --chown=appuser:appuser backend/ /app/backend/
 USER appuser

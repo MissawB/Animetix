@@ -39,14 +39,19 @@ class LongTermMemoryService:
 
         try:
             summary = self.llm.generate(prompt, system_prompt=system)
+            # `generate` rend un InferenceResponse ; c'est son texte qu'on garde.
+            summary = getattr(summary, "text", summary)
 
-            # 2. Stocker dans pgvector
+            # 2. Stocker dans pgvector, AVEC son vecteur. Le code comptait sur
+            # AlloyDB, qui vectorise en base ; la prod est sur Neon : chaque
+            # souvenir échouait (« null value in column "embedding" »).
             coll = self._get_collection()
             timestamp = datetime.datetime.now().isoformat()
             memory_id = f"mem_{user_id}_{timestamp}"
 
             coll.add(
                 ids=[memory_id],
+                embeddings=[self.llm.get_text_embedding(summary)],
                 documents=[summary],
                 metadatas=[{"user_id": user_id, "date": timestamp}],
             )
@@ -60,7 +65,7 @@ class LongTermMemoryService:
         try:
             coll = self._get_collection()
             results = coll.query(
-                query_texts=[current_query],
+                query_embeddings=[self.llm.get_text_embedding(current_query)],
                 n_results=limit,
                 where={"user_id": str(user_id)},
             )

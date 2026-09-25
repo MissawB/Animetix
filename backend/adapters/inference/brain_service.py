@@ -18,7 +18,9 @@ import threading
 from typing import Optional
 
 from fastapi import Depends, FastAPI, HTTPException, Request, status
+from fastapi.responses import StreamingResponse
 from fastapi.security import APIKeyHeader
+from starlette.concurrency import run_in_threadpool
 
 # Ajout du chemin src pour l'import des adapters et ports
 sys.path.append(
@@ -50,6 +52,7 @@ from adapters.inference.brain_schemas import (  # noqa: E402
     SimilarityRequest,
     SoundscapeRequest,
     SpeechToSpeechRequest,
+    TextEmbeddingRequest,
     TransformRequest,
     UncertaintyRequest,
     VideoLocalizeRequest,
@@ -377,6 +380,95 @@ def visual_similarity(req: SimilarityRequest):
         req.query, req.item_id, req.media_type
     )
     return {"score": score}
+
+
+# --- Flux de texte : `/stream_generate` -------------------------------------
+# Le web l'appelait depuis toujours (`BrainAPIAdapter.stream_generate`), la
+# route vivait dans l'image `llm` jamais déployée : chaque synthèse d'Expert
+# Nexus prenait un 404 puis retombait sur `/generate` entier, et le visiteur
+# recevait la réponse en un bloc après 30 s (mesuré le 2026-09-21). Le corps est
+# du texte brut, morceau par morceau -- ce que lit `response.iter_text()`.
+
+_STREAM_END = object()
+
+
+async def _stream_text(first, rest):
+    """Renvoie le premier morceau déjà tiré, puis le reste du générateur.
+
+    Le générateur du moteur tient le bail GPU « llm » jusqu'à sa fermeture :
+    si le client coupe, on le ferme explicitement pour rendre le GPU, sans
+    attendre le ramasse-miettes.
+    """
+    try:
+        if first is not _STREAM_END and first.text:
+            yield first.text
+        while first is not _STREAM_END:
+            chunk = await run_in_threadpool(next, rest, _STREAM_END)
+            if chunk is _STREAM_END:
+                break
+            if chunk.text:
+                yield chunk.text
+    finally:
+        try:
+            await run_in_threadpool(rest.close)
+        except ValueError:
+            # « generator already executing » : un `next` est encore en vol
+            # dans un fil ; il finira son morceau et le bail tombera avec lui.
+            logger.warning("stream_generate: fermeture différée du flux")
+
+
+@app.post("/stream_generate", dependencies=[Depends(verify_api_key)])
+@handle_brain_errors
+def stream_generate(req: GenerateRequest):
+    _require_text_serving()
+    gen = engine_for(req.model).stream_generate(
+        req.prompt,
+        req.system_prompt,
+        thinking_budget=req.thinking_budget,
+        thinking_mode=req.thinking_mode,
+        include_logprobs=req.include_logprobs,
+    )
+    # Premier morceau tiré ICI, avant l'envoi des en-têtes : un bail refusé ou
+    # un Ollama en panne rend encore un vrai 503/500 (le client bascule sur
+    # `/generate`), au lieu d'un 200 suivi d'un flux vide.
+    first = next(gen, _STREAM_END)
+    return StreamingResponse(
+        _stream_text(first, gen), media_type="text/plain; charset=utf-8"
+    )
+
+
+# --- Embeddings de texte : `/v1/embeddings` -----------------------------------
+# Même histoire que `/stream_generate` (404 depuis toujours). Petit encodeur de
+# phrases multilingue sur CPU : aucun bail GPU, il ne gêne jamais le 27B. Choisi
+# le 2026-09-25 sur des paires mesurées (paraphrases FR : 0,85 à 0,99 ; e5
+# small/base écrasaient tout vers 0,95-0,99). Cuit dans l'image
+# (`Dockerfile.brain-code`). Sert les souvenirs des visiteurs.
+TEXT_EMBEDDING_MODEL = os.getenv(
+    "TEXT_EMBEDDING_MODEL",
+    "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+)
+_text_embedder = None
+_text_embedder_lock = threading.Lock()
+
+
+def _embed_text(text: str) -> list:
+    global _text_embedder
+    if _text_embedder is None:
+        with _text_embedder_lock:
+            if _text_embedder is None:
+                from sentence_transformers import SentenceTransformer  # noqa: E402
+
+                logger.info(
+                    "Chargement de l'encodeur de texte %s", TEXT_EMBEDDING_MODEL
+                )
+                _text_embedder = SentenceTransformer(TEXT_EMBEDDING_MODEL, device="cpu")
+    return _text_embedder.encode(text, normalize_embeddings=True).tolist()
+
+
+@app.post("/v1/embeddings", dependencies=[Depends(verify_api_key)])
+@handle_brain_errors
+def text_embedding(req: TextEmbeddingRequest):
+    return {"embedding": _embed_text(req.text), "model": TEXT_EMBEDDING_MODEL}
 
 
 @app.post("/vision/embedding", dependencies=[Depends(verify_api_key)])
