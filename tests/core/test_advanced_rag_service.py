@@ -79,3 +79,105 @@ def test_generate_holistic_answer():
 
     mock_neo4j.get_community_summary.assert_called_once_with("Anime", "Shonen")
     mock_llm.inference_engine.generate.assert_called_once()
+
+
+def _catalog_service(catalogs):
+    repo = MagicMock()
+    repo.load_catalog.side_effect = lambda mt: {"db": catalogs.get(mt, [])}
+    service = AdvancedRAGService(repo, MagicMock())
+    service._adjust_scores_cognitively = lambda docs, q, user_id=None: docs
+    return service
+
+
+CATALOGS = {
+    "Anime": [
+        {"id": 1, "title": "Blue Lock", "description": "football"},
+        {"id": 2, "title": "Monster", "description": "Tenma"},
+    ],
+    "Movie": [
+        {"id": 1, "title": "Perfect Blue", "description": "Satoshi Kon, 1997"},
+        {"id": 9, "title": "Monster", "description": "Kore-eda, 2023"},
+        {"id": 10, "title": "Dark", "description": "série"},
+    ],
+    "Manga": [],
+    "Game": [],
+}
+
+
+def test_a_title_cited_from_another_catalog_comes_first():
+    """Prod, 2026-09-25 : « Qui a réalisé Perfect Blue ? » en mode Anime rendait
+    Blue Lock et consorts ; le film vit dans Movie."""
+    service = _catalog_service(CATALOGS)
+    idx = MagicMock()
+    idx.search.return_value = [{"id": 1, "title": "Blue Lock", "media_type": "Anime"}]
+    service._get_or_create_index = MagicMock(return_value=idx)
+
+    results = service.hybrid_search("Qui a réalisé Perfect Blue ?", "Anime", limit=5)
+
+    assert [r["title"] for r in results] == ["Perfect Blue", "Blue Lock"]
+    assert results[0]["media_type"] == "Movie"
+
+
+def test_a_title_of_the_current_catalog_wins_over_other_catalogs():
+    """« Monster » en mode Anime : l'anime d'Urasawa, pas le film de Kore-eda."""
+    service = _catalog_service(CATALOGS)
+    idx = MagicMock()
+    idx.search.return_value = [{"id": 2, "title": "Monster", "media_type": "Anime"}]
+    service._get_or_create_index = MagicMock(return_value=idx)
+
+    results = service.hybrid_search("Pourquoi Monster est un chef-d'œuvre ?", "Anime")
+
+    assert [r["title"] for r in results] == ["Monster"]
+
+
+def test_short_titles_are_not_cited_across_catalogs():
+    """« Dark » est un titre du catalogue Movie ; une question sur un thriller
+    sombre ne le cite pas."""
+    service = _catalog_service(CATALOGS)
+    idx = MagicMock()
+    idx.search.return_value = []
+    service._get_or_create_index = MagicMock(return_value=idx)
+
+    assert service.hybrid_search("un anime dark et psychologique", "Anime") == []
+
+
+def test_an_unreadable_catalog_does_not_break_the_search():
+    repo = MagicMock()
+    repo.load_catalog.side_effect = RuntimeError("fichier absent")
+    service = AdvancedRAGService(repo, MagicMock())
+    service._adjust_scores_cognitively = lambda docs, q, user_id=None: docs
+    idx = MagicMock()
+    idx.search.return_value = [{"id": 1, "title": "Death Note"}]
+    service._get_or_create_index = MagicMock(return_value=idx)
+
+    assert service.hybrid_search("Death Note", "Anime") == [
+        {"id": 1, "title": "Death Note"}
+    ]
+
+
+def test_the_medium_named_in_the_question_filters_other_catalogs():
+    """« les jeux Persona » : pas le film de Bergman."""
+    catalogs = {
+        "Anime": [],
+        "Movie": [{"id": 5, "title": "Persona", "description": "Bergman, 1966"}],
+        "Game": [{"id": 7, "title": "Persona", "description": "Atlus"}],
+    }
+    service = _catalog_service(catalogs)
+    assert [
+        (r["media_type"], r["id"])
+        for r in service._cited_elsewhere("Parle-moi des jeux Persona", "Anime")
+    ] == [("Game", 7)]
+
+
+def test_every_item_sharing_a_cited_title_is_kept():
+    """Movie contient deux « One Piece » : l'anime de 1999 et la série de 2023."""
+    catalogs = {
+        "Anime": [],
+        "Movie": [
+            {"id": 1, "title": "One Piece", "year": "2023"},
+            {"id": 2, "title": "One Piece", "year": "1999"},
+        ],
+    }
+    service = _catalog_service(catalogs)
+    hits = service._cited_elsewhere("Combien d'épisodes a One Piece ?", "Anime")
+    assert sorted(r["id"] for r in hits) == [1, 2]

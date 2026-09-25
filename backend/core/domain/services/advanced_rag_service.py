@@ -9,7 +9,7 @@ from core.ports.repository_port import RepositoryPort
 
 from .llm_service import LLMService
 from .prompt_manager import PromptManager
-from .rag.hybrid_index import HybridSearchIndex
+from .rag.hybrid_index import HybridSearchIndex, _normalize, _titles_of
 from .rag.rerank_cache import RerankingCache
 
 logger = logging.getLogger("animetix")
@@ -73,6 +73,7 @@ class AdvancedRAGService:
         self.cognitive_boosters_enabled = cognitive_boosters_enabled
 
         self._indices: Dict[str, HybridSearchIndex] = {}
+        self._title_maps: Dict[str, Dict[str, List[Dict]]] = {}
         self.rerank_cache = RerankingCache(cache_port=self.cache)
 
     def _get_cognitive_models(
@@ -245,9 +246,95 @@ class AdvancedRAGService:
         #     fusionné en RRF, DÉGRADAIT un top lexical impeccable.
         # CLIP reste l'outil de la recherche PAR IMAGE (jaquette -> jaquette), sa
         # vraie force ; il n'a rien à faire dans un RAG texte.
-        return self._adjust_scores_cognitively(
+        results = self._adjust_scores_cognitively(
             idx.search(query, limit=limit), query, user_id=user_id
         )[:limit]
+        # Un titre cité qui n'existe que dans un AUTRE catalogue passe devant.
+        # Vu en prod le 2026-09-25 : « Qui a réalisé Perfect Blue ? » en mode
+        # Anime rendait Blue Lock, Grand Blue, NO.6… — le film vit dans Movie,
+        # que la recherche ne regardait jamais ; le 27B répondait « le contexte
+        # ne mentionne pas Perfect Blue » et le visiteur payait quand même.
+        elsewhere = self._cited_elsewhere(query, media_type)
+        if not elsewhere:
+            return results
+        taken = {(e.get("media_type"), str(e.get("id"))) for e in elsewhere}
+        rest = [
+            r for r in results if (r.get("media_type"), str(r.get("id"))) not in taken
+        ]
+        return (elsewhere + rest)[:limit]
+
+    # Catalogues où chercher un titre cité hors du mode courant. Personnages et
+    # acteurs exclus : des dizaines de milliers de noms courts, trop de faux
+    # positifs dans une phrase ordinaire.
+    CROSS_TITLE_MEDIA = ("Anime", "Manga", "Movie", "Game")
+    # Hors du mode courant, un titre doit être assez distinctif pour être
+    # « cité » : les catalogues contiennent « Dark », « From », « Life », « 1 »…
+    CROSS_TITLE_MIN_CHARS = 5
+    CROSS_TITLE_MAX = 3
+    # Le support nommé dans la question restreint les catalogues visités :
+    # « les jeux Persona » ne doit pas remonter le film de Bergman.
+    MEDIUM_WORDS = {
+        "Movie": ("film", "films", "movie", "movies"),
+        "Game": ("jeu", "jeux", "game", "games", "jeu vidéo"),
+        "Manga": ("manga", "mangas"),
+        "Anime": ("anime", "animes"),
+    }
+
+    def _title_map(self, media_type: str) -> Dict[str, List[Dict]]:
+        """Titre normalisé → fiches, pour un catalogue (mis en cache). Une liste :
+        Movie contient deux « One Piece » (l'anime de 1999 et la série de 2023)."""
+        if media_type not in self._title_maps:
+            titles: Dict[str, List[Dict]] = {}
+            try:
+                catalog = self.repository.load_catalog(media_type)
+                items = catalog.get("db") if isinstance(catalog, dict) else None
+            except Exception as e:  # un catalogue absent ne casse pas la recherche
+                logger.warning(f"Catalogue {media_type} illisible : {e}")
+                items = None
+            for item in items if isinstance(items, list) else []:
+                if not isinstance(item, dict):
+                    continue
+                for t in _titles_of(item):
+                    titles.setdefault(t, []).append({**item, "media_type": media_type})
+            self._title_maps[media_type] = titles
+        return self._title_maps[media_type]
+
+    def _cited_elsewhere(self, query: str, media_type: str) -> List[Dict]:
+        """Fiches d'autres catalogues dont le titre est cité mot pour mot.
+
+        Rien si la question cite déjà un titre du catalogue courant : « Monster »
+        en mode Anime reste l'anime d'Urasawa, pas le film de Kore-eda.
+        """
+        padded = f" {_normalize(query)} "
+
+        def cited(title: str) -> bool:
+            return bool(title) and f" {title} " in padded
+
+        if any(cited(t) for t in self._title_map(media_type)):
+            return []
+        named = [
+            m for m, words in self.MEDIUM_WORDS.items() if any(cited(w) for w in words)
+        ]
+        hits: List[Tuple[int, Dict]] = []
+        seen = set()
+        for other in self.CROSS_TITLE_MEDIA:
+            if other == media_type or (named and other not in named):
+                continue
+            for title, items in self._title_map(other).items():
+                if (
+                    len(title) < self.CROSS_TITLE_MIN_CHARS
+                    or title.replace(" ", "").isdigit()
+                    or not cited(title)
+                ):
+                    continue
+                for item in items:
+                    key = (other, str(item.get("id")))
+                    if key not in seen:
+                        seen.add(key)
+                        hits.append((len(title.split()), item))
+        # Le titre le plus long d'abord : « Perfect Blue » avant un « Blue ».
+        hits.sort(key=lambda h: h[0], reverse=True)
+        return [item for _, item in hits[: self.CROSS_TITLE_MAX]]
 
     def _get_or_create_index(self, media_type: str) -> HybridSearchIndex:
         if media_type not in self._indices:
