@@ -17,6 +17,8 @@ _Chaque item ouvert ci-dessous a été relu contre le code et la prod ; ceux qui
 - Dette front : 27 couleurs hex hors tests, garde a11y (routes non couvertes), mode clair, reliquats de tokenisation (items 🟡).
 - Reliquats de la preuve locale des labos, pages propriétaire (DSPy, MLOps…) : mineurs.
 
+- ⚠️ **Deux appels simultanés au 27B coûtent ~2,5× plus cher que deux appels à la suite** (mesuré le 2026-09-25, GPU libre, 2 appels JSON courts : 14-23 s à la suite, 36-38 s simultanés). Le journal Ollama dit « forcing full prompt re-processing due to lack of cache data » : deux requêtes entrelacées perdent le cache de consigne. Donc : ne PAS paralléliser modération et routage (idée écartée), et savoir que deux visiteurs au même instant paieront ce prix. Piste si le trafic vient : régler `OLLAMA_NUM_PARALLEL` / le cache de consigne, à mesurer.
+
 **Attend des données, du trafic ou du GPU**
 - Chantier AdSense (autre session, réexamen possible dès le 1er octobre).
 - Index Video RAG : aucun écrivain en prod, le lab dit « bientôt ».
