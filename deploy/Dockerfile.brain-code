@@ -21,6 +21,10 @@ RUN mkdir -p /opt/tts     && COQUI_TOS_AGREED=1 /opt/venv/bin/python -c "from TT
 # Encodeur de phrases de `/v1/embeddings` (souvenirs des visiteurs), sur CPU,
 # 470 Mo, cuit sous HF_HOME=/opt/hf (hérité de baked-N) : sinon il se
 # téléchargerait dans le disque en mémoire du conteneur à chaque démarrage.
-RUN /opt/venv/bin/python -c "from sentence_transformers import SentenceTransformer; m = SentenceTransformer('sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2', device='cpu'); print('dim', m.get_sentence_embedding_dimension())"     && chown -R appuser:appuser /opt/hf/hub/models--sentence-transformers--paraphrase-multilingual-MiniLM-L12-v2
+# Le `find … -user root` rend à appuser TOUT ce que ce téléchargement (root) a
+# créé, `.locks/` compris : sans lui, SmolVLM ne pouvait plus prendre son verrou
+# dans le cache et chaque /vision/describe tombait en 500 (candidate code-12,
+# 2026-09-25 — « Permission denied: /opt/hf/hub/.locks/… »).
+RUN /opt/venv/bin/python -c "from sentence_transformers import SentenceTransformer; m = SentenceTransformer('sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2', device='cpu'); print('dim', m.get_sentence_embedding_dimension())"     && find /opt/hf -user root -exec chown -h appuser:appuser {} +     && ! find /opt/hf -user root | grep -q .
 COPY --chown=appuser:appuser backend/ /app/backend/
 USER appuser
