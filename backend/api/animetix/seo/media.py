@@ -354,7 +354,7 @@ def _build(media_type: str, external_id: str, lang: str):
         jsonld=_jsonld(item, title, description, canonical, lang),
         heading=title,
         sections=sections,
-        indexable=is_rich(item, lang, sections=sections),
+        indexable=is_rich(item, lang),
     )
 
 
@@ -374,19 +374,30 @@ def _own_synopsis(item, lang: str) -> str:
     return clean_synopsis(raw or "", limit=100_000)
 
 
-def is_rich(item, lang: str, sections=None) -> bool:
+def _rich_sections(item) -> int:
+    """Les sections qui comptent pour la richesse, lues sur l'objet SEUL.
+
+    Mesuré sur une candidate le 2026-09-25 : `sitemap-anime.xml` mettait 210 s
+    et ne rendait aucune fiche, parce que la richesse relançait la requête des
+    personnages (balayage JSON sans index sur 35 000 lignes) pour chacune des
+    600 fiches et dans chaque langue. Les personnages restent affichés et
+    pré-rendus ; ils ne comptent simplement pas ici. Fiche technique (toujours
+    là : le type), thèmes, voisins d'Animetix.
+    """
+    metadata = item.metadata or {}
+    return 1 + bool(metadata.get("tags")) + bool(metadata.get("neighbours"))
+
+
+def is_rich(item, lang: str) -> bool:
     """Synopsis d'au moins 60 mots dans la langue servie, et au moins trois
-    sections au-delà du synopsis (fiche technique, personnages, thèmes,
-    voisins). Un seul prédicat pour le `robots` et pour le sitemap."""
+    sections au-delà du synopsis. Aucune requête : c'est ce qui permet au
+    sitemap de l'évaluer sur des centaines de fiches. Un seul prédicat pour le
+    `robots` et pour le sitemap."""
     if item.media_type in PERSON_PATHS:
         return False
     if len(_own_synopsis(item, lang).split()) < MIN_SYNOPSIS_WORDS:
         return False
-    labels = SECTION_LABELS.get(lang, SECTION_LABELS["fr"])
-    if sections is None:
-        sections = _sections(item, lang)
-    extra = [s for s in sections if s.get("heading") != labels["synopsis"]]
-    return len(extra) >= MIN_EXTRA_SECTIONS
+    return _rich_sections(item) >= MIN_EXTRA_SECTIONS
 
 
 def _build_chapter(external_id: str, chapter: str, lang: str):

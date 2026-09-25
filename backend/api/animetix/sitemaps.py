@@ -253,9 +253,19 @@ class MediaSitemap(BaseSitemap):
         from .seo.media import is_rich
 
         limit = getattr(settings, "SITEMAP_MEDIA_LIMIT", 2000)
-        candidates = MediaItem.objects.filter(media_type=self.media_type).order_by(
-            "-popularity", "external_id"
-        )[:limit]
+        candidates = (
+            MediaItem.objects.filter(media_type=self.media_type)
+            .only(
+                "external_id",
+                "media_type",
+                "updated_at",
+                "synopsis_fr",
+                "synopsis_en",
+                "description",
+                "metadata",
+            )
+            .order_by("-popularity", "external_id")[:limit]
+        )
         # Le sitemap annonce les DEUX langues de chaque fiche : elle n'y entre
         # que riche dans les deux, sinon une des URL annoncées serait servie
         # en noindex (`is_rich`, le même prédicat que le `robots`).

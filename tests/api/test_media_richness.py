@@ -125,3 +125,35 @@ def test_every_media_url_the_sitemap_announces_is_served_index(client, settings)
     for path in urls:
         lang, rest = path[1:3], path[3:]
         assert resolve_media(rest, lang).robots == "index,follow", path
+
+
+@pytest.mark.django_db
+def test_richness_costs_no_query_so_the_sitemap_stays_fast(django_assert_num_queries):
+    """Mesuré sur la candidate le 2026-09-25 : `sitemap-anime.xml` a mis 210 s
+    et n'a rendu aucune fiche — `is_rich` relançait la requête des personnages
+    (un balayage JSON sans index sur 35 000 lignes, ~0,17 s) pour chacune des
+    600 fiches et dans chaque langue. La richesse se lit sur l'objet seul :
+    synopsis de la langue, fiche technique, thèmes, voisins."""
+    item = _work()
+    with django_assert_num_queries(0):
+        assert is_rich(item, "fr") and is_rich(item, "en")
+
+
+@pytest.mark.django_db
+def test_a_work_without_neighbours_is_not_rich():
+    item = _work(metadata={"genres": ["Mecha"], "tags": ["Coming of Age"]})
+    assert not is_rich(item, "fr")
+
+
+@pytest.mark.django_db
+def test_the_media_sitemap_query_count_does_not_grow_with_the_catalogue(
+    client, settings, django_assert_max_num_queries
+):
+    settings.MEDIA_PAGES_INDEXABLE = True
+    for i in range(30):
+        _work(str(100 + i), popularity=i)
+
+    with django_assert_max_num_queries(6):
+        body = client.get("/sitemap-anime.xml").content.decode()
+
+    assert body.count("<loc>https://animetix.xyz/fr/media/Anime/") == 30
