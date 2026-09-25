@@ -7,13 +7,12 @@
 _Chaque item ouvert ci-dessous a été relu contre le code et la prod ; ceux qui étaient réglés sont cochés avec la preuve (« Clos au tri du 2026-09-25 »). Cette liste est le point d'entrée : le détail vit dans les items._
 
 **Attend une décision ou une action de ta part**
-- Le job `translate_synopses` (chantier AdSense) occupe le L4 : chaque appel d'Expert Nexus attend ~45 s derrière lui (premier mot à ~150 s). Le laisser finir ou le décaler.
+- ~~Le job `translate_synopses` occupait le L4~~ : terminé le 2026-09-25 à 19:12. Remesuré GPU libre : premier mot d'Expert Nexus à **53 s** (contre 150-254 s pendant le job). À garder en tête : tout job batch sur le brain refait passer chaque appel du site à ~45 s.
 - Réinitialisation du mot de passe : la page est en prod, reste le réglage dans la console Firebase (item 🟠).
 - Monétisation par pub récompensée : bloquée tant qu'AdSense n'est pas validé (compte Google Ad Manager ensuite).
 
 **Travail que je peux mener**
-- Expert Nexus : fusionner routeur et modération en un seul appel au 27B (−1 appel avant chaque réponse ; à mesurer sur les verdicts).
-- Vision lente après éviction du 27B : 227 s sur la candidate code-13 contre 14 s mesurées le 20/09 — à remesurer, brain au repos.
+- Expert Nexus : fusionner routeur et modération en un seul appel au 27B (−1 appel avant chaque réponse ; à mesurer sur les verdicts). _Vision après éviction du 27B remesurée GPU libre le 2026-09-25 : 22 s au premier chargement, 6 s ensuite, 1,5 s à chaud — les 227 s de la candidate étaient la file derrière le job, pas un défaut._
 - Mode traduction manga : une vraie progression (aujourd'hui un appel synchrone) (item 🟡).
 - Dette front : 27 couleurs hex hors tests, garde a11y (routes non couvertes), mode clair, reliquats de tokenisation (items 🟡).
 - Reliquats de la preuve locale des labos, pages propriétaire (DSPy, MLOps…) : mineurs.
