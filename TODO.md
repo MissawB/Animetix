@@ -12,7 +12,7 @@ _Chaque item ouvert ci-dessous a été relu contre le code et la prod ; ceux qui
 - Monétisation par pub récompensée : bloquée tant qu'AdSense n'est pas validé (compte Google Ad Manager ensuite).
 
 **Travail que je peux mener**
-- Expert Nexus : fusionner routeur et modération en un seul appel au 27B (−1 appel avant chaque réponse ; à mesurer sur les verdicts). _Vision après éviction du 27B remesurée GPU libre le 2026-09-25 : 22 s au premier chargement, 6 s ensuite, 1,5 s à chaud — les 227 s de la candidate étaient la file derrière le job, pas un défaut._
+- Expert Nexus : fusionner routeur et modération en un seul appel au 27B (−1 appel avant chaque réponse ; à mesurer sur les verdicts). _Fait le 2026-09-25 (`06f23c88`, web `animetix-web-nothink`) : plus de réflexion cachée sur le chemin des questions simples — mesuré 49 s contre 70 s sur 4 questions, mêmes faits ; en prod la réponse passe de 17,5 s à 12 s. Le brain s'éteint après ~15 min sans appel : la première question qui le réveille paie ~90 s de démarrage._ _Vision après éviction du 27B remesurée GPU libre le 2026-09-25 : 22 s au premier chargement, 6 s ensuite, 1,5 s à chaud — les 227 s de la candidate étaient la file derrière le job, pas un défaut._
 - Mode traduction manga : une vraie progression (aujourd'hui un appel synchrone) (item 🟡).
 - Dette front : 27 couleurs hex hors tests, garde a11y (routes non couvertes), mode clair, reliquats de tokenisation (items 🟡).
 - Reliquats de la preuve locale des labos, pages propriétaire (DSPy, MLOps…) : mineurs.
