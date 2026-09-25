@@ -40,17 +40,19 @@ class TestClubsCRUD:
             user=premium_user, club=club, role="Officer"
         ).exists()
 
-    def test_create_club_free_denied(self, api_client, free_user):
+    def test_any_member_can_found_a_club(self, api_client, free_user):
+        """Premium n'existe plus sur le site : la création était refusée à tous."""
         api_client.force_authenticate(user=free_user)
-        url = reverse("api-clubs")
-        data = {
-            "name": "Free Club",
-            "description": "Trying to create a club as free user",
-            "theme": "Anime",
-        }
-        response = api_client.post(url, data, format="json")
-        assert response.status_code == status.HTTP_400_BAD_REQUEST
-        assert "Seuls les membres Premium" in str(response.data)
+        response = api_client.post(
+            reverse("api-clubs"),
+            {"name": "Free Club", "description": "d", "theme": "Anime"},
+            format="json",
+        )
+        assert response.status_code == status.HTTP_201_CREATED
+        club = DiscoveryClub.objects.get(name="Free Club")
+        assert ClubMembership.objects.filter(
+            user=free_user, club=club, role="Officer"
+        ).exists()
 
     def test_join_club_limit_free_user(self, api_client, free_user, premium_user):
         # Create 4 clubs

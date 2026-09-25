@@ -56,12 +56,10 @@ class ClubViewSet(viewsets.ModelViewSet):
         return super().get_permissions()
 
     def perform_create(self, serializer):
-        # Restriction Premium pour la création
-        if self.request.user.profile.tier != "premium":
-            from rest_framework.exceptions import ValidationError  # noqa: E402
-
-            raise ValidationError("Seuls les membres Premium peuvent fonder des clubs.")
-
+        # Tout membre connecté peut fonder un club. La restriction « Premium »
+        # a survécu à la suppression de l'offre : la page proposait la création
+        # à tous et le serveur la refusait à tous (prod sans aucun club, vu le
+        # 2026-09-25).
         club = serializer.save(creator=self.request.user)
         # Créateur devient automatiquement Officier
         ClubMembership.objects.create(user=self.request.user, club=club, role="Officer")

@@ -90,11 +90,12 @@ def test_club_list_only_public_and_member(auth_client, user, other_user):
     assert "SecretBob" not in names
 
 
-def test_club_create_requires_premium(auth_client):
+def test_club_create_open_to_every_member(auth_client):
+    # Premium n'existe plus sur le site (2026-09-25).
     resp = auth_client.post(
         reverse("api-clubs"), {"name": "FreeClub", "description": "x"}, format="json"
     )
-    assert resp.status_code == 400  # ValidationError -> premium only
+    assert resp.status_code == 201
 
 
 def test_club_create_premium_success_makes_officer(auth_client, user):
