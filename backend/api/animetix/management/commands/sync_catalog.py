@@ -109,14 +109,39 @@ def _clean_tag_list(values):
     return cleaned
 
 
+# Clés de `metadata` qu'Animetix calcule lui-même : le fichier source ne les
+# porte pas, la synchronisation les garde. Mesuré en prod le 2026-09-25 : la
+# synchro de minuit réécrivait `metadata` à l'identique de la source et
+# effaçait les voisins que `build_media_neighbours` avait posés la veille
+# (2 181 anime → 3), rendant pauvres chaque nuit les fiches enrichies.
+_DERIVED_METADATA_KEYS = ("neighbours",)
+
+
+def _source_metadata(metadata) -> dict:
+    """`metadata` sans les clés calculées par Animetix."""
+    if not isinstance(metadata, dict):
+        return {}
+    return {k: v for k, v in metadata.items() if k not in _DERIVED_METADATA_KEYS}
+
+
+def _derived_metadata(metadata) -> dict:
+    """Les seules clés calculées par Animetix, à recopier sur une réécriture."""
+    if not isinstance(metadata, dict):
+        return {}
+    return {k: metadata[k] for k in _DERIVED_METADATA_KEYS if k in metadata}
+
+
 def _fingerprint(fields: dict) -> str:
     """Cheap content hash of exactly the fields this command writes.
 
     Used to compare a freshly-parsed item against what is already stored
     without ever diffing field-by-field: if the hash matches, the row is
     byte-identical to what the DB already holds and the write is skipped.
+    Les clés calculées par Animetix sont hors empreinte : leur présence en
+    base ne doit pas faire réécrire une ligne que la source n'a pas changée.
     """
     payload = {k: fields.get(k) for k in _WRITE_FIELDS}
+    payload["metadata"] = _source_metadata(payload.get("metadata"))
     blob = json.dumps(payload, sort_keys=True, default=str)
     return hashlib.blake2b(blob.encode("utf-8"), digest_size=16).hexdigest()
 
@@ -328,6 +353,13 @@ class Command(BaseCommand):
                     if _fingerprint(fields) == _fingerprint(row):
                         skipped += 1
                         continue
+                    fields = {
+                        **fields,
+                        "metadata": {
+                            **(fields.get("metadata") or {}),
+                            **_derived_metadata(row.get("metadata")),
+                        },
+                    }
                     to_update.append(
                         MediaItem(
                             pk=row["id"],

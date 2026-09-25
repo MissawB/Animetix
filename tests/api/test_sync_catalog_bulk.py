@@ -155,3 +155,60 @@ def test_dry_run_does_not_touch_the_cache(tmp_path, monkeypatch):
     _run(dry_run=True)
 
     assert cache.get("catalog_Anime") == {"stale": True}
+
+
+# --- Les clés calculées par Animetix survivent à la synchronisation --------
+#
+# Mesuré en prod le 2026-09-25 : `build_media_neighbours` avait écrit les
+# voisins de 2 181 anime dans `metadata.neighbours` le 24 à 20:19 ; la
+# synchronisation de minuit a réécrit `metadata` à l'identique du fichier
+# source (« updated=2178 ») et les a effacés — 3 anime en gardaient encore,
+# les 3 que la synchro avait sautés. Les fiches enrichies (refus AdSense du
+# 2026-09-24) redevenaient pauvres chaque nuit.
+
+
+@pytest.mark.django_db
+def test_a_resync_keeps_the_neighbours_animetix_computed(tmp_path, monkeypatch):
+    data = [{"idMal": 1, "title": "Frieren", "popularity": 5000}]
+    _write_catalog(tmp_path, monkeypatch, "clean_root_animes.json", data)
+    _run()
+    item = MediaItem.objects.get(external_id="1")
+    near = [{"id": "2", "media_type": "Anime", "title": "Mushishi"}]
+    item.metadata = {**item.metadata, "neighbours": near}
+    item.save()
+
+    output = _run()
+
+    assert MediaItem.objects.get(external_id="1").metadata["neighbours"] == near
+    # Rien d'autre n'a changé à la source : la ligne est sautée, pas réécrite.
+    assert "skipped=1" in output
+
+
+@pytest.mark.django_db
+def test_a_real_source_change_is_written_and_the_neighbours_still_kept(
+    tmp_path, monkeypatch
+):
+    _write_catalog(
+        tmp_path,
+        monkeypatch,
+        "clean_root_animes.json",
+        [{"idMal": 1, "title": "Frieren", "popularity": 5000}],
+    )
+    _run()
+    item = MediaItem.objects.get(external_id="1")
+    near = [{"id": "2", "media_type": "Anime", "title": "Mushishi"}]
+    item.metadata = {**item.metadata, "neighbours": near}
+    item.save()
+
+    _write_catalog(
+        tmp_path,
+        monkeypatch,
+        "clean_root_animes.json",
+        [{"idMal": 1, "title": "Frieren", "popularity": 9000}],
+    )
+    output = _run()
+
+    fresh = MediaItem.objects.get(external_id="1")
+    assert "updated=1" in output
+    assert fresh.popularity == 9000
+    assert fresh.metadata["neighbours"] == near
