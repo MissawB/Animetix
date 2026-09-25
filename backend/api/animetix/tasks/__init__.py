@@ -99,7 +99,7 @@ def sync_media_item_task(media_type, item_id, data):
 
 
 @register_task("trigger_club_event")
-def trigger_club_event(club_id, event_id):
+def trigger_club_event(club_id, event_id, title=None):
     """
     Signals all members of a club via WebSocket that an event has started.
     """
@@ -119,7 +119,12 @@ def trigger_club_event(club_id, event_id):
         {
             "type": "event_start",
             "event_id": event_id,
-            "message": "L'événement du club commence maintenant !",
+            "title": title,
+            "message": (
+                f"L'événement « {title} » commence maintenant !"
+                if title
+                else "L'événement du club commence maintenant !"
+            ),
         },
     )
     logger.info(f"Triggered event {event_id} for club {club_id}")

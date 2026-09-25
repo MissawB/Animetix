@@ -119,15 +119,24 @@ class ClubViewSet(viewsets.ModelViewSet):
                 status=status.HTTP_403_FORBIDDEN,
             )
 
-        event_id = request.data.get("event_id")
+        # L'événement doit appartenir à CE club : sans ce contrôle, un
+        # officier d'un club pouvait annoncer l'événement d'un autre.
+        event = ClubEvent.objects.filter(
+            id=request.data.get("event_id"), club=club
+        ).first()
+        if event is None:
+            return Response(
+                {"error": "Événement introuvable dans ce club."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
         # Envoi DIRECT aux membres (un `group_send` WebSocket, quelques ms).
         # Il passait par une tâche Cloud Tasks : l'API est désactivée sur le
         # projet et la dépendance absente de l'image web, donc aucun membre
         # n'a jamais été prévenu en prod (mesuré le 2026-09-24).
         from animetix.tasks import trigger_club_event  # noqa: E402
 
-        trigger_club_event(club.id, event_id)
-        return Response({"status": "event triggered"})
+        trigger_club_event(club.id, event.id, title=event.title)
+        return Response({"status": "event triggered", "event_id": event.id})
 
 
 class ClubEventViewSet(viewsets.ModelViewSet):

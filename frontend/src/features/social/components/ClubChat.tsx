@@ -90,6 +90,19 @@ const ClubChat: React.FC<ClubChatProps> = ({ clubId, clubName }) => {
 
           // ClubConsumer broadcasts message containing:
           // { "text": "...", "username": "...", "type": "chat", "club_id": "..." }
+          // Un officier a lancé un événement : annonce système dans le fil.
+          if (data && data.type === 'event_start') {
+            const announce: Message = {
+              id: `${Date.now()}-${Math.random()}`,
+              sender: 'System',
+              content: data.message || '',
+              timestamp: new Date().toISOString(),
+            };
+            if (isMounted) {
+              setMessages((prev) => [...prev, announce]);
+            }
+            return;
+          }
           if (data && data.type === 'chat') {
             const messageSender = data.username === user?.username ? 'Me' : data.username;
             const newMsg: Message = {

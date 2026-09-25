@@ -58,6 +58,17 @@ export const socialService = {
     return apiClient(`/api/v1/club-events/${eventId}/join/`, { method: 'POST' });
   },
 
+  // Annonce en direct aux membres connectés au chat du club (officiers seulement).
+  triggerClubEvent: async (
+    clubId: number,
+    eventId: number,
+  ): Promise<{ status: string; event_id: number }> => {
+    return apiClient(`/api/v1/clubs/${clubId}/trigger_event/`, {
+      method: 'POST',
+      body: JSON.stringify({ event_id: eventId }),
+    });
+  },
+
   createClubEvent: async (data: Partial<ClubEvent>): Promise<ClubEvent> => {
     return apiClient('/api/v1/club-events/', {
       method: 'POST',

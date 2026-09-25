@@ -194,6 +194,9 @@ class DiscoveryClubSerializer(serializers.ModelSerializer):
     creator_name = serializers.ReadOnlyField(source="creator.username")
     members_count = serializers.SerializerMethodField()
     events = ClubEventSerializer(many=True, read_only=True)
+    # Le rôle du visiteur dans ce club (« Officer », « Member ») ou None :
+    # la page n'affiche le bouton de lancement d'événement qu'aux officiers.
+    my_role = serializers.SerializerMethodField()
 
     class Meta:
         model = DiscoveryClub
@@ -208,10 +211,19 @@ class DiscoveryClubSerializer(serializers.ModelSerializer):
             "image_url",
             "is_private",
             "events",
+            "my_role",
             "created_at",
             "updated_at",
         ]
         read_only_fields = ["creator"]
+
+    def get_my_role(self, obj) -> str | None:
+        request = self.context.get("request")
+        user = getattr(request, "user", None)
+        if not user or not user.is_authenticated:
+            return None
+        membership = ClubMembership.objects.filter(user=user, club=obj).first()
+        return membership.role if membership else None
 
     def get_members_count(self, obj) -> int:
         if hasattr(obj, "members_count_annotated"):

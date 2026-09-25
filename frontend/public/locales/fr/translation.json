@@ -3147,7 +3147,11 @@
       "vibe_detected": "Vibe détectée",
       "vibe_value": "Social / Débat",
       "voice_salon": "Salon Vocal de l'App",
-      "welcome_chat": "Bienvenue dans l'événement ! N'hésitez pas à poser vos questions ici."
+      "welcome_chat": "Bienvenue dans l'événement ! N'hésitez pas à poser vos questions ici.",
+      "start_event": "Lancer l'événement",
+      "starting": "Annonce en cours…",
+      "start_done": "Les membres connectés ont été prévenus.",
+      "start_error": "Impossible de lancer l'événement."
     },
     "collection": {
       "create_fusion": "CRÉER UNE FUSION",

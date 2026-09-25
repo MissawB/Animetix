@@ -29,6 +29,9 @@ const ClubEventPage: React.FC = () => {
     },
   ]);
   const [newMessage, setNewMessage] = useState('');
+  // Seuls les officiers du club peuvent annoncer le lancement de l'événement.
+  const [isOfficer, setIsOfficer] = useState(false);
+  const [isStarting, setIsStarting] = useState(false);
 
   const fetchEventData = useCallback(async () => {
     if (!eventId || !id) return;
@@ -40,6 +43,7 @@ const ClubEventPage: React.FC = () => {
 
       const clubData = await socialService.getClubDetails(Number(id));
       setClubName(clubData.name);
+      setIsOfficer(clubData.my_role === 'Officer');
     } catch (err) {
       console.error('Erreur de récupération :', err);
       useToastStore
@@ -86,6 +90,27 @@ const ClubEventPage: React.FC = () => {
 
     return () => clearInterval(timer);
   }, [event]);
+
+  const handleStartEvent = async () => {
+    if (!eventId || !id) return;
+    setIsStarting(true);
+    try {
+      await socialService.triggerClubEvent(Number(id), Number(eventId));
+      useToastStore
+        .getState()
+        .addToast(
+          t('social.club_event.start_done', 'Les membres connectés ont été prévenus.'),
+          'success',
+        );
+    } catch (err) {
+      console.error('Erreur de lancement :', err);
+      useToastStore
+        .getState()
+        .addToast(t('social.club_event.start_error', "Impossible de lancer l'événement."), 'error');
+    } finally {
+      setIsStarting(false);
+    }
+  };
 
   const handleToggleParticipation = async () => {
     if (!eventId) return;
@@ -266,6 +291,17 @@ const ClubEventPage: React.FC = () => {
                   )}
                 </Button>
               </div>
+            )}
+            {isOfficer && (
+              <Button
+                onClick={handleStartEvent}
+                disabled={isStarting}
+                className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-surface-text/15 !bg-surface-card py-3 font-manga font-black uppercase italic tracking-widest !text-surface-text transition-colors cursor-pointer hover:!bg-surface-text/5 disabled:opacity-60"
+              >
+                {isStarting
+                  ? t('social.club_event.starting', 'Annonce en cours…')
+                  : t('social.club_event.start_event', "Lancer l'événement")}
+              </Button>
             )}
           </div>
         </section>

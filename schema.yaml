@@ -845,6 +845,37 @@ paths:
               schema:
                 $ref: '#/components/schemas/DiscoveryClub'
           description: ''
+  /api/v1/clubs/{id}/trigger_event/:
+    post:
+      operationId: api_v1_clubs_trigger_event_create
+      description: API endpoint pour gérer les clubs de découverte.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DiscoveryClub'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DiscoveryClub'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DiscoveryClub'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DiscoveryClub'
+          description: ''
   /api/v1/cognition/archetype-nexus/:
     get:
       operationId: api_v1_cognition_archetype_nexus_retrieve
@@ -4859,6 +4890,10 @@ components:
           items:
             $ref: '#/components/schemas/ClubEvent'
           readOnly: true
+        my_role:
+          type: string
+          nullable: true
+          readOnly: true
         created_at:
           type: string
           format: date-time
@@ -4875,6 +4910,7 @@ components:
       - events
       - id
       - members_count
+      - my_role
       - name
       - updated_at
     DocumentAttribution:
@@ -5394,6 +5430,10 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ClubEvent'
+          readOnly: true
+        my_role:
+          type: string
+          nullable: true
           readOnly: true
         created_at:
           type: string

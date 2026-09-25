@@ -167,6 +167,9 @@ def _dispatch_club_action(action_map, user, club_id, data=None):
 def test_club_trigger_event_officer(user):
     club = DiscoveryClub.objects.create(name="TrigClub", description="d", creator=user)
     ClubMembership.objects.create(user=user, club=club, role="Officer")
+    event = ClubEvent.objects.create(
+        club=club, title="Quiz du vendredi", description="d", event_date=timezone.now()
+    )
     # Envoi DIRECT aux membres depuis le 2026-09-24 : la mise en file Cloud
     # Tasks n'a jamais tourné en prod, aucun membre n'était prévenu.
     layer = MagicMock()
@@ -176,14 +179,63 @@ def test_club_trigger_event_officer(user):
         patch("channels.layers.get_channel_layer", return_value=layer),
     ):
         resp = _dispatch_club_action(
-            {"post": "trigger_event"}, user, club.id, {"event_id": 5}
+            {"post": "trigger_event"}, user, club.id, {"event_id": event.id}
         )
     assert resp.status_code == 200
     assert resp.data["status"] == "event triggered"
     mock_task.assert_not_called()
     layer.group_send.assert_called_once()
     group, message = layer.group_send.call_args.args
-    assert group == f"club_{club.id}" and message["event_id"] == 5
+    assert group == f"club_{club.id}" and message["event_id"] == event.id
+    assert message["title"] == "Quiz du vendredi"
+    assert "Quiz du vendredi" in message["message"]
+
+
+def test_club_trigger_event_refuses_another_clubs_event(user, other_user):
+    """Un officier ne peut pas annoncer l'événement d'un autre club."""
+    mine = DiscoveryClub.objects.create(name="Mine", description="d", creator=user)
+    ClubMembership.objects.create(user=user, club=mine, role="Officer")
+    theirs = DiscoveryClub.objects.create(
+        name="Theirs", description="d", creator=other_user
+    )
+    foreign = ClubEvent.objects.create(
+        club=theirs, title="Pas le mien", description="d", event_date=timezone.now()
+    )
+    layer = MagicMock()
+    layer.group_send = AsyncMock()
+    with patch("channels.layers.get_channel_layer", return_value=layer):
+        resp = _dispatch_club_action(
+            {"post": "trigger_event"}, user, mine.id, {"event_id": foreign.id}
+        )
+    assert resp.status_code == 404
+    layer.group_send.assert_not_called()
+
+
+def test_the_trigger_event_route_exists(user):
+    """L'action n'avait aucune URL avant le 2026-09-25."""
+    club = DiscoveryClub.objects.create(name="Routed", description="d", creator=user)
+    assert reverse("api-club-trigger-event", kwargs={"pk": club.id}).endswith(
+        f"/clubs/{club.id}/trigger_event/"
+    )
+
+
+def test_the_club_tells_the_visitor_their_role(user, other_user):
+    from animetix.serializers.social import DiscoveryClubSerializer
+    from rest_framework.test import APIRequestFactory
+
+    club = DiscoveryClub.objects.create(name="Roles", description="d", creator=user)
+    ClubMembership.objects.create(user=user, club=club, role="Officer")
+    request = APIRequestFactory().get("/")
+    request.user = user
+    assert (
+        DiscoveryClubSerializer(club, context={"request": request}).data["my_role"]
+        == "Officer"
+    )
+    request.user = other_user
+    assert (
+        DiscoveryClubSerializer(club, context={"request": request}).data["my_role"]
+        is None
+    )
 
 
 def test_club_trigger_event_non_officer(user):

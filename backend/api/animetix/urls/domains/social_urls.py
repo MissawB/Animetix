@@ -31,6 +31,13 @@ urlpatterns = [
         name="api-club-leave",
     ),
     path(
+        # Même piège que `join` plus bas : l'action existait sans URL
+        # (branchée le 2026-09-25, avec le bouton des officiers).
+        "clubs/<int:pk>/trigger_event/",
+        api_views.ClubViewSet.as_view({"post": "trigger_event"}),
+        name="api-club-trigger-event",
+    ),
+    path(
         "club-events/",
         api_views.ClubEventViewSet.as_view({"get": "list", "post": "create"}),
         name="api-club-events",

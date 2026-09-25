@@ -145,4 +145,25 @@ describe('ClubChat Component', () => {
     );
     expect(input).toHaveValue('');
   });
+
+  it("shows an officer's event start as a system announcement", async () => {
+    render(<ClubChat clubId="1" clubName="Test Club" />);
+    await waitFor(() => {
+      expect(screen.getByText('Connected')).toBeInTheDocument();
+    });
+    const socketInstance = MockWebSocket.instances[0];
+    act(() => {
+      socketInstance.onmessage!({
+        data: JSON.stringify({
+          type: 'event_start',
+          event_id: 7,
+          title: 'Quiz du vendredi',
+          message: "L'événement « Quiz du vendredi » commence maintenant !",
+        }),
+      } as MessageEvent);
+    });
+    expect(
+      await screen.findByText("L'événement « Quiz du vendredi » commence maintenant !"),
+    ).toBeInTheDocument();
+  });
 });

@@ -687,6 +687,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/clubs/{id}/trigger_event/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description API endpoint pour gérer les clubs de découverte. */
+        post: operations["api_v1_clubs_trigger_event_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/cognition/archetype-nexus/": {
         parameters: {
             query?: never;
@@ -4747,6 +4764,7 @@ export interface components {
             image_url?: string | null;
             is_private?: boolean;
             readonly events: components["schemas"]["ClubEvent"][];
+            readonly my_role: string | null;
             /** Format: date-time */
             readonly created_at: string;
             /** Format: date-time */
@@ -5033,6 +5051,7 @@ export interface components {
             image_url?: string | null;
             is_private?: boolean;
             readonly events?: components["schemas"]["ClubEvent"][];
+            readonly my_role?: string | null;
             /** Format: date-time */
             readonly created_at?: string;
             /** Format: date-time */
@@ -6274,6 +6293,33 @@ export interface operations {
         };
     };
     api_v1_clubs_leave_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DiscoveryClub"];
+                "application/x-www-form-urlencoded": components["schemas"]["DiscoveryClub"];
+                "multipart/form-data": components["schemas"]["DiscoveryClub"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiscoveryClub"];
+                };
+            };
+        };
+    };
+    api_v1_clubs_trigger_event_create: {
         parameters: {
             query?: never;
             header?: never;

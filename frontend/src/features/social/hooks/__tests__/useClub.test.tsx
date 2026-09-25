@@ -25,9 +25,10 @@ const mockClub = (id: number): DiscoveryClub =>
     members_count: 3,
     is_private: false,
     events: [],
+    my_role: null,
     created_at: '',
     updated_at: '',
-  } as DiscoveryClub);
+  }) as DiscoveryClub;
 
 const mockEvent = (id: number): ClubEvent => ({
   id,

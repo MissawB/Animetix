@@ -3147,7 +3147,11 @@
       "vibe_detected": "Vibe Detected",
       "vibe_value": "Social / Debate",
       "voice_salon": "App Voice Room",
-      "welcome_chat": "Welcome to the event! Feel free to ask your questions here."
+      "welcome_chat": "Welcome to the event! Feel free to ask your questions here.",
+      "start_event": "Start the event",
+      "starting": "Announcing…",
+      "start_done": "Connected members have been notified.",
+      "start_error": "Could not start the event."
     },
     "collection": {
       "create_fusion": "CREATE FUSION",
