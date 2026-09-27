@@ -112,7 +112,11 @@ class TestTranscribe:
         model.generate.assert_called_once()
         proc.batch_decode.assert_called_once_with("tokens", skip_special_tokens=True)
 
-        assert np.allclose(proc.call_args.args[0], np.array([0.5], dtype=np.float32))
+        # Par mot-clé : en positionnel, `samples` tombait dans `images` du
+        # processeur Kyutai et était ignoré (voir `_transcribe`).
+        assert np.allclose(
+            proc.call_args.kwargs["audio"], np.array([0.5], dtype=np.float32)
+        )
         assert proc.call_args.kwargs["sampling_rate"] == 24000
         assert proc.call_args.kwargs["return_tensors"] == "pt"
 

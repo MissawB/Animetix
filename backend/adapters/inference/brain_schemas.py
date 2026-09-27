@@ -25,6 +25,9 @@ from pydantic import BaseModel
 
 class GenerateRequest(BaseModel):
     prompt: str
+    # `False` = pas de réflexion cachée (classification : modération, routage).
+    # `None` = comportement du modèle servi. Voir `UnifiedInferenceAdapter`.
+    think: Optional[bool] = None
     system_prompt: str = "Tu es un expert en Anime, Manga et culture Otaku."
     thinking_budget: int = 0
     thinking_mode: bool = False

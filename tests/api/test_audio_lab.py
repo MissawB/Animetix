@@ -10,6 +10,7 @@ from animetix.api.labs import (
 from animetix.containers import get_container
 from animetix.models import Profile, WalletTransaction
 from core.domain.exceptions import InferenceError
+from core.domain.services.berrix_economy import FEATURE_BX_COSTS
 from django.contrib.auth.models import User
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import RequestFactory
@@ -190,7 +191,12 @@ def test_a_successful_soundscape_is_charged_once(
 
     assert res.status_code == 200
     assert res.json()["audio_url"] == "http://storage.com/ambient.wav"
-    assert Profile.objects.get(user=user).wallet_balance == 450
+    # Le prix vient de la grille mesurée (60 Bx depuis le 2026-09-24), pas d'un
+    # chiffre recopié qui rougit à chaque révision de la grille.
+    assert (
+        Profile.objects.get(user=user).wallet_balance
+        == 500 - FEATURE_BX_COSTS["soundscape"]
+    )
     assert WalletTransaction.objects.filter(user=user).count() == 1
 
 
@@ -241,7 +247,10 @@ def test_a_successful_s2s_is_charged_once(rich_client, mock_s2s_engine, dummy_au
     )
 
     assert res.status_code == 200
-    assert Profile.objects.get(user=user).wallet_balance == 490
+    assert (
+        Profile.objects.get(user=user).wallet_balance
+        == 500 - FEATURE_BX_COSTS["speech_to_speech"]
+    )
     assert WalletTransaction.objects.filter(user=user).count() == 1
 
 

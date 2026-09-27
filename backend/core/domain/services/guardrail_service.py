@@ -972,7 +972,11 @@ class GuardrailService:
         rend alors de la prose une fois sur N. Les adaptateurs acceptent tous
         `**kwargs`, donc ceux qui ne connaissent pas le mode l'ignorent.
         """
-        inference_res = engine.generate(prompt, system_prompt=system, json_mode=True)
+        # `think=False` : une classification n'a pas besoin de la réflexion
+        # cachée du 27B (~6 s par appel, mesuré le 2026-09-27).
+        inference_res = engine.generate(
+            prompt, system_prompt=system, json_mode=True, think=False
+        )
         response = inference_res.text or ""
 
         if "```json" in response:

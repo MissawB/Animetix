@@ -6,6 +6,7 @@ import pytest
 from adapters.inference.fallback_adapter import FallbackInferenceAdapter
 from animetix.containers import get_container
 from animetix.models import Profile, WalletTransaction
+from core.domain.services.berrix_economy import FEATURE_BX_COSTS
 from core.domain.services.creative.manga_flow import MangaFlowService
 from django.contrib.auth.models import User
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -98,7 +99,10 @@ def test_a_successful_translation_is_charged_once(rich_client, mock_flow):
     assert res.json()["status"] == "success"
     # Base64 NU (sans préfixe data URL) : c'est ce que le frontend attend.
     assert res.json()["image"] == "dHJhbnNsYXRlZA=="
-    assert Profile.objects.get(user=user).wallet_balance == 480
+    assert (
+        Profile.objects.get(user=user).wallet_balance
+        == 500 - FEATURE_BX_COSTS["manga_translate"]
+    )
     assert WalletTransaction.objects.filter(user=user).count() == 1
 
 

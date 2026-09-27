@@ -183,6 +183,14 @@ class TextInferencePort(BaseInferencePort):
 
     def moderate_content(self, text: str, categories: List[str]) -> Dict[str, Any]:
         """Analyse le texte pour détecter du contenu inapproprié ou des spoilers (Guardrail)."""
+        return self._moderate_content_impl(text, categories)
+
+    def _moderate_content_impl(
+        self, text: str, categories: List[str], **gen_kwargs: Any
+    ) -> Dict[str, Any]:
+        """Corps de `moderate_content`. `gen_kwargs` (ex. `think=False`) passent
+        à `generate_structured` pour les adaptateurs qui les acceptent ; la
+        signature publique ne change pas, ses surcharges restent compatibles."""
         categories_str = ", ".join(categories)
         prompt = (
             f"Analyse le texte suivant pour détecter s'il contient du contenu inapproprié "
@@ -196,6 +204,7 @@ class TextInferencePort(BaseInferencePort):
                 prompt=prompt,
                 response_model=dict,
                 system_prompt="Tu es un agent de modération sémantique expert pour une plateforme Anime/Manga.",
+                **gen_kwargs,
             )
             is_safe = res.get("is_safe", True)
             detected = res.get("detected_categories", [])

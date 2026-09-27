@@ -53,6 +53,7 @@ class LLMService:
         thinking_mode: bool = False,
         user_id: Optional[int] = None,
         tier: str = "free",
+        think: Optional[bool] = None,
     ) -> str:
         # --- QUOTA CHECK ---
         # Explicit user_id/tier args take priority; otherwise resolve the ambient
@@ -88,6 +89,9 @@ class LLMService:
                 thinking_budget=thinking_budget,
                 thinking_mode=thinking_mode,
                 include_logprobs=True,
+                # `False` coupe la réflexion cachée du modèle servi ; `None`
+                # n'envoie rien (le moteur garde son comportement).
+                **({"think": think} if think is not None else {}),
             )
             latency = time.time() - start_time
 
@@ -210,14 +214,19 @@ class LLMService:
         schema: Type[BaseModel],
         system_prompt: str = "",
         use_slm: bool = False,
+        think: Optional[bool] = None,
     ) -> Any:
         """Génère une réponse structurée (JSON) avec une tentative de correction automatique en cas d'échec."""
-        res = self.generate(prompt, system_prompt=system_prompt, use_slm=use_slm)
+        res = self.generate(
+            prompt, system_prompt=system_prompt, use_slm=use_slm, think=think
+        )
         try:
             return self._parse_json(res, schema)
         except ParsingError as e:
             logger.warning(f"Initial JSON parsing failed, attempting retry: {e}")
-            return self._retry_json(prompt, res, str(e), schema, system_prompt, use_slm)
+            return self._retry_json(
+                prompt, res, str(e), schema, system_prompt, use_slm, think=think
+            )
 
     def _parse_json(self, text: str, schema: Type[BaseModel]) -> Any:
         from core.utils.json_utils import extract_and_validate_json
@@ -235,6 +244,7 @@ class LLMService:
         schema: Type[BaseModel],
         system_prompt: str,
         use_slm: bool,
+        think: Optional[bool] = None,
     ) -> Any:
         """Tente de corriger un JSON malformé en demandant explicitement une correction à l'IA."""
         fix_prompt = (
@@ -249,6 +259,7 @@ class LLMService:
             fix_prompt,
             system_prompt="Tu es un expert en correction de JSON. Retourne uniquement du JSON valide.",
             use_slm=use_slm,
+            think=think,
         )
         try:
             return self._parse_json(res, schema)

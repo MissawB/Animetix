@@ -322,6 +322,12 @@ class UnifiedInferenceAdapter(
         # Un seul bail pour toutes les tentatives : le relâcher entre deux
         # essais laisserait un autre modèle s'intercaler et évincer le LLM.
         with self.gpu_budget.lease("llm"):
+            if kwargs.get("think") is False:
+                native = self._generate_without_thinking(
+                    prompt, system_prompt, json_mode=json_mode
+                )
+                if native is not None:
+                    return native
             for attempt in range(self.max_retries):
                 try:
                     url = f"{self.api_base}/chat/completions"
@@ -418,6 +424,78 @@ class UnifiedInferenceAdapter(
         raise InferenceError(
             f"Le service d'inférence ({self.model_name}) est indisponible. Dernier essai: {last_error}"
         )
+
+    def _generate_without_thinking(
+        self, prompt: str, system_prompt: str, json_mode: bool = False
+    ) -> Optional[InferenceResponse]:
+        """Une génération SANS réflexion cachée, par l'API native d'Ollama.
+
+        Le 27B servi réfléchit par défaut, et rien ne l'affiche : mesuré le
+        2026-09-27 dans les journaux de llama-server, un appel JSON de
+        modération faisait DEUX tâches — ~110 jetons de réflexion libre (≈ 6 s)
+        puis ~45 jetons de JSON contraint (≈ 2,5 s). `thinking_mode=False`,
+        que `LLMService` passe par défaut, n'a jamais rien désactivé : seul le
+        cas « réflexion demandée » envoyait quelque chose. L'endpoint
+        compatible OpenAI n'a pas d'équivalent documenté de `think` ; l'API
+        native `/api/chat` l'a.
+
+        Rend `None` si ce chemin échoue (serveur non-Ollama, 404, schéma de
+        réponse inattendu) : l'appelant retombe sur le chemin compatible
+        OpenAI, avec réflexion — plus lent, jamais absent.
+        """
+        native_url = f"{self.api_base.replace('/v1', '')}/api/chat"
+        payload: Dict[str, Any] = {
+            "model": self.model_name,
+            "messages": [
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": prompt},
+            ],
+            "stream": False,
+            "think": False,
+            "options": {"temperature": 0.2 if json_mode else 0.7},
+            "keep_alive": os.getenv("OLLAMA_KEEP_ALIVE", "1h"),
+        }
+        if json_mode:
+            payload["format"] = "json"
+        try:
+            res = safe_http_request(
+                "POST",
+                native_url,
+                json=payload,
+                headers=self._get_headers(),
+                timeout=self.timeout,
+                allow_internal=True,
+            )
+            res.raise_for_status()
+            data = res.json()
+            content = (data.get("message") or {}).get("content")
+            if not isinstance(content, str):
+                raise ValueError(f"réponse native sans contenu : {str(data)[:200]}")
+        except httpx.TimeoutException:
+            # Même règle que le chemin principal : Ollama sert une requête à la
+            # fois, retenter derrière la génération abandonnée ferait la queue.
+            raise
+        except Exception as e:  # noqa: BLE001 - repli sur le chemin OpenAI
+            logger.warning(f"Génération sans réflexion indisponible ({e}) : repli.")
+            return None
+        usage = {
+            "prompt_tokens": data.get("prompt_eval_count", 0),
+            "completion_tokens": data.get("eval_count", 0),
+            "total_tokens": data.get("prompt_eval_count", 0)
+            + data.get("eval_count", 0),
+        }
+        self._log_usage(
+            engine=f"unified:{self.model_name}",
+            input_tokens=usage["prompt_tokens"],
+            output_tokens=usage["completion_tokens"],
+        )
+        self._last_completion = content
+        self._last_logprobs = []
+        return InferenceResponse(text=content, metadata=InferenceMetadata(usage=usage))
+
+    def moderate_content(self, text: str, categories: List[str]) -> Dict[str, Any]:
+        """La modération est une classification : pas de réflexion cachée."""
+        return self._moderate_content_impl(text, categories, think=False)
 
     @staticmethod
     def _parse_logprobs(choice: Dict[str, Any]) -> Optional[List[TokenLogProb]]:
@@ -533,6 +611,7 @@ class UnifiedInferenceAdapter(
                     ],
                     "format": schema,
                     "stream": False,
+                    **({"think": False} if kwargs.get("think") is False else {}),
                     "options": {"temperature": 0.2},
                     "keep_alive": os.getenv("OLLAMA_KEEP_ALIVE", "1h"),
                 }

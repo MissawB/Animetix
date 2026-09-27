@@ -105,3 +105,26 @@ def test_text_embedding_failure_is_a_500_not_an_empty_vector(monkeypatch):
     monkeypatch.setattr(brain_service, "_embed_text", broken)
     res = _client().post("/v1/embeddings", json={"text": "x"}, headers=KEY)
     assert res.status_code == 500
+
+
+def test_generate_forwards_think_false(monkeypatch):
+    """`think` doit être déclaré dans GenerateRequest : Pydantic jette en
+    silence un champ inconnu, et la modération garderait sa réflexion."""
+    seen = {}
+
+    class _Res:
+        text = "ok"
+        metadata = None
+
+    def fake_generate(*args, **kwargs):
+        seen.update(kwargs)
+        return _Res()
+
+    monkeypatch.setattr(brain_engine, "generate", fake_generate)
+    res = _client().post(
+        "/generate",
+        json={"prompt": "x", "json_mode": True, "think": False},
+        headers=KEY,
+    )
+    assert res.status_code == 200
+    assert seen["think"] is False

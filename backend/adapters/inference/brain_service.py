@@ -354,6 +354,7 @@ def generate(req: GenerateRequest):
         thinking_mode=req.thinking_mode,
         include_logprobs=req.include_logprobs,
         json_mode=req.json_mode,
+        think=req.think,
     )
     return {
         "text": res.text,

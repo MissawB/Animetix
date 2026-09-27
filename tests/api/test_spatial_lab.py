@@ -9,6 +9,7 @@ from animetix.api.labs import (
 from animetix.containers import get_container
 from animetix.models import Profile, WalletTransaction
 from core.domain.exceptions import InferenceError
+from core.domain.services.berrix_economy import FEATURE_BX_COSTS
 from django.contrib.auth.models import User
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import RequestFactory
@@ -209,7 +210,10 @@ def test_a_successful_3d_reconstruction_is_charged_once(
     )
 
     assert res.status_code == 200
-    assert Profile.objects.get(user=user).wallet_balance == 850
+    assert (
+        Profile.objects.get(user=user).wallet_balance
+        == 1000 - FEATURE_BX_COSTS["image_to_3d"]
+    )
     assert WalletTransaction.objects.filter(user=user).count() == 1
 
 

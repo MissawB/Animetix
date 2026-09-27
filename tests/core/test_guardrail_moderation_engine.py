@@ -350,3 +350,13 @@ def test_every_verdict_carries_both_reason_and_reasoning():
     assert verdict["is_safe"] is True
     assert verdict.get("reason", "") == verdict.get("reasoning", "")
     assert "reason" in verdict and "reasoning" in verdict
+
+
+def test_moderation_asks_for_no_hidden_reasoning():
+    """Une classification : la réflexion cachée du 27B coûtait ~6 s par appel
+    (journaux llama-server, 2026-09-27) sans changer le verdict."""
+    moderator = _engine(SAFE)
+    GuardrailService(
+        inference_engine=_engine(SAFE), moderation_engine=moderator
+    )._llm_moderate("texte", ["SPOILER"])
+    assert moderator.generate.call_args.kwargs["think"] is False

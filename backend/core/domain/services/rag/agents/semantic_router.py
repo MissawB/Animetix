@@ -42,6 +42,8 @@ class SemanticRouter:
                 schema=RoutingDecision,
                 system_prompt=system_prompt,
                 use_slm=True,  # Utilise le SLM ultra-léger pour réduire le temps d'inférence
+                # Une étiquette SIMPLE/COMPLEX : pas de réflexion cachée.
+                think=False,
             )
             logger.info(
                 f"🚦 Semantic Router: Decision={decision.decision} for query='{query}' (Rationale: {decision.rationale})"
