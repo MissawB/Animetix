@@ -154,7 +154,7 @@ la chronologie le prouve :
   (voir [[infra-gcp-deploiement]]). `git merge-base --is-ancestor 4d0936cf 1b0845bc` sort en **1** :
   la cuisson du modérateur n'est **pas** un ancêtre du code déployé. L'inverse sort en 0 — elle est
   arrivée sept heures **après**.
-- Et le job CI `deploy-brain-to-prod` ([`ci.yml:500-508`](../../.github/workflows/ci.yml)) n'a
+- Et le job CI `deploy-brain-to-prod` (retiré de `ci.yml` le 2026-10-02) n'a
   **jamais** abouti. Vérifié sur la **totalité** des 47 déclenchements manuels de `ci.yml`
   (`gh run list --workflow=ci.yml --event=workflow_dispatch --limit 100`, puis `gh run view <id>
   --json jobs` sur chacun) : 35 sont antérieurs à la création du job et ne le contiennent pas ;

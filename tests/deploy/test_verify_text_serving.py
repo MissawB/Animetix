@@ -298,12 +298,13 @@ def test_the_deploy_script_still_runs_when_launched_by_path():
         _sys.modules.update(saved_modules)
 
 
-# --- Le chemin de deploiement REEL est la CI, pas le script -----------------
+# --- La CI ne deploie plus le brain -------------------------------------------
 #
-# `.github/workflows/ci.yml` (job `deploy-brain-to-prod`) n'appelle PAS
-# `deploy_brain.py` : il lance `gcloud builds submit` puis `gcloud run deploy`
-# directement. C'est par la que l'image servie du 2026-08-24 est arrivee. Un
-# garde branche uniquement dans le script serait donc du theatre.
+# Jusqu'au 2026-10-02, `.github/workflows/ci.yml` avait un job
+# `deploy-brain-to-prod` qui construisait `deploy/Dockerfile.brain` (sans
+# SERVES_TEXT) et lancait `gcloud run deploy` sans passer par `deploy_brain.py`.
+# Le garde l'arretait a chaque fois : le job a ete retire. Le brain se
+# construit a la main (cloudbuild.brain-code.yaml / brain-baked.yaml).
 
 
 def _runner(brain_url, web_llm_url):
@@ -348,10 +349,12 @@ def test_the_guard_exits_zero_when_text_is_served_elsewhere():
     assert main(run=_runner(BRAIN, LLM)) == 0
 
 
-def test_the_ci_brain_job_runs_the_guard_before_building():
-    """Sans cette assertion, le garde protege le script local et laisse passer
-    le seul chemin qui deploie reellement le brain."""
+def test_no_ci_job_deploys_the_brain_behind_the_guard_s_back():
+    """Un job CI qui redeploie `animetix-brain` contournerait le garde (il ne
+    passe pas par `deploy_brain.py`) : c'est ce qu'etait `deploy-brain-to-prod`.
+    S'il revient, il doit d'abord appeler verify_text_serving."""
     import pathlib
+    import re
 
     import yaml
 
@@ -360,35 +363,19 @@ def test_the_ci_brain_job_runs_the_guard_before_building():
         (root / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
     )
 
-    # On lit les ETAPES, pas le texte brut : un simple commentaire mentionnant
-    # « builds submit » suffirait a fausser une comparaison de positions -- ce
-    # qui est arrive en ecrivant ce test.
-    steps = workflow["jobs"]["deploy-brain-to-prod"]["steps"]
-    commands = [step.get("run") or "" for step in steps]
-
-    guard_at = next(
-        (i for i, cmd in enumerate(commands) if "verify_text_serving" in cmd), None
+    # On lit les ETAPES, pas le texte brut : un commentaire mentionnant le
+    # brain ne doit pas compter. Et le SERVICE deploye, pas toute la commande :
+    # le deploiement du web passe `LLM_API_URL=https://animetix-brain-...`.
+    brain_deploy = re.compile(
+        r'run\s+deploy\s+"?(\$BRAIN_SERVICE|\$\{BRAIN_SERVICE\}|animetix-brain)\b'
     )
-    build_at = next(
-        (i for i, cmd in enumerate(commands) if "builds submit" in cmd), None
-    )
-
-    assert (
-        guard_at is not None
-    ), "le job brain de la CI n'appelle pas verify_text_serving"
-    assert build_at is not None, "le job brain de la CI ne construit plus l'image ?"
-    assert guard_at < build_at, (
-        "le garde doit passer AVANT `gcloud builds submit` : sinon on paie la "
-        "construction pour apprendre qu'elle casse la prod"
-    )
-
-
-# --- Les 9 jobs comptent autant que le web ---------------------------------
-#
-# Le mode de panne de ce depot, deja paye le 2026-09-06 : on met le SERVICE WEB
-# a jour et on oublie les jobs, qui tournent sur `web:latest` avec leur propre
-# configuration. Un garde qui ne lit que le web dirait « sain » alors que les 9
-# jobs pointent encore leur texte sur le brain.
+    for name, job in workflow["jobs"].items():
+        commands = [step.get("run") or "" for step in job.get("steps", [])]
+        deploys_brain = any(brain_deploy.search(cmd) for cmd in commands)
+        if deploys_brain:
+            assert any(
+                "verify_text_serving" in cmd for cmd in commands
+            ), f"le job CI `{name}` redeploie le brain sans verify_text_serving"
 
 
 def _runner_with_jobs(brain_url, web_llm_url, job_llm_urls):

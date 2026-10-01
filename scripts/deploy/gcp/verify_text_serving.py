@@ -107,10 +107,10 @@ def find_text_serving_breakages(*, brain_url, workload_llm_urls):
 
 # --- Lecture de la prod et point d'entree -----------------------------------
 #
-# Expose en ligne de commande parce que le chemin qui deploie REELLEMENT le
-# brain est `.github/workflows/ci.yml` (job `deploy-brain-to-prod`), lequel
-# lance `gcloud` directement sans passer par `deploy_brain.py`. Un garde
-# branche seulement dans le script serait du theatre.
+# Expose en ligne de commande parce qu'un chemin qui lance `gcloud` sans
+# passer par `deploy_brain.py` doit pouvoir l'appeler : c'etait le job CI
+# `deploy-brain-to-prod`, que ce garde arretait a chaque fois (l'image qu'il
+# construisait n'a pas SERVES_TEXT) et qui a ete retire le 2026-10-02.
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 

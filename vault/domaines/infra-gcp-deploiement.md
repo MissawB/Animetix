@@ -78,8 +78,10 @@ garde :
 
 - `deploy-to-prod` : `github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
   && inputs.deploy_to_prod && success()` ([`ci.yml:389`](../../.github/workflows/ci.yml)) ;
-- `deploy-brain-to-prod` : idem avec `inputs.deploy_brain`
-  ([`ci.yml:508`](../../.github/workflows/ci.yml)).
+- `deploy-brain-to-prod` : **retiré le 2026-10-02**. Il construisait
+  `deploy/Dockerfile.brain`, sans `SERVES_TEXT`, et `verify_text_serving.py`
+  l'arrêtait donc à chaque déclenchement ; le brain se construit à la main
+  (`cloudbuild.brain-code.yaml` / `cloudbuild.brain-baked.yaml`).
 
 Sur un `push` ou une pull request vers `main`, `github.event_name` ne vaut jamais
 `workflow_dispatch` : seules les vérifications tournent. Une CI verte sur `main` ne dit **rien** de
@@ -95,7 +97,7 @@ Elle est documentée dans [DEPLOY_LFS_TO_GCS.md](../../docs/DEPLOY_LFS_TO_GCS.md
 ensuite : Cloud Build avec `_BUILD_TARGET=web` et l'image taguée par le SHA du commit
 ([`ci.yml:431-436`](../../.github/workflows/ci.yml)) → `gcloud run deploy --no-traffic --tag
 candidate` → test de fumée sur `/healthz/` (30 tentatives espacées de 10 s) → `update-traffic
---to-latest`. Le brain a son propre bouton (`-f deploy_brain=true`) et son propre job.
+--to-latest`. Le brain n'a plus de bouton dans la CI (retiré le 2026-10-02).
 
 **Chemin manuel, tant que GitHub Actions est bloqué par la facturation (depuis le 2026-09-09).**
 Prouvé le 2026-09-13 et utilisé depuis : `gcloud builds submit --config cloudbuild.yaml
@@ -127,9 +129,9 @@ instable : c'est une panne datée et résolue, pas un aléa.
 Donc « pousser ne déploie rien » est vrai pour GCP et **faux** en général.
 
 **Les jobs planifiés ne sont pas déployés par la CI.** Aucun fichier de `.github/` ne mentionne
-`deploy_jobs.py` (`grep -rn "deploy_jobs" .github/` : aucun résultat ; `deploy_brain` y apparaît
-trois fois — `ci.yml:17`, `:503`, `:508` — mais toutes désignent la même case à cocher du
-workflow, jamais le script). Les jobs Cloud Run et leurs
+`deploy_jobs.py` (`grep -rn "deploy_jobs" .github/` : aucun résultat ; `deploy_brain` y apparaissait
+trois fois — `ci.yml:17`, `:503`, `:508` — toutes pour la même case à cocher du workflow,
+retirée le 2026-10-02, jamais le script). Les jobs Cloud Run et leurs
 déclencheurs Cloud Scheduler viennent d'une exécution manuelle de
 [`scripts/deploy/gcp/deploy_jobs.py`](../../scripts/deploy/gcp/deploy_jobs.py), qui lit
 [`deploy/deployments.yaml`](../../deploy/deployments.yaml).
