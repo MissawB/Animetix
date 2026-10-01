@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { CONFIG } from './fixtures/a11yApi';
+import { waitForLoadersToSettle } from './fixtures/settle';
 
 /**
  * Les écrans d'administration, audités DERRIÈRE `RequireStaff`.
@@ -80,6 +81,7 @@ test.describe("Audit d'Accessibilité (a11y) — écrans staff @e2e @a11y-admin"
         );
         await page.goto(route);
         await page.waitForLoadState('networkidle');
+        await waitForLoadersToSettle(page);
         // `AnimatedPage` fond la page de 0 à 1 : axe pris pendant le fondu
         // lisait tout le texte à demi-opacité (vu une fois sur cinq passages,
         // gold-dataset le matin). On attend la fin des animations finies ; les

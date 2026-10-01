@@ -137,7 +137,9 @@ const HealthPage: React.FC = () => {
                     [{new Date().toLocaleTimeString()}] guardrail: violation_detected
                     user_id=anonymous action=block
                   </p>
-                  <p className="animate-pulse">_</p>
+                  <p className="animate-pulse" aria-hidden="true">
+                    _
+                  </p>
                 </div>
               </Card>
             </div>

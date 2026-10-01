@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { CONFIG, EXPLORE, LEADERBOARD, WORLD_BOSS } from './fixtures/a11yApi';
+import { waitForLoadersToSettle } from './fixtures/settle';
 
 test.describe("Audit d'Accessibilité (a11y) @e2e", () => {
   // Liste des pages critiques à auditer
@@ -222,6 +223,7 @@ test.describe("Audit d'Accessibilité (a11y) @e2e", () => {
 
         // Attendre que la page soit complètement chargée (requêtes réseau terminées)
         await page.waitForLoadState('networkidle');
+        await waitForLoadersToSettle(page);
 
         // Lancer l'analyse axe-core. On exclut les éléments `aria-hidden="true"` :
         // ce sont des décors purs (sceaux kanji en filigrane à ~5% d'opacité,

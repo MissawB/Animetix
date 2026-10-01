@@ -32,6 +32,7 @@ const GraphDebuggerPage: React.FC = () => {
   const {
     data: audit,
     isLoading,
+    isError,
     refetch,
   } = useQuery<GraphAudit>({
     queryKey: ['graph-audit'],
@@ -64,6 +65,27 @@ const GraphDebuggerPage: React.FC = () => {
     mutationFn: () => graphService.postDebugger({ action: 'merge_duplicates' }),
     onSuccess: () => refetch(),
   });
+
+  // Sans cette branche, un audit en échec (backend arrêté, 503) laissait la
+  // page sur « Auditing Knowledge Graph... » pour toujours : `!audit` restait
+  // vrai et rien ne disait que la requête avait échoué.
+  if (isError)
+    return (
+      <div className="max-w-7xl mx-auto px-6 py-32 text-center">
+        <h1 className="font-manga text-3xl font-black uppercase italic text-surface-text">
+          {t('admin.graph.error_title', 'Audit indisponible')}
+        </h1>
+        <p className="mt-4 text-sm leading-relaxed text-surface-muted">
+          {t(
+            'admin.graph.error_desc',
+            'Le service du graphe ne répond pas pour le moment. Réessayez dans un instant.',
+          )}
+        </p>
+        <Button className="mt-8" onClick={() => refetch()}>
+          {t('admin.graph.retry', 'Réessayer')}
+        </Button>
+      </div>
+    );
 
   if (isLoading || !audit)
     return (

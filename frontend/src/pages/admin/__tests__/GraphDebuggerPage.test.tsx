@@ -35,6 +35,26 @@ describe('GraphDebuggerPage', () => {
     expect(screen.getByText(/Auditing Knowledge Graph.../i)).toBeInTheDocument();
   });
 
+  it("dit que l'audit a échoué au lieu de charger pour toujours, et réessaie", async () => {
+    // Avant : `isLoading || !audit` gardait la page sur « Auditing Knowledge
+    // Graph... » indéfiniment quand l'API répondait en erreur.
+    mockApiClient.mockRejectedValue(new Error('backend éteint'));
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter>
+          <GraphDebuggerPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    expect(await screen.findByRole('heading', { name: 'Audit indisponible' })).toBeInTheDocument();
+    expect(screen.queryByText(/Auditing Knowledge Graph.../i)).not.toBeInTheDocument();
+
+    const appelsAvant = mockApiClient.mock.calls.length;
+    fireEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
+    await waitFor(() => expect(mockApiClient.mock.calls.length).toBeGreaterThan(appelsAvant));
+  });
+
   it('renders stats dashboard when data is fetched', async () => {
     const mockAudit = {
       status: 'success',

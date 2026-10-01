@@ -74,7 +74,10 @@
       "orphan_desc": "Entités extraites non rattachées à un média parent.",
       "orphans": "Orphan Entities",
       "protocol": "Lore Consistency Protocol",
-      "subtitle": "Diagnostic et résolution des conflits de lore dans la base Neo4j."
+      "subtitle": "Diagnostic et résolution des conflits de lore dans la base Neo4j.",
+      "error_title": "Audit indisponible",
+      "error_desc": "Le service du graphe ne répond pas pour le moment. Réessayez dans un instant.",
+      "retry": "Réessayer"
     },
     "health": {
       "action_failed": "Échec de l'action",

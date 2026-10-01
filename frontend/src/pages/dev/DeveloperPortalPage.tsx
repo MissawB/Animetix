@@ -77,7 +77,7 @@ const DeveloperPortalPage: React.FC = () => {
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-blue-900/10 via-transparent to-transparent" />
           <div className="max-w-7xl mx-auto px-6 relative z-10 flex flex-col md:flex-row md:items-end justify-between gap-8">
             <div className="text-left">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-blue-500/10 border border-blue-500/20 text-info-ink text-[9px] font-black uppercase tracking-widest mb-6">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md border border-blue-500/20 text-info-ink text-[9px] font-black uppercase tracking-widest mb-6">
                 <Terminal className="w-3 h-3" /> Animetix Developer Portal v1.2
               </div>
               <h1 className="text-7xl font-black italic manga-font tracking-tighter uppercase leading-none mb-4">
@@ -220,10 +220,10 @@ const DeveloperPortalPage: React.FC = () => {
                 </h3>
 
                 <div className="space-y-6">
-                  <div className="p-8 rounded-3xl bg-navy-900/20 border border-surface-text/5 space-y-6">
+                  <div className="p-8 rounded-3xl bg-surface-card border border-surface-text/5 space-y-6">
                     <div className="flex items-center justify-between">
                       <h4 className="text-lg font-black italic uppercase flex items-center gap-2">
-                        <Badge className="bg-emerald-500 text-white border-none">POST</Badge>
+                        <Badge className="bg-emerald-700 text-white border-none">POST</Badge>
                         /api/v1/developer/rag/
                       </h4>
                       <Badge
@@ -239,7 +239,7 @@ const DeveloperPortalPage: React.FC = () => {
                         "Interrogez le moteur Agentic RAG d'Animetix pour obtenir des réponses expertes basées sur le Lore actuel.",
                       )}
                     </p>
-                    <div className="bg-black/60 rounded-2xl p-6 font-mono text-[11px] text-surface-muted leading-relaxed border border-surface-text/5 my-4">
+                    <div className="bg-surface-bg rounded-2xl p-6 font-mono text-[11px] text-surface-muted leading-relaxed border border-surface-text/5 my-4">
                       <p className="text-info-ink mb-2">// Requête cURL</p>
                       curl -X POST https://animetix.com/api/v1/developer/rag/ \<br />
                       &nbsp;&nbsp;-H "X-API-Key: YOUR_API_KEY" \<br />
