@@ -27,7 +27,29 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
-      use: { ...devices['Desktop Chrome'] },
+      use: {
+        ...devices['Desktop Chrome'],
+        launchOptions: {
+          // index.html charge AdSense, qui ouvre ses propres iframes (sodar,
+          // reCAPTCHA, doubleclick) : chaque test dépendait du réseau
+          // publicitaire de Google, vu depuis une IP de datacenter, et
+          // `waitForLoadState('networkidle')` pouvait ne jamais arriver
+          // (CI du 2026-10-01 : /static/developer/ bloqué 60 s, puis le job
+          // annulé). Ces hôtes échouent tout de suite, comme chez un visiteur
+          // avec bloqueur ; les polices Google restent servies.
+          args: [
+            '--host-resolver-rules=' +
+              [
+                'MAP pagead2.googlesyndication.com ~NOTFOUND',
+                'MAP *.googlesyndication.com ~NOTFOUND',
+                'MAP *.doubleclick.net ~NOTFOUND',
+                'MAP *.adtrafficquality.google ~NOTFOUND',
+                'MAP fundingchoicesmessages.google.com ~NOTFOUND',
+                'MAP www.google.com ~NOTFOUND',
+              ].join(', '),
+          ],
+        },
+      },
     },
     // {
     //   name: 'firefox',

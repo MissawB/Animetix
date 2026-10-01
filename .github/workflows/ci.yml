@@ -341,7 +341,11 @@ jobs:
     # No `needs`: this job never touches the Docker image (npm + Playwright
     # only) — the old docker-build dependency just delayed e2e feedback.
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # Un plafond qui détecte un blocage, pas un budget serré : une tranche
+    # mesurée le 2026-10-01 = ~6 min d'installation + ~12 min de tests, plus
+    # Storybook sur la tranche 1 ; à 20 min, la première tranche s'est fait
+    # couper avant d'avoir fini.
+    timeout-minutes: 30
     # Deux tranches en parallèle : la garde a11y est passée de 124 à 272 tests
     # le 2026-09-18 (52 routes × deux éditions) ; sur un seul runner, ~25 min
     # de tests ne tenaient plus sous les 20 min du job (annulé le 2026-10-01).

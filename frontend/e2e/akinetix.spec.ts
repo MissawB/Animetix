@@ -26,16 +26,22 @@ test.describe('Akinetix Game @e2e', () => {
     // 2. Naviguer vers la page du jeu
     await page.goto('/static/akinetix/play/');
 
-    // 3. Vérifications (Assertions)
-    await expect(page.getByRole('heading', { name: /akinetix/i })).toBeVisible();
+    // 3. Vérifications (Assertions) — depuis la refonte du 2026-09-12
+    // (6a7313b1), le titre est le numéro de la question et non plus « Akinetix »,
+    // et les réponses sont libellées « Oui »/« Non » (le code envoyé reste OUI).
+    await expect(page.getByRole('heading', { level: 1, name: 'Question 1' })).toBeVisible();
     await expect(page.getByText('Est-ce que votre personnage utilise une épée ?')).toBeVisible();
 
     // 4. Action utilisateur
-    await page.getByRole('button', { name: 'OUI' }).click();
+    await page.getByRole('button', { name: 'Oui', exact: true }).click();
 
-    // 5. Vérification du nouvel état
+    // 5. Vérification du nouvel état : question suivante, et la réponse au registre
     await expect(page.getByText('Porte-t-il des vêtements oranges ?')).toBeVisible();
-    await expect(page.locator('span').filter({ hasText: 'OUI' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Question 2' })).toBeVisible();
+    const registre = page.getByRole('complementary', { name: 'Ce que vous avez répondu' });
+    await expect(registre.getByRole('listitem')).toHaveCount(1);
+    await expect(registre.getByRole('listitem')).toContainText('Est-ce que votre personnage utilise une épée ?');
+    await expect(registre.getByRole('listitem')).toContainText('Oui');
   });
 
 });
