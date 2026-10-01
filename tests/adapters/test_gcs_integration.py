@@ -72,7 +72,10 @@ def test_archetypist_task_status_view_saves_to_storage(client, django_user_model
     # Verify DB state is updated
     updated_fusion = CreativeFusion.objects.get(id=fusion.id)
     assert updated_fusion.scenario_text == "A crossover between Naruto and Luffy."
-    assert updated_fusion.image_url == data["image_url"]
+    # La base garde le NOM de fichier, l'URL se signe à la lecture (ed04d0f7 :
+    # une URL signée dépasse les 500 caractères du champ et expire).
+    assert updated_fusion.image_url.startswith("fusions/fusion_")
+    assert data["image_url"] == default_storage.url(updated_fusion.image_url)
 
     # Clean up created file from default_storage
     file_name = updated_fusion.image_url.split("/media/")[-1]

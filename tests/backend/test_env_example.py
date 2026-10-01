@@ -37,8 +37,8 @@ REQUIRED_KEYS = [
     "LLM_API_KEY",
     "LLM_MODEL_NAME",
     "LOCAL_MODEL_ID",
-    # AI providers
-    "GEMINI_API_KEY",
+    # AI providers (GEMINI_API_KEY volontairement absente depuis e432e368 :
+    # sans clé, Gemini sort de la chaîne au lieu de basculer sur Vertex.)
     "OPENAI_API_KEY",
     "COHERE_API_KEY",
     "TAVILY_API_KEY",

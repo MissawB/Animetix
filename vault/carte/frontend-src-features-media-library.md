@@ -2,7 +2,7 @@
 
 # frontend/src/features/media/library
 
-Couche **frontend** - 7 fichiers, 1011 lignes.
+Couche **frontend** - 8 fichiers, 1114 lignes.
 
 ## Fichiers
 
@@ -11,8 +11,9 @@ Couche **frontend** - 7 fichiers, 1011 lignes.
 - `frontend/src/features/media/library/MigrationCandidateList.tsx` (96 l.)
 - `frontend/src/features/media/library/MigrationDialog.tsx` (231 l.)
 - `frontend/src/features/media/library/OrphanedSourcesBanner.tsx` (124 l.)
+- `frontend/src/features/media/library/SourceHealthNotice.tsx` (92 l.)
 - `frontend/src/features/media/library/libraryBackupService.ts` (29 l.)
-- `frontend/src/features/media/library/libraryMigrationService.ts` (40 l.)
+- `frontend/src/features/media/library/libraryMigrationService.ts` (51 l.)
 
 ## Depend de
 
@@ -28,4 +29,5 @@ Couche **frontend** - 7 fichiers, 1011 lignes.
 
 ## Utilise par
 
+- [[frontend-src-pages-explore-tachidesk-components]]
 - [[frontend-src-pages-media]]

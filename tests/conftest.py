@@ -242,6 +242,18 @@ def _clear_throttle_cache():
     yield
 
 
+@pytest.fixture(autouse=True)
+def _reset_active_language():
+    """``LocaleMiddleware`` active la langue de la requête dans le fil et ne la
+    rend jamais : après une requête sur ``/en/...`` (``test_wallet_costs``),
+    tous les tests suivants du même fil voyaient les messages Django en
+    anglais (``test_forms`` rouge en CI le 2026-10-01, vert seul)."""
+    from django.utils import translation
+
+    yield
+    translation.deactivate()
+
+
 @pytest.fixture
 def sample_image():
     """Return JPEG bytes of a 256x256 RGB image for tests.

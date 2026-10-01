@@ -2,14 +2,14 @@
 
 # frontend/src/pages/dev
 
-Couche **frontend** - 5 fichiers, 861 lignes.
+Couche **frontend** - 5 fichiers, 874 lignes.
 
 ## Fichiers
 
 - `frontend/src/pages/dev/ApiHubPage.tsx` (23 l.)
-- `frontend/src/pages/dev/DeveloperPortalPage.tsx` (389 l.)
-- `frontend/src/pages/dev/MLOpsConsolePage.tsx` (136 l.)
-- `frontend/src/pages/dev/MonitoringConsolePage.tsx` (31 l.)
+- `frontend/src/pages/dev/DeveloperPortalPage.tsx` (391 l.)
+- `frontend/src/pages/dev/MLOpsConsolePage.tsx` (139 l.)
+- `frontend/src/pages/dev/MonitoringConsolePage.tsx` (39 l.)
 - `frontend/src/pages/dev/ObservabilityConsolePage.tsx` (282 l.)
 
 ## Depend de

@@ -35,7 +35,6 @@
 | `core.achievement_listener` | Singleton | `LazyClass('core.domain.services.achievement_service', 'GameEventListener')` |
 | `core.achievement_service` | Singleton | `LazyClass('core.domain.services.achievement_service', 'AchievementDomainServi...` |
 | `core.akinetix_engine` | Singleton | `LazyClass('core.domain.services.akinetix_engine', 'AkinetixEngine')` |
-| `core.akinetix_rl_env_service` | Singleton | `LazyClass('core.domain.services.akinetix_rl_service', 'AkinetixRLService')` |
 | `core.akinetix_service` | Singleton | `LazyClass('core.domain.services.akinetix_service', 'AkinetixService')` |
 | `core.alert_service` | Singleton | `LazyClass('core.domain.services.alert_service', 'AlertService')` |
 | `core.animinator_service` | Singleton | `LazyClass('core.domain.services.animinator_service', 'AniminatorDomainService')` |
@@ -194,12 +193,11 @@
 | `backend/api/animetix/api/forge_vn.py` | `infrastructure.usage_port` |
 | `backend/api/animetix/api/games/akinetix.py` | `core.akinetix_service` |
 | `backend/api/animetix/api/games/akinetix.py` | `core.catalog_service` |
-| `backend/api/animetix/api/games/akinetix_rl.py` | `core.akinetix_service` |
-| `backend/api/animetix/api/games/akinetix_rl.py` | `core.catalog_service` |
-| `backend/api/animetix/api/games/akinetix_rl.py` | `infrastructure.usage_port` |
 | `backend/api/animetix/api/games/animinator.py` | `core.animinator_service` |
 | `backend/api/animetix/api/games/animinator.py` | `core.catalog_service` |
+| `backend/api/animetix/api/games/archetypist.py` | `agentic.llm_service` |
 | `backend/api/animetix/api/games/archetypist.py` | `core.catalog_service` |
+| `backend/api/animetix/api/games/archetypist.py` | `core.fusion_service` |
 | `backend/api/animetix/api/games/archetypist.py` | `core.guardrail_service` |
 | `backend/api/animetix/api/games/archetypist.py` | `infrastructure.usage_port` |
 | `backend/api/animetix/api/games/blindtest.py` | `core.blind_test_service` |
@@ -236,6 +234,7 @@
 | `backend/api/animetix/api/labs/audio.py` | `core.voice_cloning_service` |
 | `backend/api/animetix/api/labs/audio.py` | `core.voice_ingestion_service` |
 | `backend/api/animetix/api/labs/availability.py` | `inference.inference_engine` |
+| `backend/api/animetix/api/labs/dashboards.py` | `persistence.repository` |
 | `backend/api/animetix/api/labs/manga.py` | `core.manga_flow_service` |
 | `backend/api/animetix/api/labs/manga.py` | `core.voice_cloning_service` |
 | `backend/api/animetix/api/labs/singularity.py` | `agentic.llm_service` |

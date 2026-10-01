@@ -2,20 +2,21 @@
 
 # backend/api/animetix/serializers
 
-Couche **backend** - 7 fichiers, 1029 lignes.
+Couche **backend** - 7 fichiers, 1054 lignes.
 
 ## Fichiers
 
 - `backend/api/animetix/serializers/__init__.py` (115 l.)
 - `backend/api/animetix/serializers/ai_ml.py` (168 l.)
-- `backend/api/animetix/serializers/catalog.py` (87 l.)
-- `backend/api/animetix/serializers/games.py` (258 l.)
+- `backend/api/animetix/serializers/catalog.py` (90 l.)
+- `backend/api/animetix/serializers/games.py` (266 l.)
 - `backend/api/animetix/serializers/manga.py` (97 l.)
-- `backend/api/animetix/serializers/social.py` (278 l.)
+- `backend/api/animetix/serializers/social.py` (292 l.)
 - `backend/api/animetix/serializers/source_binding.py` (26 l.)
 
 ## Depend de
 
+- [[backend-api-animetix-api-games]]
 - [[backend-api-animetix-models]]
 - [[backend-core-utils]]
 

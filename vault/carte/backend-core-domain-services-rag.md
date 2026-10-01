@@ -2,11 +2,11 @@
 
 # backend/core/domain/services/rag
 
-Couche **backend** - 3 fichiers, 423 lignes.
+Couche **backend** - 3 fichiers, 477 lignes.
 
 ## Fichiers
 
-- `backend/core/domain/services/rag/hybrid_index.py` (167 l.)
+- `backend/core/domain/services/rag/hybrid_index.py` (221 l.)
 - `backend/core/domain/services/rag/rerank_cache.py` (57 l.)
 - `backend/core/domain/services/rag/video_rag_service.py` (199 l.)
 

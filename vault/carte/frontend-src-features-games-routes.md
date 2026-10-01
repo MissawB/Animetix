@@ -2,11 +2,11 @@
 
 # frontend/src/features/games/routes
 
-Couche **frontend** - 1 fichiers, 68 lignes.
+Couche **frontend** - 1 fichiers, 71 lignes.
 
 ## Fichiers
 
-- `frontend/src/features/games/routes/GameRoutes.tsx` (68 l.)
+- `frontend/src/features/games/routes/GameRoutes.tsx` (71 l.)
 
 ## Depend de
 

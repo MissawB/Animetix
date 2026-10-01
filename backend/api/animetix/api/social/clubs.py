@@ -35,9 +35,15 @@ class ClubViewSet(viewsets.ModelViewSet):
         - Les anonymes voient uniquement les clubs publics.
         - Les authentifiés voient les clubs publics + ceux dont ils sont membres ou créateurs.
         """
-        from django.db.models import Count, Prefetch, Q  # noqa: E402
+        from django.db.models import (  # noqa: E402
+            Count,
+            OuterRef,
+            Prefetch,
+            Q,
+            Subquery,
+        )
 
-        from ...models import ClubEvent
+        from ...models import ClubEvent, ClubMembership
 
         user = self.request.user
 
@@ -52,6 +58,15 @@ class ClubViewSet(viewsets.ModelViewSet):
         )
 
         if user.is_authenticated:
+            # Le rôle du visiteur en une sous-requête : lu club par club dans
+            # le sérialiseur, il coûtait une requête par club de la liste.
+            base_qs = base_qs.annotate(
+                my_role_annotated=Subquery(
+                    ClubMembership.objects.filter(
+                        club=OuterRef("pk"), user=user
+                    ).values("role")[:1]
+                )
+            )
             return base_qs.filter(
                 Q(is_private=False) | Q(members=user) | Q(creator=user)
             ).distinct()

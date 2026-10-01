@@ -2,12 +2,12 @@
 
 # frontend/src/pages/utils/guide
 
-Couche **frontend** - 2 fichiers, 793 lignes.
+Couche **frontend** - 2 fichiers, 769 lignes.
 
 ## Fichiers
 
 - `frontend/src/pages/utils/guide/TokyoSkyline.tsx` (453 l.)
-- `frontend/src/pages/utils/guide/gameTowers.ts` (340 l.)
+- `frontend/src/pages/utils/guide/gameTowers.ts` (316 l.)
 
 ## Depend de
 

@@ -2,7 +2,7 @@
 
 # frontend/src/pages/social
 
-Couche **frontend** - 16 fichiers, 4595 lignes.
+Couche **frontend** - 16 fichiers, 4680 lignes.
 
 ## Fichiers
 
@@ -10,9 +10,9 @@ Couche **frontend** - 16 fichiers, 4595 lignes.
 - `frontend/src/pages/social/AIFeedbackHistoryPage.tsx` (179 l.)
 - `frontend/src/pages/social/AchievementsPage.tsx` (119 l.)
 - `frontend/src/pages/social/ArchetypeNexusPage.tsx` (474 l.)
-- `frontend/src/pages/social/ClubDashboard.tsx` (358 l.)
+- `frontend/src/pages/social/ClubDashboard.tsx` (407 l.)
 - `frontend/src/pages/social/ClubDiscoveryPage.tsx` (350 l.)
-- `frontend/src/pages/social/ClubEventPage.tsx` (363 l.)
+- `frontend/src/pages/social/ClubEventPage.tsx` (399 l.)
 - `frontend/src/pages/social/CollectionPage.tsx` (131 l.)
 - `frontend/src/pages/social/CommunityFeedPage.tsx` (143 l.)
 - `frontend/src/pages/social/LeaderboardPage.tsx` (336 l.)

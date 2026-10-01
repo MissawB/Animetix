@@ -2,7 +2,7 @@
 
 # backend/core/utils
 
-Couche **backend** - 12 fichiers, 1567 lignes.
+Couche **backend** - 12 fichiers, 1577 lignes.
 
 ## Fichiers
 
@@ -11,7 +11,7 @@ Couche **backend** - 12 fichiers, 1567 lignes.
 - `backend/core/utils/inference_config.py` (109 l.)
 - `backend/core/utils/json_utils.py` (97 l.)
 - `backend/core/utils/lazy_import.py` (100 l.)
-- `backend/core/utils/local_models.py` (107 l.)
+- `backend/core/utils/local_models.py` (117 l.)
 - `backend/core/utils/model_registry.py` (306 l.)
 - `backend/core/utils/radix_cache.py` (75 l.)
 - `backend/core/utils/request_budget.py` (83 l.)
@@ -44,6 +44,7 @@ Couche **backend** - 12 fichiers, 1567 lignes.
 - [[backend-core-domain-services-creative]]
 - [[backend-core-domain-services-rag]]
 - [[backend-core-domain-services-rag-agents]]
+- [[backend-core-domain-services-rag-processors]]
 - [[backend-pipeline]]
 - [[backend-pipeline-actors]]
 - [[backend-pipeline-anime]]
@@ -54,4 +55,3 @@ Couche **backend** - 12 fichiers, 1567 lignes.
 - [[backend-pipeline-mlops]]
 - [[backend-pipeline-mlops-ft_dataset]]
 - [[backend-pipeline-movies]]
-- [[backend-scripts]]

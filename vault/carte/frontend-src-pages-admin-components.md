@@ -2,11 +2,11 @@
 
 # frontend/src/pages/admin/components
 
-Couche **frontend** - 3 fichiers, 342 lignes.
+Couche **frontend** - 3 fichiers, 344 lignes.
 
 ## Fichiers
 
-- `frontend/src/pages/admin/components/GpuMiniBar.tsx` (67 l.)
+- `frontend/src/pages/admin/components/GpuMiniBar.tsx` (69 l.)
 - `frontend/src/pages/admin/components/NodeCard.tsx` (255 l.)
 - `frontend/src/pages/admin/components/StatusDot.tsx` (20 l.)
 

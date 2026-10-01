@@ -2,7 +2,7 @@
 
 # backend/core/domain/services/rag/agents
 
-Couche **backend** - 15 fichiers, 1279 lignes.
+Couche **backend** - 15 fichiers, 1332 lignes.
 
 ## Fichiers
 
@@ -18,9 +18,9 @@ Couche **backend** - 15 fichiers, 1279 lignes.
 - `backend/core/domain/services/rag/agents/planner.py` (170 l.)
 - `backend/core/domain/services/rag/agents/retrieval_evaluator.py` (69 l.)
 - `backend/core/domain/services/rag/agents/saga_agent.py` (57 l.)
-- `backend/core/domain/services/rag/agents/scout.py` (46 l.)
-- `backend/core/domain/services/rag/agents/semantic_router.py` (54 l.)
-- `backend/core/domain/services/rag/agents/synthesizer.py` (53 l.)
+- `backend/core/domain/services/rag/agents/scout.py` (85 l.)
+- `backend/core/domain/services/rag/agents/semantic_router.py` (56 l.)
+- `backend/core/domain/services/rag/agents/synthesizer.py` (65 l.)
 
 ## Depend de
 

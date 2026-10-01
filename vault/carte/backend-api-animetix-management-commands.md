@@ -2,12 +2,14 @@
 
 # backend/api/animetix/management/commands
 
-Couche **backend** - 26 fichiers, 2971 lignes.
+Couche **backend** - 29 fichiers, 3335 lignes.
 
 ## Fichiers
 
 - `backend/api/animetix/management/commands/__init__.py` (1 l.)
 - `backend/api/animetix/management/commands/backfill_akinetix_attributes.py` (155 l.)
+- `backend/api/animetix/management/commands/build_latent_space.py` (102 l.)
+- `backend/api/animetix/management/commands/build_media_neighbours.py` (97 l.)
 - `backend/api/animetix/management/commands/build_sketchix_subjects.py` (174 l.)
 - `backend/api/animetix/management/commands/build_text_index.py` (126 l.)
 - `backend/api/animetix/management/commands/build_visual_index.py` (188 l.)
@@ -28,10 +30,11 @@ Couche **backend** - 26 fichiers, 2971 lignes.
 - `backend/api/animetix/management/commands/run_scheduled_task.py` (54 l.)
 - `backend/api/animetix/management/commands/seed_achievements.py` (136 l.)
 - `backend/api/animetix/management/commands/sync_bigquery_recommendations.py` (118 l.)
-- `backend/api/animetix/management/commands/sync_catalog.py` (412 l.)
+- `backend/api/animetix/management/commands/sync_catalog.py` (444 l.)
 - `backend/api/animetix/management/commands/sync_covers.py` (108 l.)
 - `backend/api/animetix/management/commands/sync_gold_ground_truth.py` (47 l.)
 - `backend/api/animetix/management/commands/sync_graph.py` (78 l.)
+- `backend/api/animetix/management/commands/translate_synopses.py` (133 l.)
 
 ## Depend de
 
@@ -39,6 +42,7 @@ Couche **backend** - 26 fichiers, 2971 lignes.
 - [[backend-api-animetix]]
 - [[backend-api-animetix-api]]
 - [[backend-api-animetix-models]]
+- [[backend-api-animetix-seo]]
 - [[backend-api-animetix-services]]
 - [[backend-api-animetix-tasks]]
 - [[backend-core-domain-services]]

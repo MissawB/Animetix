@@ -8,6 +8,7 @@ run_fetching. All network and sleeps are mocked — no real I/O.
 
 import json
 import os
+from pathlib import Path
 from unittest.mock import MagicMock
 
 import pipeline.manga.fetch_covers as fc
@@ -26,8 +27,13 @@ def _no_backoff_sleep(mocker):
 def test_paths_resolve_to_repo_root_data_dir():
     """BASE_DIR remontait un cran trop peu et visait backend/data/ (inexistant) :
     le script sortait "Input file not found" sans rien ingérer."""
-    assert os.path.basename(fc.BASE_DIR) != "backend"
-    assert os.path.exists(fc.INPUT_FILE), fc.INPUT_FILE
+    # Le chemin, pas l'existence : le catalogue vit dans GCS, hors du dépôt
+    # (absent du runner CI depuis le 2026-09-11, hydraté seulement en local).
+    repo_root = Path(__file__).resolve().parents[3]
+    assert Path(fc.BASE_DIR).resolve() == repo_root
+    assert Path(fc.INPUT_FILE) == Path(
+        fc.BASE_DIR, "data", "processed", "clean_root_mangas.json"
+    )
     assert fc.OUTPUT_FILE.endswith(
         os.path.join("data", "processed", "manga_covers.json")
     )

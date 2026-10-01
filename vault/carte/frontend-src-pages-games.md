@@ -2,13 +2,12 @@
 
 # frontend/src/pages/games
 
-Couche **frontend** - 30 fichiers, 8789 lignes.
+Couche **frontend** - 29 fichiers, 8392 lignes.
 
 ## Fichiers
 
 - `frontend/src/pages/games/AkinetixLobbyPage.tsx` (237 l.)
 - `frontend/src/pages/games/AkinetixPage.tsx` (349 l.)
-- `frontend/src/pages/games/AkinetixRLPage.tsx` (385 l.)
 - `frontend/src/pages/games/AniminatorPage.tsx` (257 l.)
 - `frontend/src/pages/games/BlindtestLobbyPage.tsx` (349 l.)
 - `frontend/src/pages/games/BlindtestPage.tsx` (421 l.)
@@ -23,7 +22,7 @@ Couche **frontend** - 30 fichiers, 8789 lignes.
 - `frontend/src/pages/games/EmojiPage.tsx` (440 l.)
 - `frontend/src/pages/games/ForgePage.tsx` (476 l.)
 - `frontend/src/pages/games/ForgeVNPage.tsx` (162 l.)
-- `frontend/src/pages/games/GamesHubPage.tsx` (295 l.)
+- `frontend/src/pages/games/GamesHubPage.tsx` (283 l.)
 - `frontend/src/pages/games/ParadoxGamePage.tsx` (205 l.)
 - `frontend/src/pages/games/QuiEstCePage.tsx` (303 l.)
 - `frontend/src/pages/games/QuizWhoDuelArenaPage.tsx` (436 l.)

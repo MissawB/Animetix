@@ -13,6 +13,7 @@ from unittest.mock import MagicMock
 import pytest
 from animetix.containers import get_container
 from animetix.models import Profile, SyntheticUniverse, WalletTransaction
+from core.domain.services.berrix_economy import FEATURE_BX_COSTS
 from core.domain.services.domain_synthesizer import (
     AutonomousDomainSynthesizer,
     UniverseSchema,
@@ -146,8 +147,10 @@ def test_synthese_reussie_conserve_l_univers_et_debite_apres(rich_client, user):
     saved = SyntheticUniverse.objects.get(name="La Tour")
     assert saved.creator == user and saved.genre == "Cyberpunk"
     assert r.data["universe"]["id"] == saved.id
-    assert Profile.objects.get(user=user).wallet_balance == 400
-    assert WalletTransaction.objects.filter(user=user, amount=-100).count() == 1
+    # Le prix suit la grille (300 Bx depuis 1dafd586), pas une constante du test.
+    cout = FEATURE_BX_COSTS["multiverse_synth"]
+    assert Profile.objects.get(user=user).wallet_balance == 500 - cout
+    assert WalletTransaction.objects.filter(user=user, amount=-cout).count() == 1
 
 
 @pytest.mark.django_db

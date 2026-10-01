@@ -5,6 +5,7 @@ import pytest
 from animetix.containers import get_container
 from animetix.models import Profile, WalletTransaction
 from core.domain.exceptions import InferenceError
+from core.domain.services.berrix_economy import FEATURE_BX_COSTS
 from django.contrib.auth.models import User
 from django.urls import reverse
 from rest_framework.test import APIClient
@@ -130,7 +131,9 @@ def test_a_successful_voice_clone_is_charged_once(rich_client, mock_engine):
     res = _post_clone(client)
 
     assert res.status_code == 200
-    assert Profile.objects.get(user=user).wallet_balance == 400
+    # Le prix suit la grille (10 Bx depuis 1dafd586), pas une constante du test.
+    cout = FEATURE_BX_COSTS["voice_clone"]
+    assert Profile.objects.get(user=user).wallet_balance == 500 - cout
     assert WalletTransaction.objects.filter(user=user).count() == 1
 
 

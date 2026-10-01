@@ -2,7 +2,7 @@
 
 # frontend/src/components
 
-Couche **frontend** - 9 fichiers, 1083 lignes.
+Couche **frontend** - 9 fichiers, 1082 lignes.
 
 ## Fichiers
 
@@ -11,7 +11,7 @@ Couche **frontend** - 9 fichiers, 1083 lignes.
 - `frontend/src/components/LazyForceGraph2D.tsx` (26 l.)
 - `frontend/src/components/LazyPlot.tsx` (32 l.)
 - `frontend/src/components/MaintenanceGate.tsx` (65 l.)
-- `frontend/src/components/Navbar.tsx` (218 l.)
+- `frontend/src/components/Navbar.tsx` (217 l.)
 - `frontend/src/components/RequireStaff.tsx` (21 l.)
 - `frontend/src/components/SearchBar.tsx` (278 l.)
 - `frontend/src/components/XaiReportDisplay.tsx` (220 l.)

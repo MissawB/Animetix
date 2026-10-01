@@ -83,7 +83,9 @@ class MultiverseService:
             qs = qs.filter(genre__iexact=genre_filter)
 
         total = qs.count()
-        universes = list(qs)
+        # `-id` départage deux univers créés dans le même tic d'horloge : sans
+        # lui, « newest » et la pagination rendaient un ordre arbitraire.
+        universes = list(qs.order_by("-created_at", "-id"))
         if sort_by == "name":
             universes.sort(key=lambda u: u.name.lower())
         elif sort_by == "characters":

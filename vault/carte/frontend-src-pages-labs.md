@@ -2,7 +2,7 @@
 
 # frontend/src/pages/labs
 
-Couche **frontend** - 27 fichiers, 8196 lignes.
+Couche **frontend** - 27 fichiers, 8205 lignes.
 
 ## Fichiers
 
@@ -12,7 +12,7 @@ Couche **frontend** - 27 fichiers, 8196 lignes.
 - `frontend/src/pages/labs/CoveOraclePage.tsx` (348 l.)
 - `frontend/src/pages/labs/DioramaGalleryPage.tsx` (75 l.)
 - `frontend/src/pages/labs/LabHubPage.tsx` (212 l.)
-- `frontend/src/pages/labs/LatentSpacePage.tsx` (346 l.)
+- `frontend/src/pages/labs/LatentSpacePage.tsx` (355 l.)
 - `frontend/src/pages/labs/LiquidNeuralNetworkLabPage.tsx` (273 l.)
 - `frontend/src/pages/labs/MangaLabPage.tsx` (386 l.)
 - `frontend/src/pages/labs/MangaVoicePage.tsx` (404 l.)

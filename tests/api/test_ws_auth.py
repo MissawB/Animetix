@@ -47,6 +47,11 @@ def test_authenticate_firebase_token_swallows_authentication_failed(mocker):
     assert ws_auth.authenticate_firebase_token("tok") is None
 
 
+# Le jeton résolu passe par `database_sync_to_async`, qui appelle
+# `close_old_connections()` : si un test antérieur a laissé une connexion dans
+# ce fil, la toucher sans marque `django_db` lève « Database access not
+# allowed » (CI 2026-10-01, vert seul ou sous Windows).
+@pytest.mark.django_db
 @pytest.mark.asyncio
 async def test_middleware_sets_user_from_a_valid_token(mocker):
     user = MagicMock(id=7, is_anonymous=False)
@@ -58,6 +63,7 @@ async def test_middleware_sets_user_from_a_valid_token(mocker):
     assert scope["user"] is user
 
 
+@pytest.mark.django_db
 @pytest.mark.asyncio
 async def test_middleware_keeps_anonymous_on_invalid_token(mocker):
     mocker.patch.object(ws_auth, "authenticate_firebase_token", return_value=None)

@@ -2,7 +2,7 @@
 
 # backend/scripts
 
-Couche **backend** - 8 fichiers, 1060 lignes.
+Couche **backend** - 7 fichiers, 828 lignes.
 
 ## Fichiers
 
@@ -13,13 +13,11 @@ Couche **backend** - 8 fichiers, 1060 lignes.
 - `backend/scripts/run_self_play_debate.py` (54 l.)
 - `backend/scripts/seed_face_embeddings.py` (47 l.)
 - `backend/scripts/sync_gold_ground_truth.py` (295 l.)
-- `backend/scripts/train_akinetix_rl.py` (232 l.)
 
 ## Depend de
 
 - [[backend-api-animetix]]
 - [[backend-core-domain-services]]
-- [[backend-core-utils]]
 
 ## Utilise par
 

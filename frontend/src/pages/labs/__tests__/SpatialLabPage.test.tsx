@@ -9,6 +9,13 @@ import SpatialLabPage from '../SpatialLabPage';
 import { apiClient } from '../../../utils/apiClient';
 
 vi.mock('../../../utils/apiClient', () => ({ apiClient: vi.fn() }));
+// Le vrai visualiseur crée un contexte WebGL que jsdom n'a pas : chargé à la
+// paresseuse APRÈS la fin du test, il levait une erreur non gérée qui faisait
+// échouer toute la suite en CI (2026-10-01). Ce test porte sur le contrat
+// d'appel, pas sur le rendu 3D.
+vi.mock('../../../components/three/GLBViewer', () => ({
+  default: () => <div data-testid="glb-viewer" />,
+}));
 const mockedApiClient = vi.mocked(apiClient);
 
 /**

@@ -2,7 +2,7 @@
 
 # backend/core/ports
 
-Couche **backend** - 33 fichiers, 1803 lignes.
+Couche **backend** - 33 fichiers, 1812 lignes.
 
 ## Fichiers
 
@@ -20,7 +20,7 @@ Couche **backend** - 33 fichiers, 1803 lignes.
 - `backend/core/ports/gold_dataset_port.py` (59 l.)
 - `backend/core/ports/graph_database_port.py` (34 l.)
 - `backend/core/ports/graph_persistence_port.py` (115 l.)
-- `backend/core/ports/inference_port.py` (446 l.)
+- `backend/core/ports/inference_port.py` (455 l.)
 - `backend/core/ports/manga_category_repository_port.py` (63 l.)
 - `backend/core/ports/manga_progress_repository_port.py` (54 l.)
 - `backend/core/ports/manga_repository_port.py` (43 l.)
@@ -54,6 +54,7 @@ Couche **backend** - 33 fichiers, 1803 lignes.
 - [[backend-api-animetix-api]]
 - [[backend-api-animetix-api-core]]
 - [[backend-api-animetix-api-games]]
+- [[backend-api-animetix-api-labs]]
 - [[backend-api-animetix-api-social]]
 - [[backend-api-animetix-tasks]]
 - [[backend-core]]

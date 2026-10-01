@@ -2,17 +2,16 @@
 
 # backend/adapters
 
-Couche **backend** - 2 fichiers, 53 lignes.
+Couche **backend** - 2 fichiers, 54 lignes.
 
 ## Fichiers
 
 - `backend/adapters/__init__.py` (1 l.)
-- `backend/adapters/mlops_adapter.py` (52 l.)
+- `backend/adapters/mlops_adapter.py` (53 l.)
 
 ## Depend de
 
 - [[backend-adapters-infrastructure]]
-- [[backend-api-animetix]]
 - [[backend-core-ports]]
 - [[backend-pipeline-mlops]]
 

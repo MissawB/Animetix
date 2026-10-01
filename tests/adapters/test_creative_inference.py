@@ -1,5 +1,6 @@
 import io
 import sys
+import types
 from unittest.mock import MagicMock, patch
 
 import numpy as np
@@ -151,14 +152,19 @@ def test_generate_3d_scene_logic():
     assert res["point_count"] > 0
 
 
+def _fake_read_video(frames, fps=24):
+    """Le décodage passe par `core.utils.video_frames.read_video` (imageio.v3,
+    depuis 7c0a15a7) : on le remplace, plutôt que l'ancien `imageio.get_reader`
+    que plus rien n'appelle. Injecté dans sys.modules parce que le vrai module
+    importe `imageio.v3` à son chargement, et `imageio` est ici un MagicMock."""
+    fake = types.ModuleType("core.utils.video_frames")
+    fake.read_video = MagicMock(return_value=(frames, fps))
+    return patch.dict(sys.modules, {"core.utils.video_frames": fake})
+
+
 def test_transform_video_to_anime_mocked(diffusers_adapter):
     """Vérifie le workflow de transfert de style vidéo avec des mocks."""
-    # Setup mocks directly on the pre-injected sys.modules
-    mock_reader = MagicMock()
     dummy_frame = np.zeros((512, 512, 3), dtype=np.uint8)
-    mock_reader.__iter__.return_value = [dummy_frame]
-    mock_reader.get_meta_data.return_value = {"fps": 24}
-    mock_imageio.get_reader.return_value = mock_reader
 
     pipe_instance = MagicMock()
     mock_image_out = MagicMock()
@@ -169,12 +175,13 @@ def test_transform_video_to_anime_mocked(diffusers_adapter):
     )
 
     # On mock l'ouverture du fichier temporaire et base64
-    with patch("builtins.open", MagicMock()):
-        with patch("os.unlink", MagicMock()):
-            with patch("base64.b64encode", return_value=b"fake_base64"):
-                res = diffusers_adapter.transform_video_to_anime(
-                    b"fake_video_data", "Ghibli"
-                )
+    with _fake_read_video([dummy_frame]):
+        with patch("builtins.open", MagicMock()):
+            with patch("os.unlink", MagicMock()):
+                with patch("base64.b64encode", return_value=b"fake_base64"):
+                    res = diffusers_adapter.transform_video_to_anime(
+                        b"fake_video_data", "Ghibli"
+                    )
 
     assert "data:video/mp4;base64," in res
     mock_diffusers.AutoPipelineForImage2Image.from_pretrained.assert_called_once()
@@ -314,17 +321,12 @@ def test_fatezero_video_logic(diffusers_adapter):
     # Mocking a small video buffer
     dummy_video = b"fake video data"
 
-    # We patch imageio to avoid actual file read/write
+    # We patch the frame reader and imageio's writer to avoid actual file I/O
     with (
-        patch("imageio.get_reader") as mock_reader,
+        _fake_read_video([np.zeros((512, 512, 3), dtype=np.uint8)] * 2),
         patch("imageio.get_writer"),
         patch.object(diffusers_adapter, "_load_video_pipe"),
     ):
-        # Setup mock reader
-        mock_reader.return_value.get_meta_data.return_value = {"fps": 24}
-        mock_reader.return_value.__iter__.return_value = [
-            np.zeros((512, 512, 3), dtype=np.uint8)
-        ] * 2
 
         # Mock pipe (la video a son propre pipeline SD/SDXL, pas l'img2img image)
         mock_pipe = MagicMock()

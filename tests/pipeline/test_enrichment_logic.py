@@ -54,9 +54,13 @@ def test_enrichment_pipeline_sync_call(mock_neo4j_mgr, mock_inference_engine):
         inference_engine=mock_inference_engine, prompt_manager=mock_prompt_manager
     )
     with patch("pipeline.enrich_graph_ai.get_container", return_value=mock_container):
-        # We simulate a small catalog
-
-        with patch("builtins.open", MagicMock()):
+        # We simulate a small catalog. The real file lives in GCS, not in the
+        # repo (absent on the CI runner since 2026-09-11): the existence check
+        # must be mocked along with the read.
+        with (
+            patch("pipeline.enrich_graph_ai.os.path.exists", return_value=True),
+            patch("builtins.open", MagicMock()),
+        ):
             with patch(
                 "json.load",
                 return_value=[

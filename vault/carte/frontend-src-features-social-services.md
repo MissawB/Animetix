@@ -2,12 +2,12 @@
 
 # frontend/src/features/social/services
 
-Couche **frontend** - 2 fichiers, 167 lignes.
+Couche **frontend** - 2 fichiers, 178 lignes.
 
 ## Fichiers
 
 - `frontend/src/features/social/services/fusionService.ts` (17 l.)
-- `frontend/src/features/social/services/socialService.ts` (150 l.)
+- `frontend/src/features/social/services/socialService.ts` (161 l.)
 
 ## Depend de
 

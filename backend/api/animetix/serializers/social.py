@@ -222,6 +222,8 @@ class DiscoveryClubSerializer(serializers.ModelSerializer):
         user = getattr(request, "user", None)
         if not user or not user.is_authenticated:
             return None
+        if hasattr(obj, "my_role_annotated"):
+            return obj.my_role_annotated
         membership = ClubMembership.objects.filter(user=user, club=obj).first()
         return membership.role if membership else None
 
