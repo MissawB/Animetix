@@ -7,7 +7,7 @@ import { auth } from './firebase';
  *  labs, les jeux à IA, le lecteur, le compagnon, la forge. Un préfixe suffit —
  *  un rafraîchissement de trop coûte un GET, un de moins laisse un faux solde. */
 const CHARGED_ROUTE =
-  /\/api\/v1\/(labs|singularity-lab|cognition|manga|companion|forge|game\/(vsbattle|sketchix|world-boss)|multiverse)\//;
+  /\/api\/v1\/(labs|singularity-lab|cognition|manga|companion|forge|game\/(vs_battle|sketchix|world-boss)|multiverse)\//;
 
 /** Un appel long en flux (`@long_call` côté serveur) : le serveur répond en
  *  SSE — `: open` tout de suite, `: keepalive` toutes les 10 s, puis UN

@@ -21,6 +21,21 @@ logger = logging.getLogger("animetix.vs_battle")
 T = TypeVar("T", bound=BaseModel)
 
 
+def _text(raw: Any) -> str:
+    """Le texte d'une réponse du moteur.
+
+    `generate` rend un `InferenceResponse` : le passer tel quel à l'extracteur
+    lui faisait lire son repr (`text='{\n  "name": …' metadata=…`), où aucun
+    JSON n'est lisible — chaque combat de l'Arène finissait en 400 (prod
+    2026-10-02). Une chaîne nue passe telle quelle.
+
+    `think=False` à chaque appel du service : le 27B réfléchit en silence
+    sinon, même en JSON, et cinq appels à la suite dépassaient de loin la
+    coupure du domaine.
+    """
+    return raw.text if hasattr(raw, "text") else str(raw)
+
+
 class VsBattleService:
     """
     Service orchestrating VS Battles between characters using Fandom data and LLM debates.
@@ -164,13 +179,15 @@ class VsBattleService:
                 f"Attempting structured generation for {response_model.__name__}"
             )
             raw = self.inference_engine.generate(
-                prompt, system_prompt=system_prompt, json_mode=True
+                prompt, system_prompt=system_prompt, json_mode=True, think=False
             )
-            return response_model.model_validate(self._extract_json(raw))
+            return response_model.model_validate(self._extract_json(_text(raw)))
         except Exception as e:
             logger.warning(f"Unified generation failed ({e}), attempting fallback...")
-            raw = self.inference_engine.generate(prompt, system_prompt=system_prompt)
-            return response_model.model_validate(self._extract_json(raw))
+            raw = self.inference_engine.generate(
+                prompt, system_prompt=system_prompt, think=False
+            )
+            return response_model.model_validate(self._extract_json(_text(raw)))
 
     def fetch_and_parse_character(
         self, name: str, franchise: Optional[str] = None
@@ -401,8 +418,8 @@ class VsBattleService:
                 opponent_stats=o.stats.model_dump_json(indent=2),
                 language=language,
             )
-            arg = self.inference_engine.generate(p, system_prompt=s)
-            debate_history.append(DebateTurn(agent=role, content=arg))
+            arg = self.inference_engine.generate(p, system_prompt=s, think=False)
+            debate_history.append(DebateTurn(agent=role, content=_text(arg)))
 
         prompt_j, system_j = self.prompt_manager.get_prompt(
             "vs_battle_judge",

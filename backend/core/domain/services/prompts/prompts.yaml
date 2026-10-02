@@ -727,21 +727,21 @@ vs_battle_ai_generator:
       }},
       "summary": "..."
     }}
-    system_prompt: Tu es le Créateur de Profils VS Battles. Tu génères du texte brut au format JSON.
-    vn_script_generation:
-    template: "RÔLE : Scénariste de Visual Novel Expert.\nID FUSION : {fusion_id}\n\
-    DÉTAILS DU CROSSOVER :\n{fusion_details}\n\nMISSION : Génère un script de Visual\
-    \ Novel pour ce crossover.\nLe script doit comporter entre 5 et 8 scènes.\n\n\
-    CONSIGNES :\n1. TITLE : Trouve un titre accrocheur pour ce scénario.\n2. SCENES\
-    \ : Pour chaque scène, fournis :\n   - character : Le personnage qui parle.\n\
-    \   - text : Le dialogue ou la narration.\n   - mood : L'émotion/expression du\
-    \ personnage (ex: Happy, Angry, Blushing).\n   - bg_prompt : Un prompt pour générer\
-    \ l'arrière-plan de la scène.\n\nSTYLE : Immersif, respectueux des personnalités\
-    \ originales, et visuellement descriptif.\n\nRÉPONDS UNIQUEMENT EN JSON :\n{{\n\
-    \  \"title\": \"...\",\n  \"scenes\": [\n    {{\n      \"character\": \"...\"\
-    ,\n      \"text\": \"...\",\n      \"mood\": \"...\",\n      \"bg_prompt\": \"\
-    ...\"\n    }}\n  ]\n}}\n"
-    system_prompt: Tu es un scénariste de Visual Novel de renom. Tu excelles dans la
+  system_prompt: Tu es le Créateur de Profils VS Battles. Tu génères du texte brut au format JSON.
+vn_script_generation:
+  template: "RÔLE : Scénariste de Visual Novel Expert.\nID FUSION : {fusion_id}\n\
+  DÉTAILS DU CROSSOVER :\n{fusion_details}\n\nMISSION : Génère un script de Visual\
+  \ Novel pour ce crossover.\nLe script doit comporter entre 5 et 8 scènes.\n\n\
+  CONSIGNES :\n1. TITLE : Trouve un titre accrocheur pour ce scénario.\n2. SCENES\
+  \ : Pour chaque scène, fournis :\n   - character : Le personnage qui parle.\n\
+  \   - text : Le dialogue ou la narration.\n   - mood : L'émotion/expression du\
+  \ personnage (ex: Happy, Angry, Blushing).\n   - bg_prompt : Un prompt pour générer\
+  \ l'arrière-plan de la scène.\n\nSTYLE : Immersif, respectueux des personnalités\
+  \ originales, et visuellement descriptif.\n\nRÉPONDS UNIQUEMENT EN JSON :\n{{\n\
+  \  \"title\": \"...\",\n  \"scenes\": [\n    {{\n      \"character\": \"...\"\
+  ,\n      \"text\": \"...\",\n      \"mood\": \"...\",\n      \"bg_prompt\": \"\
+  ...\"\n    }}\n  ]\n}}\n"
+  system_prompt: Tu es un scénariste de Visual Novel de renom. Tu excelles dans la
     création de dialogues dynamiques et d'atmosphères visuelles.
 
 video_rag_synthesis:

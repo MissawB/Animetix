@@ -26,6 +26,7 @@ describe('vsBattleService', () => {
     const result = await vsBattleService.runBattle('Goku', 'Saitama', 'DBZ', 'OPM');
 
     expect(mocked).toHaveBeenCalledWith('/api/v1/game/vs_battle/run/', {
+      long: true,
       method: 'POST',
       body: JSON.stringify({
         char_a: 'Goku',
@@ -44,6 +45,7 @@ describe('vsBattleService', () => {
     await vsBattleService.runBattle('Goku', 'Saitama');
 
     expect(mocked).toHaveBeenCalledWith('/api/v1/game/vs_battle/run/', {
+      long: true,
       method: 'POST',
       body: JSON.stringify({
         char_a: 'Goku',

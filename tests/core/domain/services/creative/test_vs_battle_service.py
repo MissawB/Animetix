@@ -170,3 +170,67 @@ def test_run_battle(
         assert result.debate_history[0].agent == "Advocate_A"
         assert result.debate_history[1].agent == "Advocate_B"
         assert result.debate_history[2].agent == "Judge"
+
+
+# --- Le moteur rend un `InferenceResponse`, pas une chaîne ---------------------
+#
+# Prod 2026-10-02 : chaque combat de l'Arène finissait en 400 « Could not
+# extract valid JSON ». Le service passait l'objet entier à l'extracteur, qui en
+# lisait le repr (`text='{\n  "name": …' metadata=…`) : aucun JSON possible.
+# Les tests ci-dessus simulent `generate` par une chaîne et ne le voyaient pas.
+
+
+def _reponse(texte):
+    from core.domain.entities.ai_schemas import InferenceResponse
+
+    return InferenceResponse(text=texte)
+
+
+def test_la_fiche_se_lit_depuis_une_vraie_reponse_du_moteur(
+    vs_battle_service, mock_fandom_port, mock_inference_port, mock_prompt_manager
+):
+    mock_fandom_port.fetch_character_data.return_value = [
+        {"name": "Naruto Uzumaki", "wikitext": "'''Tier:''' 5-B", "image_url": "x"}
+    ]
+    fiche = {
+        "name": "Naruto Uzumaki",
+        "stats": {"tier": "5-B", "speed": "Sub-Relativistic", "abilities": []},
+        "summary": "Le Septième Hokage",
+    }
+    mock_inference_port.generate.return_value = _reponse(
+        json.dumps(fiche, indent=2, ensure_ascii=False)
+    )
+    mock_prompt_manager.get_prompt.return_value = ("p", "s")
+
+    with patch("core.domain.services.creative.vs_battle_service.time.sleep"):
+        result = vs_battle_service.fetch_and_parse_character("Naruto")
+
+    assert result.stats.tier == "5-B"
+    # Une extraction n'a pas besoin de la réflexion silencieuse du 27B.
+    assert mock_inference_port.generate.call_args.kwargs.get("think") is False
+
+
+def test_le_debat_se_lit_depuis_une_vraie_reponse_du_moteur(
+    vs_battle_service, mock_inference_port, mock_prompt_manager
+):
+    stats = CombatStats(tier="5-B", speed="a", durability="b", intelligence="c")
+    a = CombatCharacter(name="Naruto", stats=stats, summary="")
+    b = CombatCharacter(name="Luffy", stats=stats, summary="")
+    mock_prompt_manager.get_prompt.return_value = ("p", "s")
+    verdict = {"analysis": "A", "verdict": "V", "winner": "Naruto", "confidence": 0.9}
+    mock_inference_port.generate.side_effect = [
+        _reponse("Pour Naruto"),
+        _reponse("Pour Luffy"),
+        _reponse(json.dumps(verdict, indent=2)),
+    ]
+
+    with patch.object(VsBattleService, "fetch_and_parse_character") as fetch:
+        fetch.side_effect = [a, b]
+        result = vs_battle_service.run_battle("Naruto", "Luffy")
+
+    assert result.winner == "Naruto"
+    assert result.debate_history[0].content == "Pour Naruto"
+    assert all(
+        c.kwargs.get("think") is False
+        for c in mock_inference_port.generate.call_args_list
+    )

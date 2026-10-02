@@ -3,14 +3,17 @@ import logging
 from core.domain.services.berrix_economy import FEATURE_BX_COSTS
 from dependency_injector.wiring import Provide, inject
 from django.db.models import Count
+from django.utils.decorators import method_decorator
 from django_ratelimit.decorators import ratelimit
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
+from rest_framework.views import APIView
 
 from animetix.api.billing import deduct_berrix, ensure_berrix
+from animetix.api.long_call import long_call
 
 from ...containers import Container
 from ...models import MediaItem, VsBattle
@@ -80,20 +83,32 @@ def list_vs_characters(request):
     return Response({"characters": characters})
 
 
-@extend_schema(responses=VsBattleResultSerializer)
-@api_view(["POST"])
-@permission_classes([IsAuthenticated])
-@ratelimit(key="user", rate="1/m", block=True)
-@inject
-def run_vs_battle(
-    request,
-    vs_service=Provide[Container.core.vs_battle_service],
-    usage_port=Provide[Container.infrastructure.usage_port],
-):
+class VsBattleRunView(APIView):
     """
     Exécute un combat entre deux personnages et l'enregistre.
     Sécurisé par authentification, rate-limit et quotas.
+
+    Appel long (`@long_call`) : deux fiches, deux plaidoiries et un verdict au
+    27B, plus un réveil du brain, dépassent la coupure du domaine — le joueur
+    lisait « Erreur 524 » (prod 2026-10-02 : 174 s pour un combat).
     """
+
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(responses=VsBattleResultSerializer)
+    @method_decorator(ratelimit(key="user", rate="1/m", block=True))
+    @long_call
+    @inject
+    def post(
+        self,
+        request,
+        vs_service=Provide[Container.core.vs_battle_service],
+        usage_port=Provide[Container.infrastructure.usage_port],
+    ):
+        return _run_vs_battle(request, vs_service, usage_port)
+
+
+def _run_vs_battle(request, vs_service, usage_port):
     char_a = request.data.get("char_a")
     char_b = request.data.get("char_b")
     char_a_franchise = request.data.get("char_a_franchise")
@@ -177,6 +192,9 @@ def run_vs_battle(
             "debate_history": [turn.model_dump() for turn in result.debate_history],
         }
     )
+
+
+run_vs_battle = VsBattleRunView.as_view()
 
 
 @api_view(["POST"])

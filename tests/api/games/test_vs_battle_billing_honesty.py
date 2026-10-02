@@ -165,3 +165,48 @@ def test_un_combat_rendu_est_bien_facture(api_client, django_user_model):
 
     assert reponse.status_code == 200
     assert _solde(user) == START_BALANCE - COUT
+
+
+# --- Appel long : le combat passe en flux sous la coupure du domaine ----------
+#
+# Prod 2026-10-02 : 174 s pour un combat, coupé à 100-125 s par le Worker
+# Cloudflare — le joueur lisait « Erreur 524 ». Le front annonce le flux, la vue
+# bat toutes les 10 s et rend son statut + son corps dans l'événement final.
+
+STREAM = {"HTTP_ACCEPT": "text/event-stream, application/json;q=0.9"}
+
+
+def _result(response):
+    import json
+
+    raw = b"".join(response).decode("utf-8")
+    for block in raw.split("\n\n"):
+        if block.startswith("event: result"):
+            fields = dict(line.split(": ", 1) for line in block.splitlines())
+            return json.loads(fields["data"])
+    raise AssertionError(f"aucun événement result dans le flux : {raw[:200]!r}")
+
+
+@pytest.mark.django_db(transaction=True)
+def test_le_combat_passe_en_flux_et_reste_facture(api_client, django_user_model):
+    user = _joueur(django_user_model, "fluviale")
+    api_client.force_authenticate(user=user)
+    vs = MagicMock()
+    vs.run_battle.return_value = _combat_rendu()
+
+    with (
+        container.core.vs_battle_service.override(providers.Object(vs)),
+        container.infrastructure.usage_port.override(providers.Object(_usage())),
+    ):
+        reponse = api_client.post(
+            reverse("api_vs_battle_run"),
+            {"char_a": "Goku", "char_b": "Luffy"},
+            format="json",
+            **STREAM,
+        )
+        assert reponse["Content-Type"].startswith("text/event-stream")
+        resultat = _result(reponse)
+
+    assert resultat["status"] == 200
+    assert resultat["body"]["winner"] == "Goku"
+    assert _solde(user) == START_BALANCE - COUT
