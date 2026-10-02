@@ -62,8 +62,21 @@ steps:
           # -d : miroir exact (remplace les pointeurs, supprime les orphelins).
           gsutil -m rsync -r -d "gs://${_ASSETS_BUCKET}/data/processed" data/processed
           gsutil -m rsync -r -d "gs://${_ASSETS_BUCKET}/data/artifacts" data/artifacts
-          # Favicons uniquement (cp, sans -d : on préserve les autres fichiers de public/).
-          gsutil -m cp "gs://${_ASSETS_BUCKET}/frontend/public/*.png" frontend/public/
+          # Tous les PNG de public/, sous-dossiers compris (rsync -r, sans -d :
+          # on préserve les autres fichiers de public/). Le `cp public/*.png`
+          # d'avant ne descendait pas dans img/ : 51 pointeurs LFS livrés en
+          # prod le 2026-10-01 (logo, modes de jeu, Forge...).
+          gsutil -m rsync -r "gs://${_ASSETS_BUCKET}/frontend/public" frontend/public
+          # Garde : plus AUCUN pointeur LFS dans ce que Vite va empaqueter.
+          # Un pointeur fait 130 octets et part en image/png : l'image est
+          # cassée et le déploiement reste vert. On casse le build ici.
+          pointers=$$(grep -rlI --include='*.png' --include='*.jpg' --include='*.webp' \
+            --exclude-dir=stories 'git-lfs.github.com/spec' frontend/public frontend/src || true)
+          if [ -n "$$pointers" ]; then
+            echo "ERROR: pointeurs Git LFS non hydratés (lancer sync_web_assets_to_gcs.sh) :"
+            echo "$$pointers"
+            exit 1
+          fi
           echo "Hydraté : $(ls data/processed | wc -l) processed, $(ls data/artifacts | wc -l) artifacts."
         else
           echo "Skipping asset hydration (target=${_BUILD_TARGET})"

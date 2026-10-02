@@ -91,8 +91,18 @@ gsutil -m rsync -r -d data/processed "gs://${BUCKET}/data/processed"
 echo "[2/3] Uploading data/artifacts (json + npy + joblib du garde-fou CPU) ..."
 gsutil -m rsync -r -d data/artifacts "gs://${BUCKET}/data/artifacts"
 
-echo "[3/3] Uploading favicons (frontend/public/*.png) ..."
-gsutil -m cp frontend/public/*.png "gs://${BUCKET}/frontend/public/"
+# TOUS les PNG de frontend/public, sous-dossiers compris (img/logo, img/modes,
+# img/forge/styles, img/ui, img/sponsors...). Jusqu'au 2026-10-02 seuls les
+# favicons de la racine montaient (`cp frontend/public/*.png`) : le premier
+# deploiement par la CI depuis des semaines a livre 51 pointeurs LFS de 130
+# octets servis en image/png -- logo, cartes des modes de jeu, styles de la
+# Forge, tous casses en prod derriere un deploiement vert.
+echo "[3/3] Uploading frontend/public/**/*.png ..."
+while IFS= read -r -d '' png; do
+  guard_hydrated "$png"
+done < <(find frontend/public -name '*.png' -print0)
+# Sans -d : on n'efface rien du bucket ; -x garde uniquement les .png.
+gsutil -m rsync -r -x '^(?!.*\.png$).*' frontend/public "gs://${BUCKET}/frontend/public"
 
 echo ""
 echo "Done. gs://${BUCKET} is now the deploy source for the web build."
