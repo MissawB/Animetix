@@ -2,15 +2,15 @@
 
 # backend/core/domain/services/akinetix
 
-Couche **backend** - 5 fichiers, 1247 lignes.
+Couche **backend** - 5 fichiers, 1291 lignes.
 
 ## Fichiers
 
-- `backend/core/domain/services/akinetix/attributes.py` (204 l.)
+- `backend/core/domain/services/akinetix/attributes.py` (231 l.)
 - `backend/core/domain/services/akinetix/budget.py` (134 l.)
 - `backend/core/domain/services/akinetix/eig.py` (129 l.)
 - `backend/core/domain/services/akinetix/lexicon.py` (565 l.)
-- `backend/core/domain/services/akinetix/question_formatter.py` (215 l.)
+- `backend/core/domain/services/akinetix/question_formatter.py` (232 l.)
 
 ## Depend de
 

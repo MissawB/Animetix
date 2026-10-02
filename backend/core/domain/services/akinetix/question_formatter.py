@@ -183,14 +183,26 @@ class QuestionFormatter:
     # Un trait de personnage est un groupe verbal (« est une fille », « pilote un
     # mecha ») : chaque gabarit lui donne un sujet. L'ancien « {q} ? » n'en avait
     # aucun et produisait « Est une fille ? ».
+    # Univers Personnages : le joueur pense à un personnage.
     FINE_TEMPLATES = [
         "Ton personnage {} ?",
         "Est-ce que ton perso {} ?",
         "Dirais-tu que ton personnage {} ?",
     ]
+    # Univers d'œuvres : le trait vient des tags de l'œuvre et décrit son
+    # personnage principal. « Ton personnage est un garçon ? » était posé
+    # alors qu'Akinetix devinait une œuvre (partie du 2026-10-02).
+    PROTAGONIST_TEMPLATES = [
+        "Le personnage principal {} ?",
+        "Est-ce que le personnage principal {} ?",
+        "Dirais-tu que le protagoniste {} ?",
+    ]
 
-    def format(self, attribute: str) -> Optional[str]:
-        """Question française pour cet attribut, ou None s'il n'est pas posable."""
+    def format(self, attribute: str, media_type: str = "Anime") -> Optional[str]:
+        """Question française pour cet attribut, ou None s'il n'est pas posable.
+
+        `media_type` : l'univers de la partie. Il ne change que les traits fins.
+        """
         if not attribute or ":" not in attribute:
             return None
 
@@ -203,7 +215,12 @@ class QuestionFormatter:
             phrase = lexicon.fine_trait(attr_val)
             if not phrase:
                 return None
-            return random.choice(self.FINE_TEMPLATES).format(phrase)  # nosec B311
+            templates = (
+                self.FINE_TEMPLATES
+                if media_type == "Character"
+                else self.PROTAGONIST_TEMPLATES
+            )
+            return random.choice(templates).format(phrase)  # nosec B311
 
         variants = self.TEMPLATES.get(attr_type)
         if not variants:

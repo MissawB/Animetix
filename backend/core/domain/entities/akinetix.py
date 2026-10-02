@@ -36,6 +36,10 @@ class AkinetixGameState(BaseModel):
     # posterior et le questionnement reprend (cf. AkinetixEngine.reject_guess).
     rejected_guesses: List[str] = Field(default_factory=list)
     is_daily: bool = False
+    # L'univers de la partie (« Anime », « Manga », « Character ») : il décide
+    # quels traits fins s'appliquent et comment ils se posent. « Anime » pour
+    # une partie commencée avant ce champ.
+    media_type: str = "Anime"
     # Progression 0..1 : à quel point l'IA est proche de deviner (confiance du
     # meilleur candidat, normalisée par le seuil de décision). 1.0 = sûre.
     confidence: float = 0.0

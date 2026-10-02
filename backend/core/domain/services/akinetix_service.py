@@ -81,19 +81,25 @@ class AkinetixService:
             for item, prob in zip(self.items, self.probs, strict=True)
         }
 
-    def format_question(self, attribute: str) -> str:
+    def format_question(self, attribute: str, media_type: str = "Anime") -> str:
         # `_question_for` et non `formatter.format` : le formateur rend `None`
         # pour ce qu'il ne sait pas dire en francais, et cette methode promet un
         # `str`. Elle laissait donc fuir un `None` vers l'appelant -- la seule
         # des trois variantes du depot a le faire, les deux autres passent deja
         # par le repli (`_rl_format_question`, `_format_question`).
-        return self.engine._question_for(attribute)
+        return self.engine._question_for(attribute, media_type)
 
     def start_new_game(
-        self, catalog_db: List[Dict], mode: str = "classical"
+        self,
+        catalog_db: List[Dict],
+        mode: str = "classical",
+        media_type: str = "Anime",
     ) -> AkinetixGameState:
-        """Initialise une nouvelle partie et retourne l'état initial."""
-        return self.engine.start_game(catalog_db, mode=mode)
+        """Initialise une nouvelle partie et retourne l'état initial.
+
+        `media_type` : l'univers (« Anime », « Manga », « Character »), qui
+        décide des traits fins et de leur formulation."""
+        return self.engine.start_game(catalog_db, mode=mode, media_type=media_type)
 
     def process_answer(
         self,
@@ -133,6 +139,9 @@ class AkinetixService:
             asked_attrs=port.get("akinetix_asked_attrs", []),
             rejected_guesses=port.get("akinetix_rejected_guesses", []),
             is_daily=port.get("is_daily", False),
+            # Posé par la vue de démarrage (`port.set("media_type", ...)`) :
+            # sans lui, une partie Personnages redevenait « Anime » au 2e tour.
+            media_type=port.get("media_type", "Anime"),
         )
 
     def save_state(self, port: GameStatePort, state: AkinetixGameState) -> None:

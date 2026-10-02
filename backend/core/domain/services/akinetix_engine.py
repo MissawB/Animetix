@@ -6,7 +6,12 @@ import numpy as np
 
 from ..entities.akinetix import AkinetixGameState, AkinetixQuestion
 from .akinetix import eig
-from .akinetix.attributes import item_attribute_set, item_era, item_tags
+from .akinetix.attributes import (
+    fine_attributes_for,
+    item_attribute_set,
+    item_era,
+    item_tags,
+)
 from .akinetix.budget import FLOOR_MAX_STEPS, max_steps_for
 from .akinetix.question_formatter import QuestionFormatter
 from .catalog_service import CatalogService
@@ -78,7 +83,10 @@ class AkinetixEngine:
         self._rng = rng or random.Random()
 
     def start_game(
-        self, catalog_db: List[Dict], mode: str = "classical"
+        self,
+        catalog_db: List[Dict],
+        mode: str = "classical",
+        media_type: str = "Anime",
     ) -> AkinetixGameState:
         """Starts a new game with the chosen mode."""
         logger.info(f"Starting new Akinetix game session (mode: {mode}).")
@@ -86,7 +94,7 @@ class AkinetixEngine:
         # Le mode « rl » a été retiré le 2026-09-20 : ce qu'il servait était un
         # simulateur d'entraînement sans politique apprise, qui ne rétrécissait
         # pas le vivier et devinait la première œuvre du catalogue.
-        return self._start_classical_game(catalog_db)
+        return self._start_classical_game(catalog_db, media_type)
 
     def process_answer(
         self,
@@ -117,7 +125,7 @@ class AkinetixEngine:
         if not state.ai_guess:
             return state
 
-        fine_attrs = self.catalog_service.get_akinetix_attributes()
+        fine_attrs = self._fine_attributes(state.media_type)
         items, attributes = self._prepare_classical_data(catalog_db, fine_attrs)
         probs = np.array(state.probs, dtype=float)
         if probs.size != len(items):
@@ -152,7 +160,7 @@ class AkinetixEngine:
             return state
 
         best_title, best_prob = self._get_classical_best_guess(items, probs)
-        state.current_q = self._question_for(next_attr)
+        state.current_q = self._question_for(next_attr, state.media_type)
         state.current_attr = next_attr
         state.ai_guess = None
         state.game_over = False
@@ -161,8 +169,16 @@ class AkinetixEngine:
 
     # --- Classical Strategy Implementation ---
 
-    def _start_classical_game(self, catalog_db: List[Dict]) -> AkinetixGameState:
-        fine_attrs = self.catalog_service.get_akinetix_attributes()
+    def _fine_attributes(self, media_type: str) -> Dict:
+        """Les traits fins de cet univers (cf. `fine_attributes_for`)."""
+        return fine_attributes_for(
+            self.catalog_service.get_akinetix_attributes(), media_type
+        )
+
+    def _start_classical_game(
+        self, catalog_db: List[Dict], media_type: str = "Anime"
+    ) -> AkinetixGameState:
+        fine_attrs = self._fine_attributes(media_type)
         items, attributes = self._prepare_classical_data(catalog_db, fine_attrs)
 
         n_items = len(items)
@@ -177,7 +193,7 @@ class AkinetixEngine:
 
         return AkinetixGameState(
             history=[],
-            current_q=self._question_for(next_attr),
+            current_q=self._question_for(next_attr, media_type),
             current_attr=next_attr,
             game_over=False,
             ai_guess=None,
@@ -189,13 +205,14 @@ class AkinetixEngine:
             # de partie changerait sa longueur sans que le joueur y soit pour
             # quoi que ce soit.
             max_steps=max_steps_for(n_items),
+            media_type=media_type,
         )
 
     def _process_classical_answer(
         self, catalog_db: List[Dict], state: AkinetixGameState, raw_answer: str
     ) -> AkinetixGameState:
         answer = self.ANSWER_MAPPING.get(raw_answer.upper(), "dont_know")
-        fine_attrs = self.catalog_service.get_akinetix_attributes()
+        fine_attrs = self._fine_attributes(state.media_type)
         items, attributes = self._prepare_classical_data(catalog_db, fine_attrs)
 
         probs = np.array(state.probs)
@@ -242,7 +259,7 @@ class AkinetixEngine:
                 items, attributes, probs, asked_attrs, fine_attrs
             )
             if next_attr:
-                state.current_q = self._question_for(next_attr)
+                state.current_q = self._question_for(next_attr, state.media_type)
                 state.current_attr = next_attr
             else:
                 state.current_q = (
@@ -253,7 +270,7 @@ class AkinetixEngine:
 
         return state
 
-    def _question_for(self, attribute: Optional[str]) -> str:
+    def _question_for(self, attribute: Optional[str], media_type: str = "Anime") -> str:
         """Texte affiché pour cet attribut, jamais vide.
 
         ``QuestionFormatter.format`` rend ``None`` pour ce qu'il ne sait pas
@@ -262,7 +279,11 @@ class AkinetixEngine:
         lexique, donc ce repli ne devrait pas servir ; s'il sert, mieux vaut une
         phrase qu'un écran vide.
         """
-        question = self.formatter.format(attribute) if attribute else None
+        question = (
+            self.formatter.format(attribute, media_type=media_type)
+            if attribute
+            else None
+        )
         return question or self.NO_QUESTION_LEFT
 
     def _prepare_classical_data(

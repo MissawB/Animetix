@@ -134,7 +134,7 @@ class AkinetixGameStartView(CpuGameAPIView):
         limit = AKINETIX_DIFFICULTY_RANK.get(difficulty)
         db = cat_data["db"][:limit] if limit else cat_data["db"]
 
-        game_state = akinetix_service.start_new_game(db)
+        game_state = akinetix_service.start_new_game(db, media_type=media_type)
         if is_daily:
             game_state.is_daily = True
 

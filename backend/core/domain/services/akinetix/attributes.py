@@ -156,6 +156,33 @@ def item_themes(item: Dict) -> List[str]:
     return sorted({t for t in canonical if t})
 
 
+# Traits fins d'un PERSONNAGE, saisis à la main pour lui (identifiant de
+# personnage AniList). `akinetix_attributes.json`, lui, est indexé par
+# identifiant d'ŒUVRE et dérivé des tags de l'œuvre (« male protagonist » →
+# `est_un_garcon`) : appliqué tel quel en univers Personnages, il prêtait à
+# 527 personnages les traits de l'œuvre de même numéro (Lelouch, n° 417,
+# « est une fille » ; Killua, n° 27, « est un vampire » — 2026-10-02).
+CHARACTER_FINE_TRAITS: Dict[str, Dict[str, bool]] = {
+    "45627": {"est_le_plus_fort_de_l_humanite": True},  # Levi
+    "268677": {"a_des_cheveux_blonds": True},  # Rintarou Tsumugi
+    "16058": {"a_des_cheveux_blonds": True},  # Shin
+}
+
+CHARACTER_UNIVERSE = "Character"
+
+
+def fine_attributes_for(raw: Dict, media_type: str) -> Dict:
+    """Les traits fins valables dans cet univers.
+
+    Personnages : la table ci-dessus, jamais le fichier (indexé par œuvre).
+    Œuvres : le fichier, sans les trois entrées de personnage qu'il contenait
+    encore (leurs numéros pourraient désigner une œuvre).
+    """
+    if media_type == CHARACTER_UNIVERSE:
+        return dict(CHARACTER_FINE_TRAITS)
+    return {k: v for k, v in (raw or {}).items() if k not in CHARACTER_FINE_TRAITS}
+
+
 def item_attribute_set(item: Dict, fine_attributes: Dict) -> Set[str]:
     """Tous les attributs qu'une fiche satisfait. Source unique de vérité."""
     attrs: Set[str] = set()
