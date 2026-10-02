@@ -914,7 +914,14 @@
         "win_it_was": "C'était",
         "win_solved_in": "Résolu en {{count}} tentative{{plural}}",
         "win_title": "Œuvre démasquée",
-        "your_attempts": "Vos tentatives"
+        "your_attempts": "Vos tentatives",
+        "give_up": "Abandonner",
+        "give_up_confirm": "Abandonner et voir la réponse ?",
+        "give_up_yes": "Oui, abandonner",
+        "give_up_no": "Continuer",
+        "gave_up_title": "Tu as abandonné",
+        "gave_up_after": "Après {{count}} tentative{{plural}}",
+        "suggestions": "Suggestions"
       },
       "lobby": {
         "aria_disable": "Désactiver",

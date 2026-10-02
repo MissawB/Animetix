@@ -52,8 +52,15 @@ export const useClassicGame = () => {
     mutationFn: classicGameService.reveal,
     onSuccess: (data) => {
       queryClient.setQueryData<ClassicGameState | undefined>(QUERY_KEY, (prev) =>
-        prev ? { ...prev, hints: data.hints } : prev
+        prev ? { ...prev, hints: data.hints } : prev,
       );
+    },
+  });
+
+  const giveUpMutation = useMutation({
+    mutationFn: classicGameService.giveUp,
+    onSuccess: (newState) => {
+      queryClient.setQueryData(QUERY_KEY, newState);
     },
   });
 
@@ -68,6 +75,8 @@ export const useClassicGame = () => {
     isGuessing: guessMutation.isPending,
     revealHint: revealMutation.mutateAsync,
     revealingHint: revealMutation.isPending,
+    giveUp: giveUpMutation.mutateAsync,
+    givingUp: giveUpMutation.isPending,
     startGame: startMutation.mutateAsync,
     starting: startMutation.isPending,
     restart,

@@ -53,6 +53,11 @@ urlpatterns = [
         name="api_classic_guess",
     ),
     path(
+        "game/classic/give-up/",
+        api_views.ClassicGameGiveUpView.as_view(),
+        name="api_classic_give_up",
+    ),
+    path(
         "game/classic/reveal/",
         api_views.ClassicGameRevealView.as_view(),
         name="api_classic_reveal",

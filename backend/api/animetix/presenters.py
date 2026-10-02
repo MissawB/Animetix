@@ -59,6 +59,7 @@ class GamePresenter:
         revealed_ids: list,
         hint_config: "list | None" = None,
         step: int = 5,
+        language: "str | None" = None,
     ) -> dict:
         """Centralizes hint formatting for the Classic mode.
 
@@ -114,12 +115,21 @@ class GamePresenter:
         word_count = len(title.split())
         words_str = f"{word_count} mot" + ("s" if word_count > 1 else "")
 
-        desc = (
-            secret_data.get("description")
-            or field("clean_description")
-            or field("synopsis_fr")
-            or "..."
+        # La description dans la langue de l'interface (Accept-Language, posé
+        # par apiClient, lu par LocaleMiddleware) ; l'autre langue en repli.
+        # Avant le 2026-10-02 l'anglais passait toujours en premier.
+        if language is None:
+            from django.utils.translation import get_language  # noqa: E402
+
+            language = get_language() or "fr"
+        desc_fr = field("synopsis_fr")
+        desc_en = secret_data.get("description") or field("clean_description")
+        preferred = (
+            (desc_fr, desc_en)
+            if language.lower().startswith("fr")
+            else (desc_en, desc_fr)
         )
+        desc = preferred[0] or preferred[1] or "..."
         desc_snippet = desc[:100] + "..." if len(desc) > 100 else desc
 
         catalog = {

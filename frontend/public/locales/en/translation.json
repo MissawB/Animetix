@@ -912,9 +912,16 @@
         "title_part2": "QUEST",
         "unlock_at": "{{count}} tries",
         "win_it_was": "It was",
-        "win_solved_in": "Solved in {{count}} guess{{plural}}",
+        "win_solved_in": "Solved in {{count}} attempt{{plural}}",
         "win_title": "Title unmasked",
-        "your_attempts": "Your guesses"
+        "your_attempts": "Your guesses",
+        "give_up": "Give up",
+        "give_up_confirm": "Give up and see the answer?",
+        "give_up_yes": "Yes, give up",
+        "give_up_no": "Keep going",
+        "gave_up_title": "You gave up",
+        "gave_up_after": "After {{count}} attempt{{plural}}",
+        "suggestions": "Suggestions"
       },
       "lobby": {
         "aria_disable": "Disable",

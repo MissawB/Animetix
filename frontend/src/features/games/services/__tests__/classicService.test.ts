@@ -7,7 +7,7 @@ vi.mock('../../../../utils/apiClient', () => ({ apiClient: vi.fn() }));
 
 const mocked = vi.mocked(apiClient);
 
-const makeState = (): ClassicGameState => ({} as ClassicGameState);
+const makeState = (): ClassicGameState => ({}) as ClassicGameState;
 
 describe('classicGameService', () => {
   beforeEach(() => vi.clearAllMocks());
@@ -59,13 +59,31 @@ describe('classicGameService', () => {
     expect(result).toBe(state);
   });
 
-  it('getTitles fetches the catalog titles and returns the array', async () => {
-    mocked.mockResolvedValue({ titles: ['Naruto', 'Bleach'] });
+  it('getTitles rend les œuvres avec titre anglais et vignette', async () => {
+    const items = [
+      { title: 'Shingeki no Kyojin', title_english: 'Attack on Titan', image: 'a.jpg' },
+    ];
+    mocked.mockResolvedValue({ titles: ['Shingeki no Kyojin'], items });
 
     const result = await classicGameService.getTitles();
 
     expect(mocked).toHaveBeenCalledWith('/api/v1/game/classic/titles/', { skipToast: true });
-    expect(result).toEqual(['Naruto', 'Bleach']);
+    expect(result).toEqual(items);
+  });
+
+  it('getTitles se replie sur la liste de titres d’un serveur plus ancien', async () => {
+    mocked.mockResolvedValue({ titles: ['Naruto', 'Bleach'] });
+    expect(await classicGameService.getTitles()).toEqual([
+      { title: 'Naruto', title_english: null, image: null },
+      { title: 'Bleach', title_english: null, image: null },
+    ]);
+  });
+
+  it('giveUp clôt la partie côté serveur', async () => {
+    const state = { gameOver: true, gave_up: true, secret_title: 'Naruto', guesses: [] };
+    mocked.mockResolvedValue(state);
+    expect(await classicGameService.giveUp()).toBe(state);
+    expect(mocked).toHaveBeenCalledWith('/api/v1/game/classic/give-up/', { method: 'POST' });
   });
 
   it('getTitles returns an empty array when none are provided', async () => {

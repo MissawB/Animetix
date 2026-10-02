@@ -109,6 +109,67 @@ class ClassicGameStateView(CpuGameAPIView):
                 "hints": hints,
                 "secret_title": secret_title if state["game_over"] else None,
                 "secret_data": secret_data if state["game_over"] else None,
+                "gave_up": state.get("gave_up", False),
+            }
+        )
+
+
+class ClassicGameGiveUpView(CpuGameAPIView):
+    """Le joueur abandonne : la partie se clôt, perdue, et l'œuvre est révélée.
+
+    Rien ne le permettait avant le 2026-10-02 (start / guess / reveal / state).
+    """
+
+    @inject
+    def post(self, request, catalog_service=Provide[Container.core.catalog_service]):
+        session_service = get_session_service(request)
+        port = session_service.port
+        state = session_service.get_classic_state()
+        secret_title = state["secret_title"]
+        if not secret_title:
+            return Response(
+                {"error": "No game in progress"}, status=status.HTTP_400_BAD_REQUEST
+            )
+        if state["game_over"]:
+            return Response(
+                {"error": "Game already over"}, status=status.HTTP_400_BAD_REQUEST
+            )
+
+        media_type = state["media_type"]
+        data = catalog_service.get_catalog(media_type) or {}
+        secret_data = data.get("title_to_full_data", {}).get(secret_title)
+
+        port.set("game_over", True)
+        port.set("gave_up", True)
+        GameplaySession.objects.create(
+            user=request.user if request.user.is_authenticated else None,
+            game_mode="classic",
+            media_type=media_type,
+            target_item=secret_title,
+            history=state["guesses"],
+            was_won=False,
+        )
+
+        from ...presenters import GamePresenter  # noqa: E402
+
+        hints = GamePresenter.format_classic_hints(
+            secret_data,
+            len(state["guesses"]),
+            state["revealed_hints"],
+            hint_config=_sanitize_hint_config(state.get("hint_config")),
+        )
+        return Response(
+            {
+                "media_type": media_type,
+                "mediaType": media_type,
+                "game_over": True,
+                "gameOver": True,
+                "gave_up": True,
+                "guess_count": len(state["guesses"]),
+                "guesses": state["guesses"],
+                "hints": hints,
+                "secret_title": secret_title,
+                "secret_data": secret_data,
             }
         )
 
@@ -121,8 +182,20 @@ class ClassicGameTitlesView(CpuGameAPIView):
         session_service = get_session_service(request)
         media_type = session_service.get_classic_state().get("media_type") or "Anime"
         data = catalog_service.get_catalog(media_type)
-        titles = sorted((data or {}).get("title_to_full_data", {}).keys())
-        return Response({"titles": titles})
+        by_title = (data or {}).get("title_to_full_data", {})
+        titles = sorted(by_title.keys())
+        # Titre original + anglais + vignette : l'autocomplete cherche dans les
+        # deux langues et montre l'affiche (demande du 2026-10-02). `titles`
+        # reste servi pour les clients encore en cache.
+        items = [
+            {
+                "title": title,
+                "title_english": by_title[title].get("title_english"),
+                "image": by_title[title].get("image"),
+            }
+            for title in titles
+        ]
+        return Response({"titles": titles, "items": items})
 
 
 class ClassicGameStartView(CpuGameAPIView):
@@ -221,6 +294,7 @@ class ClassicGameStartView(CpuGameAPIView):
                 "media_type": media_type,
                 "guesses": [],
                 "game_over": False,
+                "gave_up": False,
                 "revealed_hints": [],
                 "hint_config": hint_config,
             }

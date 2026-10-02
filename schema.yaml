@@ -1836,6 +1836,20 @@ paths:
       responses:
         '200':
           description: No response body
+  /api/v1/game/classic/give-up/:
+    post:
+      operationId: api_v1_game_classic_give_up_create
+      description: |-
+        Le joueur abandonne : la partie se clôt, perdue, et l'œuvre est révélée.
+
+        Rien ne le permettait avant le 2026-10-02 (start / guess / reveal / state).
+      tags:
+      - api
+      security:
+      - {}
+      responses:
+        '200':
+          description: No response body
   /api/v1/game/classic/guess/:
     post:
       operationId: api_v1_game_classic_guess_create

@@ -33,6 +33,7 @@ class GameSessionService:
             "hint_config": self.port.get("hint_config"),
             "is_daily": self.port.get("is_daily", False),
             "is_ranked": self.port.get("is_ranked", False),
+            "gave_up": self.port.get("gave_up", False),
         }
 
     def start_classic_game(self, secret_title: str, difficulty: str, media_type: str):

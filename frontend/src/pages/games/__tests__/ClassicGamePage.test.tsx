@@ -15,6 +15,8 @@ interface ClassicGameHook {
   revealingHint: boolean;
   startGame: (arg: unknown) => Promise<void>;
   starting: boolean;
+  giveUp: () => Promise<void>;
+  givingUp: boolean;
   restart: () => void;
 }
 
@@ -22,6 +24,7 @@ const handleGuess = vi.fn<(arg: { guess: string }) => Promise<void>>(() => Promi
 const revealHint = vi.fn<(key: string) => Promise<void>>(() => Promise.resolve());
 const startGame = vi.fn<(arg: unknown) => Promise<void>>(() => Promise.resolve());
 const restart = vi.fn();
+const giveUp = vi.fn<() => Promise<void>>(() => Promise.resolve());
 let hookValue: ClassicGameHook;
 
 const makeHook = (over: Partial<ClassicGameHook> = {}): ClassicGameHook => ({
@@ -33,13 +36,24 @@ const makeHook = (over: Partial<ClassicGameHook> = {}): ClassicGameHook => ({
   revealingHint: false,
   startGame,
   starting: false,
+  giveUp,
+  givingUp: false,
   restart,
   ...over,
 });
 
 // Catalogue des titres : évite un appel réseau pendant le rendu de test.
+const TITLES = [
+  { title: 'Shingeki no Kyojin', title_english: 'Attack on Titan', image: 'https://img/aot.jpg' },
+  {
+    title: 'Sousou no Frieren',
+    title_english: "Frieren: Beyond Journey's End",
+    image: 'https://img/f.jpg',
+  },
+  { title: 'Naruto', title_english: 'Naruto', image: null },
+];
 vi.mock('../../../features/games/services/classicService', () => ({
-  classicGameService: { getTitles: () => Promise.resolve([]) },
+  classicGameService: { getTitles: () => Promise.resolve(TITLES) },
 }));
 
 vi.mock('../../../features/games/hooks/useClassicGame', () => ({
@@ -206,5 +220,65 @@ describe('ClassicGamePage', () => {
     });
     renderPage();
     expect(screen.getByText('BLEACH')).toBeInTheDocument();
+  });
+
+  it('propose les œuvres dès la première lettre, avec affiche et titre anglais', async () => {
+    renderPage();
+    const input = screen.getByPlaceholderText(/Entrez un titre/i);
+    fireEvent.change(input, { target: { value: 'a' } });
+    expect(await screen.findByText('Shingeki no Kyojin')).toBeInTheDocument();
+    expect(screen.getByText('Attack on Titan')).toBeInTheDocument();
+    const option = screen.getByText('Shingeki no Kyojin').closest('button');
+    expect(option?.querySelector('img')).toHaveAttribute('src', 'https://img/aot.jpg');
+  });
+
+  it('écarte des suggestions les œuvres déjà proposées', async () => {
+    hookValue = makeHook({
+      gameState: baseState({
+        guesses: [{ title: 'Sousou no Frieren', is_correct: false, score: 40, color: 'secondary' }],
+      }),
+    });
+    renderPage();
+    const input = screen.getByPlaceholderText(/Entrez un titre/i);
+    fireEvent.change(input, { target: { value: 'n' } });
+    const list = await screen.findByRole('list', { name: 'Suggestions' });
+    expect(list).toHaveTextContent('Shingeki no Kyojin');
+    expect(list).not.toHaveTextContent('Sousou no Frieren');
+  });
+
+  it('un titre anglais tapé en entier part sous le titre du catalogue', async () => {
+    renderPage();
+    const input = screen.getByPlaceholderText(/Entrez un titre/i);
+    fireEvent.change(input, { target: { value: 'a' } });
+    expect(await screen.findByText('Shingeki no Kyojin')).toBeInTheDocument();
+    fireEvent.change(input, { target: { value: 'attack on titan' } });
+    fireEvent.click(screen.getByText(/ENVOYER/i));
+    await waitFor(() => expect(handleGuess).toHaveBeenCalledWith({ guess: 'Shingeki no Kyojin' }));
+  });
+
+  it('abandonner demande confirmation puis clôt la partie', async () => {
+    renderPage();
+    fireEvent.click(screen.getByRole('button', { name: /Abandonner/ }));
+    expect(giveUp).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Oui, abandonner' }));
+    await waitFor(() => expect(giveUp).toHaveBeenCalledTimes(1));
+  });
+
+  it("après un abandon, l'écran dit la réponse avec son affiche", () => {
+    hookValue = makeHook({
+      gameState: baseState({
+        gameOver: true,
+        gave_up: true,
+        secret_title: 'Sousou no Frieren',
+        secret_data: { image: 'https://img/f.jpg' },
+      }),
+    });
+    renderPage();
+    expect(screen.getByText('Tu as abandonné')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Sousou no Frieren' })).toHaveAttribute(
+      'src',
+      'https://img/f.jpg',
+    );
+    expect(screen.queryByText('Œuvre démasquée')).not.toBeInTheDocument();
   });
 });

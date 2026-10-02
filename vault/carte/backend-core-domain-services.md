@@ -2,7 +2,7 @@
 
 # backend/core/domain/services
 
-Couche **backend** - 97 fichiers, 16393 lignes.
+Couche **backend** - 97 fichiers, 16394 lignes.
 
 ## Fichiers
 
@@ -36,7 +36,7 @@ Couche **backend** - 97 fichiers, 16393 lignes.
 - `backend/core/domain/services/extension_catalog_service.py` (148 l.)
 - `backend/core/domain/services/extension_icon_service.py` (65 l.)
 - `backend/core/domain/services/game_service.py` (177 l.)
-- `backend/core/domain/services/game_session_service.py` (261 l.)
+- `backend/core/domain/services/game_session_service.py` (262 l.)
 - `backend/core/domain/services/graph_construction_service.py` (34 l.)
 - `backend/core/domain/services/graph_healer_service.py` (208 l.)
 - `backend/core/domain/services/graph_health.py` (32 l.)

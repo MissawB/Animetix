@@ -1,6 +1,10 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { normalizeText as norm } from '../../utils/normalizeText';
+import {
+  resolveTyped,
+  suggestTitles,
+  type TitleItem,
+} from '../../features/games/classic/suggestTitles';
 import {
   Search,
   Trophy,
@@ -10,6 +14,7 @@ import {
   Sparkles,
   ChevronRight,
   SlidersHorizontal,
+  Flag,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useClassicGame } from '../../features/games/hooks/useClassicGame';
@@ -33,11 +38,13 @@ const ClassicGamePage: React.FC = () => {
     revealingHint,
     startGame,
     starting,
+    giveUp,
+    givingUp,
   } = useClassicGame();
   const navigate = useNavigate();
   const [guess, setGuess] = useState('');
-  const [titles, setTitles] = useState<string[]>([]);
-  const [suggestions, setSuggestions] = useState<string[]>([]);
+  const [titles, setTitles] = useState<TitleItem[]>([]);
+  const [confirmGiveUp, setConfirmGiveUp] = useState(false);
   const [showSug, setShowSug] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -123,33 +130,41 @@ const ClassicGamePage: React.FC = () => {
     };
   }, []);
 
+  // Dès la première lettre, dans les deux langues, sans les œuvres déjà
+  // proposées (cf. `suggestTitles`, demande du 2026-10-02).
+  // Dérivées, pas stockées : une saisie faite avant l'arrivée du catalogue
+  // (ou avant le dernier essai) se met à jour sans attendre une autre touche.
+  const guesses = gameState?.guesses;
+  const suggestions = useMemo(
+    () =>
+      suggestTitles(
+        titles,
+        guess,
+        (guesses ?? []).map((g) => g.title),
+      ),
+    [titles, guess, guesses],
+  );
   const onChange = (val: string) => {
     setGuess(val);
-    const q = norm(val.trim());
-    if (q.length < 2) {
-      setSuggestions([]);
-      setShowSug(false);
-      return;
+    setShowSug(true);
+  };
+
+  const onGiveUp = async () => {
+    setConfirmGiveUp(false);
+    try {
+      await giveUp();
+    } catch {
+      // Déjà signalé par un toast.
     }
-    const starts: string[] = [];
-    const incl: string[] = [];
-    for (const t of titles) {
-      const n = norm(t);
-      if (n.startsWith(q)) starts.push(t);
-      else if (n.includes(q)) incl.push(t);
-      if (starts.length >= 8) break;
-    }
-    const sug = [...starts, ...incl].slice(0, 8);
-    setSuggestions(sug);
-    setShowSug(sug.length > 0);
   };
 
   const submit = async (value?: string) => {
-    const g = (value ?? guess).trim();
+    // Le titre anglais tapé en entier est ramené au titre du catalogue, le
+    // seul que le serveur valide.
+    const g = resolveTyped(titles, value ?? guess);
     if (!g || isGuessing) return;
     setShowSug(false);
     setGuess('');
-    setSuggestions([]);
     try {
       await handleGuess({ guess: g });
     } catch {
@@ -263,7 +278,7 @@ const ClassicGamePage: React.FC = () => {
                         }
                       }}
                       onFocus={() => {
-                        if (suggestions.length) setShowSug(true);
+                        setShowSug(true);
                       }}
                       onBlur={() => setTimeout(() => setShowSug(false), 150)}
                       placeholder={t('games.classic.game.input_placeholder', 'Entrez un titre…')}
@@ -273,19 +288,45 @@ const ClassicGamePage: React.FC = () => {
                       className="w-full pl-14 pr-4 py-4 md:py-5 rounded-xl bg-surface-bg border border-surface-text/15 focus:border-warning-ink outline-none font-bold text-base md:text-lg text-surface-text transition-colors placeholder:text-surface-muted disabled:opacity-50"
                     />
                     {showSug && suggestions.length > 0 && (
-                      <ul className="absolute z-30 left-0 right-0 mt-2 bg-surface-card rounded-xl border border-surface-text/10 shadow-2xl overflow-hidden max-h-72 overflow-y-auto">
-                        {suggestions.map((tt) => (
-                          <li key={tt}>
+                      <ul
+                        aria-label={t('games.classic.game.suggestions', 'Suggestions')}
+                        className="absolute z-30 left-0 right-0 mt-2 bg-surface-card rounded-xl border border-surface-text/10 shadow-2xl overflow-hidden max-h-72 overflow-y-auto"
+                      >
+                        {suggestions.map((item) => (
+                          <li key={item.title}>
                             <button
                               type="button"
                               onMouseDown={(e) => {
                                 e.preventDefault();
-                                submit(tt);
+                                submit(item.title);
                               }}
-                              className="w-full text-left px-5 py-3 hover:bg-kin/10 font-bold text-sm text-surface-text truncate transition-colors flex items-center gap-2"
+                              className="w-full text-left px-3 py-2 hover:bg-kin/10 text-surface-text transition-colors flex items-center gap-3"
                             >
-                              <ChevronRight className="w-3.5 h-3.5 text-surface-muted shrink-0" />
-                              {tt}
+                              {item.image ? (
+                                <img
+                                  src={item.image}
+                                  alt=""
+                                  loading="lazy"
+                                  className="h-12 w-9 shrink-0 rounded-[3px] object-cover bg-surface-text/10"
+                                />
+                              ) : (
+                                <span
+                                  aria-hidden
+                                  className="flex h-12 w-9 shrink-0 items-center justify-center rounded-[3px] bg-surface-text/10"
+                                >
+                                  <ChevronRight className="w-3.5 h-3.5 text-surface-muted" />
+                                </span>
+                              )}
+                              <span className="min-w-0">
+                                <span className="block truncate font-bold text-sm">
+                                  {item.title}
+                                </span>
+                                {item.title_english && item.title_english !== item.title && (
+                                  <span className="block truncate text-xs text-surface-muted">
+                                    {item.title_english}
+                                  </span>
+                                )}
+                              </span>
                             </button>
                           </li>
                         ))}
@@ -303,6 +344,88 @@ const ClassicGamePage: React.FC = () => {
                       ? t('games.classic.game.submitting', 'ANALYSE…')
                       : t('games.classic.game.submit', 'ENVOYER')}
                   </button>
+                  {/* Abandonner : rien ne le permettait avant le 2026-10-02. */}
+                  <div className="mt-4 text-center text-sm">
+                    {confirmGiveUp ? (
+                      <p className="flex flex-wrap items-center justify-center gap-3">
+                        <span className="text-surface-muted">
+                          {t(
+                            'games.classic.game.give_up_confirm',
+                            'Abandonner et voir la réponse ?',
+                          )}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={onGiveUp}
+                          disabled={givingUp}
+                          className="font-black uppercase tracking-widest text-accent-ink underline underline-offset-4 disabled:opacity-50"
+                        >
+                          {t('games.classic.game.give_up_yes', 'Oui, abandonner')}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmGiveUp(false)}
+                          className="font-black uppercase tracking-widest text-surface-muted underline underline-offset-4 hover:text-surface-text"
+                        >
+                          {t('games.classic.game.give_up_no', 'Continuer')}
+                        </button>
+                      </p>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmGiveUp(true)}
+                        className="inline-flex items-center gap-2 font-black uppercase tracking-widest text-surface-muted hover:text-accent-ink transition-colors"
+                      >
+                        <Flag className="w-4 h-4" />
+                        {t('games.classic.game.give_up', 'Abandonner')}
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ) : gameState.gave_up ? (
+                <div className="rounded-2xl border border-surface-text/15 bg-surface-card p-10 text-center">
+                  {typeof gameState.secret_data?.image === 'string' && (
+                    <img
+                      src={gameState.secret_data.image}
+                      alt={gameState.secret_title ?? ''}
+                      className="mx-auto mb-5 h-44 w-auto rounded-md border-4 border-surface-text/80 object-cover shadow-xl"
+                    />
+                  )}
+                  <h2 className="text-3xl font-black italic font-manga uppercase text-surface-text">
+                    {t('games.classic.game.gave_up_title', 'Tu as abandonné')}
+                  </h2>
+                  <p className="mt-3 text-lg font-bold text-surface-text">
+                    {t('games.classic.game.win_it_was', "C'était")}{' '}
+                    <span className="text-accent-ink">{gameState.secret_title}</span>
+                  </p>
+                  <p className="mt-1 text-xs font-black uppercase tracking-widest text-surface-muted">
+                    {t('games.classic.game.gave_up_after', {
+                      defaultValue: 'Après {{count}} tentative{{plural}}',
+                      count: guessCount,
+                      plural: guessCount > 1 ? 's' : '',
+                    })}
+                  </p>
+                  <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => replay()}
+                      disabled={starting}
+                      className="inline-flex items-center gap-2 px-7 py-3.5 rounded-xl bg-shu hover:bg-shu-bright text-on-accent font-black italic font-manga uppercase tracking-wide transition-colors disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-warning-ink"
+                    >
+                      <RotateCcw className="w-5 h-5" />{' '}
+                      {starting
+                        ? t('games.classic.game.replay_loading', 'Nouvelle œuvre…')
+                        : t('games.classic.game.replay', 'Rejouer')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => navigate('/game/classic/')}
+                      className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl border border-surface-text/15 text-surface-text font-black italic font-manga uppercase tracking-wide hover:border-warning-ink hover:text-surface-text transition-colors"
+                    >
+                      <SlidersHorizontal className="w-5 h-5" />{' '}
+                      {t('games.classic.game.settings', 'Réglages')}
+                    </button>
+                  </div>
                 </div>
               ) : (
                 <div className="rounded-2xl border border-warning-ink/50 bg-kin/[0.07] p-10 text-center">

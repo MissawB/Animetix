@@ -1632,6 +1632,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/game/classic/give-up/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Le joueur abandonne : la partie se clôt, perdue, et l'œuvre est révélée.
+         *
+         *     Rien ne le permettait avant le 2026-10-02 (start / guess / reveal / state).
+         */
+        post: operations["api_v1_game_classic_give_up_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/game/classic/guess/": {
         parameters: {
             query?: never;
@@ -7542,6 +7563,24 @@ export interface operations {
         };
     };
     api_v1_game_blindtest_titles_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    api_v1_game_classic_give_up_create: {
         parameters: {
             query?: never;
             header?: never;

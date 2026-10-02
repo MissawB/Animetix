@@ -2,12 +2,12 @@
 
 # frontend/src/utils
 
-Couche **frontend** - 13 fichiers, 811 lignes.
+Couche **frontend** - 13 fichiers, 817 lignes.
 
 ## Fichiers
 
 - `frontend/src/utils/SoundManager.ts` (130 l.)
-- `frontend/src/utils/apiClient.ts` (216 l.)
+- `frontend/src/utils/apiClient.ts` (222 l.)
 - `frontend/src/utils/authErrors.ts` (123 l.)
 - `frontend/src/utils/bearerToken.ts` (21 l.)
 - `frontend/src/utils/firebase.ts` (49 l.)
@@ -36,6 +36,7 @@ Couche **frontend** - 13 fichiers, 811 lignes.
 - [[frontend-src-features-billing-services]]
 - [[frontend-src-features-companion-services]]
 - [[frontend-src-features-explore-services]]
+- [[frontend-src-features-games-classic]]
 - [[frontend-src-features-games-services]]
 - [[frontend-src-features-games-world_boss]]
 - [[frontend-src-features-graph-services]]

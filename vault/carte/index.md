@@ -98,6 +98,7 @@ Notes generees, une par repertoire.
 - [[frontend-src-features-explore-routes]]
 - [[frontend-src-features-explore-services]]
 - [[frontend-src-features-games-akinetix]]
+- [[frontend-src-features-games-classic]]
 - [[frontend-src-features-games-components]]
 - [[frontend-src-features-games-hooks]]
 - [[frontend-src-features-games-routes]]

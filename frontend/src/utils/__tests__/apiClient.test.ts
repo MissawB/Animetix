@@ -54,6 +54,22 @@ describe('apiClient', () => {
     vi.restoreAllMocks();
   });
 
+  it("annonce la langue de l'interface au serveur (Accept-Language)", async () => {
+    // L'indice « Description » du mode classique se choisit côté serveur selon
+    // cette langue (demande du 2026-10-02).
+    const i18next = (await import('i18next')).default;
+    const previous = i18next.language;
+    (i18next as { language: string }).language = 'en';
+    try {
+      const fetchSpy = mockFetch({ ok: true, status: 200, json: async () => ({}) });
+      await apiClient('/api/thing');
+      const init = fetchSpy.mock.calls[0][1] as RequestInit;
+      expect((init.headers as Record<string, string>)['Accept-Language']).toBe('en');
+    } finally {
+      (i18next as { language: string }).language = previous;
+    }
+  });
+
   it('returns parsed JSON on a successful response', async () => {
     mockFetch({ ok: true, status: 200, json: async () => ({ id: 7 }) });
     const data = await apiClient('/api/thing');

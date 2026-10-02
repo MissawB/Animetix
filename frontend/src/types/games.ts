@@ -150,6 +150,8 @@ export interface ClassicGameState extends GameState {
   hints?: ClassicHints;
   secret_title?: string;
   secret_data?: Record<string, unknown> | null;
+  /** La partie s'est close sur un abandon (et non sur la bonne réponse). */
+  gave_up?: boolean;
 }
 
 export interface ParadoxState extends GameState {

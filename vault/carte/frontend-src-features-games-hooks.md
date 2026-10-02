@@ -2,11 +2,11 @@
 
 # frontend/src/features/games/hooks
 
-Couche **frontend** - 4 fichiers, 228 lignes.
+Couche **frontend** - 4 fichiers, 237 lignes.
 
 ## Fichiers
 
-- `frontend/src/features/games/hooks/useClassicGame.ts` (75 l.)
+- `frontend/src/features/games/hooks/useClassicGame.ts` (84 l.)
 - `frontend/src/features/games/hooks/useCovertest.ts` (62 l.)
 - `frontend/src/features/games/hooks/useEmoji.ts` (56 l.)
 - `frontend/src/features/games/hooks/useGameSession.ts` (35 l.)

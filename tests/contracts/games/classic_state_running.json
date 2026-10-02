@@ -2,6 +2,7 @@
   "difficulty": "Normal",
   "gameOver": false,
   "game_over": false,
+  "gave_up": false,
   "guess_count": 0,
   "guesses": [],
   "hints": {

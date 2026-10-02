@@ -1,5 +1,6 @@
 import { useToastStore } from '../store/toastStore';
 import { usePersonalizationStore } from '../store/personalizationStore';
+import i18next from 'i18next';
 import { auth } from './firebase';
 
 /** Les routes qui prélèvent des Berrix (`deduct_berrix` côté serveur) : les
@@ -69,6 +70,11 @@ export const apiClient = async <T = any>(
   const defaultHeaders: Record<string, string> = {
     'X-Requested-With': 'XMLHttpRequest',
   };
+  // La langue choisie dans l'interface, pas celle du navigateur : le serveur
+  // s'en sert pour rendre les textes de contenu (ex. l'indice « Description »
+  // du mode classique, en français ou en anglais). L'instance i18next partagée,
+  // pas `i18n/config` : l'importer ici déclencherait son initialisation.
+  if (i18next.language) defaultHeaders['Accept-Language'] = i18next.language;
   if (long) {
     // JSON annoncé aussi : DRF n'a pas de renderer SSE et rendrait 406 ; la
     // négociation retombe sur JSON, l'enveloppeur voit la demande de flux.
