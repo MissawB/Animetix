@@ -98,6 +98,15 @@ def _outcome(
         logger.exception("Appel long : la vue a levé")
         return {"status": 500, "body": {"error": "Internal server error"}}
     finally:
+        # SessionMiddleware a déjà enregistré la session au renvoi du flux,
+        # AVANT ce fil : ce que la vue y a écrit serait perdu (l'historique du
+        # compagnon repartait vide à chaque tour). Le fil l'enregistre lui-même.
+        session = getattr(request, "session", None)
+        if session is not None and getattr(session, "modified", False):
+            try:
+                session.save()
+            except Exception:  # noqa: BLE001 - la réponse de la vue prime
+                logger.exception("Appel long : session non enregistrée")
         # Un fil qui n'est pas celui de la requête : Django n'y ferme rien.
         connections.close_all()
     body = response.data if isinstance(response, Response) else None
@@ -130,6 +139,15 @@ def long_call(post: Callable[..., Any]) -> Callable[..., Any]:
         # la requête n'est pas lisible depuis un autre fil une fois la
         # réponse commencée.
         _ = request.data, request.FILES
+        # Une vue qui garde un état en session (`long_call_uses_session`) :
+        # le cookie part avec les en-têtes, donc MAINTENANT — une fois le
+        # flux commencé, il est trop tard pour en poser un. On crée la clé ici
+        # et SessionMiddleware la renvoie ; le fil enregistre le contenu.
+        session = getattr(request, "session", None)
+        if getattr(self, "long_call_uses_session", False) and session is not None:
+            if session.session_key is None:
+                session.save()
+            session.modified = True
 
         future = _pool().submit(_outcome, self, post, request, args, kwargs)
         logger.info("Appel long : fil soumis pour %s", request.path)

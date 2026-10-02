@@ -5,6 +5,7 @@ from rest_framework import permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from animetix.api.long_call import long_call  # noqa: E402
 from animetix.api.throttles import scoped_on_top_of_defaults
 
 from ..containers import Container
@@ -38,6 +39,12 @@ class CompanionInteractView(APIView):
         self.guardrail_service = guardrail_service
         self.usage_port = usage_port
 
+    # Un tour au 27B prend jusqu'à 200 s au réveil du brain (prod, 2026-10-01) :
+    # au-delà des 125 s du Worker Cloudflare, le visiteur voyait « Erreur 524 ».
+    # L'historique vit dans la session : voir `long_call_uses_session`.
+    long_call_uses_session = True
+
+    @long_call
     def post(self, request):
         companion_service = self.companion_service
         guardrail_service = self.guardrail_service

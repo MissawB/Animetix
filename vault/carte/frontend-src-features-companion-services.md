@@ -2,11 +2,11 @@
 
 # frontend/src/features/companion/services
 
-Couche **frontend** - 1 fichiers, 25 lignes.
+Couche **frontend** - 1 fichiers, 28 lignes.
 
 ## Fichiers
 
-- `frontend/src/features/companion/services/companionService.ts` (25 l.)
+- `frontend/src/features/companion/services/companionService.ts` (28 l.)
 
 ## Depend de
 
