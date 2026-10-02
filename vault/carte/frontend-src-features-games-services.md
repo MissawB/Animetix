@@ -2,11 +2,11 @@
 
 # frontend/src/features/games/services
 
-Couche **frontend** - 11 fichiers, 537 lignes.
+Couche **frontend** - 11 fichiers, 577 lignes.
 
 ## Fichiers
 
-- `frontend/src/features/games/services/akinetixService.ts` (82 l.)
+- `frontend/src/features/games/services/akinetixService.ts` (122 l.)
 - `frontend/src/features/games/services/animinatorService.ts` (35 l.)
 - `frontend/src/features/games/services/blindtestService.ts` (102 l.)
 - `frontend/src/features/games/services/classicService.ts` (57 l.)

@@ -25,6 +25,44 @@ from ...serializers import (  # noqa: E402
 # --- AKINETIX MODE ---
 
 
+def _detail_path(media_type: str, item: dict) -> str | None:
+    """L'adresse de la fiche. La page de détail cherche d'abord en base par
+    `external_id` — l'id MyAnimeList pour les œuvres (Frieren : 52991) — alors
+    que le catalogue Akinetix porte l'id AniList (154587)."""
+    if media_type == "Character":
+        return f"/character/{item['id']}/" if item.get("id") else None
+    detail_id = item.get("idMal") or item.get("id")
+    return f"/media/{media_type}/{detail_id}/" if detail_id else None
+
+
+def _result_card(catalog_service, media_type: str, name) -> dict | None:
+    """La fiche de l'œuvre (ou du personnage) nommée, pour l'écran de fin.
+
+    Cherchée dans le catalogue de la partie par titre ou nom, sans casse ; None
+    si elle n'y est pas (le joueur peut nommer une œuvre hors catalogue). Avant
+    le 2026-10-02 la confirmation ne rendait rien de tel : « C'est ça »
+    relançait une partie, le client ne connaissait que le titre.
+    """
+    wanted = str(name or "").strip().casefold()
+    if not wanted:
+        return None
+    cat_data = catalog_service.load_data(media_type) or {}
+    for item in cat_data.get("db") or []:
+        labels = (item.get("title"), item.get("name"), item.get("title_english"))
+        if any(str(label).strip().casefold() == wanted for label in labels if label):
+            return {
+                "id": item.get("id"),
+                "title": item.get("title") or item.get("name"),
+                "image": item.get("image"),
+                "year": item.get("year"),
+                "format": item.get("format"),
+                "studios": list(item.get("studios") or []),
+                "media_type": media_type,
+                "detail_path": _detail_path(media_type, item),
+            }
+    return None
+
+
 def _session_details(state, is_correct, port, validated) -> dict:
     """Contexte de fin de partie, pour que la défaite soit analysable.
 
@@ -362,6 +400,15 @@ class AkinetixGameConfirmView(CpuGameAPIView):
             ),
         )
 
+        # La fiche de l'écran de fin, AVANT la remise à zéro : l'état porte la
+        # proposition de l'IA, l'historique et les titres refusés.
+        target = (
+            state.ai_guess
+            if is_correct
+            else serializer.validated_data.get("actual_target")
+        )
+        found = _result_card(catalog_service, media_type, target)
+
         # Reset the Akinetix session state
         akinetix_service.reset_state(port)
 
@@ -371,5 +418,9 @@ class AkinetixGameConfirmView(CpuGameAPIView):
                 "was_won": is_correct,
                 "user_won": not is_correct,
                 "newly_unlocked_achievements": unlocked_achievements,
+                "found": found,
+                "target": target,
+                "questions": len(state.history or []),
+                "rejected": len(state.rejected_guesses or []),
             }
         )

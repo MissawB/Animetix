@@ -26,6 +26,7 @@ Couche **frontend** - 8 fichiers, 1026 lignes.
 
 - [[frontend-src-components-forge]]
 - [[frontend-src-components-utils]]
+- [[frontend-src-features-games-akinetix]]
 - [[frontend-src-features-labs-components-Multiverse]]
 - [[frontend-src-pages-auth]]
 - [[frontend-src-pages-games]]

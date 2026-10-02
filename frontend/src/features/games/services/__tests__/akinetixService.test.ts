@@ -60,6 +60,44 @@ describe('akinetixService', () => {
     });
   });
 
+  it('submitConfirmation rend la fiche du résultat, en camelCase', async () => {
+    mocked.mockResolvedValue({
+      status: 'confirmed',
+      was_won: true,
+      user_won: false,
+      found: {
+        id: 20,
+        title: 'Naruto',
+        image: 'https://i/n.jpg',
+        year: 2002,
+        format: 'TV',
+        studios: ['Pierrot'],
+        media_type: 'Anime',
+        detail_path: '/media/Anime/20/',
+      },
+      target: 'Naruto',
+      questions: 7,
+      rejected: 1,
+    });
+    const result = await akinetixService.submitConfirmation(true);
+    expect(result).toEqual({
+      winner: 'ai',
+      found: {
+        id: 20,
+        title: 'Naruto',
+        image: 'https://i/n.jpg',
+        year: 2002,
+        format: 'TV',
+        studios: ['Pierrot'],
+        mediaType: 'Anime',
+        detailPath: '/media/Anime/20/',
+      },
+      target: 'Naruto',
+      questions: 7,
+      rejected: 1,
+    });
+  });
+
   it('rejectGuess normalises the resumed state', async () => {
     mocked.mockResolvedValue({
       status: 'resumed',

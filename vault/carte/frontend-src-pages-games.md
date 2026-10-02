@@ -2,12 +2,12 @@
 
 # frontend/src/pages/games
 
-Couche **frontend** - 29 fichiers, 8392 lignes.
+Couche **frontend** - 29 fichiers, 8401 lignes.
 
 ## Fichiers
 
 - `frontend/src/pages/games/AkinetixLobbyPage.tsx` (237 l.)
-- `frontend/src/pages/games/AkinetixPage.tsx` (349 l.)
+- `frontend/src/pages/games/AkinetixPage.tsx` (358 l.)
 - `frontend/src/pages/games/AniminatorPage.tsx` (257 l.)
 - `frontend/src/pages/games/BlindtestLobbyPage.tsx` (349 l.)
 - `frontend/src/pages/games/BlindtestPage.tsx` (421 l.)
@@ -41,6 +41,7 @@ Couche **frontend** - 29 fichiers, 8392 lignes.
 - [[frontend-src-components-forge]]
 - [[frontend-src-components-games]]
 - [[frontend-src-components-ui]]
+- [[frontend-src-features-games-akinetix]]
 - [[frontend-src-features-games-components]]
 - [[frontend-src-features-games-hooks]]
 - [[frontend-src-features-games-services]]

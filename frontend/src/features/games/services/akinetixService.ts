@@ -1,4 +1,4 @@
-import { AkinetixState } from '../../../types';
+import { AkinetixConfirmation, AkinetixState } from '../../../types';
 import { apiClient } from '../../../utils/apiClient';
 
 const API_BASE = '/api/v1/game/akinetix';
@@ -31,6 +31,42 @@ const normalize = (raw: RawAkinetixState): AkinetixState => ({
   guessesLeft: typeof raw.guesses_left === 'number' ? raw.guesses_left : null,
 });
 
+interface RawConfirmation {
+  was_won?: boolean;
+  found?: {
+    id?: number | string | null;
+    title?: string;
+    image?: string | null;
+    year?: number | null;
+    format?: string | null;
+    studios?: string[];
+    media_type?: string;
+    detail_path?: string | null;
+  } | null;
+  target?: string | null;
+  questions?: number;
+  rejected?: number;
+}
+
+const normalizeConfirmation = (raw: RawConfirmation | undefined): AkinetixConfirmation => ({
+  winner: raw?.was_won ? 'ai' : 'player',
+  found: raw?.found
+    ? {
+        id: raw.found.id ?? null,
+        title: raw.found.title ?? '',
+        image: raw.found.image ?? null,
+        year: raw.found.year ?? null,
+        format: raw.found.format ?? null,
+        studios: raw.found.studios ?? [],
+        mediaType: raw.found.media_type ?? 'Anime',
+        detailPath: raw.found.detail_path ?? null,
+      }
+    : null,
+  target: raw?.target ?? null,
+  questions: raw?.questions ?? 0,
+  rejected: raw?.rejected ?? 0,
+});
+
 export const akinetixService = {
   getState: async (): Promise<AkinetixState> => {
     return normalize(await apiClient(`${API_BASE}/state/`));
@@ -57,13 +93,17 @@ export const akinetixService = {
     );
   },
 
-  submitConfirmation: async (isCorrect: boolean, actualTarget?: string): Promise<void> => {
-    await apiClient(`${API_BASE}/confirm/`, {
+  submitConfirmation: async (
+    isCorrect: boolean,
+    actualTarget?: string,
+  ): Promise<AkinetixConfirmation> => {
+    const raw = await apiClient(`${API_BASE}/confirm/`, {
       method: 'POST',
       // `give_up` : le joueur revendique sa victoire et arrête là. Sans ce
       // drapeau le backend relancerait le questionnement (cf. rejectGuess).
       body: JSON.stringify({ correct: isCorrect, actual_target: actualTarget, give_up: true }),
     });
+    return normalizeConfirmation(raw as RawConfirmation | undefined);
   },
 
   /**

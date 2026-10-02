@@ -50,6 +50,35 @@ export interface AkinetixState extends GameState {
   guessesLeft: number | null;
 }
 
+/** La fiche de l'œuvre (ou du personnage) au centre de l'écran de fin. */
+export interface AkinetixResultCard {
+  id: number | string | null;
+  title: string;
+  image: string | null;
+  year: number | null;
+  format: string | null;
+  studios: string[];
+  mediaType: string;
+  /** Adresse de la fiche, résolue par le serveur (id MyAnimeList pour les œuvres). */
+  detailPath: string | null;
+}
+
+/** Ce que rend la confirmation : de quoi composer l'écran de fin. */
+export interface AkinetixConfirmation {
+  /** `ai` : l'IA a trouvé (« C'est ça ») ; `player` : le joueur l'a battue. */
+  winner: 'ai' | 'player';
+  /** null si le joueur a nommé une œuvre hors catalogue. */
+  found: AkinetixResultCard | null;
+  target: string | null;
+  questions: number;
+  rejected: number;
+}
+
+export interface AkinetixResult extends AkinetixConfirmation {
+  /** Les réponses qui ont mené au résultat (l'état est remis à zéro côté serveur). */
+  history: Array<{ q: string; a: string }>;
+}
+
 export interface EmojiState {
   media_type: string;
   difficulty?: string;

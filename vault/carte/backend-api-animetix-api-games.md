@@ -2,12 +2,12 @@
 
 # backend/api/animetix/api/games
 
-Couche **backend** - 17 fichiers, 4238 lignes.
+Couche **backend** - 17 fichiers, 4289 lignes.
 
 ## Fichiers
 
 - `backend/api/animetix/api/games/__init__.py` (15 l.)
-- `backend/api/animetix/api/games/akinetix.py` (375 l.)
+- `backend/api/animetix/api/games/akinetix.py` (426 l.)
 - `backend/api/animetix/api/games/animinator.py` (180 l.)
 - `backend/api/animetix/api/games/archetypist.py` (350 l.)
 - `backend/api/animetix/api/games/base.py` (21 l.)

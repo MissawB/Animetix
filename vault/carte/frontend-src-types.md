@@ -2,13 +2,13 @@
 
 # frontend/src/types
 
-Couche **frontend** - 9 fichiers, 733 lignes.
+Couche **frontend** - 9 fichiers, 762 lignes.
 
 ## Fichiers
 
 - `frontend/src/types/admin.ts` (124 l.)
 - `frontend/src/types/common.ts` (44 l.)
-- `frontend/src/types/games.ts` (215 l.)
+- `frontend/src/types/games.ts` (244 l.)
 - `frontend/src/types/graph.ts` (23 l.)
 - `frontend/src/types/index.ts` (8 l.)
 - `frontend/src/types/labs.ts` (58 l.)
@@ -29,6 +29,7 @@ Couche **frontend** - 9 fichiers, 733 lignes.
 - [[frontend-src-components-layout]]
 - [[frontend-src-components-xai]]
 - [[frontend-src-features-auth-services]]
+- [[frontend-src-features-games-akinetix]]
 - [[frontend-src-features-games-components]]
 - [[frontend-src-features-games-hooks]]
 - [[frontend-src-features-games-services]]

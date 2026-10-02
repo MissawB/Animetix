@@ -26,7 +26,7 @@ const makeState = (overrides: Partial<AkinetixState> = {}): AkinetixState =>
 describe('useAkinetixStore', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    useAkinetixStore.setState({ gameState: null, isLoading: true, error: null });
+    useAkinetixStore.setState({ gameState: null, isLoading: true, error: null, result: null });
   });
 
   it('initializes with null game state, loading true, no error', () => {
@@ -116,17 +116,49 @@ describe('useAkinetixStore', () => {
     expect(useAkinetixStore.getState().error).toBe('answer boom');
   });
 
-  it('submitConfirmation restarts the game on success', async () => {
-    mockedService.submitConfirmation.mockResolvedValue(undefined);
-    const fresh = makeState({ currentQuestion: 'after confirm' });
-    mockedService.startGame.mockResolvedValue(fresh);
+  it("submitConfirmation garde le résultat pour l'écran de fin, sans relancer", async () => {
+    // Avant le 2026-10-02, « C'est ça » relançait aussitôt une partie : aucun
+    // écran ne disait que l'IA avait trouvé.
+    const history = [{ q: 'Q1', a: 'OUI' }];
+    useAkinetixStore.setState({ gameState: makeState({ history, gameOver: true }) });
+    const result = {
+      winner: 'ai' as const,
+      found: {
+        id: 20,
+        title: 'Naruto',
+        image: null,
+        year: 2002,
+        format: 'TV',
+        studios: [],
+        mediaType: 'Anime',
+        detailPath: null,
+      },
+      target: 'Naruto',
+      questions: 1,
+      rejected: 0,
+    };
+    mockedService.submitConfirmation.mockResolvedValue(result);
 
     await useAkinetixStore.getState().submitConfirmation(true, 'Naruto');
 
     expect(mockedService.submitConfirmation).toHaveBeenCalledWith(true, 'Naruto');
+    expect(mockedService.startGame).not.toHaveBeenCalled();
+    expect(useAkinetixStore.getState().result).toEqual({ ...result, history });
+    expect(useAkinetixStore.getState().isLoading).toBe(false);
+  });
+
+  it('playAgain efface le résultat et relance une partie', async () => {
+    useAkinetixStore.setState({
+      result: { winner: 'ai', found: null, target: 'X', questions: 3, rejected: 0, history: [] },
+    });
+    const fresh = makeState({ currentQuestion: 'after confirm' });
+    mockedService.startGame.mockResolvedValue(fresh);
+
+    await useAkinetixStore.getState().playAgain();
+
+    expect(useAkinetixStore.getState().result).toBeNull();
     expect(mockedService.startGame).toHaveBeenCalledTimes(1);
     expect(useAkinetixStore.getState().gameState).toEqual(fresh);
-    expect(useAkinetixStore.getState().error).toBeNull();
   });
 
   it('submitConfirmation sets error and does not restart on failure', async () => {

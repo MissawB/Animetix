@@ -3,6 +3,7 @@ import { useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAkinetixStore } from '../../features/games/stores/akinetixStore';
 import { CardSkeleton } from '../../components/ui/Skeleton';
+import AkinetixResultScreen from '../../features/games/akinetix/AkinetixResultScreen';
 
 /**
  * Akinetix, la partie — l'interrogatoire (読). Une grande carte porte la
@@ -50,6 +51,8 @@ const AkinetixPage: React.FC = () => {
     submitAnswer,
     submitConfirmation,
     rejectGuess,
+    result,
+    playAgain,
   } = useAkinetixStore();
   const location = useLocation();
   const navState = location.state as { mediaType?: string; difficulty?: string } | null;
@@ -84,6 +87,12 @@ const AkinetixPage: React.FC = () => {
     if (a === 'PROBABLEMENT PAS') return t('games.akinetix.probably_not', 'Plutôt non');
     return t('games.akinetix.dont_know', 'Je ne sais pas');
   };
+
+  // La partie est finie et confirmée : l'écran de fin, jusqu'à « Rejouer ».
+  if (result)
+    return (
+      <AkinetixResultScreen result={result} onPlayAgain={playAgain} answerLabel={answerLabel} />
+    );
 
   if (isLoading)
     return (
