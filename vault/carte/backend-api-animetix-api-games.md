@@ -2,7 +2,7 @@
 
 # backend/api/animetix/api/games
 
-Couche **backend** - 17 fichiers, 4363 lignes.
+Couche **backend** - 17 fichiers, 4381 lignes.
 
 ## Fichiers
 
@@ -21,7 +21,7 @@ Couche **backend** - 17 fichiers, 4363 lignes.
 - `backend/api/animetix/api/games/sketchix.py` (332 l.)
 - `backend/api/animetix/api/games/undercover.py` (49 l.)
 - `backend/api/animetix/api/games/vision.py` (238 l.)
-- `backend/api/animetix/api/games/vs_battle.py` (200 l.)
+- `backend/api/animetix/api/games/vs_battle.py` (218 l.)
 - `backend/api/animetix/api/games/world_boss.py` (422 l.)
 
 ## Depend de

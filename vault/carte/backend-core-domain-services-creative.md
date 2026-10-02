@@ -2,7 +2,7 @@
 
 # backend/core/domain/services/creative
 
-Couche **backend** - 9 fichiers, 1163 lignes.
+Couche **backend** - 9 fichiers, 1180 lignes.
 
 ## Fichiers
 
@@ -14,7 +14,7 @@ Couche **backend** - 9 fichiers, 1163 lignes.
 - `backend/core/domain/services/creative/studio_transform.py` (49 l.)
 - `backend/core/domain/services/creative/video_quest.py` (90 l.)
 - `backend/core/domain/services/creative/visual_novel_service.py` (73 l.)
-- `backend/core/domain/services/creative/vs_battle_service.py` (440 l.)
+- `backend/core/domain/services/creative/vs_battle_service.py` (457 l.)
 
 ## Depend de
 

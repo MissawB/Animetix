@@ -2,7 +2,7 @@
 
 # frontend/src/features/games/services
 
-Couche **frontend** - 11 fichiers, 588 lignes.
+Couche **frontend** - 11 fichiers, 596 lignes.
 
 ## Fichiers
 
@@ -16,7 +16,7 @@ Couche **frontend** - 11 fichiers, 588 lignes.
 - `frontend/src/features/games/services/quizWhoService.ts` (56 l.)
 - `frontend/src/features/games/services/sketchixService.ts` (16 l.)
 - `frontend/src/features/games/services/visionService.ts` (21 l.)
-- `frontend/src/features/games/services/vsBattleService.ts` (24 l.)
+- `frontend/src/features/games/services/vsBattleService.ts` (32 l.)
 
 ## Depend de
 
