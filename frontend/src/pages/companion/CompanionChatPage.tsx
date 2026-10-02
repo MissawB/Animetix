@@ -1,9 +1,12 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Send, Trash2, Sparkles, MessageSquare, Users, Bot } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { useCompanionStore } from '../../features/companion/companionStore';
+import { MENTOR_IDS, mentorDesc, mentorName } from '../../features/companion/mentors';
 import { AnimatedPage } from '../../components/ui/AnimatedPage';
 
 const CompanionChatPage: React.FC = () => {
+  const { t } = useTranslation();
   const [input, setInput] = useState('');
   const {
     history,
@@ -32,17 +35,12 @@ const CompanionChatPage: React.FC = () => {
     }
   };
 
-  const MENTORS = [
-    { id: 'sensei', name: 'Sensei', desc: 'Sagesse et guidance technique.' },
-    { id: 'tsundere', name: 'Tsundere-chan', desc: 'Émotionnelle et protectrice.' },
-    { id: 'kuudere', name: 'Kuudere-san', desc: 'Calme et analyse logique.' },
-    { id: 'senpai', name: 'Senpai', desc: 'Encourageant et un peu taquin.' },
-    { id: 'rival', name: 'Rival', desc: 'Compétitif, te pousse à fond.' },
-    { id: 'genki', name: 'Genki', desc: 'Énergie et optimisme débordants.' },
-    { id: 'ojou', name: 'Ojou-sama', desc: 'Raffinée et un brin hautaine.' },
-    { id: 'strategist', name: 'Stratège', desc: 'Analytique et calculateur.' },
-    { id: 'custom', name: 'Personnalisé', desc: 'Définis ta propre personnalité.' },
-  ];
+  // La liste partagée avec le widget, alignée sur le backend.
+  const MENTORS = MENTOR_IDS.map((id) => ({
+    id,
+    name: mentorName(t, id),
+    desc: mentorDesc(t, id),
+  }));
 
   return (
     <AnimatedPage>
@@ -141,7 +139,7 @@ const CompanionChatPage: React.FC = () => {
                     </div>
                     <div>
                       <span className="font-black italic uppercase text-sm font-manga">
-                        {activeMentor.toUpperCase()} HUB
+                        {mentorName(t, activeMentor)}
                       </span>
                     </div>
                   </div>

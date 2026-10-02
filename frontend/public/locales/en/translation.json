@@ -4010,5 +4010,60 @@
   "media.person.all_characters": "All the characters of {{title}}",
   "media.person.known_for": "Known for",
   "media.person.no_known_for": "No title is attached to this actor.",
-  "media.person.known_for_note": "Titles as TMDB gives them: these films are not in the catalogue."
+  "media.person.known_for_note": "Titles as TMDB gives them: these films are not in the catalogue.",
+  "companion": {
+    "ask": "Ask {{name}}",
+    "open": "Open the mentor ({{name}})",
+    "close": "Close the mentor",
+    "kicker": "Mentor",
+    "choose": "Change mentor",
+    "empty": "{{name}} can see the page you are on. Ask away.",
+    "placeholder": "Message {{name}}…",
+    "send": "Send",
+    "thinking": "{{name}} is thinking…",
+    "slow": "When the engine wakes up, a reply can take up to three minutes.",
+    "clear": "Clear conversation",
+    "open_hub": "Open Nexus Companion",
+    "custom_needs_persona": "This mentor has no personality yet.",
+    "custom_define": "Define it in Nexus Companion",
+    "you": "You",
+    "mentors": {
+      "sensei": {
+        "name": "Sensei",
+        "desc": "Wisdom and technical guidance."
+      },
+      "tsundere": {
+        "name": "Tsundere-chan",
+        "desc": "Emotional and protective."
+      },
+      "kuudere": {
+        "name": "Kuudere-san",
+        "desc": "Calm, logical analysis."
+      },
+      "senpai": {
+        "name": "Senpai",
+        "desc": "Encouraging, a little teasing."
+      },
+      "rival": {
+        "name": "Rival",
+        "desc": "Competitive, pushes you hard."
+      },
+      "genki": {
+        "name": "Genki",
+        "desc": "Boundless energy and optimism."
+      },
+      "ojou": {
+        "name": "Ojou-sama",
+        "desc": "Refined and a touch haughty."
+      },
+      "strategist": {
+        "name": "Strategist",
+        "desc": "Analytical and calculating."
+      },
+      "custom": {
+        "name": "Custom",
+        "desc": "Define your own personality."
+      }
+    }
+  }
 }

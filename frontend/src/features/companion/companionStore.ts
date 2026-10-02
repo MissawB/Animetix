@@ -1,5 +1,19 @@
 import { create } from 'zustand';
 import { companionService } from './services/companionService';
+import { DEFAULT_MENTOR, isMentorId, type MentorId } from './mentors';
+
+export const MENTOR_STORAGE_KEY = 'animetix.companion.mentor';
+
+/** Le mentor de la visite précédente, ou Sensei (stockage absent ou bloqué,
+ *  ou identifiant que le backend ne sert plus). */
+export const readStoredMentor = (): MentorId => {
+  try {
+    const stored = localStorage.getItem(MENTOR_STORAGE_KEY);
+    return isMentorId(stored) ? stored : DEFAULT_MENTOR;
+  } catch {
+    return DEFAULT_MENTOR;
+  }
+};
 
 interface Message {
   role: 'user' | 'assistant';
@@ -7,7 +21,7 @@ interface Message {
 }
 
 interface CompanionState {
-  activeMentor: string;
+  activeMentor: MentorId;
   customPersona: string;
   isOpen: boolean;
   history: Message[];
@@ -21,7 +35,7 @@ interface CompanionState {
 }
 
 export const useCompanionStore = create<CompanionState>((set, get) => ({
-  activeMentor: 'sensei',
+  activeMentor: readStoredMentor(),
   customPersona: '',
   isOpen: false,
   history: [],
@@ -30,7 +44,15 @@ export const useCompanionStore = create<CompanionState>((set, get) => ({
 
   toggleOpen: () => set((state) => ({ isOpen: !state.isOpen })),
 
-  setMentor: (mentorId) => set({ activeMentor: mentorId }),
+  setMentor: (mentorId) => {
+    if (!isMentorId(mentorId)) return;
+    try {
+      localStorage.setItem(MENTOR_STORAGE_KEY, mentorId);
+    } catch {
+      // Stockage bloqué : le choix vaut pour la visite en cours.
+    }
+    set({ activeMentor: mentorId });
+  },
 
   setCustomPersona: (persona) => set({ customPersona: persona }),
 

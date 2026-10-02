@@ -3,7 +3,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { companionService } from '../services/companionService';
-import { useCompanionStore } from '../companionStore';
+import { useCompanionStore, readStoredMentor, MENTOR_STORAGE_KEY } from '../companionStore';
 
 vi.mock('../services/companionService', () => ({
   companionService: {
@@ -16,6 +16,7 @@ const mockedInteract = vi.mocked(companionService.interact);
 describe('useCompanionStore', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    localStorage.clear();
     useCompanionStore.setState({
       activeMentor: 'sensei',
       customPersona: '',
@@ -41,6 +42,23 @@ describe('useCompanionStore', () => {
 
     useCompanionStore.getState().toggleOpen();
     expect(useCompanionStore.getState().isOpen).toBe(false);
+  });
+
+  it('setMentor retient le mentor pour la visite suivante', () => {
+    useCompanionStore.getState().setMentor('genki');
+    expect(localStorage.getItem(MENTOR_STORAGE_KEY)).toBe('genki');
+    expect(readStoredMentor()).toBe('genki');
+  });
+
+  it('setMentor refuse un mentor que le backend ne sert pas', () => {
+    // « yandere » était proposé par l'ancien widget : 400 « Unknown mentor ID ».
+    useCompanionStore.getState().setMentor('yandere');
+    expect(useCompanionStore.getState().activeMentor).toBe('sensei');
+  });
+
+  it('un mentor mémorisé inconnu retombe sur Sensei', () => {
+    localStorage.setItem(MENTOR_STORAGE_KEY, 'yandere');
+    expect(readStoredMentor()).toBe('sensei');
   });
 
   it('setMentor changes the active mentor', () => {

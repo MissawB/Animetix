@@ -2,7 +2,7 @@
 
 # backend/core/domain/services
 
-Couche **backend** - 97 fichiers, 16351 lignes.
+Couche **backend** - 97 fichiers, 16363 lignes.
 
 ## Fichiers
 
@@ -21,7 +21,7 @@ Couche **backend** - 97 fichiers, 16351 lignes.
 - `backend/core/domain/services/catalog_service.py` (227 l.)
 - `backend/core/domain/services/cfr_game_solver.py` (156 l.)
 - `backend/core/domain/services/cinematic_volumetric_reconstruction_service.py` (120 l.)
-- `backend/core/domain/services/companion_service.py` (193 l.)
+- `backend/core/domain/services/companion_service.py` (205 l.)
 - `backend/core/domain/services/complexity_analyser.py` (107 l.)
 - `backend/core/domain/services/counterfactual_simulator.py` (103 l.)
 - `backend/core/domain/services/cove_oracle_service.py` (198 l.)

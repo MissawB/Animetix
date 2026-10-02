@@ -2,11 +2,11 @@
 
 # frontend/src/pages/companion
 
-Couche **frontend** - 1 fichiers, 275 lignes.
+Couche **frontend** - 1 fichiers, 273 lignes.
 
 ## Fichiers
 
-- `frontend/src/pages/companion/CompanionChatPage.tsx` (275 l.)
+- `frontend/src/pages/companion/CompanionChatPage.tsx` (273 l.)
 
 ## Depend de
 

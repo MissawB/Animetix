@@ -63,6 +63,16 @@ class CompanionService:
 
     MAX_CUSTOM_PERSONA_LEN = 600
 
+    # Ajoutée au prompt système de TOUS les mentors. Les personnalités sont
+    # écrites en français : sans elle, un message en anglais recevait une
+    # réponse en français. Seule la langue suit l'utilisateur, la voix reste.
+    LANGUAGE_RULE = (
+        "LANGUE : réponds toujours dans la langue du message de l'utilisateur "
+        "(balise <user_input>) — en anglais s'il écrit en anglais, en français "
+        "s'il écrit en français, et ainsi de suite. Garde ta personnalité et "
+        "tes tics de langage ; seule la langue s'adapte."
+    )
+
     def __init__(
         self,
         llm_service: LLMService,
@@ -141,6 +151,8 @@ class CompanionService:
                 persona=persona or "",
                 **prompt_kwargs,
             )
+
+        system = f"{system}\n\n{self.LANGUAGE_RULE}" if system else self.LANGUAGE_RULE
 
         # Call LLM
         return self.llm_service.generate(prompt, system_prompt=system)

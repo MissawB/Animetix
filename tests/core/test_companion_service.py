@@ -34,9 +34,10 @@ def test_companion_service_generate_response_sensei(
     assert kwargs["context"] == "<context>RAG info</context>"
     assert "User: Hi" in kwargs["history"]
 
-    mock_llm_service.generate.assert_called_once_with(
-        "formatted_prompt", system_prompt="system_prompt"
-    )
+    mock_llm_service.generate.assert_called_once()
+    call = mock_llm_service.generate.call_args
+    assert call.args == ("formatted_prompt",)
+    assert call.kwargs["system_prompt"].startswith("system_prompt")
     assert response == "Réponse du Sensei"
 
 
@@ -158,3 +159,49 @@ def test_sanitize_preserves_plain_text(mock_llm_service, mock_prompt_manager):
     service.generate_response("sensei", "Tell me about Naruto")
     _, kwargs = mock_prompt_manager.get_prompt.call_args
     assert kwargs["user_msg"] == "<user_input>Tell me about Naruto</user_input>"
+
+
+# --- La langue de la réponse suit celle de l'utilisateur ---------------------
+#
+# Demande du 2026-10-02 : le mentor répond dans la langue dans laquelle
+# l'utilisateur lui écrit. Les personnalités sont rédigées en français ; sans
+# consigne, un message en anglais recevait une réponse en français.
+
+
+@pytest.mark.parametrize(
+    "mentor_id, custom_persona",
+    [
+        ("sensei", None),  # gabarit dédié (prompt_id)
+        ("genki", None),  # persona intégré, gabarit commun
+        ("custom", "Tu es un pirate jovial."),  # persona de l'utilisateur
+    ],
+)
+def test_every_mentor_is_told_to_answer_in_the_user_s_language(
+    mock_llm_service, mock_prompt_manager, mentor_id, custom_persona
+):
+    mock_prompt_manager.get_prompt.return_value = ("prompt", "persona système")
+    service = CompanionService(mock_llm_service, mock_prompt_manager)
+
+    service.generate_response(
+        mentor_id, "Hello, who are you?", custom_persona=custom_persona
+    )
+
+    system = mock_llm_service.generate.call_args.kwargs["system_prompt"]
+    assert system.startswith("persona système")
+    assert CompanionService.LANGUAGE_RULE in system
+
+
+def test_the_mentor_ids_match_the_frontend_list():
+    """Le widget proposait « yandere », que ce service refuse (400 « Unknown
+    mentor ID ») : la liste du frontend et celle-ci doivent coïncider."""
+    import pathlib
+    import re
+
+    ts = (
+        pathlib.Path(__file__).resolve().parents[2]
+        / "frontend/src/features/companion/mentors.ts"
+    ).read_text(encoding="utf-8")
+    block = re.search(r"MENTOR_IDS = \[(.*?)\]", ts, re.S)
+    assert block, "MENTOR_IDS introuvable dans mentors.ts"
+    frontend_ids = re.findall(r"'([a-z_]+)'", block.group(1))
+    assert frontend_ids == list(CompanionService.MENTORS) + ["custom"]
