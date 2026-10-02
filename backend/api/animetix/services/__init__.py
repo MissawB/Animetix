@@ -8,10 +8,17 @@ from ..containers import get_container
 logger = get_logger("animetix." + __name__)
 
 # --- SETTINGS & CONSTANTS ---
+# Plafond de rang dans le catalogue trié par popularité, pour le mode classique
+# et Undercover (une catégorie) : Facile = les plus connues, Impossible = tout le
+# catalogue chargé (2 000 fiches au plus). Ce tableau était INVERSÉ jusqu'au
+# 2026-10-02 (Facile = 1 000, Impossible = 50) alors que le lobby promettait
+# « Facile : titres très connus » — cf. tests/api/games/test_difficulty_direction.py.
+# Le lobby affiche ces bassins : frontend/src/pages/games/classicPools.ts, tenu
+# égal à ce tableau par le même test.
 DIFFICULTY_SETTINGS = {
-    "Anime": {"Easy": 1000, "Normal": 500, "Hard": 200, "Impossible": 50},
-    "Manga": {"Easy": 800, "Normal": 400, "Hard": 150, "Impossible": 30},
-    "Character": {"Easy": 500, "Normal": 250, "Hard": 100, "Impossible": 20},
+    "Anime": {"Easy": 100, "Normal": 300, "Hard": 800, "Impossible": 2000},
+    "Manga": {"Easy": 80, "Normal": 250, "Hard": 600, "Impossible": 1500},
+    "Character": {"Easy": 80, "Normal": 250, "Hard": 600, "Impossible": 1500},
 }
 
 # For Akinetix-family modes where the PLAYER must recognise/guess the secret

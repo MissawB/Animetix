@@ -950,19 +950,19 @@
         "difficulties": {
           "easy": {
             "label": "Easy",
-            "sub": "Very well-known titles"
+            "sub": "Top {{count}} · very famous titles"
           },
           "hard": {
             "label": "Hard",
-            "sub": "For connoisseurs"
+            "sub": "Top {{count}} · for connoisseurs"
           },
           "impossible": {
             "label": "Impossible",
-            "sub": "Obscure gems"
+            "sub": "Top {{count}} · obscure gems"
           },
           "normal": {
             "label": "Normal",
-            "sub": "Mainstream"
+            "sub": "Top {{count}} · mainstream"
           }
         },
         "hint_count": "{{count}} hint{{plural}}",

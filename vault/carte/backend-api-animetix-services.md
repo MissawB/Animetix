@@ -2,11 +2,11 @@
 
 # backend/api/animetix/services
 
-Couche **backend** - 2 fichiers, 167 lignes.
+Couche **backend** - 2 fichiers, 174 lignes.
 
 ## Fichiers
 
-- `backend/api/animetix/services/__init__.py` (140 l.)
+- `backend/api/animetix/services/__init__.py` (147 l.)
 - `backend/api/animetix/services/tracker_sync.py` (27 l.)
 
 ## Depend de

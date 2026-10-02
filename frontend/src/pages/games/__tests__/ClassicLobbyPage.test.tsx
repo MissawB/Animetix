@@ -50,4 +50,20 @@ describe('ClassicLobbyPage', () => {
     expect(startMock).toHaveBeenCalled();
     expect(qc.getQueryData(CLASSIC_STATE_QUERY_KEY)).toEqual(newState);
   });
+
+  it('annonce le bassin réel de chaque difficulté, selon l’univers', () => {
+    // Le lobby promettait « Facile : titres très connus » alors que le serveur
+    // tirait parmi les 1 000 animes les plus populaires (2026-10-02).
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>
+          <ClassicLobbyPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    expect(screen.getByText('Top 100 · titres très connus')).toBeInTheDocument();
+    expect(screen.getByText('Top 2000 · pépites obscures')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Manga/ }));
+    expect(screen.getByText('Top 80 · titres très connus')).toBeInTheDocument();
+  });
 });

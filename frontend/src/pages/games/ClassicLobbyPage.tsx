@@ -9,6 +9,7 @@ import { CLASSIC_STATE_QUERY_KEY } from '../../features/games/hooks/useClassicGa
 import { useToastStore } from '../../store/toastStore';
 import type { ClassicHintKey } from '../../types';
 import { ClassicUniverseSelector, type Universe } from './components/ClassicUniverseSelector';
+import { CLASSIC_POOLS } from './classicPools';
 import { ClassicHintConfigSection, type HintMode } from './components/ClassicHintConfigSection';
 
 type Difficulty = 'Easy' | 'Normal' | 'Hard' | 'Impossible';
@@ -43,34 +44,47 @@ const ClassicLobbyPage: React.FC = () => {
   const queryClient = useQueryClient();
   const addToast = useToastStore((s) => s.addToast);
 
+  const [universe, setUniverse] = useState<Universe>('Anime');
+
   const DIFFICULTIES: { key: Difficulty; label: string; sub: string; active: string }[] = [
     {
       key: 'Easy',
       label: t('games.classic.lobby.difficulties.easy.label', 'Facile'),
-      sub: t('games.classic.lobby.difficulties.easy.sub', 'Titres très connus'),
+      sub: t('games.classic.lobby.difficulties.easy.sub', {
+        defaultValue: 'Top {{count}} · titres très connus',
+        count: CLASSIC_POOLS[universe].Easy,
+      }),
       active: 'border-warning-ink bg-kin/10 text-warning-ink',
     },
     {
       key: 'Normal',
       label: t('games.classic.lobby.difficulties.normal.label', 'Normal'),
-      sub: t('games.classic.lobby.difficulties.normal.sub', 'Grand public'),
+      sub: t('games.classic.lobby.difficulties.normal.sub', {
+        defaultValue: 'Top {{count}} · grand public',
+        count: CLASSIC_POOLS[universe].Normal,
+      }),
       active: 'border-warning-ink bg-kin/10 text-warning-ink',
     },
     {
       key: 'Hard',
       label: t('games.classic.lobby.difficulties.hard.label', 'Difficile'),
-      sub: t('games.classic.lobby.difficulties.hard.sub', 'Pour connaisseurs'),
+      sub: t('games.classic.lobby.difficulties.hard.sub', {
+        defaultValue: 'Top {{count}} · pour connaisseurs',
+        count: CLASSIC_POOLS[universe].Hard,
+      }),
       active: 'border-shu bg-shu/10 text-accent-ink',
     },
     {
       key: 'Impossible',
       label: t('games.classic.lobby.difficulties.impossible.label', 'Impossible'),
-      sub: t('games.classic.lobby.difficulties.impossible.sub', 'Pépites obscures'),
+      sub: t('games.classic.lobby.difficulties.impossible.sub', {
+        defaultValue: 'Top {{count}} · pépites obscures',
+        count: CLASSIC_POOLS[universe].Impossible,
+      }),
       active: 'border-shu bg-shu/10 text-accent-ink',
     },
   ];
 
-  const [universe, setUniverse] = useState<Universe>('Anime');
   const [difficulty, setDifficulty] = useState<Difficulty>('Normal');
   const [hintMode, setHintMode] = useState<HintMode>('classic');
   const [hintOrder, setHintOrder] = useState<ClassicHintKey[]>([

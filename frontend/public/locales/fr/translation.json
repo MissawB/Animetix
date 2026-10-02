@@ -950,19 +950,19 @@
         "difficulties": {
           "easy": {
             "label": "Facile",
-            "sub": "Titres très connus"
+            "sub": "Top {{count}} · titres très connus"
           },
           "hard": {
             "label": "Difficile",
-            "sub": "Pour connaisseurs"
+            "sub": "Top {{count}} · pour connaisseurs"
           },
           "impossible": {
             "label": "Impossible",
-            "sub": "Pépites obscures"
+            "sub": "Top {{count}} · pépites obscures"
           },
           "normal": {
             "label": "Normal",
-            "sub": "Grand public"
+            "sub": "Top {{count}} · grand public"
           }
         },
         "hint_count": "{{count}} indice{{plural}}",

@@ -2,7 +2,7 @@
 
 # frontend/src/pages/games
 
-Couche **frontend** - 29 fichiers, 8525 lignes.
+Couche **frontend** - 30 fichiers, 8550 lignes.
 
 ## Fichiers
 
@@ -12,7 +12,7 @@ Couche **frontend** - 29 fichiers, 8525 lignes.
 - `frontend/src/pages/games/BlindtestLobbyPage.tsx` (349 l.)
 - `frontend/src/pages/games/BlindtestPage.tsx` (421 l.)
 - `frontend/src/pages/games/ClassicGamePage.tsx` (499 l.)
-- `frontend/src/pages/games/ClassicLobbyPage.tsx` (255 l.)
+- `frontend/src/pages/games/ClassicLobbyPage.tsx` (269 l.)
 - `frontend/src/pages/games/CodeMangaEntry.tsx` (146 l.)
 - `frontend/src/pages/games/CodeMangaRoom.tsx` (366 l.)
 - `frontend/src/pages/games/CovertestLobbyPage.tsx` (353 l.)
@@ -35,6 +35,7 @@ Couche **frontend** - 29 fichiers, 8525 lignes.
 - `frontend/src/pages/games/VisionPage.tsx` (190 l.)
 - `frontend/src/pages/games/VsBattlePage.tsx` (262 l.)
 - `frontend/src/pages/games/WorldBossPage.tsx` (314 l.)
+- `frontend/src/pages/games/classicPools.ts` (11 l.)
 
 ## Depend de
 
