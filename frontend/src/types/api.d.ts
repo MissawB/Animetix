@@ -2238,6 +2238,10 @@ export interface paths {
         /**
          * @description Exécute un combat entre deux personnages et l'enregistre.
          *     Sécurisé par authentification, rate-limit et quotas.
+         *
+         *     Appel long (`@long_call`) : deux fiches, deux plaidoiries et un verdict au
+         *     27B, plus un réveil du brain, dépassent la coupure du domaine — le joueur
+         *     lisait « Erreur 524 » (prod 2026-10-02 : 174 s pour un combat).
          */
         post: operations["api_v1_game_vs_battle_run_create"];
         delete?: never;
