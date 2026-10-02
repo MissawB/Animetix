@@ -2,7 +2,7 @@
 
 # frontend/src/pages/games
 
-Couche **frontend** - 29 fichiers, 8513 lignes.
+Couche **frontend** - 29 fichiers, 8525 lignes.
 
 ## Fichiers
 
@@ -11,7 +11,7 @@ Couche **frontend** - 29 fichiers, 8513 lignes.
 - `frontend/src/pages/games/AniminatorPage.tsx` (257 l.)
 - `frontend/src/pages/games/BlindtestLobbyPage.tsx` (349 l.)
 - `frontend/src/pages/games/BlindtestPage.tsx` (421 l.)
-- `frontend/src/pages/games/ClassicGamePage.tsx` (487 l.)
+- `frontend/src/pages/games/ClassicGamePage.tsx` (499 l.)
 - `frontend/src/pages/games/ClassicLobbyPage.tsx` (255 l.)
 - `frontend/src/pages/games/CodeMangaEntry.tsx` (146 l.)
 - `frontend/src/pages/games/CodeMangaRoom.tsx` (366 l.)

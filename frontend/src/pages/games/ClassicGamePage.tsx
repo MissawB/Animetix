@@ -66,13 +66,14 @@ const ClassicGamePage: React.FC = () => {
     primary: {
       label: t('games.classic.game.heat.primary', 'Tiède'),
       bar: 'bg-surface-muted',
-      chip: 'text-surface-muted bg-surface-muted/10',
+      // Gris sur gris : sous le seuil de contraste (axe, 2026-10-02).
+      chip: 'text-surface-text border border-surface-text/20 bg-surface-bg',
       glow: '',
     },
     secondary: {
       label: t('games.classic.game.heat.secondary', 'Glacial'),
       bar: 'bg-surface-muted/50',
-      chip: 'text-surface-muted bg-surface-muted/10',
+      chip: 'text-surface-text border border-surface-text/20 bg-surface-bg',
       glow: '',
     },
   };

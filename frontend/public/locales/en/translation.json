@@ -921,7 +921,24 @@
         "give_up_no": "Keep going",
         "gave_up_title": "You gave up",
         "gave_up_after": "After {{count}} attempt{{plural}}",
-        "suggestions": "Suggestions"
+        "suggestions": "Suggestions",
+        "hint_label": {
+          "year": "Year",
+          "origin": "Origin",
+          "tags": "Tags",
+          "genres": "Genres",
+          "studio": "Studio",
+          "letter": "First letter",
+          "words": "Words in title",
+          "desc": "Description"
+        },
+        "hint_left": "{{count}} more guesses",
+        "hint_ready": "A hint is ready",
+        "hint_next": "Next hint in {{count}} guesses",
+        "hint_all": "All hints revealed",
+        "hint_unknown": "Unknown for this work",
+        "hint_words": "{{count}} words in the title",
+        "reveal_named": "Reveal hint: {{label}}"
       },
       "lobby": {
         "aria_disable": "Disable",

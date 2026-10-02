@@ -2,7 +2,7 @@
 
 # frontend/src/pages/games/components
 
-Couche **frontend** - 23 fichiers, 2574 lignes.
+Couche **frontend** - 23 fichiers, 2733 lignes.
 
 ## Fichiers
 
@@ -11,7 +11,7 @@ Couche **frontend** - 23 fichiers, 2574 lignes.
 - `frontend/src/pages/games/components/BlindtestSecretReveal.tsx` (28 l.)
 - `frontend/src/pages/games/components/ClassicGuessTrail.tsx` (115 l.)
 - `frontend/src/pages/games/components/ClassicHintConfigSection.tsx` (279 l.)
-- `frontend/src/pages/games/components/ClassicHintsPanel.tsx` (122 l.)
+- `frontend/src/pages/games/components/ClassicHintsPanel.tsx` (279 l.)
 - `frontend/src/pages/games/components/ClassicHowToPanel.tsx` (52 l.)
 - `frontend/src/pages/games/components/ClassicUniverseSelector.tsx` (65 l.)
 - `frontend/src/pages/games/components/CodeMangaBoard.tsx` (228 l.)
@@ -23,7 +23,7 @@ Couche **frontend** - 23 fichiers, 2574 lignes.
 - `frontend/src/pages/games/components/FighterSlot.tsx` (94 l.)
 - `frontend/src/pages/games/components/QuizWhoLobbyPanel.tsx` (213 l.)
 - `frontend/src/pages/games/components/QuizWhoTurnControls.tsx` (168 l.)
-- `frontend/src/pages/games/components/StatusPill.tsx` (15 l.)
+- `frontend/src/pages/games/components/StatusPill.tsx` (17 l.)
 - `frontend/src/pages/games/components/VsArenaFeed.tsx` (80 l.)
 - `frontend/src/pages/games/components/VsBattleResult.tsx` (118 l.)
 - `frontend/src/pages/games/components/VsHowItWorks.tsx` (85 l.)
